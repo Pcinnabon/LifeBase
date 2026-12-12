@@ -49,6 +49,8 @@ USERNAME_MAX_LENGTH = 30
 # After onboarding a nickname can be changed at most this often, so nobody can quickly
 # take over a name another person just gave up.
 USERNAME_CHANGE_INTERVAL = timedelta(days=30)
+# The longest IANA time zone name is about 30 characters; the margin is for new ones.
+TIMEZONE_MAX_LENGTH = 64
 
 
 def placeholder_username() -> str:
@@ -88,6 +90,10 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     )
     # When the user finished the first-visit setup; null until then.
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # IANA time zone name ("Europe/Berlin"); null until a client sends it. Workouts, practice
+    # check-ins and body weights belong to the local date in this zone
+    # (services/local_dates.py); UTC is used while it is null.
+    timezone: Mapped[str | None] = mapped_column(String(TIMEZONE_MAX_LENGTH))
     # Code of one of the default avatar pictures, which the clients ship. Plain text, not a
     # CHECK constraint: the set of codes grows without migrations (see DEFAULT_AVATARS).
     default_avatar: Mapped[str | None] = mapped_column(String(32))

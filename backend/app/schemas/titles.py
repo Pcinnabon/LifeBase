@@ -127,8 +127,8 @@ class _TitleFields(BaseModel):
     note: NoteText | None = None
     watched_on: date | None = Field(
         default=None,
-        description="Set to today (UTC) when the status becomes done and no date is given; "
-        "clients send the user's local date.",
+        description="Set to today in the member's time zone (users.timezone) when the "
+        "status becomes done and no date is given.",
     )
     season: Positive | None = None
     episode: Positive | None = None

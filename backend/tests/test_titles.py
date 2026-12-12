@@ -4,6 +4,7 @@ for members. Made-up data only."""
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -135,6 +136,23 @@ def test_a_watched_entry_gets_todays_date_unless_given(
     assert add(client, user_a, watchlist_id, status="done")["watched_on"] == today
     given = add(client, user_a, watchlist_id, status="done", watched_on="2025-12-31")
     assert given["watched_on"] == "2025-12-31"
+
+
+@pytest.mark.parametrize("zone", ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+def test_the_watch_date_is_today_in_the_members_time_zone(
+    client: TestClient, user_a: SignedInUser, watchlist_id: str, zone: str
+) -> None:
+    # UTC+14 and UTC-11 are 25 hours apart: their dates differ at every moment, so the
+    # test catches a UTC date whenever it runs.
+    client.patch("/api/v1/auth/me", json={"timezone": zone}, headers=user_a.headers)
+    today = datetime.now(ZoneInfo(zone)).date().isoformat()
+
+    assert add(client, user_a, watchlist_id, status="done")["watched_on"] == today
+    entry = add(client, user_a, watchlist_id, title="Later")
+    response = client.patch(
+        f"{TITLES}/{entry['id']}", json={"status": "done"}, headers=user_a.headers
+    )
+    assert response.json()["watched_on"] == today
 
 
 @pytest.mark.parametrize(

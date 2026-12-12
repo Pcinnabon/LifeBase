@@ -2603,7 +2603,7 @@
           "titles"
         ],
         "summary": "Create Watchlist Title",
-        "description": "Add an entry to a watchlist (any member). Watched entries get today's date unless\n`watched_on` is given. For a TMDB title the server fetches its names in English and\nRussian, original name, year and poster from TMDB; if TMDB cannot be reached, the\nvalues sent are kept until the next TMDB refresh.",
+        "description": "Add an entry to a watchlist (any member). Watched entries get today's date in the\nmember's time zone unless `watched_on` is given. For a TMDB title the server fetches\nits names in English and Russian, original name, year and poster from TMDB; if TMDB\ncannot be reached, the values sent are kept until the next TMDB refresh.",
         "operationId": "create_title",
         "security": [
           {
@@ -2792,7 +2792,7 @@
           "titles"
         ],
         "summary": "Update Watchlist Title",
-        "description": "Change an entry (any member). Marking it watched records today's date unless\n`watched_on` is given or already set.",
+        "description": "Change an entry (any member). Marking it watched records today's date in the member's\ntime zone unless\n`watched_on` is given or already set.",
         "operationId": "update_title",
         "security": [
           {
@@ -4710,6 +4710,24 @@
               }
             ]
           },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "description": "A name from the IANA time zone database.",
+                "examples": [
+                  "Europe/Berlin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "The member's time zone. Clients set it from the device when the profile has none and ask before replacing a different one."
+          },
           "theme": {
             "anyOf": [
               {
@@ -5044,7 +5062,7 @@
               }
             ],
             "title": "Watched On",
-            "description": "Set to today (UTC) when the status becomes done and no date is given; clients send the user's local date."
+            "description": "Set to today in the member's time zone (users.timezone) when the status becomes done and no date is given."
           },
           "season": {
             "anyOf": [
@@ -5489,7 +5507,7 @@
               }
             ],
             "title": "Watched On",
-            "description": "Set to today (UTC) when the status becomes done and no date is given; clients send the user's local date."
+            "description": "Set to today in the member's time zone (users.timezone) when the status becomes done and no date is given."
           },
           "season": {
             "anyOf": [
@@ -5644,6 +5662,18 @@
           "locale": {
             "$ref": "#/components/schemas/Locale"
           },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone",
+            "description": "IANA time zone name; the member's local dates (workouts) follow it. null until a client sends one; the backend uses UTC meanwhile."
+          },
           "role": {
             "$ref": "#/components/schemas/Role"
           },
@@ -5722,6 +5752,7 @@
           "username",
           "username_change_available_at",
           "locale",
+          "timezone",
           "role",
           "theme",
           "default_avatar",

@@ -243,6 +243,15 @@
     "light": "Light",
     "dark": "Dark"
   },
+  "timezone": {
+    "label": "Time zone",
+    "notSet": "Not set",
+    "hint": "Workouts, practices and body weight are dated by this time zone. A new day starts at midnight.",
+    "promptLabel": "Time zone change",
+    "prompt": "This device is in another time zone: {{device}}. Your workouts are dated by the profile’s time zone, {{profile}}.",
+    "switch": "Switch to this time zone",
+    "notNow": "Not now"
+  },
   "notFound": {
     "title": "Page not found",
     "home": "Go to the home page"
@@ -260,7 +269,7 @@
     "uploadAvatar": "Upload a picture",
     "removeAvatar": "Remove picture",
     "avatarHint": "JPEG, PNG or WebP up to 5 MB. It is cut to a square. Or choose one of the pictures below.",
-    "appearanceTitle": "Language and theme",
+    "appearanceTitle": "Language, theme and time zone",
     "sectionsTitle": "Sections",
     "sectionsHint": "Turned-on sections appear in the menu and on the home page. Turning one off keeps its data.",
     "accountTitle": "Account",

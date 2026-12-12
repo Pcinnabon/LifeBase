@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Annotated
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -14,7 +15,9 @@ from pydantic import (
 )
 
 from app.models import Locale, Role, Section, Theme
+from app.models.user import TIMEZONE_MAX_LENGTH
 from app.services.avatars import avatar_url
+from app.services.local_dates import is_valid_timezone
 from app.services.profile import DefaultAvatar
 from app.services.users import DISPLAY_NAME_MAX_LENGTH
 
@@ -34,6 +37,10 @@ class UserResponse(BaseModel):
         description="From when the nickname can be changed again; null if it can be now."
     )
     locale: Locale
+    timezone: str | None = Field(
+        description="IANA time zone name; the member's local dates (workouts) follow it. "
+        "null until a client sends one; the backend uses UTC meanwhile."
+    )
     role: Role
     theme: Theme
     default_avatar: DefaultAvatar | None = Field(
@@ -88,6 +95,20 @@ class UsernameAvailability(BaseModel):
     available: bool = Field(description="Free for this user; their own nickname counts as free.")
 
 
+def _check_timezone(name: str) -> str:
+    if not is_valid_timezone(name):
+        raise ValueError("unknown time zone")
+    return name
+
+
+TimeZoneName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=TIMEZONE_MAX_LENGTH),
+    AfterValidator(_check_timezone),
+    Field(description="A name from the IANA time zone database.", examples=["Europe/Berlin"]),
+]
+
+
 DisplayName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=DISPLAY_NAME_MAX_LENGTH)
 ]
@@ -109,6 +130,11 @@ class ProfileUpdate(BaseModel):
         "30 days (see username_change_available_at).",
     )
     locale: Locale | None = None
+    timezone: TimeZoneName | None = Field(
+        default=None,
+        description="The member's time zone. Clients set it from the device when the "
+        "profile has none and ask before replacing a different one.",
+    )
     theme: Theme | None = None
     default_avatar: DefaultAvatar | None = Field(
         default=None, description="A default avatar code; null removes the choice."
@@ -126,6 +152,7 @@ class ProfileUpdate(BaseModel):
         "display_name",
         "username",
         "locale",
+        "timezone",
         "theme",
         "enabled_sections",
         "onboarding_completed",

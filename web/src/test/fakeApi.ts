@@ -10,6 +10,9 @@ export function demoUser(changes: Partial<UserResponse> = {}): UserResponse {
     username: 'demo_user',
     username_change_available_at: null,
     locale: 'en',
+    // The test machine's own zone, so the time zone banner stays away unless a test
+    // sets another one.
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     role: 'user',
     theme: 'system',
     default_avatar: null,
