@@ -12,7 +12,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Movies, series, cartoons, anime.
 - Create your own watchlists and invite other people with a one-time link or its QR code; a new person can sign up through the invite. The owner manages the members and can hand the watchlist over; anyone can leave.
 - Shared entry status (want to watch, watching, paused, watched), series progress, watch date and a note; genres and the watchlist's own coloured labels.
-- Each member rates entries 1-10; everyone in the watchlist sees each other's ratings and the average.
+- Each member rates entries 1-10; everyone in the watchlist sees each other's ratings and the average. Quick rating goes through the watched entries you have not rated, one at a time.
 - Adding starts with TMDB search: posters, year and names in English and Russian, so every member sees titles in their own language. Entries can also be added by hand.
 - Filters by status, kind, genre, label and text, a "not rated by me" filter, sorting; the list is built for phones first.
 - An administrator can import a watchlist kept elsewhere from a JSON file.

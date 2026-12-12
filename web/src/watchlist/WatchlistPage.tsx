@@ -21,6 +21,7 @@ import {
 import { errorMessage } from '@/i18n/errors'
 import { useWatchlistCache } from './cache'
 import { EntryList } from './entries/EntryList'
+import { QuickRateButton } from './entries/QuickRateDialog'
 import { ConfirmDialog } from './ConfirmDialog'
 import { WATCHLISTS_PAGE } from './limits'
 import { LabelsDialog } from './LabelsDialog'
@@ -129,6 +130,7 @@ export function WatchlistPage() {
           </DropdownMenu>
         </div>
       </div>
+      <QuickRateButton watchlistId={watchlist.id} />
       <EntryList watchlist={watchlist} />
       <MembersDialog
         open={dialog === 'people'}
