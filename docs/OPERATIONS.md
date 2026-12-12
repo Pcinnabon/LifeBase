@@ -36,6 +36,12 @@ The first admin is created inside the running backend:
 cd ~/lifebase && docker compose --env-file .env --env-file release.env exec backend python scripts/manage_users.py create-admin <email> --name "<name>"
 ```
 
+A watchlist kept elsewhere is imported with `scripts/import_watchlist.py` from a JSON file (format in `backend/app/cli/import_watchlist.py`). The owner and the other members must have signed in once. The file is piped from the administrator's machine into the backend container, so it is never stored on the server; `--dry-run` checks everything (TMDB included) and writes nothing, `--replace` deletes the owner's watchlist of the same name first, to redo an import:
+```powershell
+Get-Content -Raw -Encoding utf8 <file>.json | ssh ubuntu@<server> "cd ~/lifebase && docker compose -f docker-compose.yml -f compose.edge.yml --env-file .env --env-file release.env exec -T backend python scripts/import_watchlist.py - --dry-run"
+```
+Real data for import lives only in `private/` on the administrator's machine.
+
 ## 2. Scheduled jobs
 
 `deploy/server/lifebase-purge.service` and `lifebase-purge.timer` go to `/etc/systemd/system/`. Every day at 21:00 UTC they run `manage_users.py purge-deleted` inside the backend container, which deletes the accounts whose deletion grace period has ended the expired rate-limit counters and the used or expired invites. A run missed while the server was off happens at the next boot.

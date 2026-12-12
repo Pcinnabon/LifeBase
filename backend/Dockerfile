@@ -20,6 +20,7 @@ COPY backend/migrations backend/migrations
 COPY backend/alembic.ini backend/alembic.ini
 COPY scripts/manage_users.py scripts/manage_users.py
 COPY scripts/refresh_tmdb.py scripts/refresh_tmdb.py
+COPY scripts/import_watchlist.py scripts/import_watchlist.py
 
 # Run as an unprivileged user; /data (database and uploaded files) is a volume it owns.
 RUN useradd --system --uid 10001 --home-dir /app lifebase \
