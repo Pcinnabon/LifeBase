@@ -174,7 +174,7 @@ Weekdays = Annotated[
 
 
 class ProgramStart(_Strict):
-    """Start training by a program; the current one, if any, goes to the archive."""
+    """Start training by a program, next to the member's other active programs."""
 
     definition: ProgramDefinition
     weekdays: Weekdays
@@ -184,7 +184,7 @@ class ProgramStart(_Strict):
 
 
 class ScheduleUpdate(_Strict):
-    """Change the active program's schedule. Send only what changes."""
+    """Change an active program's schedule. Send only what changes."""
 
     weekdays: Weekdays | None = None
     start_date: date | None = None
@@ -212,11 +212,12 @@ class ProgramResponse(BaseModel):
 
 
 class ProgramSummary(BaseModel):
-    """A program in a list: its name and dates, without the document."""
+    """A program in a list: its name and schedule, without the document."""
 
     id: uuid.UUID
     name: str
     status: ProgramStatus
+    weekdays: list[int]
     start_date: date
     archived_at: datetime | None
     created_at: datetime

@@ -1,0 +1,408 @@
+{
+  "format": "lifebase.program",
+  "version": 1,
+  "name": "Всё тело дома, 8 недель",
+  "description": "Выдуманный пример программы для начинающих: три тренировки в неделю примерно по 40 минут, верх и низ тела по очереди. Нужны коврик, устойчивый стул и пара лёгких гантелей. Переходите к более сложному варианту, когда верхняя граница повторов даётся легко.",
+  "workouts_per_week": 3,
+  "phases": [
+    {
+      "name": "Втягивание",
+      "note": "Осваиваем технику; каждый подход заканчиваем с запасом в два-три повтора.",
+      "weeks": 2
+    },
+    {
+      "name": "Набор объёма",
+      "note": "Больше подходов, отдых чуть дольше.",
+      "weeks": 3
+    },
+    {
+      "name": "Сила",
+      "note": "Меньше повторов, но с большим весом или медленным опусканием.",
+      "weeks": 3
+    }
+  ],
+  "day_types": [
+    {
+      "name": "Верх тела",
+      "focus": "грудь, спина, плечи, кор",
+      "warmup": [
+        {
+          "name": "Круги руками",
+          "dose": {
+            "reps_min": 10,
+            "per_side": true
+          }
+        },
+        {
+          "name": "Кошка-корова",
+          "dose": {
+            "reps_min": 8
+          }
+        },
+        {
+          "name": "Прыжки «звёздочка»",
+          "dose": {
+            "duration_seconds": 45
+          }
+        }
+      ],
+      "variants": [
+        {
+          "name": "Отжимания и тяга",
+          "exercises": [
+            {
+              "name": "Отжимания",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 6,
+                  "reps_max": 10,
+                  "rest_seconds": 60,
+                  "note": "с колен"
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 12,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 6,
+                  "reps_max": 8,
+                  "rest_seconds": 90,
+                  "note": "медленно вниз, 3 с"
+                }
+              ],
+              "tip": "Тело в одну линию, локти под 45 градусов."
+            },
+            {
+              "name": "Тяга гантели в наклоне",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 4,
+                  "per_side": true,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 5,
+                  "per_side": true,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 6,
+                  "per_side": true,
+                  "rest_seconds": 90
+                }
+              ],
+              "tip": "Свободная рука и колено на стуле, тяните локоть к бедру."
+            },
+            {
+              "name": "Планка",
+              "loads": [
+                {
+                  "sets": 2,
+                  "duration_seconds": 20,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 30,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 45,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Отжимания от стула и жимы",
+          "warmup": [
+            {
+              "name": "Вращения кистями",
+              "dose": {
+                "reps_min": 10
+              }
+            }
+          ],
+          "exercises": [
+            {
+              "name": "Обратные отжимания от стула",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 6,
+                  "reps_max": 8,
+                  "rest_seconds": 60,
+                  "note": "ноги близко"
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "rest_seconds": 90,
+                  "note": "ноги прямые"
+                }
+              ]
+            },
+            {
+              "name": "Жим гантелей над головой",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 3,
+                  "rest_seconds": 60,
+                  "note": "сидя"
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 4,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 5,
+                  "rest_seconds": 90
+                }
+              ]
+            },
+            {
+              "name": "Боковая планка",
+              "loads": [
+                {
+                  "sets": 1,
+                  "duration_seconds": 15,
+                  "per_side": true
+                },
+                {
+                  "sets": 2,
+                  "duration_seconds": 25,
+                  "per_side": true
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 30,
+                  "per_side": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Низ тела",
+      "focus": "ноги и ягодицы",
+      "warmup": [
+        {
+          "name": "Ходьба на месте",
+          "dose": {
+            "duration_seconds": 60
+          }
+        },
+        {
+          "name": "Махи ногой",
+          "dose": {
+            "reps_min": 10,
+            "per_side": true
+          }
+        },
+        {
+          "name": "Приседания без веса",
+          "dose": {
+            "reps_min": 10,
+            "note": "неглубоко"
+          }
+        }
+      ],
+      "variants": [
+        {
+          "name": "Приседания и выпады",
+          "exercises": [
+            {
+              "name": "Приседания с гантелью у груди",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 5,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 12,
+                  "reps_max": 15,
+                  "weight_kg": 6,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 8,
+                  "rest_seconds": 90
+                }
+              ],
+              "tip": "Колени по направлению носков, спина прямая."
+            },
+            {
+              "name": "Обратные выпады",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 6,
+                  "reps_max": 8,
+                  "per_side": true,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "per_side": true,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 4,
+                  "per_side": true,
+                  "rest_seconds": 90,
+                  "note": "гантель в каждой руке"
+                }
+              ]
+            },
+            {
+              "name": "Ягодичный мостик",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 12,
+                  "reps_max": 15,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 15,
+                  "reps_max": 20,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "per_side": true,
+                  "rest_seconds": 60,
+                  "note": "на одной ноге"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Наклоны и зашагивания",
+          "exercises": [
+            {
+              "name": "Румынская тяга",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 5,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 6,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 8,
+                  "rest_seconds": 90
+                }
+              ],
+              "tip": "Таз назад, гантели скользят вдоль ног."
+            },
+            {
+              "name": "Зашагивания на стул",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 8,
+                  "per_side": true,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "per_side": true,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "weight_kg": 4,
+                  "per_side": true,
+                  "rest_seconds": 90
+                }
+              ]
+            },
+            {
+              "name": "Стульчик у стены",
+              "loads": [
+                {
+                  "sets": 2,
+                  "duration_seconds": 30,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 40,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 60,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

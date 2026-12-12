@@ -411,9 +411,11 @@
     "label_limit_reached": "This list already has the maximum number of labels. Delete one you no longer need.",
     "media_search_unavailable": "Search is unavailable right now. Try again later or add the title by hand.",
     "tmdb_field_not_editable": "The original title, year and poster of this entry come from TMDB and cannot be changed.",
-    "program_not_found": "No workout program here. Choose or upload one.",
+    "program_not_found": "No such workout program.",
     "program_limit_reached": "You already keep the maximum number of workout programs.",
-    "program_schedule_mismatch": "Pick as many different days of the week as the program has workouts per week."
+    "program_schedule_mismatch": "Pick as many different days of the week as the program has workouts per week.",
+    "active_program_limit_reached": "You already train by the maximum number of programs at once. Archive one first.",
+    "program_archived": "This program is in the archive."
   },
   "welcome": {
     "about": "A private portal for friends and family, open by invitation.",
