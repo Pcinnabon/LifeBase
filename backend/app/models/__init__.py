@@ -2,6 +2,7 @@
 
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
+from app.models.program import Program, ProgramStatus
 from app.models.rate_limit import RateLimitCounter
 from app.models.title import (
     Genre,
@@ -36,6 +37,8 @@ __all__ = [
     "Genre",
     "LabelColor",
     "Locale",
+    "Program",
+    "ProgramStatus",
     "Provider",
     "RateLimitCounter",
     "Role",

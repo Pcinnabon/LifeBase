@@ -1,0 +1,226 @@
+"""Workout programs through the API, and the program document itself.
+
+The document (`ProgramDefinition`) is what a member uploads, downloads as a JSON file,
+builds in the editor or gets from an AI assistant: format "lifebase.program",
+version 1, described in docs/program-format.md. It holds no personal schedule (days
+of the week, start date), so a file can be passed to another person.
+
+How a program runs:
+- Workouts follow one another in order; a program week is `workouts_per_week`
+  workouts, whatever calendar days they fall on. Phases cover program weeks in order;
+  after the last week the last phase repeats.
+- Day types take turns workout by workout (A, B, C, A, ...). Each day type has one or
+  more variants; they take turns week by week (week 1 the first variant, week 2 the
+  second, ...), so the exercises change while the load grows by phase.
+- Every exercise has one load per phase. A load is structured (sets, reps from-to,
+  weight, duration, rest, per side) so clients can run timers and show it in the
+  member's language, plus a short free-text note ("from the knees").
+- Warmup items are a checklist: a common part per day type and extra items per
+  variant.
+"""
+
+import uuid
+from datetime import date, datetime
+from typing import Annotated, Literal, Self
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+from app.models import ProgramStatus
+from app.schemas.pagination import PageInfo
+
+PROGRAM_FORMAT = "lifebase.program"
+PROGRAM_FORMAT_VERSION = 1
+
+MAX_PHASES = 12
+MAX_TOTAL_WEEKS = 104
+MAX_DAY_TYPES = 7
+MAX_VARIANTS = 10
+MAX_EXERCISES = 30
+MAX_WARMUP_ITEMS = 30
+
+
+def _text(max_length: int, *, min_length: int = 0) -> StringConstraints:
+    return StringConstraints(strip_whitespace=True, min_length=min_length, max_length=max_length)
+
+
+Name = Annotated[str, _text(100, min_length=1)]
+Tip = Annotated[str, _text(500)]
+Note = Annotated[str, _text(100)]
+Focus = Annotated[str, _text(200)]
+PhaseNote = Annotated[str, _text(500)]
+Description = Annotated[str, _text(4000)]
+
+
+class _Strict(BaseModel):
+    # Unknown fields are mistakes (a typo, another format): reject them, never drop them.
+    model_config = ConfigDict(extra="forbid")
+
+
+class Dose(_Strict):
+    """How much of something to do once: repetitions, a duration, or both, per side if
+    `per_side`; a weight; a note for anything else ("from the knees", "band")."""
+
+    reps_min: int | None = Field(default=None, ge=1, le=1000)
+    reps_max: int | None = Field(
+        default=None, ge=1, le=1000, description="Upper end of a range; null for exact reps."
+    )
+    duration_seconds: int | None = Field(default=None, ge=1, le=7200)
+    weight_kg: float | None = Field(
+        default=None, ge=0, le=1000, description="Per hand for dumbbells, as the note says."
+    )
+    per_side: bool = Field(default=False, description="Reps or time are for each side.")
+    note: Note = ""
+
+    @model_validator(mode="after")
+    def _something_to_do(self) -> Self:
+        if self.reps_max is not None and self.reps_min is None:
+            raise ValueError("reps_max needs reps_min")
+        if (
+            self.reps_min is not None
+            and self.reps_max is not None
+            and self.reps_max < self.reps_min
+        ):
+            raise ValueError("reps_max is less than reps_min")
+        if self.reps_min is None and self.duration_seconds is None and not self.note:
+            raise ValueError("give reps, a duration or a note")
+        return self
+
+
+class Load(Dose):
+    """An exercise's load in one phase."""
+
+    sets: int = Field(ge=1, le=20)
+    rest_seconds: int | None = Field(
+        default=None, ge=0, le=1800, description="Rest after each set; null for the default."
+    )
+
+
+class WarmupItem(_Strict):
+    name: Name
+    tip: Tip = ""
+    dose: Dose
+
+
+class Exercise(_Strict):
+    name: Name
+    tip: Tip = ""
+    loads: list[Load] = Field(description="One load per phase, in the order of the phases.")
+
+
+class Variant(_Strict):
+    name: Name
+    warmup: list[WarmupItem] = Field(default=[], max_length=MAX_WARMUP_ITEMS)
+    exercises: list[Exercise] = Field(min_length=1, max_length=MAX_EXERCISES)
+
+
+class DayType(_Strict):
+    name: Name
+    focus: Focus = Field(default="", description="What the day trains.")
+    warmup: list[WarmupItem] = Field(
+        default=[], max_length=MAX_WARMUP_ITEMS, description="Common to every variant."
+    )
+    variants: list[Variant] = Field(min_length=1, max_length=MAX_VARIANTS)
+
+
+class Phase(_Strict):
+    name: Name
+    note: PhaseNote = ""
+    weeks: int = Field(ge=1, le=52, description="How many program weeks the phase lasts.")
+
+
+class ProgramDefinition(_Strict):
+    """A workout program, without the member's schedule. See the module description."""
+
+    format: Literal["lifebase.program"]
+    version: Literal[1]
+    name: Name
+    description: Description = ""
+    workouts_per_week: int = Field(ge=1, le=7)
+    phases: list[Phase] = Field(min_length=1, max_length=MAX_PHASES)
+    day_types: list[DayType] = Field(min_length=1, max_length=MAX_DAY_TYPES)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if sum(phase.weeks for phase in self.phases) > MAX_TOTAL_WEEKS:
+            raise ValueError(f"the phases last more than {MAX_TOTAL_WEEKS} weeks")
+        for day_type in self.day_types:
+            for variant in day_type.variants:
+                for exercise in variant.exercises:
+                    if len(exercise.loads) != len(self.phases):
+                        raise ValueError(
+                            f"exercise {exercise.name!r} needs one load per phase "
+                            f"({len(self.phases)})"
+                        )
+        return self
+
+
+Weekdays = Annotated[
+    list[Annotated[int, Field(ge=1, le=7)]],
+    Field(
+        min_length=1,
+        max_length=7,
+        description="ISO weekdays (1 = Monday ... 7 = Sunday), as many as the program "
+        "has workouts per week.",
+        examples=[[1, 3, 5]],
+    ),
+]
+
+
+class ProgramStart(_Strict):
+    """Start training by a program; the current one, if any, goes to the archive."""
+
+    definition: ProgramDefinition
+    weekdays: Weekdays
+    start_date: date | None = Field(
+        default=None, description="The member's local date; null for today."
+    )
+
+
+class ScheduleUpdate(_Strict):
+    """Change the active program's schedule. Send only what changes."""
+
+    weekdays: Weekdays | None = None
+    start_date: date | None = None
+
+    @field_validator("weekdays", "start_date", mode="before")
+    @classmethod
+    def _null_is_not_a_value(cls, value: object) -> object:
+        # Leaving a field out keeps it; a program always has days and a start date.
+        if value is None:
+            raise ValueError("must not be null")
+        return value
+
+
+class ProgramResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    status: ProgramStatus
+    definition: ProgramDefinition
+    weekdays: list[int]
+    start_date: date
+    archived_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProgramSummary(BaseModel):
+    """A program in a list: its name and dates, without the document."""
+
+    id: uuid.UUID
+    name: str
+    status: ProgramStatus
+    start_date: date
+    archived_at: datetime | None
+    created_at: datetime
+
+
+class ProgramPage(PageInfo):
+    items: list[ProgramSummary]
