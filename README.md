@@ -4,16 +4,18 @@
 
 A portal for personal and shared use: watchlists shared by invitation and personal workout tracking with charts and statistics. It runs for a small group of people but is designed to scale to thousands of users. One backend with a versioned API serves a web app (PWA) and, later, native Android and iOS apps and an assistant that manages data with plain-language commands. The interface is available in English and Russian.
 
-> **Status: in development.** The project is at an early stage. Features listed below as planned are not implemented yet.
+> **Status: in development.** Accounts and the Watchlist section run on the production server for a small group; Workouts, the installable PWA, the assistant and the mobile apps are planned and not implemented yet.
 
 ## Features
 
 **Watchlist**
 - Movies, series, cartoons, anime.
-- Create your own watchlists and invite other people into them.
-- Shared entry status (want to watch, watching, paused, watched) and genres.
-- Each user has their own ratings.
-- Search and metadata via TMDB.
+- Create your own watchlists and invite other people with a one-time link or its QR code; a new person can sign up through the invite. The owner manages the members and can hand the watchlist over; anyone can leave.
+- Shared entry status (want to watch, watching, paused, watched), series progress, watch date and a note; genres and the watchlist's own coloured labels.
+- Each member rates entries 1-10; everyone in the watchlist sees each other's ratings and the average.
+- Adding starts with TMDB search: posters, year and names in English and Russian, so every member sees titles in their own language. Entries can also be added by hand.
+- Filters by status, kind, genre, label and text, a "not rated by me" filter, sorting; the list is built for phones first.
+- An administrator can import a watchlist kept elsewhere from a JSON file.
 
 **Workouts** (personal data)
 - Multi-week program with phase-based load, stored in the database and editable.
@@ -85,6 +87,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Secrets are used only by the backend; clients contain no keys.
 - Every commit is scanned for leaked keys (gitleaks pre-commit hook, GitHub secret scanning).
 - The assistant has limited permissions, bulk and irreversible operations require confirmation, all actions are logged.
+- Invites are one-time, expire and are stored only as hashes; sign-in, uploads, invites and search are rate-limited.
 - Regular encrypted off-server backups.
 
 ## Roadmap
@@ -94,7 +97,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - [x] Authentication and users (Google sign-in)
 - [x] Website skeleton: React, translations, generated API client, sign-in, profile
 - [x] VPS deployment, HTTPS, backups, monitoring
-- [ ] Watchlist: shared lists, invites, TMDB
+- [x] Watchlist: shared lists, invites, TMDB
 - [ ] Workouts: program, sets, statistics
 - [ ] PWA: install on a phone
 - [ ] Assistant: Telegram bot and MCP connector
@@ -164,11 +167,13 @@ npm --prefix web run dev  # in a second terminal
 Useful commands:
 - All checks on all files: `.\.venv\Scripts\python.exe -m pre_commit run --all-files`
 - After changing the API: `.\.venv\Scripts\python.exe scripts\export_openapi.py`, then `npm --prefix web run api:generate` (updates `docs/api/openapi.json` and the website's API client)
+- Made-up demo data (people, watchlists, entries, ratings) in the local database, with your own account added to the demo watchlists: `.\.venv\Scripts\python.exe scripts\load_demo.py --member you@example.test`
+- Import a watchlist from a JSON file (format at the top of `backend/app/cli/import_watchlist.py`): `.\.venv\Scripts\python.exe scripts\import_watchlist.py <file> --dry-run`
 - New migration after changing models: `.\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini revision --autogenerate -m "description"`
 
 ### Managing users and signing in
 
-There is no public sign-up page: an administrator manages access with a script (it uses the same `DATABASE_URL` as the server; apply migrations first).
+Who can sign up is set by `REGISTRATION_MODE`: `allowlist` (the default: only emails an administrator added), `invite` (only with a watchlist invite link; the production server uses this) or `open`. An administrator manages access with a script (it uses the same `DATABASE_URL` as the server; apply migrations first).
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\manage_users.py create-admin admin@example.test --name "Admin"
@@ -178,7 +183,7 @@ There is no public sign-up page: an administrator manages access with a script (
 .\.venv\Scripts\python.exe scripts\manage_users.py --help                        # all commands
 ```
 
-To sign in locally, set up a Google OAuth client and fill in `SECRET_KEY`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (see `.env.example`), create yourself as admin with your Google email, start the server and the website, open http://localhost:5173 (use `localhost`, not `127.0.0.1`) and press "Sign in with Google". The website's development server forwards `/api` to the backend, so `PUBLIC_URL` is `http://localhost:5173` and the redirect URI registered in the Google client is `http://localhost:5173/api/v1/auth/google/callback`. After the first sign-in the website asks for a name, avatar, language, theme and sections (each step can be skipped); everything can be changed later on the profile page. Signing in from a phone on the same Wi-Fi does not work, because Google returns to `localhost`; that is solved by deployment with a real domain.
+To sign in locally, set up a Google OAuth client (a separate Google project in Testing mode is best, with your Google account as a test user) and fill in `SECRET_KEY`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (see `.env.example`), create yourself as admin with your Google email, start the server and the website, open http://localhost:5173 (use `localhost`, not `127.0.0.1`) and press "Sign in with Google". The website's development server forwards `/api` to the backend, so `PUBLIC_URL` is `http://localhost:5173` and the redirect URI registered in the Google client is `http://localhost:5173/api/v1/auth/google/callback`. After the first sign-in the website asks for a name, avatar, language, theme and sections (each step can be skipped); everything can be changed later on the profile page. Signing in from a phone on the same Wi-Fi does not work, because Google returns to `localhost`; that is solved by deployment with a real domain.
 
 ### Running with Docker
 

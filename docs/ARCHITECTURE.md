@@ -2,7 +2,7 @@
 
 This document is a map of the project: what each part is responsible for and why it is built this way. Day-to-day rules and conventions live in [CLAUDE.md](../CLAUDE.md); setup instructions are in the [README](../README.md#getting-started).
 
-> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup and the production server (releases, backups, monitoring) exist; the data sections come next.
+> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring) and the Watchlist section (shared watchlists, invites, TMDB, the website's pages, import) exist; Workouts come next.
 
 ## 1. Overview
 
@@ -93,7 +93,7 @@ LifeBase/
 │   │   └── cli/                Command-line tools for administrators (manage_users)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
-├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile; sections come with their stages
+├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist; Workouts come with their stage
 │   ├── package.json            npm scripts (dev, build, lint, format, typecheck) and dependencies
 │   ├── .node-version           Node.js version (26 LTS)
 │   ├── .oxlintrc.json          Lint rules (oxlint, type-aware)
@@ -108,6 +108,7 @@ LifeBase/
 │       ├── components/         Our own shared components (choice buttons)
 │       ├── auth/               Session gate, welcome screen, pending-deletion page, profile query helpers
 │       ├── profile/            Avatars: default picker, user picture, upload limits
+│       ├── watchlist/          Watchlists, members, invites (link, QR code, invite page), labels; entries/ holds the entry list, filters, the entry sheet and the add dialog
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop
 │       ├── pages/              Pages: home summary, onboarding, profile, privacy policy, placeholders
 │       ├── test/               Test helpers: rendering with providers, an in-memory fake API
@@ -115,7 +116,7 @@ LifeBase/
 │       ├── sections.ts         Registry of sections; navigation and home cards are built from it
 │       ├── router.tsx          Addresses of pages (React Router)
 │       ├── api/  i18n/  locales/  Generated API client, translations
-├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)
+├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), refresh_tmdb.py (TMDB data before the 6-month limit), import_watchlist.py (a watchlist from a JSON file), load_demo.py (demo data, local only), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)
 ├── seed/                       Made-up demo data only
 ├── docs/                       This document, design notes and api/openapi.json (the API contract)
 ├── android/, ios/              🗓️ Native clients
@@ -276,11 +277,12 @@ The full list of rules is in [CLAUDE.md](../CLAUDE.md#security-and-privacy).
 
 ### Website pages and the session
 
-- Public pages: the welcome screen (`/welcome`: Google sign-in, the privacy notice, a language switch and the reason a sign-in failed), the privacy policy (`/privacy`, both languages, the operator's email from the build setting `VITE_PRIVACY_CONTACT_EMAIL`) and onboarding (`/onboarding`).
+- Public pages: the welcome screen (`/welcome`, also the public homepage Google's branding links to: what the portal is, Google sign-in, the privacy notice, a language switch and the reason a sign-in failed), the privacy policy (`/privacy`, both languages, the operator's email from the build setting `VITE_PRIVACY_CONTACT_EMAIL`) and onboarding (`/onboarding`).
 - Every other page sits behind `SessionGate` (`web/src/auth/`), which reads the profile (`GET /auth/me`): visitors go to the welcome screen, users who have not finished onboarding go to it, and an account scheduled for deletion sees only the page that cancels the deletion or signs out. The backend enforces the same rules; the gate only shows the right page.
 - ✅ Nicknames (`services/usernames.py`): every user has a unique `username` that other people see next to the display name, so they can tell who is who; the email is never shown to others. It is stored in lower case (Latin letters, digits, `_`, 3-30 characters), so uniqueness ignores case. Sign-up suggests one from the display name (Russian letters transliterated), never from the email, which would leak it. Onboarding may change it freely; afterwards it changes at most once in 30 days, so nobody can quickly take a name another person just gave up. A few names (`admin`, `support`, ...) are reserved. `GET /auth/username-availability` lets clients say "free" or "taken" while the user types; a unique constraint still decides when two people pick the same name at once.
 - Onboarding has at most three steps (name, nickname and avatar, language and theme, sections with nothing preselected), each can be skipped, and the profile is saved once at the end. Sections get their own short setup when they are first used.
 - The profile page (`/profile`) saves every change at once, like phone settings (the name and the nickname have their own Save buttons): name, nickname, avatar (a default picture or an upload, checked for size before it is sent), language, theme, enabled sections, sign-out and account deletion, which needs the account's email typed in and then shows the deletion date on the welcome screen.
+- The Watchlist section (`web/src/watchlist/`): with one watchlist the section opens it directly, with several it lists them (and an empty section offers to create one or to ask for an invite). A watchlist shows its entries as ticket-like cards with status pills, genres and every member's rating (each member's own in watchlists of up to 4 people, the average above that), with status tabs, search, genre and more filters kept in the address. An entry opens in a bottom sheet on phones (a centred dialog on desktop) with the poster, status, series progress, the member's rating and everyone's ratings, labels, genres and a note. Adding starts with TMDB search (posters, entries already in the watchlist marked) and falls back to a hand entry. The people dialog lists members, lets the owner invite (a link with a QR code, copied with a fallback where the clipboard API is refused), remove people and hand over ownership; anyone can leave. `/invite/<token>` previews an invite and accepts it, after sign-in if needed.
 - After sign-in the profile decides the language (`LocaleSync`), the theme (`ThemeSync`) and which sections appear in the navigation and on the home page.
 - Pages get the signed-in user from the gate (`useCurrentUser`, a React context), not from the query cache directly, so a page never renders without a user when the cache is cleared at sign-out or deletion.
 - Website tests (Vitest, Testing Library) render whole routes against an in-memory fake API (`web/src/test/fakeApi.ts`) with made-up users, so flows such as onboarding or account deletion are tested end to end in the browser code without a backend.
@@ -288,7 +290,7 @@ The full list of rules is in [CLAUDE.md](../CLAUDE.md#security-and-privacy).
 
 ### Local development
 
-The website's development server (Vite, http://localhost:5173) forwards every `/api` request to the backend (port 8000). The browser sees the website and the API on one origin, exactly as in production behind Caddy, so session cookies, the CSRF `Origin` check and the Google redirect work locally without CORS. Locally `PUBLIC_URL` is therefore the development server's address.
+The website's development server (Vite, http://localhost:5173) forwards every `/api` request to the backend (port 8000). The browser sees the website and the API on one origin, exactly as in production behind Caddy, so session cookies, the CSRF `Origin` check and the Google redirect work locally without CORS. Locally `PUBLIC_URL` is therefore the development server's address. Local sign-in uses a separate Google project that stays in Testing (only its test users can sign in); the production Google client lists only the production address.
 
 ## 8. Deployment ✅
 
@@ -352,6 +354,9 @@ If the load ever grows, the steps are PostgreSQL and more backend containers beh
 | Monorepo | One repository per client | Shared history, one CI, API and clients change together |
 | One VPS with Docker Compose | Kubernetes, serverless | Matches the scale; simple to run, back up and restore |
 | No separate staging server; the local Docker Compose setup is the rehearsal | A staging VPS | Halves hosting cost and upkeep for a small group; the same images and Compose file run locally before every release |
+| Google sign-in app in production with basic scopes only (`openid`, `email`, `profile`), branding without brand verification; a separate Google project for local development | Staying in Testing (only listed test users, at most 100); brand verification with a logo | Basic scopes need no app verification; local addresses stay out of the production client |
+| Watchlist entries as cards with every member's rating; an entry opens in a bottom sheet | A table; a separate entry page | Readable on a phone, where the portal is mostly used; the sheet keeps the list in place, and the same layout becomes a centred dialog on desktop |
+| Importing a watchlist with a script that reads standard input | An import page on the website; copying the file to the server | A one-time job for an administrator; the file goes straight into the container and is never stored on the server |
 | PR-only `main` with CI and squash merge | Direct commits | Every change on `main` is reviewed, tested and easy to read in history |
 
 ## 10. Keeping this document current
