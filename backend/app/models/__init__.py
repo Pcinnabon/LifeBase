@@ -2,6 +2,7 @@
 
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
+from app.models.body_weight import BodyWeight
 from app.models.program import Program, ProgramStatus
 from app.models.rate_limit import RateLimitCounter
 from app.models.title import (
@@ -26,6 +27,7 @@ from app.models.user import (
     User,
     UserIdentity,
     UserSection,
+    UserSectionSetup,
 )
 from app.models.watchlist import Watchlist, WatchlistInvite, WatchlistMember, WatchlistRole
 
@@ -33,6 +35,7 @@ __all__ = [
     "AllowedEmail",
     "AuthSession",
     "Base",
+    "BodyWeight",
     "ClientType",
     "Genre",
     "LabelColor",
@@ -54,6 +57,7 @@ __all__ = [
     "User",
     "UserIdentity",
     "UserSection",
+    "UserSectionSetup",
     "Watchlist",
     "WatchlistInvite",
     "WatchlistLabel",

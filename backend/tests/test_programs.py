@@ -392,3 +392,78 @@ def test_a_missing_program(client: TestClient, user_a: SignedInUser) -> None:
 def test_programs_need_sign_in(client: TestClient) -> None:
     for method, path in [("GET", PROGRAMS), ("POST", PROGRAMS)]:
         assert client.request(method, path).status_code == 401
+
+
+def archived(client: TestClient, user: SignedInUser, **kwargs: Any) -> dict[str, Any]:
+    program = start(client, user, **kwargs)
+    response = client.post(f"{PROGRAMS}/{program['id']}/archive", headers=user.headers)
+    value: dict[str, Any] = response.json()
+    return value
+
+
+def test_restore_an_archived_program(client: TestClient, user_a: SignedInUser) -> None:
+    program = archived(client, user_a, start_date="2026-03-02")
+    path = f"{PROGRAMS}/{program['id']}"
+
+    response = client.post(f"{path}/restore", json={}, headers=user_a.headers)
+
+    assert response.status_code == 200
+    restored = response.json()
+    assert (restored["status"], restored["archived_at"]) == ("active", None)
+    assert (restored["weekdays"], restored["start_date"]) == ([1, 3, 5], "2026-03-02")
+    again = client.post(f"{path}/restore", json={}, headers=user_a.headers)
+    assert (again.status_code, again.json()) == (409, {"error": {"code": "program_active"}})
+
+
+def test_restore_on_other_days(client: TestClient, user_a: SignedInUser) -> None:
+    program = archived(client, user_a)
+    path = f"{PROGRAMS}/{program['id']}/restore"
+
+    wrong = client.post(path, json={"weekdays": [2, 4]}, headers=user_a.headers)
+    assert wrong.json() == {"error": {"code": "program_schedule_mismatch"}}
+    body = {"weekdays": [2, 4, 6], "start_date": "2026-05-04"}
+    restored = client.post(path, json=body, headers=user_a.headers).json()
+
+    assert (restored["weekdays"], restored["start_date"]) == ([2, 4, 6], "2026-05-04")
+
+
+def test_restore_respects_the_active_limit(
+    client: TestClient, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MAX_ACTIVE_PROGRAMS_PER_USER", "1")
+    get_settings.cache_clear()
+    program = archived(client, user_a)
+    start(client, user_a)
+    path = f"{PROGRAMS}/{program['id']}"
+
+    body = {"weekdays": [2, 4, 6]}
+    response = client.post(f"{path}/restore", json=body, headers=user_a.headers)
+
+    assert response.json() == {"error": {"code": "active_program_limit_reached"}}
+    kept = client.get(path, headers=user_a.headers).json()
+    assert (kept["status"], kept["weekdays"]) == ("archived", [1, 3, 5])
+
+
+def test_delete_an_archived_program(client: TestClient, user_a: SignedInUser) -> None:
+    active = start(client, user_a)
+    gone = archived(client, user_a)
+
+    refused = client.delete(f"{PROGRAMS}/{active['id']}", headers=user_a.headers)
+    assert (refused.status_code, refused.json()) == (409, {"error": {"code": "program_active"}})
+    assert client.delete(f"{PROGRAMS}/{gone['id']}", headers=user_a.headers).status_code == 204
+
+    assert client.get(f"{PROGRAMS}/{gone['id']}", headers=user_a.headers).status_code == 404
+    assert [
+        item["id"] for item in client.get(PROGRAMS, headers=user_a.headers).json()["items"]
+    ] == [active["id"]]
+
+
+def test_others_cannot_restore_or_delete(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    program = archived(client, user_a)
+    path = f"{PROGRAMS}/{program['id']}"
+
+    assert client.post(f"{path}/restore", json={}, headers=user_b.headers).status_code == 404
+    assert client.delete(path, headers=user_b.headers).status_code == 404
+    assert client.get(path, headers=user_a.headers).json() == program

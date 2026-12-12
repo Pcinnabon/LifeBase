@@ -50,6 +50,10 @@ class UserResponse(BaseModel):
     enabled_sections: list[Section] = Field(
         description="Sections the user has turned on, in the portal's order; may be empty."
     )
+    completed_section_setups: list[Section] = Field(
+        description="Sections whose own first-use setup is done or skipped; a client shows "
+        "a section's setup while the section is missing here."
+    )
     onboarding_completed_at: datetime | None = Field(
         description="When the first-visit setup was finished; null shows the setup."
     )
@@ -147,6 +151,12 @@ class ProfileUpdate(BaseModel):
     onboarding_completed: bool | None = Field(
         default=None, description="true when the first-visit setup is finished."
     )
+    completed_section_setups: list[Section] | None = Field(
+        default=None,
+        max_length=len(Section),
+        description="The complete list of sections whose setup is done; it replaces the "
+        "current one.",
+    )
 
     @field_validator(
         "display_name",
@@ -156,6 +166,7 @@ class ProfileUpdate(BaseModel):
         "theme",
         "enabled_sections",
         "onboarding_completed",
+        "completed_section_setups",
         mode="before",
     )
     @classmethod

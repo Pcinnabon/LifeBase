@@ -8,7 +8,7 @@ other days.
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -21,6 +21,7 @@ from app.schemas.pagination import Pagination
 from app.schemas.programs import (
     ProgramPage,
     ProgramResponse,
+    ProgramRestore,
     ProgramStart,
     ProgramSummary,
     ScheduleUpdate,
@@ -28,12 +29,15 @@ from app.schemas.programs import (
 from app.services.local_dates import user_today
 from app.services.programs import (
     ActiveProgramLimitError,
+    ProgramActiveError,
     ProgramArchivedError,
     ProgramLimitError,
     ScheduleMismatchError,
     archive_program,
+    delete_program,
     get_program,
     list_programs,
+    restore_program,
     start_program,
     update_schedule,
 )
@@ -47,6 +51,12 @@ ARCHIVED: dict[int | str, dict[str, Any]] = {
     409: {
         "model": ErrorResponse,
         "description": "The program is in the archive (code: program_archived)",
+    }
+}
+ACTIVE: dict[int | str, dict[str, Any]] = {
+    409: {
+        "model": ErrorResponse,
+        "description": "The program is active; archive it first (code: program_active)",
     }
 }
 SCHEDULE_MISMATCH: dict[int | str, dict[str, Any]] = {
@@ -192,3 +202,63 @@ def archive_my_program(program: OwnProgram, db: Annotated[Session, Depends(get_d
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
     db.commit()
     return program
+
+
+@router.post(
+    "/{program_id}/restore",
+    response_model=ProgramResponse,
+    operation_id="restore_program",
+    responses={
+        **NOT_FOUND,
+        **SCHEDULE_MISMATCH,
+        409: {
+            "model": ErrorResponse,
+            "description": "The program is already active (code: program_active), or the "
+            "member already trains by the most programs allowed at the same time "
+            "(code: active_program_limit_reached)",
+        },
+    },
+)
+def restore_my_program(
+    body: ProgramRestore,
+    program: OwnProgram,
+    user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Program:
+    """Bring an archived program back to the active ones, on the same or other days.
+    To go through it again from the first week, start its `definition` as a new program."""
+    try:
+        restore_program(
+            db,
+            user,
+            program,
+            weekdays=body.weekdays,
+            start_date=body.start_date,
+            max_active=settings.max_active_programs_per_user,
+        )
+    except ProgramActiveError:
+        raise ApiError(409, ErrorCode.PROGRAM_ACTIVE) from None
+    except ScheduleMismatchError:
+        raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
+    except ActiveProgramLimitError:
+        raise ApiError(409, ErrorCode.ACTIVE_PROGRAM_LIMIT_REACHED) from None
+    db.commit()
+    return program
+
+
+@router.delete(
+    "/{program_id}",
+    status_code=204,
+    operation_id="delete_program",
+    responses={**NOT_FOUND, **ACTIVE},
+)
+def delete_my_program(program: OwnProgram, db: Annotated[Session, Depends(get_db)]) -> Response:
+    """Delete an archived program for good, with its statistics. Clients ask for
+    confirmation first; an active program has to be archived before."""
+    try:
+        delete_program(db, program)
+    except ProgramActiveError:
+        raise ApiError(409, ErrorCode.PROGRAM_ACTIVE) from None
+    db.commit()
+    return Response(status_code=204)
