@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { TitleStatus } from '@/api/generated'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /** Building blocks shared by the entry sheet and the add form. */
@@ -62,5 +65,33 @@ export function ToggleChip({
     >
       {children}
     </button>
+  )
+}
+
+/** The four statuses as buttons. Short labels keep them on one row on wider screens; a
+ * long label in another language wraps instead of running out of its button. */
+export function StatusPicker({
+  value,
+  onChange,
+}: {
+  value: TitleStatus
+  onChange: (status: TitleStatus) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      {Object.values(TitleStatus).map((status) => (
+        <Button
+          key={status}
+          type="button"
+          variant={value === status ? 'default' : 'outline'}
+          aria-pressed={value === status}
+          onClick={() => onChange(status)}
+          className="h-auto min-h-9 py-1.5 leading-tight whitespace-normal"
+        >
+          {t(`entries.statusFilter.${status}`)}
+        </Button>
+      ))}
+    </div>
   )
 }
