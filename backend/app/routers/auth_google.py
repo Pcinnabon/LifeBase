@@ -48,8 +48,15 @@ def _configured(settings: Settings) -> tuple[str, SecretStr, SecretStr] | None:
 
 
 def _back_to_site(
-    settings: Settings, error: ErrorCode | None = None, path: str = AFTER_SIGN_IN_PATH
+    settings: Settings,
+    error: ErrorCode | None = None,
+    path: str = AFTER_SIGN_IN_PATH,
+    detail: str = "",
 ) -> RedirectResponse:
+    """Return the browser to the site; a refusal is logged with its code (no personal
+    data), so a failed sign-in can be explained later."""
+    if error is not None:
+        logger.info("Google sign-in refused: %s%s", error.value, detail)
     query = f"?{urlencode({'sign_in_error': error.value})}" if error else ""
     response = RedirectResponse(settings.public_url + path + query, status_code=302)
     delete_cookie(response, FLOW_COOKIE, settings)
@@ -158,8 +165,11 @@ def callback(
         )
     except SignInError as sign_in_error:
         db.rollback()
-        logger.info("Google sign-in refused: %s", sign_in_error.code.value)
-        return _back_to_site(settings, sign_in_error.code)
+        detail = (
+            f" (registration mode {settings.registration_mode},"
+            f" invite {'present' if invite is not None else 'absent'})"
+        )
+        return _back_to_site(settings, sign_in_error.code, detail=detail)
 
     tokens = create_session(db, user, ClientType.WEB, secret_key)
     db.commit()
