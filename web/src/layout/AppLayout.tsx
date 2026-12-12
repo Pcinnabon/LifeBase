@@ -4,6 +4,7 @@ import { useCurrentUser, useSaveProfile } from '@/auth/session'
 import { cn } from '@/lib/utils'
 import type { ThemeMode } from '@/theme/theme'
 import { ThemeToggle } from '@/theme/ThemeToggle'
+import { TimeZonePrompt } from '@/timezone/TimeZonePrompt'
 import { navItems, type NavItem } from './navigation'
 
 function SideLink({ item }: { item: NavItem }) {
@@ -78,6 +79,7 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">
+        <TimeZonePrompt />
         <Outlet />
       </main>
 

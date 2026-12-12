@@ -66,6 +66,11 @@ def test_empty_update_changes_nothing(client: TestClient, user_a: SignedInUser) 
         ({"display_name": None}, "display_name"),
         ({"locale": "de"}, "locale"),
         ({"locale": None}, "locale"),
+        ({"timezone": "Mars/Olympus_Mons"}, "timezone"),
+        ({"timezone": "asia/karachi"}, "timezone"),
+        ({"timezone": ""}, "timezone"),
+        ({"timezone": "Z" * 65}, "timezone"),
+        ({"timezone": None}, "timezone"),
         # Not editable by the user: email comes from Google, roles from administrators.
         ({"role": "admin"}, "role"),
         ({"email": "other@example.test"}, "email"),
@@ -87,6 +92,26 @@ def test_invalid_or_forbidden_changes_are_rejected(
     assert error["details"][0]["loc"] == ["body", field]
     user = reload(db_session, user_a)
     assert (user.display_name, user.role, user.email) == ("User A", Role.USER, user_a.user.email)
+
+
+def test_time_zone_is_empty_until_set(
+    client: TestClient, db_session: Session, user_a: SignedInUser
+) -> None:
+    assert client.get(ME, headers=user_a.headers).json()["timezone"] is None
+
+    response = client.patch(ME, json={"timezone": " Asia/Karachi "}, headers=user_a.headers)
+
+    assert response.status_code == 200
+    assert response.json()["timezone"] == "Asia/Karachi"
+    assert reload(db_session, user_a).timezone == "Asia/Karachi"
+
+
+def test_time_zone_accepts_aliases_browsers_report(
+    client: TestClient, user_a: SignedInUser
+) -> None:
+    response = client.patch(ME, json={"timezone": "Asia/Calcutta"}, headers=user_a.headers)
+
+    assert response.json()["timezone"] == "Asia/Calcutta"
 
 
 def test_users_change_only_their_own_profile(

@@ -377,6 +377,8 @@ export interface ProfileUpdate {
   /** A new nickname. Free while onboarding; afterwards at most once in 30 days (see username_change_available_at). */
   username?: string | null
   locale?: Locale | null
+  /** The member's time zone. Clients set it from the device when the profile has none and ask before replacing a different one. */
+  timezone?: string | null
   theme?: Theme | null
   /** A default avatar code; null removes the choice. */
   default_avatar?: DefaultAvatar | null
@@ -469,7 +471,7 @@ export interface TitleCreate {
   original_title?: string | null
   year?: number | null
   note?: string | null
-  /** Set to today (UTC) when the status becomes done and no date is given; clients send the user's local date. */
+  /** Set to today in the member's time zone (users.timezone) when the status becomes done and no date is given. */
   watched_on?: string | null
   season?: number | null
   episode?: number | null
@@ -557,7 +559,7 @@ export interface TitleUpdate {
   original_title?: string | null
   year?: number | null
   note?: string | null
-  /** Set to today (UTC) when the status becomes done and no date is given; clients send the user's local date. */
+  /** Set to today in the member's time zone (users.timezone) when the status becomes done and no date is given. */
   watched_on?: string | null
   season?: number | null
   episode?: number | null
@@ -581,6 +583,8 @@ export interface UserResponse {
   /** From when the nickname can be changed again; null if it can be now. */
   username_change_available_at: string | null
   locale: Locale
+  /** IANA time zone name; the member's local dates (workouts) follow it. null until a client sends one; the backend uses UTC meanwhile. */
+  timezone: string | null
   role: Role
   theme: Theme
   /** Code of the chosen default avatar picture; null if none is chosen. */
@@ -4638,10 +4642,10 @@ export const getCreateTitleUrl = () => {
 }
 
 /**
- * Add an entry to a watchlist (any member). Watched entries get today's date unless
- * `watched_on` is given. For a TMDB title the server fetches its names in English and
- * Russian, original name, year and poster from TMDB; if TMDB cannot be reached, the
- * values sent are kept until the next TMDB refresh.
+ * Add an entry to a watchlist (any member). Watched entries get today's date in the
+ * member's time zone unless `watched_on` is given. For a TMDB title the server fetches
+ * its names in English and Russian, original name, year and poster from TMDB; if TMDB
+ * cannot be reached, the values sent are kept until the next TMDB refresh.
  * @summary Create Watchlist Title
  */
 export const createTitle = async (
@@ -4707,10 +4711,10 @@ export type CreateTitleMutationError = ErrorType<ErrorResponse>
 export type CreateTitleMutationVariables = { data: TitleCreate }
 
 /**
- * Add an entry to a watchlist (any member). Watched entries get today's date unless
- * `watched_on` is given. For a TMDB title the server fetches its names in English and
- * Russian, original name, year and poster from TMDB; if TMDB cannot be reached, the
- * values sent are kept until the next TMDB refresh.
+ * Add an entry to a watchlist (any member). Watched entries get today's date in the
+ * member's time zone unless `watched_on` is given. For a TMDB title the server fetches
+ * its names in English and Russian, original name, year and poster from TMDB; if TMDB
+ * cannot be reached, the values sent are kept until the next TMDB refresh.
  * @summary Create Watchlist Title
  */
 export const useCreateTitle = <
@@ -4887,7 +4891,8 @@ export const getUpdateTitleUrl = (titleId: string) => {
 }
 
 /**
- * Change an entry (any member). Marking it watched records today's date unless
+ * Change an entry (any member). Marking it watched records today's date in the member's
+ * time zone unless
  * `watched_on` is given or already set.
  * @summary Update Watchlist Title
  */
@@ -4958,7 +4963,8 @@ export type UpdateTitleMutationVariables = {
 }
 
 /**
- * Change an entry (any member). Marking it watched records today's date unless
+ * Change an entry (any member). Marking it watched records today's date in the member's
+ * time zone unless
  * `watched_on` is given or already set.
  * @summary Update Watchlist Title
  */

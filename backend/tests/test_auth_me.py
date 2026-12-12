@@ -42,6 +42,7 @@ def test_me_with_bearer_token(
         "username": user.username,
         "username_change_available_at": None,
         "locale": "en",
+        "timezone": None,
         "role": "user",
         "theme": "system",
         "default_avatar": None,

@@ -29,6 +29,7 @@ from app.schemas.titles import (
     TitleUpdate,
 )
 from app.services.labels import LabelNotFoundError
+from app.services.local_dates import user_today
 from app.services.titles import (
     GenreNotFoundError,
     TitleDuplicateError,
@@ -165,10 +166,10 @@ def create_watchlist_title(
     settings: Annotated[Settings, Depends(get_settings)],
     http: Annotated[httpx2.Client, Depends(get_http_client)],
 ) -> TitleResponse:
-    """Add an entry to a watchlist (any member). Watched entries get today's date unless
-    `watched_on` is given. For a TMDB title the server fetches its names in English and
-    Russian, original name, year and poster from TMDB; if TMDB cannot be reached, the
-    values sent are kept until the next TMDB refresh."""
+    """Add an entry to a watchlist (any member). Watched entries get today's date in the
+    member's time zone unless `watched_on` is given. For a TMDB title the server fetches
+    its names in English and Russian, original name, year and poster from TMDB; if TMDB
+    cannot be reached, the values sent are kept until the next TMDB refresh."""
     _require_member(db, body.watchlist_id, user)
     values = body.model_dump(exclude={"watchlist_id", "genre_ids", "label_ids"})
     try:
@@ -179,6 +180,7 @@ def create_watchlist_title(
             body.genre_ids,
             body.label_ids,
             max_titles=settings.max_titles_per_watchlist,
+            today=user_today(user),
         )
     except TitleDuplicateError:
         raise ApiError(409, ErrorCode.TITLE_ALREADY_IN_WATCHLIST) from None
@@ -223,12 +225,13 @@ def update_watchlist_title(
     user: CurrentUser,
     db: Annotated[Session, Depends(get_db)],
 ) -> TitleResponse:
-    """Change an entry (any member). Marking it watched records today's date unless
+    """Change an entry (any member). Marking it watched records today's date in the member's
+    time zone unless
     `watched_on` is given or already set."""
     title = _member_title(title_id, user, db)
     changes = body.model_dump(exclude_unset=True, exclude={"genre_ids", "label_ids"})
     try:
-        update_title(db, title, changes, body.genre_ids, body.label_ids)
+        update_title(db, title, changes, body.genre_ids, body.label_ids, today=user_today(user))
     except TmdbFieldError:
         raise ApiError(422, ErrorCode.TMDB_FIELD_NOT_EDITABLE) from None
     except GenreNotFoundError:

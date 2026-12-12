@@ -51,6 +51,25 @@ describe('ProfilePage', () => {
     ).toBeInTheDocument()
   })
 
+  it('saves a time zone chosen from the list', async () => {
+    const { calls, events } = await openProfile(
+      demoUser({ timezone: 'Asia/Calcutta' }),
+    )
+    const field = screen.getByLabelText('Time zone')
+    // An alias the browser may not list itself is still offered while it is chosen.
+    expect(field).toHaveValue('Asia/Calcutta')
+
+    await events.selectOptions(field, 'Asia/Karachi')
+
+    await waitFor(() => {
+      expect(changes(calls)).toEqual([{ timezone: 'Asia/Karachi' }])
+    })
+    expect(field).toHaveValue('Asia/Karachi')
+    expect(
+      screen.getByRole('option', { name: /^Asia\/Karachi \(GMT\+0?5/ }),
+    ).toBeInTheDocument()
+  })
+
   it('saves a new name with its button', async () => {
     const { calls, events } = await openProfile()
     const save = within(formOf('Display name')).getByRole('button', {

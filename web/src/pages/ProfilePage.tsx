@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Section,
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { errorMessage } from '@/i18n/errors'
 import { nativeLanguageName, SUPPORTED_LOCALES } from '@/i18n/locale'
@@ -42,6 +43,11 @@ import { UsernameField } from '@/profile/UsernameField'
 import { useUsernameStatus } from '@/profile/usernameStatus'
 import { THEME_MODES, type ThemeMode } from '@/theme/theme'
 import { useTheme } from '@/theme/useTheme'
+import {
+  browserTimeZone,
+  timeZoneChoices,
+  timeZoneLabel,
+} from '@/timezone/timeZones'
 
 function Problem({ error }: { error: unknown }) {
   const { t } = useTranslation()
@@ -226,7 +232,49 @@ function IdentityCard() {
   )
 }
 
-/** Language and theme apply at once and are saved to the profile. */
+/** The zone the member's workouts are dated by; the list shows each zone's offset. */
+function TimeZoneField() {
+  const { t, i18n } = useTranslation()
+  const user = useCurrentUser()
+  const save = useSaveProfile()
+  const zones = useMemo(
+    () =>
+      timeZoneChoices(user.timezone, browserTimeZone()).map((zone) => ({
+        zone,
+        label: timeZoneLabel(i18n.language, zone),
+      })),
+    [user.timezone, i18n.language],
+  )
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="profile-timezone">{t('timezone.label')}</Label>
+      <NativeSelect
+        id="profile-timezone"
+        className="w-full sm:w-80"
+        value={user.timezone ?? ''}
+        disabled={save.isPending}
+        onChange={(event) =>
+          save.mutate({ data: { timezone: event.target.value } })
+        }
+      >
+        {user.timezone ? null : (
+          <NativeSelectOption value="">
+            {t('timezone.notSet')}
+          </NativeSelectOption>
+        )}
+        {zones.map(({ zone, label }) => (
+          <NativeSelectOption key={zone} value={zone}>
+            {label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+      <p className="text-sm text-muted-foreground">{t('timezone.hint')}</p>
+      <Problem error={save.error} />
+    </div>
+  )
+}
+
+/** Language, theme and time zone apply at once and are saved to the profile. */
 function AppearanceCard() {
   const { t, i18n } = useTranslation()
   const user = useCurrentUser()
@@ -273,6 +321,7 @@ function AppearanceCard() {
         </div>
       </div>
       <Problem error={save.error} />
+      <TimeZoneField />
     </ProfileCard>
   )
 }

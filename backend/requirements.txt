@@ -22,3 +22,6 @@ httpx2==2.18.1
 pillow==13.0.0
 # Parses multipart/form-data request bodies: file uploads in FastAPI.
 python-multipart==0.0.34
+# The IANA time zone database for Python's zoneinfo: members' local dates (workouts).
+# Windows and slim Docker images have no system copy; this one is the same everywhere.
+tzdata==2026.6
