@@ -112,6 +112,12 @@ class ErrorCode(StrEnum):
     ACTIVE_PROGRAM_LIMIT_REACHED = "active_program_limit_reached"
     # The program is in the archive; only an active program's schedule changes.
     PROGRAM_ARCHIVED = "program_archived"
+    # The program is active; archive it first.
+    PROGRAM_ACTIVE = "program_active"
+    # No such sample program.
+    PROGRAM_SAMPLE_NOT_FOUND = "program_sample_not_found"
+    # A body weight for a day that has not come yet in the member's time zone.
+    BODY_WEIGHT_FUTURE_DATE = "body_weight_future_date"
     # The days of the week do not match the program's workouts per week.
     PROGRAM_SCHEDULE_MISMATCH = "program_schedule_mismatch"
 

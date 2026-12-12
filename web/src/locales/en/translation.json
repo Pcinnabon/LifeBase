@@ -415,7 +415,10 @@
     "program_limit_reached": "You already keep the maximum number of workout programs.",
     "program_schedule_mismatch": "Pick as many different days of the week as the program has workouts per week.",
     "active_program_limit_reached": "You already train by the maximum number of programs at once. Archive one first.",
-    "program_archived": "This program is in the archive."
+    "program_archived": "This program is in the archive.",
+    "program_active": "This program is active. Archive it first.",
+    "program_sample_not_found": "This sample program is no longer available.",
+    "body_weight_future_date": "You can record your weight for today or earlier days only."
   },
   "welcome": {
     "about": "A private portal for friends and family, open by invitation.",

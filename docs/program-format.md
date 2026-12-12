@@ -188,7 +188,7 @@ A small program: 3 workouts a week, two phases, two day types. Day A has two var
 
 Here the workouts go: week 1 A (push-ups), B, A (push-ups); week 2 B, A (dips), B; and so on. Weeks 1-2 use the first load of every exercise, weeks 3-6 and any week after them the second.
 
-A full sample program, in English and in Russian, is in `seed/programs/`.
+A full sample program, in English and in Russian, is in `backend/app/program_samples/`; members pick it on the website.
 
 ## Asking an AI assistant for a program
 

@@ -47,7 +47,7 @@ repos:
         language: pygrep
         entry: '[\xD0-\xD3][\x80-\xBF]'
         types: [text]
-        exclude: ^(README\.ru\.md|seed/.*|web/.*/locales/ru/.*)$
+        exclude: ^(README\.ru\.md|seed/.*|web/.*/locales/ru/.*|backend/app/program_samples/.*\.ru\.json)$
 
       # Static type check of the backend (settings in backend/pyproject.toml).
       # Runs with the project's .venv, because mypy needs the installed dependencies.

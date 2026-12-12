@@ -28,7 +28,11 @@ from app.services.avatars import (
     remove_uploaded_avatar,
     set_uploaded_avatar,
 )
-from app.services.profile import set_enabled_sections, set_onboarding_completed
+from app.services.profile import (
+    set_completed_section_setups,
+    set_enabled_sections,
+    set_onboarding_completed,
+)
 from app.services.usernames import (
     UsernameChangeTooSoonError,
     UsernameTakenError,
@@ -81,6 +85,7 @@ def update_me(
             raise ApiError(409, ErrorCode.USERNAME_CHANGE_TOO_SOON) from None
     sections = values.pop("enabled_sections", None)
     completed = values.pop("onboarding_completed", None)
+    setups = values.pop("completed_section_setups", None)
     if values.get("default_avatar") is not None:
         # Choosing a default picture replaces an uploaded one.
         remove_uploaded_avatar(storage, user)
@@ -90,6 +95,8 @@ def update_me(
         set_enabled_sections(db, user, sections)
     if completed is not None:
         set_onboarding_completed(user, completed=completed)
+    if setups is not None:
+        set_completed_section_setups(db, user, setups)
     try:
         db.commit()
     except IntegrityError:

@@ -4,7 +4,7 @@ from enum import StrEnum
 
 from sqlalchemy.orm import Session
 
-from app.models import Section, User, UserSection
+from app.models import Section, User, UserSection, UserSectionSetup
 from app.models.common import utc_now
 
 
@@ -50,3 +50,17 @@ def set_onboarding_completed(user: User, *, completed: bool) -> None:
         user.onboarding_completed_at = None
     elif user.onboarding_completed_at is None:
         user.onboarding_completed_at = utc_now()
+
+
+def set_completed_section_setups(session: Session, user: User, sections: list[Section]) -> None:
+    """Make exactly these sections' setups done, keeping when each was first done."""
+    wanted = set(sections)
+    current = {row.section: row for row in user.section_setups}
+    for section, row in current.items():
+        if section not in wanted:
+            user.section_setups.remove(row)
+    for section in wanted - current.keys():
+        user.section_setups.append(UserSectionSetup(section=section))
+    if wanted != current.keys():
+        user.updated_at = utc_now()
+    session.flush()

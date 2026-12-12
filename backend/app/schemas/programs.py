@@ -198,6 +198,11 @@ class ScheduleUpdate(_Strict):
         return value
 
 
+class ProgramRestore(ScheduleUpdate):
+    """Bring an archived program back. Send only what changes: the days of the week and
+    the start date stay as they were otherwise."""
+
+
 class ProgramResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -221,6 +226,26 @@ class ProgramSummary(BaseModel):
     start_date: date
     archived_at: datetime | None
     created_at: datetime
+
+
+class ProgramSampleSummary(BaseModel):
+    """A sample program in a list: enough to choose one."""
+
+    code: str = Field(description="Identifies the sample: `GET /program-samples/{code}`.")
+    name: str
+    description: str
+    workouts_per_week: int
+    weeks: int = Field(description="How many weeks the phases last together.")
+
+    @classmethod
+    def of(cls, code: str, definition: ProgramDefinition) -> Self:
+        return cls(
+            code=code,
+            name=definition.name,
+            description=definition.description,
+            workouts_per_week=definition.workouts_per_week,
+            weeks=sum(phase.weeks for phase in definition.phases),
+        )
 
 
 class ProgramPage(PageInfo):
