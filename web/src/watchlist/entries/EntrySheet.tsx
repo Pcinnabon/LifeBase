@@ -38,7 +38,7 @@ import {
   type EntryDraft,
 } from './draft'
 import { Score } from './EntryCard'
-import { Field, Group, ToggleChip } from './formParts'
+import { Field, Group, StatusPicker, ToggleChip } from './formParts'
 import { posterUrl } from './posters'
 import { RatingPicker } from './RatingPicker'
 
@@ -173,19 +173,7 @@ function EntryForm({
 
       <div className="space-y-5 px-4 pb-4">
         <Group label={t('entries.sheet.status')}>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {Object.values(TitleStatus).map((status) => (
-              <Button
-                key={status}
-                type="button"
-                variant={draft.status === status ? 'default' : 'outline'}
-                aria-pressed={draft.status === status}
-                onClick={() => setStatus(status)}
-              >
-                {t(`entries.status.${status}`)}
-              </Button>
-            ))}
-          </div>
+          <StatusPicker value={draft.status} onChange={setStatus} />
         </Group>
 
         {draft.status === 'done' ? (

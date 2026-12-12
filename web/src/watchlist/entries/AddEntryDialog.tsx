@@ -26,7 +26,7 @@ import { useRefreshEntries } from '../cache'
 import { TITLE_MAX_LENGTH } from '../limits'
 import { genreClasses, LABEL_CLASSES } from './colors'
 import { localToday, toggle } from './draft'
-import { Field, Group, ToggleChip } from './formParts'
+import { Field, Group, StatusPicker, ToggleChip } from './formParts'
 import { posterUrl } from './posters'
 
 /** TMDB is asked once typing pauses, and only for two letters or more. */
@@ -374,19 +374,7 @@ function AddForm({
         </div>
 
         <Group label={t('entries.sheet.status')}>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {Object.values(TitleStatus).map((value) => (
-              <Button
-                key={value}
-                type="button"
-                variant={status === value ? 'default' : 'outline'}
-                aria-pressed={status === value}
-                onClick={() => setStatus(value)}
-              >
-                {t(`entries.status.${value}`)}
-              </Button>
-            ))}
-          </div>
+          <StatusPicker value={status} onChange={setStatus} />
         </Group>
 
         {labels.data && labels.data.items.length > 0 ? (
