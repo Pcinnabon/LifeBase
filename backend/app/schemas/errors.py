@@ -103,6 +103,14 @@ class ErrorCode(StrEnum):
     # A TMDB entry takes its original name, year and poster from TMDB.
     TMDB_FIELD_NOT_EDITABLE = "tmdb_field_not_editable"
 
+    # Workouts.
+    # The member has no active program, or no such program of theirs.
+    PROGRAM_NOT_FOUND = "program_not_found"
+    # The member keeps the most programs allowed (active and archive together).
+    PROGRAM_LIMIT_REACHED = "program_limit_reached"
+    # The days of the week do not match the program's workouts per week.
+    PROGRAM_SCHEDULE_MISMATCH = "program_schedule_mismatch"
+
 
 class ErrorDetail(BaseModel):
     """One problem in the request, for example a missing or invalid field."""

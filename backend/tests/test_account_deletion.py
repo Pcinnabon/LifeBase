@@ -27,6 +27,7 @@ from app.models import (
 from app.models.common import utc_now
 from app.services.account_deletion import purge_due_accounts
 from tests.conftest import SignedInUser
+from tests.test_programs import definition as program_definition
 
 ME = "/api/v1/auth/me"
 DELETION = "/api/v1/auth/me/deletion"
@@ -252,6 +253,10 @@ def test_purge_removes_all_of_the_users_data(
         files={"file": ("b.png", png(), "image/png")},
         headers=user_b.headers,
     )
+    # A workout program: the active one and the archive.
+    for _ in range(2):
+        program = {"definition": program_definition(), "weekdays": [1, 3, 5]}
+        client.post("/api/v1/program", json=program, headers=user_a.headers)
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
     assert len(list(files.root.rglob("*.webp"))) == 2

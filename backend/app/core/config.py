@@ -70,6 +70,8 @@ class Settings(BaseSettings):
     max_titles_per_watchlist: int = Field(default=5000, ge=1)
     # Labels of one watchlist.
     max_labels_per_watchlist: int = Field(default=50, ge=1)
+    # Workout programs one person keeps: the active one and the archive.
+    max_programs_per_user: int = Field(default=100, ge=1)
     # Unused, unexpired invites of one watchlist at a time.
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # How long an invite link works.

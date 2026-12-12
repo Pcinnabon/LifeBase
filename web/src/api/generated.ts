@@ -40,6 +40,120 @@ export interface CreatedInviteResponse {
 }
 
 /**
+ * How much of something to do once: repetitions, a duration, or both, per side if
+ * `per_side`; a weight; a note for anything else ("from the knees", "band").
+ */
+export interface Dose {
+  reps_min?: number | null
+  /** Upper end of a range; null for exact reps. */
+  reps_max?: number | null
+  duration_seconds?: number | null
+  /** Per hand for dumbbells, as the note says. */
+  weight_kg?: number | null
+  /** Reps or time are for each side. */
+  per_side?: boolean
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  note?: string
+}
+
+export interface WarmupItem {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  tip?: string
+  dose: Dose
+}
+
+/**
+ * An exercise's load in one phase.
+ */
+export interface Load {
+  reps_min?: number | null
+  /** Upper end of a range; null for exact reps. */
+  reps_max?: number | null
+  duration_seconds?: number | null
+  /** Per hand for dumbbells, as the note says. */
+  weight_kg?: number | null
+  /** Reps or time are for each side. */
+  per_side?: boolean
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  note?: string
+  /**
+   * @minimum 1
+   * @maximum 20
+   */
+  sets: number
+  /** Rest after each set; null for the default. */
+  rest_seconds?: number | null
+}
+
+export interface Exercise {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  tip?: string
+  /** One load per phase, in the order of the phases. */
+  loads: Load[]
+}
+
+export interface Variant {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /** @maxItems 30 */
+  warmup?: WarmupItem[]
+  /**
+   * @minItems 1
+   * @maxItems 30
+   */
+  exercises: Exercise[]
+}
+
+export interface DayType {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * What the day trains.
+   * @minLength 0
+   * @maxLength 200
+   */
+  focus?: string
+  /**
+   * Common to every variant.
+   * @maxItems 30
+   */
+  warmup?: WarmupItem[]
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  variants: Variant[]
+}
+
+/**
  * Codes of the default avatar pictures. Clients ship a picture for each code.
  *
  * The pictures may be redrawn without changing codes. New codes may be added (an
@@ -121,6 +235,9 @@ export const ErrorCode = {
   label_limit_reached: 'label_limit_reached',
   media_search_unavailable: 'media_search_unavailable',
   tmdb_field_not_editable: 'tmdb_field_not_editable',
+  program_not_found: 'program_not_found',
+  program_limit_reached: 'program_limit_reached',
+  program_schedule_mismatch: 'program_schedule_mismatch',
 } as const
 
 /**
@@ -348,6 +465,25 @@ export interface OwnerTransfer {
   user_id: string
 }
 
+export interface Phase {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  note?: string
+  /**
+   * How many program weeks the phase lasts.
+   * @minimum 1
+   * @maximum 52
+   */
+  weeks: number
+}
+
 export type Theme = (typeof Theme)[keyof typeof Theme]
 
 export const Theme = {
@@ -386,6 +522,94 @@ export interface ProfileUpdate {
   enabled_sections?: Section[] | null
   /** true when the first-visit setup is finished. */
   onboarding_completed?: boolean | null
+}
+
+/**
+ * A workout program, without the member's schedule. See the module description.
+ */
+export interface ProgramDefinition {
+  format: 'lifebase.program'
+  version: 1
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  description?: string
+  /**
+   * @minimum 1
+   * @maximum 7
+   */
+  workouts_per_week: number
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  phases: Phase[]
+  /**
+   * @minItems 1
+   * @maxItems 7
+   */
+  day_types: DayType[]
+}
+
+export type ProgramStatus = (typeof ProgramStatus)[keyof typeof ProgramStatus]
+
+export const ProgramStatus = {
+  active: 'active',
+  archived: 'archived',
+} as const
+
+/**
+ * A program in a list: its name and dates, without the document.
+ */
+export interface ProgramSummary {
+  id: string
+  name: string
+  status: ProgramStatus
+  start_date: string
+  archived_at: string | null
+  created_at: string
+}
+
+export interface ProgramPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ProgramSummary[]
+}
+
+export interface ProgramResponse {
+  id: string
+  status: ProgramStatus
+  definition: ProgramDefinition
+  weekdays: number[]
+  start_date: string
+  archived_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Start training by a program; the current one, if any, goes to the archive.
+ */
+export interface ProgramStart {
+  definition: ProgramDefinition
+  /**
+   * ISO weekdays (1 = Monday ... 7 = Sunday), as many as the program has workouts per week.
+   * @minItems 1
+   * @maxItems 7
+   * @items.minimum 1
+   * @items.maximum 7
+   */
+  weekdays: number[]
+  /** The member's local date; null for today. */
+  start_date?: string | null
 }
 
 /**
@@ -435,6 +659,14 @@ export const Role = {
   admin: 'admin',
   assistant: 'assistant',
 } as const
+
+/**
+ * Change the active program's schedule. Send only what changes.
+ */
+export interface ScheduleUpdate {
+  weekdays?: number[] | null
+  start_date?: string | null
+}
 
 /**
  * When the new tokens expire. Tokens themselves are included only for mobile apps;
@@ -769,6 +1001,22 @@ export type SearchMediaParams = {
   q: string
   /** Mark results already in this watchlist (members only). */
   watchlist_id?: string | null
+}
+
+export type ListProgramsParams = {
+  /** Only active or only archived programs. */
+  status?: ProgramStatus | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
 }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -6156,6 +6404,792 @@ export function useSearchMedia<
   queryKey: DataTag<QueryKey, TData, TError>
 } {
   const queryOptions = getSearchMediaQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetActiveProgramUrl = () => {
+  return `/api/v1/program`
+}
+
+/**
+ * The program the member trains by. Saving `definition` as a file gives the
+ * program's JSON file (format: docs/program-format.md).
+ * @summary Get My Program
+ */
+export const getActiveProgram = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramResponse> => {
+  return http<ProgramResponse>(getGetActiveProgramUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetActiveProgramQueryKey = () => {
+  return [`/api/v1/program`] as const
+}
+
+export const getGetActiveProgramQueryOptions = <
+  TData = Awaited<ReturnType<typeof getActiveProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getActiveProgram>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetActiveProgramQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getActiveProgram>>
+  > = ({ signal }) => getActiveProgram({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getActiveProgram>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetActiveProgramQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getActiveProgram>>
+>
+export type GetActiveProgramQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The program the member trains by. Saving `definition` as a file gives the
+ * program's JSON file (format: docs/program-format.md).
+ * @summary Get My Program
+ */
+export function useGetActiveProgram<
+  TData = Awaited<ReturnType<typeof getActiveProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getActiveProgram>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActiveProgram>>,
+          TError,
+          Awaited<ReturnType<typeof getActiveProgram>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The program the member trains by. Saving `definition` as a file gives the
+ * program's JSON file (format: docs/program-format.md).
+ * @summary Get My Program
+ */
+export function useGetActiveProgram<
+  TData = Awaited<ReturnType<typeof getActiveProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getActiveProgram>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActiveProgram>>,
+          TError,
+          Awaited<ReturnType<typeof getActiveProgram>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The program the member trains by. Saving `definition` as a file gives the
+ * program's JSON file (format: docs/program-format.md).
+ * @summary Get My Program
+ */
+export function useGetActiveProgram<
+  TData = Awaited<ReturnType<typeof getActiveProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getActiveProgram>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The program the member trains by. Saving `definition` as a file gives the
+ * program's JSON file (format: docs/program-format.md).
+ * @summary Get My Program
+ */
+export function useGetActiveProgram<
+  TData = Awaited<ReturnType<typeof getActiveProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getActiveProgram>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetActiveProgramQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getStartProgramUrl = () => {
+  return `/api/v1/program`
+}
+
+/**
+ * Start training by a program (uploaded, from the editor or a sample). The current
+ * program, if any, goes to the archive with its statistics.
+ * @summary Start My Program
+ */
+export const startProgram = async (
+  programStart: ProgramStart,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramResponse> => {
+  return http<ProgramResponse>(getStartProgramUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(programStart),
+  })
+}
+
+export const getStartProgramMutationKey = () => ['startProgram'] as const
+
+export const getStartProgramMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startProgram>>,
+    TError,
+    StartProgramMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startProgram>>,
+  TError,
+  StartProgramMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartProgramMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startProgram>>,
+    StartProgramMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return startProgram(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type StartProgramMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startProgram>>
+>
+export type StartProgramMutationBody = ProgramStart
+export type StartProgramMutationError = ErrorType<ErrorResponse>
+export type StartProgramMutationVariables = { data: ProgramStart }
+
+/**
+ * Start training by a program (uploaded, from the editor or a sample). The current
+ * program, if any, goes to the archive with its statistics.
+ * @summary Start My Program
+ */
+export const useStartProgram = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startProgram>>,
+      TError,
+      StartProgramMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startProgram>>,
+  TError,
+  StartProgramMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartProgramMutationOptions(options), queryClient)
+}
+
+export const getStopProgramUrl = () => {
+  return `/api/v1/program`
+}
+
+/**
+ * Train by no program for now; the active one goes to the archive.
+ * @summary Stop My Program
+ */
+export const stopProgram = async (
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getStopProgramUrl(), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getStopProgramMutationKey = () => ['stopProgram'] as const
+
+export const getStopProgramMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof stopProgram>>,
+    TError,
+    void,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof stopProgram>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getStopProgramMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof stopProgram>>,
+    void
+  > = () => {
+    return stopProgram(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type StopProgramMutationResult = NonNullable<
+  Awaited<ReturnType<typeof stopProgram>>
+>
+
+export type StopProgramMutationError = ErrorType<ErrorResponse>
+
+/**
+ * Train by no program for now; the active one goes to the archive.
+ * @summary Stop My Program
+ */
+export const useStopProgram = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof stopProgram>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof stopProgram>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getStopProgramMutationOptions(options), queryClient)
+}
+
+export const getUpdateProgramScheduleUrl = () => {
+  return `/api/v1/program`
+}
+
+/**
+ * Change the days of the week or the start date of the active program.
+ * @summary Update My Schedule
+ */
+export const updateProgramSchedule = async (
+  scheduleUpdate: ScheduleUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramResponse> => {
+  return http<ProgramResponse>(getUpdateProgramScheduleUrl(), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(scheduleUpdate),
+  })
+}
+
+export const getUpdateProgramScheduleMutationKey = () =>
+  ['updateProgramSchedule'] as const
+
+export const getUpdateProgramScheduleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateProgramSchedule>>,
+    TError,
+    UpdateProgramScheduleMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateProgramSchedule>>,
+  TError,
+  UpdateProgramScheduleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateProgramScheduleMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateProgramSchedule>>,
+    UpdateProgramScheduleMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return updateProgramSchedule(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateProgramScheduleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateProgramSchedule>>
+>
+export type UpdateProgramScheduleMutationBody = ScheduleUpdate
+export type UpdateProgramScheduleMutationError = ErrorType<ErrorResponse>
+export type UpdateProgramScheduleMutationVariables = { data: ScheduleUpdate }
+
+/**
+ * Change the days of the week or the start date of the active program.
+ * @summary Update My Schedule
+ */
+export const useUpdateProgramSchedule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateProgramSchedule>>,
+      TError,
+      UpdateProgramScheduleMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateProgramSchedule>>,
+  TError,
+  UpdateProgramScheduleMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateProgramScheduleMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListProgramsUrl = (params?: ListProgramsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/programs?${stringifiedParams}`
+    : `/api/v1/programs`
+}
+
+/**
+ * The member's programs, newest first: the active one and the archive.
+ * @summary List My Programs
+ */
+export const listPrograms = async (
+  params?: ListProgramsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramPage> => {
+  return http<ProgramPage>(getListProgramsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListProgramsQueryKey = (params?: ListProgramsParams) => {
+  return [`/api/v1/programs`, ...(params ? [params] : [])] as const
+}
+
+export const getListProgramsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPrograms>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListProgramsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListProgramsQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPrograms>>> = ({
+    signal,
+  }) => listPrograms(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPrograms>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListProgramsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPrograms>>
+>
+export type ListProgramsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's programs, newest first: the active one and the archive.
+ * @summary List My Programs
+ */
+export function useListPrograms<
+  TData = Awaited<ReturnType<typeof listPrograms>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListProgramsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPrograms>>,
+          TError,
+          Awaited<ReturnType<typeof listPrograms>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's programs, newest first: the active one and the archive.
+ * @summary List My Programs
+ */
+export function useListPrograms<
+  TData = Awaited<ReturnType<typeof listPrograms>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListProgramsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPrograms>>,
+          TError,
+          Awaited<ReturnType<typeof listPrograms>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's programs, newest first: the active one and the archive.
+ * @summary List My Programs
+ */
+export function useListPrograms<
+  TData = Awaited<ReturnType<typeof listPrograms>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListProgramsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's programs, newest first: the active one and the archive.
+ * @summary List My Programs
+ */
+export function useListPrograms<
+  TData = Awaited<ReturnType<typeof listPrograms>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListProgramsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPrograms>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getListProgramsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetProgramUrl = (programId: string) => {
+  return `/api/v1/programs/${programId}`
+}
+
+/**
+ * One of the member's programs, active or archived.
+ * @summary Get One Program
+ */
+export const getProgram = async (
+  programId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramResponse> => {
+  return http<ProgramResponse>(getGetProgramUrl(programId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetProgramQueryKey = (programId: string) => {
+  return [`/api/v1/programs/${programId}`] as const
+}
+
+export const getGetProgramQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetProgramQueryKey(programId)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProgram>>> = ({
+    signal,
+  }) => getProgram(programId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: programId !== null && programId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getProgram>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProgramQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getProgram>>
+>
+export type GetProgramQueryError = ErrorType<ErrorResponse>
+
+/**
+ * One of the member's programs, active or archived.
+ * @summary Get One Program
+ */
+export function useGetProgram<
+  TData = Awaited<ReturnType<typeof getProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProgram>>,
+          TError,
+          Awaited<ReturnType<typeof getProgram>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * One of the member's programs, active or archived.
+ * @summary Get One Program
+ */
+export function useGetProgram<
+  TData = Awaited<ReturnType<typeof getProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProgram>>,
+          TError,
+          Awaited<ReturnType<typeof getProgram>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * One of the member's programs, active or archived.
+ * @summary Get One Program
+ */
+export function useGetProgram<
+  TData = Awaited<ReturnType<typeof getProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * One of the member's programs, active or archived.
+ * @summary Get One Program
+ */
+export function useGetProgram<
+  TData = Awaited<ReturnType<typeof getProgram>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getProgram>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetProgramQueryOptions(programId, options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
