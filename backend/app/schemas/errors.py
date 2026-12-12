@@ -104,10 +104,14 @@ class ErrorCode(StrEnum):
     TMDB_FIELD_NOT_EDITABLE = "tmdb_field_not_editable"
 
     # Workouts.
-    # The member has no active program, or no such program of theirs.
+    # No such program of the member's.
     PROGRAM_NOT_FOUND = "program_not_found"
     # The member keeps the most programs allowed (active and archive together).
     PROGRAM_LIMIT_REACHED = "program_limit_reached"
+    # The member already trains by the most programs allowed at the same time.
+    ACTIVE_PROGRAM_LIMIT_REACHED = "active_program_limit_reached"
+    # The program is in the archive; only an active program's schedule changes.
+    PROGRAM_ARCHIVED = "program_archived"
     # The days of the week do not match the program's workouts per week.
     PROGRAM_SCHEDULE_MISMATCH = "program_schedule_mismatch"
 

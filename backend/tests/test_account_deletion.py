@@ -256,7 +256,7 @@ def test_purge_removes_all_of_the_users_data(
     # A workout program: the active one and the archive.
     for _ in range(2):
         program = {"definition": program_definition(), "weekdays": [1, 3, 5]}
-        client.post("/api/v1/program", json=program, headers=user_a.headers)
+        client.post("/api/v1/programs", json=program, headers=user_a.headers)
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
     assert len(list(files.root.rglob("*.webp"))) == 2

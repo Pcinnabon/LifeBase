@@ -12,6 +12,7 @@ Rules:
 
 Files:
 - `watchlist.json`: demo people, watchlists, entries (well-known films with their public TMDB IDs), labels and ratings.
+- `programs/full-body-home.<en|ru>.json`: a made-up beginner workout program in English and Russian (the same program, only the text differs), in the format of `docs/program-format.md`. Upload it on the website or send it to `POST /api/v1/programs`; a test checks that both files and the format example are valid.
 
 Load into the local database (from the repository root, after applying migrations; demo people cannot sign in, so `--member` adds your own local account to the demo watchlists):
 
@@ -19,4 +20,4 @@ Load into the local database (from the repository root, after applying migration
 .\.venv\Scripts\python.exe scripts\load_demo.py --member you@example.test
 ```
 
-The script refuses to run with `APP_ENV=production` and refuses to load the data twice. Workout demo data comes with the workouts stage.
+The script refuses to run with `APP_ENV=production` and refuses to load the data twice. Workout demo logs come with the later steps of the workouts stage.

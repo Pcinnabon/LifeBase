@@ -1,7 +1,9 @@
 """Workout programs. Personal: every query filters by `user_id`.
 
-A member has at most one active program; replacing or stopping it moves it to the
-archive, where it stays with its statistics (logged workouts will point to it). The
+A member trains by any number of active programs at once, each on its own days of the
+week (for example strength on Monday, Wednesday and Friday, and sport-specific drills
+on Tuesday and Thursday); each has its own plan position and statistics. Archiving a
+program keeps it with its statistics (logged workouts will point to it). The
 program itself (phases, day types, variants, exercises, loads, warmups) is one JSON
 document, checked by `schemas/programs.py` before it is stored: it is always read and
 written whole (an uploaded file, the editor), and logged workouts keep their own copy
@@ -13,7 +15,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Date, ForeignKey, Index, text
+from sqlalchemy import JSON, Date, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -21,9 +23,9 @@ from app.models.common import Timestamps, UTCDateTime, UUIDPrimaryKey, str_enum
 
 
 class ProgramStatus(StrEnum):
-    # The program the member trains by; at most one per member.
+    # The member trains by it.
     ACTIVE = "active"
-    # Replaced or stopped; kept with its statistics.
+    # Finished or set aside; kept with its statistics.
     ARCHIVED = "archived"
 
 
@@ -32,14 +34,6 @@ class Program(UUIDPrimaryKey, Timestamps, Base):
     __table_args__ = (
         # "My programs", newest first, and the archive.
         Index("ix_programs_user_id_created_at", "user_id", "created_at"),
-        # At most one active program per member, enforced by the database.
-        Index(
-            "uq_programs_one_active_per_user",
-            "user_id",
-            unique=True,
-            sqlite_where=text("status = 'active'"),
-            postgresql_where=text("status = 'active'"),
-        ),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))

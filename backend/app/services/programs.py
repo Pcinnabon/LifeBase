@@ -1,13 +1,14 @@
-"""Workout programs: start, reschedule, stop, the archive. Functions do not commit.
+"""Workout programs: start, reschedule, archive, list. Functions do not commit.
 
-Every query filters by the member: a program is reachable only by its owner.
+A member trains by any number of active programs (up to a limit), each on its own days
+of the week. Every query filters by the member: a program is reachable only by its owner.
 """
 
 import uuid
 from collections.abc import Sequence
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Program, ProgramStatus, User
@@ -15,12 +16,16 @@ from app.models.common import utc_now
 from app.schemas.programs import ProgramDefinition
 
 
-class ProgramNotFoundError(Exception):
-    pass
-
-
 class ProgramLimitError(Exception):
     """The member keeps the most programs allowed (active and archived together)."""
+
+
+class ActiveProgramLimitError(Exception):
+    """The member already trains by the most programs allowed at the same time."""
+
+
+class ProgramArchivedError(Exception):
+    """The program is in the archive."""
 
 
 class ScheduleMismatchError(Exception):
@@ -34,10 +39,9 @@ def _checked_weekdays(weekdays: Sequence[int], workouts_per_week: int) -> list[i
     return days
 
 
-def get_active(session: Session, user: User) -> Program | None:
-    return session.scalars(
-        select(Program).where(Program.user_id == user.id, Program.status == ProgramStatus.ACTIVE)
-    ).one_or_none()
+def _count(session: Session, user: User, *where: ColumnElement[bool]) -> int:
+    query = select(func.count()).select_from(Program).where(Program.user_id == user.id, *where)
+    return session.scalar(query) or 0
 
 
 def get_program(session: Session, user: User, program_id: uuid.UUID) -> Program | None:
@@ -45,11 +49,6 @@ def get_program(session: Session, user: User, program_id: uuid.UUID) -> Program 
     return session.scalars(
         select(Program).where(Program.id == program_id, Program.user_id == user.id)
     ).one_or_none()
-
-
-def _archive(program: Program) -> None:
-    program.status = ProgramStatus.ARCHIVED
-    program.archived_at = utc_now()
 
 
 def start_program(
@@ -60,17 +59,14 @@ def start_program(
     start_date: date,
     *,
     max_programs: int,
+    max_active: int,
 ) -> Program:
-    """Make this the member's active program; the current one goes to the archive."""
+    """Start training by a program, next to the member's other active programs."""
     days = _checked_weekdays(weekdays, definition.workouts_per_week)
-    count = session.scalar(select(func.count()).where(Program.user_id == user.id)) or 0
-    if count >= max_programs:
+    if _count(session, user) >= max_programs:
         raise ProgramLimitError
-    current = get_active(session, user)
-    if current is not None:
-        _archive(current)
-        # Before the insert: the database allows one active program per member.
-        session.flush()
+    if _count(session, user, Program.status == ProgramStatus.ACTIVE) >= max_active:
+        raise ActiveProgramLimitError
     program = Program(
         user_id=user.id,
         status=ProgramStatus.ACTIVE,
@@ -86,6 +82,8 @@ def start_program(
 def update_schedule(
     program: Program, *, weekdays: Sequence[int] | None, start_date: date | None
 ) -> None:
+    if program.status != ProgramStatus.ACTIVE:
+        raise ProgramArchivedError
     if weekdays is not None:
         per_week = ProgramDefinition.model_validate(program.definition).workouts_per_week
         program.weekdays = _checked_weekdays(weekdays, per_week)
@@ -94,13 +92,13 @@ def update_schedule(
     program.updated_at = utc_now()
 
 
-def stop_program(session: Session, user: User) -> None:
-    """The member trains by no program; the active one goes to the archive."""
-    current = get_active(session, user)
-    if current is None:
-        raise ProgramNotFoundError
-    _archive(current)
-    session.flush()
+def archive_program(program: Program) -> None:
+    """The member stops training by the program; it stays with its statistics."""
+    if program.status != ProgramStatus.ACTIVE:
+        raise ProgramArchivedError
+    program.status = ProgramStatus.ARCHIVED
+    program.archived_at = utc_now()
+    program.updated_at = program.archived_at
 
 
 def list_programs(

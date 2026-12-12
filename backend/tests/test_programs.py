@@ -3,20 +3,16 @@ reaches only their own programs. Made-up data only."""
 
 import copy
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import Program, ProgramStatus
 from tests.conftest import SignedInUser
 
-PROGRAM = "/api/v1/program"
 PROGRAMS = "/api/v1/programs"
 
 
@@ -110,18 +106,21 @@ def start(
     **extra: Any,
 ) -> dict[str, Any]:
     body = {"definition": program or definition(), "weekdays": weekdays or [5, 1, 3], **extra}
-    response = client.post(PROGRAM, json=body, headers=user.headers)
+    response = client.post(PROGRAMS, json=body, headers=user.headers)
     assert response.status_code == 201, response.text
     value: dict[str, Any] = response.json()
     return value
 
 
-def test_no_program_at_first(client: TestClient, user_a: SignedInUser) -> None:
-    response = client.get(PROGRAM, headers=user_a.headers)
+def names(client: TestClient, user: SignedInUser, **params: Any) -> list[tuple[str, str]]:
+    page = client.get(PROGRAMS, params=params, headers=user.headers).json()
+    return [(item["name"], item["status"]) for item in page["items"]]
 
-    assert response.status_code == 404
-    assert response.json() == {"error": {"code": "program_not_found"}}
-    assert client.get(PROGRAMS, headers=user_a.headers).json()["total"] == 0
+
+def test_no_programs_at_first(client: TestClient, user_a: SignedInUser) -> None:
+    page = client.get(PROGRAMS, headers=user_a.headers).json()
+
+    assert page == {"items": [], "total": 0, "limit": 50, "offset": 0}
 
 
 def test_start_a_program(client: TestClient, user_a: SignedInUser) -> None:
@@ -132,7 +131,8 @@ def test_start_a_program(client: TestClient, user_a: SignedInUser) -> None:
     assert program["status"] == "active"
     assert program["weekdays"] == [1, 3, 5]
     # No start date given: today in the member's time zone.
-    assert program["start_date"] == datetime.now(ZoneInfo("Pacific/Kiritimati")).date().isoformat()
+    today = datetime.now(ZoneInfo("Pacific/Kiritimati")).date().isoformat()
+    assert program["start_date"] == today
     assert program["archived_at"] is None
     # Defaults are filled in, so the stored document is complete.
     stored = program["definition"]
@@ -147,7 +147,17 @@ def test_start_a_program(client: TestClient, user_a: SignedInUser) -> None:
         "note": "",
         "rest_seconds": 45,
     }
-    assert client.get(PROGRAM, headers=user_a.headers).json() == program
+    assert client.get(f"{PROGRAMS}/{program['id']}", headers=user_a.headers).json() == program
+    summary = client.get(PROGRAMS, headers=user_a.headers).json()["items"][0]
+    assert summary == {
+        "id": program["id"],
+        "name": "Demo program",
+        "status": "active",
+        "weekdays": [1, 3, 5],
+        "start_date": today,
+        "archived_at": None,
+        "created_at": program["created_at"],
+    }
 
 
 def test_a_given_start_date_is_kept(client: TestClient, user_a: SignedInUser) -> None:
@@ -165,21 +175,41 @@ def test_a_downloaded_definition_starts_the_same_program(
     assert copy_of_it["definition"] == shared
 
 
-def test_a_new_program_archives_the_current_one(client: TestClient, user_a: SignedInUser) -> None:
-    first = start(client, user_a, program=definition("First"))
-    second = start(client, user_a, program=definition("Second"))
+def test_several_programs_run_side_by_side(client: TestClient, user_a: SignedInUser) -> None:
+    # For example strength three days a week and sport drills on two other days.
+    drills = definition("Drills")
+    drills["workouts_per_week"] = 2
+    start(client, user_a, program=definition("Strength"), weekdays=[1, 3, 5])
+    start(client, user_a, program=drills, weekdays=[2, 4])
+    # The days of two programs may overlap: two workouts on one day.
+    start(client, user_a, program=drills, weekdays=[1, 6])
 
-    assert client.get(PROGRAM, headers=user_a.headers).json()["id"] == second["id"]
-    archived = client.get(f"{PROGRAMS}/{first['id']}", headers=user_a.headers).json()
-    assert archived["status"] == "archived"
-    assert archived["archived_at"] is not None
-    page = client.get(PROGRAMS, headers=user_a.headers).json()
-    assert [(item["name"], item["status"]) for item in page["items"]] == [
-        ("Second", "active"),
-        ("First", "archived"),
+    assert names(client, user_a, status="active") == [
+        ("Drills", "active"),
+        ("Drills", "active"),
+        ("Strength", "active"),
     ]
-    only_archive = client.get(PROGRAMS, params={"status": "archived"}, headers=user_a.headers)
-    assert [item["id"] for item in only_archive.json()["items"]] == [first["id"]]
+
+
+def test_archive_a_program(client: TestClient, user_a: SignedInUser) -> None:
+    first = start(client, user_a, program=definition("First"))
+    start(client, user_a, program=definition("Second"))
+    path = f"{PROGRAMS}/{first['id']}"
+
+    response = client.post(f"{path}/archive", headers=user_a.headers)
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "archived"
+    assert response.json()["archived_at"] is not None
+    assert client.get(path, headers=user_a.headers).json() == response.json()
+    assert names(client, user_a) == [("Second", "active"), ("First", "archived")]
+    assert names(client, user_a, status="archived") == [("First", "archived")]
+    assert names(client, user_a, status="active") == [("Second", "active")]
+    # An archived program stays as it is.
+    again = client.post(f"{path}/archive", headers=user_a.headers)
+    assert (again.status_code, again.json()) == (409, {"error": {"code": "program_archived"}})
+    reschedule = client.patch(path, json={"weekdays": [2, 4, 6]}, headers=user_a.headers)
+    assert reschedule.json() == {"error": {"code": "program_archived"}}
 
 
 def test_the_list_is_paginated(client: TestClient, user_a: SignedInUser) -> None:
@@ -194,9 +224,10 @@ def test_the_list_is_paginated(client: TestClient, user_a: SignedInUser) -> None
 
 def test_change_the_schedule(client: TestClient, user_a: SignedInUser) -> None:
     program = start(client, user_a)
+    path = f"{PROGRAMS}/{program['id']}"
 
     response = client.patch(
-        PROGRAM, json={"weekdays": [7, 2, 4], "start_date": "2026-04-01"}, headers=user_a.headers
+        path, json={"weekdays": [7, 2, 4], "start_date": "2026-04-01"}, headers=user_a.headers
     )
 
     assert response.status_code == 200
@@ -205,7 +236,7 @@ def test_change_the_schedule(client: TestClient, user_a: SignedInUser) -> None:
         "2026-04-01",
     )
     assert response.json()["updated_at"] > program["updated_at"]
-    only_days = client.patch(PROGRAM, json={"weekdays": [1, 2, 3]}, headers=user_a.headers)
+    only_days = client.patch(path, json={"weekdays": [1, 2, 3]}, headers=user_a.headers)
     assert only_days.json()["start_date"] == "2026-04-01"
 
 
@@ -214,14 +245,14 @@ def test_the_days_must_match_workouts_per_week(
     client: TestClient, user_a: SignedInUser, weekdays: list[int]
 ) -> None:
     body = {"definition": definition(), "weekdays": weekdays}
-    response = client.post(PROGRAM, json=body, headers=user_a.headers)
+    response = client.post(PROGRAMS, json=body, headers=user_a.headers)
     assert response.status_code == 422
     assert response.json() == {"error": {"code": "program_schedule_mismatch"}}
 
-    start(client, user_a)
-    response = client.patch(PROGRAM, json={"weekdays": weekdays}, headers=user_a.headers)
+    path = f"{PROGRAMS}/{start(client, user_a)['id']}"
+    response = client.patch(path, json={"weekdays": weekdays}, headers=user_a.headers)
     assert response.json() == {"error": {"code": "program_schedule_mismatch"}}
-    assert client.get(PROGRAM, headers=user_a.headers).json()["weekdays"] == [1, 3, 5]
+    assert client.get(path, headers=user_a.headers).json()["weekdays"] == [1, 3, 5]
 
 
 @pytest.mark.parametrize(
@@ -231,26 +262,12 @@ def test_the_days_must_match_workouts_per_week(
 def test_invalid_schedule_changes_are_rejected(
     client: TestClient, user_a: SignedInUser, body: dict[str, Any]
 ) -> None:
-    start(client, user_a)
+    path = f"{PROGRAMS}/{start(client, user_a)['id']}"
 
-    response = client.patch(PROGRAM, json=body, headers=user_a.headers)
+    response = client.patch(path, json=body, headers=user_a.headers)
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "validation_error"
-
-
-def test_stop_the_program(client: TestClient, user_a: SignedInUser) -> None:
-    program = start(client, user_a)
-
-    assert client.delete(PROGRAM, headers=user_a.headers).status_code == 204
-
-    assert client.get(PROGRAM, headers=user_a.headers).status_code == 404
-    kept = client.get(f"{PROGRAMS}/{program['id']}", headers=user_a.headers).json()
-    assert kept["status"] == "archived"
-    assert client.delete(PROGRAM, headers=user_a.headers).json() == {
-        "error": {"code": "program_not_found"}
-    }
-    assert client.patch(PROGRAM, json={}, headers=user_a.headers).status_code == 404
 
 
 def test_the_number_of_programs_is_limited(
@@ -258,14 +275,34 @@ def test_the_number_of_programs_is_limited(
 ) -> None:
     monkeypatch.setenv("MAX_PROGRAMS_PER_USER", "2")
     get_settings.cache_clear()
-    start(client, user_a)
+    first = start(client, user_a)
+    client.post(f"{PROGRAMS}/{first['id']}/archive", headers=user_a.headers)
     start(client, user_a)
 
     body = {"definition": definition(), "weekdays": [1, 3, 5]}
-    response = client.post(PROGRAM, json=body, headers=user_a.headers)
+    response = client.post(PROGRAMS, json=body, headers=user_a.headers)
 
+    # Archived programs count too.
     assert response.status_code == 409
     assert response.json() == {"error": {"code": "program_limit_reached"}}
+
+
+def test_the_number_of_active_programs_is_limited(
+    client: TestClient, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MAX_ACTIVE_PROGRAMS_PER_USER", "2")
+    get_settings.cache_clear()
+    first = start(client, user_a)
+    start(client, user_a)
+    body = {"definition": definition(), "weekdays": [1, 3, 5]}
+
+    response = client.post(PROGRAMS, json=body, headers=user_a.headers)
+
+    assert response.status_code == 409
+    assert response.json() == {"error": {"code": "active_program_limit_reached"}}
+    # Archiving one makes room.
+    client.post(f"{PROGRAMS}/{first['id']}/archive", headers=user_a.headers)
+    assert client.post(PROGRAMS, json=body, headers=user_a.headers).status_code == 201
 
 
 def _broken(change: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
@@ -317,31 +354,14 @@ def test_invalid_programs_are_rejected(
 ) -> None:
     body = {"definition": program, "weekdays": [1, 3, 5]}
 
-    response = client.post(PROGRAM, json=body, headers=user_a.headers)
+    response = client.post(PROGRAMS, json=body, headers=user_a.headers)
 
     assert response.status_code == 422
     error = response.json()["error"]
     assert error["code"] == "validation_error"
     # The details say where the problem is, so the website can point to it.
     assert error["details"][0]["loc"][:2] == ["body", "definition"]
-    assert client.get(PROGRAM, headers=user_a.headers).status_code == 404
-
-
-def test_one_active_program_per_member_in_the_database(
-    db_session: Session, user_a: SignedInUser
-) -> None:
-    for _ in range(2):
-        db_session.add(
-            Program(
-                user_id=user_a.user.id,
-                status=ProgramStatus.ACTIVE,
-                definition=definition(),
-                weekdays=[1, 3, 5],
-                start_date=datetime.now(UTC).date(),
-            )
-        )
-    with pytest.raises(IntegrityError):
-        db_session.flush()
+    assert client.get(PROGRAMS, headers=user_a.headers).json()["total"] == 0
 
 
 def test_members_reach_only_their_own_programs(
@@ -349,38 +369,26 @@ def test_members_reach_only_their_own_programs(
 ) -> None:
     program = start(client, user_a)
     path = f"{PROGRAMS}/{program['id']}"
+    not_found = {"error": {"code": "program_not_found"}}
 
-    assert client.get(path, headers=user_b.headers).json() == {
-        "error": {"code": "program_not_found"}
-    }
-    assert client.get(PROGRAM, headers=user_b.headers).status_code == 404
+    assert client.get(path, headers=user_b.headers).json() == not_found
     assert client.get(PROGRAMS, headers=user_b.headers).json()["total"] == 0
-    assert (
-        client.patch(PROGRAM, json={"weekdays": [2, 4, 6]}, headers=user_b.headers).status_code
-        == 404
-    )
-    assert client.delete(PROGRAM, headers=user_b.headers).status_code == 404
-    # B starting a program does not archive A's.
+    other_days = client.patch(path, json={"weekdays": [2, 4, 6]}, headers=user_b.headers)
+    assert (other_days.status_code, other_days.json()) == (404, not_found)
+    archive = client.post(f"{path}/archive", headers=user_b.headers)
+    assert (archive.status_code, archive.json()) == (404, not_found)
+    # B's programs live next to A's without touching them.
     start(client, user_b)
     assert client.get(path, headers=user_a.headers).json() == program
+    assert client.get(PROGRAMS, headers=user_a.headers).json()["total"] == 1
+
+
+def test_a_missing_program(client: TestClient, user_a: SignedInUser) -> None:
+    path = f"{PROGRAMS}/00000000-0000-0000-0000-000000000000"
+
+    assert client.get(path, headers=user_a.headers).status_code == 404
 
 
 def test_programs_need_sign_in(client: TestClient) -> None:
-    for method, path in [("GET", PROGRAM), ("POST", PROGRAM), ("GET", PROGRAMS)]:
+    for method, path in [("GET", PROGRAMS), ("POST", PROGRAMS)]:
         assert client.request(method, path).status_code == 401
-
-
-def test_two_programs_started_at_once_give_a_conflict(
-    client: TestClient, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # Another request made a program active between our check and our insert.
-    def collide(*args: Any, **kwargs: Any) -> Program:
-        raise IntegrityError("INSERT", {}, Exception("unique"))
-
-    monkeypatch.setattr("app.routers.programs.start_program", collide)
-    body = {"definition": definition(), "weekdays": [1, 3, 5]}
-
-    response = client.post(PROGRAM, json=body, headers=user_a.headers)
-
-    assert response.status_code == 409
-    assert response.json() == {"error": {"code": "conflict"}}

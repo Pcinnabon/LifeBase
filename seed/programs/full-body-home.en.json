@@ -1,0 +1,408 @@
+{
+  "format": "lifebase.program",
+  "version": 1,
+  "name": "Full body at home, 8 weeks",
+  "description": "A made-up sample program for beginners: three workouts a week of about 40 minutes, upper and lower body taking turns. Needs a mat, a sturdy chair and a pair of light dumbbells. Move to a harder variation when the top of a rep range feels easy.",
+  "workouts_per_week": 3,
+  "phases": [
+    {
+      "name": "Getting started",
+      "note": "Learn the technique; finish every set with two or three reps in reserve.",
+      "weeks": 2
+    },
+    {
+      "name": "Building",
+      "note": "More sets; rest a little longer.",
+      "weeks": 3
+    },
+    {
+      "name": "Strength",
+      "note": "Fewer reps with more weight or slower lowering.",
+      "weeks": 3
+    }
+  ],
+  "day_types": [
+    {
+      "name": "Upper body",
+      "focus": "chest, back, shoulders, core",
+      "warmup": [
+        {
+          "name": "Arm circles",
+          "dose": {
+            "reps_min": 10,
+            "per_side": true
+          }
+        },
+        {
+          "name": "Cat-cow",
+          "dose": {
+            "reps_min": 8
+          }
+        },
+        {
+          "name": "Jumping jacks",
+          "dose": {
+            "duration_seconds": 45
+          }
+        }
+      ],
+      "variants": [
+        {
+          "name": "Push-ups and rows",
+          "exercises": [
+            {
+              "name": "Push-ups",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 6,
+                  "reps_max": 10,
+                  "rest_seconds": 60,
+                  "note": "from the knees"
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 12,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 6,
+                  "reps_max": 8,
+                  "rest_seconds": 90,
+                  "note": "slow lowering, 3 s"
+                }
+              ],
+              "tip": "Body in one straight line, elbows at 45 degrees."
+            },
+            {
+              "name": "Dumbbell row",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 4,
+                  "per_side": true,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 5,
+                  "per_side": true,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 6,
+                  "per_side": true,
+                  "rest_seconds": 90
+                }
+              ],
+              "tip": "Free hand and knee on the chair, pull the elbow to the hip."
+            },
+            {
+              "name": "Plank",
+              "loads": [
+                {
+                  "sets": 2,
+                  "duration_seconds": 20,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 30,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 45,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Dips and presses",
+          "warmup": [
+            {
+              "name": "Wrist rolls",
+              "dose": {
+                "reps_min": 10
+              }
+            }
+          ],
+          "exercises": [
+            {
+              "name": "Chair dips",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 6,
+                  "reps_max": 8,
+                  "rest_seconds": 60,
+                  "note": "feet close"
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "rest_seconds": 90,
+                  "note": "legs straight"
+                }
+              ]
+            },
+            {
+              "name": "Dumbbell shoulder press",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 3,
+                  "rest_seconds": 60,
+                  "note": "seated"
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 4,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 5,
+                  "rest_seconds": 90
+                }
+              ]
+            },
+            {
+              "name": "Side plank",
+              "loads": [
+                {
+                  "sets": 1,
+                  "duration_seconds": 15,
+                  "per_side": true
+                },
+                {
+                  "sets": 2,
+                  "duration_seconds": 25,
+                  "per_side": true
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 30,
+                  "per_side": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lower body",
+      "focus": "legs and glutes",
+      "warmup": [
+        {
+          "name": "Marching in place",
+          "dose": {
+            "duration_seconds": 60
+          }
+        },
+        {
+          "name": "Leg swings",
+          "dose": {
+            "reps_min": 10,
+            "per_side": true
+          }
+        },
+        {
+          "name": "Bodyweight squats",
+          "dose": {
+            "reps_min": 10,
+            "note": "half depth"
+          }
+        }
+      ],
+      "variants": [
+        {
+          "name": "Squats and lunges",
+          "exercises": [
+            {
+              "name": "Goblet squat",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 5,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 12,
+                  "reps_max": 15,
+                  "weight_kg": 6,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 8,
+                  "rest_seconds": 90
+                }
+              ],
+              "tip": "Knees follow the toes, back straight."
+            },
+            {
+              "name": "Reverse lunges",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 6,
+                  "reps_max": 8,
+                  "per_side": true,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "per_side": true,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 4,
+                  "per_side": true,
+                  "rest_seconds": 90,
+                  "note": "dumbbell in each hand"
+                }
+              ]
+            },
+            {
+              "name": "Glute bridge",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 12,
+                  "reps_max": 15,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 15,
+                  "reps_max": 20,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "per_side": true,
+                  "rest_seconds": 60,
+                  "note": "single leg"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Hinges and step-ups",
+          "exercises": [
+            {
+              "name": "Romanian deadlift",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 5,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "reps_max": 12,
+                  "weight_kg": 6,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 4,
+                  "reps_min": 8,
+                  "reps_max": 10,
+                  "weight_kg": 8,
+                  "rest_seconds": 90
+                }
+              ],
+              "tip": "Hips go back, the dumbbells slide along the legs."
+            },
+            {
+              "name": "Step-ups onto a chair",
+              "loads": [
+                {
+                  "sets": 2,
+                  "reps_min": 8,
+                  "per_side": true,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "per_side": true,
+                  "rest_seconds": 75
+                },
+                {
+                  "sets": 3,
+                  "reps_min": 10,
+                  "weight_kg": 4,
+                  "per_side": true,
+                  "rest_seconds": 90
+                }
+              ]
+            },
+            {
+              "name": "Wall sit",
+              "loads": [
+                {
+                  "sets": 2,
+                  "duration_seconds": 30,
+                  "rest_seconds": 45
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 40,
+                  "rest_seconds": 60
+                },
+                {
+                  "sets": 3,
+                  "duration_seconds": 60,
+                  "rest_seconds": 60
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
