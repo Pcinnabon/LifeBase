@@ -14,7 +14,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 
 ## Sections
 - **Watchlist:** movies, series, cartoons, anime. A user creates watchlists and can invite other people into them. Entry status is shared within a watchlist; ratings are per user and visible to the other members; entries have genres from a fixed list and the watchlist's own labels; titles are found through TMDB search.
-- **Workouts:** training program, actual sets (reps, weight) editable after the fact, body weight, reasons for missed workouts, calendar, charts and statistics, automatic plan shift after a break. Personal data.
+- **Workouts:** two independent kinds of blocks, used in any combination. A **program** (one active or none): phases, day types with variants rotating by week, exercises with a load per phase, an optional warmup, sets ticked off as done (actual reps and weight later, #109), the 70% rule, automatic and manual plan shift, reasons for missed workouts; the member builds it in an editor on the website or uploads it as a JSON file (for example made with an AI assistant). **Practices** (any number): simple checklists on their own schedule, such as morning exercises or stretching, with optional short and long versions. Plus body weight, rest and exercise timers, a calendar, charts and statistics. Personal data, never shared for now (streaks and milestones in the profile are a later idea, #74).
 - **Later:** notes, to-dos and other sections.
 
 The portal is a hub of sections (mini-apps): each user enables the sections they use. Navigation and the home page (a summary of cards, one per enabled section) are built from the enabled sections; a section may ask for its own data when it is enabled (for example height and weight for workouts).
@@ -120,22 +120,22 @@ ISO 8601 dates, weight in kg, time in seconds. All `id` columns are UUIDs. Peopl
 - `title_ratings`: title_id, user_id, rating (1-10), created_at, updated_at. Deleted with the account, and when the member leaves or is removed from the watchlist (the average counts current members only); the entry stays. Visible to all members of the watchlist (own rating, average, everyone's ratings).
 - Per-user limits come from settings (watchlists per owner `MAX_WATCHLISTS_PER_OWNER`, members `MAX_WATCHLIST_MEMBERS`, open invites `MAX_OPEN_INVITES_PER_WATCHLIST`, entries per watchlist `MAX_TITLES_PER_WATCHLIST`, labels per watchlist `MAX_LABELS_PER_WATCHLIST`); exceeding one returns an error code.
 
-**Workouts** (personal)
-The program is stored in the database, not in code. `seed/` contains a sample program.
-- `program_templates`: id, user_id, name, weeks, days_of_week
-- `template_workouts`: id, template_id, order_no, day_type, variant_name, warmup
-- `template_exercises`: id, template_workout_id, order_no, name, tip, load_by_phase
-- `workout_sessions`: id, user_id, date, template_workout_id, status (done / partial / skipped_lazy / skipped_sick / skipped_busy / rest), note, finished
-- `set_logs`: id, session_id, exercise_name, set_no, reps, weight_kg, duration_sec, done
-- `body_weights`: id, user_id, date, weight_kg
-- `plan_pointer`: user_id, current position in the program. The plan shift after a break is computed in the backend: up to 7 days no shift, 8-14 days back by 3 workouts, 15-28 by 6, longer by 12. A workout counts as done when at least 70% of sets are completed.
+**Workouts** (personal; the exact tables are designed in step 7.2 and written here then)
+Programs and practices are stored in the database, not in code. `seed/` contains a sample program.
+- `users.timezone` (IANA name): a workout, a practice check-in and a body weight belong to the member's local calendar date; the backend computes "today" in that time zone (step 7.1).
+- **Program** (at most one active per user): phases (week ranges), schedule (days of the week, start date), day types with variants rotating by week, exercises (free-text name, tip) with a load per phase (sets, reps from-to, weight in kg, duration in seconds, rest, per side), an optional warmup per day type and per variant. Uploaded and downloaded as JSON. After the last workout the last phase repeats until the member picks another program.
+- **Logged workouts**: id, user_id, date, a copy of the planned workout and exercises (editing the program never changes history), status (done / partial / skipped_lazy / skipped_sick / skipped_busy / rest), finished, note; sets with planned values and done; actual reps, weight and time are optional columns for #109.
+- **Plan pointer**: the member's position in the program and the history of shifts (automatic or manual). The shift after a break is computed in the backend: up to 7 days no shift, 8-14 days back by a week of workouts, 15-28 by two weeks, longer by four; a manual shift moves by a week. A workout counts as done when at least 70% of sets are completed, otherwise it is repeated.
+- **Practices** (any number per user): name, schedule, a checklist (name, dose, tip per item) with optional short and long versions (for example short on workout days); a daily check-in records the done items; a day counts at 70%.
+- `body_weights`: id, user_id, date (unique per user and date), weight_kg.
+- Exercises have no shared catalog for now: names are the member's own text.
 
 ## API
 All paths are under `/api/v1`.
 - Auth: `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /auth/me`, `GET /auth/username-availability?username=`, `POST /auth/me/deletion` (schedules deletion of the account and all personal data after a grace period; confirmed by typing the email in the body, never in the URL), `DELETE /auth/me/deletion` (cancels it), `PUT/DELETE /auth/me/avatar` (upload or remove the avatar picture), `GET /avatars/{token}` (public: the picture by its unguessable address)
 - Watchlists and sharing: `GET/POST /watchlists`, `GET/PATCH/DELETE /watchlists/{id}`, `PUT /watchlists/{id}/owner` (transfer ownership), `GET /watchlists/{id}/members`, `DELETE /watchlists/{id}/members/{user_id}` (remove a member or leave), `GET/POST /watchlists/{id}/invites`, `DELETE /watchlists/{id}/invites/{invite_id}`, `GET /invites/{token}` (preview for a signed-in user: watchlist name, inviter), `POST /invites/{token}/accept`. No invite endpoint is public: a signed-out visitor signs in first and the invite survives the sign-in.
 - Watchlist entries: `GET/POST /titles` (filtered by `watchlist_id`; also by status, kind, genre, text, with a sort), `GET/PATCH/DELETE /titles/{id}`, `PUT/DELETE /titles/{id}/rating`, `GET /titles/{id}/ratings` (everyone's ratings), `GET /genres`, `GET/POST /watchlists/{id}/labels`, `PATCH/DELETE /labels/{id}`, `GET /media/search?q=` (TMDB movies and TV in the user's language with a suggested kind and genres; `watchlist_id` marks titles already there; up to 20 best matches, not paginated)
-- Workouts: `GET/POST /sessions`, `PATCH/DELETE /sessions/{id}`, `PUT /sessions/{id}/sets`, `GET/PUT /body-weights`, `GET/PUT /program`
+- Workouts (refined step by step in stage 7): `GET/PUT /program` (also as a JSON file), `GET/POST /sessions`, `PATCH/DELETE /sessions/{id}`, `PUT /sessions/{id}/sets`, `GET/PUT /body-weights`, practices and their check-ins
 - Bulk operations: `POST /sessions/bulk-status` (mark a period in one request)
 - Statistics: `GET /stats/workouts?from=&to=`
 
@@ -266,16 +266,20 @@ Stages marked *(done)* are finished; the first unmarked stage is the current one
    10. Opening sign-up by invitation (#64): the full privacy policy (reviewed by the author), the privacy contact mailbox (author), the Google OAuth app out of Testing with brand verification (author, step-by-step instructions; check whether local development needs a separate Google project), the server switched to `invite`, a release. *(done; the Google app is in production with basic scopes and branding, no brand verification; local development uses a separate Google project that stays in Testing; the privacy contact is a forwarding mailbox on the project's domain; a formal legal rewording of the policy is in the backlog (#97); the live sign-up by invite is checked with the first invited person)*
    11. Import (#65) of the author's real data from `private/` directly to the server. *(done; `scripts/import_watchlist.py` reads a JSON file from standard input, so the file is piped into the container and never stored on the server; entries matched with TMDB before the import and checked by the author; a second member's ratings are imported later with `--replace`, once that person has signed up)*
    12. Documentation (#66): `docs/ARCHITECTURE.md`, both READMEs, this file. *(done)*
-7. **Workouts.**
-   1. Decide how time zones define a workout's date.
-   2. Program: tables, sample program in `seed/`, `GET/PUT /program`, program page.
-   3. Sessions and sets: logging, editing after the fact, the 70% rule.
-   4. Missed workouts: bulk status for a period, plan shift after a break, calendar.
-   5. Body weight.
-   6. Statistics and charts (Recharts or Chart.js, chosen at this step).
-   7. Import of the real workout history to the server.
+7. **Workouts.** The section replaces the author's previous workout tool completely; the author switches in one move at the end of the stage. Each step delivers its backend and website parts together.
+   1. Time zones (#111): `users.timezone`, the local date of a workout, "today" computed in the member's time zone.
+   2. Program (#112): data model, `GET/PUT /program`, JSON upload and download, sample program in `seed/`, isolation tests.
+   3. Program page and section onboarding (#113, includes #76): sample, uploaded or no program, days and start date, optional body weight (no height or age, #110).
+   4. Today's workout (#114): set checkboxes, finishing, the 70% rule, plan pointer, optional warmup, rest and exercise timers, the home page card.
+   5. Missed workouts (#115): reasons, bulk status for a period, automatic and manual plan shift with history, calendar.
+   6. Body weight (#116).
+   7. Practices (#117): checklists on their own schedule with short and long versions, streaks.
+   8. Statistics and charts (#118; Recharts or Chart.js, chosen at this step).
+   9. Program editor on the website (#119).
+   10. Release and import of the real workout history to the server (#120).
+   11. Documentation (#121).
 8. **PWA.**
-   1. Manifest, icons, service worker.
+   1. Manifest, icons, service worker; timers that keep working with the screen off (screen wake lock, a notification when rest ends).
    2. Offline scope: from "the app opens" to "sets can be logged offline" (decided at the start of the stage).
    3. Install check on Android; decide how to check on iOS (the author has no Apple devices).
 9. Assistant: Telegram bot, Telegram sign-in (#68), MCP connector, operation log, assistant service token. Check the TMDB terms (they forbid machine-learning use of their data) before the assistant handles TMDB data; set a spending limit for the Claude API.
