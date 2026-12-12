@@ -172,6 +172,19 @@
       "deleteConfirm": "Delete",
       "close": "Close"
     },
+    "quickRate": {
+      "button_one": "Rate {{count}} watched",
+      "button_other": "Rate {{count}} watched",
+      "title": "Rate what you watched",
+      "progress": "{{current}} of {{total}}",
+      "skip": "Skip",
+      "finished": "All done",
+      "summary_one": "You rated {{count}} entry.",
+      "summary_other": "You rated {{count}} entries.",
+      "skipped_one": "{{count}} skipped: they stay in the list for later.",
+      "skipped_other": "{{count}} skipped: they stay in the list for later.",
+      "close": "Back to the list"
+    },
     "add": {
       "button": "Add",
       "title": "Add to the list",

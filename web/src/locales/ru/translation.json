@@ -178,6 +178,25 @@
       "deleteConfirm": "Удалить",
       "close": "Закрыть"
     },
+    "quickRate": {
+      "button_one": "Оценить {{count}} просмотренный",
+      "button_few": "Оценить {{count}} просмотренных",
+      "button_many": "Оценить {{count}} просмотренных",
+      "button_other": "Оценить {{count}} просмотренных",
+      "title": "Оцените просмотренное",
+      "progress": "{{current}} из {{total}}",
+      "skip": "Пропустить",
+      "finished": "Готово",
+      "summary_one": "Вы оценили {{count}} запись.",
+      "summary_few": "Вы оценили {{count}} записи.",
+      "summary_many": "Вы оценили {{count}} записей.",
+      "summary_other": "Вы оценили {{count}} записи.",
+      "skipped_one": "{{count}} пропущена: она осталась в списке на потом.",
+      "skipped_few": "{{count}} пропущены: они остались в списке на потом.",
+      "skipped_many": "{{count}} пропущено: они остались в списке на потом.",
+      "skipped_other": "{{count}} пропущено: они остались в списке на потом.",
+      "close": "К списку"
+    },
     "add": {
       "button": "Добавить",
       "title": "Добавить в список",
