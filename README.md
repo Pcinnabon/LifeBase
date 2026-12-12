@@ -167,6 +167,7 @@ npm --prefix web run dev  # in a second terminal
 Useful commands:
 - All checks on all files: `.\.venv\Scripts\python.exe -m pre_commit run --all-files`
 - After changing the API: `.\.venv\Scripts\python.exe scripts\export_openapi.py`, then `npm --prefix web run api:generate` (updates `docs/api/openapi.json` and the website's API client)
+- Sign in to the local website without Google as a made-up test user (created on first use, `tester@example.test` by default): `.\.venv\Scripts\python.exe scripts\dev_sign_in.py`, then paste the printed line into the browser console on the local website
 - Made-up demo data (people, watchlists, entries, ratings) in the local database, with your own account added to the demo watchlists: `.\.venv\Scripts\python.exe scripts\load_demo.py --member you@example.test`
 - Import a watchlist from a JSON file (format at the top of `backend/app/cli/import_watchlist.py`): `.\.venv\Scripts\python.exe scripts\import_watchlist.py <file> --dry-run`
 - New migration after changing models: `.\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini revision --autogenerate -m "description"`

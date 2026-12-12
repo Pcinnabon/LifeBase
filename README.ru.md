@@ -167,6 +167,7 @@ npm --prefix web run dev  # во втором терминале
 Полезные команды:
 - Все проверки по всем файлам: `.\.venv\Scripts\python.exe -m pre_commit run --all-files`
 - После изменения API: `.\.venv\Scripts\python.exe scripts\export_openapi.py`, затем `npm --prefix web run api:generate` (обновляют `docs/api/openapi.json` и клиент API сайта)
+- Вход на локальный сайт без Google под выдуманным тестовым пользователем (создаётся при первом запуске, по умолчанию `tester@example.test`): `.\.venv\Scripts\python.exe scripts\dev_sign_in.py`, затем вставьте напечатанную строку в консоль браузера на локальном сайте
 - Выдуманные демо-данные (люди, киносписки, записи, оценки) в локальной базе, с добавлением вашего аккаунта в демо-списки: `.\.venv\Scripts\python.exe scripts\load_demo.py --member you@example.test`
 - Импорт киносписка из JSON-файла (формат описан в начале `backend/app/cli/import_watchlist.py`): `.\.venv\Scripts\python.exe scripts\import_watchlist.py <файл> --dry-run`
 - Новая миграция после изменения моделей: `.\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini revision --autogenerate -m "описание"`
