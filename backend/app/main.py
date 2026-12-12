@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, FastAPI
 
 from app.core.csrf import register_csrf_protection
 from app.core.errors import AUTH_ERROR_RESPONSES, COMMON_ERROR_RESPONSES, register_error_handlers
+from app.core.log_setup import configure_logging
 from app.core.security import require_auth
 from app.routers import (
     auth,
@@ -48,6 +49,7 @@ PROTECTED_ROUTERS: list[APIRouter] = [
 
 
 def create_app() -> FastAPI:
+    configure_logging()
     app = FastAPI(title=API_TITLE, version=API_VERSION)
     register_error_handlers(app)
     register_csrf_protection(app)

@@ -52,8 +52,16 @@
 		file_server
 	}
 
+	# Addresses can carry one-time secrets (an invite token, Google's code and state):
+	# the access log replaces them with REDACTED, like the backend's log
+	# (backend/app/core/log_setup.py).
 	log {
 		output stdout
-		format console
+		format filter {
+			request>uri regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			resp_headers>Location regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			wrap console
+		}
 	}
 }

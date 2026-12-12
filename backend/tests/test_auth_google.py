@@ -5,6 +5,7 @@ Made-up demo values only (example.test addresses, fake client and tokens).
 
 import base64
 import hashlib
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -306,6 +307,25 @@ def test_invite_mode_refuses_new_people_without_an_invite(
     assert_refused(sign_in(client, google), "registration_closed", db_session)
 
 
+def test_a_refusal_is_logged_with_its_reason_and_no_personal_data(
+    client: TestClient,
+    google: FakeGoogle,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    set_setting(monkeypatch, "REGISTRATION_MODE", "invite")
+    caplog.set_level(logging.INFO, logger="app")
+
+    assert_refused(sign_in(client, google), "registration_closed", db_session)
+
+    assert (
+        "Google sign-in refused: registration_closed (registration mode invite, invite absent)"
+        in caplog.messages
+    )
+    assert EMAIL not in caplog.text
+
+
 def test_disabled_user_is_refused(
     client: TestClient, google: FakeGoogle, db_session: Session, allowed: None
 ) -> None:
@@ -557,6 +577,7 @@ def test_invite_mode_refuses_a_used_or_expired_invite(
     db_session: Session,
     owner_invite: Invite,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     set_setting(monkeypatch, "REGISTRATION_MODE", "invite")
     invite = db_session.get(WatchlistInvite, owner_invite.invite_id)
@@ -564,10 +585,15 @@ def test_invite_mode_refuses_a_used_or_expired_invite(
     invite.expires_at = utc_now() - timedelta(seconds=1)
     db_session.commit()
 
+    caplog.set_level(logging.INFO, logger="app")
+
     assert_refused(
         sign_in_with_invite(client, google, owner_invite.token), "registration_closed", db_session
     )
     assert new_user(db_session) is None
+    # The invite reached the callback, so the log tells it was not open any more.
+    assert any("invite present" in message for message in caplog.messages)
+    assert owner_invite.token not in caplog.text
 
 
 def test_invite_mode_refuses_sign_up_into_a_full_watchlist(
