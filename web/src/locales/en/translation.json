@@ -71,6 +71,7 @@
     "inviteLink": "Invite link",
     "copy": "Copy",
     "copied": "Copied",
+    "copyFailed": "Could not copy here. The link is selected: copy it with Ctrl+C or a long press.",
     "share": "Share",
     "saveQr": "Save QR code",
     "qrLabel": "QR code of the invite link",

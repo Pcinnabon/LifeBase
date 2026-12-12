@@ -134,6 +134,43 @@ describe('the people of a watchlist', () => {
 })
 
 describe('invites', () => {
+  it('copies the old way when the clipboard is refused, and says so when that fails too', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {
+      throw new DOMException('Write permission denied.', 'NotAllowedError')
+    })
+    const execCommand = vi.fn<(command: string) => boolean>(() => true)
+    const watchlist = demoWatchlist('Movie night')
+    const { events, dialog } = await openPeople(watchlist, [demoMember()])
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    Object.defineProperty(document, 'execCommand', {
+      value: execCommand,
+      configurable: true,
+    })
+    await events.click(
+      within(dialog).getByRole('button', { name: 'Create an invite link' }),
+    )
+    const link = await within(dialog).findByLabelText('Invite link')
+
+    await events.click(within(dialog).getByRole('button', { name: 'Copy' }))
+    expect(execCommand).toHaveBeenCalledWith('copy')
+    expect(
+      within(dialog).getByRole('button', { name: 'Copied' }),
+    ).toBeInTheDocument()
+
+    execCommand.mockReturnValue(false)
+    await events.click(within(dialog).getByRole('button', { name: 'Copied' }))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Could not copy here.',
+    )
+    expect(
+      within(dialog).getByRole('button', { name: 'Copy' }),
+    ).toBeInTheDocument()
+    expect(link).toHaveFocus()
+  })
+
   it('the owner creates a link with a QR code, copies it and revokes it', async () => {
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => {})
     const watchlist = demoWatchlist('Movie night')
