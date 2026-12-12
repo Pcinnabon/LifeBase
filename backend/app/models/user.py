@@ -110,12 +110,21 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     sections: Mapped[list["UserSection"]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True, order_by="UserSection.section"
     )
+    section_setups: Mapped[list["UserSectionSetup"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True, order_by="UserSectionSetup.section"
+    )
 
     @property
     def enabled_sections(self) -> list[Section]:
         """Enabled sections in the order the portal lists them."""
         enabled = {row.section for row in self.sections}
         return [section for section in Section if section in enabled]
+
+    @property
+    def completed_section_setups(self) -> list[Section]:
+        """Sections whose own first-use setup is done, in the portal's order."""
+        done = {row.section for row in self.section_setups}
+        return [section for section in Section if section in done]
 
     @property
     def username_change_available_at(self) -> datetime | None:
@@ -158,6 +167,22 @@ class UserSection(CreatedAt, Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     section: Mapped[Section] = mapped_column(str_enum(Section, "user_section"), primary_key=True)
+
+
+class UserSectionSetup(Base):
+    """A section whose own short setup the user has finished or skipped (for example
+    choosing a workout program). Kept apart from `user_sections`, so turning a section
+    off and on again does not ask again."""
+
+    __tablename__ = "user_section_setups"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    section: Mapped[Section] = mapped_column(
+        str_enum(Section, "user_section_setup_section"), primary_key=True
+    )
+    completed_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
 
 
 class AllowedEmail(Base):

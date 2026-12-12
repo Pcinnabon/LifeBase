@@ -15,10 +15,12 @@ from app.routers import (
     auth_google,
     auth_tokens,
     avatars,
+    body_weights,
     health,
     invites,
     labels,
     media,
+    program_samples,
     programs,
     titles,
     watchlists,
@@ -47,6 +49,8 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     labels.router,
     media.router,
     programs.router,
+    program_samples.router,
+    body_weights.router,
 ]
 
 

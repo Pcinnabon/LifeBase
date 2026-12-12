@@ -210,6 +210,32 @@ def test_enabled_sections_are_replaced_as_a_whole(
     assert reload(db_session, user_a).sections == []
 
 
+def test_section_setups_are_kept_apart_from_enabled_sections(
+    client: TestClient, user_a: SignedInUser
+) -> None:
+    assert client.get(ME, headers=user_a.headers).json()["completed_section_setups"] == []
+
+    done = client.patch(
+        ME,
+        json={"enabled_sections": ["workouts"], "completed_section_setups": ["workouts"]},
+        headers=user_a.headers,
+    )
+
+    assert done.json()["completed_section_setups"] == ["workouts"]
+    # Turning the section off and on again does not show its setup again.
+    client.patch(ME, json={"enabled_sections": []}, headers=user_a.headers)
+    again = client.patch(ME, json={"enabled_sections": ["workouts"]}, headers=user_a.headers)
+    assert again.json()["completed_section_setups"] == ["workouts"]
+    # The list is replaced as a whole, like enabled sections.
+    both = client.patch(
+        ME, json={"completed_section_setups": ["workouts", "watchlist"]}, headers=user_a.headers
+    )
+    assert both.json()["completed_section_setups"] == ["watchlist", "workouts"]
+    reset = client.patch(ME, json={"completed_section_setups": []}, headers=user_a.headers)
+    assert reset.json()["completed_section_setups"] == []
+    assert reset.json()["updated_at"] > done.json()["updated_at"]
+
+
 def test_onboarding_completion_keeps_the_first_moment(
     client: TestClient, user_a: SignedInUser
 ) -> None:
@@ -235,6 +261,8 @@ def test_onboarding_completion_keeps_the_first_moment(
         ({"enabled_sections": "workouts"}, "enabled_sections"),
         ({"enabled_sections": ["workouts"] * 3}, "enabled_sections"),
         ({"onboarding_completed": None}, "onboarding_completed"),
+        ({"completed_section_setups": None}, "completed_section_setups"),
+        ({"completed_section_setups": ["notes"]}, "completed_section_setups"),
         ({"onboarding_completed_at": "2026-01-01T00:00:00Z"}, "onboarding_completed_at"),
     ],
 )

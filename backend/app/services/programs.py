@@ -28,6 +28,10 @@ class ProgramArchivedError(Exception):
     """The program is in the archive."""
 
 
+class ProgramActiveError(Exception):
+    """The program is active; archive it first."""
+
+
 class ScheduleMismatchError(Exception):
     """The days of the week do not match the program's workouts per week."""
 
@@ -99,6 +103,40 @@ def archive_program(program: Program) -> None:
     program.status = ProgramStatus.ARCHIVED
     program.archived_at = utc_now()
     program.updated_at = program.archived_at
+
+
+def restore_program(
+    session: Session,
+    user: User,
+    program: Program,
+    *,
+    weekdays: Sequence[int] | None,
+    start_date: date | None,
+    max_active: int,
+) -> None:
+    """Bring an archived program back to the active ones, optionally on other days."""
+    if program.status != ProgramStatus.ARCHIVED:
+        raise ProgramActiveError
+    days = program.weekdays
+    if weekdays is not None:
+        per_week = ProgramDefinition.model_validate(program.definition).workouts_per_week
+        days = _checked_weekdays(weekdays, per_week)
+    if _count(session, user, Program.status == ProgramStatus.ACTIVE) >= max_active:
+        raise ActiveProgramLimitError
+    program.weekdays = days
+    if start_date is not None:
+        program.start_date = start_date
+    program.status = ProgramStatus.ACTIVE
+    program.archived_at = None
+    program.updated_at = utc_now()
+
+
+def delete_program(session: Session, program: Program) -> None:
+    """Delete an archived program for good. Its logged workouts will go with it."""
+    if program.status != ProgramStatus.ARCHIVED:
+        raise ProgramActiveError
+    session.delete(program)
+    session.flush()
 
 
 def list_programs(
