@@ -83,6 +83,11 @@ function ProgramsOverview() {
         <Button asChild>
           <Link to="/workouts/new">{t('workouts.addProgram')}</Link>
         </Button>
+        {programs.length > 0 ? (
+          <Button asChild variant="outline">
+            <Link to="/workouts/calendar">{t('workouts.calendar.title')}</Link>
+          </Button>
+        ) : null}
         {archived > 0 ? (
           <Button asChild variant="outline">
             <Link to="/workouts/archive">

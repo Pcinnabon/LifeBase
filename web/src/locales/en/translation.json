@@ -592,6 +592,42 @@
       "breakBack_other": "After a {{count}}-day break: back {{workouts}} workouts",
       "breakKept_one": "After a {{count}}-day break: plan kept",
       "breakKept_other": "After a {{count}}-day break: plan kept"
+    },
+    "calendar": {
+      "title": "Calendar",
+      "previous": "Previous month",
+      "next": "Next month",
+      "view": "View",
+      "month": "Month",
+      "list": "List",
+      "markPeriod": "Mark a period",
+      "nothing": "No workout planned on this day.",
+      "empty": "No workouts planned this month.",
+      "reason": "Reason for {{name}}",
+      "logDone": "Done, just not logged",
+      "legendSkipped": "Missed with a reason",
+      "status": {
+        "done": "Done",
+        "partial": "Partly done",
+        "open": "In progress",
+        "skipped_lazy": "Lazy",
+        "skipped_sick": "Sick",
+        "skipped_busy": "Busy",
+        "rest": "Rest",
+        "missed": "Missed",
+        "planned": "Planned"
+      },
+      "period": {
+        "title": "Mark a period",
+        "text": "The days of your programs without a workout in this period get the reason. Logged workouts stay.",
+        "from": "From",
+        "to": "To",
+        "reason": "Reason",
+        "clear": "No reason (clear)",
+        "program": "Program",
+        "allPrograms": "All programs",
+        "submit": "Mark"
+      }
     }
   }
 }
