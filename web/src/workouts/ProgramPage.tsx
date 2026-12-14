@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { useRefreshPrograms } from './cache'
 import {
   dateText,
+  dayText,
   deviceToday,
   doseText,
   downloadProgram,
@@ -29,6 +30,7 @@ import {
   type Schedule,
 } from './format'
 import { LoadCard } from './LoadCard'
+import { workoutTitle } from './place'
 import { ScheduleDialog } from './ScheduleDialog'
 
 /** One program: its schedule, phases, day types with their variants and loads. */
@@ -66,9 +68,8 @@ function ProgramView({ program }: { program: ProgramResponse }) {
   const { t, i18n } = useTranslation()
   const definition = program.definition
   const phases = phaseWeeks(definition)
-  // The member's position comes with the plan pointer (step 7.4); until then the
-  // first phase is shown, and any phase can be picked.
-  const [phaseIndex, setPhaseIndex] = useState(0)
+  // The phase the member is in is shown first; any phase can be picked.
+  const [phaseIndex, setPhaseIndex] = useState(program.position.phase_index)
   const archived = program.status === 'archived'
 
   return (
@@ -92,8 +93,43 @@ function ProgramView({ program }: { program: ProgramResponse }) {
         {definition.description ? (
           <p className="whitespace-pre-line">{definition.description}</p>
         ) : null}
+        <p className="font-medium">
+          {t('workouts.position', {
+            week: program.position.week,
+            number: program.position.workout_in_week,
+            phase: program.position.phase_name,
+          })}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {t('workouts.completed', {
+            count: program.position.completed_workouts,
+          })}
+        </p>
         <ProgramActions program={program} />
       </div>
+
+      {program.upcoming.length > 0 ? (
+        <section aria-labelledby="upcoming-heading" className="space-y-3">
+          <h2 id="upcoming-heading" className="text-lg font-medium">
+            {t('workouts.upcoming')}
+          </h2>
+          <ol className="divide-y rounded-xl border">
+            {program.upcoming.map((item) => (
+              <li
+                key={item.sequence}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3"
+              >
+                <span className="font-medium break-words">
+                  {workoutTitle(item)}
+                </span>
+                <span className="text-sm text-muted-foreground first-letter:uppercase">
+                  {dayText(item.date, i18n.language)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
       <section aria-labelledby="phases-heading" className="space-y-3">
         <h2 id="phases-heading" className="text-lg font-medium">

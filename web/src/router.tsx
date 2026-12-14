@@ -13,6 +13,7 @@ import { WatchlistsPage } from '@/watchlist/WatchlistsPage'
 import { AddProgramPage } from '@/workouts/AddProgramPage'
 import { ArchivePage } from '@/workouts/ArchivePage'
 import { ProgramPage } from '@/workouts/ProgramPage'
+import { WorkoutSessionPage } from '@/workouts/WorkoutSessionPage'
 import { WorkoutsPage } from '@/workouts/WorkoutsPage'
 import { WorkoutsSetupRoute } from '@/workouts/WorkoutsSetupPage'
 
@@ -37,6 +38,10 @@ export const routes: RouteObject[] = [
           { path: 'workouts/setup', element: <WorkoutsSetupRoute /> },
           { path: 'workouts/new', element: <AddProgramPage /> },
           { path: 'workouts/archive', element: <ArchivePage /> },
+          {
+            path: 'workouts/sessions/:sessionId',
+            element: <WorkoutSessionPage />,
+          },
           { path: 'workouts/programs/:programId', element: <ProgramPage /> },
           {
             path: 'profile',

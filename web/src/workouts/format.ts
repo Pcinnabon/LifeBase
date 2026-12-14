@@ -40,6 +40,16 @@ export function weekdaysText(
   return days.map((day) => weekdayName(day, language)).join(', ')
 }
 
+/** "Wed, December 16": a coming day with its weekday. */
+export function dayText(isoDate: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    weekday: 'short',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`))
+}
+
 /** A local date ("2026-03-02") in the language, for example "2 March 2026". */
 export function dateText(isoDate: string, language: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
