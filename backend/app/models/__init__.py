@@ -30,7 +30,14 @@ from app.models.user import (
     UserSectionSetup,
 )
 from app.models.watchlist import Watchlist, WatchlistInvite, WatchlistMember, WatchlistRole
-from app.models.workout import WorkoutSession, WorkoutSet, WorkoutStatus
+from app.models.workout import (
+    SKIP_STATUSES,
+    PlanShift,
+    PlanShiftKind,
+    WorkoutSession,
+    WorkoutSet,
+    WorkoutStatus,
+)
 
 __all__ = [
     "AllowedEmail",
@@ -64,6 +71,9 @@ __all__ = [
     "WatchlistLabel",
     "WatchlistMember",
     "WatchlistRole",
+    "PlanShift",
+    "PlanShiftKind",
+    "SKIP_STATUSES",
     "WorkoutSession",
     "WorkoutSet",
     "WorkoutStatus",

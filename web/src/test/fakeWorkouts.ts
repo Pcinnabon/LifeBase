@@ -55,6 +55,7 @@ export function demoToday(changes: Partial<TodayProgram> = {}): TodayProgram {
     session: null,
     next_workout: demoPlanned(),
     next_date: '2026-03-06',
+    break_offer: null,
     ...changes,
   }
 }

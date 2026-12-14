@@ -100,9 +100,10 @@ describe("today's workout", () => {
     ).toBeInTheDocument()
     await events.click(within(dialog).getByRole('button', { name: 'Finish' }))
 
-    // The workout screen shows the result too before it leaves for the section.
-    await screen.findByRole('heading', { name: 'Today' })
-    expect(screen.getByText('Comes again')).toBeInTheDocument()
+    // The workout screen shows the result too before it leaves for the section, and
+    // the section shows it once its data is read again.
+    const today = await screen.findByRole('region', { name: 'Today' })
+    expect(await within(today).findByText('Comes again')).toBeInTheDocument()
     expect(
       calls.some(
         (call) =>
@@ -169,6 +170,7 @@ describe('the plan on other pages', () => {
     const program = demoProgram({
       position: {
         completed_workouts: 4,
+        sequence: 4,
         week: 2,
         workout_in_week: 2,
         phase_index: 1,

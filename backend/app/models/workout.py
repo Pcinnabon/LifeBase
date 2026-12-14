@@ -7,7 +7,9 @@ never changes history. Its sets are rows of their own, ready for the actual reps
 weight and time of a set (#109) and for statistics.
 
 The member's position in a program (the plan pointer) is not stored: it is the number
-of counted workouts of the program, so it can never drift from the log.
+of counted workouts of the program plus its plan shifts, so it can never drift from the
+log. A day the member missed is a row too, with its reason and no sets; a scheduled day
+with no row at all is simply missed.
 """
 
 import datetime as dt
@@ -45,6 +47,24 @@ class WorkoutStatus(StrEnum):
     SKIPPED_SICK = "skipped_sick"
     SKIPPED_BUSY = "skipped_busy"
     REST = "rest"
+
+
+# Statuses of a missed day: no workout took place.
+SKIP_STATUSES = frozenset(
+    {
+        WorkoutStatus.SKIPPED_LAZY,
+        WorkoutStatus.SKIPPED_SICK,
+        WorkoutStatus.SKIPPED_BUSY,
+        WorkoutStatus.REST,
+    }
+)
+
+
+class PlanShiftKind(StrEnum):
+    # The member's answer to the offer to go back after a break (0 workouts: declined).
+    BREAK = "break"
+    # A week back or forward, chosen by the member.
+    MANUAL = "manual"
 
 
 class WorkoutSession(UUIDPrimaryKey, Timestamps, Base):
@@ -100,3 +120,21 @@ class WorkoutSet(UUIDPrimaryKey, Base):
     reps: Mapped[int | None] = mapped_column(Integer)
     weight_kg: Mapped[float | None] = mapped_column(Float)
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
+
+
+class PlanShift(UUIDPrimaryKey, Timestamps, Base):
+    """A move of a program's plan pointer by whole weeks of workouts: its history."""
+
+    __tablename__ = "plan_shifts"
+    __table_args__ = (Index("ix_plan_shifts_program_id_date", "program_id", "date"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    program_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("programs.id", ondelete="CASCADE"))
+    # The member's local date of the shift.
+    date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[PlanShiftKind] = mapped_column(str_enum(PlanShiftKind, "plan_shift_kind"))
+    # Workouts added to the pointer: negative back, positive forward, 0 for a declined
+    # offer. Never takes the pointer below the first workout.
+    workouts: Mapped[int] = mapped_column(Integer)
+    # For a break: its length in days, from the last counted workout.
+    break_days: Mapped[int | None] = mapped_column(Integer)

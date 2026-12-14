@@ -161,6 +161,7 @@ def test_start_a_program(client: TestClient, user_a: SignedInUser) -> None:
     }
     assert program["position"] == {
         "completed_workouts": 0,
+        "sequence": 0,
         "week": 1,
         "workout_in_week": 1,
         "phase_index": 0,

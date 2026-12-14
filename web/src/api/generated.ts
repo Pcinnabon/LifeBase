@@ -49,6 +49,80 @@ export interface BodyUploadAvatar {
 }
 
 /**
+ * The offer to go back in the plan after a break (8 days or more since the last
+ * counted workout), until the member answers it.
+ */
+export interface BreakOffer {
+  /** Days since the last counted workout. */
+  days: number
+  /** Program weeks to go back: 1, 2 or 4. */
+  weeks: number
+  /** Workouts to go back (never past the first one). */
+  workouts: number
+}
+
+export interface BulkStatusResult {
+  /** Days whose reason was set, changed or cleared. */
+  changed: number
+}
+
+export type MissedReason = (typeof MissedReason)[keyof typeof MissedReason]
+
+export const MissedReason = {
+  skipped_lazy: 'skipped_lazy',
+  skipped_sick: 'skipped_sick',
+  skipped_busy: 'skipped_busy',
+  rest: 'rest',
+} as const
+
+/**
+ * Mark the scheduled days of a period without a workout as missed with a reason,
+ * or clear their reason (`status: null`). Days with a workout keep it.
+ */
+export interface BulkStatusUpdate {
+  from: string
+  /** Up to this day (not after today). */
+  to: string
+  status: MissedReason | null
+  /** Only this program's days; omitted: every active program. */
+  program_id?: string | null
+}
+
+export type CalendarStatus =
+  (typeof CalendarStatus)[keyof typeof CalendarStatus]
+
+export const CalendarStatus = {
+  done: 'done',
+  partial: 'partial',
+  open: 'open',
+  skipped_lazy: 'skipped_lazy',
+  skipped_sick: 'skipped_sick',
+  skipped_busy: 'skipped_busy',
+  rest: 'rest',
+  missed: 'missed',
+  planned: 'planned',
+} as const
+
+export interface CalendarEntry {
+  day: string
+  program_id: string
+  status: CalendarStatus
+  /** The logged workout or missed day. */
+  session_id: string | null
+  /** What was planned, for a logged day. */
+  day_type_name: string | null
+  variant_name: string | null
+}
+
+export interface CalendarResponse {
+  from: string
+  to: string
+  today: string
+  /** Per day and program: logged days of every program, and the active programs' scheduled days without a workout. Sorted by day. */
+  entries: CalendarEntry[]
+}
+
+/**
  * A new invite with its link, shown only this once.
  */
 export interface CreatedInviteResponse {
@@ -270,6 +344,14 @@ export const ErrorCode = {
   workout_finished: 'workout_finished',
   workout_not_latest: 'workout_not_latest',
   workout_item_not_found: 'workout_item_not_found',
+  workout_date_invalid: 'workout_date_invalid',
+  workout_period_invalid: 'workout_period_invalid',
+  workout_skipped: 'workout_skipped',
+  workout_open: 'workout_open',
+  plan_at_start: 'plan_at_start',
+  no_break_offer: 'no_break_offer',
+  plan_shift_not_found: 'plan_shift_not_found',
+  plan_shift_not_latest: 'plan_shift_not_latest',
 } as const
 
 /**
@@ -522,12 +604,62 @@ export interface Phase {
 export interface PlanPosition {
   /** Workouts that counted (70% of sets or more). */
   completed_workouts: number
+  /** The next workout's number in the program, from 0: the counted workouts plus the plan shifts. */
+  sequence: number
   /** The program week of the next workout, from 1. */
   week: number
   /** The next workout's place in its week, from 1. */
   workout_in_week: number
   phase_index: number
   phase_name: string
+}
+
+export type PlanShiftAction =
+  (typeof PlanShiftAction)[keyof typeof PlanShiftAction]
+
+export const PlanShiftAction = {
+  back: 'back',
+  forward: 'forward',
+  accept_break: 'accept_break',
+  decline_break: 'decline_break',
+} as const
+
+/**
+ * Move the plan by a week of workouts, or answer the offer made after a break.
+ */
+export interface PlanShiftCreate {
+  /** `back` or `forward` by a week; `accept_break` goes back as the break offer says, `decline_break` keeps the plan (both answer the offer for good). */
+  action: PlanShiftAction
+}
+
+export type PlanShiftKind = (typeof PlanShiftKind)[keyof typeof PlanShiftKind]
+
+export const PlanShiftKind = {
+  break: 'break',
+  manual: 'manual',
+} as const
+
+export interface PlanShiftResponse {
+  id: string
+  program_id: string
+  /** The member's local date of the shift. */
+  date: string
+  kind: PlanShiftKind
+  /** Workouts the plan moved: negative back, positive forward, 0 declined. */
+  workouts: number
+  /** A break's length in days. */
+  break_days: number | null
+  /** The latest shift, with no workout after it. */
+  undoable: boolean
+  created_at: string
+}
+
+export interface PlanShiftPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: PlanShiftResponse[]
 }
 
 export interface PlannedExercise {
@@ -995,6 +1127,8 @@ export interface TodayProgram {
   next_workout: PlannedWorkout
   /** The program's next scheduled day after today. */
   next_date: string
+  /** After a break the plan offers to go back; null when there is nothing to decide. */
+  break_offer: BreakOffer | null
 }
 
 export interface TodayResponse {
@@ -1107,6 +1241,8 @@ export interface WorkoutStart {
   /** Chosen by the client, so sending the same start twice is safe. */
   id: string
   program_id: string
+  /** A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. */
+  day?: string | null
 }
 
 /**
@@ -1260,6 +1396,20 @@ export type ListProgramsParams = {
   offset?: number
 }
 
+export type ListPlanShiftsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
 export type ListBodyWeightsParams = {
   /**
    * How many items to return.
@@ -1292,6 +1442,13 @@ export type ListWorkoutSessionsParams = {
    * @minimum 0
    */
   offset?: number
+}
+
+export type GetWorkoutCalendarParams = {
+  /** The first day. */
+  from: string
+  /** The last day (at most a year later). */
+  to: string
 }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -7520,6 +7677,401 @@ export const useRestoreProgram = <
   return useMutation(getRestoreProgramMutationOptions(options), queryClient)
 }
 
+export const getListPlanShiftsUrl = (
+  programId: string,
+  params?: ListPlanShiftsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/programs/${programId}/shifts?${stringifiedParams}`
+    : `/api/v1/programs/${programId}/shifts`
+}
+
+/**
+ * The program's plan shifts, newest first: weeks moved by hand and the answers to
+ * the offers made after breaks.
+ * @summary List My Plan Shifts
+ */
+export const listPlanShifts = async (
+  programId: string,
+  params?: ListPlanShiftsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanShiftPage> => {
+  return http<PlanShiftPage>(getListPlanShiftsUrl(programId, params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListPlanShiftsQueryKey = (
+  programId: string,
+  params?: ListPlanShiftsParams,
+) => {
+  return [
+    `/api/v1/programs/${programId}/shifts`,
+    ...(params ? [params] : []),
+  ] as const
+}
+
+export const getListPlanShiftsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlanShifts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  params?: ListPlanShiftsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPlanShiftsQueryKey(programId, params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlanShifts>>> = ({
+    signal,
+  }) => listPlanShifts(programId, params, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: programId !== null && programId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlanShifts>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPlanShiftsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlanShifts>>
+>
+export type ListPlanShiftsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The program's plan shifts, newest first: weeks moved by hand and the answers to
+ * the offers made after breaks.
+ * @summary List My Plan Shifts
+ */
+export function useListPlanShifts<
+  TData = Awaited<ReturnType<typeof listPlanShifts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  params: undefined | ListPlanShiftsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanShifts>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanShifts>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The program's plan shifts, newest first: weeks moved by hand and the answers to
+ * the offers made after breaks.
+ * @summary List My Plan Shifts
+ */
+export function useListPlanShifts<
+  TData = Awaited<ReturnType<typeof listPlanShifts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  params?: ListPlanShiftsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanShifts>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanShifts>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The program's plan shifts, newest first: weeks moved by hand and the answers to
+ * the offers made after breaks.
+ * @summary List My Plan Shifts
+ */
+export function useListPlanShifts<
+  TData = Awaited<ReturnType<typeof listPlanShifts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  params?: ListPlanShiftsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The program's plan shifts, newest first: weeks moved by hand and the answers to
+ * the offers made after breaks.
+ * @summary List My Plan Shifts
+ */
+export function useListPlanShifts<
+  TData = Awaited<ReturnType<typeof listPlanShifts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  params?: ListPlanShiftsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getListPlanShiftsQueryOptions(programId, params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getShiftPlanUrl = (programId: string) => {
+  return `/api/v1/programs/${programId}/shifts`
+}
+
+/**
+ * Move the plan a week of workouts back (to repeat it) or forward (to skip it), or
+ * answer the offer to go back after a break. Every shift goes into the history.
+ * @summary Shift My Plan
+ */
+export const shiftPlan = async (
+  programId: string,
+  planShiftCreate: PlanShiftCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanShiftResponse> => {
+  return http<PlanShiftResponse>(getShiftPlanUrl(programId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planShiftCreate),
+  })
+}
+
+export const getShiftPlanMutationKey = () => ['shiftPlan'] as const
+
+export const getShiftPlanMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof shiftPlan>>,
+    TError,
+    ShiftPlanMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof shiftPlan>>,
+  TError,
+  ShiftPlanMutationVariables,
+  TContext
+> => {
+  const mutationKey = getShiftPlanMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof shiftPlan>>,
+    ShiftPlanMutationVariables
+  > = (props) => {
+    const { programId, data } = props ?? {}
+
+    return shiftPlan(programId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ShiftPlanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof shiftPlan>>
+>
+export type ShiftPlanMutationBody = PlanShiftCreate
+export type ShiftPlanMutationError = ErrorType<ErrorResponse>
+export type ShiftPlanMutationVariables = {
+  programId: string
+  data: PlanShiftCreate
+}
+
+/**
+ * Move the plan a week of workouts back (to repeat it) or forward (to skip it), or
+ * answer the offer to go back after a break. Every shift goes into the history.
+ * @summary Shift My Plan
+ */
+export const useShiftPlan = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof shiftPlan>>,
+      TError,
+      ShiftPlanMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof shiftPlan>>,
+  TError,
+  ShiftPlanMutationVariables,
+  TContext
+> => {
+  return useMutation(getShiftPlanMutationOptions(options), queryClient)
+}
+
+export const getUndoPlanShiftUrl = (programId: string, shiftId: string) => {
+  return `/api/v1/programs/${programId}/shifts/${shiftId}`
+}
+
+/**
+ * Undo the program's latest shift, as long as no workout was logged after it. An
+ * undone answer to a break offer is asked again.
+ * @summary Undo My Plan Shift
+ */
+export const undoPlanShift = async (
+  programId: string,
+  shiftId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getUndoPlanShiftUrl(programId, shiftId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getUndoPlanShiftMutationKey = () => ['undoPlanShift'] as const
+
+export const getUndoPlanShiftMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof undoPlanShift>>,
+    TError,
+    UndoPlanShiftMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof undoPlanShift>>,
+  TError,
+  UndoPlanShiftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUndoPlanShiftMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof undoPlanShift>>,
+    UndoPlanShiftMutationVariables
+  > = (props) => {
+    const { programId, shiftId } = props ?? {}
+
+    return undoPlanShift(programId, shiftId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UndoPlanShiftMutationResult = NonNullable<
+  Awaited<ReturnType<typeof undoPlanShift>>
+>
+
+export type UndoPlanShiftMutationError = ErrorType<ErrorResponse>
+export type UndoPlanShiftMutationVariables = {
+  programId: string
+  shiftId: string
+}
+
+/**
+ * Undo the program's latest shift, as long as no workout was logged after it. An
+ * undone answer to a break offer is asked again.
+ * @summary Undo My Plan Shift
+ */
+export const useUndoPlanShift = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof undoPlanShift>>,
+      TError,
+      UndoPlanShiftMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof undoPlanShift>>,
+  TError,
+  UndoPlanShiftMutationVariables,
+  TContext
+> => {
+  return useMutation(getUndoPlanShiftMutationOptions(options), queryClient)
+}
+
 export const getListProgramSamplesUrl = () => {
   return `/api/v1/program-samples`
 }
@@ -8622,8 +9174,10 @@ export const getStartWorkoutUrl = () => {
 
 /**
  * Start today's workout of an active program: the workout the plan waits for, on
- * any day. The client chooses the id, so a repeated request returns the same workout
- * (status 200) instead of a second one.
+ * any day. With a past `day`, log a workout that took place but was not recorded: it
+ * is saved as done with every set (replacing a missed-day mark). The client chooses
+ * the id, so a repeated request returns the same workout (status 200) instead of a
+ * second one.
  * @summary Start My Workout
  */
 export const startWorkout = async (
@@ -8690,8 +9244,10 @@ export type StartWorkoutMutationVariables = { data: WorkoutStart }
 
 /**
  * Start today's workout of an active program: the workout the plan waits for, on
- * any day. The client chooses the id, so a repeated request returns the same workout
- * (status 200) instead of a second one.
+ * any day. With a past `day`, log a workout that took place but was not recorded: it
+ * is saved as done with every set (replacing a missed-day mark). The client chooses
+ * the id, so a repeated request returns the same workout (status 200) instead of a
+ * second one.
  * @summary Start My Workout
  */
 export const useStartWorkout = <
@@ -9014,7 +9570,8 @@ export const getDeleteWorkoutSessionUrl = (workoutId: string) => {
 }
 
 /**
- * Delete the program's latest workout, for example one started by mistake.
+ * Delete the program's latest workout, for example one started by mistake, or a
+ * missed day's mark (any day).
  * @summary Delete My Workout
  */
 export const deleteWorkoutSession = async (
@@ -9076,7 +9633,8 @@ export type DeleteWorkoutSessionMutationError = ErrorType<ErrorResponse>
 export type DeleteWorkoutSessionMutationVariables = { workoutId: string }
 
 /**
- * Delete the program's latest workout, for example one started by mistake.
+ * Delete the program's latest workout, for example one started by mistake, or a
+ * missed day's mark (any day).
  * @summary Delete My Workout
  */
 export const useDeleteWorkoutSession = <
@@ -9204,4 +9762,306 @@ export const useMarkWorkoutSets = <
   TContext
 > => {
   return useMutation(getMarkWorkoutSetsMutationOptions(options), queryClient)
+}
+
+export const getMarkMissedDaysUrl = () => {
+  return `/api/v1/sessions/bulk-status`
+}
+
+/**
+ * Mark the scheduled days of a period that have no workout with a reason (lazy,
+ * sick, busy, rest), or clear their reason, in one request: of one program or of every
+ * active one. Days with a workout keep it; a missed day never moves the plan.
+ * @summary Mark My Missed Days
+ */
+export const markMissedDays = async (
+  bulkStatusUpdate: BulkStatusUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<BulkStatusResult> => {
+  return http<BulkStatusResult>(getMarkMissedDaysUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(bulkStatusUpdate),
+  })
+}
+
+export const getMarkMissedDaysMutationKey = () => ['markMissedDays'] as const
+
+export const getMarkMissedDaysMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markMissedDays>>,
+    TError,
+    MarkMissedDaysMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markMissedDays>>,
+  TError,
+  MarkMissedDaysMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMarkMissedDaysMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markMissedDays>>,
+    MarkMissedDaysMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return markMissedDays(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type MarkMissedDaysMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markMissedDays>>
+>
+export type MarkMissedDaysMutationBody = BulkStatusUpdate
+export type MarkMissedDaysMutationError = ErrorType<ErrorResponse>
+export type MarkMissedDaysMutationVariables = { data: BulkStatusUpdate }
+
+/**
+ * Mark the scheduled days of a period that have no workout with a reason (lazy,
+ * sick, busy, rest), or clear their reason, in one request: of one program or of every
+ * active one. Days with a workout keep it; a missed day never moves the plan.
+ * @summary Mark My Missed Days
+ */
+export const useMarkMissedDays = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof markMissedDays>>,
+      TError,
+      MarkMissedDaysMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof markMissedDays>>,
+  TError,
+  MarkMissedDaysMutationVariables,
+  TContext
+> => {
+  return useMutation(getMarkMissedDaysMutationOptions(options), queryClient)
+}
+
+export const getGetWorkoutCalendarUrl = (params: GetWorkoutCalendarParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/workouts/calendar?${stringifiedParams}`
+    : `/api/v1/workouts/calendar`
+}
+
+/**
+ * The member's workout days in a period: every logged workout and missed day, and
+ * the active programs' scheduled days without a workout (`missed` before today,
+ * `planned` from today on).
+ * @summary Get My Calendar
+ */
+export const getWorkoutCalendar = async (
+  params: GetWorkoutCalendarParams,
+  options?: Parameters<typeof http>[1],
+): Promise<CalendarResponse> => {
+  return http<CalendarResponse>(getGetWorkoutCalendarUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetWorkoutCalendarQueryKey = (
+  params?: GetWorkoutCalendarParams,
+) => {
+  return [`/api/v1/workouts/calendar`, ...(params ? [params] : [])] as const
+}
+
+export const getGetWorkoutCalendarQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkoutCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetWorkoutCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutCalendar>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetWorkoutCalendarQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getWorkoutCalendar>>
+  > = ({ signal }) => getWorkoutCalendar(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWorkoutCalendar>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkoutCalendarQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWorkoutCalendar>>
+>
+export type GetWorkoutCalendarQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's workout days in a period: every logged workout and missed day, and
+ * the active programs' scheduled days without a workout (`missed` before today,
+ * `planned` from today on).
+ * @summary Get My Calendar
+ */
+export function useGetWorkoutCalendar<
+  TData = Awaited<ReturnType<typeof getWorkoutCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetWorkoutCalendarParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutCalendar>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutCalendar>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's workout days in a period: every logged workout and missed day, and
+ * the active programs' scheduled days without a workout (`missed` before today,
+ * `planned` from today on).
+ * @summary Get My Calendar
+ */
+export function useGetWorkoutCalendar<
+  TData = Awaited<ReturnType<typeof getWorkoutCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetWorkoutCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutCalendar>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutCalendar>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's workout days in a period: every logged workout and missed day, and
+ * the active programs' scheduled days without a workout (`missed` before today,
+ * `planned` from today on).
+ * @summary Get My Calendar
+ */
+export function useGetWorkoutCalendar<
+  TData = Awaited<ReturnType<typeof getWorkoutCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetWorkoutCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutCalendar>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's workout days in a period: every logged workout and missed day, and
+ * the active programs' scheduled days without a workout (`missed` before today,
+ * `planned` from today on).
+ * @summary Get My Calendar
+ */
+export function useGetWorkoutCalendar<
+  TData = Awaited<ReturnType<typeof getWorkoutCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetWorkoutCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutCalendar>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetWorkoutCalendarQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
 }

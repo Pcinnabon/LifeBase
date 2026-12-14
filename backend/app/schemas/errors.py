@@ -131,6 +131,22 @@ class ErrorCode(StrEnum):
     WORKOUT_NOT_LATEST = "workout_not_latest"
     # No such exercise, set or warmup item in the planned workout.
     WORKOUT_ITEM_NOT_FOUND = "workout_item_not_found"
+    # A day in the future or before the program's start.
+    WORKOUT_DATE_INVALID = "workout_date_invalid"
+    # A period that ends before it starts, ends in the future or is too long.
+    WORKOUT_PERIOD_INVALID = "workout_period_invalid"
+    # The day is marked as missed: it has no workout to reopen.
+    WORKOUT_SKIPPED = "workout_skipped"
+    # A workout of the program is open; finish it first.
+    WORKOUT_OPEN = "workout_open"
+    # The plan is at the program's first workout and cannot go further back.
+    PLAN_AT_START = "plan_at_start"
+    # There is no break to answer: the plan waits for no decision.
+    NO_BREAK_OFFER = "no_break_offer"
+    # No such plan shift in the program.
+    PLAN_SHIFT_NOT_FOUND = "plan_shift_not_found"
+    # Only the program's latest shift, before any later workout, can be undone.
+    PLAN_SHIFT_NOT_LATEST = "plan_shift_not_latest"
 
 
 class ErrorDetail(BaseModel):
