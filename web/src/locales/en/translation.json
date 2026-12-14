@@ -551,6 +551,14 @@
       "trainAnyway": "Train today anyway",
       "continue": "Continue",
       "open": "Open"
+    },
+    "timer": {
+      "rest": "Rest",
+      "switch": "Switch sides",
+      "side": "{{name}}, side {{side}}",
+      "more": "+{{count}} s",
+      "stop": "Stop",
+      "startSet": "Start set {{number}}"
     }
   }
 }
