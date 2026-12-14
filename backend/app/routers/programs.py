@@ -6,6 +6,7 @@ other days.
 """
 
 import uuid
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -16,9 +17,11 @@ from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
 from app.models import Program, ProgramStatus
+from app.routers.workouts import Today
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
 from app.schemas.programs import (
+    ProgramDefinition,
     ProgramPage,
     ProgramResponse,
     ProgramRestore,
@@ -26,7 +29,6 @@ from app.schemas.programs import (
     ProgramSummary,
     ScheduleUpdate,
 )
-from app.services.local_dates import user_today
 from app.services.programs import (
     ActiveProgramLimitError,
     ProgramActiveError,
@@ -41,6 +43,7 @@ from app.services.programs import (
     start_program,
     update_schedule,
 )
+from app.services.workouts import completed_counts, position, upcoming
 
 router = APIRouter(prefix="/programs", tags=["workouts"])
 
@@ -82,10 +85,28 @@ def _program(
 OwnProgram = Annotated[Program, Depends(_program)]
 
 
+def program_response(db: Session, program: Program, today: date) -> ProgramResponse:
+    """A program with the member's position in it and the coming workouts."""
+    completed = completed_counts(db, [program.id])[program.id]
+    return ProgramResponse(
+        id=program.id,
+        status=program.status,
+        definition=ProgramDefinition.model_validate(program.definition),
+        weekdays=program.weekdays,
+        start_date=program.start_date,
+        archived_at=program.archived_at,
+        created_at=program.created_at,
+        updated_at=program.updated_at,
+        position=position(program, completed),
+        upcoming=upcoming(db, program, completed, today),
+    )
+
+
 @router.get("", response_model=ProgramPage, operation_id="list_programs")
 def list_my_programs(
     user: CurrentUser,
     page: Pagination,
+    _: Today,
     db: Annotated[Session, Depends(get_db)],
     status: Annotated[
         ProgramStatus | None, Query(description="Only active or only archived programs.")
@@ -94,6 +115,8 @@ def list_my_programs(
     """The member's programs, newest first: `status=active` gives the programs the member
     trains by, `status=archived` the archive."""
     programs, total = list_programs(db, user, status=status, limit=page.limit, offset=page.offset)
+    counts = completed_counts(db, [program.id for program in programs])
+    db.commit()
     return ProgramPage(
         items=[
             ProgramSummary(
@@ -104,6 +127,7 @@ def list_my_programs(
                 start_date=program.start_date,
                 archived_at=program.archived_at,
                 created_at=program.created_at,
+                position=position(program, counts[program.id]),
             )
             for program in programs
         ],
@@ -133,7 +157,8 @@ def start_my_program(
     user: CurrentUser,
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
-) -> Program:
+    today: Today,
+) -> ProgramResponse:
     """Start training by a program (uploaded, from the editor or a sample), next to the
     member's other active programs. To replace a program, archive the old one."""
     try:
@@ -142,7 +167,7 @@ def start_my_program(
             user,
             body.definition,
             body.weekdays,
-            body.start_date or user_today(user),
+            body.start_date or today,
             max_programs=settings.max_programs_per_user,
             max_active=settings.max_active_programs_per_user,
         )
@@ -153,7 +178,7 @@ def start_my_program(
     except ActiveProgramLimitError:
         raise ApiError(409, ErrorCode.ACTIVE_PROGRAM_LIMIT_REACHED) from None
     db.commit()
-    return program
+    return program_response(db, program, today)
 
 
 @router.get(
@@ -162,10 +187,14 @@ def start_my_program(
     operation_id="get_program",
     responses=NOT_FOUND,
 )
-def get_one_program(program: OwnProgram) -> Program:
+def get_one_program(
+    program: OwnProgram, today: Today, db: Annotated[Session, Depends(get_db)]
+) -> ProgramResponse:
     """One of the member's programs, active or archived. Saving `definition` as a file
     gives the program's JSON file (format: docs/program-format.md)."""
-    return program
+    response = program_response(db, program, today)
+    db.commit()
+    return response
 
 
 @router.patch(
@@ -175,8 +204,11 @@ def get_one_program(program: OwnProgram) -> Program:
     responses={**NOT_FOUND, **ARCHIVED, **SCHEDULE_MISMATCH},
 )
 def update_my_schedule(
-    body: ScheduleUpdate, program: OwnProgram, db: Annotated[Session, Depends(get_db)]
-) -> Program:
+    body: ScheduleUpdate,
+    program: OwnProgram,
+    today: Today,
+    db: Annotated[Session, Depends(get_db)],
+) -> ProgramResponse:
     """Change the days of the week or the start date of an active program."""
     try:
         update_schedule(program, weekdays=body.weekdays, start_date=body.start_date)
@@ -185,7 +217,7 @@ def update_my_schedule(
     except ProgramArchivedError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
     db.commit()
-    return program
+    return program_response(db, program, today)
 
 
 @router.post(
@@ -194,14 +226,16 @@ def update_my_schedule(
     operation_id="archive_program",
     responses={**NOT_FOUND, **ARCHIVED},
 )
-def archive_my_program(program: OwnProgram, db: Annotated[Session, Depends(get_db)]) -> Program:
+def archive_my_program(
+    program: OwnProgram, today: Today, db: Annotated[Session, Depends(get_db)]
+) -> ProgramResponse:
     """Stop training by the program; it goes to the archive with its statistics."""
     try:
         archive_program(program)
     except ProgramArchivedError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
     db.commit()
-    return program
+    return program_response(db, program, today)
 
 
 @router.post(
@@ -225,7 +259,8 @@ def restore_my_program(
     user: CurrentUser,
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
-) -> Program:
+    today: Today,
+) -> ProgramResponse:
     """Bring an archived program back to the active ones, on the same or other days.
     To go through it again from the first week, start its `definition` as a new program."""
     try:
@@ -244,7 +279,7 @@ def restore_my_program(
     except ActiveProgramLimitError:
         raise ApiError(409, ErrorCode.ACTIVE_PROGRAM_LIMIT_REACHED) from None
     db.commit()
-    return program
+    return program_response(db, program, today)
 
 
 @router.delete(

@@ -24,6 +24,7 @@ from app.routers import (
     programs,
     titles,
     watchlists,
+    workouts,
 )
 
 API_V1_PREFIX = "/api/v1"
@@ -51,6 +52,7 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     programs.router,
     program_samples.router,
     body_weights.router,
+    workouts.router,
 ]
 
 

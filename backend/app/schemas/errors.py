@@ -120,6 +120,17 @@ class ErrorCode(StrEnum):
     BODY_WEIGHT_FUTURE_DATE = "body_weight_future_date"
     # The days of the week do not match the program's workouts per week.
     PROGRAM_SCHEDULE_MISMATCH = "program_schedule_mismatch"
+    # No such logged workout, or it belongs to someone else.
+    WORKOUT_NOT_FOUND = "workout_not_found"
+    # The program already has a workout for today (open or logged today).
+    WORKOUT_EXISTS = "workout_exists"
+    # The workout is finished; reopen it to change it.
+    WORKOUT_FINISHED = "workout_finished"
+    # A later workout of the program exists, so this one can no longer be reopened or
+    # deleted.
+    WORKOUT_NOT_LATEST = "workout_not_latest"
+    # No such exercise, set or warmup item in the planned workout.
+    WORKOUT_ITEM_NOT_FOUND = "workout_item_not_found"
 
 
 class ErrorDetail(BaseModel):

@@ -203,6 +203,36 @@ class ProgramRestore(ScheduleUpdate):
     the start date stay as they were otherwise."""
 
 
+class PlanPlace(BaseModel):
+    """Where a workout stands in its program."""
+
+    sequence: int = Field(description="Which workout of the program it is, from 0.")
+    week: int = Field(description="The program week, from 1.")
+    workout_in_week: int = Field(description="The workout's place in its week, from 1.")
+    phase_index: int
+    phase_name: str
+    day_type_index: int
+    day_type_name: str
+    variant_index: int
+    variant_name: str
+
+
+class UpcomingWorkout(PlanPlace):
+    """A coming workout of an active program on its next scheduled day."""
+
+    date: date
+
+
+class PlanPosition(BaseModel):
+    """The member's position in a program: the plan pointer."""
+
+    completed_workouts: int = Field(description="Workouts that counted (70% of sets or more).")
+    week: int = Field(description="The program week of the next workout, from 1.")
+    workout_in_week: int = Field(description="The next workout's place in its week, from 1.")
+    phase_index: int
+    phase_name: str
+
+
 class ProgramResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -214,6 +244,10 @@ class ProgramResponse(BaseModel):
     archived_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    position: PlanPosition
+    upcoming: list[UpcomingWorkout] = Field(
+        description="The next workouts on their scheduled days; empty for an archived program."
+    )
 
 
 class ProgramSummary(BaseModel):
@@ -226,6 +260,7 @@ class ProgramSummary(BaseModel):
     start_date: date
     archived_at: datetime | None
     created_at: datetime
+    position: PlanPosition
 
 
 class ProgramSampleSummary(BaseModel):

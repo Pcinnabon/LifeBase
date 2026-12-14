@@ -4985,6 +4985,747 @@
           }
         }
       }
+    },
+    "/api/v1/workouts/today": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get My Today",
+        "description": "The member's today: every active program with today's workout (started or not),\nwhether today is one of its days, and its next day. A workout can be started on any\nday; outside the program's days it is the same next workout of the plan.",
+        "operationId": "get_workouts_today",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/sessions": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "List My Workouts",
+        "description": "The member's logged workouts, newest first.",
+        "operationId": "list_workout_sessions",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this program's.",
+              "title": "Program Id"
+            },
+            "description": "Only this program's."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From this day on.",
+              "title": "From"
+            },
+            "description": "From this day on."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this day.",
+              "title": "To"
+            },
+            "description": "Up to this day."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSessionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Start My Workout",
+        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. The client chooses the id, so a repeated request returns the same workout\n(status 200) instead of a second one.",
+        "operationId": "start_workout",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Started before with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSessionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The program already has a workout today, or the id is taken (code: workout_exists); the program is in the archive (code: program_archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{workout_id}": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get My Workout",
+        "description": "One of the member's logged workouts.",
+        "operationId": "get_workout_session",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such workout (code: workout_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Update My Workout",
+        "description": "Change an open workout's warmup or note, or finish it: it counts when at least\n70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).\n`finished: false` reopens the program's latest workout for today.",
+        "operationId": "update_workout_session",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No such exercise, set or warmup item (code: workout_item_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such workout (code: workout_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workout is finished; reopen it first (code: workout_finished), or a later workout of the program exists (code: workout_not_latest)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Delete My Workout",
+        "description": "Delete the program's latest workout, for example one started by mistake.",
+        "operationId": "delete_workout_session",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workout Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such workout (code: workout_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A later workout of the program exists (code: workout_not_latest)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/{workout_id}/sets": {
+      "put": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Mark My Sets",
+        "description": "Tick sets of an open workout off, or untick them. Only the listed sets change.",
+        "operationId": "mark_workout_sets",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutSetsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSessionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No such exercise, set or warmup item (code: workout_item_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such workout (code: workout_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workout is finished; reopen it first (code: workout_finished), or a later workout of the program exists (code: workout_not_latest)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5356,7 +6097,12 @@
           "program_active",
           "program_sample_not_found",
           "body_weight_future_date",
-          "program_schedule_mismatch"
+          "program_schedule_mismatch",
+          "workout_not_found",
+          "workout_exists",
+          "workout_finished",
+          "workout_not_latest",
+          "workout_item_not_found"
         ],
         "title": "ErrorCode",
         "description": "All error codes the API can return. Clients keep a translation for each."
@@ -6177,6 +6923,149 @@
         ],
         "title": "Phase"
       },
+      "PlanPosition": {
+        "properties": {
+          "completed_workouts": {
+            "type": "integer",
+            "title": "Completed Workouts",
+            "description": "Workouts that counted (70% of sets or more)."
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week",
+            "description": "The program week of the next workout, from 1."
+          },
+          "workout_in_week": {
+            "type": "integer",
+            "title": "Workout In Week",
+            "description": "The next workout's place in its week, from 1."
+          },
+          "phase_index": {
+            "type": "integer",
+            "title": "Phase Index"
+          },
+          "phase_name": {
+            "type": "string",
+            "title": "Phase Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "completed_workouts",
+          "week",
+          "workout_in_week",
+          "phase_index",
+          "phase_name"
+        ],
+        "title": "PlanPosition",
+        "description": "The member's position in a program: the plan pointer."
+      },
+      "PlannedExercise": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tip": {
+            "type": "string",
+            "title": "Tip"
+          },
+          "load": {
+            "$ref": "#/components/schemas/Load",
+            "description": "The load of the workout's phase."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "tip",
+          "load"
+        ],
+        "title": "PlannedExercise"
+      },
+      "PlannedWorkout": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence",
+            "description": "Which workout of the program it is, from 0."
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week",
+            "description": "The program week, from 1."
+          },
+          "workout_in_week": {
+            "type": "integer",
+            "title": "Workout In Week",
+            "description": "The workout's place in its week, from 1."
+          },
+          "phase_index": {
+            "type": "integer",
+            "title": "Phase Index"
+          },
+          "phase_name": {
+            "type": "string",
+            "title": "Phase Name"
+          },
+          "day_type_index": {
+            "type": "integer",
+            "title": "Day Type Index"
+          },
+          "day_type_name": {
+            "type": "string",
+            "title": "Day Type Name"
+          },
+          "variant_index": {
+            "type": "integer",
+            "title": "Variant Index"
+          },
+          "variant_name": {
+            "type": "string",
+            "title": "Variant Name"
+          },
+          "phase_note": {
+            "type": "string",
+            "title": "Phase Note"
+          },
+          "focus": {
+            "type": "string",
+            "title": "Focus"
+          },
+          "warmup": {
+            "items": {
+              "$ref": "#/components/schemas/WarmupItem"
+            },
+            "type": "array",
+            "title": "Warmup"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedExercise"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sequence",
+          "week",
+          "workout_in_week",
+          "phase_index",
+          "phase_name",
+          "day_type_index",
+          "day_type_name",
+          "variant_index",
+          "variant_name",
+          "phase_note",
+          "focus",
+          "warmup",
+          "exercises"
+        ],
+        "title": "PlannedWorkout",
+        "description": "A workout as the program plans it: the day type's variant with the load of the\nphase, and the warmup (the day type's items, then the variant's)."
+      },
       "ProfileUpdate": {
         "properties": {
           "display_name": {
@@ -6449,6 +7338,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PlanPosition"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingWorkout"
+            },
+            "type": "array",
+            "title": "Upcoming",
+            "description": "The next workouts on their scheduled days; empty for an archived program."
           }
         },
         "type": "object",
@@ -6460,7 +7360,9 @@
           "start_date",
           "archived_at",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "position",
+          "upcoming"
         ],
         "title": "ProgramResponse"
       },
@@ -6643,6 +7545,9 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "position": {
+            "$ref": "#/components/schemas/PlanPosition"
           }
         },
         "type": "object",
@@ -6653,7 +7558,8 @@
           "weekdays",
           "start_date",
           "archived_at",
-          "created_at"
+          "created_at",
+          "position"
         ],
         "title": "ProgramSummary",
         "description": "A program in a list: its name and schedule, without the document."
@@ -6887,6 +7793,34 @@
         ],
         "title": "SessionResponse",
         "description": "When the new tokens expire. Tokens themselves are included only for mobile apps;\nthe website gets them in httpOnly cookies that scripts cannot read."
+      },
+      "SetMark": {
+        "properties": {
+          "exercise": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Exercise"
+          },
+          "set": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Set"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exercise",
+          "set",
+          "done"
+        ],
+        "title": "SetMark"
       },
       "Theme": {
         "type": "string",
@@ -7547,6 +8481,142 @@
         ],
         "title": "TmdbMediaType"
       },
+      "TodayProgram": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Program Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "scheduled": {
+            "type": "boolean",
+            "title": "Scheduled",
+            "description": "Today is one of the program's days."
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutSessionResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Today's workout, if started."
+          },
+          "next_workout": {
+            "$ref": "#/components/schemas/PlannedWorkout",
+            "description": "The workout the plan waits for: what starting a workout now gives."
+          },
+          "next_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Date",
+            "description": "The program's next scheduled day after today."
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "name",
+          "scheduled",
+          "session",
+          "next_workout",
+          "next_date"
+        ],
+        "title": "TodayProgram",
+        "description": "One active program on the member's today."
+      },
+      "TodayResponse": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "The member's today, in the profile's time zone."
+          },
+          "programs": {
+            "items": {
+              "$ref": "#/components/schemas/TodayProgram"
+            },
+            "type": "array",
+            "title": "Programs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "programs"
+        ],
+        "title": "TodayResponse"
+      },
+      "UpcomingWorkout": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence",
+            "description": "Which workout of the program it is, from 0."
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week",
+            "description": "The program week, from 1."
+          },
+          "workout_in_week": {
+            "type": "integer",
+            "title": "Workout In Week",
+            "description": "The workout's place in its week, from 1."
+          },
+          "phase_index": {
+            "type": "integer",
+            "title": "Phase Index"
+          },
+          "phase_name": {
+            "type": "string",
+            "title": "Phase Name"
+          },
+          "day_type_index": {
+            "type": "integer",
+            "title": "Day Type Index"
+          },
+          "day_type_name": {
+            "type": "string",
+            "title": "Day Type Name"
+          },
+          "variant_index": {
+            "type": "integer",
+            "title": "Variant Index"
+          },
+          "variant_name": {
+            "type": "string",
+            "title": "Variant Name"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sequence",
+          "week",
+          "workout_in_week",
+          "phase_index",
+          "phase_name",
+          "day_type_index",
+          "day_type_name",
+          "variant_index",
+          "variant_name",
+          "date"
+        ],
+        "title": "UpcomingWorkout",
+        "description": "A coming workout of an active program on its next scheduled day."
+      },
       "UserResponse": {
         "properties": {
           "id": {
@@ -7895,6 +8965,276 @@
           "name"
         ],
         "title": "WatchlistUpdate"
+      },
+      "WorkoutSessionPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutSessionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "WorkoutSessionPage"
+      },
+      "WorkoutSessionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Program Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "planned": {
+            "$ref": "#/components/schemas/PlannedWorkout"
+          },
+          "warmup_done": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Warmup Done",
+            "description": "Positions of the warmup items done."
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutSetResponse"
+            },
+            "type": "array",
+            "title": "Sets"
+          },
+          "done_sets": {
+            "type": "integer",
+            "title": "Done Sets"
+          },
+          "total_sets": {
+            "type": "integer",
+            "title": "Total Sets"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while the workout is open."
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open"
+          },
+          "reopenable": {
+            "type": "boolean",
+            "title": "Reopenable",
+            "description": "The workout is finished and is still the program's latest one."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "program_id",
+          "date",
+          "planned",
+          "warmup_done",
+          "sets",
+          "done_sets",
+          "total_sets",
+          "status",
+          "open",
+          "reopenable",
+          "note",
+          "finished_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WorkoutSessionResponse"
+      },
+      "WorkoutSetResponse": {
+        "properties": {
+          "exercise": {
+            "type": "integer",
+            "title": "Exercise",
+            "description": "The exercise's position in `planned.exercises`."
+          },
+          "set": {
+            "type": "integer",
+            "title": "Set",
+            "description": "The set's position, from 0."
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercise",
+          "set",
+          "done"
+        ],
+        "title": "WorkoutSetResponse"
+      },
+      "WorkoutSetsUpdate": {
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetMark"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Sets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sets"
+        ],
+        "title": "WorkoutSetsUpdate",
+        "description": "Tick sets off (or untick them). Only the listed sets change, so repeating a\nrequest is safe."
+      },
+      "WorkoutStart": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "Chosen by the client, so sending the same start twice is safe."
+          },
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Program Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "program_id"
+        ],
+        "title": "WorkoutStart",
+        "description": "Start today's workout of a program: the next one the plan waits for."
+      },
+      "WorkoutStatus": {
+        "type": "string",
+        "enum": [
+          "done",
+          "partial",
+          "skipped_lazy",
+          "skipped_sick",
+          "skipped_busy",
+          "rest"
+        ],
+        "title": "WorkoutStatus"
+      },
+      "WorkoutUpdate": {
+        "properties": {
+          "warmup_done": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "maximum": 1000.0,
+                  "minimum": 0.0
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warmup Done"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WorkoutUpdate",
+        "description": "Change an open workout's warmup or note, finish it, or reopen the program's latest\nfinished workout. Send only what changes."
       }
     },
     "securitySchemes": {
