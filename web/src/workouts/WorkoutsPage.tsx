@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
 import { dateText, weekdaysText } from './format'
+import { TodaySection } from './TodaySection'
 
 /** Enough for any member: the API allows a few active programs at once. */
 const ACTIVE_PAGE = { status: 'active', limit: 100 } as const
@@ -54,6 +55,7 @@ function ProgramsOverview() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{t('sections.workouts.title')}</h1>
+      <TodaySection />
       <section aria-labelledby="programs-heading" className="space-y-3">
         <h2 id="programs-heading" className="text-lg font-medium">
           {t('workouts.programs')}
@@ -111,6 +113,14 @@ export function ProgramCard({ program }: { program: ProgramSummary }) {
           <CardDescription className="first-letter:uppercase">
             {weekdaysText(program.weekdays, i18n.language)}
           </CardDescription>
+          {program.status === 'active' ? (
+            <CardDescription>
+              {t('workouts.positionShort', {
+                week: program.position.week,
+                phase: program.position.phase_name,
+              })}
+            </CardDescription>
+          ) : null}
           <CardDescription>
             {program.archived_at
               ? t('workouts.archivedOn', {

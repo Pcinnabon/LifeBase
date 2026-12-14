@@ -512,6 +512,45 @@
       "weightLabel": "Current weight, kg",
       "weightHint": "Optional. It is saved for today.",
       "weightInvalid": "Enter a weight from {{min}} to {{max}} kg."
+    },
+    "place": "Week {{week}}, workout {{number}} · {{phase}}",
+    "positionShort": "Week {{week}} · {{phase}}",
+    "position": "Now: week {{week}}, workout {{number}}, phase “{{phase}}”",
+    "completed_one": "{{count}} workout counted so far.",
+    "completed_other": "{{count}} workouts counted so far.",
+    "upcoming": "Coming workouts",
+    "home": {
+      "inProgress": "{{title}}: {{done}} of {{total}} sets",
+      "counted": "{{title}}: done",
+      "partial": "{{title}}: partly done, comes again",
+      "planned": "Today: {{title}}",
+      "rest": "Rest day, next workout {{date}}"
+    },
+    "session": {
+      "progress": "{{done}} of {{total}} sets",
+      "progressLabel": "Sets done",
+      "counted": "Counted",
+      "partial": "Comes again",
+      "rule": "The workout counts from 70% of sets (the mark on the bar); otherwise it comes again next time.",
+      "exercises": "Exercises",
+      "setsOf": "Sets of {{name}}",
+      "setLabel": "Set {{number}} of {{total}}",
+      "finish": "Finish",
+      "finishEarlyTitle": "Finish with fewer than 70% of sets?",
+      "finishEarlyText": "The workout will not count and comes again next time.",
+      "discard": "Discard",
+      "discardTitle": "Discard this workout?",
+      "discardText": "The workout and its ticked sets are deleted, as if it was never started.",
+      "reopen": "Reopen"
+    },
+    "today": {
+      "title": "Today",
+      "rest": "Rest day",
+      "nextOn": "Next workout {{date}}",
+      "start": "Start workout",
+      "trainAnyway": "Train today anyway",
+      "continue": "Continue",
+      "open": "Open"
     }
   }
 }

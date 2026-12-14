@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -9,8 +10,9 @@ import {
 import { useCurrentUser } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { enabledSections } from '@/sections'
+import { WorkoutsHomeSummary } from '@/workouts/HomeSummary'
 
-/** The summary: one card per enabled section (placeholders until sections exist). */
+/** The summary: one card per enabled section, with today's workouts on the workouts card. */
 export function HomePage() {
   const { t } = useTranslation()
   const sections = enabledSections(useCurrentUser().enabled_sections)
@@ -52,6 +54,11 @@ export function HomePage() {
                     {t(`sections.${section.id}.summary`)}
                   </CardDescription>
                 </CardHeader>
+                {section.id === 'workouts' ? (
+                  <CardContent>
+                    <WorkoutsHomeSummary />
+                  </CardContent>
+                ) : null}
               </Card>
             </Link>
           )

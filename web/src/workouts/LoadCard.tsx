@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Load } from '@/api/generated'
 import { Badge } from '@/components/ui/badge'
@@ -9,10 +10,13 @@ export function LoadCard({
   name,
   tip,
   load,
+  children,
 }: {
   name: string
   tip?: string
   load: Load
+  /** Shown at the bottom, for example the workout's set cells. */
+  children?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const view = loadView(t, i18n.language, load)
@@ -43,6 +47,7 @@ export function LoadCard({
         <p className="mt-2 text-sm text-muted-foreground italic">{view.note}</p>
       ) : null}
       {tip ? <p className="mt-2 text-sm text-muted-foreground">{tip}</p> : null}
+      {children}
     </div>
   )
 }
