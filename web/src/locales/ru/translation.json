@@ -670,6 +670,51 @@
         "allPrograms": "Все программы",
         "submit": "Отметить"
       }
+    },
+    "weight": {
+      "title": "Вес тела",
+      "none": "Вес ещё не записан",
+      "kg": "{{weight}} кг",
+      "recordedToday": "Сегодня",
+      "recordedOn": "{{date}}",
+      "sincePrevious": "{{change}} кг с прошлого раза",
+      "toGoal": "{{change}} кг до цели {{goal}} кг",
+      "goalReached": "Цель достигнута",
+      "todayLabel": "Вес сегодня, кг",
+      "dayLabel": "День",
+      "weightLabel": "Вес, кг",
+      "save": "Сохранить",
+      "saved": "Сохранено.",
+      "open": "История и график",
+      "periodLabel": "Период",
+      "periods": {
+        "month": "Месяц",
+        "quarter": "3 месяца",
+        "year": "Год",
+        "all": "Всё время"
+      },
+      "periodText": "С {{first}} по {{last}}",
+      "latest": "Последний",
+      "change": "Изменение",
+      "lowest": "Минимум",
+      "highest": "Максимум",
+      "noPoints": "За этот период записей нет.",
+      "chartLabel": "График веса тела",
+      "goalLine": "Цель",
+      "addTitle": "Записать вес",
+      "editTitle": "Вес за {{date}}",
+      "history": "История",
+      "edit": "Изменить",
+      "editLabel": "Изменить вес за {{date}}",
+      "delete": "Удалить",
+      "deleteLabel": "Удалить вес за {{date}}",
+      "more": "Показать ещё",
+      "goalTitle": "Цель",
+      "goalText": "Необязательно. Укажите вес, к которому стремитесь: он появится на графике вместе с тем, сколько осталось.",
+      "goalLabel": "Целевой вес, кг",
+      "setGoal": "Задать цель",
+      "changeGoal": "Изменить",
+      "removeGoal": "Убрать цель"
     }
   }
 }
