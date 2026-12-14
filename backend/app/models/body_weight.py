@@ -21,3 +21,14 @@ class BodyWeight(UUIDPrimaryKey, Timestamps, Base):
     # The member's local calendar date (services/local_dates.py).
     date: Mapped[date] = mapped_column(Date)
     weight_kg: Mapped[float] = mapped_column(Float)
+
+
+class BodyWeightGoal(UUIDPrimaryKey, Timestamps, Base):
+    """The member's optional goal weight: at most one per member, no deadline."""
+
+    __tablename__ = "body_weight_goals"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
+    weight_kg: Mapped[float] = mapped_column(Float)

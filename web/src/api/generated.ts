@@ -22,6 +22,19 @@ import type {
 
 import { http } from './http'
 import type { ErrorType } from './http'
+export interface BodyWeightGoalPut {
+  /**
+   * Kilograms, rounded to 0.01.
+   * @minimum 20
+   * @maximum 500
+   */
+  weight_kg: number
+}
+
+export interface BodyWeightGoalResponse {
+  weight_kg: number
+}
+
 export interface BodyWeightResponse {
   date: string
   weight_kg: number
@@ -35,6 +48,19 @@ export interface BodyWeightPage {
   items: BodyWeightResponse[]
 }
 
+/**
+ * A period ending on the member's today: 30, 91 or 365 days, or since the first weight.
+ */
+export type BodyWeightPeriod =
+  (typeof BodyWeightPeriod)[keyof typeof BodyWeightPeriod]
+
+export const BodyWeightPeriod = {
+  month: 'month',
+  quarter: 'quarter',
+  year: 'year',
+  all: 'all',
+} as const
+
 export interface BodyWeightPut {
   /**
    * Kilograms, rounded to 0.01.
@@ -42,6 +68,31 @@ export interface BodyWeightPut {
    * @maximum 500
    */
   weight_kg: number
+}
+
+/**
+ * Body weight over a period, for a chart and a summary. Kilograms, rounded to 0.01.
+ */
+export interface BodyWeightStats {
+  period: BodyWeightPeriod
+  /** The first day of the period. */
+  first: string
+  /** The last day of the period: the member's today. */
+  last: string
+  /** The period's weights, oldest first. */
+  points: BodyWeightResponse[]
+  /** The period's last weight minus its first; null without weights. */
+  change_kg: number | null
+  min_kg: number | null
+  max_kg: number | null
+  /** The member's latest weight, in this period or before it. */
+  latest: BodyWeightResponse | null
+  /** The weight before the latest one. */
+  previous: BodyWeightResponse | null
+  /** The member's goal weight; null if none is set. */
+  goal_kg: number | null
+  /** The goal minus the latest weight (negative: to lose); null without either. */
+  to_goal_kg: number | null
 }
 
 export interface BodyUploadAvatar {
@@ -1422,6 +1473,11 @@ export type ListBodyWeightsParams = {
    * @minimum 0
    */
   offset?: number
+}
+
+export type GetBodyWeightStatsParams = {
+  /** The period ending on the member's today. */
+  period?: BodyWeightPeriod
 }
 
 export type ListWorkoutSessionsParams = {
@@ -8799,6 +8855,561 @@ export const useDeleteBodyWeight = <
   TContext
 > => {
   return useMutation(getDeleteBodyWeightMutationOptions(options), queryClient)
+}
+
+export const getGetBodyWeightGoalUrl = () => {
+  return `/api/v1/body-weight-goal`
+}
+
+/**
+ * The member's goal weight, if they set one.
+ * @summary Get My Goal
+ */
+export const getBodyWeightGoal = async (
+  options?: Parameters<typeof http>[1],
+): Promise<BodyWeightGoalResponse> => {
+  return http<BodyWeightGoalResponse>(getGetBodyWeightGoalUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetBodyWeightGoalQueryKey = () => {
+  return [`/api/v1/body-weight-goal`] as const
+}
+
+export const getGetBodyWeightGoalQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBodyWeightGoal>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getBodyWeightGoal>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetBodyWeightGoalQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getBodyWeightGoal>>
+  > = ({ signal }) => getBodyWeightGoal({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBodyWeightGoal>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBodyWeightGoalQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBodyWeightGoal>>
+>
+export type GetBodyWeightGoalQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's goal weight, if they set one.
+ * @summary Get My Goal
+ */
+export function useGetBodyWeightGoal<
+  TData = Awaited<ReturnType<typeof getBodyWeightGoal>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightGoal>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBodyWeightGoal>>,
+          TError,
+          Awaited<ReturnType<typeof getBodyWeightGoal>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's goal weight, if they set one.
+ * @summary Get My Goal
+ */
+export function useGetBodyWeightGoal<
+  TData = Awaited<ReturnType<typeof getBodyWeightGoal>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightGoal>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBodyWeightGoal>>,
+          TError,
+          Awaited<ReturnType<typeof getBodyWeightGoal>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's goal weight, if they set one.
+ * @summary Get My Goal
+ */
+export function useGetBodyWeightGoal<
+  TData = Awaited<ReturnType<typeof getBodyWeightGoal>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightGoal>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's goal weight, if they set one.
+ * @summary Get My Goal
+ */
+export function useGetBodyWeightGoal<
+  TData = Awaited<ReturnType<typeof getBodyWeightGoal>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightGoal>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetBodyWeightGoalQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getPutBodyWeightGoalUrl = () => {
+  return `/api/v1/body-weight-goal`
+}
+
+/**
+ * Set or replace the member's goal weight. The goal is optional and has no deadline.
+ * @summary Put My Goal
+ */
+export const putBodyWeightGoal = async (
+  bodyWeightGoalPut: BodyWeightGoalPut,
+  options?: Parameters<typeof http>[1],
+): Promise<BodyWeightGoalResponse> => {
+  return http<BodyWeightGoalResponse>(getPutBodyWeightGoalUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(bodyWeightGoalPut),
+  })
+}
+
+export const getPutBodyWeightGoalMutationKey = () =>
+  ['putBodyWeightGoal'] as const
+
+export const getPutBodyWeightGoalMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putBodyWeightGoal>>,
+    TError,
+    PutBodyWeightGoalMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putBodyWeightGoal>>,
+  TError,
+  PutBodyWeightGoalMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutBodyWeightGoalMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putBodyWeightGoal>>,
+    PutBodyWeightGoalMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return putBodyWeightGoal(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type PutBodyWeightGoalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putBodyWeightGoal>>
+>
+export type PutBodyWeightGoalMutationBody = BodyWeightGoalPut
+export type PutBodyWeightGoalMutationError = ErrorType<ErrorResponse>
+export type PutBodyWeightGoalMutationVariables = { data: BodyWeightGoalPut }
+
+/**
+ * Set or replace the member's goal weight. The goal is optional and has no deadline.
+ * @summary Put My Goal
+ */
+export const usePutBodyWeightGoal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putBodyWeightGoal>>,
+      TError,
+      PutBodyWeightGoalMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof putBodyWeightGoal>>,
+  TError,
+  PutBodyWeightGoalMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutBodyWeightGoalMutationOptions(options), queryClient)
+}
+
+export const getDeleteBodyWeightGoalUrl = () => {
+  return `/api/v1/body-weight-goal`
+}
+
+/**
+ * @summary Delete My Goal
+ */
+export const deleteBodyWeightGoal = async (
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteBodyWeightGoalUrl(), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteBodyWeightGoalMutationKey = () =>
+  ['deleteBodyWeightGoal'] as const
+
+export const getDeleteBodyWeightGoalMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteBodyWeightGoal>>,
+    TError,
+    void,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteBodyWeightGoal>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getDeleteBodyWeightGoalMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteBodyWeightGoal>>,
+    void
+  > = () => {
+    return deleteBodyWeightGoal(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteBodyWeightGoalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteBodyWeightGoal>>
+>
+
+export type DeleteBodyWeightGoalMutationError = ErrorType<ErrorResponse>
+
+/** @summary Delete My Goal */
+export const useDeleteBodyWeightGoal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteBodyWeightGoal>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteBodyWeightGoal>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getDeleteBodyWeightGoalMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getGetBodyWeightStatsUrl = (params?: GetBodyWeightStatsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/stats/body-weight?${stringifiedParams}`
+    : `/api/v1/stats/body-weight`
+}
+
+/**
+ * The member's body weight over a period: its weights for a chart, the change from
+ * its first weight to its last, the lowest and highest, the latest two weights and the
+ * distance to the goal.
+ * @summary Get My Weight Stats
+ */
+export const getBodyWeightStats = async (
+  params?: GetBodyWeightStatsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<BodyWeightStats> => {
+  return http<BodyWeightStats>(getGetBodyWeightStatsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetBodyWeightStatsQueryKey = (
+  params?: GetBodyWeightStatsParams,
+) => {
+  return [`/api/v1/stats/body-weight`, ...(params ? [params] : [])] as const
+}
+
+export const getGetBodyWeightStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getBodyWeightStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetBodyWeightStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightStats>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetBodyWeightStatsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getBodyWeightStats>>
+  > = ({ signal }) => getBodyWeightStats(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getBodyWeightStats>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBodyWeightStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getBodyWeightStats>>
+>
+export type GetBodyWeightStatsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's body weight over a period: its weights for a chart, the change from
+ * its first weight to its last, the lowest and highest, the latest two weights and the
+ * distance to the goal.
+ * @summary Get My Weight Stats
+ */
+export function useGetBodyWeightStats<
+  TData = Awaited<ReturnType<typeof getBodyWeightStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | GetBodyWeightStatsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightStats>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBodyWeightStats>>,
+          TError,
+          Awaited<ReturnType<typeof getBodyWeightStats>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's body weight over a period: its weights for a chart, the change from
+ * its first weight to its last, the lowest and highest, the latest two weights and the
+ * distance to the goal.
+ * @summary Get My Weight Stats
+ */
+export function useGetBodyWeightStats<
+  TData = Awaited<ReturnType<typeof getBodyWeightStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetBodyWeightStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightStats>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBodyWeightStats>>,
+          TError,
+          Awaited<ReturnType<typeof getBodyWeightStats>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's body weight over a period: its weights for a chart, the change from
+ * its first weight to its last, the lowest and highest, the latest two weights and the
+ * distance to the goal.
+ * @summary Get My Weight Stats
+ */
+export function useGetBodyWeightStats<
+  TData = Awaited<ReturnType<typeof getBodyWeightStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetBodyWeightStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightStats>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's body weight over a period: its weights for a chart, the change from
+ * its first weight to its last, the lowest and highest, the latest two weights and the
+ * distance to the goal.
+ * @summary Get My Weight Stats
+ */
+export function useGetBodyWeightStats<
+  TData = Awaited<ReturnType<typeof getBodyWeightStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetBodyWeightStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getBodyWeightStats>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetBodyWeightStatsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
 }
 
 export const getGetWorkoutsTodayUrl = () => {

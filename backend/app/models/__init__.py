@@ -2,7 +2,7 @@
 
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
-from app.models.body_weight import BodyWeight
+from app.models.body_weight import BodyWeight, BodyWeightGoal
 from app.models.program import Program, ProgramStatus
 from app.models.rate_limit import RateLimitCounter
 from app.models.title import (
@@ -44,6 +44,7 @@ __all__ = [
     "AuthSession",
     "Base",
     "BodyWeight",
+    "BodyWeightGoal",
     "ClientType",
     "Genre",
     "LabelColor",
