@@ -20,22 +20,13 @@ import { BreakOfferNotice } from './BreakOfferNotice'
 import { useRefreshWorkouts } from './cache'
 import { dateText } from './format'
 import { placeText, workoutTitle } from './place'
+import { WeightCard } from './WeightCard'
 
-/** The day's screen: every active program's workout for today. */
+/** The day's screen: every active program's workout for today and the body weight. */
 export function TodaySection() {
   const { t } = useTranslation()
   const today = useGetWorkoutsToday()
   if (today.isPending) {
-    return null
-  }
-  if (today.isError) {
-    return (
-      <p role="alert" className="text-destructive">
-        {errorMessage(t, today.error)}
-      </p>
-    )
-  }
-  if (today.data.programs.length === 0) {
     return null
   }
   return (
@@ -43,12 +34,21 @@ export function TodaySection() {
       <h2 id="today-heading" className="text-lg font-medium">
         {t('workouts.today.title')}
       </h2>
+      {today.isError ? (
+        <p role="alert" className="text-destructive">
+          {errorMessage(t, today.error)}
+        </p>
+      ) : null}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {today.data.programs.map((item) => (
+        {today.data?.programs.map((item) => (
           <li key={item.program_id}>
             <TodayCard item={item} />
           </li>
         ))}
+        {/* After the workouts, so they keep the first place on a phone. */}
+        <li>
+          <WeightCard />
+        </li>
       </ul>
     </section>
   )

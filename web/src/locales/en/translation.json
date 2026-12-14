@@ -628,6 +628,51 @@
         "allPrograms": "All programs",
         "submit": "Mark"
       }
+    },
+    "weight": {
+      "title": "Body weight",
+      "none": "No weight recorded yet",
+      "kg": "{{weight}} kg",
+      "recordedToday": "Today",
+      "recordedOn": "On {{date}}",
+      "sincePrevious": "{{change}} kg since the previous one",
+      "toGoal": "{{change}} kg to the goal of {{goal}} kg",
+      "goalReached": "Goal reached",
+      "todayLabel": "Today's weight, kg",
+      "dayLabel": "Day",
+      "weightLabel": "Weight, kg",
+      "save": "Save",
+      "saved": "Saved.",
+      "open": "History and chart",
+      "periodLabel": "Period",
+      "periods": {
+        "month": "Month",
+        "quarter": "3 months",
+        "year": "Year",
+        "all": "All time"
+      },
+      "periodText": "From {{first}} to {{last}}",
+      "latest": "Latest",
+      "change": "Change",
+      "lowest": "Lowest",
+      "highest": "Highest",
+      "noPoints": "No weights in this period.",
+      "chartLabel": "Body weight chart",
+      "goalLine": "Goal",
+      "addTitle": "Record a weight",
+      "editTitle": "Weight of {{date}}",
+      "history": "History",
+      "edit": "Edit",
+      "editLabel": "Edit the weight of {{date}}",
+      "delete": "Delete",
+      "deleteLabel": "Delete the weight of {{date}}",
+      "more": "Show more",
+      "goalTitle": "Goal",
+      "goalText": "Optional. Set the weight you are aiming for: it shows on the chart with the distance to it.",
+      "goalLabel": "Goal weight, kg",
+      "setGoal": "Set a goal",
+      "changeGoal": "Change",
+      "removeGoal": "Remove the goal"
     }
   }
 }

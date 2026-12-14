@@ -16,6 +16,7 @@ import { CalendarPage } from '@/workouts/CalendarPage'
 import { ProgramPage } from '@/workouts/ProgramPage'
 import { WorkoutSessionPage } from '@/workouts/WorkoutSessionPage'
 import { WorkoutsPage } from '@/workouts/WorkoutsPage'
+import { WeightPage } from '@/workouts/WeightPage'
 import { WorkoutsSetupRoute } from '@/workouts/WorkoutsSetupPage'
 
 export const routes: RouteObject[] = [
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
           { path: 'workouts/new', element: <AddProgramPage /> },
           { path: 'workouts/archive', element: <ArchivePage /> },
           { path: 'workouts/calendar', element: <CalendarPage /> },
+          { path: 'workouts/weight', element: <WeightPage /> },
           {
             path: 'workouts/sessions/:sessionId',
             element: <WorkoutSessionPage />,

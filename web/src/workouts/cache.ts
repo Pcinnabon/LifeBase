@@ -28,3 +28,12 @@ export function useRefreshPrograms() {
 export function useRefreshWorkouts() {
   return useRefresh(WORKOUT_PATHS)
 }
+
+/** Refetches body weights, their summary and the goal after a change. */
+export function useRefreshWeights() {
+  return useRefresh([
+    '/api/v1/body-weights',
+    '/api/v1/body-weight-goal',
+    '/api/v1/stats/body-weight',
+  ])
+}
