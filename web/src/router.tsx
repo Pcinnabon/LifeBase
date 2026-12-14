@@ -5,12 +5,14 @@ import { AppLayout } from '@/layout/AppLayout'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { OnboardingRoute } from '@/pages/OnboardingPage'
-import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { InvitePage } from '@/watchlist/InvitePage'
 import { WatchlistPage } from '@/watchlist/WatchlistPage'
 import { WatchlistsPage } from '@/watchlist/WatchlistsPage'
+import { ArchivePage } from '@/workouts/ArchivePage'
+import { ProgramPage } from '@/workouts/ProgramPage'
+import { WorkoutsPage } from '@/workouts/WorkoutsPage'
 
 export const routes: RouteObject[] = [
   // Open to everyone.
@@ -29,10 +31,9 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           { path: 'watchlist', element: <WatchlistsPage /> },
           { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
-          {
-            path: 'workouts',
-            element: <PlaceholderPage titleKey="sections.workouts.title" />,
-          },
+          { path: 'workouts', element: <WorkoutsPage /> },
+          { path: 'workouts/archive', element: <ArchivePage /> },
+          { path: 'workouts/programs/:programId', element: <ProgramPage /> },
           {
             path: 'profile',
             element: <ProfilePage />,

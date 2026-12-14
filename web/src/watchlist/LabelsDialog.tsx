@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
 import { useRefreshEntries } from './cache'
-import { ConfirmDialog } from './ConfirmDialog'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LABEL_CLASSES } from './entries/colors'
 import { LABEL_NAME_MAX_LENGTH } from './limits'
 
