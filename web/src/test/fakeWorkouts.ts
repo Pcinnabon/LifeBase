@@ -115,6 +115,14 @@ export function fakeWorkouts(initial: TodayProgram[]): FakeRoutes {
     if (path === '/api/v1/workouts/today' && method === 'GET') {
       return json(200, { date: TODAY, programs: today })
     }
+    const shift = /^\/api\/v1\/programs\/([^/]+)\/shifts$/.exec(path)
+    if (shift && method === 'POST') {
+      // An answer to the break offer: asked no more.
+      today = today.map((item) =>
+        item.program_id === shift[1] ? { ...item, break_offer: null } : item,
+      )
+      return json(201, {})
+    }
     if (path === '/api/v1/sessions' && method === 'POST') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a WorkoutStart
       const start = body as { id: string; program_id: string }
