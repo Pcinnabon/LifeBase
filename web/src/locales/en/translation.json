@@ -427,6 +427,7 @@
   },
   "workouts": {
     "programs": "Your programs",
+    "addProgram": "Add a program",
     "emptyTitle": "No programs yet",
     "emptyText": "The programs you train by will be here, each on its own days of the week.",
     "archived": "Archived",
@@ -481,6 +482,31 @@
       "kg": "{{weight}} kg",
       "perSide": "each side",
       "rest": "rest {{time}}"
+    },
+    "add": {
+      "chooseTitle": "Choose a program",
+      "scheduleTitle": "Days and start",
+      "scheduleText": "The program's workouts go on these days of the week, starting from the start date.",
+      "sampleFacts_one": "{{count}} workout a week · {{weeks}}",
+      "sampleFacts_other": "{{count}} workouts a week · {{weeks}}",
+      "weeks_one": "{{count}} week",
+      "weeks_other": "{{count}} weeks",
+      "fileTitle": "Upload a file",
+      "fileText": "A program as a JSON file, for example one you downloaded or made with an AI assistant.",
+      "fileChosen": "From the file {{file}}",
+      "fileInvalid": "This file is not a LifeBase program.",
+      "fileRejected": "The file does not match the program format. Fix it and upload it again.",
+      "start": "Start the program"
+    },
+    "setup": {
+      "title": "Set up workouts",
+      "text": "Choose a program to train by. You can add more programs later, each on its own days.",
+      "noneTitle": "No program for now",
+      "noneText": "You can add one later in the workouts section.",
+      "weightTitle": "Body weight",
+      "weightLabel": "Current weight, kg",
+      "weightHint": "Optional. It is saved for today.",
+      "weightInvalid": "Enter a weight from {{min}} to {{max}} kg."
     }
   }
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
-import { useListPrograms, type ProgramSummary } from '@/api/generated'
+import { Link, Navigate } from 'react-router'
+import { Section, useListPrograms, type ProgramSummary } from '@/api/generated'
+import { useCurrentUser } from '@/auth/session'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,8 +17,19 @@ import { dateText, weekdaysText } from './format'
 const ACTIVE_PAGE = { status: 'active', limit: 100 } as const
 const ARCHIVE_COUNT = { status: 'archived', limit: 1 } as const
 
-/** The workouts section: the programs the member trains by, and a way to the archive. */
+/**
+ * The workouts section: the programs the member trains by, a way to add one and to the
+ * archive. The first visit opens the section setup instead.
+ */
 export function WorkoutsPage() {
+  const user = useCurrentUser()
+  if (!user.completed_section_setups.includes(Section.workouts)) {
+    return <Navigate to="/workouts/setup" replace />
+  }
+  return <ProgramsOverview />
+}
+
+function ProgramsOverview() {
   const { t } = useTranslation()
   const active = useListPrograms(ACTIVE_PAGE)
   const archive = useListPrograms(ARCHIVE_COUNT)
@@ -65,13 +77,18 @@ export function WorkoutsPage() {
           </ul>
         )}
       </section>
-      {archived > 0 ? (
-        <Button asChild variant="outline">
-          <Link to="/workouts/archive">
-            {t('workouts.archive.open', { count: archived })}
-          </Link>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild>
+          <Link to="/workouts/new">{t('workouts.addProgram')}</Link>
         </Button>
-      ) : null}
+        {archived > 0 ? (
+          <Button asChild variant="outline">
+            <Link to="/workouts/archive">
+              {t('workouts.archive.open', { count: archived })}
+            </Link>
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }
