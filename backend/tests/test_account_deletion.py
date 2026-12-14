@@ -253,10 +253,12 @@ def test_purge_removes_all_of_the_users_data(
         files={"file": ("b.png", png(), "image/png")},
         headers=user_b.headers,
     )
-    # Workouts: programs, a body weight and a finished section setup.
+    # Workouts: programs, a logged workout, a body weight and a finished section setup.
     for _ in range(2):
         program = {"definition": program_definition(), "weekdays": [1, 3, 5]}
-        client.post("/api/v1/programs", json=program, headers=user_a.headers)
+        started = client.post("/api/v1/programs", json=program, headers=user_a.headers)
+    workout = {"id": str(uuid.uuid4()), "program_id": started.json()["id"]}
+    client.post("/api/v1/sessions", json=workout, headers=user_a.headers)
     client.put("/api/v1/body-weights/2026-01-05", json={"weight_kg": 70}, headers=user_a.headers)
     client.patch(ME, json={"completed_section_setups": ["workouts"]}, headers=user_a.headers)
     files = get_storage()

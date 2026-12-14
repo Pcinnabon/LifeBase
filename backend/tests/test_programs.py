@@ -157,7 +157,16 @@ def test_start_a_program(client: TestClient, user_a: SignedInUser) -> None:
         "start_date": today,
         "archived_at": None,
         "created_at": program["created_at"],
+        "position": program["position"],
     }
+    assert program["position"] == {
+        "completed_workouts": 0,
+        "week": 1,
+        "workout_in_week": 1,
+        "phase_index": 0,
+        "phase_name": "Start",
+    }
+    assert len(program["upcoming"]) == 6
 
 
 def test_a_given_start_date_is_kept(client: TestClient, user_a: SignedInUser) -> None:

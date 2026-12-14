@@ -1,0 +1,314 @@
+"""Logged workouts and the member's today. Personal: only the owner sees them.
+
+Every request first finishes the member's open workouts whose day is over (with what
+was ticked off), so the backend needs no scheduled job for it and every client sees
+the same log.
+"""
+
+import uuid
+from datetime import date, timedelta
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.db import get_db
+from app.core.errors import ApiError
+from app.core.security import CurrentUser
+from app.models import Program, ProgramStatus, WorkoutSession, WorkoutStatus
+from app.schemas.errors import ErrorCode, ErrorResponse
+from app.schemas.pagination import Pagination
+from app.schemas.workouts import (
+    PlannedWorkout,
+    TodayProgram,
+    TodayResponse,
+    WorkoutSessionPage,
+    WorkoutSessionResponse,
+    WorkoutSetResponse,
+    WorkoutSetsUpdate,
+    WorkoutStart,
+    WorkoutUpdate,
+)
+from app.services.local_dates import user_today
+from app.services.programs import get_program
+from app.services.workouts import (
+    ProgramNotActiveError,
+    SetNotFoundError,
+    WorkoutExistsError,
+    WorkoutFinishedError,
+    WorkoutNotLatestError,
+    close_due_workouts,
+    completed_counts,
+    current_workout,
+    definition_of,
+    delete_workout,
+    get_workout,
+    is_latest,
+    is_scheduled,
+    list_workouts,
+    mark_sets,
+    planned_workout,
+    scheduled_days,
+    start_workout,
+    update_workout,
+)
+
+router = APIRouter(tags=["workouts"])
+
+NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorResponse, "description": "No such workout (code: workout_not_found)"}
+}
+FINISHED: dict[int | str, dict[str, Any]] = {
+    409: {
+        "model": ErrorResponse,
+        "description": "The workout is finished; reopen it first (code: workout_finished), "
+        "or a later workout of the program exists (code: workout_not_latest)",
+    }
+}
+NO_ITEM: dict[int | str, dict[str, Any]] = {
+    422: {
+        "model": ErrorResponse,
+        "description": "No such exercise, set or warmup item (code: workout_item_not_found)",
+    }
+}
+
+
+def _today(user: CurrentUser, db: Annotated[Session, Depends(get_db)]) -> date:
+    """The member's today, after finishing the workouts whose day is over."""
+    today = user_today(user)
+    close_due_workouts(db, user, today)
+    return today
+
+
+Today = Annotated[date, Depends(_today)]
+
+
+def _workout(
+    workout_id: uuid.UUID, user: CurrentUser, db: Annotated[Session, Depends(get_db)], _: Today
+) -> WorkoutSession:
+    """One of the signed-in member's workouts; 404 for everyone else."""
+    workout = get_workout(db, user, workout_id)
+    if workout is None:
+        raise ApiError(404, ErrorCode.WORKOUT_NOT_FOUND)
+    return workout
+
+
+OwnWorkout = Annotated[WorkoutSession, Depends(_workout)]
+
+
+def session_response(db: Session, workout: WorkoutSession) -> WorkoutSessionResponse:
+    finished = workout.open_on is None
+    return WorkoutSessionResponse(
+        id=workout.id,
+        program_id=workout.program_id,
+        date=workout.date,
+        planned=PlannedWorkout.model_validate(workout.planned),
+        warmup_done=workout.warmup_done,
+        sets=[
+            WorkoutSetResponse(exercise=row.exercise_index, set=row.set_index, done=row.done)
+            for row in workout.sets
+        ],
+        done_sets=sum(1 for row in workout.sets if row.done),
+        total_sets=len(workout.sets),
+        status=workout.status,
+        open=not finished,
+        reopenable=finished
+        and workout.status in (WorkoutStatus.DONE, WorkoutStatus.PARTIAL)
+        and is_latest(db, workout),
+        note=workout.note,
+        finished_at=workout.finished_at,
+        created_at=workout.created_at,
+        updated_at=workout.updated_at,
+    )
+
+
+@router.get("/workouts/today", response_model=TodayResponse, operation_id="get_workouts_today")
+def get_my_today(
+    user: CurrentUser, today: Today, db: Annotated[Session, Depends(get_db)]
+) -> TodayResponse:
+    """The member's today: every active program with today's workout (started or not),
+    whether today is one of its days, and its next day. A workout can be started on any
+    day; outside the program's days it is the same next workout of the plan."""
+    programs = db.scalars(
+        select(Program)
+        .where(Program.user_id == user.id, Program.status == ProgramStatus.ACTIVE)
+        .order_by(Program.created_at)
+    ).all()
+    counts = completed_counts(db, [program.id for program in programs])
+    items = []
+    for program in programs:
+        workout = current_workout(db, program, today)
+        definition = definition_of(program)
+        items.append(
+            TodayProgram(
+                program_id=program.id,
+                name=definition.name,
+                scheduled=is_scheduled(program, today),
+                session=session_response(db, workout) if workout else None,
+                next_workout=planned_workout(definition, counts[program.id]),
+                next_date=next(scheduled_days(program, today + timedelta(days=1))),
+            )
+        )
+    db.commit()
+    return TodayResponse(date=today, programs=items)
+
+
+@router.get("/sessions", response_model=WorkoutSessionPage, operation_id="list_workout_sessions")
+def list_my_workouts(
+    user: CurrentUser,
+    page: Pagination,
+    _: Today,
+    db: Annotated[Session, Depends(get_db)],
+    program_id: Annotated[uuid.UUID | None, Query(description="Only this program's.")] = None,
+    from_: Annotated[date | None, Query(alias="from", description="From this day on.")] = None,
+    to: Annotated[date | None, Query(description="Up to this day.")] = None,
+) -> WorkoutSessionPage:
+    """The member's logged workouts, newest first."""
+    items, total = list_workouts(
+        db,
+        user,
+        program_id=program_id,
+        first=from_,
+        last=to,
+        limit=page.limit,
+        offset=page.offset,
+    )
+    response = WorkoutSessionPage(
+        items=[session_response(db, item) for item in items],
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
+    )
+    db.commit()
+    return response
+
+
+@router.post(
+    "/sessions",
+    response_model=WorkoutSessionResponse,
+    status_code=201,
+    operation_id="start_workout",
+    responses={
+        200: {"model": WorkoutSessionResponse, "description": "Started before with this id"},
+        404: {"model": ErrorResponse, "description": "No such program (code: program_not_found)"},
+        409: {
+            "model": ErrorResponse,
+            "description": "The program already has a workout today, or the id is taken "
+            "(code: workout_exists); the program is in the archive (code: program_archived)",
+        },
+    },
+)
+def start_my_workout(
+    body: WorkoutStart,
+    user: CurrentUser,
+    today: Today,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+) -> WorkoutSessionResponse:
+    """Start today's workout of an active program: the workout the plan waits for, on
+    any day. The client chooses the id, so a repeated request returns the same workout
+    (status 200) instead of a second one."""
+    program = get_program(db, user, body.program_id)
+    if program is None:
+        raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND)
+    try:
+        workout, created = start_workout(db, user, body.id, program, today)
+    except WorkoutExistsError:
+        raise ApiError(409, ErrorCode.WORKOUT_EXISTS) from None
+    except ProgramNotActiveError:
+        raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
+    if not created:
+        response.status_code = 200
+    db.commit()
+    return session_response(db, workout)
+
+
+@router.get(
+    "/sessions/{workout_id}",
+    response_model=WorkoutSessionResponse,
+    operation_id="get_workout_session",
+    responses=NOT_FOUND,
+)
+def get_my_workout(
+    workout: OwnWorkout, db: Annotated[Session, Depends(get_db)]
+) -> WorkoutSessionResponse:
+    """One of the member's logged workouts."""
+    db.commit()
+    return session_response(db, workout)
+
+
+@router.put(
+    "/sessions/{workout_id}/sets",
+    response_model=WorkoutSessionResponse,
+    operation_id="mark_workout_sets",
+    responses={**NOT_FOUND, **FINISHED, **NO_ITEM},
+)
+def mark_my_sets(
+    body: WorkoutSetsUpdate, workout: OwnWorkout, db: Annotated[Session, Depends(get_db)]
+) -> WorkoutSessionResponse:
+    """Tick sets of an open workout off, or untick them. Only the listed sets change."""
+    try:
+        mark_sets(workout, [(mark.exercise, mark.set, mark.done) for mark in body.sets])
+    except WorkoutFinishedError:
+        raise ApiError(409, ErrorCode.WORKOUT_FINISHED) from None
+    except SetNotFoundError:
+        raise ApiError(422, ErrorCode.WORKOUT_ITEM_NOT_FOUND) from None
+    db.commit()
+    return session_response(db, workout)
+
+
+@router.patch(
+    "/sessions/{workout_id}",
+    response_model=WorkoutSessionResponse,
+    operation_id="update_workout_session",
+    responses={**NOT_FOUND, **FINISHED, **NO_ITEM},
+)
+def update_my_workout(
+    body: WorkoutUpdate,
+    workout: OwnWorkout,
+    today: Today,
+    db: Annotated[Session, Depends(get_db)],
+) -> WorkoutSessionResponse:
+    """Change an open workout's warmup or note, or finish it: it counts when at least
+    70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
+    `finished: false` reopens the program's latest workout for today."""
+    try:
+        update_workout(
+            db,
+            workout,
+            today,
+            warmup_done=body.warmup_done,
+            note=body.note,
+            finished=body.finished,
+        )
+    except WorkoutFinishedError:
+        raise ApiError(409, ErrorCode.WORKOUT_FINISHED) from None
+    except WorkoutNotLatestError:
+        raise ApiError(409, ErrorCode.WORKOUT_NOT_LATEST) from None
+    except SetNotFoundError:
+        raise ApiError(422, ErrorCode.WORKOUT_ITEM_NOT_FOUND) from None
+    db.commit()
+    return session_response(db, workout)
+
+
+@router.delete(
+    "/sessions/{workout_id}",
+    status_code=204,
+    operation_id="delete_workout_session",
+    responses={
+        **NOT_FOUND,
+        409: {
+            "model": ErrorResponse,
+            "description": "A later workout of the program exists (code: workout_not_latest)",
+        },
+    },
+)
+def delete_my_workout(workout: OwnWorkout, db: Annotated[Session, Depends(get_db)]) -> Response:
+    """Delete the program's latest workout, for example one started by mistake."""
+    try:
+        delete_workout(db, workout)
+    except WorkoutNotLatestError:
+        raise ApiError(409, ErrorCode.WORKOUT_NOT_LATEST) from None
+    db.commit()
+    return Response(status_code=204)

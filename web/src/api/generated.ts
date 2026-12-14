@@ -265,6 +265,11 @@ export const ErrorCode = {
   program_sample_not_found: 'program_sample_not_found',
   body_weight_future_date: 'body_weight_future_date',
   program_schedule_mismatch: 'program_schedule_mismatch',
+  workout_not_found: 'workout_not_found',
+  workout_exists: 'workout_exists',
+  workout_finished: 'workout_finished',
+  workout_not_latest: 'workout_not_latest',
+  workout_item_not_found: 'workout_item_not_found',
 } as const
 
 /**
@@ -511,6 +516,50 @@ export interface Phase {
   weeks: number
 }
 
+/**
+ * The member's position in a program: the plan pointer.
+ */
+export interface PlanPosition {
+  /** Workouts that counted (70% of sets or more). */
+  completed_workouts: number
+  /** The program week of the next workout, from 1. */
+  week: number
+  /** The next workout's place in its week, from 1. */
+  workout_in_week: number
+  phase_index: number
+  phase_name: string
+}
+
+export interface PlannedExercise {
+  name: string
+  tip: string
+  /** The load of the workout's phase. */
+  load: Load
+}
+
+/**
+ * A workout as the program plans it: the day type's variant with the load of the
+ * phase, and the warmup (the day type's items, then the variant's).
+ */
+export interface PlannedWorkout {
+  /** Which workout of the program it is, from 0. */
+  sequence: number
+  /** The program week, from 1. */
+  week: number
+  /** The workout's place in its week, from 1. */
+  workout_in_week: number
+  phase_index: number
+  phase_name: string
+  day_type_index: number
+  day_type_name: string
+  variant_index: number
+  variant_name: string
+  phase_note: string
+  focus: string
+  warmup: WarmupItem[]
+  exercises: PlannedExercise[]
+}
+
 export type Theme = (typeof Theme)[keyof typeof Theme]
 
 export const Theme = {
@@ -604,6 +653,7 @@ export interface ProgramSummary {
   start_date: string
   archived_at: string | null
   created_at: string
+  position: PlanPosition
 }
 
 export interface ProgramPage {
@@ -612,6 +662,25 @@ export interface ProgramPage {
   limit: number
   offset: number
   items: ProgramSummary[]
+}
+
+/**
+ * A coming workout of an active program on its next scheduled day.
+ */
+export interface UpcomingWorkout {
+  /** Which workout of the program it is, from 0. */
+  sequence: number
+  /** The program week, from 1. */
+  week: number
+  /** The workout's place in its week, from 1. */
+  workout_in_week: number
+  phase_index: number
+  phase_name: string
+  day_type_index: number
+  day_type_name: string
+  variant_index: number
+  variant_name: string
+  date: string
 }
 
 export interface ProgramResponse {
@@ -623,6 +692,9 @@ export interface ProgramResponse {
   archived_at: string | null
   created_at: string
   updated_at: string
+  position: PlanPosition
+  /** The next workouts on their scheduled days; empty for an archived program. */
+  upcoming: UpcomingWorkout[]
 }
 
 /**
@@ -729,6 +801,20 @@ export interface SessionResponse {
   refresh_expires_at: string
   access_token?: string | null
   refresh_token?: string | null
+}
+
+export interface SetMark {
+  /**
+   * @minimum 0
+   * @maximum 1000
+   */
+  exercise: number
+  /**
+   * @minimum 0
+   * @maximum 1000
+   */
+  set: number
+  done: boolean
 }
 
 /**
@@ -855,6 +941,68 @@ export interface TitleUpdate {
   label_ids?: string[] | null
 }
 
+export interface WorkoutSetResponse {
+  /** The exercise's position in `planned.exercises`. */
+  exercise: number
+  /** The set's position, from 0. */
+  set: number
+  done: boolean
+}
+
+export type WorkoutStatus = (typeof WorkoutStatus)[keyof typeof WorkoutStatus]
+
+export const WorkoutStatus = {
+  done: 'done',
+  partial: 'partial',
+  skipped_lazy: 'skipped_lazy',
+  skipped_sick: 'skipped_sick',
+  skipped_busy: 'skipped_busy',
+  rest: 'rest',
+} as const
+
+export interface WorkoutSessionResponse {
+  id: string
+  program_id: string
+  date: string
+  planned: PlannedWorkout
+  /** Positions of the warmup items done. */
+  warmup_done: number[]
+  sets: WorkoutSetResponse[]
+  done_sets: number
+  total_sets: number
+  /** Null while the workout is open. */
+  status: WorkoutStatus | null
+  open: boolean
+  /** The workout is finished and is still the program's latest one. */
+  reopenable: boolean
+  note: string
+  finished_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * One active program on the member's today.
+ */
+export interface TodayProgram {
+  program_id: string
+  name: string
+  /** Today is one of the program's days. */
+  scheduled: boolean
+  /** Today's workout, if started. */
+  session: WorkoutSessionResponse | null
+  /** The workout the plan waits for: what starting a workout now gives. */
+  next_workout: PlannedWorkout
+  /** The program's next scheduled day after today. */
+  next_date: string
+}
+
+export interface TodayResponse {
+  /** The member's today, in the profile's time zone. */
+  date: string
+  programs: TodayProgram[]
+}
+
 /**
  * The signed-in user's own profile.
  */
@@ -930,6 +1078,45 @@ export interface WatchlistUpdate {
    * @maxLength 100
    */
   name: string
+}
+
+export interface WorkoutSessionPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: WorkoutSessionResponse[]
+}
+
+/**
+ * Tick sets off (or untick them). Only the listed sets change, so repeating a
+ * request is safe.
+ */
+export interface WorkoutSetsUpdate {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  sets: SetMark[]
+}
+
+/**
+ * Start today's workout of a program: the next one the plan waits for.
+ */
+export interface WorkoutStart {
+  /** Chosen by the client, so sending the same start twice is safe. */
+  id: string
+  program_id: string
+}
+
+/**
+ * Change an open workout's warmup or note, finish it, or reopen the program's latest
+ * finished workout. Send only what changes.
+ */
+export interface WorkoutUpdate {
+  warmup_done?: number[] | null
+  note?: string | null
+  finished?: boolean | null
 }
 
 export type StartGoogleSignInParams = {
@@ -1074,6 +1261,26 @@ export type ListProgramsParams = {
 }
 
 export type ListBodyWeightsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListWorkoutSessionsParams = {
+  /** Only this program's. */
+  program_id?: string | null
+  /** From this day on. */
+  from?: string | null
+  /** Up to this day. */
+  to?: string | null
   /**
    * How many items to return.
    * @minimum 1
@@ -8040,4 +8247,961 @@ export const useDeleteBodyWeight = <
   TContext
 > => {
   return useMutation(getDeleteBodyWeightMutationOptions(options), queryClient)
+}
+
+export const getGetWorkoutsTodayUrl = () => {
+  return `/api/v1/workouts/today`
+}
+
+/**
+ * The member's today: every active program with today's workout (started or not),
+ * whether today is one of its days, and its next day. A workout can be started on any
+ * day; outside the program's days it is the same next workout of the plan.
+ * @summary Get My Today
+ */
+export const getWorkoutsToday = async (
+  options?: Parameters<typeof http>[1],
+): Promise<TodayResponse> => {
+  return http<TodayResponse>(getGetWorkoutsTodayUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetWorkoutsTodayQueryKey = () => {
+  return [`/api/v1/workouts/today`] as const
+}
+
+export const getGetWorkoutsTodayQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkoutsToday>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getWorkoutsToday>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetWorkoutsTodayQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getWorkoutsToday>>
+  > = ({ signal }) => getWorkoutsToday({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWorkoutsToday>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkoutsTodayQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWorkoutsToday>>
+>
+export type GetWorkoutsTodayQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's today: every active program with today's workout (started or not),
+ * whether today is one of its days, and its next day. A workout can be started on any
+ * day; outside the program's days it is the same next workout of the plan.
+ * @summary Get My Today
+ */
+export function useGetWorkoutsToday<
+  TData = Awaited<ReturnType<typeof getWorkoutsToday>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutsToday>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutsToday>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutsToday>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's today: every active program with today's workout (started or not),
+ * whether today is one of its days, and its next day. A workout can be started on any
+ * day; outside the program's days it is the same next workout of the plan.
+ * @summary Get My Today
+ */
+export function useGetWorkoutsToday<
+  TData = Awaited<ReturnType<typeof getWorkoutsToday>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutsToday>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutsToday>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutsToday>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's today: every active program with today's workout (started or not),
+ * whether today is one of its days, and its next day. A workout can be started on any
+ * day; outside the program's days it is the same next workout of the plan.
+ * @summary Get My Today
+ */
+export function useGetWorkoutsToday<
+  TData = Awaited<ReturnType<typeof getWorkoutsToday>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutsToday>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's today: every active program with today's workout (started or not),
+ * whether today is one of its days, and its next day. A workout can be started on any
+ * day; outside the program's days it is the same next workout of the plan.
+ * @summary Get My Today
+ */
+export function useGetWorkoutsToday<
+  TData = Awaited<ReturnType<typeof getWorkoutsToday>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutsToday>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetWorkoutsTodayQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListWorkoutSessionsUrl = (
+  params?: ListWorkoutSessionsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/sessions?${stringifiedParams}`
+    : `/api/v1/sessions`
+}
+
+/**
+ * The member's logged workouts, newest first.
+ * @summary List My Workouts
+ */
+export const listWorkoutSessions = async (
+  params?: ListWorkoutSessionsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<WorkoutSessionPage> => {
+  return http<WorkoutSessionPage>(getListWorkoutSessionsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListWorkoutSessionsQueryKey = (
+  params?: ListWorkoutSessionsParams,
+) => {
+  return [`/api/v1/sessions`, ...(params ? [params] : [])] as const
+}
+
+export const getListWorkoutSessionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listWorkoutSessions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListWorkoutSessionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listWorkoutSessions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListWorkoutSessionsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listWorkoutSessions>>
+  > = ({ signal }) => listWorkoutSessions(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listWorkoutSessions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWorkoutSessionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listWorkoutSessions>>
+>
+export type ListWorkoutSessionsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's logged workouts, newest first.
+ * @summary List My Workouts
+ */
+export function useListWorkoutSessions<
+  TData = Awaited<ReturnType<typeof listWorkoutSessions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListWorkoutSessionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listWorkoutSessions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkoutSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkoutSessions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's logged workouts, newest first.
+ * @summary List My Workouts
+ */
+export function useListWorkoutSessions<
+  TData = Awaited<ReturnType<typeof listWorkoutSessions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListWorkoutSessionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listWorkoutSessions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkoutSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkoutSessions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's logged workouts, newest first.
+ * @summary List My Workouts
+ */
+export function useListWorkoutSessions<
+  TData = Awaited<ReturnType<typeof listWorkoutSessions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListWorkoutSessionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listWorkoutSessions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's logged workouts, newest first.
+ * @summary List My Workouts
+ */
+export function useListWorkoutSessions<
+  TData = Awaited<ReturnType<typeof listWorkoutSessions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListWorkoutSessionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listWorkoutSessions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getListWorkoutSessionsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getStartWorkoutUrl = () => {
+  return `/api/v1/sessions`
+}
+
+/**
+ * Start today's workout of an active program: the workout the plan waits for, on
+ * any day. The client chooses the id, so a repeated request returns the same workout
+ * (status 200) instead of a second one.
+ * @summary Start My Workout
+ */
+export const startWorkout = async (
+  workoutStart: WorkoutStart,
+  options?: Parameters<typeof http>[1],
+): Promise<WorkoutSessionResponse> => {
+  return http<WorkoutSessionResponse>(getStartWorkoutUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(workoutStart),
+  })
+}
+
+export const getStartWorkoutMutationKey = () => ['startWorkout'] as const
+
+export const getStartWorkoutMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startWorkout>>,
+    TError,
+    StartWorkoutMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startWorkout>>,
+  TError,
+  StartWorkoutMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartWorkoutMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startWorkout>>,
+    StartWorkoutMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return startWorkout(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type StartWorkoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startWorkout>>
+>
+export type StartWorkoutMutationBody = WorkoutStart
+export type StartWorkoutMutationError = ErrorType<ErrorResponse>
+export type StartWorkoutMutationVariables = { data: WorkoutStart }
+
+/**
+ * Start today's workout of an active program: the workout the plan waits for, on
+ * any day. The client chooses the id, so a repeated request returns the same workout
+ * (status 200) instead of a second one.
+ * @summary Start My Workout
+ */
+export const useStartWorkout = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startWorkout>>,
+      TError,
+      StartWorkoutMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startWorkout>>,
+  TError,
+  StartWorkoutMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartWorkoutMutationOptions(options), queryClient)
+}
+
+export const getGetWorkoutSessionUrl = (workoutId: string) => {
+  return `/api/v1/sessions/${workoutId}`
+}
+
+/**
+ * One of the member's logged workouts.
+ * @summary Get My Workout
+ */
+export const getWorkoutSession = async (
+  workoutId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<WorkoutSessionResponse> => {
+  return http<WorkoutSessionResponse>(getGetWorkoutSessionUrl(workoutId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetWorkoutSessionQueryKey = (workoutId: string) => {
+  return [`/api/v1/sessions/${workoutId}`] as const
+}
+
+export const getGetWorkoutSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkoutSession>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  workoutId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutSession>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetWorkoutSessionQueryKey(workoutId)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getWorkoutSession>>
+  > = ({ signal }) =>
+    getWorkoutSession(workoutId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: workoutId !== null && workoutId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWorkoutSession>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkoutSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWorkoutSession>>
+>
+export type GetWorkoutSessionQueryError = ErrorType<ErrorResponse>
+
+/**
+ * One of the member's logged workouts.
+ * @summary Get My Workout
+ */
+export function useGetWorkoutSession<
+  TData = Awaited<ReturnType<typeof getWorkoutSession>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  workoutId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutSession>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutSession>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutSession>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * One of the member's logged workouts.
+ * @summary Get My Workout
+ */
+export function useGetWorkoutSession<
+  TData = Awaited<ReturnType<typeof getWorkoutSession>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  workoutId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutSession>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutSession>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutSession>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * One of the member's logged workouts.
+ * @summary Get My Workout
+ */
+export function useGetWorkoutSession<
+  TData = Awaited<ReturnType<typeof getWorkoutSession>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  workoutId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutSession>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * One of the member's logged workouts.
+ * @summary Get My Workout
+ */
+export function useGetWorkoutSession<
+  TData = Awaited<ReturnType<typeof getWorkoutSession>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  workoutId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutSession>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetWorkoutSessionQueryOptions(workoutId, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateWorkoutSessionUrl = (workoutId: string) => {
+  return `/api/v1/sessions/${workoutId}`
+}
+
+/**
+ * Change an open workout's warmup or note, or finish it: it counts when at least
+ * 70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
+ * `finished: false` reopens the program's latest workout for today.
+ * @summary Update My Workout
+ */
+export const updateWorkoutSession = async (
+  workoutId: string,
+  workoutUpdate: WorkoutUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<WorkoutSessionResponse> => {
+  return http<WorkoutSessionResponse>(getUpdateWorkoutSessionUrl(workoutId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(workoutUpdate),
+  })
+}
+
+export const getUpdateWorkoutSessionMutationKey = () =>
+  ['updateWorkoutSession'] as const
+
+export const getUpdateWorkoutSessionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateWorkoutSession>>,
+    TError,
+    UpdateWorkoutSessionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateWorkoutSession>>,
+  TError,
+  UpdateWorkoutSessionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateWorkoutSessionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateWorkoutSession>>,
+    UpdateWorkoutSessionMutationVariables
+  > = (props) => {
+    const { workoutId, data } = props ?? {}
+
+    return updateWorkoutSession(workoutId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateWorkoutSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateWorkoutSession>>
+>
+export type UpdateWorkoutSessionMutationBody = WorkoutUpdate
+export type UpdateWorkoutSessionMutationError = ErrorType<ErrorResponse>
+export type UpdateWorkoutSessionMutationVariables = {
+  workoutId: string
+  data: WorkoutUpdate
+}
+
+/**
+ * Change an open workout's warmup or note, or finish it: it counts when at least
+ * 70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
+ * `finished: false` reopens the program's latest workout for today.
+ * @summary Update My Workout
+ */
+export const useUpdateWorkoutSession = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateWorkoutSession>>,
+      TError,
+      UpdateWorkoutSessionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateWorkoutSession>>,
+  TError,
+  UpdateWorkoutSessionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateWorkoutSessionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteWorkoutSessionUrl = (workoutId: string) => {
+  return `/api/v1/sessions/${workoutId}`
+}
+
+/**
+ * Delete the program's latest workout, for example one started by mistake.
+ * @summary Delete My Workout
+ */
+export const deleteWorkoutSession = async (
+  workoutId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteWorkoutSessionUrl(workoutId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteWorkoutSessionMutationKey = () =>
+  ['deleteWorkoutSession'] as const
+
+export const getDeleteWorkoutSessionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteWorkoutSession>>,
+    TError,
+    DeleteWorkoutSessionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteWorkoutSession>>,
+  TError,
+  DeleteWorkoutSessionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteWorkoutSessionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteWorkoutSession>>,
+    DeleteWorkoutSessionMutationVariables
+  > = (props) => {
+    const { workoutId } = props ?? {}
+
+    return deleteWorkoutSession(workoutId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteWorkoutSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteWorkoutSession>>
+>
+
+export type DeleteWorkoutSessionMutationError = ErrorType<ErrorResponse>
+export type DeleteWorkoutSessionMutationVariables = { workoutId: string }
+
+/**
+ * Delete the program's latest workout, for example one started by mistake.
+ * @summary Delete My Workout
+ */
+export const useDeleteWorkoutSession = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteWorkoutSession>>,
+      TError,
+      DeleteWorkoutSessionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteWorkoutSession>>,
+  TError,
+  DeleteWorkoutSessionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteWorkoutSessionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getMarkWorkoutSetsUrl = (workoutId: string) => {
+  return `/api/v1/sessions/${workoutId}/sets`
+}
+
+/**
+ * Tick sets of an open workout off, or untick them. Only the listed sets change.
+ * @summary Mark My Sets
+ */
+export const markWorkoutSets = async (
+  workoutId: string,
+  workoutSetsUpdate: WorkoutSetsUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<WorkoutSessionResponse> => {
+  return http<WorkoutSessionResponse>(getMarkWorkoutSetsUrl(workoutId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(workoutSetsUpdate),
+  })
+}
+
+export const getMarkWorkoutSetsMutationKey = () => ['markWorkoutSets'] as const
+
+export const getMarkWorkoutSetsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markWorkoutSets>>,
+    TError,
+    MarkWorkoutSetsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markWorkoutSets>>,
+  TError,
+  MarkWorkoutSetsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMarkWorkoutSetsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markWorkoutSets>>,
+    MarkWorkoutSetsMutationVariables
+  > = (props) => {
+    const { workoutId, data } = props ?? {}
+
+    return markWorkoutSets(workoutId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type MarkWorkoutSetsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markWorkoutSets>>
+>
+export type MarkWorkoutSetsMutationBody = WorkoutSetsUpdate
+export type MarkWorkoutSetsMutationError = ErrorType<ErrorResponse>
+export type MarkWorkoutSetsMutationVariables = {
+  workoutId: string
+  data: WorkoutSetsUpdate
+}
+
+/**
+ * Tick sets of an open workout off, or untick them. Only the listed sets change.
+ * @summary Mark My Sets
+ */
+export const useMarkWorkoutSets = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof markWorkoutSets>>,
+      TError,
+      MarkWorkoutSetsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof markWorkoutSets>>,
+  TError,
+  MarkWorkoutSetsMutationVariables,
+  TContext
+> => {
+  return useMutation(getMarkWorkoutSetsMutationOptions(options), queryClient)
 }

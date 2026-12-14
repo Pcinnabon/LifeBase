@@ -30,6 +30,7 @@ from app.models.user import (
     UserSectionSetup,
 )
 from app.models.watchlist import Watchlist, WatchlistInvite, WatchlistMember, WatchlistRole
+from app.models.workout import WorkoutSession, WorkoutSet, WorkoutStatus
 
 __all__ = [
     "AllowedEmail",
@@ -63,4 +64,7 @@ __all__ = [
     "WatchlistLabel",
     "WatchlistMember",
     "WatchlistRole",
+    "WorkoutSession",
+    "WorkoutSet",
+    "WorkoutStatus",
 ]

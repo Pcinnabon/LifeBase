@@ -116,6 +116,14 @@ export function demoProgram(
     archived_at: null,
     created_at: '2026-03-01T10:00:00Z',
     updated_at: '2026-03-01T10:00:00Z',
+    position: {
+      completed_workouts: 0,
+      week: 1,
+      workout_in_week: 1,
+      phase_index: 0,
+      phase_name: 'Learning',
+    },
+    upcoming: [],
     ...changes,
   }
 }
@@ -129,6 +137,7 @@ function summary(program: ProgramResponse): ProgramSummary {
     start_date: program.start_date,
     archived_at: program.archived_at,
     created_at: program.created_at,
+    position: program.position,
   }
 }
 
