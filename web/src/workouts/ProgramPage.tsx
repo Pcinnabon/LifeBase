@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
+import { PlanShifts } from './PlanShifts'
 import { useRefreshPrograms } from './cache'
 import {
   dateText,
@@ -107,6 +108,8 @@ function ProgramView({ program }: { program: ProgramResponse }) {
         </p>
         <ProgramActions program={program} />
       </div>
+
+      {archived ? null : <PlanShifts program={program} />}
 
       {program.upcoming.length > 0 ? (
         <section aria-labelledby="upcoming-heading" className="space-y-3">

@@ -567,6 +567,31 @@
       "more": "+{{count}} s",
       "stop": "Stop",
       "startSet": "Start set {{number}}"
+    },
+    "breakOffer": {
+      "label": "After a break",
+      "text_one": "Your last counted workout was {{count}} day ago. Go back {{weeks}} in the plan ({{workouts}} workouts) to get into shape again?",
+      "text_other": "Your last counted workout was {{count}} days ago. Go back {{weeks}} in the plan ({{workouts}} workouts) to get into shape again?",
+      "weeks_one": "{{count}} week",
+      "weeks_other": "{{count}} weeks",
+      "accept": "Go back",
+      "decline": "Keep the plan"
+    },
+    "shifts": {
+      "title": "Plan shift",
+      "hint": "Repeat a week that felt hard, or skip one that felt easy.",
+      "back": "A week back",
+      "forward": "A week forward",
+      "history": "Shift history",
+      "undo": "Undo",
+      "movedBack_one": "Back {{count}} workout",
+      "movedBack_other": "Back {{count}} workouts",
+      "movedForward_one": "Forward {{count}} workout",
+      "movedForward_other": "Forward {{count}} workouts",
+      "breakBack_one": "After a {{count}}-day break: back {{workouts}} workouts",
+      "breakBack_other": "After a {{count}}-day break: back {{workouts}} workouts",
+      "breakKept_one": "After a {{count}}-day break: plan kept",
+      "breakKept_other": "After a {{count}}-day break: plan kept"
     }
   }
 }
