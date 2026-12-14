@@ -1,7 +1,10 @@
 import { vi } from 'vitest'
 import type { UserResponse } from '@/api/generated'
 
-/** A made-up signed-in user who finished onboarding and enabled every section. */
+/**
+ * A made-up signed-in user who finished onboarding, enabled every section and set up
+ * the workouts section.
+ */
 export function demoUser(changes: Partial<UserResponse> = {}): UserResponse {
   return {
     id: '00000000-0000-4000-8000-000000000001',
@@ -18,7 +21,7 @@ export function demoUser(changes: Partial<UserResponse> = {}): UserResponse {
     default_avatar: null,
     avatar_url: null,
     enabled_sections: ['watchlist', 'workouts'],
-    completed_section_setups: [],
+    completed_section_setups: ['workouts'],
     onboarding_completed_at: '2026-01-01T00:00:00Z',
     deletion_scheduled_at: null,
     updated_at: '2026-01-01T00:00:00Z',

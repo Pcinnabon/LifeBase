@@ -10,9 +10,11 @@ import { ProfilePage } from '@/pages/ProfilePage'
 import { InvitePage } from '@/watchlist/InvitePage'
 import { WatchlistPage } from '@/watchlist/WatchlistPage'
 import { WatchlistsPage } from '@/watchlist/WatchlistsPage'
+import { AddProgramPage } from '@/workouts/AddProgramPage'
 import { ArchivePage } from '@/workouts/ArchivePage'
 import { ProgramPage } from '@/workouts/ProgramPage'
 import { WorkoutsPage } from '@/workouts/WorkoutsPage'
+import { WorkoutsSetupRoute } from '@/workouts/WorkoutsSetupPage'
 
 export const routes: RouteObject[] = [
   // Open to everyone.
@@ -32,6 +34,8 @@ export const routes: RouteObject[] = [
           { path: 'watchlist', element: <WatchlistsPage /> },
           { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
           { path: 'workouts', element: <WorkoutsPage /> },
+          { path: 'workouts/setup', element: <WorkoutsSetupRoute /> },
+          { path: 'workouts/new', element: <AddProgramPage /> },
           { path: 'workouts/archive', element: <ArchivePage /> },
           { path: 'workouts/programs/:programId', element: <ProgramPage /> },
           {

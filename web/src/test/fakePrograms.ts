@@ -212,3 +212,42 @@ export function fakePrograms(initial: ProgramResponse[]): FakeRoutes {
     return undefined
   }
 }
+
+/** Sample programs and body weights, as `/api/v1/program-samples` and `/body-weights` answer. */
+export function fakeSamplesAndWeights(): FakeRoutes {
+  const sample = demoDefinition({ name: 'Sample at home' })
+  return ({ method, path }) => {
+    if (path === '/api/v1/program-samples' && method === 'GET') {
+      return json(200, [
+        {
+          code: 'home',
+          name: sample.name,
+          description: sample.description,
+          workouts_per_week: sample.workouts_per_week,
+          weeks: 6,
+        },
+      ])
+    }
+    if (path === '/api/v1/program-samples/home' && method === 'GET') {
+      return json(200, sample)
+    }
+    const weight = /^\/api\/v1\/body-weights\/([\d-]+)$/.exec(path)
+    if (weight && method === 'PUT') {
+      return json(200, { date: weight[1], weight_kg: 72.5 })
+    }
+    return undefined
+  }
+}
+
+/** Answers from the first of several fake backends that knows the request. */
+export function combine(...routes: FakeRoutes[]): FakeRoutes {
+  return (call) => {
+    for (const route of routes) {
+      const response = route(call)
+      if (response) {
+        return response
+      }
+    }
+    return undefined
+  }
+}
