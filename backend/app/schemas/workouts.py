@@ -8,6 +8,7 @@ workout is finished on its own once its day is over.
 
 import uuid
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -75,6 +76,12 @@ class WorkoutStart(BaseModel):
         description="Chosen by the client, so sending the same start twice is safe."
     )
     program_id: uuid.UUID
+    day: date | None = Field(
+        default=None,
+        description="A past day to log a workout that took place but was not recorded: "
+        "it is saved as done with every set, if the program has no workout after it. "
+        "Omitted (or today): start today's workout.",
+    )
 
 
 class SetMark(BaseModel):
@@ -105,6 +112,15 @@ class WorkoutUpdate(BaseModel):
     finished: bool | None = None
 
 
+class BreakOffer(BaseModel):
+    """The offer to go back in the plan after a break (8 days or more since the last
+    counted workout), until the member answers it."""
+
+    days: int = Field(description="Days since the last counted workout.")
+    weeks: int = Field(description="Program weeks to go back: 1, 2 or 4.")
+    workouts: int = Field(description="Workouts to go back (never past the first one).")
+
+
 class TodayProgram(BaseModel):
     """One active program on the member's today."""
 
@@ -116,8 +132,70 @@ class TodayProgram(BaseModel):
         description="The workout the plan waits for: what starting a workout now gives."
     )
     next_date: date = Field(description="The program's next scheduled day after today.")
+    break_offer: BreakOffer | None = Field(
+        description="After a break the plan offers to go back; null when there is "
+        "nothing to decide."
+    )
 
 
 class TodayResponse(BaseModel):
     date: Annotated[date, Field(description="The member's today, in the profile's time zone.")]
     programs: list[TodayProgram]
+
+
+class MissedReason(StrEnum):
+    SKIPPED_LAZY = "skipped_lazy"
+    SKIPPED_SICK = "skipped_sick"
+    SKIPPED_BUSY = "skipped_busy"
+    REST = "rest"
+
+
+class BulkStatusUpdate(BaseModel):
+    """Mark the scheduled days of a period without a workout as missed with a reason,
+    or clear their reason (`status: null`). Days with a workout keep it."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    first: date = Field(alias="from")
+    last: date = Field(alias="to", description="Up to this day (not after today).")
+    status: MissedReason | None
+    program_id: uuid.UUID | None = Field(
+        default=None, description="Only this program's days; omitted: every active program."
+    )
+
+
+class BulkStatusResult(BaseModel):
+    changed: int = Field(description="Days whose reason was set, changed or cleared.")
+
+
+class CalendarStatus(StrEnum):
+    DONE = "done"
+    PARTIAL = "partial"
+    OPEN = "open"
+    SKIPPED_LAZY = "skipped_lazy"
+    SKIPPED_SICK = "skipped_sick"
+    SKIPPED_BUSY = "skipped_busy"
+    REST = "rest"
+    # A past scheduled day with no workout and no reason.
+    MISSED = "missed"
+    # Today or a coming scheduled day with no workout yet.
+    PLANNED = "planned"
+
+
+class CalendarEntry(BaseModel):
+    day: date
+    program_id: uuid.UUID
+    status: CalendarStatus
+    session_id: uuid.UUID | None = Field(description="The logged workout or missed day.")
+    day_type_name: str | None = Field(description="What was planned, for a logged day.")
+    variant_name: str | None
+
+
+class CalendarResponse(BaseModel):
+    first: date = Field(serialization_alias="from")
+    last: date = Field(serialization_alias="to")
+    today: date
+    entries: list[CalendarEntry] = Field(
+        description="Per day and program: logged days of every program, and the active "
+        "programs' scheduled days without a workout. Sorted by day."
+    )

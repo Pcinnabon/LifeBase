@@ -5,9 +5,15 @@ program week is `workouts_per_week` workouts whatever days they fall on, phases 
 weeks in order (the last one repeats after the last week), day types take turns workout
 by workout and their variants week by week (docs/program-format.md).
 
-The plan pointer is the number of counted workouts of a program (status `done`): a
-`partial` workout is repeated, so it does not move the pointer. It is computed from the
-log, never stored, so editing the log can never leave it wrong.
+The plan pointer is the number of counted workouts of a program (status `done`) plus
+its plan shifts: a `partial` workout is repeated, so it does not move the pointer. It is
+computed from the log and the shifts, never stored, so editing the log can never leave
+it wrong.
+
+A missed day is a row of its own with a reason (`skipped_*`, `rest`) and no sets; a
+scheduled day in the past with no row is missed without a reason. Missed days never move
+the plan: after a break the member is offered to go back (8-14 days since the last
+counted workout: a week of workouts, 15-28: two, longer: four) and answers once.
 
 "Today" always comes from the caller as the member's local date (`user_today`); the
 backend never trusts a date sent by a client for this.
@@ -19,18 +25,45 @@ from collections.abc import Iterable, Iterator, Sequence
 from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Program, ProgramStatus, User, WorkoutSession, WorkoutSet, WorkoutStatus
+from app.models import (
+    SKIP_STATUSES,
+    PlanShift,
+    PlanShiftKind,
+    Program,
+    ProgramStatus,
+    User,
+    WorkoutSession,
+    WorkoutSet,
+    WorkoutStatus,
+)
 from app.models.common import utc_now
-from app.schemas.programs import PlanPosition, ProgramDefinition, UpcomingWorkout
-from app.schemas.workouts import PlannedExercise, PlannedWorkout
+from app.schemas.programs import PlanPosition, PlanShiftAction, ProgramDefinition, UpcomingWorkout
+from app.schemas.workouts import (
+    BreakOffer,
+    CalendarEntry,
+    CalendarStatus,
+    MissedReason,
+    PlannedExercise,
+    PlannedWorkout,
+)
 
 # A workout counts when at least this share of its sets is done.
 COUNTED_SHARE = 0.7
 # How many coming workouts a program's page shows.
 UPCOMING = 6
+# Break lengths in days (from the last counted workout) and the weeks to go back.
+BREAK_STEPS = ((8, 1), (15, 2), (29, 4))
+# The longest period one request marks or a calendar shows, in days.
+MAX_PERIOD_DAYS = 366
+
+# A workout that took place (or is taking place), not a missed day.
+REAL_WORKOUT: ColumnElement[bool] = or_(
+    WorkoutSession.status.is_(None),
+    WorkoutSession.status.in_((WorkoutStatus.DONE, WorkoutStatus.PARTIAL)),
+)
 
 
 class WorkoutExistsError(Exception):
@@ -46,7 +79,31 @@ class WorkoutNotLatestError(Exception):
 
 
 class WorkoutOpenError(Exception):
-    """The workout is still open."""
+    """A workout of the program is open."""
+
+
+class WorkoutSkippedError(Exception):
+    """The day is marked as missed: there is no workout to reopen."""
+
+
+class InvalidDateError(Exception):
+    """The day is in the future or before the program's start."""
+
+
+class InvalidPeriodError(Exception):
+    """The period ends before it starts, ends after today or is too long."""
+
+
+class PlanAtStartError(Exception):
+    """The plan is at the first workout and cannot go back."""
+
+
+class NoBreakOfferError(Exception):
+    """There is no break offer to answer."""
+
+
+class ShiftNotLatestError(Exception):
+    """Only the latest shift, with no workout after it, can be undone."""
 
 
 class SetNotFoundError(Exception):
@@ -129,10 +186,39 @@ def completed_counts(session: Session, program_ids: Iterable[uuid.UUID]) -> dict
     return counts
 
 
-def position(program: Program, completed: int) -> PlanPosition:
-    place = _place(definition_of(program), completed)
+def shift_sums(session: Session, program_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Workouts the plan shifts moved per program, in one query."""
+    ids = list(program_ids)
+    if not ids:
+        return {}
+    rows = session.execute(
+        select(PlanShift.program_id, func.sum(PlanShift.workouts))
+        .where(PlanShift.program_id.in_(ids))
+        .group_by(PlanShift.program_id)
+    ).all()
+    sums = {program_id: 0 for program_id in ids}
+    sums.update({program_id: int(total or 0) for program_id, total in rows})
+    return sums
+
+
+def plan_pointers(
+    session: Session, program_ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, int]]:
+    """Per program: its counted workouts and its plan pointer (the next workout)."""
+    ids = list(program_ids)
+    counts = completed_counts(session, ids)
+    shifts = shift_sums(session, ids)
+    return {
+        program_id: (counts[program_id], max(0, counts[program_id] + shifts[program_id]))
+        for program_id in ids
+    }
+
+
+def position(program: Program, completed: int, pointer: int) -> PlanPosition:
+    place = _place(definition_of(program), pointer)
     return PlanPosition(
         completed_workouts=completed,
+        sequence=pointer,
         week=place["week"],
         workout_in_week=place["workout_in_week"],
         phase_index=place["phase_index"],
@@ -155,12 +241,12 @@ def scheduled_days(program: Program, first: date) -> Iterator[date]:
 
 def current_workout(session: Session, program: Program, today: date) -> WorkoutSession | None:
     """The program's workout for today: an open one (also one reopened from an earlier
-    day), otherwise the one logged today."""
+    day), otherwise the one logged today. A day marked as missed is no workout."""
     return session.scalars(
         select(WorkoutSession)
         .where(
             WorkoutSession.program_id == program.id,
-            (WorkoutSession.open_on.is_not(None)) | (WorkoutSession.date == today),
+            (WorkoutSession.open_on.is_not(None)) | ((WorkoutSession.date == today) & REAL_WORKOUT),
         )
         .order_by(WorkoutSession.open_on.is_(None))
         .limit(1)
@@ -168,7 +254,7 @@ def current_workout(session: Session, program: Program, today: date) -> WorkoutS
 
 
 def upcoming(
-    session: Session, program: Program, completed: int, today: date
+    session: Session, program: Program, pointer: int, today: date
 ) -> list[UpcomingWorkout]:
     """The next workouts on their days: from today if today's workout is still to do."""
     if program.status != ProgramStatus.ACTIVE:
@@ -178,7 +264,7 @@ def upcoming(
     definition = definition_of(program)
     days = scheduled_days(program, first)
     return [
-        UpcomingWorkout(**_place(definition, completed + offset), date=next(days))
+        UpcomingWorkout(**_place(definition, pointer + offset), date=next(days))
         for offset in range(UPCOMING)
     ]
 
@@ -231,17 +317,44 @@ def is_latest(session: Session, workout: WorkoutSession) -> bool:
         .where(
             WorkoutSession.program_id == workout.program_id,
             WorkoutSession.date > workout.date,
+            REAL_WORKOUT,
         )
     )
     return not later
 
 
+def _skip_on(session: Session, program: Program, day: date) -> WorkoutSession | None:
+    """The program's missed-day row of a day, if any."""
+    return session.scalars(
+        select(WorkoutSession).where(
+            WorkoutSession.program_id == program.id,
+            WorkoutSession.date == day,
+            WorkoutSession.status.in_(SKIP_STATUSES),
+        )
+    ).one_or_none()
+
+
+def _replace_skip(session: Session, program: Program, day: date) -> None:
+    """A workout on a day marked as missed replaces the mark."""
+    skip = _skip_on(session, program, day)
+    if skip is not None:
+        session.delete(skip)
+        session.flush()
+
+
 def start_workout(
-    session: Session, user: User, workout_id: uuid.UUID, program: Program, today: date
+    session: Session,
+    user: User,
+    workout_id: uuid.UUID,
+    program: Program,
+    today: date,
+    day: date | None = None,
 ) -> tuple[WorkoutSession, bool]:
     """Starts today's workout of an active program: the one the plan waits for, on any
-    day (also outside the program's days). Returns the workout and whether it is new;
-    the same start sent again returns the existing workout."""
+    day (also outside the program's days). With a past `day`, logs that workout there
+    as done with every set instead (it took place but was not recorded), if the program
+    has no workout after that day. Returns the workout and whether it is new; the same
+    request sent again returns the existing workout."""
     existing = session.get(WorkoutSession, workout_id)
     if existing is not None:
         if existing.user_id == user.id and existing.program_id == program.id:
@@ -249,28 +362,65 @@ def start_workout(
         raise WorkoutExistsError
     if program.status != ProgramStatus.ACTIVE:
         raise ProgramNotActiveError
-    if current_workout(session, program, today) is not None:
+    past = day is not None and day != today
+    if past and day is not None and (day > today or day < program.start_date):
+        raise InvalidDateError
+    if past:
+        assert day is not None
+        if _has_open_workout(session, program):
+            raise WorkoutOpenError
+        if _real_workouts_from(session, program, day, inclusive=True):
+            later = _real_workouts_from(session, program, day, inclusive=False)
+            raise WorkoutNotLatestError if later else WorkoutExistsError
+    elif current_workout(session, program, today) is not None:
         raise WorkoutExistsError
-    sequence = completed_counts(session, [program.id])[program.id]
+    workday = day if past and day is not None else today
+    _replace_skip(session, program, workday)
+    sequence = plan_pointers(session, [program.id])[program.id][1]
     planned = planned_workout(definition_of(program), sequence)
     workout = WorkoutSession(
         id=workout_id,
         user_id=user.id,
         program_id=program.id,
-        date=today,
+        date=workday,
         sequence=sequence,
         planned=planned.model_dump(mode="json"),
-        warmup_done=[],
-        open_on=today,
+        warmup_done=list(range(len(planned.warmup))) if past else [],
+        open_on=None if past else today,
         sets=[
-            WorkoutSet(exercise_index=exercise_index, set_index=set_index)
+            WorkoutSet(exercise_index=exercise_index, set_index=set_index, done=past)
             for exercise_index, exercise in enumerate(planned.exercises)
             for set_index in range(exercise.load.sets)
         ],
     )
+    if past:
+        workout.status = WorkoutStatus.DONE
+        workout.finished_at = utc_now()
     session.add(workout)
     session.flush()
     return workout, True
+
+
+def _has_open_workout(session: Session, program: Program) -> bool:
+    return bool(
+        session.scalar(
+            select(func.count())
+            .select_from(WorkoutSession)
+            .where(WorkoutSession.program_id == program.id, WorkoutSession.open_on.is_not(None))
+        )
+    )
+
+
+def _real_workouts_from(session: Session, program: Program, day: date, *, inclusive: bool) -> int:
+    after = WorkoutSession.date >= day if inclusive else WorkoutSession.date > day
+    return (
+        session.scalar(
+            select(func.count())
+            .select_from(WorkoutSession)
+            .where(WorkoutSession.program_id == program.id, after, REAL_WORKOUT)
+        )
+        or 0
+    )
 
 
 def mark_sets(workout: WorkoutSession, marks: Sequence[tuple[int, int, bool]]) -> None:
@@ -298,6 +448,8 @@ def update_workout(
     """Changes the warmup or the note of an open workout, finishes it, or reopens the
     program's latest finished workout for today."""
     if finished is False and workout.open_on is None:
+        if workout.status in SKIP_STATUSES:
+            raise WorkoutSkippedError
         if not is_latest(session, workout):
             raise WorkoutNotLatestError
         workout.status = None
@@ -319,8 +471,8 @@ def update_workout(
 
 def delete_workout(session: Session, workout: WorkoutSession) -> None:
     """Deletes the program's latest workout (started by mistake); older ones stay, so the
-    plan never moves under later workouts."""
-    if not is_latest(session, workout):
+    plan never moves under later workouts. A missed day's mark can always go."""
+    if workout.status not in SKIP_STATUSES and not is_latest(session, workout):
         raise WorkoutNotLatestError
     session.delete(workout)
 
@@ -348,6 +500,269 @@ def list_workouts(
         select(WorkoutSession)
         .where(*where)
         .order_by(WorkoutSession.date.desc(), WorkoutSession.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return items, total
+
+
+# ---- Missed days and the calendar ----
+
+
+def check_period(first: date, last: date, today: date, *, future: bool) -> None:
+    """A period of at most MAX_PERIOD_DAYS days; it may reach past today only if `future`."""
+    if last < first or (last - first).days >= MAX_PERIOD_DAYS or (not future and last > today):
+        raise InvalidPeriodError
+
+
+def mark_missed(
+    session: Session,
+    user: User,
+    programs: Sequence[Program],
+    first: date,
+    last: date,
+    reason: MissedReason | None,
+    today: date,
+) -> int:
+    """Sets (or with None clears) the reason of the programs' scheduled days in a period
+    that have no workout. Returns how many days changed."""
+    check_period(first, last, today, future=False)
+    changed = 0
+    pointers = plan_pointers(session, [program.id for program in programs])
+    for program in programs:
+        rows = {
+            row.date: row
+            for row in session.scalars(
+                select(WorkoutSession).where(
+                    WorkoutSession.program_id == program.id,
+                    WorkoutSession.date >= first,
+                    WorkoutSession.date <= last,
+                )
+            )
+        }
+        pointer = pointers[program.id][1]
+        definition = definition_of(program)
+        for day in scheduled_days(program, first):
+            if day > last:
+                break
+            row = rows.get(day)
+            if row is None:
+                if reason is not None:
+                    session.add(_missed_day(user, program, definition, pointer, day, reason))
+                    changed += 1
+            elif row.status in SKIP_STATUSES:
+                if reason is None:
+                    session.delete(row)
+                    changed += 1
+                elif row.status != WorkoutStatus(reason.value):
+                    row.status = WorkoutStatus(reason.value)
+                    row.updated_at = utc_now()
+                    changed += 1
+    session.flush()
+    return changed
+
+
+def _missed_day(
+    user: User,
+    program: Program,
+    definition: ProgramDefinition,
+    pointer: int,
+    day: date,
+    reason: MissedReason,
+) -> WorkoutSession:
+    """A missed day keeps the workout the plan waited for, with no sets."""
+    return WorkoutSession(
+        user_id=user.id,
+        program_id=program.id,
+        date=day,
+        sequence=pointer,
+        planned=planned_workout(definition, pointer).model_dump(mode="json"),
+        warmup_done=[],
+        status=WorkoutStatus(reason.value),
+        open_on=None,
+        finished_at=utc_now(),
+    )
+
+
+def calendar(
+    session: Session, user: User, first: date, last: date, today: date
+) -> list[CalendarEntry]:
+    """The member's days in a period: logged days of every program, and the active
+    programs' scheduled days with no workout (missed before today, planned from today)."""
+    check_period(first, last, today, future=True)
+    programs = session.scalars(
+        select(Program).where(Program.user_id == user.id).order_by(Program.created_at)
+    ).all()
+    order = {program.id: index for index, program in enumerate(programs)}
+    entries: list[CalendarEntry] = []
+    logged: set[tuple[uuid.UUID, date]] = set()
+    for row in session.scalars(
+        select(WorkoutSession).where(
+            WorkoutSession.user_id == user.id,
+            WorkoutSession.date >= first,
+            WorkoutSession.date <= last,
+        )
+    ):
+        logged.add((row.program_id, row.date))
+        status = CalendarStatus.OPEN if row.status is None else CalendarStatus(row.status.value)
+        entries.append(
+            CalendarEntry(
+                day=row.date,
+                program_id=row.program_id,
+                status=status,
+                session_id=row.id,
+                day_type_name=row.planned.get("day_type_name"),
+                variant_name=row.planned.get("variant_name"),
+            )
+        )
+    for program in programs:
+        if program.status != ProgramStatus.ACTIVE:
+            continue
+        for day in scheduled_days(program, first):
+            if day > last:
+                break
+            if (program.id, day) in logged:
+                continue
+            entries.append(
+                CalendarEntry(
+                    day=day,
+                    program_id=program.id,
+                    status=CalendarStatus.MISSED if day < today else CalendarStatus.PLANNED,
+                    session_id=None,
+                    day_type_name=None,
+                    variant_name=None,
+                )
+            )
+    entries.sort(key=lambda entry: (entry.day, order.get(entry.program_id, 0)))
+    return entries
+
+
+# ---- Plan shifts ----
+
+
+def _break_weeks(days: int) -> int:
+    weeks = 0
+    for start, step in BREAK_STEPS:
+        if days >= start:
+            weeks = step
+    return weeks
+
+
+def break_offer(session: Session, program: Program, pointer: int, today: date) -> BreakOffer | None:
+    """The offer to go back after a break, while it is unanswered and no workout of the
+    program is open or logged today."""
+    if program.status != ProgramStatus.ACTIVE or pointer == 0:
+        return None
+    last_done = session.scalar(
+        select(func.max(WorkoutSession.date)).where(
+            WorkoutSession.program_id == program.id,
+            WorkoutSession.status == WorkoutStatus.DONE,
+        )
+    )
+    if last_done is None:
+        return None
+    days = (today - last_done).days
+    weeks = _break_weeks(days)
+    if not weeks:
+        return None
+    answered = session.scalar(
+        select(func.count())
+        .select_from(PlanShift)
+        .where(
+            PlanShift.program_id == program.id,
+            PlanShift.kind == PlanShiftKind.BREAK,
+            PlanShift.date > last_done,
+        )
+    )
+    if answered or current_workout(session, program, today) is not None:
+        return None
+    per_week = definition_of(program).workouts_per_week
+    return BreakOffer(days=days, weeks=weeks, workouts=min(weeks * per_week, pointer))
+
+
+def shift_plan(
+    session: Session, user: User, program: Program, action: PlanShiftAction, today: date
+) -> PlanShift:
+    """Moves the plan a week back or forward, or answers the break offer."""
+    if program.status != ProgramStatus.ACTIVE:
+        raise ProgramNotActiveError
+    if _has_open_workout(session, program):
+        raise WorkoutOpenError
+    pointer = plan_pointers(session, [program.id])[program.id][1]
+    per_week = definition_of(program).workouts_per_week
+    kind = PlanShiftKind.MANUAL
+    break_days = None
+    if action == PlanShiftAction.BACK:
+        workouts = -min(per_week, pointer)
+        if workouts == 0:
+            raise PlanAtStartError
+    elif action == PlanShiftAction.FORWARD:
+        workouts = per_week
+    else:
+        offer = break_offer(session, program, pointer, today)
+        if offer is None:
+            raise NoBreakOfferError
+        kind = PlanShiftKind.BREAK
+        break_days = offer.days
+        workouts = -offer.workouts if action == PlanShiftAction.ACCEPT_BREAK else 0
+    shift = PlanShift(
+        user_id=user.id,
+        program_id=program.id,
+        date=today,
+        kind=kind,
+        workouts=workouts,
+        break_days=break_days,
+    )
+    session.add(shift)
+    session.flush()
+    return shift
+
+
+def latest_undoable_shift(session: Session, program: Program) -> uuid.UUID | None:
+    """The program's latest shift, if no workout was logged after it."""
+    latest = session.scalars(
+        select(PlanShift)
+        .where(PlanShift.program_id == program.id)
+        .order_by(PlanShift.created_at.desc())
+        .limit(1)
+    ).one_or_none()
+    if latest is None:
+        return None
+    later = session.scalar(
+        select(func.count())
+        .select_from(WorkoutSession)
+        .where(
+            WorkoutSession.program_id == program.id,
+            WorkoutSession.created_at > latest.created_at,
+            REAL_WORKOUT,
+        )
+    )
+    return None if later else latest.id
+
+
+def get_shift(session: Session, program: Program, shift_id: uuid.UUID) -> PlanShift | None:
+    return session.scalars(
+        select(PlanShift).where(PlanShift.id == shift_id, PlanShift.program_id == program.id)
+    ).one_or_none()
+
+
+def undo_shift(session: Session, program: Program, shift: PlanShift) -> None:
+    """Undoes the program's latest shift, before any later workout."""
+    if latest_undoable_shift(session, program) != shift.id:
+        raise ShiftNotLatestError
+    session.delete(shift)
+
+
+def list_shifts(
+    session: Session, program: Program, *, limit: int, offset: int
+) -> tuple[Sequence[PlanShift], int]:
+    """The program's shift history, newest first."""
+    where = PlanShift.program_id == program.id
+    total = session.scalar(select(func.count()).select_from(PlanShift).where(where)) or 0
+    items = session.scalars(
+        select(PlanShift)
+        .where(where)
+        .order_by(PlanShift.created_at.desc())
         .limit(limit)
         .offset(offset)
     ).all()

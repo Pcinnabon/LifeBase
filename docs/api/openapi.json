@@ -4547,6 +4547,340 @@
         }
       }
     },
+    "/api/v1/programs/{program_id}/shifts": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "List My Plan Shifts",
+        "description": "The program's plan shifts, newest first: weeks moved by hand and the answers to\nthe offers made after breaks.",
+        "operationId": "list_plan_shifts",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanShiftPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Shift My Plan",
+        "description": "Move the plan a week of workouts back (to repeat it) or forward (to skip it), or\nanswer the offer to go back after a break. Every shift goes into the history.",
+        "operationId": "shift_plan",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanShiftCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanShiftResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The program is in the archive (code: program_archived), a workout of it is open (code: workout_open), the plan is at the first workout (code: plan_at_start) or there is no break offer to answer (code: no_break_offer)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/programs/{program_id}/shifts/{shift_id}": {
+      "delete": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Undo My Plan Shift",
+        "description": "Undo the program's latest shift, as long as no workout was logged after it. An\nundone answer to a break offer is asked again.",
+        "operationId": "undo_plan_shift",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shift_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Shift Id"
+            }
+          },
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found) or shift (code: plan_shift_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A later shift or workout exists (code: plan_shift_not_latest)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/program-samples": {
       "get": {
         "tags": [
@@ -5216,7 +5550,7 @@
           "workouts"
         ],
         "summary": "Start My Workout",
-        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. The client chooses the id, so a repeated request returns the same workout\n(status 200) instead of a second one.",
+        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. With a past `day`, log a workout that took place but was not recorded: it\nis saved as done with every set (replacing a missed-day mark). The client chooses\nthe id, so a repeated request returns the same workout (status 200) instead of a\nsecond one.",
         "operationId": "start_workout",
         "security": [
           {
@@ -5248,7 +5582,7 @@
             }
           },
           "422": {
-            "description": "Invalid request (code: validation_error)",
+            "description": "The day is in the future or before the program's start (code: workout_date_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5308,7 +5642,7 @@
             }
           },
           "409": {
-            "description": "The program already has a workout today, or the id is taken (code: workout_exists); the program is in the archive (code: program_archived)",
+            "description": "The program already has a workout that day, or the id is taken (code: workout_exists); the program is in the archive (code: program_archived); for a past day: a later workout exists (code: workout_not_latest) or one is open (code: workout_open)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5510,7 +5844,7 @@
             }
           },
           "409": {
-            "description": "The workout is finished; reopen it first (code: workout_finished), or a later workout of the program exists (code: workout_not_latest)",
+            "description": "The workout is finished; reopen it first (code: workout_finished), a later workout of the program exists (code: workout_not_latest), or the day is marked as missed and has no workout (code: workout_skipped)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5526,7 +5860,7 @@
           "workouts"
         ],
         "summary": "Delete My Workout",
-        "description": "Delete the program's latest workout, for example one started by mistake.",
+        "description": "Delete the program's latest workout, for example one started by mistake, or a\nmissed day's mark (any day).",
         "operationId": "delete_workout_session",
         "security": [
           {
@@ -5715,7 +6049,203 @@
             }
           },
           "409": {
-            "description": "The workout is finished; reopen it first (code: workout_finished), or a later workout of the program exists (code: workout_not_latest)",
+            "description": "The workout is finished; reopen it first (code: workout_finished), a later workout of the program exists (code: workout_not_latest), or the day is marked as missed and has no workout (code: workout_skipped)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/bulk-status": {
+      "post": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Mark My Missed Days",
+        "description": "Mark the scheduled days of a period that have no workout with a reason (lazy,\nsick, busy, rest), or clear their reason, in one request: of one program or of every\nactive one. Days with a workout keep it; a missed day never moves the plan.",
+        "operationId": "mark_missed_days",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkStatusUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkStatusResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The period ends before it starts, is longer than a year, or (when marking) ends after today (code: workout_period_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The program is in the archive (code: program_archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/workouts/calendar": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get My Calendar",
+        "description": "The member's workout days in a period: every logged workout and missed day, and\nthe active programs' scheduled days without a workout (`missed` before today,\n`planned` from today on).",
+        "operationId": "get_workout_calendar",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The first day.",
+              "title": "From"
+            },
+            "description": "The first day."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The last day (at most a year later).",
+              "title": "To"
+            },
+            "description": "The last day (at most a year later)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The period ends before it starts, is longer than a year, or (when marking) ends after today (code: workout_period_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5812,6 +6342,207 @@
           "file"
         ],
         "title": "Body_upload_avatar"
+      },
+      "BreakOffer": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "Days since the last counted workout."
+          },
+          "weeks": {
+            "type": "integer",
+            "title": "Weeks",
+            "description": "Program weeks to go back: 1, 2 or 4."
+          },
+          "workouts": {
+            "type": "integer",
+            "title": "Workouts",
+            "description": "Workouts to go back (never past the first one)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "weeks",
+          "workouts"
+        ],
+        "title": "BreakOffer",
+        "description": "The offer to go back in the plan after a break (8 days or more since the last\ncounted workout), until the member answers it."
+      },
+      "BulkStatusResult": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed",
+            "description": "Days whose reason was set, changed or cleared."
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed"
+        ],
+        "title": "BulkStatusResult"
+      },
+      "BulkStatusUpdate": {
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "title": "From"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "title": "To",
+            "description": "Up to this day (not after today)."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissedReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "program_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program Id",
+            "description": "Only this program's days; omitted: every active program."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "status"
+        ],
+        "title": "BulkStatusUpdate",
+        "description": "Mark the scheduled days of a period without a workout as missed with a reason,\nor clear their reason (`status: null`). Days with a workout keep it."
+      },
+      "CalendarEntry": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Program Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CalendarStatus"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id",
+            "description": "The logged workout or missed day."
+          },
+          "day_type_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Type Name",
+            "description": "What was planned, for a logged day."
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "program_id",
+          "status",
+          "session_id",
+          "day_type_name",
+          "variant_name"
+        ],
+        "title": "CalendarEntry"
+      },
+      "CalendarResponse": {
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "title": "From"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "title": "To"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEntry"
+            },
+            "type": "array",
+            "title": "Entries",
+            "description": "Per day and program: logged days of every program, and the active programs' scheduled days without a workout. Sorted by day."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "today",
+          "entries"
+        ],
+        "title": "CalendarResponse"
+      },
+      "CalendarStatus": {
+        "type": "string",
+        "enum": [
+          "done",
+          "partial",
+          "open",
+          "skipped_lazy",
+          "skipped_sick",
+          "skipped_busy",
+          "rest",
+          "missed",
+          "planned"
+        ],
+        "title": "CalendarStatus"
       },
       "CreatedInviteResponse": {
         "properties": {
@@ -6102,7 +6833,15 @@
           "workout_exists",
           "workout_finished",
           "workout_not_latest",
-          "workout_item_not_found"
+          "workout_item_not_found",
+          "workout_date_invalid",
+          "workout_period_invalid",
+          "workout_skipped",
+          "workout_open",
+          "plan_at_start",
+          "no_break_offer",
+          "plan_shift_not_found",
+          "plan_shift_not_latest"
         ],
         "title": "ErrorCode",
         "description": "All error codes the API can return. Clients keep a translation for each."
@@ -6876,6 +7615,16 @@
         "title": "MemberResponse",
         "description": "A person in a watchlist, as the other members see them. Never the email."
       },
+      "MissedReason": {
+        "type": "string",
+        "enum": [
+          "skipped_lazy",
+          "skipped_sick",
+          "skipped_busy",
+          "rest"
+        ],
+        "title": "MissedReason"
+      },
       "OwnerTransfer": {
         "properties": {
           "user_id": {
@@ -6930,6 +7679,11 @@
             "title": "Completed Workouts",
             "description": "Workouts that counted (70% of sets or more)."
           },
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence",
+            "description": "The next workout's number in the program, from 0: the counted workouts plus the plan shifts."
+          },
           "week": {
             "type": "integer",
             "title": "Week",
@@ -6952,6 +7706,7 @@
         "type": "object",
         "required": [
           "completed_workouts",
+          "sequence",
           "week",
           "workout_in_week",
           "phase_index",
@@ -6959,6 +7714,133 @@
         ],
         "title": "PlanPosition",
         "description": "The member's position in a program: the plan pointer."
+      },
+      "PlanShiftAction": {
+        "type": "string",
+        "enum": [
+          "back",
+          "forward",
+          "accept_break",
+          "decline_break"
+        ],
+        "title": "PlanShiftAction"
+      },
+      "PlanShiftCreate": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PlanShiftAction",
+            "description": "`back` or `forward` by a week; `accept_break` goes back as the break offer says, `decline_break` keeps the plan (both answer the offer for good)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "PlanShiftCreate",
+        "description": "Move the plan by a week of workouts, or answer the offer made after a break."
+      },
+      "PlanShiftKind": {
+        "type": "string",
+        "enum": [
+          "break",
+          "manual"
+        ],
+        "title": "PlanShiftKind"
+      },
+      "PlanShiftPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanShiftResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "PlanShiftPage"
+      },
+      "PlanShiftResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Program Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "The member's local date of the shift."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlanShiftKind"
+          },
+          "workouts": {
+            "type": "integer",
+            "title": "Workouts",
+            "description": "Workouts the plan moved: negative back, positive forward, 0 declined."
+          },
+          "break_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Days",
+            "description": "A break's length in days."
+          },
+          "undoable": {
+            "type": "boolean",
+            "title": "Undoable",
+            "description": "The latest shift, with no workout after it."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "program_id",
+          "date",
+          "kind",
+          "workouts",
+          "break_days",
+          "undoable",
+          "created_at"
+        ],
+        "title": "PlanShiftResponse"
       },
       "PlannedExercise": {
         "properties": {
@@ -8517,6 +9399,17 @@
             "format": "date",
             "title": "Next Date",
             "description": "The program's next scheduled day after today."
+          },
+          "break_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BreakOffer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "After a break the plan offers to go back; null when there is nothing to decide."
           }
         },
         "type": "object",
@@ -8526,7 +9419,8 @@
           "scheduled",
           "session",
           "next_workout",
-          "next_date"
+          "next_date",
+          "break_offer"
         ],
         "title": "TodayProgram",
         "description": "One active program on the member's today."
@@ -9165,6 +10059,19 @@
             "type": "string",
             "format": "uuid",
             "title": "Program Id"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout."
           }
         },
         "additionalProperties": false,

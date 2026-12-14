@@ -118,6 +118,7 @@ export function demoProgram(
     updated_at: '2026-03-01T10:00:00Z',
     position: {
       completed_workouts: 0,
+      sequence: 0,
       week: 1,
       workout_in_week: 1,
       phase_index: 0,

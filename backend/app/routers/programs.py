@@ -16,11 +16,14 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
-from app.models import Program, ProgramStatus
+from app.models import PlanShift, Program, ProgramStatus
 from app.routers.workouts import Today
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
 from app.schemas.programs import (
+    PlanShiftCreate,
+    PlanShiftPage,
+    PlanShiftResponse,
     ProgramDefinition,
     ProgramPage,
     ProgramResponse,
@@ -43,7 +46,21 @@ from app.services.programs import (
     start_program,
     update_schedule,
 )
-from app.services.workouts import completed_counts, position, upcoming
+from app.services.workouts import (
+    NoBreakOfferError,
+    PlanAtStartError,
+    ProgramNotActiveError,
+    ShiftNotLatestError,
+    WorkoutOpenError,
+    get_shift,
+    latest_undoable_shift,
+    list_shifts,
+    plan_pointers,
+    position,
+    shift_plan,
+    undo_shift,
+    upcoming,
+)
 
 router = APIRouter(prefix="/programs", tags=["workouts"])
 
@@ -87,7 +104,7 @@ OwnProgram = Annotated[Program, Depends(_program)]
 
 def program_response(db: Session, program: Program, today: date) -> ProgramResponse:
     """A program with the member's position in it and the coming workouts."""
-    completed = completed_counts(db, [program.id])[program.id]
+    completed, pointer = plan_pointers(db, [program.id])[program.id]
     return ProgramResponse(
         id=program.id,
         status=program.status,
@@ -97,8 +114,8 @@ def program_response(db: Session, program: Program, today: date) -> ProgramRespo
         archived_at=program.archived_at,
         created_at=program.created_at,
         updated_at=program.updated_at,
-        position=position(program, completed),
-        upcoming=upcoming(db, program, completed, today),
+        position=position(program, completed, pointer),
+        upcoming=upcoming(db, program, pointer, today),
     )
 
 
@@ -115,7 +132,7 @@ def list_my_programs(
     """The member's programs, newest first: `status=active` gives the programs the member
     trains by, `status=archived` the archive."""
     programs, total = list_programs(db, user, status=status, limit=page.limit, offset=page.offset)
-    counts = completed_counts(db, [program.id for program in programs])
+    pointers = plan_pointers(db, [program.id for program in programs])
     db.commit()
     return ProgramPage(
         items=[
@@ -127,7 +144,7 @@ def list_my_programs(
                 start_date=program.start_date,
                 archived_at=program.archived_at,
                 created_at=program.created_at,
-                position=position(program, counts[program.id]),
+                position=position(program, *pointers[program.id]),
             )
             for program in programs
         ],
@@ -295,5 +312,111 @@ def delete_my_program(program: OwnProgram, db: Annotated[Session, Depends(get_db
         delete_program(db, program)
     except ProgramActiveError:
         raise ApiError(409, ErrorCode.PROGRAM_ACTIVE) from None
+    db.commit()
+    return Response(status_code=204)
+
+
+def _shift_response(shift: PlanShift, undoable: uuid.UUID | None) -> PlanShiftResponse:
+    return PlanShiftResponse(
+        id=shift.id,
+        program_id=shift.program_id,
+        date=shift.date,
+        kind=shift.kind,
+        workouts=shift.workouts,
+        break_days=shift.break_days,
+        undoable=shift.id == undoable,
+        created_at=shift.created_at,
+    )
+
+
+@router.get(
+    "/{program_id}/shifts",
+    response_model=PlanShiftPage,
+    operation_id="list_plan_shifts",
+    responses=NOT_FOUND,
+)
+def list_my_plan_shifts(
+    program: OwnProgram, page: Pagination, db: Annotated[Session, Depends(get_db)]
+) -> PlanShiftPage:
+    """The program's plan shifts, newest first: weeks moved by hand and the answers to
+    the offers made after breaks."""
+    items, total = list_shifts(db, program, limit=page.limit, offset=page.offset)
+    undoable = latest_undoable_shift(db, program)
+    db.commit()
+    return PlanShiftPage(
+        items=[_shift_response(item, undoable) for item in items],
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
+    )
+
+
+@router.post(
+    "/{program_id}/shifts",
+    response_model=PlanShiftResponse,
+    status_code=201,
+    operation_id="shift_plan",
+    responses={
+        **NOT_FOUND,
+        409: {
+            "model": ErrorResponse,
+            "description": "The program is in the archive (code: program_archived), a "
+            "workout of it is open (code: workout_open), the plan is at the first workout "
+            "(code: plan_at_start) or there is no break offer to answer (code: "
+            "no_break_offer)",
+        },
+    },
+)
+def shift_my_plan(
+    body: PlanShiftCreate,
+    program: OwnProgram,
+    user: CurrentUser,
+    today: Today,
+    db: Annotated[Session, Depends(get_db)],
+) -> PlanShiftResponse:
+    """Move the plan a week of workouts back (to repeat it) or forward (to skip it), or
+    answer the offer to go back after a break. Every shift goes into the history."""
+    try:
+        shift = shift_plan(db, user, program, body.action, today)
+    except ProgramNotActiveError:
+        raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
+    except WorkoutOpenError:
+        raise ApiError(409, ErrorCode.WORKOUT_OPEN) from None
+    except PlanAtStartError:
+        raise ApiError(409, ErrorCode.PLAN_AT_START) from None
+    except NoBreakOfferError:
+        raise ApiError(409, ErrorCode.NO_BREAK_OFFER) from None
+    db.commit()
+    return _shift_response(shift, shift.id)
+
+
+@router.delete(
+    "/{program_id}/shifts/{shift_id}",
+    status_code=204,
+    operation_id="undo_plan_shift",
+    responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "No such program (code: program_not_found) or shift "
+            "(code: plan_shift_not_found)",
+        },
+        409: {
+            "model": ErrorResponse,
+            "description": "A later shift or workout exists (code: plan_shift_not_latest)",
+        },
+    },
+)
+def undo_my_plan_shift(
+    shift_id: uuid.UUID, program: OwnProgram, db: Annotated[Session, Depends(get_db)]
+) -> Response:
+    """Undo the program's latest shift, as long as no workout was logged after it. An
+    undone answer to a break offer is asked again."""
+    shift = get_shift(db, program, shift_id)
+    if shift is None:
+        raise ApiError(404, ErrorCode.PLAN_SHIFT_NOT_FOUND)
+    try:
+        undo_shift(db, program, shift)
+    except ShiftNotLatestError:
+        raise ApiError(409, ErrorCode.PLAN_SHIFT_NOT_LATEST) from None
     db.commit()
     return Response(status_code=204)

@@ -422,7 +422,15 @@
     "workout_exists": "This program already has a workout today.",
     "workout_finished": "The workout is finished. Reopen it to change it.",
     "workout_not_latest": "A later workout of this program exists, so this one can no longer change.",
-    "workout_item_not_found": "This exercise or set is not in the workout."
+    "workout_item_not_found": "This exercise or set is not in the workout.",
+    "workout_date_invalid": "This day is in the future or before the program started.",
+    "workout_period_invalid": "Check the period: it must end no later than today and last at most a year.",
+    "workout_skipped": "This day is marked as missed: there is no workout to reopen.",
+    "workout_open": "A workout of this program is open. Finish it first.",
+    "plan_at_start": "The plan is already at the first workout.",
+    "no_break_offer": "There is no break to answer anymore.",
+    "plan_shift_not_found": "This plan shift was not found.",
+    "plan_shift_not_latest": "Only the latest shift can be undone, before the next workout."
   },
   "welcome": {
     "about": "A private portal for friends and family, open by invitation.",

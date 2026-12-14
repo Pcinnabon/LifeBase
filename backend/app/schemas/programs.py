@@ -19,8 +19,10 @@ How a program runs:
   variant.
 """
 
+import datetime as dt
 import uuid
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import (
@@ -32,7 +34,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.models import ProgramStatus
+from app.models import PlanShiftKind, ProgramStatus
 from app.schemas.pagination import PageInfo
 
 PROGRAM_FORMAT = "lifebase.program"
@@ -227,6 +229,10 @@ class PlanPosition(BaseModel):
     """The member's position in a program: the plan pointer."""
 
     completed_workouts: int = Field(description="Workouts that counted (70% of sets or more).")
+    sequence: int = Field(
+        description="The next workout's number in the program, from 0: the counted "
+        "workouts plus the plan shifts."
+    )
     week: int = Field(description="The program week of the next workout, from 1.")
     workout_in_week: int = Field(description="The next workout's place in its week, from 1.")
     phase_index: int
@@ -285,3 +291,40 @@ class ProgramSampleSummary(BaseModel):
 
 class ProgramPage(PageInfo):
     items: list[ProgramSummary]
+
+
+class PlanShiftAction(StrEnum):
+    BACK = "back"
+    FORWARD = "forward"
+    ACCEPT_BREAK = "accept_break"
+    DECLINE_BREAK = "decline_break"
+
+
+class PlanShiftCreate(BaseModel):
+    """Move the plan by a week of workouts, or answer the offer made after a break."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: PlanShiftAction = Field(
+        description="`back` or `forward` by a week; `accept_break` goes back as the break "
+        "offer says, `decline_break` keeps the plan (both answer the offer for good)."
+    )
+
+
+class PlanShiftResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    program_id: uuid.UUID
+    date: Annotated[dt.date, Field(description="The member's local date of the shift.")]
+    kind: PlanShiftKind
+    workouts: int = Field(
+        description="Workouts the plan moved: negative back, positive forward, 0 declined."
+    )
+    break_days: int | None = Field(description="A break's length in days.")
+    undoable: bool = Field(description="The latest shift, with no workout after it.")
+    created_at: datetime
+
+
+class PlanShiftPage(PageInfo):
+    items: list[PlanShiftResponse]

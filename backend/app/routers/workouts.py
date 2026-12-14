@@ -20,6 +20,9 @@ from app.models import Program, ProgramStatus, WorkoutSession, WorkoutStatus
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
 from app.schemas.workouts import (
+    BulkStatusResult,
+    BulkStatusUpdate,
+    CalendarResponse,
     PlannedWorkout,
     TodayProgram,
     TodayResponse,
@@ -33,13 +36,18 @@ from app.schemas.workouts import (
 from app.services.local_dates import user_today
 from app.services.programs import get_program
 from app.services.workouts import (
+    InvalidDateError,
+    InvalidPeriodError,
     ProgramNotActiveError,
     SetNotFoundError,
     WorkoutExistsError,
     WorkoutFinishedError,
     WorkoutNotLatestError,
+    WorkoutOpenError,
+    WorkoutSkippedError,
+    break_offer,
+    calendar,
     close_due_workouts,
-    completed_counts,
     current_workout,
     definition_of,
     delete_workout,
@@ -47,7 +55,9 @@ from app.services.workouts import (
     is_latest,
     is_scheduled,
     list_workouts,
+    mark_missed,
     mark_sets,
+    plan_pointers,
     planned_workout,
     scheduled_days,
     start_workout,
@@ -63,7 +73,8 @@ FINISHED: dict[int | str, dict[str, Any]] = {
     409: {
         "model": ErrorResponse,
         "description": "The workout is finished; reopen it first (code: workout_finished), "
-        "or a later workout of the program exists (code: workout_not_latest)",
+        "a later workout of the program exists (code: workout_not_latest), or the day is "
+        "marked as missed and has no workout (code: workout_skipped)",
     }
 }
 NO_ITEM: dict[int | str, dict[str, Any]] = {
@@ -135,19 +146,21 @@ def get_my_today(
         .where(Program.user_id == user.id, Program.status == ProgramStatus.ACTIVE)
         .order_by(Program.created_at)
     ).all()
-    counts = completed_counts(db, [program.id for program in programs])
+    pointers = plan_pointers(db, [program.id for program in programs])
     items = []
     for program in programs:
         workout = current_workout(db, program, today)
         definition = definition_of(program)
+        pointer = pointers[program.id][1]
         items.append(
             TodayProgram(
                 program_id=program.id,
                 name=definition.name,
                 scheduled=is_scheduled(program, today),
                 session=session_response(db, workout) if workout else None,
-                next_workout=planned_workout(definition, counts[program.id]),
+                next_workout=planned_workout(definition, pointer),
                 next_date=next(scheduled_days(program, today + timedelta(days=1))),
+                break_offer=break_offer(db, program, pointer, today),
             )
         )
     db.commit()
@@ -194,8 +207,15 @@ def list_my_workouts(
         404: {"model": ErrorResponse, "description": "No such program (code: program_not_found)"},
         409: {
             "model": ErrorResponse,
-            "description": "The program already has a workout today, or the id is taken "
-            "(code: workout_exists); the program is in the archive (code: program_archived)",
+            "description": "The program already has a workout that day, or the id is taken "
+            "(code: workout_exists); the program is in the archive (code: program_archived); "
+            "for a past day: a later workout exists (code: workout_not_latest) or one is "
+            "open (code: workout_open)",
+        },
+        422: {
+            "model": ErrorResponse,
+            "description": "The day is in the future or before the program's start "
+            "(code: workout_date_invalid)",
         },
     },
 )
@@ -207,15 +227,23 @@ def start_my_workout(
     db: Annotated[Session, Depends(get_db)],
 ) -> WorkoutSessionResponse:
     """Start today's workout of an active program: the workout the plan waits for, on
-    any day. The client chooses the id, so a repeated request returns the same workout
-    (status 200) instead of a second one."""
+    any day. With a past `day`, log a workout that took place but was not recorded: it
+    is saved as done with every set (replacing a missed-day mark). The client chooses
+    the id, so a repeated request returns the same workout (status 200) instead of a
+    second one."""
     program = get_program(db, user, body.program_id)
     if program is None:
         raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND)
     try:
-        workout, created = start_workout(db, user, body.id, program, today)
+        workout, created = start_workout(db, user, body.id, program, today, body.day)
     except WorkoutExistsError:
         raise ApiError(409, ErrorCode.WORKOUT_EXISTS) from None
+    except WorkoutNotLatestError:
+        raise ApiError(409, ErrorCode.WORKOUT_NOT_LATEST) from None
+    except WorkoutOpenError:
+        raise ApiError(409, ErrorCode.WORKOUT_OPEN) from None
+    except InvalidDateError:
+        raise ApiError(422, ErrorCode.WORKOUT_DATE_INVALID) from None
     except ProgramNotActiveError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
     if not created:
@@ -286,6 +314,8 @@ def update_my_workout(
         raise ApiError(409, ErrorCode.WORKOUT_FINISHED) from None
     except WorkoutNotLatestError:
         raise ApiError(409, ErrorCode.WORKOUT_NOT_LATEST) from None
+    except WorkoutSkippedError:
+        raise ApiError(409, ErrorCode.WORKOUT_SKIPPED) from None
     except SetNotFoundError:
         raise ApiError(422, ErrorCode.WORKOUT_ITEM_NOT_FOUND) from None
     db.commit()
@@ -305,10 +335,89 @@ def update_my_workout(
     },
 )
 def delete_my_workout(workout: OwnWorkout, db: Annotated[Session, Depends(get_db)]) -> Response:
-    """Delete the program's latest workout, for example one started by mistake."""
+    """Delete the program's latest workout, for example one started by mistake, or a
+    missed day's mark (any day)."""
     try:
         delete_workout(db, workout)
     except WorkoutNotLatestError:
         raise ApiError(409, ErrorCode.WORKOUT_NOT_LATEST) from None
     db.commit()
     return Response(status_code=204)
+
+
+PERIOD_INVALID: dict[int | str, dict[str, Any]] = {
+    422: {
+        "model": ErrorResponse,
+        "description": "The period ends before it starts, is longer than a year, or "
+        "(when marking) ends after today (code: workout_period_invalid)",
+    }
+}
+
+
+@router.post(
+    "/sessions/bulk-status",
+    response_model=BulkStatusResult,
+    operation_id="mark_missed_days",
+    responses={
+        **PERIOD_INVALID,
+        404: {"model": ErrorResponse, "description": "No such program (code: program_not_found)"},
+        409: {
+            "model": ErrorResponse,
+            "description": "The program is in the archive (code: program_archived)",
+        },
+    },
+)
+def mark_my_missed_days(
+    body: BulkStatusUpdate,
+    user: CurrentUser,
+    today: Today,
+    db: Annotated[Session, Depends(get_db)],
+) -> BulkStatusResult:
+    """Mark the scheduled days of a period that have no workout with a reason (lazy,
+    sick, busy, rest), or clear their reason, in one request: of one program or of every
+    active one. Days with a workout keep it; a missed day never moves the plan."""
+    if body.program_id is not None:
+        program = get_program(db, user, body.program_id)
+        if program is None:
+            raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND)
+        if program.status != ProgramStatus.ACTIVE:
+            raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED)
+        programs: list[Program] = [program]
+    else:
+        programs = list(
+            db.scalars(
+                select(Program).where(
+                    Program.user_id == user.id, Program.status == ProgramStatus.ACTIVE
+                )
+            )
+        )
+    try:
+        changed = mark_missed(db, user, programs, body.first, body.last, body.status, today)
+    except InvalidPeriodError:
+        raise ApiError(422, ErrorCode.WORKOUT_PERIOD_INVALID) from None
+    db.commit()
+    return BulkStatusResult(changed=changed)
+
+
+@router.get(
+    "/workouts/calendar",
+    response_model=CalendarResponse,
+    operation_id="get_workout_calendar",
+    responses=PERIOD_INVALID,
+)
+def get_my_calendar(
+    user: CurrentUser,
+    today: Today,
+    db: Annotated[Session, Depends(get_db)],
+    from_: Annotated[date, Query(alias="from", description="The first day.")],
+    to: Annotated[date, Query(description="The last day (at most a year later).")],
+) -> CalendarResponse:
+    """The member's workout days in a period: every logged workout and missed day, and
+    the active programs' scheduled days without a workout (`missed` before today,
+    `planned` from today on)."""
+    try:
+        entries = calendar(db, user, from_, to, today)
+    except InvalidPeriodError:
+        raise ApiError(422, ErrorCode.WORKOUT_PERIOD_INVALID) from None
+    db.commit()
+    return CalendarResponse(first=from_, last=to, today=today, entries=entries)

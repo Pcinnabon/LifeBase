@@ -169,6 +169,7 @@ describe('the plan on other pages', () => {
     const program = demoProgram({
       position: {
         completed_workouts: 4,
+        sequence: 4,
         week: 2,
         workout_in_week: 2,
         phase_index: 1,
