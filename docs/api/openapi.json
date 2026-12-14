@@ -5320,6 +5320,317 @@
         }
       }
     },
+    "/api/v1/body-weight-goal": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get My Goal",
+        "description": "The member's goal weight, if they set one.",
+        "operationId": "get_body_weight_goal",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyWeightGoalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No goal is set (code: not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Put My Goal",
+        "description": "Set or replace the member's goal weight. The goal is optional and has no deadline.",
+        "operationId": "put_body_weight_goal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyWeightGoalPut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyWeightGoalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Delete My Goal",
+        "operationId": "delete_body_weight_goal",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No goal is set (code: not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/stats/body-weight": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get My Weight Stats",
+        "description": "The member's body weight over a period: its weights for a chart, the change from\nits first weight to its last, the lowest and highest, the latest two weights and the\ndistance to the goal.",
+        "operationId": "get_body_weight_stats",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BodyWeightPeriod",
+              "description": "The period ending on the member's today.",
+              "default": "quarter"
+            },
+            "description": "The period ending on the member's today."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BodyWeightStats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workouts/today": {
       "get": {
         "tags": [
@@ -6260,6 +6571,36 @@
   },
   "components": {
     "schemas": {
+      "BodyWeightGoalPut": {
+        "properties": {
+          "weight_kg": {
+            "type": "number",
+            "maximum": 500.0,
+            "minimum": 20.0,
+            "title": "Weight Kg",
+            "description": "Kilograms, rounded to 0.01."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "weight_kg"
+        ],
+        "title": "BodyWeightGoalPut"
+      },
+      "BodyWeightGoalResponse": {
+        "properties": {
+          "weight_kg": {
+            "type": "number",
+            "title": "Weight Kg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight_kg"
+        ],
+        "title": "BodyWeightGoalResponse"
+      },
       "BodyWeightPage": {
         "properties": {
           "total": {
@@ -6291,6 +6632,17 @@
           "items"
         ],
         "title": "BodyWeightPage"
+      },
+      "BodyWeightPeriod": {
+        "type": "string",
+        "enum": [
+          "month",
+          "quarter",
+          "year",
+          "all"
+        ],
+        "title": "BodyWeightPeriod",
+        "description": "A period ending on the member's today: 30, 91 or 365 days, or since the first weight."
       },
       "BodyWeightPut": {
         "properties": {
@@ -6327,6 +6679,129 @@
           "weight_kg"
         ],
         "title": "BodyWeightResponse"
+      },
+      "BodyWeightStats": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/BodyWeightPeriod"
+          },
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First",
+            "description": "The first day of the period."
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last",
+            "description": "The last day of the period: the member's today."
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/BodyWeightResponse"
+            },
+            "type": "array",
+            "title": "Points",
+            "description": "The period's weights, oldest first."
+          },
+          "change_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Kg",
+            "description": "The period's last weight minus its first; null without weights."
+          },
+          "min_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Kg"
+          },
+          "max_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Kg"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BodyWeightResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The member's latest weight, in this period or before it."
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BodyWeightResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The weight before the latest one."
+          },
+          "goal_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Kg",
+            "description": "The member's goal weight; null if none is set."
+          },
+          "to_goal_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Goal Kg",
+            "description": "The goal minus the latest weight (negative: to lose); null without either."
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "first",
+          "last",
+          "points",
+          "change_kg",
+          "min_kg",
+          "max_kg",
+          "latest",
+          "previous",
+          "goal_kg",
+          "to_goal_kg"
+        ],
+        "title": "BodyWeightStats",
+        "description": "Body weight over a period, for a chart and a summary. Kilograms, rounded to 0.01."
       },
       "Body_upload_avatar": {
         "properties": {
