@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Check } from 'lucide-react'
+import { Check, Play } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -22,7 +22,9 @@ import { useRefreshWorkouts } from './cache'
 import { doseText } from './format'
 import { LoadCard } from './LoadCard'
 import { COUNTED_SHARE, counts, placeText, workoutTitle } from './place'
+import { TimerBar } from './TimerBar'
 import { WorkoutState } from './TodaySection'
+import { useWorkoutTimer } from './useWorkoutTimer'
 
 /** One logged workout: warmup, exercises with their sets as cells, finishing. */
 export function WorkoutSessionPage() {
@@ -107,15 +109,14 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
     },
   })
 
-  const toggleSet = (exercise: number, set: number) => {
-    const done = !workout.sets.some(
-      (item) => item.exercise === exercise && item.set === set && item.done,
-    )
-    const sets = workout.sets.map((item) =>
+  const markSet = (exercise: number, set: number, done: boolean) => {
+    const current =
+      queryClient.getQueryData<WorkoutSessionResponse>(key) ?? workout
+    const sets = current.sets.map((item) =>
       item.exercise === exercise && item.set === set ? { ...item, done } : item,
     )
     store({
-      ...workout,
+      ...current,
       sets,
       done_sets: sets.filter((item) => item.done).length,
     })
@@ -124,6 +125,18 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
       workoutId: workout.id,
       data: { sets: [{ exercise, set, done }] },
     })
+  }
+  // A timed set ticks itself off when its time is up; the rest follows on its own.
+  const clock = useWorkoutTimer((exercise, set) => markSet(exercise, set, true))
+
+  const toggleSet = (exercise: number, set: number) => {
+    const done = !workout.sets.some(
+      (item) => item.exercise === exercise && item.set === set && item.done,
+    )
+    markSet(exercise, set, done)
+    if (done) {
+      clock.startRest(workout.planned.exercises[exercise].load)
+    }
   }
 
   const toggleWarmup = (index: number, done: boolean) => {
@@ -141,8 +154,12 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
   const open = workout.open
   const error = mark.error ?? update.error
 
+  const timer = clock.timer
+  const timedExercise =
+    timer?.kind === 'set' ? planned.exercises[timer.exercise].name : null
+
   return (
-    <div className="space-y-6">
+    <div className={cn('space-y-6', timer && 'pb-24')}>
       <div className="space-y-2">
         <BackLink />
         {program.data ? (
@@ -248,6 +265,16 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
                       </button>
                     ))}
                 </div>
+                {open && exercise.load.duration_seconds != null ? (
+                  <TimedSetButton
+                    workout={workout}
+                    exercise={exerciseIndex}
+                    running={timer?.kind === 'set'}
+                    onStart={(set) =>
+                      clock.startSet(exerciseIndex, set, exercise.load)
+                    }
+                  />
+                ) : null}
               </LoadCard>
             </li>
           ))}
@@ -290,6 +317,16 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
         ) : null}
       </div>
 
+      {timer ? (
+        <TimerBar
+          timer={timer}
+          now={clock.now}
+          exerciseName={timedExercise}
+          onAddRest={clock.addRest}
+          onStop={clock.stop}
+        />
+      ) : null}
+
       <ConfirmDialog
         open={dialog === 'finish'}
         onOpenChange={(value) => setDialog(value ? 'finish' : null)}
@@ -311,6 +348,39 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
         onConfirm={() => discard.mutate({ workoutId: workout.id })}
       />
     </div>
+  )
+}
+
+/** "Start set 2": runs the next timed set that is not done yet. */
+function TimedSetButton({
+  workout,
+  exercise,
+  running,
+  onStart,
+}: {
+  workout: WorkoutSessionResponse
+  exercise: number
+  running: boolean
+  onStart: (set: number) => void
+}) {
+  const { t } = useTranslation()
+  const next = workout.sets.find(
+    (item) => item.exercise === exercise && !item.done,
+  )
+  if (!next) {
+    return null
+  }
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="mt-3"
+      disabled={running}
+      onClick={() => onStart(next.set)}
+    >
+      <Play aria-hidden="true" />
+      {t('workouts.timer.startSet', { number: next.set + 1 })}
+    </Button>
   )
 }
 
