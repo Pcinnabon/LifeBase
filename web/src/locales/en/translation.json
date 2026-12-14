@@ -229,7 +229,6 @@
     }
   },
   "common": {
-    "comingSoon": "This page is coming soon.",
     "loading": "Loading…",
     "retry": "Try again",
     "back": "Back",
@@ -425,5 +424,63 @@
     "watchlists": "Shared watchlists: movies, series and anime to watch together, with statuses, everyone's ratings and labels.",
     "workouts": "Workout tracking: coming soon.",
     "privacy": "Privacy policy"
+  },
+  "workouts": {
+    "programs": "Your programs",
+    "emptyTitle": "No programs yet",
+    "emptyText": "The programs you train by will be here, each on its own days of the week.",
+    "archived": "Archived",
+    "archivedOn": "Archived on {{date}}",
+    "startsOn": "Since {{date}}",
+    "backToSection": "← Workouts",
+    "scheduleLine": "{{days}} · since {{date}}",
+    "phases": "Phases",
+    "week": "Week {{week}}",
+    "weeks": "Weeks {{first}}–{{last}}",
+    "rotation_one": "{{count}} workout a week. Day types take turns workout by workout; after the last week the last phase repeats.",
+    "rotation_other": "{{count}} workouts a week. Day types take turns workout by workout; after the last week the last phase repeats.",
+    "variantsRotate_one": "{{count}} variant.",
+    "variantsRotate_other": "{{count}} variants, one per week in turn.",
+    "variantTitle": "Variant {{number}}: {{name}}",
+    "exercisesIn": "Exercises · {{phase}}",
+    "warmup": "Warmup",
+    "restoreText": "The program goes back to your active ones. Choose its days.",
+    "startOverText": "A new copy of the program starts from the first week. This one stays in the archive with its statistics.",
+    "archiveTitle": "Archive this program?",
+    "archiveText": "You stop training by it. It stays in the archive with its statistics, and you can bring it back later.",
+    "deleteTitle": "Delete this program for good?",
+    "deleteText": "The program and all its logged workouts and statistics will be deleted. This cannot be undone.",
+    "actions": {
+      "schedule": "Change days",
+      "download": "Download file",
+      "archive": "Archive",
+      "restore": "Bring back",
+      "startOver": "Start over",
+      "delete": "Delete"
+    },
+    "archive": {
+      "title": "Archive",
+      "text": "Programs you no longer train by, with their statistics.",
+      "empty": "The archive is empty.",
+      "open_one": "Archive ({{count}} program)",
+      "open_other": "Archive ({{count}} programs)"
+    },
+    "schedule": {
+      "days": "Days of the week",
+      "daysHint_one": "Choose {{count}} day ({{chosen}} chosen).",
+      "daysHint_other": "Choose {{count}} days ({{chosen}} chosen).",
+      "startDate": "Start date"
+    },
+    "load": {
+      "seconds_one": "{{count}} s",
+      "seconds_other": "{{count}} s",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "minutesSeconds": "{{minutes}} min {{seconds}} s",
+      "repsWithin": "{{reps}} in {{time}}",
+      "kg": "{{weight}} kg",
+      "perSide": "each side",
+      "rest": "rest {{time}}"
+    }
   }
 }

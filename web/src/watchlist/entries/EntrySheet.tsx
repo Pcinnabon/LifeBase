@@ -26,7 +26,7 @@ import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { useRefreshEntries } from '../cache'
-import { ConfirmDialog } from '../ConfirmDialog'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { NOTE_MAX_LENGTH, TITLE_MAX_LENGTH } from '../limits'
 import { genreClasses, LABEL_CLASSES, STATUS_CLASSES } from './colors'
 import {

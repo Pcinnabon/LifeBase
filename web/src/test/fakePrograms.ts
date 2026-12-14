@@ -1,0 +1,214 @@
+import type {
+  ProgramDefinition,
+  ProgramResponse,
+  ProgramSummary,
+} from '@/api/generated'
+import { json, type FakeRoutes } from './fakeApi'
+
+/** A small made-up program: two phases, two day types, two variants of the first. */
+export function demoDefinition(
+  changes: Partial<ProgramDefinition> = {},
+): ProgramDefinition {
+  return {
+    format: 'lifebase.program',
+    version: 1,
+    name: 'Home basics',
+    description: 'Made-up program for tests.',
+    workouts_per_week: 3,
+    phases: [
+      { name: 'Learning', note: 'Learn the moves.', weeks: 2 },
+      { name: 'Building', note: '', weeks: 4 },
+    ],
+    day_types: [
+      {
+        name: 'Day A',
+        focus: 'push and core',
+        warmup: [
+          {
+            name: 'Arm circles',
+            tip: '',
+            dose: { reps_min: 10, per_side: true, note: '' },
+          },
+        ],
+        variants: [
+          {
+            name: 'Push-ups',
+            warmup: [],
+            exercises: [
+              {
+                name: 'Push-ups',
+                tip: 'Body in one straight line.',
+                loads: [
+                  { sets: 2, reps_min: 6, reps_max: 8, note: 'from the knees' },
+                  { sets: 3, reps_min: 8, reps_max: 12, rest_seconds: 75 },
+                ],
+              },
+              {
+                name: 'Plank',
+                tip: '',
+                loads: [
+                  { sets: 2, duration_seconds: 20, note: '' },
+                  { sets: 3, duration_seconds: 90, note: '' },
+                ],
+              },
+            ],
+          },
+          {
+            name: 'Rows',
+            warmup: [
+              {
+                name: 'Wrist rolls',
+                tip: '',
+                dose: { reps_min: 10, note: '' },
+              },
+            ],
+            exercises: [
+              {
+                name: 'Dumbbell row',
+                tip: '',
+                loads: [
+                  { sets: 2, reps_min: 10, weight_kg: 5, per_side: true },
+                  { sets: 3, reps_min: 10, weight_kg: 7.5, per_side: true },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        name: 'Day B',
+        focus: '',
+        warmup: [],
+        variants: [
+          {
+            name: 'Legs',
+            warmup: [],
+            exercises: [
+              {
+                name: 'Squats',
+                tip: '',
+                loads: [
+                  { sets: 2, reps_min: 10 },
+                  { sets: 3, reps_min: 12 },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    ...changes,
+  }
+}
+
+let nextId = 1
+
+export function demoProgram(
+  changes: Partial<ProgramResponse> = {},
+): ProgramResponse {
+  const id = `00000000-0000-4000-9000-${String(nextId++).padStart(12, '0')}`
+  return {
+    id,
+    status: 'active',
+    definition: demoDefinition(),
+    weekdays: [1, 3, 5],
+    start_date: '2026-03-02',
+    archived_at: null,
+    created_at: '2026-03-01T10:00:00Z',
+    updated_at: '2026-03-01T10:00:00Z',
+    ...changes,
+  }
+}
+
+function summary(program: ProgramResponse): ProgramSummary {
+  return {
+    id: program.id,
+    name: program.definition.name,
+    status: program.status,
+    weekdays: program.weekdays,
+    start_date: program.start_date,
+    archived_at: program.archived_at,
+    created_at: program.created_at,
+  }
+}
+
+/** An in-memory programs API, as `/api/v1/programs` answers. */
+export function fakePrograms(initial: ProgramResponse[]): FakeRoutes {
+  let programs = [...initial]
+  return ({ method, path, body }) => {
+    const url = new URL(path, 'http://site')
+    if (url.pathname === '/api/v1/programs' && method === 'GET') {
+      const status = url.searchParams.get('status')
+      const items = programs
+        .filter((program) => status === null || program.status === status)
+        .map(summary)
+      return json(200, { items, total: items.length, limit: 100, offset: 0 })
+    }
+    if (url.pathname === '/api/v1/programs' && method === 'POST') {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a ProgramStart
+      const start = body as {
+        definition: ProgramDefinition
+        weekdays: number[]
+        start_date: string
+      }
+      const created = demoProgram({
+        definition: start.definition,
+        weekdays: start.weekdays,
+        start_date: start.start_date,
+        created_at: '2026-04-01T10:00:00Z',
+      })
+      programs = [created, ...programs]
+      return json(201, created)
+    }
+    const match = /^\/api\/v1\/programs\/([^/]+)(?:\/(\w+))?$/.exec(
+      url.pathname,
+    )
+    const program = programs.find((item) => item.id === match?.[1])
+    if (!match) {
+      return undefined
+    }
+    if (!program) {
+      return json(404, { error: { code: 'program_not_found' } })
+    }
+    const replace = (changes: Partial<ProgramResponse>) => {
+      const changed = { ...program, ...changes }
+      programs = programs.map((item) =>
+        item.id === program.id ? changed : item,
+      )
+      return changed
+    }
+    const action = match[2]
+    if (method === 'GET' && !action) {
+      return json(200, program)
+    }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: a ScheduleUpdate or ProgramRestore
+    const schedule = (body ?? {}) as {
+      weekdays?: number[]
+      start_date?: string
+    }
+    const rescheduled = {
+      ...(schedule.weekdays ? { weekdays: schedule.weekdays } : {}),
+      ...(schedule.start_date ? { start_date: schedule.start_date } : {}),
+    }
+    if (method === 'PATCH' && !action) {
+      return json(200, replace(rescheduled))
+    }
+    if (method === 'POST' && action === 'archive') {
+      return json(
+        200,
+        replace({ status: 'archived', archived_at: '2026-04-01T10:00:00Z' }),
+      )
+    }
+    if (method === 'POST' && action === 'restore') {
+      return json(
+        200,
+        replace({ ...rescheduled, status: 'active', archived_at: null }),
+      )
+    }
+    if (method === 'DELETE' && !action) {
+      programs = programs.filter((item) => item.id !== program.id)
+      return new Response(null, { status: 204 })
+    }
+    return undefined
+  }
+}

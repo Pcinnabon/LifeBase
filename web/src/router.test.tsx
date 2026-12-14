@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { demoUser, fakeApi } from '@/test/fakeApi'
+import { fakePrograms } from '@/test/fakePrograms'
 import { fakeWatchlists } from '@/test/fakeWatchlists'
 import { renderRoute } from '@/test/render'
 
@@ -54,7 +55,7 @@ describe('pages and navigation of a signed-in user', () => {
   })
 
   it('moves between pages and marks the current one', async () => {
-    fakeApi(demoUser())
+    fakeApi(demoUser(), fakePrograms([]))
     const user = userEvent.setup()
     renderRoute('/')
     const [side] = await navigations()
@@ -62,9 +63,9 @@ describe('pages and navigation of a signed-in user', () => {
     await user.click(within(side).getByRole('link', { name: 'Workouts' }))
 
     expect(
-      screen.getByRole('heading', { name: 'Workouts' }),
+      await screen.findByRole('heading', { name: 'Workouts' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('This page is coming soon.')).toBeInTheDocument()
+    expect(await screen.findByText('No programs yet')).toBeInTheDocument()
     expect(
       within(side).getByRole('link', { name: 'Workouts' }),
     ).toHaveAttribute('aria-current', 'page')

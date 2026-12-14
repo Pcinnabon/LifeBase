@@ -29,7 +29,7 @@ import {
 import { errorMessage } from '@/i18n/errors'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { useRefreshWatchlists } from './cache'
-import { ConfirmDialog } from './ConfirmDialog'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { InviteLink } from './InviteLink'
 
 /** A watchlist has at most 50 members and 20 open invites: one page shows them all. */
