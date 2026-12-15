@@ -4351,6 +4351,118 @@
         }
       }
     },
+    "/api/v1/programs/{program_id}/definition": {
+      "put": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Replace My Definition",
+        "description": "Edit an active program or practice: its whole document is replaced. Logged\nworkouts keep what was planned for them; the coming ones follow the new document from\nthe member's current place in the plan (the counted workouts stay counted). Changing\nthe number of day types, variants or phases can therefore change which workout comes\nnext. A program whose workouts per week change needs new `weekdays` too.",
+        "operationId": "replace_program_definition",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionReplace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The days of the week repeat or do not match the new workouts per week (code: program_schedule_mismatch); a practice's document for a program or the other way round (code: program_kind_mismatch); an invalid document (code: validation_error, details name the place)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The program is in the archive (code: program_archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/programs/{program_id}/archive": {
       "post": {
         "tags": [
@@ -7284,6 +7396,63 @@
         "title": "DefaultAvatar",
         "description": "Codes of the default avatar pictures. Clients ship a picture for each code.\n\nThe pictures may be redrawn without changing codes. New codes may be added (an\nadditive API change); existing ones are never removed while installed apps exist."
       },
+      "DefinitionReplace": {
+        "properties": {
+          "definition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProgramDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/PracticeDefinition"
+              }
+            ],
+            "title": "Definition",
+            "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
+            "discriminator": {
+              "propertyName": "format",
+              "mapping": {
+                "lifebase.practice": "#/components/schemas/PracticeDefinition",
+                "lifebase.program": "#/components/schemas/ProgramDefinition"
+              }
+            }
+          },
+          "weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "maximum": 7.0,
+                  "minimum": 1.0
+                },
+                "type": "array",
+                "maxItems": 7,
+                "minItems": 1,
+                "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
+                "examples": [
+                  [
+                    1,
+                    3,
+                    5
+                  ]
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekdays",
+            "description": "New days of the week; needed when the program's workouts per week change. Leave out to keep the days."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "definition"
+        ],
+        "title": "DefinitionReplace",
+        "description": "A new version of an active program's or practice's document, from the editor or\na file. The kind stays: a program stays a program, a practice a practice."
+      },
       "DeletionRequest": {
         "properties": {
           "confirm_email": {
@@ -7470,6 +7639,7 @@
           "practice_no_short_version",
           "body_weight_future_date",
           "program_schedule_mismatch",
+          "program_kind_mismatch",
           "workout_not_found",
           "workout_exists",
           "workout_finished",

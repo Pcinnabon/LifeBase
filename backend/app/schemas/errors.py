@@ -126,6 +126,8 @@ class ErrorCode(StrEnum):
     BODY_WEIGHT_FUTURE_DATE = "body_weight_future_date"
     # The days of the week do not match the program's workouts per week.
     PROGRAM_SCHEDULE_MISMATCH = "program_schedule_mismatch"
+    # A program's document cannot replace a practice's, or the other way round.
+    PROGRAM_KIND_MISMATCH = "program_kind_mismatch"
     # No such logged workout, or it belongs to someone else.
     WORKOUT_NOT_FOUND = "workout_not_found"
     # The program already has a workout for today (open or logged today).

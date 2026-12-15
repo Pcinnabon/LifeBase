@@ -270,6 +270,25 @@ class ScheduleUpdate(_Strict):
         return value
 
 
+class DefinitionReplace(_Strict):
+    """A new version of an active program's or practice's document, from the editor or
+    a file. The kind stays: a program stays a program, a practice a practice."""
+
+    definition: AnyDefinition
+    weekdays: Weekdays | None = Field(
+        default=None,
+        description="New days of the week; needed when the program's workouts per week "
+        "change. Leave out to keep the days.",
+    )
+
+    @field_validator("weekdays", mode="before")
+    @classmethod
+    def _null_is_not_a_value(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("must not be null")
+        return value
+
+
 class ProgramRestore(ScheduleUpdate):
     """Bring an archived program back. Send only what changes: the days of the week and
     the start date stay as they were otherwise."""

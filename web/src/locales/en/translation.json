@@ -413,6 +413,7 @@
     "program_not_found": "No such workout program.",
     "program_limit_reached": "You already keep the maximum number of workout programs.",
     "program_schedule_mismatch": "Pick as many different days of the week as the program has workouts per week.",
+    "program_kind_mismatch": "A program cannot become a practice, or a practice a program.",
     "active_program_limit_reached": "You already train by the maximum number of programs at once. Archive one first.",
     "active_practice_limit_reached": "You already do the maximum number of practices at once. Archive one first.",
     "practice_has_no_plan": "A practice has no plan to shift.",
