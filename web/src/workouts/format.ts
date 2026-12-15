@@ -1,5 +1,11 @@
 import type { TFunction } from 'i18next'
-import type { Dose, Load, Phase, ProgramDefinition } from '@/api/generated'
+import type {
+  Dose,
+  Load,
+  Phase,
+  PracticeDefinition,
+  ProgramDefinition,
+} from '@/api/generated'
 
 /** A program's days of the week and its start date, as a form holds them. */
 export interface Schedule {
@@ -7,10 +13,16 @@ export interface Schedule {
   startDate: string
 }
 
-/** True when the days fit a program with this many workouts a week. */
-export function scheduleFits(schedule: Schedule, workoutsPerWeek: number) {
+/** True when the days fit a program with this many workouts a week; null (a
+ * practice) takes any days, at least one. */
+export function scheduleFits(
+  schedule: Schedule,
+  workoutsPerWeek: number | null,
+) {
+  const count = schedule.weekdays.length
   return (
-    schedule.weekdays.length === workoutsPerWeek && schedule.startDate !== ''
+    (workoutsPerWeek === null ? count > 0 : count === workoutsPerWeek) &&
+    schedule.startDate !== ''
   )
 }
 
@@ -166,7 +178,9 @@ export function programFileName(name: string): string {
 }
 
 /** Saves the program document as a JSON file the member can upload again or share. */
-export function downloadProgram(definition: ProgramDefinition): void {
+export function downloadProgram(
+  definition: ProgramDefinition | PracticeDefinition,
+): void {
   const blob = new Blob([`${JSON.stringify(definition, null, 2)}\n`], {
     type: 'application/json',
   })

@@ -118,7 +118,8 @@ export function ProgramChoiceStep({
   )
 }
 
-function Option({
+/** One choice among the ways to start, as a big toggle button. */
+export function Option({
   selected,
   onClick,
   title,

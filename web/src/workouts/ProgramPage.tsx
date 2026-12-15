@@ -1,40 +1,22 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
-import {
-  useArchiveProgram,
-  useDeleteProgram,
-  useGetProgram,
-  useRestoreProgram,
-  useStartProgram,
-  useUpdateProgramSchedule,
-  type DayType,
-  type WarmupItem,
-} from '@/api/generated'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { useParams } from 'react-router'
+import { useGetProgram, type DayType, type WarmupItem } from '@/api/generated'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
-import { PlanShifts } from './PlanShifts'
-import { useRefreshPrograms } from './cache'
-import {
-  dateText,
-  dayText,
-  deviceToday,
-  doseText,
-  downloadProgram,
-  phaseWeeks,
-  weekdaysText,
-  type Schedule,
-} from './format'
+import { BackToSection } from './BackToSection'
+import { dateText, dayText, doseText, phaseWeeks, weekdaysText } from './format'
 import { asTrainingProgram, type TrainingProgram } from './kinds'
 import { LoadCard } from './LoadCard'
 import { workoutTitle } from './place'
-import { ScheduleDialog } from './ScheduleDialog'
+import { PlanShifts } from './PlanShifts'
+import { PracticeView } from './PracticeView'
+import { ProgramActions } from './ProgramActions'
 
-/** One program: its schedule, phases, day types with their variants and loads. */
+/** One program: its schedule, phases, day types with their variants and loads; or one
+ * practice. */
 export function ProgramPage() {
   const { t } = useTranslation()
   const { programId = '' } = useParams()
@@ -46,28 +28,19 @@ export function ProgramPage() {
   if (query.isError) {
     return (
       <div className="space-y-3">
-        <BackLink />
+        <BackToSection />
         <p role="alert" className="text-destructive">
           {errorMessage(t, query.error)}
         </p>
       </div>
     )
   }
-  // Practices get their own page (step 7.7, part 3).
-  const program = asTrainingProgram(query.data)
-  if (program === null) {
-    return <BackLink />
+  const { definition } = query.data
+  if (definition.format === 'lifebase.practice') {
+    return <PracticeView program={query.data} definition={definition} />
   }
-  return <ProgramView program={program} />
-}
-
-function BackLink() {
-  const { t } = useTranslation()
-  return (
-    <Button asChild variant="link" className="h-auto px-0">
-      <Link to="/workouts">{t('workouts.backToSection')}</Link>
-    </Button>
-  )
+  const program = asTrainingProgram(query.data)
+  return program ? <ProgramView program={program} /> : <BackToSection />
 }
 
 function ProgramView({ program }: { program: TrainingProgram }) {
@@ -81,7 +54,7 @@ function ProgramView({ program }: { program: TrainingProgram }) {
   return (
     <div className="space-y-8">
       <div className="space-y-2">
-        <BackLink />
+        <BackToSection />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h1 className="text-2xl font-semibold break-words">
             {definition.name}
@@ -280,167 +253,6 @@ function Warmup({ items }: { items: WarmupItem[] }) {
           </li>
         ))}
       </ul>
-    </div>
-  )
-}
-
-type Dialog = 'schedule' | 'archive' | 'restore' | 'again' | 'delete' | null
-
-function ProgramActions({ program }: { program: TrainingProgram }) {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const refresh = useRefreshPrograms()
-  const [open, setOpen] = useState<Dialog>(null)
-  // A new copy starts today unless the member picks another day.
-  const [againFrom, setAgainFrom] = useState('')
-  const close = () => setOpen(null)
-  const done = () => {
-    close()
-    void refresh()
-  }
-  const reschedule = useUpdateProgramSchedule({ mutation: { onSuccess: done } })
-  const archive = useArchiveProgram({ mutation: { onSuccess: done } })
-  const restore = useRestoreProgram({ mutation: { onSuccess: done } })
-  const again = useStartProgram({
-    mutation: {
-      onSuccess: (started) => {
-        done()
-        void navigate(`/workouts/programs/${started.id}`)
-      },
-    },
-  })
-  const remove = useDeleteProgram({
-    mutation: {
-      onSuccess: () => {
-        void refresh()
-        void navigate('/workouts/archive', { replace: true })
-      },
-    },
-  })
-  const current: Schedule = {
-    weekdays: program.weekdays,
-    startDate: program.start_date,
-  }
-  const perWeek = program.definition.workouts_per_week
-  const archived = program.status === 'archived'
-
-  return (
-    <div className="flex flex-wrap gap-2 pt-2">
-      {archived ? (
-        <>
-          <Button onClick={() => setOpen('restore')}>
-            {t('workouts.actions.restore')}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setAgainFrom(deviceToday())
-              setOpen('again')
-            }}
-          >
-            {t('workouts.actions.startOver')}
-          </Button>
-        </>
-      ) : (
-        <Button variant="outline" onClick={() => setOpen('schedule')}>
-          {t('workouts.actions.schedule')}
-        </Button>
-      )}
-      <Button
-        variant="outline"
-        onClick={() => downloadProgram(program.definition)}
-      >
-        {t('workouts.actions.download')}
-      </Button>
-      {archived ? (
-        <Button variant="outline" onClick={() => setOpen('delete')}>
-          {t('workouts.actions.delete')}
-        </Button>
-      ) : (
-        <Button variant="outline" onClick={() => setOpen('archive')}>
-          {t('workouts.actions.archive')}
-        </Button>
-      )}
-
-      <ScheduleDialog
-        open={open === 'schedule'}
-        onOpenChange={(value) => setOpen(value ? 'schedule' : null)}
-        title={t('workouts.actions.schedule')}
-        submit={t('common.save')}
-        workoutsPerWeek={perWeek}
-        initial={current}
-        pending={reschedule.isPending}
-        error={reschedule.error}
-        onSubmit={(schedule) =>
-          reschedule.mutate({
-            programId: program.id,
-            data: {
-              weekdays: schedule.weekdays,
-              start_date: schedule.startDate,
-            },
-          })
-        }
-      />
-      <ScheduleDialog
-        open={open === 'restore'}
-        onOpenChange={(value) => setOpen(value ? 'restore' : null)}
-        title={t('workouts.actions.restore')}
-        description={t('workouts.restoreText')}
-        submit={t('workouts.actions.restore')}
-        workoutsPerWeek={perWeek}
-        initial={current}
-        pending={restore.isPending}
-        error={restore.error}
-        onSubmit={(schedule) =>
-          restore.mutate({
-            programId: program.id,
-            data: {
-              weekdays: schedule.weekdays,
-              start_date: schedule.startDate,
-            },
-          })
-        }
-      />
-      <ScheduleDialog
-        open={open === 'again'}
-        onOpenChange={(value) => setOpen(value ? 'again' : null)}
-        title={t('workouts.actions.startOver')}
-        description={t('workouts.startOverText')}
-        submit={t('workouts.actions.startOver')}
-        workoutsPerWeek={perWeek}
-        initial={{ weekdays: program.weekdays, startDate: againFrom }}
-        pending={again.isPending}
-        error={again.error}
-        onSubmit={(schedule) =>
-          again.mutate({
-            data: {
-              definition: program.definition,
-              weekdays: schedule.weekdays,
-              start_date: schedule.startDate,
-            },
-          })
-        }
-      />
-      <ConfirmDialog
-        open={open === 'archive'}
-        onOpenChange={(value) => setOpen(value ? 'archive' : null)}
-        title={t('workouts.archiveTitle')}
-        text={t('workouts.archiveText')}
-        confirm={t('workouts.actions.archive')}
-        pending={archive.isPending}
-        error={archive.error}
-        onConfirm={() => archive.mutate({ programId: program.id })}
-      />
-      <ConfirmDialog
-        open={open === 'delete'}
-        onOpenChange={(value) => setOpen(value ? 'delete' : null)}
-        title={t('workouts.deleteTitle')}
-        text={t('workouts.deleteText')}
-        confirm={t('workouts.actions.delete')}
-        pending={remove.isPending}
-        error={remove.error}
-        onConfirm={() => remove.mutate({ programId: program.id })}
-      />
     </div>
   )
 }

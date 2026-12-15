@@ -15,17 +15,18 @@ import { dateText, weekdaysText } from './format'
 import { TodaySection } from './TodaySection'
 
 /** Enough for any member: the API allows a few active programs at once. */
-// Practices get their own place in the section (step 7.7, part 2).
 const ACTIVE_PAGE = { status: 'active', kind: 'program', limit: 100 } as const
-const ARCHIVE_COUNT = {
-  status: 'archived',
-  kind: 'program',
-  limit: 1,
+const ACTIVE_PRACTICES = {
+  status: 'active',
+  kind: 'practice',
+  limit: 100,
 } as const
+/** Programs and practices together. */
+const ARCHIVE_COUNT = { status: 'archived', limit: 1 } as const
 
 /**
- * The workouts section: the programs the member trains by, a way to add one and to the
- * archive. The first visit opens the section setup instead.
+ * The workouts section: the programs the member trains by and the practices they do,
+ * ways to add them and the archive. The first visit opens the section setup instead.
  */
 export function WorkoutsPage() {
   const user = useCurrentUser()
@@ -38,6 +39,7 @@ export function WorkoutsPage() {
 function ProgramsOverview() {
   const { t } = useTranslation()
   const active = useListPrograms(ACTIVE_PAGE)
+  const practices = useListPrograms(ACTIVE_PRACTICES)
   const archive = useListPrograms(ARCHIVE_COUNT)
 
   if (active.isPending) {
@@ -93,14 +95,35 @@ function ProgramsOverview() {
             <Link to="/workouts/calendar">{t('workouts.calendar.title')}</Link>
           </Button>
         ) : null}
-        {archived > 0 ? (
-          <Button asChild variant="outline">
-            <Link to="/workouts/archive">
-              {t('workouts.archive.open', { count: archived })}
-            </Link>
-          </Button>
-        ) : null}
       </div>
+      <section aria-labelledby="practices-heading" className="space-y-3">
+        <h2 id="practices-heading" className="text-lg font-medium">
+          {t('workouts.practice.section')}
+        </h2>
+        {practices.data && practices.data.items.length > 0 ? (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {practices.data.items.map((practice) => (
+              <li key={practice.id}>
+                <ProgramCard program={practice} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t('workouts.practice.emptyText')}
+          </p>
+        )}
+        <Button asChild variant="outline">
+          <Link to="/workouts/practices/new">{t('workouts.practice.add')}</Link>
+        </Button>
+      </section>
+      {archived > 0 ? (
+        <Button asChild variant="outline">
+          <Link to="/workouts/archive">
+            {t('workouts.archive.open', { count: archived })}
+          </Link>
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -123,6 +146,13 @@ export function ProgramCard({ program }: { program: ProgramSummary }) {
           <CardDescription className="first-letter:uppercase">
             {weekdaysText(program.weekdays, i18n.language)}
           </CardDescription>
+          {program.kind === 'practice' &&
+          program.status === 'active' &&
+          program.streak.current > 0 ? (
+            <CardDescription>
+              {t('workouts.practice.streak', { count: program.streak.current })}
+            </CardDescription>
+          ) : null}
           {program.status === 'active' && program.position !== null ? (
             <CardDescription>
               {t('workouts.positionShort', {

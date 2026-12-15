@@ -10,6 +10,7 @@ import { ProfilePage } from '@/pages/ProfilePage'
 import { InvitePage } from '@/watchlist/InvitePage'
 import { WatchlistPage } from '@/watchlist/WatchlistPage'
 import { WatchlistsPage } from '@/watchlist/WatchlistsPage'
+import { AddPracticePage } from '@/workouts/AddPracticePage'
 import { AddProgramPage } from '@/workouts/AddProgramPage'
 import { ArchivePage } from '@/workouts/ArchivePage'
 import { CalendarPage } from '@/workouts/CalendarPage'
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
           { path: 'workouts', element: <WorkoutsPage /> },
           { path: 'workouts/setup', element: <WorkoutsSetupRoute /> },
           { path: 'workouts/new', element: <AddProgramPage /> },
+          { path: 'workouts/practices/new', element: <AddPracticePage /> },
           { path: 'workouts/archive', element: <ArchivePage /> },
           { path: 'workouts/calendar', element: <CalendarPage /> },
           { path: 'workouts/weight', element: <WeightPage /> },

@@ -4,7 +4,8 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { WEEKDAYS, weekdayName, type Schedule } from './format'
 
-/** Days of the week (as many as the program has workouts a week) and a start date. */
+/** Days of the week (as many as the program has workouts a week, any for a practice)
+ * and a start date. */
 export function ScheduleFields({
   value,
   onChange,
@@ -13,7 +14,7 @@ export function ScheduleFields({
 }: {
   value: Schedule
   onChange: (value: Schedule) => void
-  workoutsPerWeek: number
+  workoutsPerWeek: number | null
   showStartDate?: boolean
 }) {
   const { t, i18n } = useTranslation()
@@ -54,15 +55,17 @@ export function ScheduleFields({
         <p
           className={cn(
             'text-sm',
-            count === workoutsPerWeek
+            (workoutsPerWeek === null ? count > 0 : count === workoutsPerWeek)
               ? 'text-muted-foreground'
               : 'text-destructive',
           )}
         >
-          {t('workouts.schedule.daysHint', {
-            count: workoutsPerWeek,
-            chosen: count,
-          })}
+          {workoutsPerWeek === null
+            ? t('workouts.practice.daysHint')
+            : t('workouts.schedule.daysHint', {
+                count: workoutsPerWeek,
+                chosen: count,
+              })}
         </p>
       </fieldset>
       {showStartDate ? (
