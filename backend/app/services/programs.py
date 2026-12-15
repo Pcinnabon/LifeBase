@@ -35,6 +35,10 @@ class ProgramActiveError(Exception):
     """The program is active; archive it first."""
 
 
+class ProgramKindMismatchError(Exception):
+    """A program's document cannot become a practice's, or the other way round."""
+
+
 class ScheduleMismatchError(Exception):
     """The days of the week repeat or do not match the program's workouts per week."""
 
@@ -113,6 +117,27 @@ def update_schedule(
         program.weekdays = _checked_weekdays(weekdays, _per_week(program))
     if start_date is not None:
         program.start_date = start_date
+    program.updated_at = utc_now()
+
+
+def replace_definition(
+    program: Program,
+    definition: ProgramDefinition | PracticeDefinition,
+    *,
+    weekdays: Sequence[int] | None,
+) -> None:
+    """Edit an active program or practice in place. Logged workouts keep their own copy
+    of what was planned, so only the coming ones follow the new document; the plan
+    pointer (the counted workouts) stays. A program whose workouts per week change needs
+    new days in the same change."""
+    if program.status != ProgramStatus.ACTIVE:
+        raise ProgramArchivedError
+    if kind_of(definition) != program.kind:
+        raise ProgramKindMismatchError
+    per_week = definition.workouts_per_week if isinstance(definition, ProgramDefinition) else None
+    days = _checked_weekdays(program.weekdays if weekdays is None else weekdays, per_week)
+    program.definition = definition.model_dump(mode="json")
+    program.weekdays = days
     program.updated_at = utc_now()
 
 

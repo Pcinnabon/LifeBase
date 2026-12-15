@@ -23,6 +23,7 @@ from app.routers.workouts import Today
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
 from app.schemas.programs import (
+    DefinitionReplace,
     PlanShiftCreate,
     PlanShiftPage,
     PlanShiftResponse,
@@ -40,12 +41,14 @@ from app.services.programs import (
     ActiveProgramLimitError,
     ProgramActiveError,
     ProgramArchivedError,
+    ProgramKindMismatchError,
     ProgramLimitError,
     ScheduleMismatchError,
     archive_program,
     delete_program,
     get_program,
     list_programs,
+    replace_definition,
     restore_program,
     start_program,
     update_schedule,
@@ -270,6 +273,45 @@ def update_my_schedule(
         raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
     except ProgramArchivedError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
+    db.commit()
+    return program_response(db, program, today)
+
+
+@router.put(
+    "/{program_id}/definition",
+    response_model=ProgramResponse,
+    operation_id="replace_program_definition",
+    responses={
+        **NOT_FOUND,
+        **ARCHIVED,
+        422: {
+            "model": ErrorResponse,
+            "description": "The days of the week repeat or do not match the new workouts "
+            "per week (code: program_schedule_mismatch); a practice's document for a "
+            "program or the other way round (code: program_kind_mismatch); an invalid "
+            "document (code: validation_error, details name the place)",
+        },
+    },
+)
+def replace_my_definition(
+    body: DefinitionReplace,
+    program: OwnProgram,
+    today: Today,
+    db: Annotated[Session, Depends(get_db)],
+) -> ProgramResponse:
+    """Edit an active program or practice: its whole document is replaced. Logged
+    workouts keep what was planned for them; the coming ones follow the new document from
+    the member's current place in the plan (the counted workouts stay counted). Changing
+    the number of day types, variants or phases can therefore change which workout comes
+    next. A program whose workouts per week change needs new `weekdays` too."""
+    try:
+        replace_definition(program, body.definition, weekdays=body.weekdays)
+    except ProgramArchivedError:
+        raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
+    except ProgramKindMismatchError:
+        raise ApiError(422, ErrorCode.PROGRAM_KIND_MISMATCH) from None
+    except ScheduleMismatchError:
+        raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
     db.commit()
     return program_response(db, program, today)
 

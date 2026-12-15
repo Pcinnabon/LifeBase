@@ -333,6 +333,100 @@ export const DefaultAvatar = {
   avatar_12: 'avatar_12',
 } as const
 
+export interface Phase {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  note?: string
+  /**
+   * How many program weeks the phase lasts.
+   * @minimum 1
+   * @maximum 52
+   */
+  weeks: number
+}
+
+/**
+ * A workout program, without the member's schedule. See the module description.
+ */
+export interface ProgramDefinition {
+  format: 'lifebase.program'
+  version: 1
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  description?: string
+  /**
+   * @minimum 1
+   * @maximum 7
+   */
+  workouts_per_week: number
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  phases: Phase[]
+  /**
+   * @minItems 1
+   * @maxItems 7
+   */
+  day_types: DayType[]
+}
+
+/**
+ * A practice: a checklist (morning exercises, stretching) with an optional short
+ * version, without the member's schedule. Each item is done once; an item with a
+ * duration gets a timer.
+ */
+export interface PracticeDefinition {
+  format: 'lifebase.practice'
+  version: 1
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  description?: string
+  /**
+   * The full version.
+   * @minItems 1
+   * @maxItems 40
+   */
+  items: WarmupItem[]
+  /**
+   * The short version, for days with less time; empty for none.
+   * @maxItems 40
+   */
+  short_items?: WarmupItem[]
+}
+
+/**
+ * A new version of an active program's or practice's document, from the editor or
+ * a file. The kind stays: a program stays a program, a practice a practice.
+ */
+export interface DefinitionReplace {
+  /** A program (`lifebase.program`) or a practice (`lifebase.practice`). */
+  definition: ProgramDefinition | PracticeDefinition
+  /** New days of the week; needed when the program's workouts per week change. Leave out to keep the days. */
+  weekdays?: number[] | null
+}
+
 /**
  * Confirms the deletion: the user types the email of their account.
  */
@@ -403,6 +497,7 @@ export const ErrorCode = {
   practice_no_short_version: 'practice_no_short_version',
   body_weight_future_date: 'body_weight_future_date',
   program_schedule_mismatch: 'program_schedule_mismatch',
+  program_kind_mismatch: 'program_kind_mismatch',
   workout_not_found: 'workout_not_found',
   workout_exists: 'workout_exists',
   workout_finished: 'workout_finished',
@@ -655,25 +750,6 @@ export interface OwnerTransfer {
   user_id: string
 }
 
-export interface Phase {
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  name: string
-  /**
-   * @minLength 0
-   * @maxLength 500
-   */
-  note?: string
-  /**
-   * How many program weeks the phase lasts.
-   * @minimum 1
-   * @maximum 52
-   */
-  weeks: number
-}
-
 /**
  * The member's position in a program: the plan pointer.
  */
@@ -768,37 +844,6 @@ export interface PlannedWorkout {
   exercises: PlannedExercise[]
 }
 
-/**
- * A practice: a checklist (morning exercises, stretching) with an optional short
- * version, without the member's schedule. Each item is done once; an item with a
- * duration gets a timer.
- */
-export interface PracticeDefinition {
-  format: 'lifebase.practice'
-  version: 1
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  name: string
-  /**
-   * @minLength 0
-   * @maxLength 4000
-   */
-  description?: string
-  /**
-   * The full version.
-   * @minItems 1
-   * @maxItems 40
-   */
-  items: WarmupItem[]
-  /**
-   * The short version, for days with less time; empty for none.
-   * @maxItems 40
-   */
-  short_items?: WarmupItem[]
-}
-
 export type PracticeVersion =
   (typeof PracticeVersion)[keyof typeof PracticeVersion]
 
@@ -847,39 +892,6 @@ export interface ProfileUpdate {
   onboarding_completed?: boolean | null
   /** The complete list of sections whose setup is done; it replaces the current one. */
   completed_section_setups?: Section[] | null
-}
-
-/**
- * A workout program, without the member's schedule. See the module description.
- */
-export interface ProgramDefinition {
-  format: 'lifebase.program'
-  version: 1
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  name: string
-  /**
-   * @minLength 0
-   * @maxLength 4000
-   */
-  description?: string
-  /**
-   * @minimum 1
-   * @maximum 7
-   */
-  workouts_per_week: number
-  /**
-   * @minItems 1
-   * @maxItems 12
-   */
-  phases: Phase[]
-  /**
-   * @minItems 1
-   * @maxItems 7
-   */
-  day_types: DayType[]
 }
 
 export type ProgramStatus = (typeof ProgramStatus)[keyof typeof ProgramStatus]
@@ -7723,6 +7735,119 @@ export const useDeleteProgram = <
   TContext
 > => {
   return useMutation(getDeleteProgramMutationOptions(options), queryClient)
+}
+
+export const getReplaceProgramDefinitionUrl = (programId: string) => {
+  return `/api/v1/programs/${programId}/definition`
+}
+
+/**
+ * Edit an active program or practice: its whole document is replaced. Logged
+ * workouts keep what was planned for them; the coming ones follow the new document from
+ * the member's current place in the plan (the counted workouts stay counted). Changing
+ * the number of day types, variants or phases can therefore change which workout comes
+ * next. A program whose workouts per week change needs new `weekdays` too.
+ * @summary Replace My Definition
+ */
+export const replaceProgramDefinition = async (
+  programId: string,
+  definitionReplace: DefinitionReplace,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramResponse> => {
+  return http<ProgramResponse>(getReplaceProgramDefinitionUrl(programId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(definitionReplace),
+  })
+}
+
+export const getReplaceProgramDefinitionMutationKey = () =>
+  ['replaceProgramDefinition'] as const
+
+export const getReplaceProgramDefinitionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof replaceProgramDefinition>>,
+    TError,
+    ReplaceProgramDefinitionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof replaceProgramDefinition>>,
+  TError,
+  ReplaceProgramDefinitionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReplaceProgramDefinitionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof replaceProgramDefinition>>,
+    ReplaceProgramDefinitionMutationVariables
+  > = (props) => {
+    const { programId, data } = props ?? {}
+
+    return replaceProgramDefinition(programId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ReplaceProgramDefinitionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof replaceProgramDefinition>>
+>
+export type ReplaceProgramDefinitionMutationBody = DefinitionReplace
+export type ReplaceProgramDefinitionMutationError = ErrorType<ErrorResponse>
+export type ReplaceProgramDefinitionMutationVariables = {
+  programId: string
+  data: DefinitionReplace
+}
+
+/**
+ * Edit an active program or practice: its whole document is replaced. Logged
+ * workouts keep what was planned for them; the coming ones follow the new document from
+ * the member's current place in the plan (the counted workouts stay counted). Changing
+ * the number of day types, variants or phases can therefore change which workout comes
+ * next. A program whose workouts per week change needs new `weekdays` too.
+ * @summary Replace My Definition
+ */
+export const useReplaceProgramDefinition = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof replaceProgramDefinition>>,
+      TError,
+      ReplaceProgramDefinitionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof replaceProgramDefinition>>,
+  TError,
+  ReplaceProgramDefinitionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReplaceProgramDefinitionMutationOptions(options),
+    queryClient,
+  )
 }
 
 export const getArchiveProgramUrl = (programId: string) => {
