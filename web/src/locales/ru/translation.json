@@ -462,6 +462,13 @@
     "archivedOn": "В архиве с {{date}}",
     "startsOn": "С {{date}}",
     "backToSection": "← Тренировки",
+    "periodLabel": "Период",
+    "periods": {
+      "month": "Месяц",
+      "quarter": "3 месяца",
+      "year": "Год",
+      "all": "Всё время"
+    },
     "scheduleLine": "{{days}} · с {{date}}",
     "phases": "Фазы",
     "week": "Неделя {{week}}",
@@ -686,13 +693,6 @@
       "save": "Сохранить",
       "saved": "Сохранено.",
       "open": "История и график",
-      "periodLabel": "Период",
-      "periods": {
-        "month": "Месяц",
-        "quarter": "3 месяца",
-        "year": "Год",
-        "all": "Всё время"
-      },
       "periodText": "С {{first}} по {{last}}",
       "latest": "Последний",
       "change": "Изменение",
@@ -785,6 +785,40 @@
         "remove": "Убрать пункт {{number}}",
         "hint": "У каждого пункта нужны название и число раз или секунд."
       }
+    },
+    "stats": {
+      "title": "Статистика",
+      "programs": "Программы",
+      "none": "За этот период нет программ и практик.",
+      "done": "Засчитано",
+      "daysDone": "Дней засчитано",
+      "partial": "Частично",
+      "missed": "Пропущено",
+      "targetLine": "По плану",
+      "ofScheduled": "{{done}} из {{scheduled}}",
+      "of": "{{done}} из {{total}}",
+      "completion": "Выполнение плана",
+      "sets": "Подходы",
+      "items": "Пункты",
+      "warmups": "Разминки",
+      "streak": "Серия",
+      "streakValue": "{{current}}, лучшая {{best}}",
+      "perWeek_one": "Цель: {{count}} день в неделю",
+      "perWeek_few": "Цель: {{count}} дня в неделю",
+      "perWeek_many": "Цель: {{count}} дней в неделю",
+      "perWeek_other": "Цель: {{count}} дня в неделю",
+      "chartLabel": {
+        "week": "{{name}} по неделям",
+        "month": "{{name}} по месяцам"
+      },
+      "missedTitle": "Пропущенные дни",
+      "noMissed": "Пропусков нет.",
+      "noReason": "Без причины",
+      "totalWorkouts": "Тренировок засчитано",
+      "totalMissed": "Тренировок пропущено",
+      "totalPracticeDays": "Дней практик засчитано",
+      "longestStreak": "Самая длинная серия сейчас",
+      "weightChange": "{{change}} кг за период"
     }
   }
 }

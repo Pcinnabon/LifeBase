@@ -95,6 +95,11 @@ function ProgramsOverview() {
             <Link to="/workouts/calendar">{t('workouts.calendar.title')}</Link>
           </Button>
         ) : null}
+        {programs.length > 0 || (practices.data?.items.length ?? 0) > 0 ? (
+          <Button asChild variant="outline">
+            <Link to="/workouts/stats">{t('workouts.stats.title')}</Link>
+          </Button>
+        ) : null}
       </div>
       <section aria-labelledby="practices-heading" className="space-y-3">
         <h2 id="practices-heading" className="text-lg font-medium">

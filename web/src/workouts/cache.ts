@@ -4,6 +4,7 @@ const WORKOUT_PATHS = [
   '/api/v1/programs',
   '/api/v1/workouts',
   '/api/v1/sessions',
+  '/api/v1/stats/workouts',
 ]
 
 function useRefresh(prefixes: string[]) {
@@ -18,7 +19,7 @@ function useRefresh(prefixes: string[]) {
 
 /** Refetches everything cached about programs (lists and single programs). */
 export function useRefreshPrograms() {
-  return useRefresh(['/api/v1/programs'])
+  return useRefresh(['/api/v1/programs', '/api/v1/stats/workouts'])
 }
 
 /**

@@ -2,7 +2,6 @@ import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import {
-  BodyWeightPeriod,
   useDeleteBodyWeight,
   useGetBodyWeightStats,
   useListBodyWeights,
@@ -15,19 +14,20 @@ import { errorMessage } from '@/i18n/errors'
 import { kgNumber, signedKgNumber } from './bodyWeight'
 import { useRefreshWeights } from './cache'
 import { dateText } from './format'
+import { PeriodPicker } from './PeriodPicker'
+import type { Period } from './statsFormat'
 import { GoalText } from './WeightCard'
 import { WeightForm } from './WeightForm'
 import { WeightGoal } from './WeightGoal'
 
 const WeightChart = lazy(() => import('./WeightChart'))
 
-const PERIODS = Object.values(BodyWeightPeriod)
 const HISTORY_PAGE = 30
 
 /** Body weight: a period's chart and summary, recording any past day, history, goal. */
 export function WeightPage() {
   const { t, i18n } = useTranslation()
-  const [period, setPeriod] = useState<BodyWeightPeriod>('quarter')
+  const [period, setPeriod] = useState<Period>('quarter')
   const [editing, setEditing] = useState<BodyWeightResponse | null>(null)
   const stats = useGetBodyWeightStats({ period })
 
@@ -40,23 +40,7 @@ export function WeightPage() {
         <h1 className="text-2xl font-semibold">{t('workouts.weight.title')}</h1>
       </div>
 
-      <div
-        role="group"
-        aria-label={t('workouts.weight.periodLabel')}
-        className="flex flex-wrap gap-2"
-      >
-        {PERIODS.map((value) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={value === period ? 'default' : 'outline'}
-            aria-pressed={value === period}
-            onClick={() => setPeriod(value)}
-          >
-            {t(`workouts.weight.periods.${value}`)}
-          </Button>
-        ))}
-      </div>
+      <PeriodPicker value={period} onChange={setPeriod} />
 
       {stats.isPending ? (
         <p className="text-muted-foreground">{t('common.loading')}</p>
