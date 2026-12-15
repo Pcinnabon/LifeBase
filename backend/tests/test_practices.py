@@ -273,6 +273,8 @@ def test_a_missed_day_of_a_practice(
     ).json()
     assert [entry["status"] for entry in calendar["entries"]] == ["skipped_sick"]
     assert calendar["entries"][0]["variant_name"] == "full"
+    assert calendar["entries"][0]["kind"] == "practice"
+    assert calendar["entries"][0]["variant_index"] == 0
 
 
 def test_schedule_restore_and_limits(

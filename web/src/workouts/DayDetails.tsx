@@ -10,6 +10,7 @@ import { errorMessage } from '@/i18n/errors'
 import { useRefreshWorkouts } from './cache'
 import { REASONS, STATUS_DOT, isMissed, type Reason } from './calendarStatus'
 import { dayText } from './format'
+import { versionText } from './place'
 
 /** One day of the calendar: each program's status there and what can be done. */
 export function DayDetails({
@@ -86,9 +87,15 @@ function EntryDetails({
   const missed = isMissed(entry.status) && entry.day <= today
   const busy = mark.isPending || log.isPending
   const error = mark.error ?? log.error
-  const title = [entry.day_type_name, entry.variant_name]
-    .filter((part, index, parts) => part && parts.indexOf(part) === index)
-    .join(' · ')
+  // A practice's day is named by its version; the practice's name is already shown.
+  const title =
+    entry.kind === 'practice'
+      ? entry.variant_index === null
+        ? ''
+        : versionText(t, entry.variant_index)
+      : [entry.day_type_name, entry.variant_name]
+          .filter((part, index, parts) => part && parts.indexOf(part) === index)
+          .join(' · ')
 
   return (
     <div className="space-y-2">

@@ -1,10 +1,15 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CalendarEntry } from '@/api/generated'
+import type { CalendarEntry, ProgramResponse } from '@/api/generated'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { CALENDAR_TODAY, demoEntry, fakeCalendar } from '@/test/fakeCalendar'
-import { combine, demoProgram, fakePrograms } from '@/test/fakePrograms'
+import {
+  combine,
+  demoPracticeProgram,
+  demoProgram,
+  fakePrograms,
+} from '@/test/fakePrograms'
 import { renderRoute } from '@/test/render'
 import { monthDays, shiftMonth } from './calendarDates'
 
@@ -20,7 +25,14 @@ function entries(): CalendarEntry[] {
   ]
 }
 
-function open(width: 'wide' | 'narrow' = 'wide', path = '/workouts/calendar') {
+function open(
+  width: 'wide' | 'narrow' = 'wide',
+  path = '/workouts/calendar',
+  extra: { entries: CalendarEntry[]; programs: ProgramResponse[] } = {
+    entries: [],
+    programs: [],
+  },
+) {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: width === 'wide' && query.includes('min-width'),
     addEventListener: () => undefined,
@@ -32,7 +44,10 @@ function open(width: 'wide' | 'narrow' = 'wide', path = '/workouts/calendar') {
   })
   const calls = fakeApi(
     demoUser(),
-    combine(fakeCalendar(entries()), fakePrograms([PROGRAM])),
+    combine(
+      fakeCalendar([...entries(), ...extra.entries]),
+      fakePrograms([PROGRAM, ...extra.programs]),
+    ),
   )
   const events = userEvent.setup()
   renderRoute(path)
@@ -136,6 +151,30 @@ describe('the workout calendar', () => {
     expect(
       screen.getByText('No workout planned on this day.'),
     ).toBeInTheDocument()
+  })
+
+  it("names a practice's day by its version", async () => {
+    const practice = demoPracticeProgram()
+    const { events } = open('wide', '/workouts/calendar', {
+      programs: [practice],
+      entries: [
+        demoEntry('2026-03-02', 'done', {
+          program_id: practice.id,
+          kind: 'practice',
+          day_type_name: 'Sample stretching',
+          variant_name: 'short',
+          variant_index: 1,
+        }),
+      ],
+    })
+
+    await events.click(
+      await screen.findByRole('gridcell', { name: /^Mon, March 2:/ }),
+    )
+
+    const day = screen.getByRole('region', { name: 'Mon, March 2' })
+    expect(within(day).getByText('Sample stretching')).toBeInTheDocument()
+    expect(within(day).getByText('Done · Short version')).toBeInTheDocument()
   })
 
   it('moves between months', async () => {

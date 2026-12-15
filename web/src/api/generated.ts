@@ -139,6 +139,13 @@ export interface BulkStatusUpdate {
   program_id?: string | null
 }
 
+export type ProgramKind = (typeof ProgramKind)[keyof typeof ProgramKind]
+
+export const ProgramKind = {
+  program: 'program',
+  practice: 'practice',
+} as const
+
 export type CalendarStatus =
   (typeof CalendarStatus)[keyof typeof CalendarStatus]
 
@@ -157,12 +164,15 @@ export const CalendarStatus = {
 export interface CalendarEntry {
   day: string
   program_id: string
+  kind: ProgramKind
   status: CalendarStatus
   /** The logged workout or missed day. */
   session_id: string | null
   /** What was planned, for a logged day. */
   day_type_name: string | null
   variant_name: string | null
+  /** For a logged day: the variant's place in its day type; for a practice 0 is the full version, 1 the short one. */
+  variant_index: number | null
 }
 
 export interface CalendarResponse {
@@ -859,13 +869,6 @@ export interface ProgramDefinition {
    */
   day_types: DayType[]
 }
-
-export type ProgramKind = (typeof ProgramKind)[keyof typeof ProgramKind]
-
-export const ProgramKind = {
-  program: 'program',
-  practice: 'practice',
-} as const
 
 export type ProgramStatus = (typeof ProgramStatus)[keyof typeof ProgramStatus]
 

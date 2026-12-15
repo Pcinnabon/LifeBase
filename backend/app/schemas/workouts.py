@@ -206,10 +206,15 @@ class CalendarStatus(StrEnum):
 class CalendarEntry(BaseModel):
     day: date
     program_id: uuid.UUID
+    kind: ProgramKind
     status: CalendarStatus
     session_id: uuid.UUID | None = Field(description="The logged workout or missed day.")
     day_type_name: str | None = Field(description="What was planned, for a logged day.")
     variant_name: str | None
+    variant_index: int | None = Field(
+        description="For a logged day: the variant's place in its day type; for a "
+        "practice 0 is the full version, 1 the short one."
+    )
 
 
 class CalendarResponse(BaseModel):

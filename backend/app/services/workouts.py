@@ -678,6 +678,7 @@ def calendar(
         select(Program).where(Program.user_id == user.id).order_by(Program.created_at)
     ).all()
     order = {program.id: index for index, program in enumerate(programs)}
+    kinds = {program.id: program.kind for program in programs}
     entries: list[CalendarEntry] = []
     logged: set[tuple[uuid.UUID, date]] = set()
     for row in session.scalars(
@@ -693,10 +694,12 @@ def calendar(
             CalendarEntry(
                 day=row.date,
                 program_id=row.program_id,
+                kind=kinds[row.program_id],
                 status=status,
                 session_id=row.id,
                 day_type_name=row.planned.get("day_type_name"),
                 variant_name=row.planned.get("variant_name"),
+                variant_index=row.planned.get("variant_index"),
             )
         )
     for program in programs:
@@ -711,10 +714,12 @@ def calendar(
                 CalendarEntry(
                     day=day,
                     program_id=program.id,
+                    kind=program.kind,
                     status=CalendarStatus.MISSED if day < today else CalendarStatus.PLANNED,
                     session_id=None,
                     day_type_name=None,
                     variant_name=None,
+                    variant_index=None,
                 )
             )
     entries.sort(key=lambda entry: (entry.day, order.get(entry.program_id, 0)))

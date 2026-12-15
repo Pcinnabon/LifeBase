@@ -16,11 +16,13 @@ export function demoEntry(
   return {
     day,
     program_id: '00000000-0000-4000-9000-000000000001',
+    kind: 'program',
     status,
     session_id: status === 'missed' || status === 'planned' ? null : `s-${day}`,
     day_type_name: status === 'missed' || status === 'planned' ? null : 'Day A',
     variant_name:
       status === 'missed' || status === 'planned' ? null : 'Push-ups',
+    variant_index: status === 'missed' || status === 'planned' ? null : 0,
     ...changes,
   }
 }
