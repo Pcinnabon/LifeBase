@@ -13,6 +13,7 @@ import { LoadCard } from './LoadCard'
 import { workoutTitle } from './place'
 import { PlanShifts } from './PlanShifts'
 import { PracticeView } from './PracticeView'
+import { ProgramStats } from './ProgramStats'
 import { ProgramActions } from './ProgramActions'
 
 /** One program: its schedule, phases, day types with their variants and loads; or one
@@ -111,6 +112,8 @@ function ProgramView({ program }: { program: TrainingProgram }) {
           </ol>
         </section>
       ) : null}
+
+      <ProgramStats programId={program.id} />
 
       <section aria-labelledby="phases-heading" className="space-y-3">
         <h2 id="phases-heading" className="text-lg font-medium">

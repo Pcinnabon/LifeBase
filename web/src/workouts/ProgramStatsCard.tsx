@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { MissedCounts, ProgramStats, StatsBucket } from '@/api/generated'
@@ -22,6 +22,10 @@ interface ProgramStatsCardProps {
   bucket: StatsBucket
   /** Show the name as a link to the program's page (on the statistics page). */
   linked?: boolean
+  /** A heading in place of the name (on the program's own page). */
+  title?: string
+  /** Controls shown under the heading, such as the period buttons. */
+  children?: ReactNode
 }
 
 /** One program's or practice's statistics: figures, a chart and missed days. */
@@ -29,6 +33,8 @@ export function ProgramStatsCard({
   stats,
   bucket,
   linked = false,
+  title,
+  children,
 }: ProgramStatsCardProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
@@ -83,23 +89,25 @@ export function ProgramStatsCard({
     <Card aria-labelledby={headingId} role="region">
       <CardHeader>
         <CardTitle id={headingId} className="flex flex-wrap items-center gap-2">
-          {linked ? (
-            <Link
-              to={`/workouts/programs/${stats.program_id}`}
-              className="hover:underline"
-            >
-              {stats.name}
-            </Link>
-          ) : (
-            stats.name
-          )}
-          {stats.status === 'archived' ? (
+          {title ??
+            (linked ? (
+              <Link
+                to={`/workouts/programs/${stats.program_id}`}
+                className="hover:underline"
+              >
+                {stats.name}
+              </Link>
+            ) : (
+              stats.name
+            ))}
+          {title === undefined && stats.status === 'archived' ? (
             <Badge variant="secondary">{t('workouts.archived')}</Badge>
           ) : null}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           {t('workouts.stats.perWeek', { count: stats.target_per_week })}
         </p>
+        {children}
       </CardHeader>
       <CardContent className="space-y-4">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
