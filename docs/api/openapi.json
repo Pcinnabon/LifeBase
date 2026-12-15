@@ -6952,6 +6952,9 @@
             "format": "uuid",
             "title": "Program Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind"
+          },
           "status": {
             "$ref": "#/components/schemas/CalendarStatus"
           },
@@ -6990,16 +6993,30 @@
               }
             ],
             "title": "Variant Name"
+          },
+          "variant_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Index",
+            "description": "For a logged day: the variant's place in its day type; for a practice 0 is the full version, 1 the short one."
           }
         },
         "type": "object",
         "required": [
           "day",
           "program_id",
+          "kind",
           "status",
           "session_id",
           "day_type_name",
-          "variant_name"
+          "variant_name",
+          "variant_index"
         ],
         "title": "CalendarEntry"
       },
