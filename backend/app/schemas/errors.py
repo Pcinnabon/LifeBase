@@ -116,6 +116,12 @@ class ErrorCode(StrEnum):
     PROGRAM_ACTIVE = "program_active"
     # No such sample program.
     PROGRAM_SAMPLE_NOT_FOUND = "program_sample_not_found"
+    # The member already does the most practices allowed at the same time.
+    ACTIVE_PRACTICE_LIMIT_REACHED = "active_practice_limit_reached"
+    # A practice has no plan to shift.
+    PRACTICE_HAS_NO_PLAN = "practice_has_no_plan"
+    # The practice has no short version.
+    PRACTICE_NO_SHORT_VERSION = "practice_no_short_version"
     # A body weight for a day that has not come yet in the member's time zone.
     BODY_WEIGHT_FUTURE_DATE = "body_weight_future_date"
     # The days of the week do not match the program's workouts per week.

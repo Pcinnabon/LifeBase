@@ -151,6 +151,7 @@ def test_start_a_program(client: TestClient, user_a: SignedInUser) -> None:
     summary = client.get(PROGRAMS, headers=user_a.headers).json()["items"][0]
     assert summary == {
         "id": program["id"],
+        "kind": "program",
         "name": "Demo program",
         "status": "active",
         "weekdays": [1, 3, 5],
@@ -158,6 +159,7 @@ def test_start_a_program(client: TestClient, user_a: SignedInUser) -> None:
         "archived_at": None,
         "created_at": program["created_at"],
         "position": program["position"],
+        "streak": {"current": 0, "best": 0},
     }
     assert program["position"] == {
         "completed_workouts": 0,

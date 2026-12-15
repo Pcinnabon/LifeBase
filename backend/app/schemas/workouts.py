@@ -4,6 +4,9 @@ A workout of a program is started on a day (the member's "today"), its sets and 
 items are ticked off, and it is finished: it counts when at least 70% of its sets are
 done (status `done`), otherwise it is repeated next time (status `partial`). An open
 workout is finished on its own once its day is over.
+
+A practice's day is logged the same way: one set per checklist item, the version (full
+or short) chosen when the day starts.
 """
 
 import uuid
@@ -13,10 +16,10 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import WorkoutStatus
+from app.models import ProgramKind, WorkoutStatus
 from app.models.workout import NOTE_MAX_LENGTH
 from app.schemas.pagination import PageInfo
-from app.schemas.programs import Load, PlanPlace, WarmupItem
+from app.schemas.programs import Load, PlanPlace, Streak, WarmupItem
 
 Index = Annotated[int, Field(ge=0, le=1000)]
 
@@ -67,8 +70,14 @@ class WorkoutSessionPage(PageInfo):
     items: list[WorkoutSessionResponse]
 
 
+class PracticeVersion(StrEnum):
+    FULL = "full"
+    SHORT = "short"
+
+
 class WorkoutStart(BaseModel):
-    """Start today's workout of a program: the next one the plan waits for."""
+    """Start today's workout of a program (the next one the plan waits for), or today's
+    practice in the version the member chose."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -80,7 +89,13 @@ class WorkoutStart(BaseModel):
         default=None,
         description="A past day to log a workout that took place but was not recorded: "
         "it is saved as done with every set, if the program has no workout after it. "
-        "Omitted (or today): start today's workout.",
+        "Omitted (or today): start today's workout. A practice's past day can be logged "
+        "whatever came after it.",
+    )
+    version: PracticeVersion = Field(
+        default=PracticeVersion.FULL,
+        description="A practice's version: `short` needs the practice to have one. "
+        "Ignored for a program.",
     )
 
 
@@ -125,6 +140,7 @@ class TodayProgram(BaseModel):
     """One active program on the member's today."""
 
     program_id: uuid.UUID
+    kind: ProgramKind
     name: str
     scheduled: bool = Field(description="Today is one of the program's days.")
     session: WorkoutSessionResponse | None = Field(description="Today's workout, if started.")
@@ -134,8 +150,10 @@ class TodayProgram(BaseModel):
     next_date: date = Field(description="The program's next scheduled day after today.")
     break_offer: BreakOffer | None = Field(
         description="After a break the plan offers to go back; null when there is "
-        "nothing to decide."
+        "nothing to decide, and always for a practice."
     )
+    has_short_version: bool = Field(description="A practice with a short version.")
+    streak: Streak
 
 
 class TodayResponse(BaseModel):

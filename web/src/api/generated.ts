@@ -388,6 +388,9 @@ export const ErrorCode = {
   program_archived: 'program_archived',
   program_active: 'program_active',
   program_sample_not_found: 'program_sample_not_found',
+  active_practice_limit_reached: 'active_practice_limit_reached',
+  practice_has_no_plan: 'practice_has_no_plan',
+  practice_no_short_version: 'practice_no_short_version',
   body_weight_future_date: 'body_weight_future_date',
   program_schedule_mismatch: 'program_schedule_mismatch',
   workout_not_found: 'workout_not_found',
@@ -743,6 +746,45 @@ export interface PlannedWorkout {
   exercises: PlannedExercise[]
 }
 
+/**
+ * A practice: a checklist (morning exercises, stretching) with an optional short
+ * version, without the member's schedule. Each item is done once; an item with a
+ * duration gets a timer.
+ */
+export interface PracticeDefinition {
+  format: 'lifebase.practice'
+  version: 1
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  description?: string
+  /**
+   * The full version.
+   * @minItems 1
+   * @maxItems 40
+   */
+  items: WarmupItem[]
+  /**
+   * The short version, for days with less time; empty for none.
+   * @maxItems 40
+   */
+  short_items?: WarmupItem[]
+}
+
+export type PracticeVersion =
+  (typeof PracticeVersion)[keyof typeof PracticeVersion]
+
+export const PracticeVersion = {
+  full: 'full',
+  short: 'short',
+} as const
+
 export type Theme = (typeof Theme)[keyof typeof Theme]
 
 export const Theme = {
@@ -818,6 +860,13 @@ export interface ProgramDefinition {
   day_types: DayType[]
 }
 
+export type ProgramKind = (typeof ProgramKind)[keyof typeof ProgramKind]
+
+export const ProgramKind = {
+  program: 'program',
+  practice: 'practice',
+} as const
+
 export type ProgramStatus = (typeof ProgramStatus)[keyof typeof ProgramStatus]
 
 export const ProgramStatus = {
@@ -826,17 +875,30 @@ export const ProgramStatus = {
 } as const
 
 /**
+ * Scheduled days in a row that counted (70% done). A day off the schedule never
+ * breaks a streak, and today does not until it is over.
+ */
+export interface Streak {
+  /** The streak up to today; 0 for an archived one. */
+  current: number
+  best: number
+}
+
+/**
  * A program in a list: its name and schedule, without the document.
  */
 export interface ProgramSummary {
   id: string
+  kind: ProgramKind
   name: string
   status: ProgramStatus
   weekdays: number[]
   start_date: string
   archived_at: string | null
   created_at: string
-  position: PlanPosition
+  /** The plan pointer; null for a practice. */
+  position: PlanPosition | null
+  streak: Streak
 }
 
 export interface ProgramPage {
@@ -868,16 +930,20 @@ export interface UpcomingWorkout {
 
 export interface ProgramResponse {
   id: string
+  kind: ProgramKind
   status: ProgramStatus
-  definition: ProgramDefinition
+  /** A program (`lifebase.program`) or a practice (`lifebase.practice`). */
+  definition: ProgramDefinition | PracticeDefinition
   weekdays: number[]
   start_date: string
   archived_at: string | null
   created_at: string
   updated_at: string
-  position: PlanPosition
+  /** The plan pointer; null for a practice. */
+  position: PlanPosition | null
   /** The next workouts on their scheduled days; empty for an archived program. */
   upcoming: UpcomingWorkout[]
+  streak: Streak
 }
 
 /**
@@ -890,25 +956,28 @@ export interface ProgramRestore {
 }
 
 /**
- * A sample program in a list: enough to choose one.
+ * A sample program or practice in a list: enough to choose one.
  */
 export interface ProgramSampleSummary {
   /** Identifies the sample: `GET /program-samples/{code}`. */
   code: string
+  kind: ProgramKind
   name: string
   description: string
-  workouts_per_week: number
-  /** How many weeks the phases last together. */
-  weeks: number
+  /** Null for a practice. */
+  workouts_per_week: number | null
+  /** How many weeks the phases last together; null for a practice. */
+  weeks: number | null
 }
 
 /**
- * Start training by a program, next to the member's other active programs.
+ * Start training by a program or doing a practice, next to the member's others.
  */
 export interface ProgramStart {
-  definition: ProgramDefinition
+  /** A program (`lifebase.program`) or a practice (`lifebase.practice`). */
+  definition: ProgramDefinition | PracticeDefinition
   /**
-   * ISO weekdays (1 = Monday ... 7 = Sunday), as many as the program has workouts per week.
+   * ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.
    * @minItems 1
    * @maxItems 7
    * @items.minimum 1
@@ -1169,6 +1238,7 @@ export interface WorkoutSessionResponse {
  */
 export interface TodayProgram {
   program_id: string
+  kind: ProgramKind
   name: string
   /** Today is one of the program's days. */
   scheduled: boolean
@@ -1178,8 +1248,11 @@ export interface TodayProgram {
   next_workout: PlannedWorkout
   /** The program's next scheduled day after today. */
   next_date: string
-  /** After a break the plan offers to go back; null when there is nothing to decide. */
+  /** After a break the plan offers to go back; null when there is nothing to decide, and always for a practice. */
   break_offer: BreakOffer | null
+  /** A practice with a short version. */
+  has_short_version: boolean
+  streak: Streak
 }
 
 export interface TodayResponse {
@@ -1286,14 +1359,17 @@ export interface WorkoutSetsUpdate {
 }
 
 /**
- * Start today's workout of a program: the next one the plan waits for.
+ * Start today's workout of a program (the next one the plan waits for), or today's
+ * practice in the version the member chose.
  */
 export interface WorkoutStart {
   /** Chosen by the client, so sending the same start twice is safe. */
   id: string
   program_id: string
-  /** A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. */
+  /** A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. A practice's past day can be logged whatever came after it. */
   day?: string | null
+  /** A practice's version: `short` needs the practice to have one. Ignored for a program. */
+  version?: PracticeVersion
 }
 
 /**
@@ -1434,6 +1510,8 @@ export type SearchMediaParams = {
 export type ListProgramsParams = {
   /** Only active or only archived programs. */
   status?: ProgramStatus | null
+  /** Only programs or only practices. */
+  kind?: ProgramKind | null
   /**
    * How many items to return.
    * @minimum 1
@@ -6918,8 +6996,8 @@ export const getListProgramsUrl = (params?: ListProgramsParams) => {
 }
 
 /**
- * The member's programs, newest first: `status=active` gives the programs the member
- * trains by, `status=archived` the archive.
+ * The member's programs and practices, newest first: `status=active` gives the ones
+ * the member does, `status=archived` the archive; `kind` keeps one kind.
  * @summary List My Programs
  */
 export const listPrograms = async (
@@ -6969,8 +7047,8 @@ export type ListProgramsQueryResult = NonNullable<
 export type ListProgramsQueryError = ErrorType<ErrorResponse>
 
 /**
- * The member's programs, newest first: `status=active` gives the programs the member
- * trains by, `status=archived` the archive.
+ * The member's programs and practices, newest first: `status=active` gives the ones
+ * the member does, `status=archived` the archive; `kind` keeps one kind.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -6997,8 +7075,8 @@ export function useListPrograms<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The member's programs, newest first: `status=active` gives the programs the member
- * trains by, `status=archived` the archive.
+ * The member's programs and practices, newest first: `status=active` gives the ones
+ * the member does, `status=archived` the archive; `kind` keeps one kind.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -7025,8 +7103,8 @@ export function useListPrograms<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The member's programs, newest first: `status=active` gives the programs the member
- * trains by, `status=archived` the archive.
+ * The member's programs and practices, newest first: `status=active` gives the ones
+ * the member does, `status=archived` the archive; `kind` keeps one kind.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -7045,8 +7123,8 @@ export function useListPrograms<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The member's programs, newest first: `status=active` gives the programs the member
- * trains by, `status=archived` the archive.
+ * The member's programs and practices, newest first: `status=active` gives the ones
+ * the member does, `status=archived` the archive; `kind` keeps one kind.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -7079,8 +7157,8 @@ export const getStartProgramUrl = () => {
 }
 
 /**
- * Start training by a program (uploaded, from the editor or a sample), next to the
- * member's other active programs. To replace a program, archive the old one.
+ * Start training by a program, or doing a practice (uploaded, from the editor or a
+ * sample), next to the member's other active ones. To replace one, archive the old one.
  * @summary Start My Program
  */
 export const startProgram = async (
@@ -7146,8 +7224,8 @@ export type StartProgramMutationError = ErrorType<ErrorResponse>
 export type StartProgramMutationVariables = { data: ProgramStart }
 
 /**
- * Start training by a program (uploaded, from the editor or a sample), next to the
- * member's other active programs. To replace a program, archive the old one.
+ * Start training by a program, or doing a practice (uploaded, from the editor or a
+ * sample), next to the member's other active ones. To replace one, archive the old one.
  * @summary Start My Program
  */
 export const useStartProgram = <
@@ -8133,7 +8211,8 @@ export const getListProgramSamplesUrl = () => {
 }
 
 /**
- * The sample programs, in the member's language. A short list, not paginated.
+ * The sample programs and practices, in the member's language. A short list, not
+ * paginated.
  * @summary List Samples
  */
 export const listProgramSamples = async (
@@ -8183,7 +8262,8 @@ export type ListProgramSamplesQueryResult = NonNullable<
 export type ListProgramSamplesQueryError = ErrorType<ErrorResponse>
 
 /**
- * The sample programs, in the member's language. A short list, not paginated.
+ * The sample programs and practices, in the member's language. A short list, not
+ * paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -8213,7 +8293,8 @@ export function useListProgramSamples<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The sample programs, in the member's language. A short list, not paginated.
+ * The sample programs and practices, in the member's language. A short list, not
+ * paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -8243,7 +8324,8 @@ export function useListProgramSamples<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The sample programs, in the member's language. A short list, not paginated.
+ * The sample programs and practices, in the member's language. A short list, not
+ * paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -8265,7 +8347,8 @@ export function useListProgramSamples<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The sample programs, in the member's language. A short list, not paginated.
+ * The sample programs and practices, in the member's language. A short list, not
+ * paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -8301,17 +8384,21 @@ export const getGetProgramSampleUrl = (code: string) => {
 }
 
 /**
- * A sample program in the member's language, ready to start with `POST /programs`.
+ * A sample program or practice in the member's language, ready to start with
+ * `POST /programs`.
  * @summary Get Sample
  */
 export const getProgramSample = async (
   code: string,
   options?: Parameters<typeof http>[1],
-): Promise<ProgramDefinition> => {
-  return http<ProgramDefinition>(getGetProgramSampleUrl(code), {
-    ...options,
-    method: 'GET',
-  })
+): Promise<ProgramDefinition | PracticeDefinition> => {
+  return http<ProgramDefinition | PracticeDefinition>(
+    getGetProgramSampleUrl(code),
+    {
+      ...options,
+      method: 'GET',
+    },
+  )
 }
 
 export const getGetProgramSampleQueryKey = (code: string) => {
@@ -8360,7 +8447,8 @@ export type GetProgramSampleQueryResult = NonNullable<
 export type GetProgramSampleQueryError = ErrorType<ErrorResponse>
 
 /**
- * A sample program in the member's language, ready to start with `POST /programs`.
+ * A sample program or practice in the member's language, ready to start with
+ * `POST /programs`.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -8391,7 +8479,8 @@ export function useGetProgramSample<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * A sample program in the member's language, ready to start with `POST /programs`.
+ * A sample program or practice in the member's language, ready to start with
+ * `POST /programs`.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -8422,7 +8511,8 @@ export function useGetProgramSample<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * A sample program in the member's language, ready to start with `POST /programs`.
+ * A sample program or practice in the member's language, ready to start with
+ * `POST /programs`.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -8445,7 +8535,8 @@ export function useGetProgramSample<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * A sample program in the member's language, ready to start with `POST /programs`.
+ * A sample program or practice in the member's language, ready to start with
+ * `POST /programs`.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -9417,9 +9508,10 @@ export const getGetWorkoutsTodayUrl = () => {
 }
 
 /**
- * The member's today: every active program with today's workout (started or not),
- * whether today is one of its days, and its next day. A workout can be started on any
- * day; outside the program's days it is the same next workout of the plan.
+ * The member's today: every active program and practice with today's workout
+ * (started or not), whether today is one of its days, its next day and its streak. A
+ * workout can be started on any day; outside the program's days it is the same next
+ * workout of the plan. A practice's next workout is its full version.
  * @summary Get My Today
  */
 export const getWorkoutsToday = async (
@@ -9465,9 +9557,10 @@ export type GetWorkoutsTodayQueryResult = NonNullable<
 export type GetWorkoutsTodayQueryError = ErrorType<ErrorResponse>
 
 /**
- * The member's today: every active program with today's workout (started or not),
- * whether today is one of its days, and its next day. A workout can be started on any
- * day; outside the program's days it is the same next workout of the plan.
+ * The member's today: every active program and practice with today's workout
+ * (started or not), whether today is one of its days, its next day and its streak. A
+ * workout can be started on any day; outside the program's days it is the same next
+ * workout of the plan. A practice's next workout is its full version.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -9497,9 +9590,10 @@ export function useGetWorkoutsToday<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The member's today: every active program with today's workout (started or not),
- * whether today is one of its days, and its next day. A workout can be started on any
- * day; outside the program's days it is the same next workout of the plan.
+ * The member's today: every active program and practice with today's workout
+ * (started or not), whether today is one of its days, its next day and its streak. A
+ * workout can be started on any day; outside the program's days it is the same next
+ * workout of the plan. A practice's next workout is its full version.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -9529,9 +9623,10 @@ export function useGetWorkoutsToday<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The member's today: every active program with today's workout (started or not),
- * whether today is one of its days, and its next day. A workout can be started on any
- * day; outside the program's days it is the same next workout of the plan.
+ * The member's today: every active program and practice with today's workout
+ * (started or not), whether today is one of its days, its next day and its streak. A
+ * workout can be started on any day; outside the program's days it is the same next
+ * workout of the plan. A practice's next workout is its full version.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -9553,9 +9648,10 @@ export function useGetWorkoutsToday<
   queryKey: DataTag<QueryKey, TData, TError>
 }
 /**
- * The member's today: every active program with today's workout (started or not),
- * whether today is one of its days, and its next day. A workout can be started on any
- * day; outside the program's days it is the same next workout of the plan.
+ * The member's today: every active program and practice with today's workout
+ * (started or not), whether today is one of its days, its next day and its streak. A
+ * workout can be started on any day; outside the program's days it is the same next
+ * workout of the plan. A practice's next workout is its full version.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -9786,9 +9882,9 @@ export const getStartWorkoutUrl = () => {
 /**
  * Start today's workout of an active program: the workout the plan waits for, on
  * any day. With a past `day`, log a workout that took place but was not recorded: it
- * is saved as done with every set (replacing a missed-day mark). The client chooses
- * the id, so a repeated request returns the same workout (status 200) instead of a
- * second one.
+ * is saved as done with every set (replacing a missed-day mark). A practice starts in
+ * the `version` the member chose. The client chooses the id, so a repeated request
+ * returns the same workout (status 200) instead of a second one.
  * @summary Start My Workout
  */
 export const startWorkout = async (
@@ -9856,9 +9952,9 @@ export type StartWorkoutMutationVariables = { data: WorkoutStart }
 /**
  * Start today's workout of an active program: the workout the plan waits for, on
  * any day. With a past `day`, log a workout that took place but was not recorded: it
- * is saved as done with every set (replacing a missed-day mark). The client chooses
- * the id, so a repeated request returns the same workout (status 200) instead of a
- * second one.
+ * is saved as done with every set (replacing a missed-day mark). A practice starts in
+ * the `version` the member chose. The client chooses the id, so a repeated request
+ * returns the same workout (status 200) instead of a second one.
  * @summary Start My Workout
  */
 export const useStartWorkout = <

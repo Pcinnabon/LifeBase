@@ -1,0 +1,98 @@
+{
+  "format": "lifebase.practice",
+  "version": 1,
+  "name": "Morning exercises",
+  "description": "A made-up sample: about 10 minutes to wake the body up, no equipment. The short version takes about 4 minutes.",
+  "items": [
+    {
+      "name": "Neck rolls",
+      "tip": "Slowly, without throwing the head back.",
+      "dose": {
+        "reps_min": 5,
+        "per_side": true
+      }
+    },
+    {
+      "name": "Arm circles",
+      "tip": "Forwards, then backwards.",
+      "dose": {
+        "reps_min": 10
+      }
+    },
+    {
+      "name": "Hip circles",
+      "tip": "Hands on the hips, knees soft.",
+      "dose": {
+        "reps_min": 10,
+        "per_side": true
+      }
+    },
+    {
+      "name": "Cat and cow",
+      "tip": "On all fours, breathe with the movement.",
+      "dose": {
+        "reps_min": 8
+      }
+    },
+    {
+      "name": "Bodyweight squats",
+      "tip": "Heels on the floor.",
+      "dose": {
+        "reps_min": 12
+      }
+    },
+    {
+      "name": "Plank",
+      "tip": "Straight line from head to heels.",
+      "dose": {
+        "duration_seconds": 30
+      }
+    },
+    {
+      "name": "Side plank",
+      "tip": "Hips up.",
+      "dose": {
+        "duration_seconds": 20,
+        "per_side": true
+      }
+    },
+    {
+      "name": "Jumping jacks",
+      "tip": "Or step jacks for a quieter version.",
+      "dose": {
+        "duration_seconds": 45
+      }
+    }
+  ],
+  "short_items": [
+    {
+      "name": "Neck rolls",
+      "tip": "Slowly, without throwing the head back.",
+      "dose": {
+        "reps_min": 5,
+        "per_side": true
+      }
+    },
+    {
+      "name": "Arm circles",
+      "tip": "Forwards, then backwards.",
+      "dose": {
+        "reps_min": 10
+      }
+    },
+    {
+      "name": "Bodyweight squats",
+      "tip": "Heels on the floor.",
+      "dose": {
+        "reps_min": 10
+      }
+    },
+    {
+      "name": "Plank",
+      "tip": "Straight line from head to heels.",
+      "dose": {
+        "duration_seconds": 30
+      }
+    }
+  ]
+}

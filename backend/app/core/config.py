@@ -74,6 +74,8 @@ class Settings(BaseSettings):
     max_programs_per_user: int = Field(default=100, ge=1)
     # Programs one person trains by at the same time.
     max_active_programs_per_user: int = Field(default=5, ge=1)
+    # Practices (checklists such as morning exercises) one person does at the same time.
+    max_active_practices_per_user: int = Field(default=10, ge=1)
     # Unused, unexpired invites of one watchlist at a time.
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # How long an invite link works.

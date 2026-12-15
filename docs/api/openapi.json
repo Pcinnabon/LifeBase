@@ -3839,7 +3839,7 @@
           "workouts"
         ],
         "summary": "List My Programs",
-        "description": "The member's programs, newest first: `status=active` gives the programs the member\ntrains by, `status=archived` the archive.",
+        "description": "The member's programs and practices, newest first: `status=active` gives the ones\nthe member does, `status=archived` the archive; `kind` keeps one kind.",
         "operationId": "list_programs",
         "security": [
           {
@@ -3867,6 +3867,24 @@
               "title": "Status"
             },
             "description": "Only active or only archived programs."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ProgramKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only programs or only practices.",
+              "title": "Kind"
+            },
+            "description": "Only programs or only practices."
           },
           {
             "name": "limit",
@@ -3954,7 +3972,7 @@
           "workouts"
         ],
         "summary": "Start My Program",
-        "description": "Start training by a program (uploaded, from the editor or a sample), next to the\nmember's other active programs. To replace a program, archive the old one.",
+        "description": "Start training by a program, or doing a practice (uploaded, from the editor or a\nsample), next to the member's other active ones. To replace one, archive the old one.",
         "operationId": "start_program",
         "security": [
           {
@@ -3986,7 +4004,7 @@
             }
           },
           "422": {
-            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program document (code: validation_error, details name the place)",
+            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program or practice document (code: validation_error, details name the place)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4026,7 +4044,7 @@
             }
           },
           "409": {
-            "description": "The member keeps the most programs allowed (code: program_limit_reached) or already trains by the most programs allowed at the same time (code: active_program_limit_reached)",
+            "description": "The member keeps the most programs allowed (code: program_limit_reached) or already trains by the most programs (code: active_program_limit_reached) or does the most practices (code: active_practice_limit_reached) allowed at the same time",
             "content": {
               "application/json": {
                 "schema": {
@@ -4178,7 +4196,7 @@
             }
           },
           "422": {
-            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program document (code: validation_error, details name the place)",
+            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program or practice document (code: validation_error, details name the place)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4485,7 +4503,7 @@
             }
           },
           "422": {
-            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program document (code: validation_error, details name the place)",
+            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program or practice document (code: validation_error, details name the place)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4535,7 +4553,7 @@
             }
           },
           "409": {
-            "description": "The program is already active (code: program_active), or the member already trains by the most programs allowed at the same time (code: active_program_limit_reached)",
+            "description": "The program is already active (code: program_active), or the member already trains by the most programs (code: active_program_limit_reached) or does the most practices (code: active_practice_limit_reached) allowed at the same time",
             "content": {
               "application/json": {
                 "schema": {
@@ -4764,7 +4782,7 @@
             }
           },
           "409": {
-            "description": "The program is in the archive (code: program_archived), a workout of it is open (code: workout_open), the plan is at the first workout (code: plan_at_start) or there is no break offer to answer (code: no_break_offer)",
+            "description": "The program is in the archive (code: program_archived), a workout of it is open (code: workout_open), the plan is at the first workout (code: plan_at_start), there is no break offer to answer (code: no_break_offer) or it is a practice, which has no plan (code: practice_has_no_plan)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4887,7 +4905,7 @@
           "workouts"
         ],
         "summary": "List Samples",
-        "description": "The sample programs, in the member's language. A short list, not paginated.",
+        "description": "The sample programs and practices, in the member's language. A short list, not\npaginated.",
         "operationId": "list_program_samples",
         "responses": {
           "200": {
@@ -4961,7 +4979,7 @@
           "workouts"
         ],
         "summary": "Get Sample",
-        "description": "A sample program in the member's language, ready to start with `POST /programs`.",
+        "description": "A sample program or practice in the member's language, ready to start with\n`POST /programs`.",
         "operationId": "get_program_sample",
         "security": [
           {
@@ -4989,7 +5007,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProgramDefinition"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProgramDefinition"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PracticeDefinition"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "format",
+                    "mapping": {
+                      "lifebase.program": "#/components/schemas/ProgramDefinition",
+                      "lifebase.practice": "#/components/schemas/PracticeDefinition"
+                    }
+                  },
+                  "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
+                  "title": "Response Get Program Sample"
                 }
               }
             }
@@ -5637,7 +5671,7 @@
           "workouts"
         ],
         "summary": "Get My Today",
-        "description": "The member's today: every active program with today's workout (started or not),\nwhether today is one of its days, and its next day. A workout can be started on any\nday; outside the program's days it is the same next workout of the plan.",
+        "description": "The member's today: every active program and practice with today's workout\n(started or not), whether today is one of its days, its next day and its streak. A\nworkout can be started on any day; outside the program's days it is the same next\nworkout of the plan. A practice's next workout is its full version.",
         "operationId": "get_workouts_today",
         "responses": {
           "200": {
@@ -5861,7 +5895,7 @@
           "workouts"
         ],
         "summary": "Start My Workout",
-        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. With a past `day`, log a workout that took place but was not recorded: it\nis saved as done with every set (replacing a missed-day mark). The client chooses\nthe id, so a repeated request returns the same workout (status 200) instead of a\nsecond one.",
+        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. With a past `day`, log a workout that took place but was not recorded: it\nis saved as done with every set (replacing a missed-day mark). A practice starts in\nthe `version` the member chose. The client chooses the id, so a repeated request\nreturns the same workout (status 200) instead of a second one.",
         "operationId": "start_workout",
         "security": [
           {
@@ -5893,7 +5927,7 @@
             }
           },
           "422": {
-            "description": "The day is in the future or before the program's start (code: workout_date_invalid)",
+            "description": "The day is in the future or before the program's start (code: workout_date_invalid); a short version of a practice without one (code: practice_no_short_version)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7302,6 +7336,9 @@
           "program_archived",
           "program_active",
           "program_sample_not_found",
+          "active_practice_limit_reached",
+          "practice_has_no_plan",
+          "practice_no_short_version",
           "body_weight_future_date",
           "program_schedule_mismatch",
           "workout_not_found",
@@ -8423,6 +8460,71 @@
         "title": "PlannedWorkout",
         "description": "A workout as the program plans it: the day type's variant with the load of the\nphase, and the warmup (the day type's items, then the variant's)."
       },
+      "PracticeDefinition": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "lifebase.practice",
+            "title": "Format"
+          },
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0,
+            "title": "Description",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WarmupItem"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Items",
+            "description": "The full version."
+          },
+          "short_items": {
+            "items": {
+              "$ref": "#/components/schemas/WarmupItem"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Short Items",
+            "description": "The short version, for days with less time; empty for none.",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "format",
+          "version",
+          "name",
+          "items"
+        ],
+        "title": "PracticeDefinition",
+        "description": "A practice: a checklist (morning exercises, stretching) with an optional short\nversion, without the member's schedule. Each item is done once; an item with a\nduration gets a timer."
+      },
+      "PracticeVersion": {
+        "type": "string",
+        "enum": [
+          "full",
+          "short"
+        ],
+        "title": "PracticeVersion"
+      },
       "ProfileUpdate": {
         "properties": {
           "display_name": {
@@ -8617,6 +8719,14 @@
         "title": "ProgramDefinition",
         "description": "A workout program, without the member's schedule. See the module description."
       },
+      "ProgramKind": {
+        "type": "string",
+        "enum": [
+          "program",
+          "practice"
+        ],
+        "title": "ProgramKind"
+      },
       "ProgramPage": {
         "properties": {
           "total": {
@@ -8656,11 +8766,30 @@
             "format": "uuid",
             "title": "Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind"
+          },
           "status": {
             "$ref": "#/components/schemas/ProgramStatus"
           },
           "definition": {
-            "$ref": "#/components/schemas/ProgramDefinition"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProgramDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/PracticeDefinition"
+              }
+            ],
+            "title": "Definition",
+            "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
+            "discriminator": {
+              "propertyName": "format",
+              "mapping": {
+                "lifebase.practice": "#/components/schemas/PracticeDefinition",
+                "lifebase.program": "#/components/schemas/ProgramDefinition"
+              }
+            }
           },
           "weekdays": {
             "items": {
@@ -8697,7 +8826,15 @@
             "title": "Updated At"
           },
           "position": {
-            "$ref": "#/components/schemas/PlanPosition"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plan pointer; null for a practice."
           },
           "upcoming": {
             "items": {
@@ -8706,11 +8843,15 @@
             "type": "array",
             "title": "Upcoming",
             "description": "The next workouts on their scheduled days; empty for an archived program."
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
           }
         },
         "type": "object",
         "required": [
           "id",
+          "kind",
           "status",
           "definition",
           "weekdays",
@@ -8719,7 +8860,8 @@
           "created_at",
           "updated_at",
           "position",
-          "upcoming"
+          "upcoming",
+          "streak"
         ],
         "title": "ProgramResponse"
       },
@@ -8736,7 +8878,7 @@
                 "type": "array",
                 "maxItems": 7,
                 "minItems": 1,
-                "description": "ISO weekdays (1 = Monday ... 7 = Sunday), as many as the program has workouts per week.",
+                "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
                 "examples": [
                   [
                     1,
@@ -8776,6 +8918,9 @@
             "title": "Code",
             "description": "Identifies the sample: `GET /program-samples/{code}`."
           },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -8785,30 +8930,62 @@
             "title": "Description"
           },
           "workouts_per_week": {
-            "type": "integer",
-            "title": "Workouts Per Week"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workouts Per Week",
+            "description": "Null for a practice."
           },
           "weeks": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Weeks",
-            "description": "How many weeks the phases last together."
+            "description": "How many weeks the phases last together; null for a practice."
           }
         },
         "type": "object",
         "required": [
           "code",
+          "kind",
           "name",
           "description",
           "workouts_per_week",
           "weeks"
         ],
         "title": "ProgramSampleSummary",
-        "description": "A sample program in a list: enough to choose one."
+        "description": "A sample program or practice in a list: enough to choose one."
       },
       "ProgramStart": {
         "properties": {
           "definition": {
-            "$ref": "#/components/schemas/ProgramDefinition"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProgramDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/PracticeDefinition"
+              }
+            ],
+            "title": "Definition",
+            "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
+            "discriminator": {
+              "propertyName": "format",
+              "mapping": {
+                "lifebase.practice": "#/components/schemas/PracticeDefinition",
+                "lifebase.program": "#/components/schemas/ProgramDefinition"
+              }
+            }
           },
           "weekdays": {
             "items": {
@@ -8820,7 +8997,7 @@
             "maxItems": 7,
             "minItems": 1,
             "title": "Weekdays",
-            "description": "ISO weekdays (1 = Monday ... 7 = Sunday), as many as the program has workouts per week.",
+            "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
             "examples": [
               [
                 1,
@@ -8850,7 +9027,7 @@
           "weekdays"
         ],
         "title": "ProgramStart",
-        "description": "Start training by a program, next to the member's other active programs."
+        "description": "Start training by a program or doing a practice, next to the member's others."
       },
       "ProgramStatus": {
         "type": "string",
@@ -8866,6 +9043,9 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind"
           },
           "name": {
             "type": "string",
@@ -8904,19 +9084,32 @@
             "title": "Created At"
           },
           "position": {
-            "$ref": "#/components/schemas/PlanPosition"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPosition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The plan pointer; null for a practice."
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
           }
         },
         "type": "object",
         "required": [
           "id",
+          "kind",
           "name",
           "status",
           "weekdays",
           "start_date",
           "archived_at",
           "created_at",
-          "position"
+          "position",
+          "streak"
         ],
         "title": "ProgramSummary",
         "description": "A program in a list: its name and schedule, without the document."
@@ -9066,7 +9259,7 @@
                 "type": "array",
                 "maxItems": 7,
                 "minItems": 1,
-                "description": "ISO weekdays (1 = Monday ... 7 = Sunday), as many as the program has workouts per week.",
+                "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
                 "examples": [
                   [
                     1,
@@ -9178,6 +9371,26 @@
           "done"
         ],
         "title": "SetMark"
+      },
+      "Streak": {
+        "properties": {
+          "current": {
+            "type": "integer",
+            "title": "Current",
+            "description": "The streak up to today; 0 for an archived one."
+          },
+          "best": {
+            "type": "integer",
+            "title": "Best"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "best"
+        ],
+        "title": "Streak",
+        "description": "Scheduled days in a row that counted (70% done). A day off the schedule never\nbreaks a streak, and today does not until it is over."
       },
       "Theme": {
         "type": "string",
@@ -9845,6 +10058,9 @@
             "format": "uuid",
             "title": "Program Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -9884,18 +10100,29 @@
                 "type": "null"
               }
             ],
-            "description": "After a break the plan offers to go back; null when there is nothing to decide."
+            "description": "After a break the plan offers to go back; null when there is nothing to decide, and always for a practice."
+          },
+          "has_short_version": {
+            "type": "boolean",
+            "title": "Has Short Version",
+            "description": "A practice with a short version."
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
           }
         },
         "type": "object",
         "required": [
           "program_id",
+          "kind",
           "name",
           "scheduled",
           "session",
           "next_workout",
           "next_date",
-          "break_offer"
+          "break_offer",
+          "has_short_version",
+          "streak"
         ],
         "title": "TodayProgram",
         "description": "One active program on the member's today."
@@ -10546,7 +10773,12 @@
               }
             ],
             "title": "Day",
-            "description": "A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout."
+            "description": "A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. A practice's past day can be logged whatever came after it."
+          },
+          "version": {
+            "$ref": "#/components/schemas/PracticeVersion",
+            "description": "A practice's version: `short` needs the practice to have one. Ignored for a program.",
+            "default": "full"
           }
         },
         "additionalProperties": false,
@@ -10556,7 +10788,7 @@
           "program_id"
         ],
         "title": "WorkoutStart",
-        "description": "Start today's workout of a program: the next one the plan waits for."
+        "description": "Start today's workout of a program (the next one the plan waits for), or today's\npractice in the version the member chose."
       },
       "WorkoutStatus": {
         "type": "string",

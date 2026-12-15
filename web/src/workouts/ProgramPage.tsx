@@ -9,7 +9,6 @@ import {
   useStartProgram,
   useUpdateProgramSchedule,
   type DayType,
-  type ProgramResponse,
   type WarmupItem,
 } from '@/api/generated'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -30,6 +29,7 @@ import {
   weekdaysText,
   type Schedule,
 } from './format'
+import { asTrainingProgram, type TrainingProgram } from './kinds'
 import { LoadCard } from './LoadCard'
 import { workoutTitle } from './place'
 import { ScheduleDialog } from './ScheduleDialog'
@@ -53,7 +53,12 @@ export function ProgramPage() {
       </div>
     )
   }
-  return <ProgramView program={query.data} />
+  // Practices get their own page (step 7.7, part 3).
+  const program = asTrainingProgram(query.data)
+  if (program === null) {
+    return <BackLink />
+  }
+  return <ProgramView program={program} />
 }
 
 function BackLink() {
@@ -65,7 +70,7 @@ function BackLink() {
   )
 }
 
-function ProgramView({ program }: { program: ProgramResponse }) {
+function ProgramView({ program }: { program: TrainingProgram }) {
   const { t, i18n } = useTranslation()
   const definition = program.definition
   const phases = phaseWeeks(definition)
@@ -281,7 +286,7 @@ function Warmup({ items }: { items: WarmupItem[] }) {
 
 type Dialog = 'schedule' | 'archive' | 'restore' | 'again' | 'delete' | null
 
-function ProgramActions({ program }: { program: ProgramResponse }) {
+function ProgramActions({ program }: { program: TrainingProgram }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const refresh = useRefreshPrograms()

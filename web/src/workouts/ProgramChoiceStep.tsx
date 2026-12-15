@@ -4,6 +4,7 @@ import { useListProgramSamples } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
+import { isProgramSample } from './kinds'
 import {
   MAX_PROGRAM_FILE_BYTES,
   parseProgramFile,
@@ -52,7 +53,7 @@ export function ProgramChoiceStep({
           {errorMessage(t, samples.error)}
         </p>
       ) : null}
-      {samples.data?.map((sample) => (
+      {samples.data?.filter(isProgramSample).map((sample) => (
         <Option
           key={sample.code}
           selected={value?.kind === 'sample' && value.code === sample.code}
