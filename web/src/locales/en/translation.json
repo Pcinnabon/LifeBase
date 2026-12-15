@@ -770,7 +770,8 @@
       "totalMissed": "Workouts missed",
       "totalPracticeDays": "Practice days counted",
       "longestStreak": "Longest streak now",
-      "weightChange": "{{change}} kg in this period"
+      "weightChange": "{{change}} kg in this period",
+      "all": "All statistics"
     }
   }
 }

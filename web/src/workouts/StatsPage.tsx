@@ -1,3 +1,4 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -24,7 +25,11 @@ const WeightChart = lazy(() => import('./WeightChart'))
 export function StatsPage() {
   const { t, i18n } = useTranslation()
   const [period, setPeriod] = useState<Period>('quarter')
-  const stats = useGetWorkoutStats({ period })
+  const stats = useGetWorkoutStats(
+    { period },
+    // Keep the page while another period loads.
+    { query: { placeholderData: keepPreviousData } },
+  )
 
   return (
     <div className="space-y-6">

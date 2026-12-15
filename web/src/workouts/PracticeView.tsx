@@ -7,6 +7,7 @@ import type {
 import { Badge } from '@/components/ui/badge'
 import { BackToSection } from './BackToSection'
 import { dateText, doseText, weekdaysText } from './format'
+import { ProgramStats } from './ProgramStats'
 import { ProgramActions } from './ProgramActions'
 
 /** One practice: its days, streak, the full and the short checklist, and actions. */
@@ -53,6 +54,7 @@ export function PracticeView({
         ) : null}
         <ProgramActions program={program} />
       </div>
+      <ProgramStats programId={program.id} />
       <Checklist title={t('workouts.practice.full')} items={definition.items} />
       {shortItems.length > 0 ? (
         <Checklist title={t('workouts.practice.short')} items={shortItems} />

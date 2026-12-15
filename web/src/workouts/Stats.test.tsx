@@ -2,7 +2,12 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demoUser, fakeApi } from '@/test/fakeApi'
-import { combine, demoProgram, fakePrograms } from '@/test/fakePrograms'
+import {
+  combine,
+  demoPracticeProgram,
+  demoProgram,
+  fakePrograms,
+} from '@/test/fakePrograms'
 import { demoProgramStats, fakeStats } from '@/test/fakeStats'
 import { fakeWeights } from '@/test/fakeWeights'
 import { demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
@@ -170,5 +175,66 @@ describe('statistics formats', () => {
       }).format(new Date('2026-03-01T00:00:00Z')),
     )
     expect(percentText(0.6667, 'en')).toBe('67%')
+  })
+})
+
+describe("a program's statistics block", () => {
+  it('shows the program on its page and switches the period', async () => {
+    const program = demoProgram()
+    const practice = demoPracticeProgram({
+      id: '7d1c2a40-0000-4000-8000-0000000000aa',
+    })
+    const calls = fakeApi(
+      demoUser(),
+      combine(
+        fakeStats([
+          demoProgramStats({ program_id: program.id }),
+          demoProgramStats({ program_id: practice.id, kind: 'practice' }),
+        ]),
+        fakeWorkouts([demoToday()]),
+        fakePrograms([program, practice]),
+      ),
+    )
+    const events = userEvent.setup()
+    renderRoute(`/workouts/programs/${program.id}`)
+
+    const block = await screen.findByRole('region', { name: 'Statistics' })
+    expect(within(block).getByText('4 of 6')).toBeInTheDocument()
+    expect(
+      within(block).getByRole('link', { name: 'All statistics' }),
+    ).toHaveAttribute('href', '/workouts/stats')
+    await events.click(within(block).getByRole('button', { name: 'All time' }))
+    expect(
+      await screen.findByRole(
+        'img',
+        { name: 'Home strength by month' },
+        CHART_WAIT,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      calls.some(
+        (call) =>
+          call.path ===
+          `/api/v1/stats/workouts?period=all&program_id=${program.id}`,
+      ),
+    ).toBe(true)
+  })
+
+  it('shows a practice on its page', async () => {
+    const practice = demoPracticeProgram()
+    fakeApi(
+      demoUser(),
+      combine(
+        fakeStats([
+          demoProgramStats({ program_id: practice.id, kind: 'practice' }),
+        ]),
+        fakeWorkouts([demoToday()]),
+        fakePrograms([practice]),
+      ),
+    )
+    renderRoute(`/workouts/programs/${practice.id}`)
+
+    const block = await screen.findByRole('region', { name: 'Statistics' })
+    expect(within(block).getByText('Days counted')).toBeInTheDocument()
   })
 })

@@ -818,7 +818,8 @@
       "totalMissed": "Тренировок пропущено",
       "totalPracticeDays": "Дней практик засчитано",
       "longestStreak": "Самая длинная серия сейчас",
-      "weightChange": "{{change}} кг за период"
+      "weightChange": "{{change}} кг за период",
+      "all": "Вся статистика"
     }
   }
 }
