@@ -14,7 +14,8 @@ const TICK_MS = 250
 
 /**
  * The workout's one timer: a rest after a set, or a timed set that ticks itself off
- * when it ends (`onSetDone`) and goes straight into the rest.
+ * when it ends (`onSetDone`) and goes straight into the rest. A load with no rest (a
+ * practice item) has none.
  */
 export function useWorkoutTimer(
   onSetDone: (exercise: number, set: number) => void,
@@ -52,11 +53,15 @@ export function useWorkoutTimer(
         })
         return
       }
-      setTimer({
-        kind: 'rest',
-        seconds: timer.rest,
-        endsAt: at + timer.rest * 1000,
-      })
+      setTimer(
+        timer.rest > 0
+          ? {
+              kind: 'rest',
+              seconds: timer.rest,
+              endsAt: at + timer.rest * 1000,
+            }
+          : null,
+      )
       setDone.current(timer.exercise, timer.set)
     }, TICK_MS)
     return () => clearInterval(id)
@@ -74,7 +79,9 @@ export function useWorkoutTimer(
     /** Rest after a set of this load. */
     startRest: (load: Load) => {
       const seconds = restSeconds(load)
-      begin({ kind: 'rest', seconds, endsAt: Date.now() + seconds * 1000 })
+      if (seconds > 0) {
+        begin({ kind: 'rest', seconds, endsAt: Date.now() + seconds * 1000 })
+      }
     },
     /** A timed set: its duration (each side in turn), then the rest. */
     startSet: (exercise: number, set: number, load: Load) => {

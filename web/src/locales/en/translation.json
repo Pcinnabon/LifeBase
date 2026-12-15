@@ -676,6 +676,36 @@
       "setGoal": "Set a goal",
       "changeGoal": "Change",
       "removeGoal": "Remove the goal"
+    },
+    "practice": {
+      "full": "Full version",
+      "short": "Short version",
+      "start": "Start",
+      "doAnyway": "Do it today anyway",
+      "notToday": "Not on today's schedule",
+      "nextOn": "Next time {{date}}",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "streak_one": "{{count}} day in a row",
+      "streak_other": "{{count}} days in a row",
+      "progress": "{{done}} of {{total}} items",
+      "progressLabel": "Items done",
+      "partial": "Not counted",
+      "rule": "The day counts from 70% of items (the mark on the bar) and keeps the streak going.",
+      "checklist": "Checklist",
+      "itemLabel": "Done: {{name}}",
+      "startTimer": "Start the timer",
+      "finishEarlyTitle": "Finish with fewer than 70% of items?",
+      "finishEarlyText": "The day will not count, and a scheduled day that does not count ends the streak.",
+      "discardTitle": "Discard this day?",
+      "discardText": "The day and its ticked items are deleted.",
+      "home": {
+        "inProgress": "{{title}}: {{done}} of {{total}} items",
+        "counted": "{{title}}: done",
+        "partial": "{{title}}: not counted",
+        "planned": "Today: {{title}}",
+        "rest": "{{title}}: next time {{date}}"
+      }
     }
   }
 }

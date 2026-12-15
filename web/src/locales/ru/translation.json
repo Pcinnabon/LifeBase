@@ -718,6 +718,40 @@
       "setGoal": "Задать цель",
       "changeGoal": "Изменить",
       "removeGoal": "Убрать цель"
+    },
+    "practice": {
+      "full": "Полная версия",
+      "short": "Короткая версия",
+      "start": "Начать",
+      "doAnyway": "Всё равно сделать сегодня",
+      "notToday": "Сегодня не по расписанию",
+      "nextOn": "В следующий раз {{date}}",
+      "items_one": "{{count}} пункт",
+      "items_few": "{{count}} пункта",
+      "items_many": "{{count}} пунктов",
+      "items_other": "{{count}} пункта",
+      "streak_one": "{{count}} день подряд",
+      "streak_few": "{{count}} дня подряд",
+      "streak_many": "{{count}} дней подряд",
+      "streak_other": "{{count}} дня подряд",
+      "progress": "{{done}} из {{total}} пунктов",
+      "progressLabel": "Сделано пунктов",
+      "partial": "Не засчитано",
+      "rule": "День засчитывается от 70% пунктов (отметка на полосе) и продлевает серию.",
+      "checklist": "Чек-лист",
+      "itemLabel": "Сделано: {{name}}",
+      "startTimer": "Запустить таймер",
+      "finishEarlyTitle": "Завершить, сделав меньше 70% пунктов?",
+      "finishEarlyText": "День не засчитается, а незасчитанный день по расписанию прерывает серию.",
+      "discardTitle": "Сбросить этот день?",
+      "discardText": "День и отмеченные пункты удалятся.",
+      "home": {
+        "inProgress": "{{title}}: {{done}} из {{total}} пунктов",
+        "counted": "{{title}}: сделано",
+        "partial": "{{title}}: не засчитано",
+        "planned": "Сегодня: {{title}}",
+        "rest": "{{title}}: в следующий раз {{date}}"
+      }
     }
   }
 }

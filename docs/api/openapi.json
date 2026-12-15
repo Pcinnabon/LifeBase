@@ -10606,6 +10606,10 @@
             "format": "uuid",
             "title": "Program Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind",
+            "description": "The kind of its program: a practice's day has one set per item."
+          },
           "date": {
             "type": "string",
             "format": "date",
@@ -10688,6 +10692,7 @@
         "required": [
           "id",
           "program_id",
+          "kind",
           "date",
           "planned",
           "warmup_done",

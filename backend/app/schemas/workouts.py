@@ -49,6 +49,9 @@ class WorkoutSetResponse(BaseModel):
 class WorkoutSessionResponse(BaseModel):
     id: uuid.UUID
     program_id: uuid.UUID
+    kind: ProgramKind = Field(
+        description="The kind of its program: a practice's day has one set per item."
+    )
     date: date
     planned: PlannedWorkout
     warmup_done: list[int] = Field(description="Positions of the warmup items done.")
