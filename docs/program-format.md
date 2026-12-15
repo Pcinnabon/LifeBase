@@ -12,6 +12,7 @@ The file holds the program only. The member's own schedule (days of the week, st
 - **Variants** of a day type take turns week by week: in program week 1 every day type uses its first variant, in week 2 its second, and so on, starting over after the last. Variants change the exercises while the phases raise the load. A day type with one variant always does the same exercises.
 - **Every exercise has one load per phase**, in the order of the phases.
 - **Warmup** is a checklist before the workout: the day type's common items first, then the variant's own items.
+- **A running program can be changed.** An edited file (or the website's editor) replaces the document of an active program; workouts already logged keep what was planned for them, and the coming workouts follow the new document from the member's place in the plan, so reordering or removing day types, variants or phases can change which workout comes next.
 
 ## Fields
 
