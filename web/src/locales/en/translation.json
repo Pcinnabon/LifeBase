@@ -450,6 +450,13 @@
     "archivedOn": "Archived on {{date}}",
     "startsOn": "Since {{date}}",
     "backToSection": "← Workouts",
+    "periodLabel": "Period",
+    "periods": {
+      "month": "Month",
+      "quarter": "3 months",
+      "year": "Year",
+      "all": "All time"
+    },
     "scheduleLine": "{{days}} · since {{date}}",
     "phases": "Phases",
     "week": "Week {{week}}",
@@ -646,13 +653,6 @@
       "save": "Save",
       "saved": "Saved.",
       "open": "History and chart",
-      "periodLabel": "Period",
-      "periods": {
-        "month": "Month",
-        "quarter": "3 months",
-        "year": "Year",
-        "all": "All time"
-      },
       "periodText": "From {{first}} to {{last}}",
       "latest": "Latest",
       "change": "Change",
@@ -739,6 +739,38 @@
         "remove": "Remove item {{number}}",
         "hint": "Each item needs a name and a number of times or seconds."
       }
+    },
+    "stats": {
+      "title": "Statistics",
+      "programs": "Programs",
+      "none": "No programs or practices in this period.",
+      "done": "Counted",
+      "daysDone": "Days counted",
+      "partial": "Partly done",
+      "missed": "Missed",
+      "targetLine": "Planned",
+      "ofScheduled": "{{done}} of {{scheduled}}",
+      "of": "{{done}} of {{total}}",
+      "completion": "Plan done",
+      "sets": "Sets",
+      "items": "Items",
+      "warmups": "Warmups",
+      "streak": "Streak",
+      "streakValue": "{{current}}, best {{best}}",
+      "perWeek_one": "Target: {{count}} day a week",
+      "perWeek_other": "Target: {{count}} days a week",
+      "chartLabel": {
+        "week": "{{name}} by week",
+        "month": "{{name}} by month"
+      },
+      "missedTitle": "Missed days",
+      "noMissed": "No missed days.",
+      "noReason": "No reason",
+      "totalWorkouts": "Workouts counted",
+      "totalMissed": "Workouts missed",
+      "totalPracticeDays": "Practice days counted",
+      "longestStreak": "Longest streak now",
+      "weightChange": "{{change}} kg in this period"
     }
   }
 }

@@ -20,6 +20,8 @@ import { dateText } from './format'
 interface WeightChartProps {
   points: BodyWeightResponse[]
   goalKg: number | null
+  /** A smaller chart, for a summary card. */
+  compact?: boolean
 }
 
 /** A short day for the axis, for example "2 Mar". */
@@ -35,7 +37,11 @@ function shortDay(isoDate: string, language: string): string {
  * The period's weights as a line, with the goal as a dashed line. Loaded on demand:
  * the chart library is the biggest part of this page.
  */
-export default function WeightChart({ points, goalKg }: WeightChartProps) {
+export default function WeightChart({
+  points,
+  goalKg,
+  compact = false,
+}: WeightChartProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const config = {
@@ -52,7 +58,7 @@ export default function WeightChart({ points, goalKg }: WeightChartProps) {
   return (
     <ChartContainer
       config={config}
-      className="aspect-auto h-64 w-full"
+      className={`aspect-auto w-full ${compact ? 'h-32' : 'h-64'}`}
       role="img"
       aria-label={t('workouts.weight.chartLabel')}
     >
