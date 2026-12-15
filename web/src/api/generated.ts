@@ -638,6 +638,18 @@ export interface MemberRating {
   rating: number
 }
 
+/**
+ * Missed scheduled days by reason; `none` is a past scheduled day with no workout
+ * and no reason.
+ */
+export interface MissedCounts {
+  skipped_lazy?: number
+  skipped_sick?: number
+  skipped_busy?: number
+  rest?: number
+  none?: number
+}
+
 export interface OwnerTransfer {
   /** The member who becomes the owner. */
   user_id: string
@@ -992,6 +1004,53 @@ export interface ProgramStart {
 }
 
 /**
+ * One week or month of the period, cut to the period's days.
+ */
+export interface StatsPeriodPart {
+  first: string
+  last: string
+  /** The program's scheduled days in this part while it was active: the target to compare with. */
+  scheduled: number
+  /** Workouts that counted (at least 70% of the sets). */
+  done: number
+  /** Finished workouts that did not count. */
+  partial: number
+  /** Missed scheduled days, with or without a reason. */
+  missed: number
+}
+
+/**
+ * A program's or practice's statistics in the period.
+ */
+export interface ProgramStats {
+  program_id: string
+  kind: ProgramKind
+  status: ProgramStatus
+  name: string
+  /** The program's days per week. */
+  target_per_week: number
+  /** The period's weeks or months, oldest first. */
+  parts: StatsPeriodPart[]
+  /** Scheduled days in the period while the program was active. */
+  scheduled: number
+  done: number
+  partial: number
+  missed: MissedCounts
+  /** Counted workouts divided by the finished, partial and missed ones (rest days left out), from 0 to 1; null when there is nothing to divide. */
+  completion: number | null
+  /** Sets ticked off in the period's workouts. */
+  sets_done: number
+  /** Sets planned in the period's workouts. */
+  sets_total: number
+  /** Finished workouts that had a warmup. */
+  warmups_planned: number
+  /** Of these, workouts with at least 70% of the warmup done. */
+  warmups_done: number
+  /** The streak up to today and the best one, not cut to the period. */
+  streak: Streak
+}
+
+/**
  * One member's rating, with who gave it. Never the email.
  */
 export interface RatingResponse {
@@ -1071,6 +1130,30 @@ export interface SetMark {
   set: number
   done: boolean
 }
+
+/**
+ * How a period is split for a chart: ISO weeks (Monday to Sunday) for a month or a
+ * quarter, calendar months for a year or all time.
+ */
+export type StatsBucket = (typeof StatsBucket)[keyof typeof StatsBucket]
+
+export const StatsBucket = {
+  week: 'week',
+  month: 'month',
+} as const
+
+/**
+ * A period ending on the member's today: 30, 91 or 365 days, or since the first
+ * program started.
+ */
+export type StatsPeriod = (typeof StatsPeriod)[keyof typeof StatsPeriod]
+
+export const StatsPeriod = {
+  month: 'month',
+  quarter: 'quarter',
+  year: 'year',
+  all: 'all',
+} as const
 
 /**
  * How many entries the watchlist has, in total and by status.
@@ -1378,6 +1461,20 @@ export interface WorkoutStart {
 }
 
 /**
+ * The member's workout statistics over a period.
+ */
+export interface WorkoutStats {
+  period: StatsPeriod
+  bucket: StatsBucket
+  /** The first day of the period. */
+  first: string
+  /** The last day of the period: the member's today. */
+  last: string
+  /** Active programs and practices, and archived ones with workouts in the period (or just the one asked for), in the order they were created. */
+  programs: ProgramStats[]
+}
+
+/**
  * Change an open workout's warmup or note, finish it, or reopen the program's latest
  * finished workout. Send only what changes.
  */
@@ -1588,6 +1685,13 @@ export type GetWorkoutCalendarParams = {
   from: string
   /** The last day (at most a year later). */
   to: string
+}
+
+export type GetWorkoutStatsParams = {
+  /** The period ending on the member's today. */
+  period?: StatsPeriod
+  /** Only this program or practice, also an archived one. */
+  program_id?: string | null
 }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -10769,6 +10873,204 @@ export function useGetWorkoutCalendar<
   queryKey: DataTag<QueryKey, TData, TError>
 } {
   const queryOptions = getGetWorkoutCalendarQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetWorkoutStatsUrl = (params?: GetWorkoutStatsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/stats/workouts?${stringifiedParams}`
+    : `/api/v1/stats/workouts`
+}
+
+/**
+ * The member's workout statistics over a period, per program and practice: each
+ * week (month, for a year or all time) with its scheduled, counted, partial and missed
+ * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * @summary Get My Workout Stats
+ */
+export const getWorkoutStats = async (
+  params?: GetWorkoutStatsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<WorkoutStats> => {
+  return http<WorkoutStats>(getGetWorkoutStatsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetWorkoutStatsQueryKey = (params?: GetWorkoutStatsParams) => {
+  return [`/api/v1/stats/workouts`, ...(params ? [params] : [])] as const
+}
+
+export const getGetWorkoutStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWorkoutStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetWorkoutStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutStats>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetWorkoutStatsQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkoutStats>>> = ({
+    signal,
+  }) => getWorkoutStats(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWorkoutStats>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkoutStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWorkoutStats>>
+>
+export type GetWorkoutStatsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's workout statistics over a period, per program and practice: each
+ * week (month, for a year or all time) with its scheduled, counted, partial and missed
+ * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * @summary Get My Workout Stats
+ */
+export function useGetWorkoutStats<
+  TData = Awaited<ReturnType<typeof getWorkoutStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | GetWorkoutStatsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutStats>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutStats>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutStats>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's workout statistics over a period, per program and practice: each
+ * week (month, for a year or all time) with its scheduled, counted, partial and missed
+ * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * @summary Get My Workout Stats
+ */
+export function useGetWorkoutStats<
+  TData = Awaited<ReturnType<typeof getWorkoutStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetWorkoutStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutStats>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkoutStats>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkoutStats>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's workout statistics over a period, per program and practice: each
+ * week (month, for a year or all time) with its scheduled, counted, partial and missed
+ * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * @summary Get My Workout Stats
+ */
+export function useGetWorkoutStats<
+  TData = Awaited<ReturnType<typeof getWorkoutStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetWorkoutStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutStats>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+}
+/**
+ * The member's workout statistics over a period, per program and practice: each
+ * week (month, for a year or all time) with its scheduled, counted, partial and missed
+ * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * @summary Get My Workout Stats
+ */
+export function useGetWorkoutStats<
+  TData = Awaited<ReturnType<typeof getWorkoutStats>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetWorkoutStatsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getWorkoutStats>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>
+} {
+  const queryOptions = getGetWorkoutStatsQueryOptions(params, options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,

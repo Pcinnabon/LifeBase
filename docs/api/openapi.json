@@ -6601,6 +6601,118 @@
           }
         }
       }
+    },
+    "/api/v1/stats/workouts": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get My Workout Stats",
+        "description": "The member's workout statistics over a period, per program and practice: each\nweek (month, for a year or all time) with its scheduled, counted, partial and missed\ndays; the missed days by reason; the completion, sets and warmups; the streak.",
+        "operationId": "get_workout_stats",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StatsPeriod",
+              "description": "The period ending on the member's today.",
+              "default": "quarter"
+            },
+            "description": "The period ending on the member's today."
+          },
+          {
+            "name": "program_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this program or practice, also an archived one.",
+              "title": "Program Id"
+            },
+            "description": "Only this program or practice, also an archived one."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutStats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8144,6 +8256,38 @@
         "title": "MemberResponse",
         "description": "A person in a watchlist, as the other members see them. Never the email."
       },
+      "MissedCounts": {
+        "properties": {
+          "skipped_lazy": {
+            "type": "integer",
+            "title": "Skipped Lazy",
+            "default": 0
+          },
+          "skipped_sick": {
+            "type": "integer",
+            "title": "Skipped Sick",
+            "default": 0
+          },
+          "skipped_busy": {
+            "type": "integer",
+            "title": "Skipped Busy",
+            "default": 0
+          },
+          "rest": {
+            "type": "integer",
+            "title": "Rest",
+            "default": 0
+          },
+          "none": {
+            "type": "integer",
+            "title": "None",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "MissedCounts",
+        "description": "Missed scheduled days by reason; `none` is a past scheduled day with no workout\nand no reason."
+      },
       "MissedReason": {
         "type": "string",
         "enum": [
@@ -9046,6 +9190,111 @@
         "title": "ProgramStart",
         "description": "Start training by a program or doing a practice, next to the member's others."
       },
+      "ProgramStats": {
+        "properties": {
+          "program_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Program Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProgramStatus"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "target_per_week": {
+            "type": "integer",
+            "title": "Target Per Week",
+            "description": "The program's days per week."
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/StatsPeriodPart"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "The period's weeks or months, oldest first."
+          },
+          "scheduled": {
+            "type": "integer",
+            "title": "Scheduled",
+            "description": "Scheduled days in the period while the program was active."
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "partial": {
+            "type": "integer",
+            "title": "Partial"
+          },
+          "missed": {
+            "$ref": "#/components/schemas/MissedCounts"
+          },
+          "completion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion",
+            "description": "Counted workouts divided by the finished, partial and missed ones (rest days left out), from 0 to 1; null when there is nothing to divide."
+          },
+          "sets_done": {
+            "type": "integer",
+            "title": "Sets Done",
+            "description": "Sets ticked off in the period's workouts."
+          },
+          "sets_total": {
+            "type": "integer",
+            "title": "Sets Total",
+            "description": "Sets planned in the period's workouts."
+          },
+          "warmups_planned": {
+            "type": "integer",
+            "title": "Warmups Planned",
+            "description": "Finished workouts that had a warmup."
+          },
+          "warmups_done": {
+            "type": "integer",
+            "title": "Warmups Done",
+            "description": "Of these, workouts with at least 70% of the warmup done."
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak",
+            "description": "The streak up to today and the best one, not cut to the period."
+          }
+        },
+        "type": "object",
+        "required": [
+          "program_id",
+          "kind",
+          "status",
+          "name",
+          "target_per_week",
+          "parts",
+          "scheduled",
+          "done",
+          "partial",
+          "missed",
+          "completion",
+          "sets_done",
+          "sets_total",
+          "warmups_planned",
+          "warmups_done",
+          "streak"
+        ],
+        "title": "ProgramStats",
+        "description": "A program's or practice's statistics in the period."
+      },
       "ProgramStatus": {
         "type": "string",
         "enum": [
@@ -9388,6 +9637,71 @@
           "done"
         ],
         "title": "SetMark"
+      },
+      "StatsBucket": {
+        "type": "string",
+        "enum": [
+          "week",
+          "month"
+        ],
+        "title": "StatsBucket",
+        "description": "How a period is split for a chart: ISO weeks (Monday to Sunday) for a month or a\nquarter, calendar months for a year or all time."
+      },
+      "StatsPeriod": {
+        "type": "string",
+        "enum": [
+          "month",
+          "quarter",
+          "year",
+          "all"
+        ],
+        "title": "StatsPeriod",
+        "description": "A period ending on the member's today: 30, 91 or 365 days, or since the first\nprogram started."
+      },
+      "StatsPeriodPart": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "scheduled": {
+            "type": "integer",
+            "title": "Scheduled",
+            "description": "The program's scheduled days in this part while it was active: the target to compare with."
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "description": "Workouts that counted (at least 70% of the sets)."
+          },
+          "partial": {
+            "type": "integer",
+            "title": "Partial",
+            "description": "Finished workouts that did not count."
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed",
+            "description": "Missed scheduled days, with or without a reason."
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "scheduled",
+          "done",
+          "partial",
+          "missed"
+        ],
+        "title": "StatsPeriodPart",
+        "description": "One week or month of the period, cut to the period's days."
       },
       "Streak": {
         "properties": {
@@ -10811,6 +11125,46 @@
         ],
         "title": "WorkoutStart",
         "description": "Start today's workout of a program (the next one the plan waits for), or today's\npractice in the version the member chose."
+      },
+      "WorkoutStats": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/StatsPeriod"
+          },
+          "bucket": {
+            "$ref": "#/components/schemas/StatsBucket"
+          },
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First",
+            "description": "The first day of the period."
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last",
+            "description": "The last day of the period: the member's today."
+          },
+          "programs": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramStats"
+            },
+            "type": "array",
+            "title": "Programs",
+            "description": "Active programs and practices, and archived ones with workouts in the period (or just the one asked for), in the order they were created."
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "bucket",
+          "first",
+          "last",
+          "programs"
+        ],
+        "title": "WorkoutStats",
+        "description": "The member's workout statistics over a period."
       },
       "WorkoutStatus": {
         "type": "string",

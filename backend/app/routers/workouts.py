@@ -19,6 +19,7 @@ from app.core.security import CurrentUser
 from app.models import Program, ProgramStatus, WorkoutSession, WorkoutStatus
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
+from app.schemas.stats import StatsPeriod, WorkoutStats
 from app.schemas.workouts import (
     BulkStatusResult,
     BulkStatusUpdate,
@@ -36,6 +37,7 @@ from app.schemas.workouts import (
 )
 from app.services.local_dates import user_today
 from app.services.programs import get_program
+from app.services.workout_stats import workout_stats
 from app.services.workouts import (
     InvalidDateError,
     InvalidPeriodError,
@@ -441,3 +443,35 @@ def get_my_calendar(
         raise ApiError(422, ErrorCode.WORKOUT_PERIOD_INVALID) from None
     db.commit()
     return CalendarResponse(first=from_, last=to, today=today, entries=entries)
+
+
+@router.get(
+    "/stats/workouts",
+    response_model=WorkoutStats,
+    operation_id="get_workout_stats",
+    responses={
+        404: {"model": ErrorResponse, "description": "No such program (code: program_not_found)"}
+    },
+)
+def get_my_workout_stats(
+    user: CurrentUser,
+    today: Today,
+    db: Annotated[Session, Depends(get_db)],
+    period: Annotated[
+        StatsPeriod, Query(description="The period ending on the member's today.")
+    ] = StatsPeriod.QUARTER,
+    program_id: Annotated[
+        uuid.UUID | None, Query(description="Only this program or practice, also an archived one.")
+    ] = None,
+) -> WorkoutStats:
+    """The member's workout statistics over a period, per program and practice: each
+    week (month, for a year or all time) with its scheduled, counted, partial and missed
+    days; the missed days by reason; the completion, sets and warmups; the streak."""
+    program = None
+    if program_id is not None:
+        program = get_program(db, user, program_id)
+        if program is None:
+            raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND)
+    stats = workout_stats(db, user, period, today, program)
+    db.commit()
+    return stats
