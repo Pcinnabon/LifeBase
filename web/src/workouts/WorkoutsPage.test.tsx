@@ -51,7 +51,7 @@ describe('the workouts section', () => {
       `/workouts/programs/${drills.id}`,
     )
     expect(
-      await screen.findByRole('link', { name: 'Archive (1 program)' }),
+      await screen.findByRole('link', { name: 'Archive (1)' }),
     ).toHaveAttribute('href', '/workouts/archive')
   })
 

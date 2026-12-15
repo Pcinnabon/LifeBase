@@ -31,7 +31,7 @@ export function ScheduleDialog({
   title: string
   description?: string
   submit: string
-  workoutsPerWeek: number
+  workoutsPerWeek: number | null
   initial: Schedule
   pending: boolean
   error: unknown
@@ -73,7 +73,7 @@ function ScheduleForm({
   title: string
   description?: string
   submit: string
-  workoutsPerWeek: number
+  workoutsPerWeek: number | null
   initial: Schedule
   pending: boolean
   error: unknown

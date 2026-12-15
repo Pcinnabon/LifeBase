@@ -1,9 +1,39 @@
 import type {
+  PracticeDefinition,
   ProgramDefinition,
   ProgramResponse,
   ProgramSummary,
 } from '@/api/generated'
 import { json, type FakeRoutes } from './fakeApi'
+
+/** A small made-up practice: two items, the first also the short version. */
+export function demoPracticeDefinition(
+  changes: Partial<PracticeDefinition> = {},
+): PracticeDefinition {
+  const fold = { name: 'Forward fold', tip: '', dose: { duration_seconds: 45 } }
+  return {
+    format: 'lifebase.practice',
+    version: 1,
+    name: 'Sample stretching',
+    description: 'Made-up practice for tests.',
+    items: [fold, { name: 'Twist', tip: 'Slowly.', dose: { reps_min: 5 } }],
+    short_items: [fold],
+    ...changes,
+  }
+}
+
+/** A practice as `GET /programs/{id}` answers. */
+export function demoPracticeProgram(
+  changes: Partial<ProgramResponse> = {},
+): ProgramResponse {
+  return demoProgram({
+    kind: 'practice',
+    definition: demoPracticeDefinition(),
+    weekdays: [1, 2, 3, 4, 5, 6, 7],
+    position: null,
+    ...changes,
+  })
+}
 
 /** A small made-up program: two phases, two day types, two variants of the first. */
 export function demoDefinition(
@@ -163,11 +193,13 @@ export function fakePrograms(initial: ProgramResponse[]): FakeRoutes {
     if (url.pathname === '/api/v1/programs' && method === 'POST') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a ProgramStart
       const start = body as {
-        definition: ProgramDefinition
+        definition: ProgramDefinition | PracticeDefinition
         weekdays: number[]
         start_date: string
       }
+      const practice = start.definition.format === 'lifebase.practice'
       const created = demoProgram({
+        ...(practice ? { kind: 'practice', position: null } : {}),
         definition: start.definition,
         weekdays: start.weekdays,
         start_date: start.start_date,
@@ -255,6 +287,9 @@ export function fakeSamplesAndWeights(): FakeRoutes {
     }
     if (path === '/api/v1/program-samples/home' && method === 'GET') {
       return json(200, sample)
+    }
+    if (path === '/api/v1/program-samples/stretching' && method === 'GET') {
+      return json(200, demoPracticeDefinition())
     }
     const weight = /^\/api\/v1\/body-weights\/([\d-]+)$/.exec(path)
     if (weight && method === 'PUT') {

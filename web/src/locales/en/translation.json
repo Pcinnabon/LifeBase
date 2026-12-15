@@ -477,10 +477,9 @@
     },
     "archive": {
       "title": "Archive",
-      "text": "Programs you no longer train by, with their statistics.",
+      "text": "Programs and practices you no longer do, with their history.",
       "empty": "The archive is empty.",
-      "open_one": "Archive ({{count}} program)",
-      "open_other": "Archive ({{count}} programs)"
+      "open": "Archive ({{count}})"
     },
     "schedule": {
       "days": "Days of the week",
@@ -705,6 +704,40 @@
         "partial": "{{title}}: not counted",
         "planned": "Today: {{title}}",
         "rest": "{{title}}: next time {{date}}"
+      },
+      "daysHint": "Choose any days.",
+      "noStreak": "No streak yet.",
+      "best_one": "Best: {{count}} day in a row",
+      "best_other": "Best: {{count}} days in a row",
+      "restoreText": "The practice goes back to your active ones. Choose its days.",
+      "startOverText": "A new copy of the practice starts with a new streak. This one stays in the archive.",
+      "archiveTitle": "Archive this practice?",
+      "archiveText": "It leaves your days. It stays in the archive with its history, and you can bring it back later.",
+      "deleteTitle": "Delete this practice for good?",
+      "deleteText": "The practice and all its days will be deleted. This cannot be undone.",
+      "section": "Practices",
+      "emptyText": "Short checklists on their own days, such as morning exercises or stretching.",
+      "add": "Add a practice",
+      "chooseTitle": "Choose a practice",
+      "scheduleText": "The practice goes on these days of the week, starting from the start date. Any number of days.",
+      "fileText": "A practice as a JSON file, for example one you downloaded or made with an AI assistant.",
+      "fileInvalid": "This file is not a LifeBase practice.",
+      "fileRejected": "The file does not match the practice format. Fix it and upload it again.",
+      "startPractice": "Start the practice",
+      "editor": {
+        "title": "Make your own",
+        "text": "A name and a list of items; mark the ones for the short version.",
+        "name": "Name",
+        "item": "Item {{number}}",
+        "itemName": "What to do",
+        "reps": "Times",
+        "seconds": "Seconds",
+        "perSide": "Each side",
+        "tip": "Tip",
+        "inShort": "In the short version",
+        "add": "Add an item",
+        "remove": "Remove item {{number}}",
+        "hint": "Each item needs a name and a number of times or seconds."
       }
     }
   }
