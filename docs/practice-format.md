@@ -9,6 +9,7 @@ The file holds the checklist only. The member's own days of the week are chosen 
 - **Every day is the same checklist.** A practice has no phases or plan: each scheduled day the member opens it and ticks the items off. An item with a duration gets a timer that ticks it off when it ends (each side in turn for `per_side`).
 - **Two versions.** `items` is the full version. `short_items` is an optional short version for days with less time (fewer items or smaller doses). The member picks the version each day.
 - **A day counts** when at least 70% of its items are done. Counted scheduled days in a row make a **streak**; a day off the schedule never breaks it.
+- **A running practice can be changed.** An edited file (or the website's editor) replaces its document; days already logged keep their checklist.
 
 ## Fields
 

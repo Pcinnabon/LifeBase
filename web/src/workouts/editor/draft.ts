@@ -78,6 +78,7 @@ export type Problem =
   | 'repsOrder'
   | 'noExercises'
   | 'tooManyWeeks'
+  | 'noItems'
   | 'invalid'
 
 /** A problem at a place in the document, written as the API's field path
@@ -156,18 +157,18 @@ export function emptyProgram(names: DefaultNames): ProgramDraft {
 // From a document. The document may come from an uploaded file that had only a quick
 // look, so every value is read defensively.
 
-function record(value: unknown): Record<string, unknown> {
+export function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- checked to be a plain object just above
       (value as Record<string, unknown>)
     : {}
 }
 
-function list(value: unknown): unknown[] {
+export function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
 
-function text(value: unknown): string {
+export function text(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
@@ -177,7 +178,7 @@ function numberText(value: unknown): string {
     : ''
 }
 
-function doseDraft(value: unknown): DoseDraft {
+export function doseDraft(value: unknown): DoseDraft {
   const dose = record(value)
   return {
     repsMin: numberText(dose.reps_min),
@@ -189,7 +190,8 @@ function doseDraft(value: unknown): DoseDraft {
   }
 }
 
-function warmupDraft(value: unknown): WarmupDraft {
+/** A warmup item (or a practice item) as the editor holds it. */
+export function warmupDraft(value: unknown): WarmupDraft {
   const item = record(value)
   return {
     name: text(item.name),
@@ -281,7 +283,8 @@ export function decimalNumber(
   return Number.isFinite(number) && number >= 0 && number <= max ? number : null
 }
 
-class Collector {
+/** Gathers the problems found while a draft becomes a document. */
+export class Collector {
   readonly issues: Issue[] = []
 
   add(path: string, problem: Problem): void {
@@ -365,7 +368,8 @@ function collectLoad(c: Collector, path: string, draft: LoadDraft): Load {
   return { ...dose, sets, rest_seconds: rest ?? null }
 }
 
-function collectWarmup(
+/** Warmup items (or practice items) at a place, checked. */
+export function collectWarmup(
   c: Collector,
   path: string,
   items: WarmupDraft[],
@@ -462,7 +466,9 @@ export function issuesFromDetails(
     const path = detail.loc
       .slice(start + 1)
       // A tagged union names its member; it is not a place in the document.
-      .filter((part) => part !== 'lifebase.program')
+      .filter(
+        (part) => part !== 'lifebase.program' && part !== 'lifebase.practice',
+      )
       .join('.')
     const missing =
       detail.type === 'missing' || detail.type === 'string_too_short'
@@ -510,4 +516,45 @@ export function move(items: unknown[], from: number, to: number): void {
   if (item !== undefined) {
     items.splice(to, 0, item)
   }
+}
+
+/** Where workout number `sequence` (from 0) falls in a program, as the API plans it:
+ * day types in turn, variants by week, phases by week with the last one repeating. */
+export function planPlace(definition: ProgramDefinition, sequence: number) {
+  const week = Math.floor(sequence / definition.workouts_per_week)
+  const dayTypeIndex = sequence % definition.day_types.length
+  const dayType = definition.day_types[dayTypeIndex]
+  const variantIndex = dayType ? week % dayType.variants.length : 0
+  let phaseIndex = definition.phases.length - 1
+  let weeks = 0
+  for (const [index, phase] of definition.phases.entries()) {
+    weeks += phase.weeks
+    if (week < weeks) {
+      phaseIndex = index
+      break
+    }
+  }
+  return {
+    dayTypeIndex,
+    variantIndex,
+    phaseIndex,
+    dayTypeName: dayType?.name ?? '',
+    variantName: dayType?.variants[variantIndex]?.name ?? '',
+    phaseName: definition.phases[phaseIndex]?.name ?? '',
+  }
+}
+
+export type PlanPlaceOf = ReturnType<typeof planPlace>
+
+/** True when the same workout of the plan becomes another day type, variant or phase:
+ * by its place, or by its name when blocks were reordered or renamed. */
+export function placeMoved(before: PlanPlaceOf, after: PlanPlaceOf): boolean {
+  return (
+    before.dayTypeIndex !== after.dayTypeIndex ||
+    before.variantIndex !== after.variantIndex ||
+    before.phaseIndex !== after.phaseIndex ||
+    before.dayTypeName !== after.dayTypeName ||
+    before.variantName !== after.variantName ||
+    before.phaseName !== after.phaseName
+  )
 }

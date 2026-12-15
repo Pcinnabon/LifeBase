@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   useArchiveProgram,
   useDeleteProgram,
@@ -79,9 +79,16 @@ export function ProgramActions({ program }: { program: ProgramResponse }) {
           </Button>
         </>
       ) : (
-        <Button variant="outline" onClick={() => setOpen('schedule')}>
-          {t('workouts.actions.schedule')}
-        </Button>
+        <>
+          <Button variant="outline" asChild>
+            <Link to={`/workouts/programs/${program.id}/edit`}>
+              {t('workouts.editor.edit')}
+            </Link>
+          </Button>
+          <Button variant="outline" onClick={() => setOpen('schedule')}>
+            {t('workouts.actions.schedule')}
+          </Button>
+        </>
       )}
       <Button
         variant="outline"

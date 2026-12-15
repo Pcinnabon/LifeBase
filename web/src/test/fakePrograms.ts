@@ -241,6 +241,20 @@ export function fakePrograms(initial: ProgramResponse[]): FakeRoutes {
     if (method === 'PATCH' && !action) {
       return json(200, replace(rescheduled))
     }
+    if (method === 'PUT' && action === 'definition') {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a DefinitionReplace
+      const edit = body as {
+        definition: ProgramDefinition | PracticeDefinition
+        weekdays?: number[]
+      }
+      return json(
+        200,
+        replace({
+          definition: edit.definition,
+          ...(edit.weekdays ? { weekdays: edit.weekdays } : {}),
+        }),
+      )
+    }
     if (method === 'POST' && action === 'archive') {
       return json(
         200,

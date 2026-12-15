@@ -439,7 +439,7 @@
   "welcome": {
     "about": "A private portal for friends and family, open by invitation.",
     "watchlists": "Shared watchlists: movies, series and anime to watch together, with statuses, everyone's ratings and labels.",
-    "workouts": "Workout tracking: coming soon.",
+    "workouts": "Workouts: your own programs and practices on your days, with timers, a calendar and statistics.",
     "privacy": "Privacy policy"
   },
   "workouts": {
@@ -850,8 +850,26 @@
         "repsOrder": "“Up to” needs reps, and not fewer of them.",
         "noExercises": "Add at least one exercise.",
         "tooManyWeeks": "Phases can last 104 weeks together at most.",
-        "invalid": "Check this value."
-      }
+        "invalid": "Check this value.",
+        "noItems": "Add at least one item."
+      },
+      "backToProgram": "Back to “{{name}}”",
+      "editProgram": "Edit the program",
+      "editPractice": "Edit the practice",
+      "editText": "Logged workouts stay as they were; the coming ones follow the changes.",
+      "edit": "Edit",
+      "practiceName": "Name",
+      "fullItems": "Full version",
+      "fullItemsText": "What the practice is, item by item.",
+      "shortItems": "Short version",
+      "shortItemsText": "For days with less time; leave it empty if there is none.",
+      "itemName": "What to do",
+      "itemNumber": "Item {{number}}",
+      "addItem": "Add an item",
+      "saveTitle": "Save the changes?",
+      "placeMoves": "Your next workout changes: it was {{before}}, it becomes {{after}}. Workouts already logged stay as they were.",
+      "newDays": "The program now has {{count}} workouts a week: pick their days.",
+      "saveAnyway": "Save"
     }
   }
 }

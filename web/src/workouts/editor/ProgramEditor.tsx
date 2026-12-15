@@ -417,7 +417,7 @@ export function ProgramEditor({
   )
 }
 
-function Section({
+export function Section({
   title,
   text,
   children,
@@ -505,7 +505,7 @@ function Collapsible({
   )
 }
 
-function IssueAt({ path }: { path: string }) {
+export function IssueAt({ path }: { path: string }) {
   return <ProblemText problem={useIssue(path)} />
 }
 
@@ -647,17 +647,27 @@ function ExerciseRow({
   )
 }
 
-/** Warmup items edited in place: a name, the amount and a tip. */
-function WarmupList({
+/** Warmup items (or practice items) edited in place: a name, the amount and a tip. */
+export function WarmupList({
   path,
   items,
   onChange,
+  labels,
+  max = LIMITS.warmup,
 }: {
   path: string
   items: WarmupDraft[]
   onChange: (items: WarmupDraft[]) => void
+  /** The list's labels; warmup ones by default. */
+  labels?: { item: string; numbered: (number: number) => string; add: string }
+  max?: number
 }) {
   const { t } = useTranslation()
+  const words = labels ?? {
+    item: t('workouts.editor.warmupName'),
+    numbered: (number: number) => t('workouts.editor.warmupNumber', { number }),
+    add: t('workouts.editor.addWarmup'),
+  }
   const setItem = (index: number, item: WarmupDraft) =>
     onChange(items.map((other, at) => (at === index ? item : other)))
   return (
@@ -665,9 +675,7 @@ function WarmupList({
       <ol className="space-y-2">
         {items.map((item, index) => {
           const itemPath = `${path}.${index}`
-          const label =
-            item.name.trim() ||
-            t('workouts.editor.warmupNumber', { number: index + 1 })
+          const label = item.name.trim() || words.numbered(index + 1)
           return (
             <li
               key={index}
@@ -676,7 +684,7 @@ function WarmupList({
               <div className="flex items-start gap-2">
                 <Field
                   path={`${itemPath}.name`}
-                  label={t('workouts.editor.warmupName')}
+                  label={words.item}
                   hideLabel
                   maxLength={100}
                   className="flex-1"
@@ -717,10 +725,10 @@ function WarmupList({
         })}
       </ol>
       <AddButton
-        disabled={items.length >= LIMITS.warmup}
+        disabled={items.length >= max}
         onClick={() => onChange([...items, emptyWarmup()])}
       >
-        {t('workouts.editor.addWarmup')}
+        {words.add}
       </AddButton>
     </div>
   )
