@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '@/api/http'
 import { errorMessage } from '@/i18n/errors'
 import { isRejectedFile, workoutsPerWeek } from './programChoice'
 import { ScheduleFields } from './ScheduleFields'
@@ -22,7 +23,11 @@ export function ScheduleStep({ state }: { state: ProgramStartState }) {
         <p role="alert" className="text-sm text-destructive">
           {isRejectedFile(choice, start.error)
             ? t('workouts.add.fileRejected')
-            : errorMessage(t, start.error)}
+            : choice?.kind === 'edited' &&
+                start.error instanceof ApiError &&
+                start.error.code === 'validation_error'
+              ? t('workouts.editor.rejected')
+              : errorMessage(t, start.error)}
         </p>
       ) : null}
     </div>

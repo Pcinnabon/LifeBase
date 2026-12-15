@@ -1,6 +1,6 @@
 // Adds DOM matchers such as toBeInTheDocument() to expect().
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeAll } from 'vitest'
 import i18n, { initI18n } from '../i18n'
 
@@ -15,6 +15,10 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 }
+
+// Pages with charts are loaded on demand; when every test file runs in parallel (as in
+// CI), loading one can take longer than the default second of findBy* and waitFor.
+configure({ asyncUtilTimeout: 3000 })
 
 // Tests run in English unless a test switches the language.
 beforeAll(async () => {
