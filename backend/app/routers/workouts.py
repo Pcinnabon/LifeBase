@@ -115,9 +115,13 @@ OwnWorkout = Annotated[WorkoutSession, Depends(_workout)]
 
 def session_response(db: Session, workout: WorkoutSession) -> WorkoutSessionResponse:
     finished = workout.open_on is None
+    # A workout is deleted with its program, so the program is there.
+    program = db.get(Program, workout.program_id)
+    assert program is not None
     return WorkoutSessionResponse(
         id=workout.id,
         program_id=workout.program_id,
+        kind=program.kind,
         date=workout.date,
         planned=PlannedWorkout.model_validate(workout.planned),
         warmup_done=workout.warmup_done,

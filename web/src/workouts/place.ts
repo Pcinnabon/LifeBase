@@ -27,3 +27,10 @@ export const COUNTED_SHARE = 0.7
 export function counts(done: number, total: number): boolean {
   return total > 0 && done >= Math.ceil(total * COUNTED_SHARE - 1e-9)
 }
+
+/** "Full version" or "Short version" of a practice day. */
+export function versionText(t: TFunction, variantIndex: number): string {
+  return variantIndex === 0
+    ? t('workouts.practice.full')
+    : t('workouts.practice.short')
+}

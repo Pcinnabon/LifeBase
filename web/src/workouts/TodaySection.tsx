@@ -1,8 +1,10 @@
+import { Flame } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import {
   useGetWorkoutsToday,
   useStartWorkout,
+  type PracticeVersion,
   type TodayProgram,
   type WorkoutSessionResponse,
 } from '@/api/generated'
@@ -19,10 +21,11 @@ import { errorMessage } from '@/i18n/errors'
 import { BreakOfferNotice } from './BreakOfferNotice'
 import { useRefreshWorkouts } from './cache'
 import { dateText } from './format'
-import { placeText, workoutTitle } from './place'
+import { placeText, versionText, workoutTitle } from './place'
 import { WeightCard } from './WeightCard'
 
-/** The day's screen: every active program's workout for today and the body weight. */
+/** The day's screen: every active program's workout and practice for today, and the
+ * body weight. */
 export function TodaySection() {
   const { t } = useTranslation()
   const today = useGetWorkoutsToday()
@@ -42,7 +45,11 @@ export function TodaySection() {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {today.data?.programs.map((item) => (
           <li key={item.program_id}>
-            <TodayCard item={item} />
+            {item.kind === 'practice' ? (
+              <PracticeCard item={item} />
+            ) : (
+              <TodayCard item={item} />
+            )}
           </li>
         ))}
         {/* After the workouts, so they keep the first place on a phone. */}
@@ -54,8 +61,8 @@ export function TodaySection() {
   )
 }
 
-function TodayCard({ item }: { item: TodayProgram }) {
-  const { t, i18n } = useTranslation()
+/** Starts today's workout (or practice day) and opens it. */
+function useBegin(programId: string) {
   const navigate = useNavigate()
   const refresh = useRefreshWorkouts()
   const start = useStartWorkout({
@@ -66,10 +73,16 @@ function TodayCard({ item }: { item: TodayProgram }) {
       },
     },
   })
-  const begin = () =>
+  const begin = (version?: PracticeVersion) =>
     start.mutate({
-      data: { id: crypto.randomUUID(), program_id: item.program_id },
+      data: { id: crypto.randomUUID(), program_id: programId, version },
     })
+  return { start, begin }
+}
+
+function TodayCard({ item }: { item: TodayProgram }) {
+  const { t, i18n } = useTranslation()
+  const { start, begin } = useBegin(item.program_id)
   const workout = item.session
   const shown = workout ? workout.planned : item.next_workout
   const resting = !workout && !item.scheduled
@@ -109,7 +122,7 @@ function TodayCard({ item }: { item: TodayProgram }) {
           <Button
             variant={resting ? 'outline' : 'default'}
             disabled={start.isPending}
-            onClick={begin}
+            onClick={() => begin()}
           >
             {resting
               ? t('workouts.today.trainAnyway')
@@ -126,22 +139,100 @@ function TodayCard({ item }: { item: TodayProgram }) {
   )
 }
 
-/** Sets done so far, or how the finished workout went. */
+/** A practice for today: its streak and the version to start, or the day in progress. */
+function PracticeCard({ item }: { item: TodayProgram }) {
+  const { t, i18n } = useTranslation()
+  const { start, begin } = useBegin(item.program_id)
+  const day = item.session
+  const resting = !day && !item.scheduled
+  const items = item.next_workout.exercises.length
+
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle className="break-words">{item.name}</CardTitle>
+        <CardDescription>
+          {day
+            ? versionText(t, day.planned.variant_index)
+            : resting
+              ? `${t('workouts.practice.notToday')} · ${t(
+                  'workouts.practice.nextOn',
+                  { date: dateText(item.next_date, i18n.language) },
+                )}`
+              : t('workouts.practice.items', { count: items })}
+        </CardDescription>
+        {item.streak.current > 0 ? (
+          <CardDescription className="flex items-center gap-1 font-medium text-foreground">
+            <Flame aria-hidden="true" className="size-4 text-primary" />
+            {t('workouts.practice.streak', { count: item.streak.current })}
+          </CardDescription>
+        ) : null}
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {day ? <WorkoutState workout={day} /> : null}
+        {day ? (
+          <Button asChild variant={day.open ? 'default' : 'outline'}>
+            <Link to={`/workouts/sessions/${day.id}`}>
+              {day.open
+                ? t('workouts.today.continue')
+                : t('workouts.today.open')}
+            </Link>
+          </Button>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={resting ? 'outline' : 'default'}
+              disabled={start.isPending}
+              onClick={() => begin('full')}
+            >
+              {resting
+                ? t('workouts.practice.doAnyway')
+                : item.has_short_version
+                  ? t('workouts.practice.full')
+                  : t('workouts.practice.start')}
+            </Button>
+            {item.has_short_version ? (
+              <Button
+                variant="outline"
+                disabled={start.isPending}
+                onClick={() => begin('short')}
+              >
+                {t('workouts.practice.short')}
+              </Button>
+            ) : null}
+          </div>
+        )}
+        {start.error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(t, start.error)}
+          </p>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Sets (or a practice's items) done so far, or how the finished day went. */
 export function WorkoutState({ workout }: { workout: WorkoutSessionResponse }) {
   const { t } = useTranslation()
+  const practice = workout.kind === 'practice'
+  const progress = { done: workout.done_sets, total: workout.total_sets }
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="tabular-nums">
-        {t('workouts.session.progress', {
-          done: workout.done_sets,
-          total: workout.total_sets,
-        })}
+        {practice
+          ? t('workouts.practice.progress', progress)
+          : t('workouts.session.progress', progress)}
       </span>
       {workout.status === 'done' ? (
         <Badge>{t('workouts.session.counted')}</Badge>
       ) : null}
       {workout.status === 'partial' ? (
-        <Badge variant="secondary">{t('workouts.session.partial')}</Badge>
+        <Badge variant="secondary">
+          {practice
+            ? t('workouts.practice.partial')
+            : t('workouts.session.partial')}
+        </Badge>
       ) : null}
     </div>
   )

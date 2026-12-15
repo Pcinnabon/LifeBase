@@ -145,6 +145,9 @@ def test_full_and_short_versions(client: TestClient, user_a: SignedInUser) -> No
     assert full["planned"]["variant_name"] == "full"
     assert full["total_sets"] == 10
     assert full["planned"]["exercises"][9]["load"]["duration_seconds"] == 30
+    # A practice item is done once, with no rest after it.
+    assert full["planned"]["exercises"][9]["load"]["rest_seconds"] == 0
+    assert full["kind"] == "practice"
 
 
 def test_no_short_version(client: TestClient, user_a: SignedInUser) -> None:

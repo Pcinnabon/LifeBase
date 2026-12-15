@@ -21,12 +21,19 @@ import { cn } from '@/lib/utils'
 import { useRefreshWorkouts } from './cache'
 import { doseText } from './format'
 import { LoadCard } from './LoadCard'
-import { COUNTED_SHARE, counts, placeText, workoutTitle } from './place'
+import {
+  COUNTED_SHARE,
+  counts,
+  placeText,
+  versionText,
+  workoutTitle,
+} from './place'
 import { TimerBar } from './TimerBar'
 import { WorkoutState } from './TodaySection'
 import { useWorkoutTimer } from './useWorkoutTimer'
 
-/** One logged workout: warmup, exercises with their sets as cells, finishing. */
+/** One logged workout: warmup, exercises with their sets as cells, finishing; a
+ * practice's day as a checklist of its items. */
 export function WorkoutSessionPage() {
   const { t } = useTranslation()
   const { sessionId = '' } = useParams()
@@ -150,6 +157,7 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
   const finishNow = () =>
     finish.mutate({ workoutId: workout.id, data: { finished: true } })
   const planned = workout.planned
+  const practice = workout.kind === 'practice'
   const counted = counts(workout.done_sets, workout.total_sets)
   const open = workout.open
   const error = mark.error ?? update.error
@@ -162,16 +170,18 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
     <div className={cn('space-y-6', timer && 'pb-24')}>
       <div className="space-y-2">
         <BackLink />
-        {program.data ? (
+        {program.data && !practice ? (
           <p className="text-sm text-muted-foreground">
             {program.data.definition.name}
           </p>
         ) : null}
         <h1 className="text-2xl font-semibold break-words">
-          {workoutTitle(planned)}
+          {practice ? planned.day_type_name : workoutTitle(planned)}
         </h1>
         <p className="text-muted-foreground">
-          {placeText(t, planned)}
+          {practice
+            ? versionText(t, planned.variant_index)
+            : placeText(t, planned)}
           {planned.focus ? ` · ${planned.focus}` : ''}
         </p>
         <p className="text-sm text-muted-foreground">
@@ -181,7 +191,11 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
           }).format(new Date(`${workout.date}T00:00:00Z`))}
         </p>
         <WorkoutState workout={workout} />
-        <Progress done={workout.done_sets} total={workout.total_sets} />
+        <Progress
+          done={workout.done_sets}
+          total={workout.total_sets}
+          practice={practice}
+        />
       </div>
 
       {planned.warmup.length > 0 ? (
@@ -218,68 +232,132 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
         </section>
       ) : null}
 
-      <section aria-labelledby="exercises-heading" className="space-y-3">
-        <h2 id="exercises-heading" className="text-lg font-medium">
-          {t('workouts.session.exercises')}
-        </h2>
-        <ol className="grid gap-3 lg:grid-cols-2">
-          {planned.exercises.map((exercise, exerciseIndex) => (
-            <li key={exerciseIndex} className="space-y-2">
-              <LoadCard
-                name={exercise.name}
-                tip={exercise.tip}
-                load={exercise.load}
-              >
-                <div
-                  role="group"
-                  aria-label={t('workouts.session.setsOf', {
-                    name: exercise.name,
-                  })}
-                  className="mt-3 flex flex-wrap gap-2"
+      {practice ? (
+        <section aria-labelledby="checklist-heading" className="space-y-3">
+          <h2 id="checklist-heading" className="text-lg font-medium">
+            {t('workouts.practice.checklist')}
+          </h2>
+          <ol className="grid gap-2 lg:grid-cols-2">
+            {planned.exercises.map((item, index) => {
+              const done = workout.sets.some(
+                (row) => row.exercise === index && row.done,
+              )
+              return (
+                <li
+                  key={index}
+                  className="flex items-start gap-3 rounded-lg border p-3"
                 >
-                  {workout.sets
-                    .filter((item) => item.exercise === exerciseIndex)
-                    .map((item) => (
-                      <button
-                        key={item.set}
-                        type="button"
-                        aria-pressed={item.done}
-                        aria-label={t('workouts.session.setLabel', {
-                          number: item.set + 1,
-                          total: exercise.load.sets,
-                        })}
-                        disabled={!open}
-                        onClick={() => toggleSet(exerciseIndex, item.set)}
-                        className={cn(
-                          'flex size-12 items-center justify-center rounded-lg border text-base font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default',
-                          item.done
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'bg-background hover:bg-accent',
-                        )}
+                  <button
+                    type="button"
+                    aria-pressed={done}
+                    aria-label={t('workouts.practice.itemLabel', {
+                      name: item.name,
+                    })}
+                    disabled={!open}
+                    onClick={() => toggleSet(index, 0)}
+                    className={cn(
+                      'flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default',
+                      done
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'bg-background hover:bg-accent',
+                    )}
+                  >
+                    {done ? (
+                      <Check className="size-5" aria-hidden="true" />
+                    ) : null}
+                  </button>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="font-medium break-words">{item.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {doseText(t, i18n.language, item.load)}
+                    </p>
+                    {item.tip ? (
+                      <p className="text-sm text-muted-foreground">
+                        {item.tip}
+                      </p>
+                    ) : null}
+                    {open && !done && item.load.duration_seconds != null ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="mt-2"
+                        disabled={timer?.kind === 'set'}
+                        onClick={() => clock.startSet(index, 0, item.load)}
                       >
-                        {item.done ? (
-                          <Check className="size-5" aria-hidden="true" />
-                        ) : (
-                          item.set + 1
-                        )}
-                      </button>
-                    ))}
-                </div>
-                {open && exercise.load.duration_seconds != null ? (
-                  <TimedSetButton
-                    workout={workout}
-                    exercise={exerciseIndex}
-                    running={timer?.kind === 'set'}
-                    onStart={(set) =>
-                      clock.startSet(exerciseIndex, set, exercise.load)
-                    }
-                  />
-                ) : null}
-              </LoadCard>
-            </li>
-          ))}
-        </ol>
-      </section>
+                        <Play aria-hidden="true" />
+                        {t('workouts.practice.startTimer')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ) : (
+        <section aria-labelledby="exercises-heading" className="space-y-3">
+          <h2 id="exercises-heading" className="text-lg font-medium">
+            {t('workouts.session.exercises')}
+          </h2>
+          <ol className="grid gap-3 lg:grid-cols-2">
+            {planned.exercises.map((exercise, exerciseIndex) => (
+              <li key={exerciseIndex} className="space-y-2">
+                <LoadCard
+                  name={exercise.name}
+                  tip={exercise.tip}
+                  load={exercise.load}
+                >
+                  <div
+                    role="group"
+                    aria-label={t('workouts.session.setsOf', {
+                      name: exercise.name,
+                    })}
+                    className="mt-3 flex flex-wrap gap-2"
+                  >
+                    {workout.sets
+                      .filter((item) => item.exercise === exerciseIndex)
+                      .map((item) => (
+                        <button
+                          key={item.set}
+                          type="button"
+                          aria-pressed={item.done}
+                          aria-label={t('workouts.session.setLabel', {
+                            number: item.set + 1,
+                            total: exercise.load.sets,
+                          })}
+                          disabled={!open}
+                          onClick={() => toggleSet(exerciseIndex, item.set)}
+                          className={cn(
+                            'flex size-12 items-center justify-center rounded-lg border text-base font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default',
+                            item.done
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'bg-background hover:bg-accent',
+                          )}
+                        >
+                          {item.done ? (
+                            <Check className="size-5" aria-hidden="true" />
+                          ) : (
+                            item.set + 1
+                          )}
+                        </button>
+                      ))}
+                  </div>
+                  {open && exercise.load.duration_seconds != null ? (
+                    <TimedSetButton
+                      workout={workout}
+                      exercise={exerciseIndex}
+                      running={timer?.kind === 'set'}
+                      onStart={(set) =>
+                        clock.startSet(exerciseIndex, set, exercise.load)
+                      }
+                    />
+                  ) : null}
+                </LoadCard>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {error ? (
         <p role="alert" className="text-sm text-destructive">
@@ -330,8 +408,16 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
       <ConfirmDialog
         open={dialog === 'finish'}
         onOpenChange={(value) => setDialog(value ? 'finish' : null)}
-        title={t('workouts.session.finishEarlyTitle')}
-        text={t('workouts.session.finishEarlyText')}
+        title={
+          practice
+            ? t('workouts.practice.finishEarlyTitle')
+            : t('workouts.session.finishEarlyTitle')
+        }
+        text={
+          practice
+            ? t('workouts.practice.finishEarlyText')
+            : t('workouts.session.finishEarlyText')
+        }
         confirm={t('workouts.session.finish')}
         pending={finish.isPending}
         error={finish.error}
@@ -340,8 +426,16 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
       <ConfirmDialog
         open={dialog === 'discard'}
         onOpenChange={(value) => setDialog(value ? 'discard' : null)}
-        title={t('workouts.session.discardTitle')}
-        text={t('workouts.session.discardText')}
+        title={
+          practice
+            ? t('workouts.practice.discardTitle')
+            : t('workouts.session.discardTitle')
+        }
+        text={
+          practice
+            ? t('workouts.practice.discardText')
+            : t('workouts.session.discardText')
+        }
         confirm={t('workouts.session.discard')}
         pending={discard.isPending}
         error={discard.error}
@@ -384,14 +478,26 @@ function TimedSetButton({
   )
 }
 
-function Progress({ done, total }: { done: number; total: number }) {
+function Progress({
+  done,
+  total,
+  practice,
+}: {
+  done: number
+  total: number
+  practice: boolean
+}) {
   const { t } = useTranslation()
   const share = total === 0 ? 0 : done / total
   return (
     <div className="space-y-1">
       <div
         role="progressbar"
-        aria-label={t('workouts.session.progressLabel')}
+        aria-label={
+          practice
+            ? t('workouts.practice.progressLabel')
+            : t('workouts.session.progressLabel')
+        }
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}
@@ -408,7 +514,7 @@ function Progress({ done, total }: { done: number; total: number }) {
         />
       </div>
       <p className="text-xs text-muted-foreground">
-        {t('workouts.session.rule')}
+        {practice ? t('workouts.practice.rule') : t('workouts.session.rule')}
       </p>
     </div>
   )

@@ -63,14 +63,58 @@ export function demoToday(changes: Partial<TodayProgram> = {}): TodayProgram {
   }
 }
 
+/** A practice for today: three items, the last one timed, and a short version. */
+export function demoPractice(
+  changes: Partial<TodayProgram> = {},
+): TodayProgram {
+  const item = (
+    name: string,
+    dose: Partial<PlannedWorkout['exercises'][0]['load']>,
+  ) => ({
+    name,
+    tip: '',
+    load: { sets: 1, rest_seconds: 0, note: '', ...dose },
+  })
+  return demoToday({
+    program_id: '00000000-0000-4000-9000-000000000099',
+    kind: 'practice',
+    name: 'Morning routine',
+    has_short_version: true,
+    next_workout: demoPlanned({
+      day_type_name: 'Morning routine',
+      variant_name: 'full',
+      variant_index: 0,
+      warmup: [],
+      exercises: [
+        item('Arm circles', { reps_min: 10 }),
+        item('Squats', { reps_min: 12 }),
+        item('Plank', { duration_seconds: 30 }),
+      ],
+    }),
+    ...changes,
+  })
+}
+
+/** A practice's short version in the test double: its first item. */
+function shortVersion(planned: PlannedWorkout): PlannedWorkout {
+  return {
+    ...planned,
+    variant_index: 1,
+    variant_name: 'short',
+    exercises: planned.exercises.slice(0, 1),
+  }
+}
+
 function newSession(
   id: string,
   programId: string,
   planned: PlannedWorkout,
+  kind: TodayProgram['kind'] = 'program',
 ): WorkoutSessionResponse {
   return {
     id,
     program_id: programId,
+    kind,
     date: TODAY,
     planned,
     warmup_done: [],
@@ -128,14 +172,18 @@ export function fakeWorkouts(initial: TodayProgram[]): FakeRoutes {
     }
     if (path === '/api/v1/sessions' && method === 'POST') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a WorkoutStart
-      const start = body as { id: string; program_id: string }
+      const start = body as { id: string; program_id: string; version?: string }
       const item = today.find((entry) => entry.program_id === start.program_id)
       if (!item) {
         return json(404, { error: { code: 'program_not_found' } })
       }
+      const planned =
+        start.version === 'short'
+          ? shortVersion(item.next_workout)
+          : item.next_workout
       return json(
         201,
-        save(newSession(start.id, start.program_id, item.next_workout)),
+        save(newSession(start.id, start.program_id, planned, item.kind)),
       )
     }
     const match = /^\/api\/v1\/sessions\/([^/]+)(\/sets)?$/.exec(path)

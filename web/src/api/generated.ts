@@ -1215,6 +1215,8 @@ export const WorkoutStatus = {
 export interface WorkoutSessionResponse {
   id: string
   program_id: string
+  /** The kind of its program: a practice's day has one set per item. */
+  kind: ProgramKind
   date: string
   planned: PlannedWorkout
   /** Positions of the warmup items done. */

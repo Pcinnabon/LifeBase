@@ -199,7 +199,8 @@ class PracticeDefinition(_Strict):
                     Exercise(
                         name=item.name,
                         tip=item.tip,
-                        loads=[Load(sets=1, **item.dose.model_dump())],
+                        # One go per item, with no rest after it.
+                        loads=[Load(sets=1, rest_seconds=0, **item.dose.model_dump())],
                     )
                     for item in items
                 ],
