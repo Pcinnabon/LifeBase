@@ -109,6 +109,7 @@ export function demoProgram(
   const id = `00000000-0000-4000-9000-${String(nextId++).padStart(12, '0')}`
   return {
     id,
+    kind: 'program',
     status: 'active',
     definition: demoDefinition(),
     weekdays: [1, 3, 5],
@@ -125,6 +126,7 @@ export function demoProgram(
       phase_name: 'Learning',
     },
     upcoming: [],
+    streak: { current: 0, best: 0 },
     ...changes,
   }
 }
@@ -132,6 +134,7 @@ export function demoProgram(
 function summary(program: ProgramResponse): ProgramSummary {
   return {
     id: program.id,
+    kind: program.kind,
     name: program.definition.name,
     status: program.status,
     weekdays: program.weekdays,
@@ -139,6 +142,7 @@ function summary(program: ProgramResponse): ProgramSummary {
     archived_at: program.archived_at,
     created_at: program.created_at,
     position: program.position,
+    streak: program.streak,
   }
 }
 
@@ -149,8 +153,10 @@ export function fakePrograms(initial: ProgramResponse[]): FakeRoutes {
     const url = new URL(path, 'http://site')
     if (url.pathname === '/api/v1/programs' && method === 'GET') {
       const status = url.searchParams.get('status')
+      const kind = url.searchParams.get('kind')
       const items = programs
         .filter((program) => status === null || program.status === status)
+        .filter((program) => kind === null || program.kind === kind)
         .map(summary)
       return json(200, { items, total: items.length, limit: 100, offset: 0 })
     }
@@ -231,10 +237,19 @@ export function fakeSamplesAndWeights(): FakeRoutes {
       return json(200, [
         {
           code: 'home',
+          kind: 'program',
           name: sample.name,
           description: sample.description,
           workouts_per_week: sample.workouts_per_week,
           weeks: 6,
+        },
+        {
+          code: 'stretching',
+          kind: 'practice',
+          name: 'Sample stretching',
+          description: '',
+          workouts_per_week: null,
+          weeks: null,
         },
       ])
     }

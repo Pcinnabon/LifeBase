@@ -1,0 +1,77 @@
+{
+  "format": "lifebase.practice",
+  "version": 1,
+  "name": "Evening stretching",
+  "description": "A made-up sample: gentle stretches before bed, about 8 minutes. Breathe out into each stretch, never bounce.",
+  "items": [
+    {
+      "name": "Forward fold",
+      "tip": "Knees soft, let the head hang.",
+      "dose": {
+        "duration_seconds": 45
+      }
+    },
+    {
+      "name": "Hamstring stretch",
+      "tip": "Lying on the back, leg up, a towel around the foot.",
+      "dose": {
+        "duration_seconds": 30,
+        "per_side": true
+      }
+    },
+    {
+      "name": "Hip flexor stretch",
+      "tip": "Kneeling lunge, hips forward.",
+      "dose": {
+        "duration_seconds": 30,
+        "per_side": true
+      }
+    },
+    {
+      "name": "Chest opener",
+      "tip": "Hands clasped behind the back.",
+      "dose": {
+        "duration_seconds": 30
+      }
+    },
+    {
+      "name": "Child's pose",
+      "tip": "Arms long, forehead down.",
+      "dose": {
+        "duration_seconds": 60
+      }
+    },
+    {
+      "name": "Spinal twist",
+      "tip": "Lying on the back, knees to one side.",
+      "dose": {
+        "duration_seconds": 30,
+        "per_side": true
+      }
+    }
+  ],
+  "short_items": [
+    {
+      "name": "Forward fold",
+      "tip": "Knees soft, let the head hang.",
+      "dose": {
+        "duration_seconds": 45
+      }
+    },
+    {
+      "name": "Child's pose",
+      "tip": "Arms long, forehead down.",
+      "dose": {
+        "duration_seconds": 60
+      }
+    },
+    {
+      "name": "Spinal twist",
+      "tip": "Lying on the back, knees to one side.",
+      "dose": {
+        "duration_seconds": 30,
+        "per_side": true
+      }
+    }
+  ]
+}

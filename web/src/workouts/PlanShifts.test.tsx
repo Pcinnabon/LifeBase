@@ -67,7 +67,9 @@ describe('the break offer', () => {
 describe('plan shifts on the program page', () => {
   function open(shifts: PlanShiftResponse[] = [], sequence = 4) {
     const program = demoProgram()
-    program.position = { ...program.position, sequence }
+    if (program.position !== null) {
+      program.position = { ...program.position, sequence }
+    }
     const calls = fakeApi(
       demoUser(),
       combine(fakeShifts(shifts), fakePrograms([program])),

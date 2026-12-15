@@ -17,6 +17,11 @@ How a program runs:
   member's language, plus a short free-text note ("from the knees").
 - Warmup items are a checklist: a common part per day type and extra items per
   variant.
+
+A practice (`PracticeDefinition`, format "lifebase.practice") is a simpler document: a
+checklist of items with an optional short version, done on the member's chosen days.
+The backend runs it as a one-day program (`as_program`), so both kinds share the log,
+the 70% rule, the timers and the calendar.
 """
 
 import datetime as dt
@@ -28,13 +33,14 @@ from typing import Annotated, Literal, Self
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Discriminator,
     Field,
     StringConstraints,
     field_validator,
     model_validator,
 )
 
-from app.models import PlanShiftKind, ProgramStatus
+from app.models import PlanShiftKind, ProgramKind, ProgramStatus
 from app.schemas.pagination import PageInfo
 
 PROGRAM_FORMAT = "lifebase.program"
@@ -46,6 +52,7 @@ MAX_DAY_TYPES = 7
 MAX_VARIANTS = 10
 MAX_EXERCISES = 30
 MAX_WARMUP_ITEMS = 30
+MAX_PRACTICE_ITEMS = 40
 
 
 def _text(max_length: int, *, min_length: int = 0) -> StringConstraints:
@@ -163,22 +170,84 @@ class ProgramDefinition(_Strict):
         return self
 
 
+class PracticeDefinition(_Strict):
+    """A practice: a checklist (morning exercises, stretching) with an optional short
+    version, without the member's schedule. Each item is done once; an item with a
+    duration gets a timer."""
+
+    format: Literal["lifebase.practice"]
+    version: Literal[1]
+    name: Name
+    description: Description = ""
+    items: list[WarmupItem] = Field(
+        min_length=1, max_length=MAX_PRACTICE_ITEMS, description="The full version."
+    )
+    short_items: list[WarmupItem] = Field(
+        default=[],
+        max_length=MAX_PRACTICE_ITEMS,
+        description="The short version, for days with less time; empty for none.",
+    )
+
+    def as_program(self, days_per_week: int) -> ProgramDefinition:
+        """The practice as a program of one phase and one day type: its versions are the
+        variants (full first), every item an exercise of one set."""
+
+        def variant(name: str, items: list[WarmupItem]) -> Variant:
+            return Variant(
+                name=name,
+                exercises=[
+                    Exercise(
+                        name=item.name,
+                        tip=item.tip,
+                        loads=[Load(sets=1, **item.dose.model_dump())],
+                    )
+                    for item in items
+                ],
+            )
+
+        variants = [variant("full", self.items)]
+        if self.short_items:
+            variants.append(variant("short", self.short_items))
+        return ProgramDefinition(
+            format="lifebase.program",
+            version=1,
+            name=self.name,
+            description=self.description,
+            workouts_per_week=days_per_week,
+            phases=[Phase(name=self.name, weeks=1)],
+            day_types=[DayType(name=self.name, variants=variants)],
+        )
+
+
+AnyDefinition = Annotated[
+    ProgramDefinition | PracticeDefinition,
+    Discriminator("format"),
+    Field(description="A program (`lifebase.program`) or a practice (`lifebase.practice`)."),
+]
+
+
+def kind_of(definition: ProgramDefinition | PracticeDefinition) -> ProgramKind:
+    return (
+        ProgramKind.PRACTICE if isinstance(definition, PracticeDefinition) else ProgramKind.PROGRAM
+    )
+
+
 Weekdays = Annotated[
     list[Annotated[int, Field(ge=1, le=7)]],
     Field(
         min_length=1,
         max_length=7,
-        description="ISO weekdays (1 = Monday ... 7 = Sunday), as many as the program "
-        "has workouts per week.",
+        description="ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program "
+        "has workouts per week, any days for a practice.",
         examples=[[1, 3, 5]],
     ),
 ]
 
 
 class ProgramStart(_Strict):
-    """Start training by a program, next to the member's other active programs."""
+    """Start training by a program or doing a practice, next to the member's others."""
 
-    definition: ProgramDefinition
+    definition: AnyDefinition
     weekdays: Weekdays
     start_date: date | None = Field(
         default=None, description="The member's local date; null for today."
@@ -239,49 +308,74 @@ class PlanPosition(BaseModel):
     phase_name: str
 
 
+class Streak(BaseModel):
+    """Scheduled days in a row that counted (70% done). A day off the schedule never
+    breaks a streak, and today does not until it is over."""
+
+    current: int = Field(description="The streak up to today; 0 for an archived one.")
+    best: int
+
+
 class ProgramResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    kind: ProgramKind
     status: ProgramStatus
-    definition: ProgramDefinition
+    definition: AnyDefinition
     weekdays: list[int]
     start_date: date
     archived_at: datetime | None
     created_at: datetime
     updated_at: datetime
-    position: PlanPosition
+    position: PlanPosition | None = Field(description="The plan pointer; null for a practice.")
     upcoming: list[UpcomingWorkout] = Field(
         description="The next workouts on their scheduled days; empty for an archived program."
     )
+    streak: Streak
 
 
 class ProgramSummary(BaseModel):
     """A program in a list: its name and schedule, without the document."""
 
     id: uuid.UUID
+    kind: ProgramKind
     name: str
     status: ProgramStatus
     weekdays: list[int]
     start_date: date
     archived_at: datetime | None
     created_at: datetime
-    position: PlanPosition
+    position: PlanPosition | None = Field(description="The plan pointer; null for a practice.")
+    streak: Streak
 
 
 class ProgramSampleSummary(BaseModel):
-    """A sample program in a list: enough to choose one."""
+    """A sample program or practice in a list: enough to choose one."""
 
     code: str = Field(description="Identifies the sample: `GET /program-samples/{code}`.")
+    kind: ProgramKind
     name: str
     description: str
-    workouts_per_week: int
-    weeks: int = Field(description="How many weeks the phases last together.")
+    workouts_per_week: int | None = Field(description="Null for a practice.")
+    weeks: int | None = Field(
+        description="How many weeks the phases last together; null for a practice."
+    )
 
     @classmethod
-    def of(cls, code: str, definition: ProgramDefinition) -> Self:
+    def of(cls, code: str, definition: ProgramDefinition | PracticeDefinition) -> Self:
+        if isinstance(definition, PracticeDefinition):
+            return cls(
+                code=code,
+                kind=ProgramKind.PRACTICE,
+                name=definition.name,
+                description=definition.description,
+                workouts_per_week=None,
+                weeks=None,
+            )
         return cls(
             code=code,
+            kind=ProgramKind.PROGRAM,
             name=definition.name,
             description=definition.description,
             workouts_per_week=definition.workouts_per_week,

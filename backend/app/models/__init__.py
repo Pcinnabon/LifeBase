@@ -3,7 +3,7 @@
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
-from app.models.program import Program, ProgramStatus
+from app.models.program import Program, ProgramKind, ProgramStatus
 from app.models.rate_limit import RateLimitCounter
 from app.models.title import (
     Genre,
@@ -50,6 +50,7 @@ __all__ = [
     "LabelColor",
     "Locale",
     "Program",
+    "ProgramKind",
     "ProgramStatus",
     "Provider",
     "RateLimitCounter",

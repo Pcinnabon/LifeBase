@@ -2,7 +2,7 @@
 
 A LifeBase workout program is one JSON file. A member uploads it on the website, downloads it to keep or share, or asks an AI assistant to write one. This page describes the format, version 1. The API checks every file against the same rules (`ProgramDefinition` in `backend/app/schemas/programs.py`, also published as the `ProgramDefinition` component of `docs/api/openapi.json`). A broken file is rejected as a whole, and the error names the exact place of each problem.
 
-The file holds the program only. The member's own schedule (days of the week, start date) is chosen in LifeBase when the program starts, so the same file works for anyone. A member may train by several programs at once, each on its own days: for example a strength program and a separate one for sport-specific drills (coordination, endurance, work with a racket or a ball). Write one file per program.
+The file holds the program only. The member's own schedule (days of the week, start date) is chosen in LifeBase when the program starts, so the same file works for anyone. A member may train by several programs at once, each on its own days: for example a strength program and a separate one for sport-specific drills (coordination, endurance, work with a racket or a ball). Write one file per program. Simpler checklists done on chosen days (morning exercises, stretching) are practices, with their own format: [practice-format.md](practice-format.md).
 
 ## How a program runs
 

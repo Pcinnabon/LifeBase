@@ -5,7 +5,11 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { ProgramCard } from './WorkoutsPage'
 
-const ARCHIVE_PAGE = { status: 'archived', limit: 100 } as const
+const ARCHIVE_PAGE = {
+  status: 'archived',
+  kind: 'program',
+  limit: 100,
+} as const
 
 /** Programs the member no longer trains by, newest first. */
 export function ArchivePage() {

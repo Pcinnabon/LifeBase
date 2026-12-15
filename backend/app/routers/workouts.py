@@ -24,6 +24,7 @@ from app.schemas.workouts import (
     BulkStatusUpdate,
     CalendarResponse,
     PlannedWorkout,
+    PracticeVersion,
     TodayProgram,
     TodayResponse,
     WorkoutSessionPage,
@@ -38,6 +39,7 @@ from app.services.programs import get_program
 from app.services.workouts import (
     InvalidDateError,
     InvalidPeriodError,
+    NoShortVersionError,
     ProgramNotActiveError,
     SetNotFoundError,
     WorkoutExistsError,
@@ -53,14 +55,17 @@ from app.services.workouts import (
     delete_workout,
     get_workout,
     is_latest,
+    is_practice,
     is_scheduled,
     list_workouts,
     mark_missed,
     mark_sets,
     plan_pointers,
+    planned_practice,
     planned_workout,
     scheduled_days,
     start_workout,
+    streaks,
     update_workout,
 )
 
@@ -138,29 +143,37 @@ def session_response(db: Session, workout: WorkoutSession) -> WorkoutSessionResp
 def get_my_today(
     user: CurrentUser, today: Today, db: Annotated[Session, Depends(get_db)]
 ) -> TodayResponse:
-    """The member's today: every active program with today's workout (started or not),
-    whether today is one of its days, and its next day. A workout can be started on any
-    day; outside the program's days it is the same next workout of the plan."""
+    """The member's today: every active program and practice with today's workout
+    (started or not), whether today is one of its days, its next day and its streak. A
+    workout can be started on any day; outside the program's days it is the same next
+    workout of the plan. A practice's next workout is its full version."""
     programs = db.scalars(
         select(Program)
         .where(Program.user_id == user.id, Program.status == ProgramStatus.ACTIVE)
         .order_by(Program.created_at)
     ).all()
     pointers = plan_pointers(db, [program.id for program in programs])
+    streak = streaks(db, programs, today)
     items = []
     for program in programs:
         workout = current_workout(db, program, today)
         definition = definition_of(program)
         pointer = pointers[program.id][1]
+        practice = is_practice(program)
         items.append(
             TodayProgram(
                 program_id=program.id,
+                kind=program.kind,
                 name=definition.name,
                 scheduled=is_scheduled(program, today),
                 session=session_response(db, workout) if workout else None,
-                next_workout=planned_workout(definition, pointer),
+                next_workout=planned_practice(definition, PracticeVersion.FULL)
+                if practice
+                else planned_workout(definition, pointer),
                 next_date=next(scheduled_days(program, today + timedelta(days=1))),
                 break_offer=break_offer(db, program, pointer, today),
+                has_short_version=practice and len(definition.day_types[0].variants) > 1,
+                streak=streak[program.id],
             )
         )
     db.commit()
@@ -215,7 +228,8 @@ def list_my_workouts(
         422: {
             "model": ErrorResponse,
             "description": "The day is in the future or before the program's start "
-            "(code: workout_date_invalid)",
+            "(code: workout_date_invalid); a short version of a practice without one "
+            "(code: practice_no_short_version)",
         },
     },
 )
@@ -228,14 +242,14 @@ def start_my_workout(
 ) -> WorkoutSessionResponse:
     """Start today's workout of an active program: the workout the plan waits for, on
     any day. With a past `day`, log a workout that took place but was not recorded: it
-    is saved as done with every set (replacing a missed-day mark). The client chooses
-    the id, so a repeated request returns the same workout (status 200) instead of a
-    second one."""
+    is saved as done with every set (replacing a missed-day mark). A practice starts in
+    the `version` the member chose. The client chooses the id, so a repeated request
+    returns the same workout (status 200) instead of a second one."""
     program = get_program(db, user, body.program_id)
     if program is None:
         raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND)
     try:
-        workout, created = start_workout(db, user, body.id, program, today, body.day)
+        workout, created = start_workout(db, user, body.id, program, today, body.day, body.version)
     except WorkoutExistsError:
         raise ApiError(409, ErrorCode.WORKOUT_EXISTS) from None
     except WorkoutNotLatestError:
@@ -246,6 +260,8 @@ def start_my_workout(
         raise ApiError(422, ErrorCode.WORKOUT_DATE_INVALID) from None
     except ProgramNotActiveError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
+    except NoShortVersionError:
+        raise ApiError(422, ErrorCode.PRACTICE_NO_SHORT_VERSION) from None
     if not created:
         response.status_code = 200
     db.commit()

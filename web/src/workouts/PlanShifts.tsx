@@ -4,15 +4,15 @@ import {
   useShiftPlan,
   useUndoPlanShift,
   type PlanShiftResponse,
-  type ProgramResponse,
 } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { useRefreshWorkouts } from './cache'
 import { dateText } from './format'
+import type { TrainingProgram } from './kinds'
 
 /** Moving an active program's plan a week back or forward, and the history of moves. */
-export function PlanShifts({ program }: { program: ProgramResponse }) {
+export function PlanShifts({ program }: { program: TrainingProgram }) {
   const { t } = useTranslation()
   const refresh = useRefreshWorkouts()
   const history = useListPlanShifts(program.id)

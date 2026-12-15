@@ -15,8 +15,13 @@ import { dateText, weekdaysText } from './format'
 import { TodaySection } from './TodaySection'
 
 /** Enough for any member: the API allows a few active programs at once. */
-const ACTIVE_PAGE = { status: 'active', limit: 100 } as const
-const ARCHIVE_COUNT = { status: 'archived', limit: 1 } as const
+// Practices get their own place in the section (step 7.7, part 2).
+const ACTIVE_PAGE = { status: 'active', kind: 'program', limit: 100 } as const
+const ARCHIVE_COUNT = {
+  status: 'archived',
+  kind: 'program',
+  limit: 1,
+} as const
 
 /**
  * The workouts section: the programs the member trains by, a way to add one and to the
@@ -118,7 +123,7 @@ export function ProgramCard({ program }: { program: ProgramSummary }) {
           <CardDescription className="first-letter:uppercase">
             {weekdaysText(program.weekdays, i18n.language)}
           </CardDescription>
-          {program.status === 'active' ? (
+          {program.status === 'active' && program.position !== null ? (
             <CardDescription>
               {t('workouts.positionShort', {
                 week: program.position.week,

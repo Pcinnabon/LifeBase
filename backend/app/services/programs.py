@@ -1,7 +1,9 @@
-"""Workout programs: start, reschedule, archive, list. Functions do not commit.
+"""Workout programs and practices: start, reschedule, archive, list. Functions do not
+commit.
 
-A member trains by any number of active programs (up to a limit), each on its own days
-of the week. Every query filters by the member: a program is reachable only by its owner.
+A member trains by any number of active programs and does any number of practices (up to
+a limit of each kind), each on its own days of the week. Every query filters by the
+member: a program is reachable only by its owner.
 """
 
 import uuid
@@ -11,9 +13,9 @@ from datetime import date
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
-from app.models import Program, ProgramStatus, User
+from app.models import Program, ProgramKind, ProgramStatus, User
 from app.models.common import utc_now
-from app.schemas.programs import ProgramDefinition
+from app.schemas.programs import PracticeDefinition, ProgramDefinition, kind_of
 
 
 class ProgramLimitError(Exception):
@@ -21,7 +23,8 @@ class ProgramLimitError(Exception):
 
 
 class ActiveProgramLimitError(Exception):
-    """The member already trains by the most programs allowed at the same time."""
+    """The member already trains by the most programs (or does the most practices)
+    allowed at the same time."""
 
 
 class ProgramArchivedError(Exception):
@@ -33,14 +36,28 @@ class ProgramActiveError(Exception):
 
 
 class ScheduleMismatchError(Exception):
-    """The days of the week do not match the program's workouts per week."""
+    """The days of the week repeat or do not match the program's workouts per week."""
 
 
-def _checked_weekdays(weekdays: Sequence[int], workouts_per_week: int) -> list[int]:
+def _checked_weekdays(weekdays: Sequence[int], workouts_per_week: int | None) -> list[int]:
+    """Sorted days; a program needs as many as its workouts per week (None: any)."""
     days = sorted(set(weekdays))
-    if len(days) != len(weekdays) or len(days) != workouts_per_week:
+    if len(days) != len(weekdays) or (
+        workouts_per_week is not None and len(days) != workouts_per_week
+    ):
         raise ScheduleMismatchError
     return days
+
+
+def _per_week(program: Program) -> int | None:
+    """A program's workouts per week; None for a practice, which takes any days."""
+    if program.kind == ProgramKind.PRACTICE:
+        return None
+    return ProgramDefinition.model_validate(program.definition).workouts_per_week
+
+
+def _active_of_kind(session: Session, user: User, kind: ProgramKind) -> int:
+    return _count(session, user, Program.status == ProgramStatus.ACTIVE, Program.kind == kind)
 
 
 def _count(session: Session, user: User, *where: ColumnElement[bool]) -> int:
@@ -58,21 +75,25 @@ def get_program(session: Session, user: User, program_id: uuid.UUID) -> Program 
 def start_program(
     session: Session,
     user: User,
-    definition: ProgramDefinition,
+    definition: ProgramDefinition | PracticeDefinition,
     weekdays: Sequence[int],
     start_date: date,
     *,
     max_programs: int,
     max_active: int,
 ) -> Program:
-    """Start training by a program, next to the member's other active programs."""
-    days = _checked_weekdays(weekdays, definition.workouts_per_week)
+    """Start training by a program, or doing a practice, next to the member's others.
+    `max_active` limits the active ones of the same kind."""
+    kind = kind_of(definition)
+    per_week = definition.workouts_per_week if isinstance(definition, ProgramDefinition) else None
+    days = _checked_weekdays(weekdays, per_week)
     if _count(session, user) >= max_programs:
         raise ProgramLimitError
-    if _count(session, user, Program.status == ProgramStatus.ACTIVE) >= max_active:
+    if _active_of_kind(session, user, kind) >= max_active:
         raise ActiveProgramLimitError
     program = Program(
         user_id=user.id,
+        kind=kind,
         status=ProgramStatus.ACTIVE,
         definition=definition.model_dump(mode="json"),
         weekdays=days,
@@ -89,8 +110,7 @@ def update_schedule(
     if program.status != ProgramStatus.ACTIVE:
         raise ProgramArchivedError
     if weekdays is not None:
-        per_week = ProgramDefinition.model_validate(program.definition).workouts_per_week
-        program.weekdays = _checked_weekdays(weekdays, per_week)
+        program.weekdays = _checked_weekdays(weekdays, _per_week(program))
     if start_date is not None:
         program.start_date = start_date
     program.updated_at = utc_now()
@@ -114,14 +134,14 @@ def restore_program(
     start_date: date | None,
     max_active: int,
 ) -> None:
-    """Bring an archived program back to the active ones, optionally on other days."""
+    """Bring an archived program back to the active ones, optionally on other days.
+    `max_active` limits the active ones of the program's kind."""
     if program.status != ProgramStatus.ARCHIVED:
         raise ProgramActiveError
     days = program.weekdays
     if weekdays is not None:
-        per_week = ProgramDefinition.model_validate(program.definition).workouts_per_week
-        days = _checked_weekdays(weekdays, per_week)
-    if _count(session, user, Program.status == ProgramStatus.ACTIVE) >= max_active:
+        days = _checked_weekdays(weekdays, _per_week(program))
+    if _active_of_kind(session, user, program.kind) >= max_active:
         raise ActiveProgramLimitError
     program.weekdays = days
     if start_date is not None:
@@ -144,13 +164,16 @@ def list_programs(
     user: User,
     *,
     status: ProgramStatus | None,
+    kind: ProgramKind | None = None,
     limit: int,
     offset: int,
 ) -> tuple[list[Program], int]:
-    """The member's programs, newest first."""
+    """The member's programs and practices, newest first, optionally of one kind."""
     where = [Program.user_id == user.id]
     if status is not None:
         where.append(Program.status == status)
+    if kind is not None:
+        where.append(Program.kind == kind)
     total = session.scalar(select(func.count()).select_from(Program).where(*where)) or 0
     programs = session.scalars(
         select(Program)

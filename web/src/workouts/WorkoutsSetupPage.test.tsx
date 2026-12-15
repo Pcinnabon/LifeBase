@@ -46,6 +46,10 @@ describe('the workouts section setup', () => {
     await events.click(
       await screen.findByRole('button', { name: /Sample at home/ }),
     )
+    // Practices are not workout programs.
+    expect(
+      screen.queryByRole('button', { name: /Sample stretching/ }),
+    ).not.toBeInTheDocument()
     expect(screen.getByText('3 workouts a week · 6 weeks')).toBeInTheDocument()
     await events.click(screen.getByRole('button', { name: 'Next' }))
 

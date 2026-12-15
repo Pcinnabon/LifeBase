@@ -50,12 +50,15 @@ export function demoPlanned(
 export function demoToday(changes: Partial<TodayProgram> = {}): TodayProgram {
   return {
     program_id: '00000000-0000-4000-9000-000000000001',
+    kind: 'program',
     name: 'Home basics',
     scheduled: true,
     session: null,
     next_workout: demoPlanned(),
     next_date: '2026-03-06',
     break_offer: null,
+    has_short_version: false,
+    streak: { current: 0, best: 0 },
     ...changes,
   }
 }
