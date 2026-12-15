@@ -19,10 +19,13 @@ export function ProgramChoiceStep({
   value,
   onChange,
   allowNone,
+  onBuild,
 }: {
   value: ProgramChoice | null
   onChange: (choice: ProgramChoice) => void
   allowNone: boolean
+  /** Offers to build a program in the editor. */
+  onBuild?: () => void
 }) {
   const { t } = useTranslation()
   const samples = useListProgramSamples()
@@ -105,6 +108,22 @@ export function ProgramChoiceStep({
         <p role="alert" className="text-sm text-destructive">
           {t('workouts.add.fileInvalid')}
         </p>
+      ) : null}
+      {onBuild ? (
+        <Option
+          selected={value?.kind === 'edited'}
+          onClick={onBuild}
+          title={
+            value?.kind === 'edited'
+              ? value.definition.name
+              : t('workouts.editor.buildTitle')
+          }
+          lines={[
+            value?.kind === 'edited'
+              ? t('workouts.editor.builtText')
+              : t('workouts.editor.buildText'),
+          ]}
+        />
       ) : null}
       {allowNone ? (
         <Option

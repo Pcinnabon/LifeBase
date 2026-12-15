@@ -7,10 +7,12 @@ import {
 import { ApiError } from '@/api/http'
 import type { Schedule } from './format'
 
-/** What the member chose to train by: a sample, an uploaded file, or nothing yet. */
+/** What the member chose to train by: a sample, an uploaded file, a program from the
+ * editor (built or changed there), or nothing yet. */
 export type ProgramChoice =
   | { kind: 'sample'; code: string; name: string; workoutsPerWeek: number }
   | { kind: 'file'; fileName: string; definition: ProgramDefinition }
+  | { kind: 'edited'; definition: ProgramDefinition }
   | { kind: 'none' }
 
 /** Program files are small; a bigger file is surely something else. */
@@ -21,7 +23,7 @@ export function workoutsPerWeek(choice: ProgramChoice): number {
   if (choice.kind === 'sample') {
     return choice.workoutsPerWeek
   }
-  return choice.kind === 'file' ? choice.definition.workouts_per_week : 0
+  return choice.kind === 'none' ? 0 : choice.definition.workouts_per_week
 }
 
 /** Evenly spread days for a program with this many workouts a week, to start from. */
