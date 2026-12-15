@@ -2,14 +2,14 @@
 
 This document is a map of the project: what each part is responsible for and why it is built this way. Day-to-day rules and conventions live in [CLAUDE.md](../CLAUDE.md); setup instructions are in the [README](../README.md#getting-started).
 
-> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring) and the Watchlist section (shared watchlists, invites, TMDB, the website's pages, import) exist; Workouts come next.
+> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring) the Watchlist section (shared watchlists, invites, TMDB, the website's pages, import) and the Workouts section (programs, practices, logged workouts, missed days, body weight, statistics, the program editor) exist; the installable PWA comes next.
 
 ## 1. Overview
 
 LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Two sections:
 
 - **Watchlist** (shared by invitation): users create watchlists of movies, series, cartoons and anime and invite others into them; the status is shared within a watchlist, ratings are personal.
-- **Workouts** (personal): a training program, logged sets, body weight, statistics.
+- **Workouts** (personal): several training programs at once, each on its own days, simple practices such as morning exercises, logged workouts with timers, missed days, body weight and statistics.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -43,12 +43,12 @@ flowchart LR
 
 | Component | Status | Responsibility |
 |---|---|---|
-| Backend API | ✅ skeleton, authentication and profile | Business logic, validation, access control, persistence |
-| Database | ✅ users, identities, sessions, enabled sections, watchlists and members | Stores all data; the only place real data lives |
-| Web app (PWA) | 🚧 sign-in, onboarding, profile, layout; sections and PWA next | UI for phones and desktop, installable to the home screen |
+| Backend API | ✅ authentication, profile, Watchlist, Workouts | Business logic, validation, access control, persistence |
+| Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights | Stores all data; the only place real data lives |
+| Web app (PWA) | 🚧 sign-in, onboarding, profile, Watchlist and Workouts sections; installing as a PWA next | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
 | Telegram bot, MCP connector | 🗓️ | Assistant entry points; act through the API with limited permissions |
-| TMDB | 🗓️ | Search and metadata for titles, cached in our database |
+| TMDB | ✅ | Search and metadata for titles, cached in our database |
 
 Clients never talk to the database or to external services directly, and they hold no API keys.
 
@@ -86,14 +86,15 @@ LifeBase/
 │   │   │   ├── errors.py       ApiError and conversion of every error to the one format
 │   │   │   ├── security.py     require_auth: the dependency that protects endpoints
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
-│   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, watchlists
-│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists)
-│   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists; later external APIs, bulk operations)
-│   │   └── cli/                Command-line tools for administrators (manage_users)
+│   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, rate limits
+│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, TMDB search, programs and samples, workouts, body weights)
+│   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program and practice formats, workouts, statistics)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, TMDB, rate limits, local dates, programs, workouts and the plan, statistics, body weights)
+│   │   ├── program_samples/    Sample programs and practices, one file per language
+│   │   └── cli/                Command-line tools (manage_users, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
-├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts (programs; more with stage 7)
+├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts
 │   ├── package.json            npm scripts (dev, build, lint, format, typecheck) and dependencies
 │   ├── .node-version           Node.js version (26 LTS)
 │   ├── .oxlintrc.json          Lint rules (oxlint, type-aware)
@@ -109,6 +110,8 @@ LifeBase/
 │       ├── auth/               Session gate, welcome screen, pending-deletion page, profile query helpers
 │       ├── profile/            Avatars: default picker, user picture, upload limits
 │       ├── watchlist/          Watchlists, members, invites (link, QR code, invite page), labels; entries/ holds the entry list, filters, the entry sheet and the add dialog
+│       ├── workouts/           Programs and practices, today's workout and timers, calendar, body weight, statistics; editor/ holds the program and practice editors
+│       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop
 │       ├── pages/              Pages: home summary, onboarding, profile, privacy policy, placeholders
 │       ├── test/               Test helpers: rendering with providers, an in-memory fake API
@@ -164,7 +167,7 @@ Why: the same code runs on a laptop, in CI and on the server, and nothing enviro
   - every point in time is timezone-aware UTC in Python; SQLite, which has no time zone type, stores naive UTC that is converted back on read; naive values are rejected;
   - enums are stored as short strings with a CHECK constraint instead of PostgreSQL's native ENUM, which is hard to change in migrations.
 - Migrations do not import application code (it changes over time); project column types are written as plain SQLAlchemy types.
-- ✅ Tables so far: `users` (with profile settings: language, time zone, theme, default avatar code or uploaded avatar token, when onboarding was finished, scheduled deletion), `user_sections` (the sections a user enabled; none by default), `user_identities` (provider accounts linked to a user), `auth_sessions` (sign-in sessions: refresh token hashes, client type, expiry, revocation), `allowed_emails` (the allow-list for the `allowlist` registration mode).
+- ✅ Tables: accounts (`users` with profile settings, `user_sections`, `user_section_setups`, `user_identities`, `auth_sessions`, `allowed_emails`, `rate_limit_counters`), the Watchlist (`watchlists`, `watchlist_members`, `watchlist_invites`, `titles`, `genres`, `title_genres`, `watchlist_labels`, `title_labels`, `title_ratings`) and Workouts (`programs`, `workout_sessions`, `workout_sets`, `plan_shifts`, `body_weights`, `body_weight_goals`). Each is described with its section below.
 - Alembic takes the URL from the same settings. Tests apply all migrations to a temporary database, roll them back, and check that the models match the migrations (`alembic check`).
 
 Why SQLite first: zero administration and trivial backups for a handful of users. Why SQLAlchemy and Alembic: moving to PostgreSQL is a change of `DATABASE_URL` plus a data transfer, not a rewrite.
@@ -231,7 +234,7 @@ The portal is bilingual (English and Russian) from day one. The rule that makes 
 - The API returns data and codes: statuses (`want`, `done`), kinds (`movie`, `anime`), error codes (`title_not_found`). It never returns UI phrases.
 - ✅ Each client translates codes with its own translation files. The website uses react-i18next with one JSON file per language (`web/src/locales/`); keys are typed, and tests check that every language has the same keys and that every API error code is translated.
 - ✅ The user's language is stored in the profile (`users.locale`, changed with `PATCH /auth/me`). Before sign-in the website uses the browser's preferred language (or the build-time default `VITE_DEFAULT_LOCALE`); after sign-in it switches to the profile's language, except during onboarding, where the language chosen on the welcome screen stays until the user saves one. `<html lang>` follows the current language. Dates are formatted with the browser's `Intl` in the current language.
-- 🗓️ Reference data that users see (genres) stores names in both languages; user-generated content (notes, exercise names) is not translated.
+- ✅ Reference data that users see (genres) stores names in both languages; user-generated content (notes, exercise names) is not translated.
 
 Why: translations live where the text is shown, so web, mobile and the bot can each format text for their screen, and adding a language does not touch the backend logic.
 
@@ -268,8 +271,8 @@ Supporting decisions: CI has read-only permissions and pins third-party actions 
 - Logs (`core/log_setup.py`, `deploy/caddy/Caddyfile`): the backend's access log and Caddy's replace one-time secrets in addresses (invite tokens, Google's `code` and `state`, also in `Referer` and redirect `Location` headers) with `REDACTED`. A refused sign-in is logged with its error code, the registration mode and whether an invite came with it, never the email. ✅
 - Rate limiting stores client addresses only as SHA-256 hashes keyed with `SECRET_KEY` (`sign_in:ip:<hash>`), for at most two days; the privacy policy says so. ✅
 - Users delete their own accounts with a grace period (`services/account_deletion.py`): the request (confirmed by typing the account's email) schedules the deletion `ACCOUNT_DELETION_GRACE_DAYS` ahead and ends every session; signing in again only allows reading the profile and cancelling; a daily `manage_users.py purge-deleted` deletes due accounts. Every table with personal data references `users` with `ON DELETE CASCADE`, and a test checks generically that no such table keeps a purged user's rows, so new tables are covered automatically. Copies in encrypted backups disappear as old backups expire. ✅
-- Shared watchlists are visible only to their members; invites are one-time, expire and are stored as hashes. 🗓️
-- Personal data is isolated by `user_id`, and tests verify that one user cannot read another user's data. The test fixtures `user_a` and `user_b` (two signed-in users) are ready; each data section adds its own isolation tests. 🚧
+- Shared watchlists are visible only to their members; invites are one-time, expire and are stored as hashes. ✅
+- Personal data is isolated by `user_id`, and tests verify that one user cannot read another user's data. Every endpoint with personal or shared data has a test with two signed-in users (`user_a`, `user_b`) showing that one cannot read or change the other's data. ✅
 - Secrets exist only in the server environment and in GitHub Actions secrets; clients contain none. A leaked secret is rotated, not just deleted from history.
 - Real data lives only in the server database and in `private/` for import; examples, tests and screenshots use made-up data from `seed/`.
 - 🗓️ The assistant uses a separate account with limited permissions, asks for confirmation before bulk or irreversible actions, and logs every operation.
