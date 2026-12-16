@@ -872,5 +872,11 @@
       "newDays": "The program now has {{count}} workouts a week: pick their days.",
       "saveAnyway": "Save"
     }
+  },
+  "pwa": {
+    "updateLabel": "New version",
+    "updateText": "A new version of LifeBase is ready.",
+    "reload": "Reload",
+    "later": "Later"
   }
 }

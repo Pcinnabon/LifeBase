@@ -1,0 +1,50 @@
+---
+name: pwa-check
+description: Checks for the LifeBase installable web app (PWA): the service worker and the manifest in the build, Caddy headers and the CSP, that the service worker never touches /api, the "new version" banner after a release, installing on Android, and what is checked for iOS without a device. Use whenever a change touches web/src/pwa/, vite.config.ts, the service worker, the manifest, icons, deploy/caddy/, or before and after a release that changes the website.
+---
+
+# PWA checks
+
+The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/UpdateBanner.tsx` offers a new version, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout). The service worker exists only in the build: `npm --prefix web run dev` has none.
+
+## Rules that never change
+
+- The service worker never answers `/api`: no runtime caching, and `/api/` is in `navigateFallbackDenylist` (`NETWORK_ONLY_PATHS`). The Google callback, the session cookies and every API answer go to the network untouched. `web/src/pwa/options.test.ts` checks this.
+- The service worker file keeps its name (`sw.js`) and scope (`/`). An installed app keeps the old worker until a new `sw.js` at the same address replaces it; renaming it strands phones on the old version. To remove the service worker, ship one with `selfDestroying: true` first.
+- A new version is never switched to on its own (`registerType: 'prompt'`): the banner offers "Reload", or the new version starts at the next launch. No banner while a page holds the update (`useHoldAppUpdate`).
+
+## 1. Build
+
+`npm --prefix web run build`, then check `web/dist`:
+- `sw.js`, `workbox-*.js`, `manifest.webmanifest`, the icons (`pwa-192x192.png`, `pwa-512x512.png`, `maskable-512x512.png`, `apple-touch-icon-180x180.png`);
+- `index.html` links the manifest and the apple-touch-icon;
+- `sw.js` contains `denylist:[/^\/api\//]` and registers no route other than the navigation route (search for `registerRoute`).
+
+## 2. Caddy and the CSP (local Docker)
+
+Start the local production setup (`docker compose --env-file .env.docker up --build -d`, Docker Desktop running) and check with `curl.exe -skI`:
+- `https://localhost/`, `/sw.js`, `/manifest.webmanifest`: `Cache-Control: no-cache`;
+- `/manifest.webmanifest`: `Content-Type: application/manifest+json`;
+- `/assets/<file>`: `Cache-Control: public, max-age=31536000, immutable`;
+- `Content-Security-Policy` has `worker-src 'self'` and `manifest-src 'self'`.
+
+Open `https://localhost` in the built-in browser and sign in with `scripts/dev_sign_in.py` (the local test account). Check with `javascript_tool`:
+- after one reload `navigator.serviceWorker.controller` is set;
+- `await caches.keys()` lists only Workbox precache caches;
+- no CSP errors in `read_console_messages`;
+- signing out and in again still works (the callback under `/api` is not served by the service worker).
+
+## 3. A new version
+
+Rebuild with any visible change (`docker compose ... up --build -d`), keep the old page open, wait or reload once: the banner "A new version of LifeBase is ready" appears; "Reload" switches to the new version, "Later" hides it until the next launch. On an open workout's page the banner does not appear; it appears after the workout is finished. After a real release, check the same on the production site.
+
+## 4. Install on Android (the author's phone)
+
+Chrome on Android, the production site: the menu offers "Install app" (or "Add to Home screen"); the icon on the home screen is the maskable one without white edges; the app opens without the browser's address bar; sign-in works inside the installed app. Chrome's DevTools "Application" tab (remote debugging) shows the manifest without errors.
+
+## 5. iOS without a device
+
+Nobody on the team has an iPhone, so iOS is checked by what can be seen without one (stage 8.5 adds an automated WebKit test and, with the author's consent, a cloud iPhone):
+- `index.html` has `<link rel="apple-touch-icon">` with a 180x180 PNG without transparency and the `theme-color` meta tags;
+- the manifest has `display: standalone`, `start_url` and `scope` `/`;
+- nothing relies on what iOS web apps lack (vibration, background notifications); such features are guarded and optional.
