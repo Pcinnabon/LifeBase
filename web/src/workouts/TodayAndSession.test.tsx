@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProgramResponse, TodayProgram } from '@/api/generated'
+import { useAppUpdateHeld } from '@/pwa/hold'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { combine, demoProgram, fakePrograms } from '@/test/fakePrograms'
 import { demoPlanned, demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
@@ -140,9 +141,13 @@ describe("today's workout", () => {
     )
     await events.click(await screen.findByRole('link', { name: 'Open' }))
 
+    // The "new version" banner waits only while the workout is open.
+    const held = renderHook(useAppUpdateHeld)
     expect(setCell('Push-ups', 1, 3)).toBeDisabled()
+    expect(held.result.current).toBe(false)
     await events.click(screen.getByRole('button', { name: 'Reopen' }))
     await waitFor(() => expect(setCell('Push-ups', 1, 3)).toBeEnabled())
+    expect(held.result.current).toBe(true)
 
     await events.click(screen.getByRole('button', { name: 'Discard' }))
     await events.click(
@@ -154,6 +159,7 @@ describe("today's workout", () => {
     expect(
       await screen.findByRole('button', { name: 'Start workout' }),
     ).toBeInTheDocument()
+    expect(held.result.current).toBe(false)
   })
 
   it('says when a workout is missing', async () => {

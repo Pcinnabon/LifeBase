@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { RouterProvider } from 'react-router'
 import { LocaleSync } from '@/i18n/LocaleSync'
+import { UpdateBanner } from '@/pwa/UpdateBanner'
 import { createRouter } from '@/router'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
@@ -10,6 +11,7 @@ export default function App() {
     <ThemeProvider>
       <LocaleSync />
       <RouterProvider router={router} />
+      <UpdateBanner />
     </ThemeProvider>
   )
 }

@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
+import { pwaOptions } from './src/pwa/options.ts'
 
 // The backend the development server forwards /api requests to.
 // 127.0.0.1 rather than localhost: Node may resolve localhost to IPv6 (::1),
@@ -10,7 +12,9 @@ const apiTarget = process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8000'
 
 // https://vite.dev/config/ and https://vitest.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // VitePWA builds the manifest and the service worker (only in the build, not in
+  // the development server).
+  plugins: [react(), tailwindcss(), VitePWA(pwaOptions)],
   resolve: {
     // "@/components/..." instead of long relative paths (also in tsconfig.app.json).
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
@@ -41,6 +45,8 @@ export default defineConfig({
         'src/api/generated.ts',
         // shadcn/ui components copied from the library; our pages using them are tested.
         'src/components/ui/**',
+        // Only wraps the plugin's virtual module, which exists in the build alone.
+        'src/pwa/register.ts',
       ],
       reporter: ['text', 'html'],
       // CI fails when coverage drops below these values.

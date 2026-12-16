@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { errorMessage } from '@/i18n/errors'
+import { useHoldAppUpdate } from '@/pwa/hold'
 import { cn } from '@/lib/utils'
 import { useRefreshWorkouts } from './cache'
 import { doseText } from './format'
@@ -73,6 +74,8 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
   const refresh = useRefreshWorkouts()
   const program = useGetProgram(workout.program_id)
   const [dialog, setDialog] = useState<Dialog>(null)
+  // No "new version" banner while the workout is open: a reload would stop its timer.
+  useHoldAppUpdate(workout.status == null)
   const key = getGetWorkoutSessionQueryKey(workout.id)
   const store = (next: WorkoutSessionResponse) =>
     queryClient.setQueryData(key, next)
