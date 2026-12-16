@@ -9,13 +9,12 @@ import {
   useGetProgram,
   useGetWorkoutSession,
   useUpdateWorkoutSession,
+  type Dose,
   type WorkoutSessionResponse,
   type WorkoutStatus,
 } from '@/api/generated'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
 import { errorMessage } from '@/i18n/errors'
 import { useHoldAppUpdate } from '@/pwa/hold'
 import { useWakeLock } from '@/pwa/wakeLock'
@@ -171,8 +170,16 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
       body: { sets: [{ exercise, set, done }] },
     })
   }
-  // A timed set ticks itself off when its time is up; the rest follows on its own.
-  const clock = useWorkoutTimer((exercise, set) => markSet(exercise, set, true))
+  // A timed set or warmup item ticks itself off when its time is up; the rest (after a
+  // set) follows on its own.
+  const clock = useWorkoutTimer((exercise, set, part) => {
+    if (part === 'warmup') {
+      if (!current().warmup_done.includes(exercise))
+        toggleWarmup(exercise, true)
+      return
+    }
+    markSet(exercise, set, true)
+  })
 
   const toggleSet = (exercise: number, set: number) => {
     const done = !workout.sets.some(
@@ -184,11 +191,12 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
     }
   }
 
-  const toggleWarmup = (index: number, done: boolean) => {
+  function toggleWarmup(index: number, done: boolean) {
+    const before = current()
     const chosen = done
-      ? [...workout.warmup_done, index]
-      : workout.warmup_done.filter((item) => item !== index)
-    store({ ...workout, warmup_done: chosen })
+      ? [...before.warmup_done, index]
+      : before.warmup_done.filter((item) => item !== index)
+    store({ ...before, warmup_done: chosen })
     update.mutate({
       kind: 'update',
       workoutId: workout.id,
@@ -220,7 +228,11 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
 
   const timer = clock.timer
   const timedExercise =
-    timer?.kind === 'set' ? planned.exercises[timer.exercise].name : null
+    timer?.kind !== 'set'
+      ? null
+      : timer.part === 'warmup'
+        ? planned.warmup[timer.exercise].name
+        : planned.exercises[timer.exercise].name
 
   return (
     <div
@@ -269,36 +281,25 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
       </div>
 
       {planned.warmup.length > 0 ? (
-        <section aria-labelledby="warmup-heading" className="space-y-2">
+        <section aria-labelledby="warmup-heading" className="space-y-3">
           <h2 id="warmup-heading" className="text-lg font-medium">
             {t('workouts.warmup')}
           </h2>
-          <ul className="space-y-2">
+          <ol className="grid gap-2 lg:grid-cols-2">
             {planned.warmup.map((item, index) => (
-              <li key={index} className="flex items-start gap-3">
-                <Checkbox
-                  id={`warmup-${index}`}
-                  checked={workout.warmup_done.includes(index)}
-                  disabled={!open}
-                  onCheckedChange={(checked) =>
-                    toggleWarmup(index, checked === true)
-                  }
-                />
-                <Label
-                  htmlFor={`warmup-${index}`}
-                  className="flex flex-col items-start gap-0.5 font-normal"
-                >
-                  <span className="font-medium">{item.name}</span>
-                  <span className="text-muted-foreground">
-                    {doseText(t, i18n.language, item.dose)}
-                  </span>
-                  {item.tip ? (
-                    <span className="text-muted-foreground">{item.tip}</span>
-                  ) : null}
-                </Label>
-              </li>
+              <ChecklistItem
+                key={index}
+                name={item.name}
+                tip={item.tip}
+                dose={item.dose}
+                done={workout.warmup_done.includes(index)}
+                open={open}
+                timerRunning={timer?.kind === 'set'}
+                onToggle={(done) => toggleWarmup(index, done)}
+                onStartTimer={() => clock.startWarmup(index, item.dose)}
+              />
             ))}
-          </ul>
+          </ol>
         </section>
       ) : null}
 
@@ -308,60 +309,21 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
             {t('workouts.practice.checklist')}
           </h2>
           <ol className="grid gap-2 lg:grid-cols-2">
-            {planned.exercises.map((item, index) => {
-              const done = workout.sets.some(
-                (row) => row.exercise === index && row.done,
-              )
-              return (
-                <li
-                  key={index}
-                  className="flex items-start gap-3 rounded-lg border p-3"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={done}
-                    aria-label={t('workouts.practice.itemLabel', {
-                      name: item.name,
-                    })}
-                    disabled={!open}
-                    onClick={() => toggleSet(index, 0)}
-                    className={cn(
-                      'flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default',
-                      done
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'bg-background hover:bg-accent',
-                    )}
-                  >
-                    {done ? (
-                      <Check className="size-5" aria-hidden="true" />
-                    ) : null}
-                  </button>
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="font-medium break-words">{item.name}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {doseText(t, i18n.language, item.load)}
-                    </p>
-                    {item.tip ? (
-                      <p className="text-sm text-muted-foreground">
-                        {item.tip}
-                      </p>
-                    ) : null}
-                    {open && !done && item.load.duration_seconds != null ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="mt-2"
-                        disabled={timer?.kind === 'set'}
-                        onClick={() => clock.startSet(index, 0, item.load)}
-                      >
-                        <Play aria-hidden="true" />
-                        {t('workouts.practice.startTimer')}
-                      </Button>
-                    ) : null}
-                  </div>
-                </li>
-              )
-            })}
+            {planned.exercises.map((item, index) => (
+              <ChecklistItem
+                key={index}
+                name={item.name}
+                tip={item.tip}
+                dose={item.load}
+                done={workout.sets.some(
+                  (row) => row.exercise === index && row.done,
+                )}
+                open={open}
+                timerRunning={timer?.kind === 'set'}
+                onToggle={() => toggleSet(index, 0)}
+                onStartTimer={() => clock.startSet(index, 0, item.load)}
+              />
+            ))}
           </ol>
         </section>
       ) : (
@@ -533,6 +495,69 @@ function finishedHere(workout: WorkoutSessionResponse): WorkoutSessionResponse {
     open: false,
     finished_at: new Date().toISOString(),
   }
+}
+
+/** A warmup or practice item: a large tick button, its name, dose and tip, and for a
+ * timed item a timer that ticks it off when the time is up. */
+function ChecklistItem({
+  name,
+  tip,
+  dose,
+  done,
+  open,
+  timerRunning,
+  onToggle,
+  onStartTimer,
+}: {
+  name: string
+  tip?: string
+  dose: Dose
+  done: boolean
+  open: boolean
+  /** A timed item is running: only one timer at a time. */
+  timerRunning: boolean
+  onToggle: (done: boolean) => void
+  onStartTimer: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  return (
+    <li className="flex items-start gap-3 rounded-lg border p-3">
+      <button
+        type="button"
+        aria-pressed={done}
+        aria-label={t('workouts.practice.itemLabel', { name })}
+        disabled={!open}
+        onClick={() => onToggle(!done)}
+        className={cn(
+          'flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default',
+          done
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'bg-background hover:bg-accent',
+        )}
+      >
+        {done ? <Check className="size-5" aria-hidden="true" /> : null}
+      </button>
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="font-medium break-words">{name}</p>
+        <p className="text-sm text-muted-foreground">
+          {doseText(t, i18n.language, dose)}
+        </p>
+        {tip ? <p className="text-sm text-muted-foreground">{tip}</p> : null}
+        {open && !done && dose.duration_seconds != null ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2"
+            disabled={timerRunning}
+            onClick={onStartTimer}
+          >
+            <Play aria-hidden="true" />
+            {t('workouts.practice.startTimer')}
+          </Button>
+        ) : null}
+      </div>
+    </li>
+  )
 }
 
 /** "Start set 2": runs the next timed set that is not done yet. */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Load } from '@/api/generated'
+import type { Dose, Load } from '@/api/generated'
 import { closeRestNotification, notifyRestEnded } from '@/pwa/notifications'
 import {
   REST_STEP_SECONDS,
@@ -20,12 +20,16 @@ const TICK_MS = 250
 const LATE_MS = 2000
 
 /**
- * The workout's one timer: a rest after a set, or a timed set that ticks itself off
- * when it ends (`onSetDone`) and goes straight into the rest. A load with no rest (a
- * practice item) has none.
+ * The workout's one timer: a rest after a set, or a timed set or warmup item that
+ * ticks itself off when it ends (`onSetDone`) and goes straight into the rest. A load
+ * with no rest (a practice item, a warmup item) has none.
  */
 export function useWorkoutTimer(
-  onSetDone: (exercise: number, set: number) => void,
+  onSetDone: (
+    exercise: number,
+    set: number,
+    part: 'exercise' | 'warmup',
+  ) => void,
 ) {
   const { t } = useTranslation()
   const [timer, setTimer] = useState<ActiveTimer | null>(null)
@@ -94,7 +98,7 @@ export function useWorkoutTimer(
             }
           : null,
       )
-      setDone.current(timer.exercise, timer.set)
+      setDone.current(timer.exercise, timer.set, timer.part)
     }, TICK_MS)
     return () => clearInterval(id)
   }, [timer, t])
@@ -124,11 +128,26 @@ export function useWorkoutTimer(
       const steps = setSteps(load)
       begin({
         kind: 'set',
+        part: 'exercise',
         exercise,
         set,
         steps,
         step: 0,
         rest: restSeconds(load),
+        endsAt: Date.now() + steps[0].seconds * 1000,
+      })
+    },
+    /** A timed warmup item: its duration (each side in turn), no rest after it. */
+    startWarmup: (index: number, dose: Dose) => {
+      const steps = setSteps(dose)
+      begin({
+        kind: 'set',
+        part: 'warmup',
+        exercise: index,
+        set: 0,
+        steps,
+        step: 0,
+        rest: 0,
         endsAt: Date.now() + steps[0].seconds * 1000,
       })
     },
