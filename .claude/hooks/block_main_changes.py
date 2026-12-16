@@ -1,0 +1,145 @@
+"""Claude Code PreToolUse hook: keep Claude from changing `main` or force pushing.
+
+`main` changes only through pull requests (see the `pr-flow` skill). GitHub branch protection
+already rejects a push to `main`; this hook stops the attempt earlier, before the command runs,
+and tells Claude why. It reads the hook JSON from standard input and exits with code 2 (which
+blocks the command and shows the message to Claude) when the command is one of:
+
+- `git commit`, `merge`, `cherry-pick` or `revert` while `main` is the current branch;
+- `git push` of `main`, or of the current branch while it is `main`;
+- any force push (`--force`, `-f`, `--force-with-lease`, a `+refspec`).
+
+Merging a pull request on GitHub (`gh pr merge`) and `git pull` are not touched.
+Limit: only the branch switches visible in the same command line are tracked.
+"""
+
+import json
+import re
+import shlex
+import subprocess
+import sys
+
+PROTECTED = frozenset({"main", "master"})
+CHANGING = frozenset({"commit", "merge", "cherry-pick", "revert"})
+FORCE_FLAGS = ("--force", "--force-with-lease", "--force-if-includes")
+# Options of `git` itself that take a separate value.
+GIT_OPTIONS_WITH_VALUE = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace"})
+
+
+def current_branch(cwd: str | None) -> str:
+    """The checked-out branch, or an empty string if it cannot be read."""
+    try:
+        result = subprocess.run(
+            ["git", "branch", "--show-current"],
+            cwd=cwd or None,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return result.stdout.strip()
+
+
+def split_segments(command: str) -> list[list[str]]:
+    """The command line as separate commands, each as a list of words."""
+    segments: list[list[str]] = []
+    for part in re.split(r"&&|\|\||;|\||\n", command):
+        try:
+            words = shlex.split(part, comments=False)
+        except ValueError:
+            words = part.split()
+        if words:
+            segments.append(words)
+    return segments
+
+
+def git_call(words: list[str]) -> tuple[str, list[str]] | None:
+    """(subcommand, its arguments) for a `git ...` command, otherwise None."""
+    if not words or words[0] != "git":
+        return None
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        i += 2 if words[i] in GIT_OPTIONS_WITH_VALUE else 1
+    if i >= len(words):
+        return None
+    return words[i], words[i + 1 :]
+
+
+def branch_after_switch(args: list[str], branch: str) -> str:
+    """The branch after `git switch` or `git checkout` (only plain branch names are tracked)."""
+    if "--" in args:
+        return branch
+    for flag in ("-c", "-C", "-b", "-B"):
+        if flag in args and args.index(flag) + 1 < len(args):
+            return args[args.index(flag) + 1]
+    names = [a for a in args if not a.startswith("-")]
+    return names[-1] if names else branch
+
+
+def push_problem(args: list[str], branch: str) -> str | None:
+    """Why a `git push` with these arguments is not allowed, or None."""
+    for arg in args:
+        if arg in ("-f", *FORCE_FLAGS) or arg.startswith(("--force=", "--force-with-lease=")):
+            return "force pushes are never allowed"
+        if re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", arg):
+            return "force pushes are never allowed"
+        if arg in ("--mirror", "--all") and branch in PROTECTED:
+            return f"this would push {branch}"
+    positionals = [a for a in args if not a.startswith("-")]
+    refspecs = positionals[1:]  # the first one is the remote
+    if not refspecs:
+        return f"pushing {branch} directly" if branch in PROTECTED else None
+    for refspec in refspecs:
+        if refspec.startswith("+"):
+            return "force pushes are never allowed"
+        destination = refspec.split(":")[-1].removeprefix("refs/heads/")
+        if destination in PROTECTED or (destination == "HEAD" and branch in PROTECTED):
+            return f"pushing to {destination if destination != 'HEAD' else branch} directly"
+    return None
+
+
+def find_problem(command: str, branch: str) -> str | None:
+    """Why the command line must be blocked, or None if it may run."""
+    for words in split_segments(command):
+        call = git_call(words)
+        if call is None:
+            continue
+        subcommand, args = call
+        if subcommand in ("switch", "checkout"):
+            branch = branch_after_switch(args, branch)
+        elif subcommand in CHANGING and branch in PROTECTED:
+            return f"`git {subcommand}` on {branch}"
+        elif subcommand == "push":
+            problem = push_problem(args, branch)
+            if problem:
+                return problem
+    return None
+
+
+def main() -> int:
+    try:
+        event = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        return 0
+    if event.get("tool_name") != "Bash":
+        return 0
+    command = str((event.get("tool_input") or {}).get("command", ""))
+    if "git" not in command:
+        return 0
+    problem = find_problem(command, current_branch(event.get("cwd")))
+    if problem is None:
+        return 0
+    print(
+        f"Blocked: {problem}. `main` changes only through pull requests: create a branch "
+        "(feat/, fix/, chore/ or docs/), commit there, open a PR and merge it with "
+        "`gh pr merge` after the author's explicit yes. Force pushes are never allowed. "
+        "See the `pr-flow` skill.",
+        file=sys.stderr,
+    )
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
