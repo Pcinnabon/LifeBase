@@ -123,6 +123,11 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* viewport-fit=cover (index.html) lets the page reach under an iPhone's notch and
+       home indicator. Sideways (landscape) the notch would cover the content, so the
+       page keeps clear of it; the bottom tab bar pads itself for the home indicator. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   html {
     @apply font-sans;

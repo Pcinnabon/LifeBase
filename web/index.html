@@ -18,7 +18,12 @@
       name="description"
       content="Your personal portal: watchlists and workouts"
     />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: without it iOS reports every safe-area inset as 0, so the
+         bottom tab bar would sit under the home indicator of the installed app. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
     <title>LifeBase</title>
   </head>
   <body>

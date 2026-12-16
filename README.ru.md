@@ -73,7 +73,7 @@ flowchart LR
 | Бэкенд | Python 3.14, FastAPI, SQLAlchemy 2, Alembic, Pydantic, PyJWT, httpx2 |
 | База данных | SQLite (с возможностью перехода на PostgreSQL) |
 | Веб | React, TypeScript 7, Vite, Tailwind CSS, shadcn/ui, Recharts, React Router, TanStack Query, клиент API генерируется orval, PWA |
-| Тесты | pytest с покрытием (pytest-cov), Vitest |
+| Тесты | pytest с покрытием (pytest-cov), Vitest, Playwright (сайт в WebKit) |
 | Качество кода | pre-commit, ruff, mypy (строгий режим), oxlint (с учётом типов), Prettier, gitleaks |
 | Развёртывание | Docker Compose, Caddy |
 | Внешние сервисы | TMDB API, Claude API (ассистент) |
@@ -134,6 +134,8 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m pytest backend
 .\.venv\Scripts\python.exe -m pytest backend --cov --cov-config=backend/pyproject.toml
 npm --prefix web run coverage
+# собранный сайт в WebKit (один раз: npx --prefix web playwright install webkit)
+npm --prefix web run e2e
 
 # 7. Запустить сервер (остановить: Ctrl+C)
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload
