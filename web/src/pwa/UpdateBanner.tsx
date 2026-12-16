@@ -1,18 +1,37 @@
 import { RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { changesWaiting } from '@/workouts/outbox'
+import { isAppStarting } from './appStart'
 import { useAppUpdateHeld } from './hold'
 import { useAppUpdate } from './register'
 
 /** Offers a downloaded new version of the website. Without a tap the new version
- * starts the next time the app is launched. Hidden while a page holds the update. */
+ * starts the next time the app is launched. Hidden while a page holds the update.
+ * A version found right after the app starts, before the member tapped anything, with
+ * nothing holding it and no workout changes waiting to be sent, is applied at once. */
 export function UpdateBanner() {
   const { t } = useTranslation()
   const { available, apply } = useAppUpdate()
   const held = useAppUpdateHeld()
   const [later, setLater] = useState(false)
-  if (!available || held || later) return null
+  const [applying, setApplying] = useState(false)
+
+  useEffect(() => {
+    if (!available || held || !isAppStarting()) return undefined
+    let cancelled = false
+    void changesWaiting().then((waiting) => {
+      if (cancelled || waiting || !isAppStarting()) return
+      setApplying(true)
+      apply()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [available, held, apply])
+
+  if (!available || held || later || applying) return null
   return (
     <section
       role="status"

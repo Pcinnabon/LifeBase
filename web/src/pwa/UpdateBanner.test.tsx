@@ -1,9 +1,17 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as outbox from '@/workouts/outbox'
+import { resetAppStart } from './appStart'
 import { useHoldAppUpdate } from './hold'
 import * as register from './register'
 import { UpdateBanner } from './UpdateBanner'
+
+beforeEach(() => {
+  resetAppStart()
+  // The member is already using the app: a new version is offered, not applied.
+  fireEvent.pointerDown(window)
+})
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -60,5 +68,50 @@ describe('UpdateBanner', () => {
       </>,
     )
     expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  describe('right after the app starts', () => {
+    beforeEach(() => {
+      resetAppStart()
+    })
+
+    it('applies a new version at once, without the banner', async () => {
+      vi.spyOn(outbox, 'changesWaiting').mockResolvedValue(false)
+      const apply = newVersion()
+      render(<UpdateBanner />)
+      await waitFor(() => expect(apply).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
+
+    it('offers it instead while workout changes wait to be sent', async () => {
+      const waiting = vi.spyOn(outbox, 'changesWaiting').mockResolvedValue(true)
+      const apply = newVersion()
+      render(<UpdateBanner />)
+      await waitFor(() => expect(waiting).toHaveBeenCalled())
+      expect(screen.getByRole('status')).toBeInTheDocument()
+      expect(apply).not.toHaveBeenCalled()
+    })
+
+    it('waits while a page holds the update', async () => {
+      vi.spyOn(outbox, 'changesWaiting').mockResolvedValue(false)
+      const apply = newVersion()
+      render(
+        <>
+          <Hold active />
+          <UpdateBanner />
+        </>,
+      )
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(apply).not.toHaveBeenCalled()
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
+
+    it('offers it once the member has tapped something', () => {
+      fireEvent.pointerDown(window)
+      const apply = newVersion()
+      render(<UpdateBanner />)
+      expect(screen.getByRole('status')).toBeInTheDocument()
+      expect(apply).not.toHaveBeenCalled()
+    })
   })
 })
