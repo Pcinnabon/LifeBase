@@ -572,6 +572,7 @@
     },
     "timer": {
       "rest": "Rest",
+      "prepare": "Get ready: {{name}}",
       "switch": "Switch sides",
       "side": "{{name}}, side {{side}}",
       "more": "+{{count}} s",

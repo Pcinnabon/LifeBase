@@ -6,10 +6,17 @@ export const DEFAULT_REST_SECONDS = 90
 export const REST_STEP_SECONDS = 30
 /** The pause to switch sides in a timed set done on each side. */
 export const SWITCH_SECONDS = 5
+/** The pause to get into position before a timed set starts. */
+export const PREPARE_SECONDS = 5
+/** Loudness of the signal (0-1). */
+export const SIGNAL_VOLUME = 0.26
 
-/** One stretch of a timed set: work (on a side, if per side) or switching sides. */
+/**
+ * One stretch of a timed set: getting into position, work (on a side, if per side)
+ * or switching sides.
+ */
 export interface TimerStep {
-  kind: 'work' | 'switch'
+  kind: 'prepare' | 'work' | 'switch'
   seconds: number
   /** 1 or 2 for a set done on each side; null otherwise. */
   side: 1 | 2 | null
@@ -38,13 +45,22 @@ export function restSeconds(load: Load): number {
   return load.rest_seconds ?? DEFAULT_REST_SECONDS
 }
 
-/** The stretches of one timed set: one, or both sides with a pause between. */
+/**
+ * The stretches of one timed set: a pause to get into position, then the work, or
+ * both sides with a pause between.
+ */
 export function setSteps(load: Load): TimerStep[] {
   const seconds = load.duration_seconds ?? 0
+  const prepare: TimerStep = {
+    kind: 'prepare',
+    seconds: PREPARE_SECONDS,
+    side: null,
+  }
   if (!load.per_side) {
-    return [{ kind: 'work', seconds, side: null }]
+    return [prepare, { kind: 'work', seconds, side: null }]
   }
   return [
+    prepare,
     { kind: 'work', seconds, side: 1 },
     { kind: 'switch', seconds: SWITCH_SECONDS, side: null },
     { kind: 'work', seconds, side: 2 },
@@ -86,7 +102,7 @@ export function signal(): void {
   const oscillator = audio.createOscillator()
   const gain = audio.createGain()
   oscillator.frequency.value = 880
-  gain.gain.value = 0.2
+  gain.gain.value = SIGNAL_VOLUME
   oscillator.connect(gain).connect(audio.destination)
   oscillator.start()
   oscillator.stop(audio.currentTime + 0.4)
