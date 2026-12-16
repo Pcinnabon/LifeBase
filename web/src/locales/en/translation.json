@@ -276,7 +276,11 @@
     "deleteTitle": "Delete account",
     "deleteText": "The account and all its data are deleted 30 days later. Until then you can cancel by signing in again.",
     "deleteConfirm": "Type your email to confirm",
-    "deleteAccount": "Delete account"
+    "deleteAccount": "Delete account",
+    "signOutWaitingTitle": "Sign out with unsent marks?",
+    "signOutWaitingText_one": "{{count}} workout change has not been sent yet. If you sign out now, it is lost.",
+    "signOutWaitingText_other": "{{count}} workout changes have not been sent yet. If you sign out now, they are lost.",
+    "signOutAnyway": "Sign out anyway"
   },
   "username": {
     "label": "Nickname",
@@ -434,7 +438,8 @@
     "plan_at_start": "The plan is already at the first workout.",
     "no_break_offer": "There is no break to answer anymore.",
     "plan_shift_not_found": "This plan shift was not found.",
-    "plan_shift_not_latest": "Only the latest shift can be undone, before the next workout."
+    "plan_shift_not_latest": "Only the latest shift can be undone, before the next workout.",
+    "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong."
   },
   "welcome": {
     "about": "A private portal for friends and family, open by invitation.",
@@ -880,6 +885,13 @@
       "placeMoves": "Your next workout changes: it was {{before}}, it becomes {{after}}. Workouts already logged stay as they were.",
       "newDays": "The program now has {{count}} workouts a week: pick their days.",
       "saveAnyway": "Save"
+    },
+    "outbox": {
+      "waiting_one": "{{count}} workout change waits to be sent: it goes to the server once you are back online.",
+      "waiting_other": "{{count}} workout changes wait to be sent: they go to the server once you are back online.",
+      "waitingHere": "Saved on this device: it goes to the server once you are back online.",
+      "refused": "The workout marks of {{date}} were not saved. {{reason}}",
+      "dismiss": "Close"
     }
   },
   "pwa": {
@@ -887,6 +899,6 @@
     "updateText": "A new version of LifeBase is ready.",
     "reload": "Reload",
     "later": "Later",
-    "offline": "No network: showing the data loaded last. Changes are unavailable until you are back online."
+    "offline": "No network: showing the data loaded last. Workouts and practices can still be started, ticked off and finished: the marks are sent once you are back online. Other changes are unavailable."
   }
 }

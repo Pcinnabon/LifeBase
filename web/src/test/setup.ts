@@ -4,6 +4,7 @@ import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeAll, vi } from 'vitest'
 import { reportConnection } from '../api/connection'
 import i18n, { initI18n } from '../i18n'
+import { clearOutbox } from '../workouts/outbox'
 
 // jsdom lacks a few browser APIs that UI components (Radix menus) use.
 Object.assign(Element.prototype, {
@@ -41,6 +42,8 @@ afterEach(async () => {
   // Unmount rendered components so tests do not affect each other.
   cleanup()
   localStorage.clear()
+  // Workout changes a test left waiting are not sent in the next one.
+  await clearOutbox()
   // A test that went offline leaves the next one online.
   reportConnection()
   document.documentElement.className = ''

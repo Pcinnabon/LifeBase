@@ -7,13 +7,15 @@
  * megabytes, and localStorage blocks the page while it writes.
  *
  * The saved data is personal, so it is erased when the member signs out (also in other
- * tabs) or when the session ends (`forgetSavedData`).
+ * tabs) or when the session ends (`forgetSavedData`), with the workout changes waiting
+ * to be sent (`src/workouts/outbox.ts`).
  */
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import type { Query, QueryClient } from '@tanstack/react-query'
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client'
 import { del, get, set } from 'idb-keyval'
 import { removeAllDrafts } from '@/workouts/editor/storage'
+import { clearOutbox } from '@/workouts/outbox'
 import {
   getCheckUsernameAvailabilityQueryKey,
   getSearchMediaQueryKey,
@@ -86,10 +88,12 @@ export function persistOptions(): Omit<
   }
 }
 
-/** Erases the personal data kept on this device: the saved cache and unsaved program
- * drafts. Never fails: a browser without IndexedDB has nothing saved. */
+/** Erases the personal data kept on this device: the saved cache, unsaved program
+ * drafts and workout changes not sent yet. Never fails: a browser without IndexedDB has
+ * nothing saved. */
 export async function forgetSavedData(): Promise<void> {
   removeAllDrafts(globalThis.localStorage)
+  await clearOutbox()
   try {
     await del(SAVED_DATA_KEY)
   } catch {

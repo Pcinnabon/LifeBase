@@ -1,9 +1,9 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Flame } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import {
   useGetWorkoutsToday,
-  useStartWorkout,
   type PracticeVersion,
   type TodayProgram,
   type WorkoutSessionResponse,
@@ -17,11 +17,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { useCurrentUser } from '@/auth/session'
 import { errorMessage } from '@/i18n/errors'
 import { BreakOfferNotice } from './BreakOfferNotice'
 import { useRefreshWorkouts } from './cache'
 import { dateText } from './format'
+import { startedHere, storeWorkout, submitWorkoutChange } from './outbox'
 import { placeText, versionText, workoutTitle } from './place'
+import { todayIn } from './programChoice'
 import { WeightCard } from './WeightCard'
 
 /** The day's screen: every active program's workout and practice for today, and the
@@ -61,28 +64,50 @@ export function TodaySection() {
   )
 }
 
-/** Starts today's workout (or practice day) and opens it. */
-function useBegin(programId: string) {
+/** Starts today's workout (or practice day) and opens it; without a network it starts
+ * on the device and is sent later (src/workouts/outbox.ts). */
+function useBegin(item: TodayProgram) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const refresh = useRefreshWorkouts()
-  const start = useStartWorkout({
-    mutation: {
-      onSuccess: (workout) => {
+  const { timezone } = useCurrentUser()
+  const start = useMutation({
+    // Sent at once or kept in the outbox, never paused without a network.
+    networkMode: 'always',
+    mutationFn: ({ id, version }: { id: string; version?: PracticeVersion }) =>
+      submitWorkoutChange(
+        {
+          kind: 'start',
+          workoutId: id,
+          body: { id, program_id: item.program_id, version },
+        },
+        todayIn(timezone),
+      ),
+    onSuccess: (workout, { id, version }) => {
+      if (workout) {
         void refresh()
-        void navigate(`/workouts/sessions/${workout.id}`)
-      },
+      } else {
+        const planned =
+          version === 'short' && item.short_workout
+            ? item.short_workout
+            : item.next_workout
+        storeWorkout(
+          queryClient,
+          startedHere(id, item, planned, todayIn(timezone)),
+          { asToday: true },
+        )
+      }
+      void navigate(`/workouts/sessions/${id}`)
     },
   })
   const begin = (version?: PracticeVersion) =>
-    start.mutate({
-      data: { id: crypto.randomUUID(), program_id: programId, version },
-    })
+    start.mutate({ id: crypto.randomUUID(), version })
   return { start, begin }
 }
 
 function TodayCard({ item }: { item: TodayProgram }) {
   const { t, i18n } = useTranslation()
-  const { start, begin } = useBegin(item.program_id)
+  const { start, begin } = useBegin(item)
   const workout = item.session
   const shown = workout ? workout.planned : item.next_workout
   const resting = !workout && !item.scheduled
@@ -142,7 +167,7 @@ function TodayCard({ item }: { item: TodayProgram }) {
 /** A practice for today: its streak and the version to start, or the day in progress. */
 function PracticeCard({ item }: { item: TodayProgram }) {
   const { t, i18n } = useTranslation()
-  const { start, begin } = useBegin(item.program_id)
+  const { start, begin } = useBegin(item)
   const day = item.session
   const resting = !day && !item.scheduled
   const items = item.next_workout.exercises.length

@@ -21,13 +21,18 @@ no break offer, and any past day can be logged. Streaks count the scheduled days
 row that counted, for both kinds.
 
 "Today" always comes from the caller as the member's local date (`user_today`); the
-backend never trusts a date sent by a client for this.
+backend never trusts a date sent by a client for this. The one exception is a change
+queued on a device without a network and sent later: it carries the moment it was made
+there (`made_at`), accepted within bounds (`check_made_at`: not in the future, at most
+`OFFLINE_MAX_AGE` old) and turned into the member's local date. A workout started that
+way can land on an earlier day, and a change made while the workout was open still
+counts after the workout was finished on its own at midnight (`was_open_at`).
 """
 
 import math
 import uuid
 from collections.abc import Iterable, Iterator, Sequence
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, func, or_, select
@@ -63,6 +68,7 @@ from app.schemas.workouts import (
     PlannedWorkout,
     PracticeVersion,
 )
+from app.services.local_dates import local_date
 
 # A workout counts when at least this share of its sets is done.
 COUNTED_SHARE = 0.7
@@ -72,6 +78,10 @@ UPCOMING = 6
 BREAK_STEPS = ((8, 1), (15, 2), (29, 4))
 # The longest period one request marks or a calendar shows, in days.
 MAX_PERIOD_DAYS = 366
+# How old a change queued on a device without a network may be when it arrives.
+OFFLINE_MAX_AGE = timedelta(hours=48)
+# How far a device's clock may run ahead of the server's; such a moment counts as now.
+CLOCK_SKEW = timedelta(minutes=5)
 
 # A workout that took place (or is taking place), not a missed day.
 REAL_WORKOUT: ColumnElement[bool] = or_(
@@ -130,6 +140,10 @@ class ProgramNotActiveError(Exception):
 
 class PracticeHasNoPlanError(Exception):
     """A practice has no plan to shift."""
+
+
+class DeviceTimeError(Exception):
+    """The moment a change was made on the device is in the future or too old."""
 
 
 class NoShortVersionError(Exception):
@@ -331,10 +345,34 @@ def _status_for(workout: WorkoutSession) -> WorkoutStatus:
     return WorkoutStatus.DONE if counted else WorkoutStatus.PARTIAL
 
 
-def _finish(workout: WorkoutSession) -> None:
+def _finish(workout: WorkoutSession, at: datetime | None = None) -> None:
     workout.status = _status_for(workout)
     workout.open_on = None
-    workout.finished_at = utc_now()
+    workout.finished_at = at or utc_now()
+
+
+def check_made_at(made_at: datetime, now: datetime | None = None) -> datetime:
+    """The moment a queued change was made on the device, checked: not in the future
+    (a clock running a little ahead counts as now) and at most `OFFLINE_MAX_AGE` old."""
+    now = now or utc_now()
+    if made_at > now + CLOCK_SKEW or made_at < now - OFFLINE_MAX_AGE:
+        raise DeviceTimeError
+    return min(made_at, now)
+
+
+def was_open_at(user: User, workout: WorkoutSession, made_at: datetime | None) -> bool:
+    """Whether a change made on the device at `made_at` still belongs to a finished
+    workout: it was made on the workout's day, before the workout was finished (on its
+    own at midnight, or on another device). Such a change counts, so a workout logged
+    without a network is not lost when it reaches the server after its day."""
+    return (
+        made_at is not None
+        and workout.open_on is None
+        and workout.status in (WorkoutStatus.DONE, WorkoutStatus.PARTIAL)
+        and workout.finished_at is not None
+        and made_at <= workout.finished_at
+        and local_date(user, made_at) == workout.date
+    )
 
 
 def close_due_workouts(session: Session, user: User, today: date) -> None:
@@ -402,11 +440,15 @@ def start_workout(
     today: date,
     day: date | None = None,
     version: PracticeVersion = PracticeVersion.FULL,
+    started_at: datetime | None = None,
 ) -> tuple[WorkoutSession, bool]:
     """Starts today's workout of an active program: the one the plan waits for, on any
     day (also outside the program's days). With a past `day`, logs that workout there
     as done with every set instead (it took place but was not recorded), if the program
     has no workout after that day; a practice's past day whatever came after it.
+    With `started_at` (checked by `check_made_at`), a workout started on a device
+    without a network: it is open on the member's local date of that moment, which may
+    be an earlier day, if nothing was logged for the program from that day on.
     Returns the workout and whether it is new; the same request sent again returns the
     existing workout."""
     existing = session.get(WorkoutSession, workout_id)
@@ -416,10 +458,12 @@ def start_workout(
         raise WorkoutExistsError
     if program.status != ProgramStatus.ACTIVE:
         raise ProgramNotActiveError
+    practice = is_practice(program)
+    if started_at is not None:
+        return _start_offline(session, user, workout_id, program, today, version, started_at)
     past = day is not None and day != today
     if past and day is not None and (day > today or day < program.start_date):
         raise InvalidDateError
-    practice = is_practice(program)
     if past and practice:
         assert day is not None
         if _real_workouts_on(session, program, day):
@@ -434,6 +478,46 @@ def start_workout(
     elif current_workout(session, program, today) is not None:
         raise WorkoutExistsError
     workday = day if past and day is not None else today
+    return _create(session, user, workout_id, program, workday, version, past=past), True
+
+
+def _start_offline(
+    session: Session,
+    user: User,
+    workout_id: uuid.UUID,
+    program: Program,
+    today: date,
+    version: PracticeVersion,
+    started_at: datetime,
+) -> tuple[WorkoutSession, bool]:
+    """A workout started without a network: open on the day it was started there."""
+    workday = min(local_date(user, started_at), today)
+    if workday == today:
+        if current_workout(session, program, today) is not None:
+            raise WorkoutExistsError
+    elif workday < program.start_date:
+        raise InvalidDateError
+    elif is_practice(program):
+        if _real_workouts_on(session, program, workday):
+            raise WorkoutExistsError
+    elif _real_workouts_from(session, program, workday, inclusive=True):
+        later = _real_workouts_from(session, program, workday, inclusive=False)
+        raise WorkoutNotLatestError if later else WorkoutExistsError
+    return _create(session, user, workout_id, program, workday, version, past=False), True
+
+
+def _create(
+    session: Session,
+    user: User,
+    workout_id: uuid.UUID,
+    program: Program,
+    workday: date,
+    version: PracticeVersion,
+    *,
+    past: bool,
+) -> WorkoutSession:
+    """A new workout of the program on a day: open, or logged as done (`past`)."""
+    practice = is_practice(program)
     _replace_skip(session, program, workday)
     if practice:
         sequence = 0
@@ -449,7 +533,7 @@ def start_workout(
         sequence=sequence,
         planned=planned.model_dump(mode="json"),
         warmup_done=list(range(len(planned.warmup))) if past else [],
-        open_on=None if past else today,
+        open_on=None if past else workday,
         sets=[
             WorkoutSet(exercise_index=exercise_index, set_index=set_index, done=past)
             for exercise_index, exercise in enumerate(planned.exercises)
@@ -461,7 +545,7 @@ def start_workout(
         workout.finished_at = utc_now()
     session.add(workout)
     session.flush()
-    return workout, True
+    return workout
 
 
 def _has_open_workout(session: Session, program: Program) -> bool:
@@ -499,16 +583,21 @@ def _real_workouts_from(session: Session, program: Program, day: date, *, inclus
     )
 
 
-def mark_sets(workout: WorkoutSession, marks: Sequence[tuple[int, int, bool]]) -> None:
+def mark_sets(
+    workout: WorkoutSession, marks: Sequence[tuple[int, int, bool]], *, late: bool = False
+) -> None:
     """Ticks sets off or unticks them in an open workout. Checks every mark first, so
-    a wrong one changes nothing."""
-    if workout.open_on is None:
+    a wrong one changes nothing. `late`: marks made while the now finished workout was
+    open (`was_open_at`); its status follows them."""
+    if workout.open_on is None and not late:
         raise WorkoutFinishedError
     rows = {(row.exercise_index, row.set_index): row for row in workout.sets}
     if any((exercise, set_index) not in rows for exercise, set_index, _ in marks):
         raise SetNotFoundError
     for exercise, set_index, done in marks:
         rows[(exercise, set_index)].done = done
+    if workout.open_on is None:
+        workout.status = _status_for(workout)
     workout.updated_at = utc_now()
 
 
@@ -520,9 +609,13 @@ def update_workout(
     warmup_done: Sequence[int] | None,
     note: str | None,
     finished: bool | None,
+    late: bool = False,
+    made_at: datetime | None = None,
 ) -> None:
     """Changes the warmup or the note of an open workout, finishes it, or reopens the
-    program's latest finished workout for today."""
+    program's latest finished workout for today. `made_at`: when the member did it on
+    the device; `late`: it was done while the now finished workout was open
+    (`was_open_at`), so the warmup still changes and finishing keeps the earlier moment."""
     if finished is False and workout.open_on is None:
         if workout.status in SKIP_STATUSES:
             raise WorkoutSkippedError
@@ -532,7 +625,7 @@ def update_workout(
         workout.finished_at = None
         workout.open_on = today
     if warmup_done is not None:
-        if workout.open_on is None:
+        if workout.open_on is None and not late:
             raise WorkoutFinishedError
         count = len(PlannedWorkout.model_validate(workout.planned).warmup)
         if any(index >= count for index in warmup_done):
@@ -541,7 +634,9 @@ def update_workout(
     if note is not None:
         workout.note = note.strip()
     if finished and workout.open_on is not None:
-        _finish(workout)
+        _finish(workout, made_at)
+    elif finished and late and made_at is not None and workout.finished_at is not None:
+        workout.finished_at = min(workout.finished_at, made_at)
     workout.updated_at = utc_now()
 
 
