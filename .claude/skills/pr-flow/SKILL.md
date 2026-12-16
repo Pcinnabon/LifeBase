@@ -29,6 +29,7 @@ When work on a GitHub issue starts, move it to "In progress" on the project boar
 
 Claude creates the branch, commits, pushes the branch and opens the PR with `gh pr create`.
 
+- The PR title follows Conventional Commits (`feat: ...`, `fix(web): ...`, `docs: ...`, `chore: ...`; `!` after the type for a breaking change), in English with a capital letter after the colon. The `PR title` check fails otherwise; the title becomes the commit message in `main` and decides the next version (`feat` minor, `fix` patch below 1.0). A wrong title is fixed with `gh pr edit <number> --title ...`, and the check runs again.
 - Write the PR description to a file and pass `--body-file`. Windows PowerShell 5.1 mangles arguments with embedded quotes. Edit an existing description in Bash, never through a PowerShell variable: PowerShell splits command output into lines and joins them with spaces when writing, which destroys the Markdown.
 - The description names its issue: `Fixes #N` (merging closes it), or `Part of #N` when a roadmap step is done in several PRs and this is not the last one.
 - The description has a test-plan checklist with a "CI green" item.
@@ -44,6 +45,10 @@ No polling and no conditional "merge if green" questions.
 2. When the listener exits (event or timeout), read the checks with `gh pr checks <number>`. If some are still pending, start the listener again.
 3. **All checks green:** go through the PR's test-plan checklist, tick every completed item in the description (including "CI green") and confirm that no item is left unticked. An item that cannot be done yet is named in the merge question with the reason. Then state briefly what the PR contains and ask the author whether to merge. Check the list once more right before merging.
 4. **Any check red:** read the log, fix the problem on the same branch, push, and go back to step 1, without asking about merging.
+
+## Release pull requests
+
+release-please keeps one pull request open, titled `chore(main): release X.Y.Z`, with `version.txt` and `CHANGELOG.md`. Its checks are started by the release-please workflow. It is merged like any other PR, only after the author's yes; merging it tags `vX.Y.Z` and creates the GitHub Release. Then deploy it when the author asks (`deploy-release` skill).
 
 ## 5. Merge
 

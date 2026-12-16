@@ -122,3 +122,35 @@ def test_server_jobs_use_the_same_compose_files(name: str) -> None:
     text = (deploy.REPO_ROOT / "deploy" / "server" / name).read_text(encoding="utf-8")
 
     assert "docker-compose.yml" in text and "compose.edge.yml" in text
+
+
+def test_release_deploys_the_commit_of_its_version_tag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = FakeRun()
+    commit = "0123456789abcdef0123456789abcdef01234567"
+
+    def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        result = fake(command, **kwargs)
+        if command[-1] == "v0.8.0^{commit}":
+            return subprocess.CompletedProcess(command, 0, commit + "\n", "")
+        return result
+
+    monkeypatch.setattr(deploy.subprocess, "run", run)
+
+    assert deploy.main(["--host", "ubuntu@203.0.113.10", "--release", "v0.8.0"]) == 0
+
+    ssh = fake.commands[-1]
+    assert ssh[0] == "ssh"
+    assert "LIFEBASE_TAG=sha-0123456789ab" in ssh[-1]
+
+
+@pytest.mark.parametrize("release", ["0.8.0", "v0.8", "v0.8.0; rm -rf /", "latest"])
+def test_release_accepts_only_version_tags(release: str) -> None:
+    with pytest.raises(SystemExit):
+        deploy.main(["--host", "ubuntu@203.0.113.10", "--release", release])
+
+
+def test_tag_and_release_cannot_be_combined() -> None:
+    with pytest.raises(SystemExit):
+        deploy.main(["--host", "h", "--tag", "sha-0123456789ab", "--release", "v0.8.0"])

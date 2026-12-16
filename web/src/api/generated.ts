@@ -544,6 +544,10 @@ export interface GenreResponse {
 export interface HealthResponse {
   status: string
   app: string
+  /** SemVer version of the server's release, such as 0.8.0 */
+  version: string
+  /** First 12 characters of the commit the server was built from; "dev" outside a release */
+  build: string
 }
 
 /**

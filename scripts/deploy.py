@@ -10,8 +10,11 @@ deploy/compose.edge.yml; that Caddy must be running, because it creates the netw
 Run from the repository root (Windows PowerShell), with the server key in ssh-agent:
     .\\.venv\\Scripts\\python.exe scripts\\deploy.py --host ubuntu@<server>
     .\\.venv\\Scripts\\python.exe scripts\\deploy.py --host ubuntu@<server> --tag sha-0123456789ab
+    .\\.venv\\Scripts\\python.exe scripts\\deploy.py --host ubuntu@<server> --release v0.8.0
 The host can also come from the LIFEBASE_DEPLOY_HOST environment variable. Without
 --tag the commit at the tip of origin/main is deployed; its images must be built.
+--release deploys the commit a release-please version tag (vX.Y.Z) points to: the images
+keep their sha-... tags, the version tag only names the commit.
 Rolling back is deploying an older tag. The previous tag is kept in release.env.previous.
 SSH never asks questions here: an unknown host or a key missing from ssh-agent stops the
 script at once with a hint, instead of waiting for an answer nobody can give.
@@ -30,6 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 COMPOSE_FILES = (REPO_ROOT / "docker-compose.yml", REPO_ROOT / "deploy" / "compose.edge.yml")
 REMOTE_DIR = "lifebase"  # in the deploy user's home directory
 TAG_PATTERN = re.compile(r"^sha-[0-9a-f]{12}$")
+RELEASE_PATTERN = re.compile(r"^v\d+\.\d+\.\d+$")
 # No prompts (unknown host key, passphrase): fail instead, and give up on a dead address.
 SSH_OPTIONS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15"]
 CONNECTION_HINT = (
@@ -90,13 +94,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=os.environ.get("LIFEBASE_DEPLOY_HOST"),
         help="SSH destination, user@address (default: LIFEBASE_DEPLOY_HOST)",
     )
-    parser.add_argument("--tag", help="release tag sha-<12 characters> (default: origin/main)")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--tag", help="image tag sha-<12 characters> (default: origin/main)")
+    target.add_argument("--release", help="version tag vX.Y.Z made by release-please")
     args = parser.parse_args(argv)
     if not args.host:
         parser.error("set --host or LIFEBASE_DEPLOY_HOST")
 
     if args.tag:
         tag = args.tag
+    elif args.release:
+        if not RELEASE_PATTERN.fullmatch(args.release):
+            parser.error(f"not a version tag: {args.release!r} (expected vX.Y.Z)")
+        run(["git", "-C", str(REPO_ROOT), "fetch", "--quiet", "--tags", "origin"])
+        commit = run(["git", "-C", str(REPO_ROOT), "rev-parse", f"{args.release}^{{commit}}"])
+        tag = tag_for_commit(commit)
     else:
         run(["git", "-C", str(REPO_ROOT), "fetch", "--quiet", "origin", "main"])
         tag = tag_for_commit(run(["git", "-C", str(REPO_ROOT), "rev-parse", "origin/main"]))

@@ -1,0 +1,46 @@
+# Versions: release-please reads the Conventional Commit titles of the pull requests
+# merged into main (feat: raises the minor version, fix: the patch version while below
+# 1.0) and keeps one release pull request open with the next version in version.txt and
+# CHANGELOG.md. Merging that pull request tags vX.Y.Z and creates a GitHub Release;
+# Release images then builds that commit as usual (deploy it with scripts/deploy.py).
+# Third-party actions are pinned to full commit SHAs (the comment shows the version).
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+# Write the release pull request, tags and releases; start the checks on that pull
+# request (see the last step).
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release pull request and tags
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # Changes made with the workflow's own token start no workflows, so the required
+      # checks would never report on the release pull request. Starting them by hand
+      # (workflow_dispatch is the exception to that rule) runs them on its branch.
+      - name: Run the checks on the release pull request
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+        run: |
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          gh workflow run pr-title.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"

@@ -24,12 +24,22 @@ const apiClientHash = createHash('sha256')
   .digest('hex')
   .slice(0, 16)
 
+// The release's version, kept by release-please in version.txt at the repository root
+// (copied next to web/ in the web image).
+const appVersion = readFileSync(
+  new URL('../version.txt', import.meta.url),
+  'utf8',
+).trim()
+
 // https://vite.dev/config/ and https://vitest.dev/config/
 export default defineConfig({
   // VitePWA builds the manifest and the service worker (only in the build, not in
   // the development server).
   plugins: [react(), tailwindcss(), VitePWA(pwaOptions)],
-  define: { API_CLIENT_HASH: JSON.stringify(apiClientHash) },
+  define: {
+    API_CLIENT_HASH: JSON.stringify(apiClientHash),
+    APP_VERSION: JSON.stringify(appVersion),
+  },
   resolve: {
     // "@/components/..." instead of long relative paths (also in tsconfig.app.json).
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

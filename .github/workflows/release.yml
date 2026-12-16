@@ -37,6 +37,7 @@ jobs:
           echo "backend=ghcr.io/${owner}/lifebase-backend" >> "$GITHUB_OUTPUT"
           echo "web=ghcr.io/${owner}/lifebase-web" >> "$GITHUB_OUTPUT"
           echo "tag=sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+          echo "build=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -52,6 +53,9 @@ jobs:
           context: .
           file: backend/Dockerfile
           push: true
+          # The commit, shown with the version (version.txt) by /health.
+          build-args: |
+            BUILD_SHA=${{ steps.names.outputs.build }}
           tags: |
             ${{ steps.names.outputs.backend }}:${{ steps.names.outputs.tag }}
             ${{ steps.names.outputs.backend }}:latest
@@ -71,6 +75,8 @@ jobs:
           build-args: |
             VITE_DEFAULT_LOCALE=${{ vars.VITE_DEFAULT_LOCALE || 'en' }}
             VITE_PRIVACY_CONTACT_EMAIL=${{ vars.VITE_PRIVACY_CONTACT_EMAIL }}
+            VITE_BUILD_SHA=${{ steps.names.outputs.build }}
+            VITE_CHANGELOG_URL=${{ github.server_url }}/${{ github.repository }}/releases
           tags: |
             ${{ steps.names.outputs.web }}:${{ steps.names.outputs.tag }}
             ${{ steps.names.outputs.web }}:latest

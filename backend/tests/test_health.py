@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -6,6 +7,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.version import VERSION_FILE, app_version
 from app.main import create_app
 
 
@@ -13,7 +15,24 @@ def test_health_returns_ok(make_client: Callable[[], TestClient]) -> None:
     response = make_client().get("/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "app": "LifeBase"}
+    assert response.json() == {
+        "status": "ok",
+        "app": "LifeBase",
+        "version": VERSION_FILE.read_text(encoding="utf-8").strip(),
+        "build": "dev",
+    }
+
+
+def test_health_names_the_build_of_a_release_image(
+    make_client: Callable[[], TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("BUILD_SHA", "0123456789ab")
+
+    assert make_client().get("/api/v1/health").json()["build"] == "0123456789ab"
+
+
+def test_version_file_holds_a_semver_version() -> None:
+    assert re.fullmatch(r"\d+\.\d+\.\d+", app_version())
 
 
 def test_health_uses_settings_from_environment(

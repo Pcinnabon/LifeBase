@@ -1,0 +1,32 @@
+# The pull request title becomes the commit message in main (squash merge) and tells
+# release-please what the change is: it must follow Conventional Commits, such as
+# "feat: Show the app version in the profile" or "fix(web): ...".
+# A separate workflow, so editing the title checks it again without rerunning CI.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  # Started by release-please on its own pull request (see release-please.yml); the
+  # check is skipped there, which counts as passed.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: PR title (Conventional Commits)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The title is passed through the environment, never pasted into the script.
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s' "$TITLE" | grep -Eq '^[a-z]+(\([a-z0-9-]+\))?!?: [^ ].*$'; then
+            echo "::error::The title must follow Conventional Commits: 'type: Description' or 'type(scope): Description', for example 'feat: ...', 'fix(web): ...', 'docs: ...'. feat raises the minor version, fix the patch version, '!' after the type marks a breaking change."
+            exit 1
+          fi

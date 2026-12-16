@@ -36,6 +36,8 @@ From the repository root, in PowerShell:
 .\.venv\Scripts\python.exe scripts\deploy.py --host ubuntu@<server-ip>
 ```
 
+The tip of `origin/main` is the usual choice. To deploy a version made by release-please, pass `--release vX.Y.Z` instead (it resolves the tag to the commit's `sha-...` images).
+
 It copies the Compose files, writes `release.env`, pulls the images and runs `docker compose up -d --no-build --wait`: the `migrate` container applies migrations, the backend must become healthy, then the website container starts. Run it in the background and read its output when it exits; a normal run takes a few minutes.
 
 ## 4. Check the result
@@ -43,7 +45,8 @@ It copies the Compose files, writes `release.env`, pulls the images and runs `do
 - The script ends without an error (a failed `--wait` means the new release did not become healthy).
 - The site's health check passes (see "Monitoring" in `docs/OPERATIONS.md`, section 4).
 - Open the site in the built-in browser and look at the page the release changed.
-- Report to the author, in Russian, which release (`sha-...`) now runs and what it contains.
+- `GET /api/v1/health` names the version and build that now run (`version`, `build`); the profile's "About the app" shows the same for the website.
+- Report to the author, in Russian, which release (version and `sha-...`) now runs and what it contains.
 
 ## 5. Roll back
 
