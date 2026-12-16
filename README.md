@@ -4,7 +4,7 @@
 
 A portal for personal and shared use: watchlists shared by invitation and personal workout tracking with charts and statistics. It runs for a small group of people but is designed to scale to thousands of users. One backend with a versioned API serves a web app (PWA) and, later, native Android and iOS apps and an assistant that manages data with plain-language commands. The interface is available in English and Russian.
 
-> **Status: in development.** Accounts, the Watchlist and Workouts sections run on the production server for a small group; the installable PWA, the assistant and the mobile apps are planned and not implemented yet.
+> **Status: in development.** Accounts, the Watchlist and Workouts sections run on the production server for a small group as a website that installs to the home screen and works offline; the design system, the assistant and the mobile apps are planned and not implemented yet.
 
 ## Features
 
@@ -35,6 +35,12 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Each user turns on the sections they need; the menu and the home page show only those.
 - Account deletion with a 30-day grace period, cancelled by signing in again.
 - Sessions can be ended at once: signing out or disabling a user takes effect immediately.
+
+**Installable app (PWA)**
+- Installs to the home screen on Android and iOS and opens without the browser's address bar.
+- Without a network the last loaded data stays readable, and a workout or practice can be started, ticked off and finished; the changes are sent once the network is back.
+- The screen stays on during a workout; a rest's end beeps and vibrates where the phone allows it, also with a notification when the app is in the background on Android.
+- New versions download in the background and are offered with a "Reload" banner, never in the middle of a workout. Versions follow SemVer, with release notes; the profile shows the website's and the server's version.
 
 **Two languages**
 - English and Russian interface; each user picks a language in their profile.
@@ -100,7 +106,8 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - [x] VPS deployment, HTTPS, backups, monitoring
 - [x] Watchlist: shared lists, invites, TMDB
 - [x] Workouts: programs, practices, body weight, statistics
-- [ ] PWA: install on a phone
+- [x] PWA: install on a phone, offline reading and workout logging
+- [ ] Design system for the website and the apps
 - [ ] Assistant: Telegram bot and MCP connector
 - [ ] Native Android app
 - [ ] Native iOS app
