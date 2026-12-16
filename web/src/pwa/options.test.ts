@@ -26,6 +26,11 @@ describe('PWA options', () => {
     expect(pwaOptions.registerType).toBe('prompt')
   })
 
+  it('sets no theme colour in the manifest, so Android bars follow the theme', () => {
+    // A key set to undefined keeps vite-plugin-pwa's own default out of the build.
+    expect(pwaOptions.manifest).toHaveProperty('theme_color', undefined)
+  })
+
   it('has installable icons, a maskable one among them', () => {
     const icons = pwaOptions.manifest ? pwaOptions.manifest.icons : []
     const sizes = icons?.map((icon) => icon.sizes)
