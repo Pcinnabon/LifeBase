@@ -15,7 +15,7 @@ from app.models.common import CreatedAt, Timestamps, UTCDateTime, UUIDPrimaryKey
 class Role(StrEnum):
     USER = "user"
     ADMIN = "admin"
-    # A service account that acts on behalf of users (roadmap stage 9).
+    # A service account that acts on behalf of users (roadmap stage 10).
     ASSISTANT = "assistant"
 
 
@@ -80,7 +80,7 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     # during onboarding do not count.
     username_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     locale: Mapped[Locale] = mapped_column(str_enum(Locale, "user_locale"), default=Locale.EN)
-    # Set when the user links Telegram (roadmap stage 9).
+    # Set when the user links Telegram (roadmap stage 10).
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     role: Mapped[Role] = mapped_column(str_enum(Role, "user_role"), default=Role.USER)
     # A disabled user cannot sign in; their data is kept.
