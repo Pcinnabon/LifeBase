@@ -5,7 +5,7 @@ description: How to update the LifeBase GitHub Wiki (plain-language guides for t
 
 # Updating the Wiki
 
-The Wiki explains the project to the author in Russian. `docs/` stays the source of truth (English); the Wiki says the same in plain words and gives step-by-step instructions. It is a separate git repository, cloned as `LifeBase.wiki` next to this one (`C:\dev\pcinnabon\LifeBase.wiki`), and its branch is `master`. It is not reviewed through pull requests: Claude commits and pushes there directly, right after the merge that made the change necessary.
+The Wiki explains the project to the author in Russian. `docs/` stays the source of truth (English); the Wiki says the same in plain words and gives step-by-step instructions. It is a separate git repository, cloned as `LifeBase.wiki` next to this one (`C:\dev\pcinnabon\LifeBase.wiki`), and its branch is `master`. It is not reviewed through pull requests: Claude commits and pushes there directly, right after the merge that made the change necessary. The hook that guards `main` recognises the Wiki by its `origin` (`.wiki.git`) and lets those commits through; force pushes stay blocked.
 
 ## 1. Decide whether the Wiki changes
 

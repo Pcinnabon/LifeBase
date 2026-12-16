@@ -9,11 +9,17 @@ blocks the command and shows the message to Claude) when the command is one of:
 - `git push` of `main`, or of the current branch while it is `main`;
 - any force push (`--force`, `-f`, `--force-with-lease`, a `+refspec`).
 
+The branch is read in the repository the command works in: the session's folder, changed by
+`cd <folder>` earlier in the same command line or by `git -C <folder>`. A GitHub Wiki (its
+`origin` ends in `.wiki.git`) has no pull requests, so commits and pushes to its branch are
+allowed there; force pushes stay blocked everywhere.
+
 Merging a pull request on GitHub (`gh pr merge`) and `git pull` are not touched.
-Limit: only the branch switches visible in the same command line are tracked.
+Limit: only the branch switches and folder changes visible in the same command line are tracked.
 """
 
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -40,6 +46,41 @@ def current_branch(cwd: str | None) -> str:
     except (OSError, subprocess.SubprocessError):
         return ""
     return result.stdout.strip()
+
+
+def is_wiki(cwd: str | None) -> bool:
+    """Whether the repository is a GitHub Wiki, which takes commits directly (no pull requests)."""
+    try:
+        result = subprocess.run(
+            ["git", "config", "--get", "remote.origin.url"],
+            cwd=cwd or None,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.stdout.strip().removesuffix("/").endswith((".wiki.git", ".wiki"))
+
+
+def resolve(cwd: str, path: str) -> str:
+    """`path` as seen from `cwd`; Git Bash paths such as /c/dev become C:/dev on Windows."""
+    path = os.path.expanduser(path)
+    drive = re.fullmatch(r"/([a-zA-Z])(/.*)?", path)
+    if os.name == "nt" and drive:
+        path = f"{drive.group(1).upper()}:{drive.group(2) or '/'}"
+    return os.path.normpath(os.path.join(cwd, path))
+
+
+def git_folder(words: list[str]) -> str | None:
+    """The folder given to `git -C`, if any."""
+    for i, word in enumerate(words[1:-1], start=1):
+        if not word.startswith("-"):
+            return None
+        if word == "-C":
+            return words[i + 1]
+    return None
 
 
 def split_segments(command: str) -> list[list[str]]:
@@ -78,13 +119,18 @@ def branch_after_switch(args: list[str], branch: str) -> str:
     return names[-1] if names else branch
 
 
-def push_problem(args: list[str], branch: str) -> str | None:
+def push_problem(args: list[str], branch: str, wiki: bool = False) -> str | None:
     """Why a `git push` with these arguments is not allowed, or None."""
     for arg in args:
         if arg in ("-f", *FORCE_FLAGS) or arg.startswith(("--force=", "--force-with-lease=")):
             return "force pushes are never allowed"
         if re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", arg):
             return "force pushes are never allowed"
+    if wiki:
+        # A wiki takes pushes to its branch; only a `+refspec` would rewrite history.
+        forced = any(a.startswith("+") for a in args)
+        return "force pushes are never allowed" if forced else None
+    for arg in args:
         if arg in ("--mirror", "--all") and branch in PROTECTED:
             return f"this would push {branch}"
     positionals = [a for a in args if not a.startswith("-")]
@@ -100,19 +146,37 @@ def push_problem(args: list[str], branch: str) -> str | None:
     return None
 
 
-def find_problem(command: str, branch: str) -> str | None:
-    """Why the command line must be blocked, or None if it may run."""
+def find_problem(
+    command: str, branch: str, cwd: str | None = None, wiki: bool = False
+) -> str | None:
+    """Why the command line must be blocked, or None if it may run.
+
+    `branch` and `wiki` describe the repository in `cwd`; with a known `cwd`, `cd` and
+    `git -C` move the check to the repository they name."""
     for words in split_segments(command):
+        if words[0] == "cd" and cwd is not None:
+            target = resolve(cwd, words[1] if len(words) > 1 else "~")
+            # A failed `cd` leaves the shell where it was (and `;` runs the rest there).
+            if os.path.isdir(target):
+                cwd = target
+                branch, wiki = current_branch(cwd), is_wiki(cwd)
+            continue
         call = git_call(words)
         if call is None:
             continue
         subcommand, args = call
+        here_branch, here_wiki = branch, wiki
+        folder = git_folder(words)
+        if folder is not None and cwd is not None:
+            there = resolve(cwd, folder)
+            here_branch, here_wiki = current_branch(there), is_wiki(there)
         if subcommand in ("switch", "checkout"):
-            branch = branch_after_switch(args, branch)
-        elif subcommand in CHANGING and branch in PROTECTED:
-            return f"`git {subcommand}` on {branch}"
+            if folder is None:
+                branch = branch_after_switch(args, branch)
+        elif subcommand in CHANGING and here_branch in PROTECTED and not here_wiki:
+            return f"`git {subcommand}` on {here_branch}"
         elif subcommand == "push":
-            problem = push_problem(args, branch)
+            problem = push_problem(args, here_branch, here_wiki)
             if problem:
                 return problem
     return None
@@ -128,7 +192,9 @@ def main() -> int:
     command = str((event.get("tool_input") or {}).get("command", ""))
     if "git" not in command:
         return 0
-    problem = find_problem(command, current_branch(event.get("cwd")))
+    cwd = event.get("cwd")
+    cwd = str(cwd) if cwd else None
+    problem = find_problem(command, current_branch(cwd), cwd, is_wiki(cwd))
     if problem is None:
         return 0
     print(
