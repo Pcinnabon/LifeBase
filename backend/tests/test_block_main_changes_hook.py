@@ -3,7 +3,10 @@
 import importlib.util
 import io
 import json
+import os
+import subprocess
 from collections.abc import Mapping
+from pathlib import Path
 from types import ModuleType
 
 import pytest
@@ -121,6 +124,7 @@ def run_hook(
 ) -> tuple[int, str]:
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(event)))
     monkeypatch.setattr(hook, "current_branch", lambda cwd: branch)
+    monkeypatch.setattr(hook, "is_wiki", lambda cwd: False)
     stderr = io.StringIO()
     monkeypatch.setattr("sys.stderr", stderr)
     return hook.main(), stderr.getvalue()
@@ -145,3 +149,59 @@ def test_main_lets_other_tools_and_commands_through(monkeypatch: pytest.MonkeyPa
 def test_main_ignores_input_that_is_not_json(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
     assert hook.main() == 0
+
+
+def make_repo(path: Path, branch: str, origin: str) -> Path:
+    path.mkdir()
+    for args in (
+        ["init", "-q", "-b", branch],
+        ["remote", "add", "origin", origin],
+    ):
+        subprocess.run(["git", *args], cwd=path, check=True)
+    return path
+
+
+@pytest.fixture
+def repos(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """A project on main, a project on a feature branch and its wiki on master."""
+    project = make_repo(tmp_path / "project", "main", "https://github.com/o/p.git")
+    feature = make_repo(tmp_path / "feature", "fix/x", "https://github.com/o/p.git")
+    wiki = make_repo(tmp_path / "p.wiki", "master", "https://github.com/o/p.wiki.git")
+    return project, feature, wiki
+
+
+def check(command: str, cwd: Path) -> str | None:
+    problem: str | None = hook.find_problem(
+        command, hook.current_branch(str(cwd)), str(cwd), hook.is_wiki(str(cwd))
+    )
+    return problem
+
+
+def test_the_wiki_takes_commits_and_pushes_directly(repos: tuple[Path, Path, Path]) -> None:
+    project, _, wiki = repos
+    assert check(f'cd "{wiki}" && git commit -m x && git push', project) is None
+    assert check(f'git -C "{wiki}" commit -m x', project) is None
+    assert check("git commit -m x; git push origin master", wiki) is None
+
+
+def test_force_pushes_stay_blocked_in_the_wiki(repos: tuple[Path, Path, Path]) -> None:
+    project, _, wiki = repos
+    assert check(f'cd "{wiki}" && git push --force', project) is not None
+    assert check("git push origin +master", wiki) is not None
+
+
+def test_the_branch_is_read_where_the_command_works(repos: tuple[Path, Path, Path]) -> None:
+    project, feature, wiki = repos
+    assert check("git commit -m x", project) is not None
+    assert check(f'cd "{project}" && git commit -m x', feature) is not None
+    assert check(f'git -C "{project}" push', wiki) is not None
+    assert check(f'cd "{feature}" && git commit -m x', project) is None
+    # A folder that does not exist leaves the shell where it was.
+    assert check("cd missing; git commit -m x", project) is not None
+
+
+def test_git_bash_paths_are_understood_on_windows() -> None:
+    resolved = hook.resolve("C:/anywhere", "/c/dev/repo")
+    expected = "C:\\dev\\repo" if os.name == "nt" else "/c/dev/repo"
+    assert resolved == expected
+    assert hook.resolve("/base", "..") == os.path.normpath("/")
