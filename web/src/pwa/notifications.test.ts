@@ -95,7 +95,12 @@ describe('rest notifications', () => {
     await vi.waitFor(() =>
       expect(registration.showNotification).toHaveBeenCalledWith(
         'Rest is over',
-        expect.objectContaining({ body: 'Next set', tag: 'lifebase-rest' }),
+        expect.objectContaining({
+          body: 'Next set',
+          tag: 'lifebase-rest',
+          renotify: true,
+          vibrate: [200, 100, 200],
+        }),
       ),
     )
   })
