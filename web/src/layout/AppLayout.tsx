@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
 import { useCurrentUser, useSaveProfile } from '@/auth/session'
 import { cn } from '@/lib/utils'
+import { OfflineNotice } from '@/pwa/OfflineNotice'
 import type { ThemeMode } from '@/theme/theme'
 import { ThemeToggle } from '@/theme/ThemeToggle'
 import { TimeZonePrompt } from '@/timezone/TimeZonePrompt'
@@ -79,6 +80,7 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">
+        <OfflineNotice />
         <TimeZonePrompt />
         <Outlet />
       </main>

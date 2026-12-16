@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -10,11 +12,24 @@ import { pwaOptions } from './src/pwa/options.ts'
 // while uvicorn listens on IPv4 by default.
 const apiTarget = process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8000'
 
+// Data saved on the device in the shape of an older API client is discarded
+// (src/api/persist.ts), so the build carries a fingerprint of the generated client.
+const apiClientHash = createHash('sha256')
+  .update(
+    readFileSync(
+      new URL('./src/api/generated.ts', import.meta.url),
+      'utf8',
+    ).replaceAll('\r\n', '\n'),
+  )
+  .digest('hex')
+  .slice(0, 16)
+
 // https://vite.dev/config/ and https://vitest.dev/config/
 export default defineConfig({
   // VitePWA builds the manifest and the service worker (only in the build, not in
   // the development server).
   plugins: [react(), tailwindcss(), VitePWA(pwaOptions)],
+  define: { API_CLIENT_HASH: JSON.stringify(apiClientHash) },
   resolve: {
     // "@/components/..." instead of long relative paths (also in tsconfig.app.json).
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

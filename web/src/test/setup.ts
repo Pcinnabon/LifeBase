@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeAll, vi } from 'vitest'
+import { reportConnection } from '../api/connection'
 import i18n, { initI18n } from '../i18n'
 
 // jsdom lacks a few browser APIs that UI components (Radix menus) use.
@@ -15,6 +16,11 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 }
+
+// Tests never reach a real network. A request still on its way after a test ended (its
+// fake fetch removed) gets a server error rather than a failed fetch, which would switch
+// the app offline (src/api/connection.ts) in the next test.
+globalThis.fetch = () => Promise.resolve(new Response(null, { status: 503 }))
 
 // The service worker exists only in the build: tests see no new version unless a
 // test says otherwise (src/pwa/UpdateBanner.test.tsx).
@@ -35,6 +41,8 @@ afterEach(async () => {
   // Unmount rendered components so tests do not affect each other.
   cleanup()
   localStorage.clear()
+  // A test that went offline leaves the next one online.
+  reportConnection()
   document.documentElement.className = ''
   await i18n.changeLanguage('en')
 })

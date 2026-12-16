@@ -68,3 +68,18 @@ export function clearDraft(key: string): void {
     // Nothing to clear.
   }
 }
+
+/** Removes every member's program drafts from this device (sign-out, end of session). */
+export function removeAllDrafts(storage: Storage | undefined): void {
+  if (!storage) return
+  try {
+    const keys: string[] = []
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index)
+      if (key?.startsWith(`${PREFIX}:`)) keys.push(key)
+    }
+    for (const key of keys) storage.removeItem(key)
+  } catch {
+    // Storage switched off: there are no drafts.
+  }
+}

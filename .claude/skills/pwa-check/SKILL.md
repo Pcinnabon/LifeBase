@@ -12,6 +12,7 @@ The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts
 - The service worker never answers `/api`: no runtime caching, and `/api/` is in `navigateFallbackDenylist` (`NETWORK_ONLY_PATHS`). The Google callback, the session cookies and every API answer go to the network untouched. `web/src/pwa/options.test.ts` checks this.
 - The service worker file keeps its name (`sw.js`) and scope (`/`). An installed app keeps the old worker until a new `sw.js` at the same address replaces it; renaming it strands phones on the old version. To remove the service worker, ship one with `selfDestroying: true` first.
 - `sw-notifications.js` keeps its name too: the generated `sw.js` imports it by that address. Like `sw.js` it is outside `/assets`, so Caddy serves it with `no-cache` and a release reaches the worker.
+- Offline data is the app's own: the TanStack Query cache saved in IndexedDB (`web/src/api/persist.ts`), never a service worker cache. It is erased on sign-out and when the session has ended; its memory time stays below the browser's timer limit (about 24.8 days), or restored data disappears at once (`queryClient.test.ts` checks this).
 - A new version is never switched to on its own (`registerType: 'prompt'`): the banner offers "Reload", or the new version starts at the next launch. No banner while a page holds the update (`useHoldAppUpdate`).
 
 ## 1. Build
@@ -54,7 +55,17 @@ On the production site, with an open workout:
 
 In the built-in browser the pane itself refuses the wake lock and notifications: the page must simply go on working. A service worker left from an earlier `preview` of the build on port 5173 keeps serving the old build to the development server: unregister it (`navigator.serviceWorker.getRegistrations()`) and clear `caches` first.
 
-## 6. iOS without a device
+## 6. Offline reading
+
+In the built-in browser, signed in as the local test account, on the built site (`web-build` in `.claude/launch.json`) or the development server:
+- open a few pages, then read IndexedDB `keyval-store` / `keyval`, key `lifebase:query-cache`: its `clientState.queries` lists their API addresses;
+- simulate a network that carries nothing: replace `window.fetch` with one that rejects `/api/` requests with `TypeError`, then open a page not loaded yet: the notice "No network: showing the data loaded last" appears; pages opened before still show their data, a change (for example saving a weight) fails at once with "No connection to the server";
+- give `fetch` back (a function from a hidden same-origin iframe): within about 10 seconds the notice goes away;
+- sign out: the saved entry holds no queries.
+
+The built-in browser does not open `localhost` while its server is stopped, even when the service worker could answer: a reload with the network really off is checked on the author's phone (airplane mode, then open the installed app).
+
+## 7. iOS without a device
 
 Nobody on the team has an iPhone, so iOS is checked by what can be seen without one (stage 8.5 adds an automated WebKit test and, with the author's consent, a cloud iPhone):
 - `index.html` has `<link rel="apple-touch-icon">` with a 180x180 PNG without transparency and the `theme-color` meta tags;

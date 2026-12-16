@@ -177,8 +177,13 @@ describe('timers in a workout', () => {
     await wait(42_000)
     setVisibility('visible')
 
-    const note = await screen.findByRole('status')
-    expect(note).toHaveTextContent(/Rest ended 4[23] s ago/)
+    // The note is already there; wait for the return to refresh its time.
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /Rest ended 4[23] s ago/,
+      )
+    })
+    const note = screen.getByRole('status')
     await events.click(within(note).getByRole('button', { name: 'OK' }))
     expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
   })
