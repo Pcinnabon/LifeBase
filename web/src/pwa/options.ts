@@ -46,5 +46,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     navigateFallbackDenylist: NETWORK_ONLY_PATHS,
     // Old precached files of earlier versions are removed after an update.
     cleanupOutdatedCaches: true,
+    // Our own addition to the service worker: tapping a notification opens the app.
+    importScripts: ['/sw-notifications.js'],
   },
 }

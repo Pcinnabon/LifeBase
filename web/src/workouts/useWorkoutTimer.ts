@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Load } from '@/api/generated'
+import { closeRestNotification, notifyRestEnded } from '@/pwa/notifications'
 import {
   REST_STEP_SECONDS,
   restSeconds,
@@ -11,6 +13,11 @@ import {
 
 /** How often the shown time is refreshed. */
 const TICK_MS = 250
+/**
+ * A rest whose end was noticed this much later than it was due happened while the
+ * page was not running (the phone locked, another app in front).
+ */
+const LATE_MS = 2000
 
 /**
  * The workout's one timer: a rest after a set, or a timed set that ticks itself off
@@ -20,12 +27,27 @@ const TICK_MS = 250
 export function useWorkoutTimer(
   onSetDone: (exercise: number, set: number) => void,
 ) {
+  const { t } = useTranslation()
   const [timer, setTimer] = useState<ActiveTimer | null>(null)
   const [now, setNow] = useState(() => Date.now())
+  // When a rest ended that the member could not see or hear end: shown on return.
+  const [restEndedAt, setRestEndedAt] = useState<number | null>(null)
   const setDone = useRef(onSetDone)
   useEffect(() => {
     setDone.current = onSetDone
   })
+
+  // Back on the screen: refresh the time at once, so "ended N s ago" is current.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        setNow(Date.now())
+        closeRestNotification()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
 
   useEffect(() => {
     if (!timer) {
@@ -41,6 +63,16 @@ export function useWorkoutTimer(
       clearInterval(id)
       signal()
       if (timer.kind === 'rest') {
+        notifyRestEnded(
+          t('workouts.timer.restOverTitle'),
+          t('workouts.timer.restOverText'),
+        )
+        if (
+          document.visibilityState === 'hidden' ||
+          at - timer.endsAt > LATE_MS
+        ) {
+          setRestEndedAt(timer.endsAt)
+        }
         setTimer(null)
         return
       }
@@ -65,17 +97,21 @@ export function useWorkoutTimer(
       setDone.current(timer.exercise, timer.set)
     }, TICK_MS)
     return () => clearInterval(id)
-  }, [timer])
+  }, [timer, t])
 
   const begin = (next: ActiveTimer) => {
     unlockSound()
     setNow(Date.now())
+    setRestEndedAt(null)
     setTimer(next)
   }
 
   return {
     timer,
     now,
+    /** When a rest ended while the member was away from the screen; null if none. */
+    restEndedAt,
+    dismissRestEnded: () => setRestEndedAt(null),
     /** Rest after a set of this load. */
     startRest: (load: Load) => {
       const seconds = restSeconds(load)
@@ -106,6 +142,9 @@ export function useWorkoutTimer(
             }
           : current,
       ),
-    stop: () => setTimer(null),
+    stop: () => {
+      setRestEndedAt(null)
+      setTimer(null)
+    },
   }
 }

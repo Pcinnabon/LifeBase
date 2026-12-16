@@ -55,6 +55,7 @@ describe('timers in a workout', () => {
   })
 
   afterEach(() => {
+    Reflect.deleteProperty(document, 'visibilityState')
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -156,5 +157,85 @@ describe('timers in a workout', () => {
     ).toBe(true)
     expect(screen.getByRole('button', { name: 'Start set 2' })).toBeEnabled()
     expect(vibrate).toHaveBeenCalledTimes(4)
+  })
+
+  function setVisibility(state: DocumentVisibilityState) {
+    Object.defineProperty(document, 'visibilityState', {
+      value: state,
+      configurable: true,
+    })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+
+  it('tells how long ago a rest ended while the page was away', async () => {
+    const { events } = await startWorkout()
+    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
+
+    setVisibility('hidden')
+    await wait(90_500)
+    expect(vibrate).toHaveBeenCalledTimes(1)
+    await wait(42_000)
+    setVisibility('visible')
+
+    const note = await screen.findByRole('status')
+    expect(note).toHaveTextContent(/Rest ended 4[23] s ago/)
+    await events.click(within(note).getByRole('button', { name: 'OK' }))
+    expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
+  })
+
+  it('notices a rest that ended while the page was frozen', async () => {
+    const { events } = await startWorkout()
+    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
+
+    // A frozen page runs no timers: the clock jumps on without them.
+    vi.setSystemTime(Date.now() + 200_000)
+    await wait(250)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Rest ended 1 min ago')
+    // The next timer replaces the note.
+    await events.click(screen.getByRole('button', { name: 'Set 2 of 3' }))
+    expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
+    expect(screen.getByRole('timer', { name: 'Rest' })).toBeInTheDocument()
+  })
+
+  it('shows no note for a rest that ended in view', async () => {
+    const { events } = await startWorkout()
+    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
+    await wait(91_000)
+    expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
+  })
+
+  it('notifies about a rest that ends in the background, if asked', async () => {
+    const showNotification = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: () => Promise.resolve('granted'),
+    })
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { ready: Promise.resolve({ showNotification }) },
+      configurable: true,
+    })
+    const { events } = await startWorkout()
+    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
+
+    const bell = screen.getByRole('button', {
+      name: 'Notify when the rest ends while the app is in the background',
+    })
+    expect(bell).toHaveAttribute('aria-pressed', 'false')
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    await events.click(bell)
+    expect(bell).toHaveAttribute('aria-pressed', 'true')
+
+    setVisibility('hidden')
+    await wait(91_000)
+
+    await waitFor(() =>
+      expect(showNotification).toHaveBeenCalledWith(
+        'Rest is over',
+        expect.objectContaining({ body: 'Time for the next set' }),
+      ),
+    )
+    Reflect.deleteProperty(navigator, 'serviceWorker')
+    localStorage.clear()
   })
 })

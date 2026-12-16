@@ -18,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { errorMessage } from '@/i18n/errors'
 import { useHoldAppUpdate } from '@/pwa/hold'
+import { useWakeLock } from '@/pwa/wakeLock'
 import { cn } from '@/lib/utils'
 import { useRefreshWorkouts } from './cache'
 import { doseText } from './format'
@@ -29,7 +30,7 @@ import {
   versionText,
   workoutTitle,
 } from './place'
-import { TimerBar } from './TimerBar'
+import { RestEndedNote, TimerBar } from './TimerBar'
 import { WorkoutState } from './TodaySection'
 import { useWorkoutTimer } from './useWorkoutTimer'
 
@@ -76,6 +77,8 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
   const [dialog, setDialog] = useState<Dialog>(null)
   // No "new version" banner while the workout is open: a reload would stop its timer.
   useHoldAppUpdate(workout.status == null)
+  // The screen stays on while the workout is open: timers and ticks stay in view.
+  useWakeLock(workout.status == null)
   const key = getGetWorkoutSessionQueryKey(workout.id)
   const store = (next: WorkoutSessionResponse) =>
     queryClient.setQueryData(key, next)
@@ -170,7 +173,12 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
     timer?.kind === 'set' ? planned.exercises[timer.exercise].name : null
 
   return (
-    <div className={cn('space-y-6', timer && 'pb-24')}>
+    <div
+      className={cn(
+        'space-y-6',
+        (timer || clock.restEndedAt !== null) && 'pb-24',
+      )}
+    >
       <div className="space-y-2">
         <BackLink />
         {program.data && !practice ? (
@@ -405,6 +413,12 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
           exerciseName={timedExercise}
           onAddRest={clock.addRest}
           onStop={clock.stop}
+        />
+      ) : clock.restEndedAt !== null ? (
+        <RestEndedNote
+          endedAt={clock.restEndedAt}
+          now={clock.now}
+          onDismiss={clock.dismissRestEnded}
         />
       ) : null}
 
