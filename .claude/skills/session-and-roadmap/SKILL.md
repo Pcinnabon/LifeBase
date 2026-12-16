@@ -40,7 +40,7 @@ Product questions and the author's answers live in a local file, `private/produc
 
 - As part of every roadmap review, read it, add the questions the coming stages raise, and ask the author the ones due by the coming stage.
 - Ask early and generously: before a stage or step, every question whose answer could change a technical decision, the plan or cause rework later. For each, state what changes under each likely answer.
-- Ask one question at a time, each with a few ready answers and a free-text option.
+- Ask all questions of a round at once as one questionnaire (an inline form with a button that sends every answer back), each with a few ready answers and an "Other" free-text option. Analyse the answers and send another round in the same form while new questions appear.
 - Never silently assume a product decision. When a technical choice depends on an unrecorded answer, ask first.
 - The resulting decisions (impersonal, without personal details) go into `docs/ARCHITECTURE.md`, `CLAUDE.md` or the roadmap.
 
