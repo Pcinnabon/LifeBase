@@ -17,12 +17,12 @@ import {
 describe('timer helpers', () => {
   it('starts a timed set with a pause and splits one done on each side', () => {
     const prepare = { kind: 'prepare', seconds: PREPARE_SECONDS, side: null }
-    expect(setSteps({ sets: 2, duration_seconds: 30, note: '' })).toEqual([
+    expect(setSteps({ duration_seconds: 30, note: '' })).toEqual([
       prepare,
       { kind: 'work', seconds: 30, side: null },
     ])
     expect(
-      setSteps({ sets: 2, duration_seconds: 20, per_side: true, note: '' }),
+      setSteps({ duration_seconds: 20, per_side: true, note: '' }),
     ).toEqual([
       prepare,
       { kind: 'work', seconds: 20, side: 1 },
@@ -65,6 +65,11 @@ describe('timers in a workout', () => {
   async function startWorkout() {
     const planned = demoPlanned()
     planned.exercises[1].load.per_side = true
+    planned.warmup.push({
+      name: 'Dead hang',
+      tip: '',
+      dose: { duration_seconds: 20, note: '' },
+    })
     const calls = fakeApi(
       demoUser(),
       combine(
@@ -157,6 +162,44 @@ describe('timers in a workout', () => {
     ).toBe(true)
     expect(screen.getByRole('button', { name: 'Start set 2' })).toBeEnabled()
     expect(vibrate).toHaveBeenCalledTimes(4)
+  })
+
+  it('runs a timed warmup item and ticks it off without a rest', async () => {
+    const { calls, events } = await startWorkout()
+    const warmup = screen.getByRole('region', { name: 'Warmup' })
+    // Only the timed item has a timer.
+    expect(
+      within(warmup).getAllByRole('button', { name: 'Start the timer' }),
+    ).toHaveLength(1)
+
+    await events.click(
+      within(warmup).getByRole('button', { name: 'Start the timer' }),
+    )
+    expect(
+      screen.getByRole('timer', { name: 'Get ready: Dead hang' }),
+    ).toHaveTextContent('0:05')
+    await wait(PREPARE_SECONDS * 1000 + 250)
+    expect(screen.getByRole('timer', { name: 'Dead hang' })).toHaveTextContent(
+      '0:20',
+    )
+    await wait(20_500)
+
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        within(warmup).getByRole('button', { name: 'Done: Dead hang' }),
+      ).toHaveAttribute('aria-pressed', 'true'),
+    )
+    expect(
+      calls.some(
+        (call) =>
+          call.method === 'PATCH' &&
+          JSON.stringify(call.body) === '{"warmup_done":[1]}',
+      ),
+    ).toBe(true)
+    expect(
+      within(warmup).queryByRole('button', { name: 'Start the timer' }),
+    ).not.toBeInTheDocument()
   })
 
   function setVisibility(state: DocumentVisibilityState) {

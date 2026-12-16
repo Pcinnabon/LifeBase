@@ -1,4 +1,4 @@
-import type { Load } from '@/api/generated'
+import type { Dose, Load } from '@/api/generated'
 
 /** Rest after a set when the program sets none, in seconds. */
 export const DEFAULT_REST_SECONDS = 90
@@ -31,6 +31,8 @@ export type ActiveTimer =
   | { kind: 'rest'; endsAt: number; seconds: number }
   | {
       kind: 'set'
+      /** A set of an exercise (or a practice item), or a warmup item. */
+      part: 'exercise' | 'warmup'
       exercise: number
       set: number
       steps: TimerStep[]
@@ -49,7 +51,7 @@ export function restSeconds(load: Load): number {
  * The stretches of one timed set: a pause to get into position, then the work, or
  * both sides with a pause between.
  */
-export function setSteps(load: Load): TimerStep[] {
+export function setSteps(load: Dose): TimerStep[] {
   const seconds = load.duration_seconds ?? 0
   const prepare: TimerStep = {
     kind: 'prepare',

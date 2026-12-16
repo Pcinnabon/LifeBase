@@ -67,7 +67,9 @@ describe("today's workout", () => {
     await waitFor(() =>
       expect(screen.getByText('4 of 5 sets')).toBeInTheDocument(),
     )
-    await events.click(screen.getByLabelText(/Arm circles/))
+    await events.click(
+      screen.getByRole('button', { name: 'Done: Arm circles' }),
+    )
     expect(
       calls.some(
         (call) =>
