@@ -9,6 +9,7 @@ import {
   type UserResponse,
 } from '@/api/generated'
 import { ApiError } from '@/api/http'
+import { announceSignOut, forgetSavedData } from '@/api/persist'
 
 /** Query parameter the backend adds when Google sign-in fails (the error code). */
 export const SIGN_IN_ERROR_PARAM = 'sign_in_error'
@@ -56,7 +57,8 @@ export function useSaveProfile() {
 }
 
 /**
- * Forgets everything cached for this user and opens the welcome screen.
+ * Forgets everything cached for this user (in memory, on the device and in the other
+ * tabs) and opens the welcome screen.
  * `state` is passed to the welcome screen (for example the deletion date).
  */
 export function useLeavePortal(): (state?: WelcomeState) => void {
@@ -64,6 +66,8 @@ export function useLeavePortal(): (state?: WelcomeState) => void {
   const navigate = useNavigate()
   return (state) => {
     queryClient.clear()
+    void forgetSavedData()
+    announceSignOut()
     void navigate('/welcome', { replace: true, state })
   }
 }

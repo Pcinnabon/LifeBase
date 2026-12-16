@@ -338,8 +338,8 @@
       "text": "We do not sell or pass your data to anyone for their own use. OVHcloud stores the server and its copies for us and does not use the data. Cloudflare stores the backups, which are encrypted before they leave the server, so it cannot read them.\n\nGoogle only confirms who you are when you sign in. When you search for a movie or a show, the server sends TMDB (The Movie Database) only the search text and the language, nothing about you. Your browser loads posters directly from TMDB's image server, so TMDB sees your IP address, as any website you open does."
     },
     "cookies": {
-      "title": "Cookies",
-      "text": "The portal uses only the cookies needed to keep you signed in. There are no tracking or advertising cookies."
+      "title": "Cookies and data on the device",
+      "text": "The portal uses only the cookies needed to keep you signed in. There are no tracking or advertising cookies. The app also keeps the data you opened last on this device, so you can read it without a network; it is erased when you sign out."
     },
     "retention": {
       "title": "How long we keep it",
@@ -886,6 +886,7 @@
     "updateLabel": "New version",
     "updateText": "A new version of LifeBase is ready.",
     "reload": "Reload",
-    "later": "Later"
+    "later": "Later",
+    "offline": "No network: showing the data loaded last. Changes are unavailable until you are back online."
   }
 }

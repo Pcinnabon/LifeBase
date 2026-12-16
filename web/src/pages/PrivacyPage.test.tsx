@@ -18,7 +18,9 @@ describe('PrivacyPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Privacy policy' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Cookies' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Cookies and data on the device' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'privacy@example.test' }),
     ).toHaveAttribute('href', 'mailto:privacy@example.test')

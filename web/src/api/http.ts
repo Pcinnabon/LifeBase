@@ -7,7 +7,15 @@
  *   token on every use and revokes the session if a replaced token is presented again,
  *   so two parallel refreshes with the same cookie would sign the user out.
  * - Turns error responses into ApiError with the machine-readable code from the API.
+ * - Tells the app when the server cannot be reached and when it answers again
+ *   (connection.ts), so pages show the saved data instead of errors.
  */
+import { onlineManager } from '@tanstack/react-query'
+import {
+  isNoConnection,
+  reportConnection,
+  reportNoConnection,
+} from './connection'
 import type { ErrorCode, ErrorDetail } from './generated'
 
 export const REFRESH_URL = '/api/v1/auth/refresh'
@@ -87,8 +95,15 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'http_error')
 }
 
-function send(url: string, init: RequestInit): Promise<Response> {
-  return fetch(url, { ...init, credentials: 'same-origin' })
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    const response = await fetch(url, { ...init, credentials: 'same-origin' })
+    if (!onlineManager.isOnline()) reportConnection()
+    return response
+  } catch (error) {
+    if (isNoConnection(error)) reportNoConnection()
+    throw error
+  }
 }
 
 export async function http<T>(url: string, init: RequestInit = {}): Promise<T> {

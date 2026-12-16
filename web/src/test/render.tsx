@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from '@/router'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
-function testQueryClient(): QueryClient {
+export function testQueryClient(): QueryClient {
   // No retries, so errors show at once.
   return new QueryClient({ defaultOptions: { queries: { retry: false } } })
 }
@@ -17,11 +17,15 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
   )
 }
 
-/** Renders the whole app at an address, as a browser would. */
-export function renderRoute(path: string): RenderResult {
+/** Renders the whole app at an address, as a browser would; queryClient may come
+ * with data already in it (for example restored from the device). */
+export function renderRoute(
+  path: string,
+  queryClient: QueryClient = testQueryClient(),
+): RenderResult {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   return render(
-    <QueryClientProvider client={testQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <RouterProvider router={router} />
       </ThemeProvider>
