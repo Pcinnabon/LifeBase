@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router'
 import { useCurrentUser, useSaveProfile } from '@/auth/session'
 import { cn } from '@/lib/utils'
 import { OfflineNotice } from '@/pwa/OfflineNotice'
+import { OutboxStatus } from '@/workouts/OutboxStatus'
 import type { ThemeMode } from '@/theme/theme'
 import { ThemeToggle } from '@/theme/ThemeToggle'
 import { TimeZonePrompt } from '@/timezone/TimeZonePrompt'
@@ -81,6 +82,7 @@ export function AppLayout() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">
         <OfflineNotice />
+        <OutboxStatus />
         <TimeZonePrompt />
         <Outlet />
       </main>

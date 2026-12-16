@@ -6,7 +6,7 @@ the same log.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -39,6 +39,7 @@ from app.services.local_dates import user_today
 from app.services.programs import get_program
 from app.services.workout_stats import workout_stats
 from app.services.workouts import (
+    DeviceTimeError,
     InvalidDateError,
     InvalidPeriodError,
     NoShortVersionError,
@@ -51,6 +52,7 @@ from app.services.workouts import (
     WorkoutSkippedError,
     break_offer,
     calendar,
+    check_made_at,
     close_due_workouts,
     current_workout,
     definition_of,
@@ -69,6 +71,7 @@ from app.services.workouts import (
     start_workout,
     streaks,
     update_workout,
+    was_open_at,
 )
 
 router = APIRouter(tags=["workouts"])
@@ -87,9 +90,20 @@ FINISHED: dict[int | str, dict[str, Any]] = {
 NO_ITEM: dict[int | str, dict[str, Any]] = {
     422: {
         "model": ErrorResponse,
-        "description": "No such exercise, set or warmup item (code: workout_item_not_found)",
+        "description": "No such exercise, set or warmup item (code: workout_item_not_found); "
+        "`made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
     }
 }
+
+
+def _made_at(made_at: datetime | None) -> datetime | None:
+    """The moment a queued change was made on the device, within bounds."""
+    if made_at is None:
+        return None
+    try:
+        return check_made_at(made_at)
+    except DeviceTimeError:
+        raise ApiError(422, ErrorCode.DEVICE_TIME_INVALID) from None
 
 
 def _today(user: CurrentUser, db: Annotated[Session, Depends(get_db)]) -> date:
@@ -166,6 +180,7 @@ def get_my_today(
         definition = definition_of(program)
         pointer = pointers[program.id][1]
         practice = is_practice(program)
+        short = practice and len(definition.day_types[0].variants) > 1
         items.append(
             TodayProgram(
                 program_id=program.id,
@@ -178,7 +193,10 @@ def get_my_today(
                 else planned_workout(definition, pointer),
                 next_date=next(scheduled_days(program, today + timedelta(days=1))),
                 break_offer=break_offer(db, program, pointer, today),
-                has_short_version=practice and len(definition.day_types[0].variants) > 1,
+                has_short_version=short,
+                short_workout=planned_practice(definition, PracticeVersion.SHORT)
+                if short
+                else None,
                 streak=streak[program.id],
             )
         )
@@ -235,7 +253,8 @@ def list_my_workouts(
             "model": ErrorResponse,
             "description": "The day is in the future or before the program's start "
             "(code: workout_date_invalid); a short version of a practice without one "
-            "(code: practice_no_short_version)",
+            "(code: practice_no_short_version); `made_at` in the future or more than 48 "
+            "hours ago (code: device_time_invalid)",
         },
     },
 )
@@ -249,13 +268,19 @@ def start_my_workout(
     """Start today's workout of an active program: the workout the plan waits for, on
     any day. With a past `day`, log a workout that took place but was not recorded: it
     is saved as done with every set (replacing a missed-day mark). A practice starts in
-    the `version` the member chose. The client chooses the id, so a repeated request
-    returns the same workout (status 200) instead of a second one."""
+    the `version` the member chose. With `made_at`, a workout started on a device
+    without a network: it is open on the member's day of that moment, possibly an
+    earlier day, if the program has no workout from that day on. The client chooses the
+    id, so a repeated request returns the same workout (status 200) instead of a second
+    one."""
+    started_at = _made_at(body.made_at)
     program = get_program(db, user, body.program_id)
     if program is None:
         raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND)
     try:
-        workout, created = start_workout(db, user, body.id, program, today, body.day, body.version)
+        workout, created = start_workout(
+            db, user, body.id, program, today, body.day, body.version, started_at
+        )
     except WorkoutExistsError:
         raise ApiError(409, ErrorCode.WORKOUT_EXISTS) from None
     except WorkoutNotLatestError:
@@ -295,11 +320,21 @@ def get_my_workout(
     responses={**NOT_FOUND, **FINISHED, **NO_ITEM},
 )
 def mark_my_sets(
-    body: WorkoutSetsUpdate, workout: OwnWorkout, db: Annotated[Session, Depends(get_db)]
+    body: WorkoutSetsUpdate,
+    workout: OwnWorkout,
+    user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
 ) -> WorkoutSessionResponse:
-    """Tick sets of an open workout off, or untick them. Only the listed sets change."""
+    """Tick sets of an open workout off, or untick them. Only the listed sets change.
+    Marks made on a device while the workout was open (`made_at`) also change it after
+    it was finished, and its status follows them."""
+    made_at = _made_at(body.made_at)
     try:
-        mark_sets(workout, [(mark.exercise, mark.set, mark.done) for mark in body.sets])
+        mark_sets(
+            workout,
+            [(mark.exercise, mark.set, mark.done) for mark in body.sets],
+            late=was_open_at(user, workout, made_at),
+        )
     except WorkoutFinishedError:
         raise ApiError(409, ErrorCode.WORKOUT_FINISHED) from None
     except SetNotFoundError:
@@ -317,12 +352,15 @@ def mark_my_sets(
 def update_my_workout(
     body: WorkoutUpdate,
     workout: OwnWorkout,
+    user: CurrentUser,
     today: Today,
     db: Annotated[Session, Depends(get_db)],
 ) -> WorkoutSessionResponse:
     """Change an open workout's warmup or note, or finish it: it counts when at least
     70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
-    `finished: false` reopens the program's latest workout for today."""
+    `finished: false` reopens the program's latest workout for today. A change made on
+    a device while the workout was open (`made_at`) also applies after it was finished."""
+    made_at = _made_at(body.made_at)
     try:
         update_workout(
             db,
@@ -331,6 +369,8 @@ def update_my_workout(
             warmup_done=body.warmup_done,
             note=body.note,
             finished=body.finished,
+            late=was_open_at(user, workout, made_at),
+            made_at=made_at,
         )
     except WorkoutFinishedError:
         raise ApiError(409, ErrorCode.WORKOUT_FINISHED) from None

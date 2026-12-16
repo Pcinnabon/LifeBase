@@ -6007,7 +6007,7 @@
           "workouts"
         ],
         "summary": "Start My Workout",
-        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. With a past `day`, log a workout that took place but was not recorded: it\nis saved as done with every set (replacing a missed-day mark). A practice starts in\nthe `version` the member chose. The client chooses the id, so a repeated request\nreturns the same workout (status 200) instead of a second one.",
+        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. With a past `day`, log a workout that took place but was not recorded: it\nis saved as done with every set (replacing a missed-day mark). A practice starts in\nthe `version` the member chose. With `made_at`, a workout started on a device\nwithout a network: it is open on the member's day of that moment, possibly an\nearlier day, if the program has no workout from that day on. The client chooses the\nid, so a repeated request returns the same workout (status 200) instead of a second\none.",
         "operationId": "start_workout",
         "security": [
           {
@@ -6039,7 +6039,7 @@
             }
           },
           "422": {
-            "description": "The day is in the future or before the program's start (code: workout_date_invalid); a short version of a practice without one (code: practice_no_short_version)",
+            "description": "The day is in the future or before the program's start (code: workout_date_invalid); a short version of a practice without one (code: practice_no_short_version); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6207,7 +6207,7 @@
           "workouts"
         ],
         "summary": "Update My Workout",
-        "description": "Change an open workout's warmup or note, or finish it: it counts when at least\n70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).\n`finished: false` reopens the program's latest workout for today.",
+        "description": "Change an open workout's warmup or note, or finish it: it counts when at least\n70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).\n`finished: false` reopens the program's latest workout for today. A change made on\na device while the workout was open (`made_at`) also applies after it was finished.",
         "operationId": "update_workout_session",
         "security": [
           {
@@ -6251,7 +6251,7 @@
             }
           },
           "422": {
-            "description": "No such exercise, set or warmup item (code: workout_item_not_found)",
+            "description": "No such exercise, set or warmup item (code: workout_item_not_found); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6412,7 +6412,7 @@
           "workouts"
         ],
         "summary": "Mark My Sets",
-        "description": "Tick sets of an open workout off, or untick them. Only the listed sets change.",
+        "description": "Tick sets of an open workout off, or untick them. Only the listed sets change.\nMarks made on a device while the workout was open (`made_at`) also change it after\nit was finished, and its status follows them.",
         "operationId": "mark_workout_sets",
         "security": [
           {
@@ -6456,7 +6456,7 @@
             }
           },
           "422": {
-            "description": "No such exercise, set or warmup item (code: workout_item_not_found)",
+            "description": "No such exercise, set or warmup item (code: workout_item_not_found); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7648,6 +7648,7 @@
           "workout_date_invalid",
           "workout_period_invalid",
           "workout_skipped",
+          "device_time_invalid",
           "workout_open",
           "plan_at_start",
           "no_break_offer",
@@ -10608,6 +10609,17 @@
             "title": "Has Short Version",
             "description": "A practice with a short version."
           },
+          "short_workout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlannedWorkout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A practice's short version, what starting it in `short` gives; null without one and for a program."
+          },
           "streak": {
             "$ref": "#/components/schemas/Streak"
           }
@@ -10623,6 +10635,7 @@
           "next_date",
           "break_offer",
           "has_short_version",
+          "short_workout",
           "streak"
         ],
         "title": "TodayProgram",
@@ -11245,6 +11258,19 @@
             "maxItems": 500,
             "minItems": 1,
             "title": "Sets"
+          },
+          "made_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made At",
+            "description": "When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now."
           }
         },
         "additionalProperties": false,
@@ -11285,6 +11311,19 @@
             "$ref": "#/components/schemas/PracticeVersion",
             "description": "A practice's version: `short` needs the practice to have one. Ignored for a program.",
             "default": "full"
+          },
+          "made_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made At",
+            "description": "When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now."
           }
         },
         "additionalProperties": false,
@@ -11389,6 +11428,19 @@
               }
             ],
             "title": "Finished"
+          },
+          "made_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made At",
+            "description": "When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now."
           }
         },
         "additionalProperties": false,

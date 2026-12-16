@@ -14,7 +14,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.models import ProgramKind, WorkoutStatus
 from app.models.workout import NOTE_MAX_LENGTH
@@ -22,6 +22,17 @@ from app.schemas.pagination import PageInfo
 from app.schemas.programs import Load, PlanPlace, Streak, WarmupItem
 
 Index = Annotated[int, Field(ge=0, le=1000)]
+
+MadeAt = Annotated[
+    AwareDatetime | None,
+    Field(
+        description="When the member did this on the device, for a change queued "
+        "without a network and sent later: at most 48 hours old and not in the future "
+        "(code: device_time_invalid). It decides the day of a started workout, and a "
+        "change made while the workout was open still counts after it was finished on "
+        "its own at midnight. Omitted: now."
+    ),
+]
 
 
 class PlannedExercise(BaseModel):
@@ -100,6 +111,13 @@ class WorkoutStart(BaseModel):
         description="A practice's version: `short` needs the practice to have one. "
         "Ignored for a program.",
     )
+    made_at: MadeAt = None
+
+    @model_validator(mode="after")
+    def _one_day(self) -> "WorkoutStart":
+        if self.day is not None and self.made_at is not None:
+            raise ValueError("Send either a past day or the moment on the device")
+        return self
 
 
 class SetMark(BaseModel):
@@ -117,6 +135,7 @@ class WorkoutSetsUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sets: list[SetMark] = Field(min_length=1, max_length=500)
+    made_at: MadeAt = None
 
 
 class WorkoutUpdate(BaseModel):
@@ -128,6 +147,7 @@ class WorkoutUpdate(BaseModel):
     warmup_done: list[Index] | None = Field(default=None, max_length=100)
     note: str | None = Field(default=None, max_length=NOTE_MAX_LENGTH)
     finished: bool | None = None
+    made_at: MadeAt = None
 
 
 class BreakOffer(BaseModel):
@@ -156,6 +176,10 @@ class TodayProgram(BaseModel):
         "nothing to decide, and always for a practice."
     )
     has_short_version: bool = Field(description="A practice with a short version.")
+    short_workout: PlannedWorkout | None = Field(
+        description="A practice's short version, what starting it in `short` gives; "
+        "null without one and for a program."
+    )
     streak: Streak
 
 

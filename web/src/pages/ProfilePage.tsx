@@ -16,6 +16,7 @@ import {
   useStoreProfile,
 } from '@/auth/session'
 import { ChoiceButton } from '@/components/ChoiceButton'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { TmdbAttribution } from '@/components/TmdbAttribution'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,6 +44,7 @@ import { UsernameField } from '@/profile/UsernameField'
 import { useUsernameStatus } from '@/profile/usernameStatus'
 import { THEME_MODES, type ThemeMode } from '@/theme/theme'
 import { useTheme } from '@/theme/useTheme'
+import { useOutbox } from '@/workouts/outbox'
 import {
   browserTimeZone,
   timeZoneChoices,
@@ -376,6 +378,9 @@ function AccountCard() {
   const user = useCurrentUser()
   const leave = useLeavePortal()
   const signOut = useSignOutAndLeave()
+  // Workout changes not sent yet are erased with the rest of the data on sign-out.
+  const waiting = useOutbox().changes.length
+  const [leaving, setLeaving] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [email, setEmail] = useState('')
   const deletion = useRequestAccountDeletion({
@@ -394,10 +399,22 @@ function AccountCard() {
       <Button
         variant="outline"
         disabled={signOut.isPending}
-        onClick={() => signOut.mutate({ data: null })}
+        onClick={() =>
+          waiting > 0 ? setLeaving(true) : signOut.mutate({ data: null })
+        }
       >
         {t('auth.signOut')}
       </Button>
+      <ConfirmDialog
+        open={leaving}
+        onOpenChange={setLeaving}
+        title={t('profile.signOutWaitingTitle')}
+        text={t('profile.signOutWaitingText', { count: waiting })}
+        confirm={t('profile.signOutAnyway')}
+        pending={signOut.isPending}
+        error={null}
+        onConfirm={() => signOut.mutate({ data: null })}
+      />
 
       <div className="space-y-3 border-t pt-4">
         <h3 className="font-medium">{t('profile.deleteTitle')}</h3>

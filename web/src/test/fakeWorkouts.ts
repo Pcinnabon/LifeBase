@@ -58,6 +58,7 @@ export function demoToday(changes: Partial<TodayProgram> = {}): TodayProgram {
     next_date: '2026-03-06',
     break_offer: null,
     has_short_version: false,
+    short_workout: null,
     streak: { current: 0, best: 0 },
     ...changes,
   }
@@ -75,22 +76,24 @@ export function demoPractice(
     tip: '',
     load: { sets: 1, rest_seconds: 0, note: '', ...dose },
   })
+  const full = demoPlanned({
+    day_type_name: 'Morning routine',
+    variant_name: 'full',
+    variant_index: 0,
+    warmup: [],
+    exercises: [
+      item('Arm circles', { reps_min: 10 }),
+      item('Squats', { reps_min: 12 }),
+      item('Plank', { duration_seconds: 30 }),
+    ],
+  })
   return demoToday({
     program_id: '00000000-0000-4000-9000-000000000099',
     kind: 'practice',
     name: 'Morning routine',
     has_short_version: true,
-    next_workout: demoPlanned({
-      day_type_name: 'Morning routine',
-      variant_name: 'full',
-      variant_index: 0,
-      warmup: [],
-      exercises: [
-        item('Arm circles', { reps_min: 10 }),
-        item('Squats', { reps_min: 12 }),
-        item('Plank', { duration_seconds: 30 }),
-      ],
-    }),
+    next_workout: full,
+    short_workout: shortVersion(full),
     ...changes,
   })
 }

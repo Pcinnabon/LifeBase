@@ -506,6 +506,7 @@ export const ErrorCode = {
   workout_date_invalid: 'workout_date_invalid',
   workout_period_invalid: 'workout_period_invalid',
   workout_skipped: 'workout_skipped',
+  device_time_invalid: 'device_time_invalid',
   workout_open: 'workout_open',
   plan_at_start: 'plan_at_start',
   no_break_offer: 'no_break_offer',
@@ -1352,6 +1353,8 @@ export interface TodayProgram {
   break_offer: BreakOffer | null
   /** A practice with a short version. */
   has_short_version: boolean
+  /** A practice's short version, what starting it in `short` gives; null without one and for a program. */
+  short_workout: PlannedWorkout | null
   streak: Streak
 }
 
@@ -1456,6 +1459,8 @@ export interface WorkoutSetsUpdate {
    * @maxItems 500
    */
   sets: SetMark[]
+  /** When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now. */
+  made_at?: string | null
 }
 
 /**
@@ -1470,6 +1475,8 @@ export interface WorkoutStart {
   day?: string | null
   /** A practice's version: `short` needs the practice to have one. Ignored for a program. */
   version?: PracticeVersion
+  /** When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now. */
+  made_at?: string | null
 }
 
 /**
@@ -1494,6 +1501,8 @@ export interface WorkoutUpdate {
   warmup_done?: number[] | null
   note?: string | null
   finished?: boolean | null
+  /** When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now. */
+  made_at?: string | null
 }
 
 export type StartGoogleSignInParams = {
@@ -10117,8 +10126,11 @@ export const getStartWorkoutUrl = () => {
  * Start today's workout of an active program: the workout the plan waits for, on
  * any day. With a past `day`, log a workout that took place but was not recorded: it
  * is saved as done with every set (replacing a missed-day mark). A practice starts in
- * the `version` the member chose. The client chooses the id, so a repeated request
- * returns the same workout (status 200) instead of a second one.
+ * the `version` the member chose. With `made_at`, a workout started on a device
+ * without a network: it is open on the member's day of that moment, possibly an
+ * earlier day, if the program has no workout from that day on. The client chooses the
+ * id, so a repeated request returns the same workout (status 200) instead of a second
+ * one.
  * @summary Start My Workout
  */
 export const startWorkout = async (
@@ -10187,8 +10199,11 @@ export type StartWorkoutMutationVariables = { data: WorkoutStart }
  * Start today's workout of an active program: the workout the plan waits for, on
  * any day. With a past `day`, log a workout that took place but was not recorded: it
  * is saved as done with every set (replacing a missed-day mark). A practice starts in
- * the `version` the member chose. The client chooses the id, so a repeated request
- * returns the same workout (status 200) instead of a second one.
+ * the `version` the member chose. With `made_at`, a workout started on a device
+ * without a network: it is open on the member's day of that moment, possibly an
+ * earlier day, if the program has no workout from that day on. The client chooses the
+ * id, so a repeated request returns the same workout (status 200) instead of a second
+ * one.
  * @summary Start My Workout
  */
 export const useStartWorkout = <
@@ -10404,7 +10419,8 @@ export const getUpdateWorkoutSessionUrl = (workoutId: string) => {
 /**
  * Change an open workout's warmup or note, or finish it: it counts when at least
  * 70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
- * `finished: false` reopens the program's latest workout for today.
+ * `finished: false` reopens the program's latest workout for today. A change made on
+ * a device while the workout was open (`made_at`) also applies after it was finished.
  * @summary Update My Workout
  */
 export const updateWorkoutSession = async (
@@ -10477,7 +10493,8 @@ export type UpdateWorkoutSessionMutationVariables = {
 /**
  * Change an open workout's warmup or note, or finish it: it counts when at least
  * 70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
- * `finished: false` reopens the program's latest workout for today.
+ * `finished: false` reopens the program's latest workout for today. A change made on
+ * a device while the workout was open (`made_at`) also applies after it was finished.
  * @summary Update My Workout
  */
 export const useUpdateWorkoutSession = <
@@ -10610,6 +10627,8 @@ export const getMarkWorkoutSetsUrl = (workoutId: string) => {
 
 /**
  * Tick sets of an open workout off, or untick them. Only the listed sets change.
+ * Marks made on a device while the workout was open (`made_at`) also change it after
+ * it was finished, and its status follows them.
  * @summary Mark My Sets
  */
 export const markWorkoutSets = async (
@@ -10680,6 +10699,8 @@ export type MarkWorkoutSetsMutationVariables = {
 
 /**
  * Tick sets of an open workout off, or untick them. Only the listed sets change.
+ * Marks made on a device while the workout was open (`made_at`) also change it after
+ * it was finished, and its status follows them.
  * @summary Mark My Sets
  */
 export const useMarkWorkoutSets = <

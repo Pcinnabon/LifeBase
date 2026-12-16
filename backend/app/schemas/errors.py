@@ -145,6 +145,8 @@ class ErrorCode(StrEnum):
     WORKOUT_PERIOD_INVALID = "workout_period_invalid"
     # The day is marked as missed: it has no workout to reopen.
     WORKOUT_SKIPPED = "workout_skipped"
+    # A change queued on a device was made in the future or too long ago.
+    DEVICE_TIME_INVALID = "device_time_invalid"
     # A workout of the program is open; finish it first.
     WORKOUT_OPEN = "workout_open"
     # The plan is at the program's first workout and cannot go further back.

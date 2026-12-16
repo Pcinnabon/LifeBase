@@ -1,5 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { Check, Play } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Check, CloudOff, Play } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -8,9 +8,9 @@ import {
   useDeleteWorkoutSession,
   useGetProgram,
   useGetWorkoutSession,
-  useMarkWorkoutSets,
   useUpdateWorkoutSession,
   type WorkoutSessionResponse,
+  type WorkoutStatus,
 } from '@/api/generated'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,15 @@ import { useWakeLock } from '@/pwa/wakeLock'
 import { cn } from '@/lib/utils'
 import { useRefreshWorkouts } from './cache'
 import { doseText } from './format'
+import {
+  dropUnsentWorkout,
+  forgetWorkout,
+  hasWaitingChanges,
+  storeWorkout,
+  submitWorkoutChange,
+  useOutbox,
+  type WorkoutChange,
+} from './outbox'
 import { LoadCard } from './LoadCard'
 import {
   COUNTED_SHARE,
@@ -75,27 +84,45 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
   const refresh = useRefreshWorkouts()
   const program = useGetProgram(workout.program_id)
   const [dialog, setDialog] = useState<Dialog>(null)
+  const waiting = hasWaitingChanges(useOutbox(), workout.id)
   // No "new version" banner while the workout is open: a reload would stop its timer.
   useHoldAppUpdate(workout.status == null)
   // The screen stays on while the workout is open: timers and ticks stay in view.
   useWakeLock(workout.status == null)
   const key = getGetWorkoutSessionQueryKey(workout.id)
+  const current = () =>
+    queryClient.getQueryData<WorkoutSessionResponse>(key) ?? workout
   const store = (next: WorkoutSessionResponse) =>
-    queryClient.setQueryData(key, next)
+    storeWorkout(queryClient, next)
+  // Ticks, the warmup and finishing work without a network too: they wait in the
+  // outbox (null answer) and the page shows them as made.
+  const submit = (change: WorkoutChange) =>
+    submitWorkoutChange(change, workout.date)
   // Taps are shown at once; the server's answer is read once no tap is on its way, so
   // a slow answer never undoes a later tap.
   const pending = useRef(0)
-  const mark = useMarkWorkoutSets({
-    mutation: {
-      onSettled: () => {
-        pending.current -= 1
-        if (pending.current === 0) {
-          void queryClient.invalidateQueries({ queryKey: key })
-        }
-      },
+  const mark = useMutation({
+    mutationFn: submit,
+    // Sent at once or kept in the outbox, never paused without a network.
+    networkMode: 'always',
+    onSettled: (answer) => {
+      pending.current -= 1
+      if (pending.current === 0 && answer) {
+        void queryClient.invalidateQueries({ queryKey: key })
+      }
     },
   })
-  const update = useUpdateWorkoutSession({
+  const update = useMutation({
+    mutationFn: submit,
+    // Sent at once or kept in the outbox, never paused without a network.
+    networkMode: 'always',
+    onSuccess: (next) => {
+      if (!next) return
+      store(next)
+      void refresh()
+    },
+  })
+  const reopen = useUpdateWorkoutSession({
     mutation: {
       onSuccess: (next) => {
         store(next)
@@ -103,13 +130,18 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
       },
     },
   })
-  const finish = useUpdateWorkoutSession({
-    mutation: {
-      onSuccess: (next) => {
+  const finish = useMutation({
+    mutationFn: submit,
+    // Sent at once or kept in the outbox, never paused without a network.
+    networkMode: 'always',
+    onSuccess: (next) => {
+      if (next) {
         store(next)
         void refresh()
-        void navigate('/workouts')
-      },
+      } else {
+        store(finishedHere(current()))
+      }
+      void navigate('/workouts')
     },
   })
   const discard = useDeleteWorkoutSession({
@@ -123,20 +155,20 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
   })
 
   const markSet = (exercise: number, set: number, done: boolean) => {
-    const current =
-      queryClient.getQueryData<WorkoutSessionResponse>(key) ?? workout
-    const sets = current.sets.map((item) =>
+    const before = current()
+    const sets = before.sets.map((item) =>
       item.exercise === exercise && item.set === set ? { ...item, done } : item,
     )
     store({
-      ...current,
+      ...before,
       sets,
       done_sets: sets.filter((item) => item.done).length,
     })
     pending.current += 1
     mark.mutate({
+      kind: 'sets',
       workoutId: workout.id,
-      data: { sets: [{ exercise, set, done }] },
+      body: { sets: [{ exercise, set, done }] },
     })
   }
   // A timed set ticks itself off when its time is up; the rest follows on its own.
@@ -157,16 +189,34 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
       ? [...workout.warmup_done, index]
       : workout.warmup_done.filter((item) => item !== index)
     store({ ...workout, warmup_done: chosen })
-    update.mutate({ workoutId: workout.id, data: { warmup_done: chosen } })
+    update.mutate({
+      kind: 'update',
+      workoutId: workout.id,
+      body: { warmup_done: chosen },
+    })
   }
 
   const finishNow = () =>
-    finish.mutate({ workoutId: workout.id, data: { finished: true } })
+    finish.mutate({
+      kind: 'update',
+      workoutId: workout.id,
+      body: { finished: true },
+    })
+  const discardNow = async () => {
+    // A workout started without a network that never reached the server goes at once.
+    if (await dropUnsentWorkout(workout.id)) {
+      forgetWorkout(queryClient, workout.id)
+      void refresh()
+      void navigate('/workouts', { replace: true })
+      return
+    }
+    discard.mutate({ workoutId: workout.id })
+  }
   const planned = workout.planned
   const practice = workout.kind === 'practice'
   const counted = counts(workout.done_sets, workout.total_sets)
   const open = workout.open
-  const error = mark.error ?? update.error
+  const error = mark.error ?? update.error ?? reopen.error
 
   const timer = clock.timer
   const timedExercise =
@@ -202,6 +252,15 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
           }).format(new Date(`${workout.date}T00:00:00Z`))}
         </p>
         <WorkoutState workout={workout} />
+        {waiting ? (
+          <p
+            role="status"
+            className="flex items-center gap-2 text-sm text-muted-foreground"
+          >
+            <CloudOff aria-hidden="true" className="size-4 shrink-0" />
+            {t('workouts.outbox.waitingHere')}
+          </p>
+        ) : null}
         <Progress
           done={workout.done_sets}
           total={workout.total_sets}
@@ -393,9 +452,9 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
         {workout.reopenable ? (
           <Button
             variant="outline"
-            disabled={update.isPending}
+            disabled={reopen.isPending}
             onClick={() =>
-              update.mutate({
+              reopen.mutate({
                 workoutId: workout.id,
                 data: { finished: false },
               })
@@ -456,10 +515,24 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
         confirm={t('workouts.session.discard')}
         pending={discard.isPending}
         error={discard.error}
-        onConfirm={() => discard.mutate({ workoutId: workout.id })}
+        onConfirm={() => void discardNow()}
       />
     </div>
   )
+}
+
+/** A workout finished while its changes wait to be sent, as the server will log it:
+ * counted from 70% of its sets. */
+function finishedHere(workout: WorkoutSessionResponse): WorkoutSessionResponse {
+  const status: WorkoutStatus = counts(workout.done_sets, workout.total_sets)
+    ? 'done'
+    : 'partial'
+  return {
+    ...workout,
+    status,
+    open: false,
+    finished_at: new Date().toISOString(),
+  }
 }
 
 /** "Start set 2": runs the next timed set that is not done yet. */
