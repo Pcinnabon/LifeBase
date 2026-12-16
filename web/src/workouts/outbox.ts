@@ -158,6 +158,12 @@ export function loadOutbox(): Promise<void> {
   return loading
 }
 
+/** Whether changes wait to be sent, as saved on the device. */
+export async function changesWaiting(): Promise<boolean> {
+  await loadOutbox()
+  return state.changes.length > 0
+}
+
 /** Erases the outbox (sign-out, an ended session). Never fails. */
 export async function clearOutbox(): Promise<void> {
   state = EMPTY

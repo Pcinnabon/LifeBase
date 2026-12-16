@@ -13,7 +13,7 @@ The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts
 - The service worker file keeps its name (`sw.js`) and scope (`/`). An installed app keeps the old worker until a new `sw.js` at the same address replaces it; renaming it strands phones on the old version. To remove the service worker, ship one with `selfDestroying: true` first.
 - `sw-notifications.js` keeps its name too: the generated `sw.js` imports it by that address. Like `sw.js` it is outside `/assets`, so Caddy serves it with `no-cache` and a release reaches the worker.
 - Offline data is the app's own: the TanStack Query cache saved in IndexedDB (`web/src/api/persist.ts`), never a service worker cache. It is erased on sign-out and when the session has ended; its memory time stays below the browser's timer limit (about 24.8 days), or restored data disappears at once (`queryClient.test.ts` checks this).
-- A new version is never switched to on its own (`registerType: 'prompt'`): the banner offers "Reload", or the new version starts at the next launch. No banner while a page holds the update (`useHoldAppUpdate`).
+- A new version replaces a page the member is using only when they tap "Reload" in the banner (`registerType: 'prompt'`), or it starts at the next launch. No banner while a page holds the update (`useHoldAppUpdate`). One exception (#187): a version found within `START_WINDOW_MS` (10 s) of the app starting, before the member tapped or typed anything (`web/src/pwa/appStart.ts`), with nothing holding the update and no workout changes waiting in the outbox, is applied at once without the banner. Pulling to refresh first loads the old version from the service worker, which finds the new one only then; without this the member had to reload twice.
 
 ## 1. Build
 
@@ -39,7 +39,7 @@ Open `https://localhost` in the built-in browser and sign in with `scripts/dev_s
 
 ## 3. A new version
 
-Rebuild with any visible change (`docker compose ... up --build -d`), keep the old page open, wait or reload once: the banner "A new version of LifeBase is ready" appears; "Reload" switches to the new version, "Later" hides it until the next launch. On an open workout's page the banner does not appear; it appears after the workout is finished. After a real release, check the same on the production site.
+Rebuild with any visible change (`docker compose ... up --build -d`) and reload the old page without touching it: within a few seconds it switches to the new version by itself, with no banner. Rebuild again, open the old page and tap anywhere first, then wait for the hourly check or reload and tap at once: the banner "A new version of LifeBase is ready" appears; "Reload" switches to the new version, "Later" hides it until the next launch. On an open workout's page the banner does not appear; it appears after the workout is finished. After a real release, check the same on the production site.
 
 ## 4. Install on Android (the author's phone)
 

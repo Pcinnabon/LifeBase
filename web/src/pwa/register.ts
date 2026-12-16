@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
 /** How often a long-open app asks the server whether a new version was released. */
@@ -18,5 +19,9 @@ export function useAppUpdate(): { available: boolean; apply: () => void } {
       }, UPDATE_CHECK_MS)
     },
   })
-  return { available, apply: () => void updateServiceWorker(true) }
+  const apply = useCallback(
+    () => void updateServiceWorker(true),
+    [updateServiceWorker],
+  )
+  return { available, apply }
 }
