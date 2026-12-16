@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fakeApi } from './fakeApi.ts'
+
+// The built website in WebKit with an iPhone's screen: what can be checked of iOS
+// without an iPhone (pwa-check skill, section 7).
+
+/** Errors the page throws or logs, collected while a test runs. */
+function collectErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    // A refused API answer (401 before sign-in) is logged by WebKit as a failed
+    // resource load; it is expected and not an error of the page.
+    if (
+      message.type() === 'error' &&
+      !/status of 40[14]/.test(message.text())
+    ) {
+      errors.push(message.text())
+    }
+  })
+  return errors
+}
+
+/** Waits until the service worker is installed and controls the page. */
+async function waitForServiceWorker(page: Page): Promise<void> {
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+  if (
+    !(await page.evaluate(() => navigator.serviceWorker.controller !== null))
+  ) {
+    await page.reload()
+  }
+  await expect
+    .poll(() =>
+      page.evaluate(() => navigator.serviceWorker.controller !== null),
+    )
+    .toBe(true)
+}
+
+test('a signed-out visitor sees the welcome screen without errors', async ({
+  page,
+  context,
+}) => {
+  await fakeApi(context, { signedIn: false })
+  const errors = collectErrors(page)
+  await page.goto('/')
+  await expect(
+    page.getByRole('button', { name: 'Sign in with Google' }),
+  ).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('is installable: manifest, home screen icon and service worker', async ({
+  page,
+  context,
+  request,
+}) => {
+  await fakeApi(context, { signedIn: false })
+  await page.goto('/')
+
+  const manifestHref = await page
+    .locator('link[rel="manifest"]')
+    .getAttribute('href')
+  const manifest = await (await request.get(manifestHref ?? '')).json()
+  expect(manifest).toMatchObject({
+    display: 'standalone',
+    start_url: '/',
+    scope: '/',
+  })
+
+  const iconHref = await page
+    .locator('link[rel="apple-touch-icon"]')
+    .getAttribute('href')
+  const icon = await request.get(iconHref ?? '')
+  expect(icon.ok()).toBe(true)
+  expect(icon.headers()['content-type']).toBe('image/png')
+
+  await waitForServiceWorker(page)
+  // Only the app shell is cached: no API answers in the service worker's caches.
+  const cacheNames = await page.evaluate(() => caches.keys())
+  expect(cacheNames.length).toBeGreaterThan(0)
+  for (const name of cacheNames) expect(name).toMatch(/^workbox-precache/)
+})
+
+test('opens without a network and shows the data loaded last', async ({
+  page,
+  context,
+}) => {
+  const api = await fakeApi(context, { signedIn: true })
+  const errors = collectErrors(page)
+  await page.goto('/')
+  await expect(
+    page.getByRole('heading', { name: 'No sections yet' }),
+  ).toBeVisible()
+  await waitForServiceWorker(page)
+  // The query cache is written to IndexedDB at most once a second.
+  await page.waitForTimeout(1500)
+
+  api.goOffline()
+  await context.setOffline(true)
+  await page.reload()
+
+  // The page comes from the service worker, the data from IndexedDB.
+  await expect(
+    page.getByRole('heading', { name: 'No sections yet' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('status').filter({ hasText: 'No network' }),
+  ).toBeVisible()
+  // The bottom tab bar is there and inside the screen.
+  const tabBar = page.getByRole('navigation').last()
+  await expect(tabBar).toBeInViewport()
+  expect(errors.filter((error) => !/network|Load failed/i.test(error))).toEqual(
+    [],
+  )
+})

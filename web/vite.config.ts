@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { pwaOptions } from './src/pwa/options.ts'
 
 // The backend the development server forwards /api requests to.
@@ -49,6 +49,8 @@ export default defineConfig({
     // A simulated browser (DOM) for component tests.
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Browser tests in e2e/ run with Playwright (npm run e2e), not Vitest.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
