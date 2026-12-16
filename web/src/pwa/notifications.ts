@@ -60,6 +60,17 @@ export function useRestNotifications(): {
   return { on, blocked, toggle }
 }
 
+/** Options TypeScript's NotificationOptions lacks, being supported by Chromium only. */
+interface AlertOptions extends NotificationOptions {
+  renotify: boolean
+  vibrate: number[]
+}
+
+/** Makes the notification felt: without `renotify` one that replaces an earlier one
+ * with the same tag (still in the shade) arrives silently, and Android vibrates only
+ * when asked to. The sound follows the phone's notification settings. */
+const ALERT: AlertOptions = { renotify: true, vibrate: [200, 100, 200] }
+
 /** Shows "rest is over", if the member asked for it and the app is off the screen. */
 export function notifyRestEnded(title: string, body: string): void {
   if (!enabled() || document.visibilityState !== 'hidden') {
@@ -72,6 +83,7 @@ export function notifyRestEnded(title: string, body: string): void {
         body,
         tag: TAG,
         icon: '/pwa-192x192.png',
+        ...ALERT,
       }),
     )
     .catch(() => undefined)
