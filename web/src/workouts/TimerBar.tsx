@@ -29,11 +29,13 @@ export function TimerBar({
   if (timer.kind === 'set') {
     const step = timer.steps[timer.step]
     label =
-      step.kind === 'switch'
-        ? t('workouts.timer.switch')
-        : step.side === null
-          ? (exerciseName ?? '')
-          : t('workouts.timer.side', { name: exerciseName, side: step.side })
+      step.kind === 'prepare'
+        ? t('workouts.timer.prepare', { name: exerciseName })
+        : step.kind === 'switch'
+          ? t('workouts.timer.switch')
+          : step.side === null
+            ? (exerciseName ?? '')
+            : t('workouts.timer.side', { name: exerciseName, side: step.side })
   }
   return (
     <div className="fixed inset-x-0 bottom-20 z-20 px-4 md:bottom-6">

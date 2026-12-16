@@ -9,18 +9,22 @@ import {
   clockText,
   restSeconds,
   secondsLeft,
+  PREPARE_SECONDS,
   setSteps,
   SWITCH_SECONDS,
 } from './timer'
 
 describe('timer helpers', () => {
-  it('splits a timed set done on each side', () => {
+  it('starts a timed set with a pause and splits one done on each side', () => {
+    const prepare = { kind: 'prepare', seconds: PREPARE_SECONDS, side: null }
     expect(setSteps({ sets: 2, duration_seconds: 30, note: '' })).toEqual([
+      prepare,
       { kind: 'work', seconds: 30, side: null },
     ])
     expect(
       setSteps({ sets: 2, duration_seconds: 20, per_side: true, note: '' }),
     ).toEqual([
+      prepare,
       { kind: 'work', seconds: 20, side: 1 },
       { kind: 'switch', seconds: SWITCH_SECONDS, side: null },
       { kind: 'work', seconds: 20, side: 2 },
@@ -115,6 +119,12 @@ describe('timers in a workout', () => {
     await events.click(screen.getByRole('button', { name: 'Start set 1' }))
 
     expect(
+      screen.getByRole('timer', { name: 'Get ready: Plank' }),
+    ).toHaveTextContent('0:05')
+    expect(vibrate).not.toHaveBeenCalled()
+    await wait(PREPARE_SECONDS * 1000 + 250)
+    expect(vibrate).toHaveBeenCalledTimes(1)
+    expect(
       screen.getByRole('timer', { name: 'Plank, side 1' }),
     ).toHaveTextContent('0:30')
     await wait(30_500)
@@ -145,6 +155,6 @@ describe('timers in a workout', () => {
       ),
     ).toBe(true)
     expect(screen.getByRole('button', { name: 'Start set 2' })).toBeEnabled()
-    expect(vibrate).toHaveBeenCalledTimes(3)
+    expect(vibrate).toHaveBeenCalledTimes(4)
   })
 })

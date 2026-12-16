@@ -102,6 +102,13 @@ describe('practices on the day', () => {
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
     await events.click(item('Squats'))
     await events.click(screen.getByRole('button', { name: 'Start the timer' }))
+    // Five seconds to get into position, then the item's own time.
+    expect(
+      screen.getByRole('timer', { name: 'Get ready: Plank' }),
+    ).toHaveTextContent('0:05')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_250)
+    })
     expect(screen.getByRole('timer', { name: 'Plank' })).toHaveTextContent(
       '0:30',
     )
