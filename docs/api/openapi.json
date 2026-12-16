@@ -7770,12 +7770,24 @@
           "app": {
             "type": "string",
             "title": "App"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "SemVer version of the server's release, such as 0.8.0"
+          },
+          "build": {
+            "type": "string",
+            "title": "Build",
+            "description": "First 12 characters of the commit the server was built from; \"dev\" outside a release"
           }
         },
         "type": "object",
         "required": [
           "status",
-          "app"
+          "app",
+          "version",
+          "build"
         ],
         "title": "HealthResponse"
       },

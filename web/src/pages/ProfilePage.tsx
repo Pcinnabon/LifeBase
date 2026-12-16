@@ -17,7 +17,6 @@ import {
 } from '@/auth/session'
 import { ChoiceButton } from '@/components/ChoiceButton'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { TmdbAttribution } from '@/components/TmdbAttribution'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -32,6 +31,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { errorMessage } from '@/i18n/errors'
 import { nativeLanguageName, SUPPORTED_LOCALES } from '@/i18n/locale'
+import { AboutCard } from '@/profile/AboutCard'
 import { DefaultAvatarPicker } from '@/profile/DefaultAvatarPicker'
 import {
   AVATAR_MAX_BYTES,
@@ -478,10 +478,7 @@ export function ProfilePage() {
       <AppearanceCard />
       <SectionsCard />
       <AccountCard />
-      <footer className="space-y-2 border-t pt-4">
-        <h2 className="text-sm font-medium">{t('tmdb.title')}</h2>
-        <TmdbAttribution />
-      </footer>
+      <AboutCard />
     </div>
   )
 }

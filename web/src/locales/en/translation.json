@@ -280,7 +280,17 @@
     "signOutWaitingTitle": "Sign out with unsent marks?",
     "signOutWaitingText_one": "{{count}} workout change has not been sent yet. If you sign out now, it is lost.",
     "signOutWaitingText_other": "{{count}} workout changes have not been sent yet. If you sign out now, they are lost.",
-    "signOutAnyway": "Sign out anyway"
+    "signOutAnyway": "Sign out anyway",
+    "about": {
+      "title": "About the app",
+      "website": "Website",
+      "server": "Server",
+      "release": "{{version}} (build {{build}})",
+      "unknown": "unknown",
+      "differs": "The website and the server are of different releases: reload the app to get the latest website.",
+      "whatsNew": "What's new",
+      "privacy": "Privacy policy"
+    }
   },
   "username": {
     "label": "Nickname",

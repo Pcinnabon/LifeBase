@@ -53,6 +53,9 @@ export type FakeRoutes = (call: ApiCall) => Response | undefined
  * `routes` (for example a section's endpoints). `user: null` means nobody is signed in.
  * Returns the requests the page made.
  */
+/** The release the fake server reports in /health. */
+export const FAKE_SERVER_VERSION = APP_VERSION
+
 export function fakeApi(
   user: UserResponse | null,
   routes?: FakeRoutes,
@@ -75,6 +78,16 @@ export function fakeApi(
       if (path === '/api/v1/auth/logout') {
         current = null
         return new Response(null, { status: 204 })
+      }
+      if (path === '/api/v1/health') {
+        const answer = routes?.({ method, path, body })
+        if (answer) return answer
+        return json(200, {
+          status: 'ok',
+          app: 'LifeBase',
+          version: FAKE_SERVER_VERSION,
+          build: 'dev',
+        })
       }
       if (current === null) {
         return json(401, { error: { code: 'not_authenticated' } })

@@ -4,7 +4,9 @@ How LifeBase runs on the production server: releases, scheduled jobs, backups an
 
 ## 1. Releases
 
-Images are never built on the server. On every change to `main`, GitHub Actions (`.github/workflows/release.yml`) builds the backend and web images and pushes them to GitHub Container Registry with two tags: `sha-<12 characters of the commit>` and `latest`. Website build settings come from repository variables (`VITE_DEFAULT_LOCALE`, `VITE_PRIVACY_CONTACT_EMAIL`; Settings -> Secrets and variables -> Actions -> Variables). The packages are public, like the repository; they contain no secrets.
+Images are never built on the server. On every change to `main`, GitHub Actions (`.github/workflows/release.yml`) builds the backend and web images and pushes them to GitHub Container Registry with two tags: `sha-<12 characters of the commit>` and `latest`. Website build settings come from repository variables (`VITE_DEFAULT_LOCALE`, `VITE_PRIVACY_CONTACT_EMAIL`; Settings -> Secrets and variables -> Actions -> Variables). The packages are public, like the repository; they contain no secrets. The images also carry the commit (`BUILD_SHA`, `VITE_BUILD_SHA`) and the website the release notes address (`VITE_CHANGELOG_URL`), so `GET /api/v1/health` and the profile's "About the app" name the running release.
+
+Versions: release-please keeps a release pull request open with the next SemVer version (`version.txt`, `CHANGELOG.md`). Merging it tags `vX.Y.Z` and creates a GitHub Release; its commit is built like any other. A version is deployed by its tag with `--release`, which resolves it to the commit's `sha-...` images.
 
 The server keeps one directory, `~/lifebase`:
 
@@ -23,7 +25,8 @@ python3 -c "import secrets; print('SECRET_KEY=' + secrets.token_urlsafe(48))" >>
 Deploying is one command from the administrator's machine, after the release workflow for that commit has finished:
 ```powershell
 .\.venv\Scripts\python.exe scripts\deploy.py --host ubuntu@<server>                       # the tip of origin/main
-.\.venv\Scripts\python.exe scripts\deploy.py --host ubuntu@<server> --tag sha-0123456789ab  # a given release, also a rollback
+.\.venv\Scripts\python.exe scripts\deploy.py --host ubuntu@<server> --release v0.8.0          # a version made by release-please
+.\.venv\Scripts\python.exe scripts\deploy.py --host ubuntu@<server> --tag sha-0123456789ab  # a given build, also a rollback
 ```
 It copies the Compose files, writes `release.env`, downloads the images and runs `docker compose up -d --no-build --wait`: the `migrate` container applies migrations, then the backend starts and must become healthy, then the website container. The shared Caddy must be running first: it creates the `edge` network. A rollback across a migration needs the migration's downgrade first, so migrations are written to be backward compatible.
 

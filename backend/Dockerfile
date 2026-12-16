@@ -18,6 +18,7 @@ RUN pip install -r backend/requirements.txt
 COPY backend/app backend/app
 COPY backend/migrations backend/migrations
 COPY backend/alembic.ini backend/alembic.ini
+COPY version.txt version.txt
 COPY scripts/manage_users.py scripts/manage_users.py
 COPY scripts/refresh_tmdb.py scripts/refresh_tmdb.py
 COPY scripts/import_watchlist.py scripts/import_watchlist.py
@@ -30,6 +31,10 @@ USER lifebase
 
 ENV DATABASE_URL=sqlite:////data/lifebase.db \
     STORAGE_DIR=/data/files
+
+# The commit the image is built from (the release workflow passes it), shown by /health.
+ARG BUILD_SHA=dev
+ENV BUILD_SHA=${BUILD_SHA}
 
 EXPOSE 8000
 
