@@ -53,7 +53,7 @@ On the production site, with an open workout:
 - a rest ending while another app is in front or the phone is locked: on return the page says "Rest ended N s ago";
 - the experiment: tap the bell in the rest timer, allow notifications, start a rest, switch to another app (then again with the phone locked): does "Rest is over" appear when the rest ends? Tapping it brings the app back. Record the result (installed app and browser tab, short and long rests) in the step's issue.
 
-In the built-in browser the pane itself refuses the wake lock and notifications: the page must simply go on working. A service worker left from an earlier `preview` of the build on port 5173 keeps serving the old build to the development server: unregister it (`navigator.serviceWorker.getRegistrations()`) and clear `caches` first.
+In the built-in browser the pane itself refuses the wake lock and notifications: the page must simply go on working. It also refuses to register any service worker on a remote site (the production site and other PWAs alike), so the production service worker is checked on the author's phone; `localhost` works. A service worker left from an earlier `preview` of the build on port 5173 keeps serving the old build to the development server: unregister it (`navigator.serviceWorker.getRegistrations()`) and clear `caches` first.
 
 ## 6. Offline reading
 
@@ -67,7 +67,7 @@ The built-in browser does not open `localhost` while its server is stopped, even
 
 ## 7. iOS without a device
 
-Nobody on the team has an iPhone, so iOS is checked by what can be seen without one (stage 8.5 adds an automated WebKit test and, with the author's consent, a cloud iPhone):
+Nobody on the team has an iPhone, so iOS is checked by what can be seen without one (and, with the author's consent, a cloud iPhone). `npm --prefix web run e2e` (the `webkit` CI job) runs the built website in WebKit with an iPhone's screen: the welcome screen, installability and opening without a network; `web/src/pwa/ios.test.ts` checks `index.html` and the manifest. By hand:
 - `index.html` has `<link rel="apple-touch-icon">` with a 180x180 PNG without transparency and the `theme-color` meta tags;
 - the manifest has `display: standalone`, `start_url` and `scope` `/`;
 - nothing relies on what iOS web apps lack (vibration, background notifications); such features are guarded and optional.

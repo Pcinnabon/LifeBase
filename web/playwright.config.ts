@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { FAKE_API_PORT } from './e2e/fakeData.ts'
 
 // Browser tests of the built website in WebKit, the engine of Safari and of every
 // browser on iPhones and iPads. It is the engine, not iOS: installing to the home screen
@@ -24,11 +25,20 @@ export default defineConfig({
     // An iPhone's screen size, touch and user agent in WebKit.
     { name: 'webkit-iphone', use: { ...devices['iPhone 15'] } },
   ],
-  // The built website (npm run build) served by Vite's preview server. The API is
-  // faked in every test (page.route), so no backend runs.
-  webServer: {
-    command: `npm run preview -- --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    // A made-up backend (e2e/fakeApiServer.ts); no real backend runs.
+    {
+      command: 'node e2e/fakeApiServer.ts',
+      port: FAKE_API_PORT,
+      reuseExistingServer: false,
+    },
+    // The built website (npm run build) served by Vite's preview server, which
+    // forwards /api to the fake backend.
+    {
+      command: `npm run preview -- --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      env: { API_PROXY_TARGET: `http://127.0.0.1:${FAKE_API_PORT}` },
+      reuseExistingServer: false,
+    },
+  ],
 })

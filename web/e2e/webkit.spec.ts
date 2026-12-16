@@ -44,7 +44,7 @@ test('a signed-out visitor sees the welcome screen without errors', async ({
   const errors = collectErrors(page)
   await page.goto('/')
   await expect(
-    page.getByRole('button', { name: 'Sign in with Google' }),
+    page.getByRole('link', { name: 'Sign in with Google' }),
   ).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -85,24 +85,19 @@ test('opens without a network and shows the data loaded last', async ({
   page,
   context,
 }) => {
-  const api = await fakeApi(context, { signedIn: true })
+  await fakeApi(context, { signedIn: true })
   const errors = collectErrors(page)
   await page.goto('/')
-  await expect(
-    page.getByRole('heading', { name: 'No sections yet' }),
-  ).toBeVisible()
+  await expect(page.getByText('No sections yet')).toBeVisible()
   await waitForServiceWorker(page)
   // The query cache is written to IndexedDB at most once a second.
   await page.waitForTimeout(1500)
 
-  api.goOffline()
   await context.setOffline(true)
   await page.reload()
 
   // The page comes from the service worker, the data from IndexedDB.
-  await expect(
-    page.getByRole('heading', { name: 'No sections yet' }),
-  ).toBeVisible()
+  await expect(page.getByText('No sections yet')).toBeVisible()
   await expect(
     page.getByRole('status').filter({ hasText: 'No network' }),
   ).toBeVisible()
