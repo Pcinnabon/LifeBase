@@ -77,8 +77,16 @@ jobs:
         run: python -m mypy --config-file pyproject.toml
 
       # Coverage settings and the minimum threshold live in backend/pyproject.toml.
+      # Measured on the project version only: the same code is covered either way, and
+      # on 3.12 coverage uses the old, slow tracer (3.14 has sys.monitoring), which
+      # doubled the job's time. 3.12 still runs every test.
       - name: Run tests with coverage
+        if: matrix.python-version == '3.14'
         run: python -m pytest backend -v --cov --cov-config=backend/pyproject.toml
+
+      - name: Run tests
+        if: matrix.python-version != '3.14'
+        run: python -m pytest backend -v
 
   web:
     name: Web (lint, types, tests, build)
