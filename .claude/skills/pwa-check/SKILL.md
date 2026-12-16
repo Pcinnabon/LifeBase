@@ -43,7 +43,7 @@ Rebuild with any visible change (`docker compose ... up --build -d`), keep the o
 
 ## 4. Install on Android (the author's phone)
 
-Chrome on Android, the production site: the menu offers "Install app" (or "Add to Home screen"); the icon on the home screen is the maskable one without white edges; the app opens without the browser's address bar; sign-in works inside the installed app. Chrome's DevTools "Application" tab (remote debugging) shows the manifest without errors.
+Chrome on Android, the production site: the menu offers "Install app" (or "Add to Home screen"); the icon on the home screen is the maskable one without white edges; the app opens without the browser's address bar; sign-in works inside the installed app. In the phone's dark theme the bar under the app (Android's gesture bar) is dark too: the manifest has no `theme_color` (Chrome paints that bar with it, and the manifest has one colour for both themes); the status bar follows the `theme-color` meta tags. Chrome applies a changed manifest to an installed app only after its own update check (up to a day), so check such a change after removing and installing the app again. Chrome's DevTools "Application" tab (remote debugging) shows the manifest without errors.
 
 ## 5. The workout screen on Android (the author's phone)
 
