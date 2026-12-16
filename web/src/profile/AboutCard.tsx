@@ -35,7 +35,8 @@ function Release({
 export function AboutCard() {
   const { t } = useTranslation()
   const health = useGetHealth()
-  const server = health.data
+  // A server of a release before versions (#188) answers without them: unknown.
+  const server = health.data?.version ? health.data : undefined
   const changelog = import.meta.env.VITE_CHANGELOG_URL
   const differs =
     server !== undefined &&
@@ -66,7 +67,9 @@ export function AboutCard() {
             <dt className="text-muted-foreground">
               {t('profile.about.server')}
             </dt>
-            <dd>{health.isError ? t('profile.about.unknown') : '…'}</dd>
+            <dd>
+              {health.isError || health.data ? t('profile.about.unknown') : '…'}
+            </dd>
           </div>
         )}
       </dl>

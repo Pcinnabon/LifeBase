@@ -69,6 +69,20 @@ describe('About the app', () => {
     expect(about.getByText(/not endorsed, certified/)).toBeInTheDocument()
   })
 
+  it('says the server release is unknown for a server without versions', async () => {
+    fakeApi(demoUser(), (call) =>
+      call.path === '/api/v1/health'
+        ? new Response(JSON.stringify({ status: 'ok', app: 'LifeBase' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        : undefined,
+    )
+    const about = await openAbout()
+    expect(await about.findByText('unknown')).toBeInTheDocument()
+    expect(about.queryByText(/different releases/)).not.toBeInTheDocument()
+  })
+
   it('says the server release is unknown when it does not answer', async () => {
     fakeApi(demoUser(), (call) =>
       call.path === '/api/v1/health'
