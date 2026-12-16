@@ -46,7 +46,7 @@ The portal is a hub of sections (mini-apps): each user enables the sections they
 - **Tests:** pytest with coverage (pytest-cov) for the backend, Vitest for the web, Playwright for the built website in WebKit with an iPhone's screen (`web/e2e/`, a fake backend in `web/e2e/fakeApiServer.ts`).
 - **Code quality:** pre-commit with gitleaks, ruff and file hygiene hooks; oxlint (type-aware, through `oxlint-tsgolint`) and Prettier for the website; GitHub Actions CI; Dependabot.
 - **Deployment:** Docker Compose on one VPS; one shared Caddy for HTTPS in front of every project on the server (the `infra` repository), LifeBase's own Caddy behind it serves the website and `/api`. Local development on Windows (Docker Desktop + WSL2).
-- **Mobile clients:** Android, then iOS (cloud builds). The technology is chosen before the Android stage, favouring shared code for both platforms (Kotlin/Compose Multiplatform or Flutter).
+- **Mobile clients:** Kotlin Multiplatform with Compose Multiplatform (shared code and UI for Android and iOS; decided ahead of stage 10). Android is built and tested on Windows or Linux; the iOS app is built on cloud macOS runners (GitHub Actions), since the author has no Mac or iPhone. App Store publishing is postponed: iPhone users stay on the PWA for now.
 
 ## Architecture principles
 - The API is versioned from day one (`/api/v1/...`); the OpenAPI schema is always current and clients are generated from it. The schema is committed as `docs/api/openapi.json` (`scripts/export_openapi.py`; a backend test fails when it is stale); every operation has an explicit `operation_id` (clients name their functions after it). After an API change: export the schema, then `npm --prefix web run api:generate` (CI checks that `web/src/api/generated.ts` matches). All web requests go through `web/src/api/http.ts` (cookies, `ApiError` with the API's error code, automatic session refresh serialized across tabs).
@@ -283,8 +283,8 @@ Stages marked *(done)* are finished; the first unmarked stage is the current one
    5. Install check and release: Android on a real phone; iOS without a device through static checks, an automated WebKit test and a cloud iPhone on trial minutes (paid plans only with the author's consent), people with iPhones only as a last resort.
    6. Documentation.
 9. Assistant: Telegram bot, Telegram sign-in (#68), MCP connector, operation log, assistant service token. Check the TMDB terms (they forbid machine-learning use of their data) before the assistant handles TMDB data; set a spending limit for the Claude API.
-10. Decision on native apps (weighing the iOS limits found in stage 8), then the Android app.
-11. Native iOS app.
+10. Android app (Kotlin Multiplatform + Compose Multiplatform, the shared code ready for iOS).
+11. iOS target of the same app: built in CI on cloud macOS runners; App Store publishing (a paid Apple Developer account) only when the author decides.
 12. New sections.
 13. Portfolio showcase: README with screenshots, demo version on its own subdomain with made-up data (needs a demo sign-in mode), architecture diagram.
 
