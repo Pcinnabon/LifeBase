@@ -577,7 +577,16 @@
       "side": "{{name}}, side {{side}}",
       "more": "+{{count}} s",
       "stop": "Stop",
-      "startSet": "Start set {{number}}"
+      "startSet": "Start set {{number}}",
+      "restEndedSeconds_one": "Rest ended {{count}} s ago",
+      "restEndedSeconds_other": "Rest ended {{count}} s ago",
+      "restEndedMinutes_one": "Rest ended {{count}} min ago",
+      "restEndedMinutes_other": "Rest ended {{count}} min ago",
+      "dismiss": "OK",
+      "notify": "Notify when the rest ends while the app is in the background",
+      "notifyBlocked": "Notifications are blocked in the browser settings",
+      "restOverTitle": "Rest is over",
+      "restOverText": "Time for the next set"
     },
     "breakOffer": {
       "label": "After a break",

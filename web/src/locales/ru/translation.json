@@ -605,7 +605,20 @@
       "side": "{{name}}, сторона {{side}}",
       "more": "+{{count}} с",
       "stop": "Стоп",
-      "startSet": "Старт: подход {{number}}"
+      "startSet": "Старт: подход {{number}}",
+      "restEndedSeconds_one": "Отдых закончился {{count}} с назад",
+      "restEndedSeconds_few": "Отдых закончился {{count}} с назад",
+      "restEndedSeconds_many": "Отдых закончился {{count}} с назад",
+      "restEndedSeconds_other": "Отдых закончился {{count}} с назад",
+      "restEndedMinutes_one": "Отдых закончился {{count}} мин назад",
+      "restEndedMinutes_few": "Отдых закончился {{count}} мин назад",
+      "restEndedMinutes_many": "Отдых закончился {{count}} мин назад",
+      "restEndedMinutes_other": "Отдых закончился {{count}} мин назад",
+      "dismiss": "Понятно",
+      "notify": "Уведомлять о конце отдыха, когда приложение свёрнуто",
+      "notifyBlocked": "Уведомления запрещены в настройках браузера",
+      "restOverTitle": "Отдых закончился",
+      "restOverText": "Пора делать следующий подход"
     },
     "breakOffer": {
       "label": "После перерыва",

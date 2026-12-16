@@ -5,12 +5,13 @@ description: Checks for the LifeBase installable web app (PWA): the service work
 
 # PWA checks
 
-The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/UpdateBanner.tsx` offers a new version, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout). The service worker exists only in the build: `npm --prefix web run dev` has none.
+The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/UpdateBanner.tsx` offers a new version, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout), `web/src/pwa/wakeLock.ts` keeps the screen on during an open workout, `web/src/pwa/notifications.ts` shows the experimental "rest is over" notification, and `web/public/sw-notifications.js` (added to the generated worker by `workbox.importScripts`) handles a tap on it. The service worker exists only in the build: `npm --prefix web run dev` has none.
 
 ## Rules that never change
 
 - The service worker never answers `/api`: no runtime caching, and `/api/` is in `navigateFallbackDenylist` (`NETWORK_ONLY_PATHS`). The Google callback, the session cookies and every API answer go to the network untouched. `web/src/pwa/options.test.ts` checks this.
 - The service worker file keeps its name (`sw.js`) and scope (`/`). An installed app keeps the old worker until a new `sw.js` at the same address replaces it; renaming it strands phones on the old version. To remove the service worker, ship one with `selfDestroying: true` first.
+- `sw-notifications.js` keeps its name too: the generated `sw.js` imports it by that address. Like `sw.js` it is outside `/assets`, so Caddy serves it with `no-cache` and a release reaches the worker.
 - A new version is never switched to on its own (`registerType: 'prompt'`): the banner offers "Reload", or the new version starts at the next launch. No banner while a page holds the update (`useHoldAppUpdate`).
 
 ## 1. Build
@@ -18,7 +19,8 @@ The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts
 `npm --prefix web run build`, then check `web/dist`:
 - `sw.js`, `workbox-*.js`, `manifest.webmanifest`, the icons (`pwa-192x192.png`, `pwa-512x512.png`, `maskable-512x512.png`, `apple-touch-icon-180x180.png`);
 - `index.html` links the manifest and the apple-touch-icon;
-- `sw.js` contains `denylist:[/^\/api\//]` and registers no route other than the navigation route (search for `registerRoute`).
+- `sw.js` contains `denylist:[/^\/api\//]` and registers no route other than the navigation route (search for `registerRoute`);
+- `sw.js` has `importScripts("/sw-notifications.js")` and `dist/sw-notifications.js` exists.
 
 ## 2. Caddy and the CSP (local Docker)
 
@@ -42,7 +44,17 @@ Rebuild with any visible change (`docker compose ... up --build -d`), keep the o
 
 Chrome on Android, the production site: the menu offers "Install app" (or "Add to Home screen"); the icon on the home screen is the maskable one without white edges; the app opens without the browser's address bar; sign-in works inside the installed app. Chrome's DevTools "Application" tab (remote debugging) shows the manifest without errors.
 
-## 5. iOS without a device
+## 5. The workout screen on Android (the author's phone)
+
+On the production site, with an open workout:
+- the screen does not go off while the workout's page is in front, and stays on after switching to another app and back;
+- a rest ending with the app in front beeps and vibrates;
+- a rest ending while another app is in front or the phone is locked: on return the page says "Rest ended N s ago";
+- the experiment: tap the bell in the rest timer, allow notifications, start a rest, switch to another app (then again with the phone locked): does "Rest is over" appear when the rest ends? Tapping it brings the app back. Record the result (installed app and browser tab, short and long rests) in the step's issue.
+
+In the built-in browser the pane itself refuses the wake lock and notifications: the page must simply go on working. A service worker left from an earlier `preview` of the build on port 5173 keeps serving the old build to the development server: unregister it (`navigator.serviceWorker.getRegistrations()`) and clear `caches` first.
+
+## 6. iOS without a device
 
 Nobody on the team has an iPhone, so iOS is checked by what can be seen without one (stage 8.5 adds an automated WebKit test and, with the author's consent, a cloud iPhone):
 - `index.html` has `<link rel="apple-touch-icon">` with a 180x180 PNG without transparency and the `theme-color` meta tags;

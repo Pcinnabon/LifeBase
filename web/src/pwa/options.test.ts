@@ -18,6 +18,10 @@ describe('PWA options', () => {
     expect(pwaOptions.workbox?.runtimeCaching).toBeUndefined()
   })
 
+  it('adds the notification tap handler to the service worker', () => {
+    expect(pwaOptions.workbox?.importScripts).toEqual(['/sw-notifications.js'])
+  })
+
   it('asks before switching to a new version', () => {
     expect(pwaOptions.registerType).toBe('prompt')
   })
