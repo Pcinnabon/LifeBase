@@ -124,11 +124,22 @@ function TabsList({
 
 function TabsTrigger({
   className,
+  onMouseDown,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
+      // Radix focuses a tab from script when it is pressed (Safari does not focus
+      // buttons on a click), and Chrome draws the focus ring for that script focus on
+      // the first click after a page loads. Focusing it first without the ring keeps
+      // the ring for the keyboard only; Radix's own focus() then changes nothing.
+      onMouseDown={(event) => {
+        if (event.button === 0 && !event.ctrlKey) {
+          event.currentTarget.focus({ focusVisible: false })
+        }
+        onMouseDown?.(event)
+      }}
       className={cn(
         'relative z-10 inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-medium whitespace-nowrap transition-colors duration-(--duration-base) ease-standard outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4',
         'group-data-[variant=line]/tabs-list:px-0',
