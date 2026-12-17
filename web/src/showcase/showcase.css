@@ -1,0 +1,5 @@
+/* The website's own styles: Tailwind, the design tokens, the fonts and the motion. */
+@import '../index.css';
+/* The showcase is built from web/showcase/, so Tailwind is told to read the classes of
+   every source file (the website's components and the showcase's pages). */
+@source '..';

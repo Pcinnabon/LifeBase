@@ -26,7 +26,12 @@
     ],
     "import/no-named-as-default-member": "off"
   },
-  "ignorePatterns": ["dist", "coverage", "src/api/generated.ts"],
+  "ignorePatterns": [
+    "dist",
+    "dist-showcase",
+    "coverage",
+    "src/api/generated.ts"
+  ],
   "overrides": [
     {
       "files": ["src/components/ui/**"],
