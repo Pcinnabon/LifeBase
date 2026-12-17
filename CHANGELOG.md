@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0](https://github.com/Pcinnabon/LifeBase/compare/v0.8.1...v0.9.0) (2026-12-17)
+
+
+### Features
+
+* Add design tokens with CSS and Compose output ([#223](https://github.com/Pcinnabon/LifeBase/issues/223)) ([fcbb0be](https://github.com/Pcinnabon/LifeBase/commit/fcbb0bed86cd356e881823ca5d41103bc5efbd4b))
+* **web:** Base components and motion in the new style ([#229](https://github.com/Pcinnabon/LifeBase/issues/229)) ([cde7148](https://github.com/Pcinnabon/LifeBase/commit/cde71481039964340b2d7680347c260d7fd622f3))
+* **web:** Design system showcase with screenshot tests ([#232](https://github.com/Pcinnabon/LifeBase/issues/232)) ([244733d](https://github.com/Pcinnabon/LifeBase/commit/244733d5764d08eb50bb00880998b5aafb726b1c))
+* **web:** Give practice timers the bell, notifications and the unseen-end note ([#221](https://github.com/Pcinnabon/LifeBase/issues/221)) ([28e493c](https://github.com/Pcinnabon/LifeBase/commit/28e493c3dd861cfbd07175ceeeecff8891907c77))
+* **web:** Move the watchlist palettes into the design tokens ([#228](https://github.com/Pcinnabon/LifeBase/issues/228)) ([9f66e80](https://github.com/Pcinnabon/LifeBase/commit/9f66e80407055784135d98a854753eeb86c7b8f8))
+
+
+### Bug Fixes
+
+* **web:** Side by side in the chosen theme and no focus ring on clicked tabs ([#235](https://github.com/Pcinnabon/LifeBase/issues/235)) ([aa2c3b9](https://github.com/Pcinnabon/LifeBase/commit/aa2c3b9360dce6241aeeadb5b8b83e5b8eabb021))
+
 ## [0.8.1](https://github.com/Pcinnabon/LifeBase/compare/v0.8.0...v0.8.1) (2026-12-17)
 
 
