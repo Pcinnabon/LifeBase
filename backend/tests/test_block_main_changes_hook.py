@@ -1,4 +1,4 @@
-""".claude/hooks/block_main_changes.py: the Claude Code hook that keeps `main` untouched."""
+""".agents/hooks/block_main_changes.py: the agent hook that keeps `main` untouched."""
 
 import importlib.util
 import io
@@ -15,7 +15,7 @@ from app.core.config import REPO_ROOT
 
 
 def load_hook() -> ModuleType:
-    path = REPO_ROOT / ".claude" / "hooks" / "block_main_changes.py"
+    path = REPO_ROOT / ".agents" / "hooks" / "block_main_changes.py"
     spec = importlib.util.spec_from_file_location("block_main_changes", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

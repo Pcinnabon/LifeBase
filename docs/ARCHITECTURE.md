@@ -1,6 +1,6 @@
 # LifeBase architecture
 
-This document is a map of the project: what each part is responsible for and why it is built this way. Day-to-day rules and conventions live in [CLAUDE.md](../CLAUDE.md); setup instructions are in the [README](../README.md#getting-started).
+This document is a map of the project: what each part is responsible for and why it is built this way. Day-to-day rules and conventions live in [AGENTS.md](../AGENTS.md); setup instructions are in the [README](../README.md#getting-started).
 
 > **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring) the Watchlist section (shared watchlists, invites, TMDB, the website's pages, import) and the Workouts section (programs, practices, logged workouts, missed days, body weight, statistics, the program editor) exist; the website installs as a PWA, shows the last loaded data offline and logs workouts and practices without a network.
 
@@ -57,7 +57,10 @@ Clients never talk to the database or to external services directly, and they ho
 ```
 LifeBase/
 ├── README.md, README.ru.md     Project overview (English, Russian)
-├── CLAUDE.md                   Project rules: stack, conventions, security, workflow
+├── AGENTS.md                   Project rules for the coding agents: stack, conventions, security, workflow
+├── CLAUDE.md                   Imports AGENTS.md for Claude Code, plus a few Claude Code specifics
+├── .agents/                    Shared agent skills (step-by-step procedures) and hooks
+├── .claude/, .codex/           Per-agent pointers: Claude Code settings, skill stubs and subagent; Codex hooks
 ├── .env.example                Template of environment variables (made-up values)
 ├── docker-compose.yml          The whole system on one machine: migrations, backend, Caddy (no published ports)
 ├── .dockerignore               What never enters an image (secrets, data, local tools)
@@ -270,6 +273,8 @@ Each layer catches problems as early and as cheaply as possible:
 | CI | GitHub Actions, on every PR | All hooks on all files, type check and tests on the minimum and current Python, with a coverage threshold on the current one; website format, lint, type check, tests (Vitest) with a coverage threshold, build and size budget; design tokens matching the generated CSS and Kotlin, and the Compose theme compiled; the built website in WebKit with an iPhone's screen (Playwright); secret scan of the full history |
 | Branch protection | GitHub, on merge | `main` changes only through a PR with all CI checks green, also for the owner |
 
+Two coding agents work on the repository, Claude Code and OpenAI Codex, under the same rules: `AGENTS.md` holds them (`CLAUDE.md` imports it), the step-by-step skills and the hooks live once in `.agents/`, and each agent gets only thin pointers (`.claude/`, `.codex/`). The agent hooks stop a commit or push to `main` and any force push before the command runs; the Git hooks, CI and branch protection above apply to every agent the same way. Unfinished work passes from one agent to the other as a draft PR with a status block in its description, never through a chat.
+
 Supporting decisions: CI has read-only permissions and pins third-party actions to commit SHAs; Dependabot proposes dependency updates weekly; secret scanning watches the public repository.
 
 ## 7. Security and privacy
@@ -286,7 +291,7 @@ Supporting decisions: CI has read-only permissions and pins third-party actions 
 - 🗓️ The assistant uses a separate account with limited permissions, asks for confirmation before bulk or irreversible actions, and logs every operation.
 - Backups are encrypted, stored off the server, and restores are tested (see [Deployment](#8-deployment-)). ✅
 
-The full list of rules is in [CLAUDE.md](../CLAUDE.md#security-and-privacy).
+The full list of rules is in [AGENTS.md](../AGENTS.md#security-and-privacy).
 
 ### Website and the API
 
@@ -443,6 +448,7 @@ If the load ever grows, the steps are PostgreSQL and more backend containers beh
 | A bottom sheet with vaul (shadcn/ui's `drawer`) | Base UI's drawer; a sheet built by hand | Closing with a swipe is expected on a phone; vaul is about 9 KB on top of the Radix Dialog already in the build (Base UI's drawer about 37 KB) and what shadcn/ui ships for Radix, though no longer maintained |
 | Recharts through shadcn/ui's `chart` component, loaded on demand | Chart.js | SVG takes the theme variables like the rest of the interface and can be checked in tests without a canvas; the component's code lives in the repository with the other shadcn/ui components |
 | Phone navigation with only Home and Sections; Home as "Today" reminders | A bottom tab per section; Home as a grid of section links | The number of sections will grow past what a bottom bar holds; the things to do today are one tap away on Home, so a tab per section adds little |
+| One rule file (`AGENTS.md`) and shared skills and hooks for two coding agents | A separate rule file per agent; one agent only | Work goes on when one agent is unavailable; one source cannot drift, and tests check that the per-agent pointers match it |
 | PR-only `main` with CI and squash merge | Direct commits | Every change on `main` is reviewed, tested and easy to read in history |
 
 ## 10. Keeping this document current

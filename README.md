@@ -228,4 +228,4 @@ scripts/    utility scripts
 
 ## About development
 
-The project is developed with the help of Claude Code. Architecture decisions are made by the author; code is covered by automated tests, and every change is automatically checked for secrets.
+The project is developed with the help of AI coding agents, Claude Code and OpenAI Codex, working under the same rules ([AGENTS.md](AGENTS.md)). Architecture decisions are made by the author; code is covered by automated tests, and every change is automatically checked for secrets.
