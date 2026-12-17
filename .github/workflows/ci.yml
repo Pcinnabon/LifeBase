@@ -7,7 +7,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Started by release-please on its own pull request (see release-please.yml).
   workflow_dispatch:
 
 # Least privilege: the workflow can only read the repository.
