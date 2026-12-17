@@ -9,11 +9,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "size": "node scripts/check-size.ts",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "e2e": "npm run build && playwright test",
+    "tokens:generate": "node scripts/generate-tokens.ts",
+    "tokens:check": "node scripts/generate-tokens.ts --check",
     "api:generate": "orval --config orval.config.ts && prettier --write --log-level warn src/api/generated.ts",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix --deny-warnings",
@@ -22,7 +25,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/golos-text": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@tanstack/query-async-storage-persister": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-persist-client": "^5.108.7",

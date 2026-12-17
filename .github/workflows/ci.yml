@@ -116,6 +116,10 @@ jobs:
           npm run api:generate
           git diff --exit-code -- src/api/generated.ts
 
+      # The website's CSS variables and the Compose theme must match design/tokens.json.
+      - name: Design tokens match the generated files
+        run: npm run tokens:check
+
       - name: Format (Prettier)
         run: npm run format:check
 
@@ -131,6 +135,37 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Budgets live in web/scripts/check-size.ts.
+      - name: Size budget
+        run: npm run size
+
+  # The Compose theme of the future Android and iOS apps (mobile/), generated from
+  # design/tokens.json: compiling it proves the generated Kotlin builds. The web job
+  # checks that it matches the tokens.
+  mobile:
+    name: Mobile design system (Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Installs Gradle and caches its downloads. No Gradle wrapper in the repository
+      # yet: it comes with the Android app in stage 11.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Compile the design system
+        run: gradle --no-daemon :designsystem:compileKotlinJvm
 
   # The built website in WebKit, the engine of every browser on iPhones (Playwright,
   # tests in web/e2e/). The engine only, not iOS itself: see the pwa-check skill.

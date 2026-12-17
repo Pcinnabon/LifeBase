@@ -44,6 +44,10 @@ export const pwaOptions: Partial<VitePWAOptions> = {
   workbox: {
     // Every file of the build, so the app opens and every page loads without a network.
     globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+    // The interface is in English and Russian: the fonts' rarer alphabets (Vietnamese,
+    // extended Latin and Cyrillic) are loaded only when such letters appear in user
+    // content, not stored on every device.
+    globIgnores: ['**/*-{vietnamese,latin-ext,cyrillic-ext}-*.woff2'],
     // A page address opened from the home screen gets the cached app...
     navigateFallback: '/index.html',
     // ...except the API, which the service worker leaves alone. No runtime caching:

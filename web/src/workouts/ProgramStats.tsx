@@ -39,7 +39,7 @@ export function ProgramStats({ programId }: { programId: string }) {
         <PeriodPicker value={period} onChange={setPeriod} />
         <Link
           to="/workouts/stats"
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="text-sm text-on-workouts-container underline-offset-4 hover:underline"
         >
           {t('workouts.stats.all')}
         </Link>

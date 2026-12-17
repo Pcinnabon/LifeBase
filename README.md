@@ -219,8 +219,8 @@ Caddy issues its own certificate for `localhost`, so the browser warns about it 
 backend/    API, models, migrations, tests, Dockerfile
 web/        web app (PWA)
 deploy/     Caddy configuration, the web image, Compose overrides and LifeBase's server jobs (docs/OPERATIONS.md)
-android/    Android app (later)
-ios/        iOS app (later)
+design/     design tokens of every client
+mobile/     Android and iOS apps (later; now their Compose theme)
 seed/       demo data
 docs/       documentation
 scripts/    utility scripts

@@ -362,7 +362,7 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
                           className={cn(
                             'flex size-12 items-center justify-center rounded-lg border text-base font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default',
                             item.done
-                              ? 'border-primary bg-primary text-primary-foreground'
+                              ? 'border-workouts bg-workouts text-on-workouts'
                               : 'bg-background hover:bg-accent',
                           )}
                         >
@@ -531,7 +531,7 @@ function ChecklistItem({
         className={cn(
           'flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default',
           done
-            ? 'border-primary bg-primary text-primary-foreground'
+            ? 'border-workouts bg-workouts text-on-workouts'
             : 'bg-background hover:bg-accent',
         )}
       >
@@ -619,7 +619,7 @@ function Progress({
         className="relative h-2 overflow-hidden rounded-full bg-muted"
       >
         <div
-          className="h-full rounded-full bg-primary transition-all"
+          className="h-full rounded-full bg-workouts transition-all"
           style={{ width: `${share * 100}%` }}
         />
         <div

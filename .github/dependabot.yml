@@ -35,6 +35,17 @@ updates:
       npm-minor-and-patch:
         update-types: [minor, patch]
 
+  # Kotlin and Compose Multiplatform of the mobile project (mobile/gradle/libs.versions.toml).
+  - package-ecosystem: gradle
+    directory: /mobile
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps"
+    groups:
+      gradle-minor-and-patch:
+        update-types: [minor, patch]
+
   # Base images of the Docker images (backend/Dockerfile, deploy/caddy/Dockerfile).
   - package-ecosystem: docker
     directories: [/backend, /deploy/caddy]

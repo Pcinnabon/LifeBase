@@ -129,7 +129,7 @@ function ProgramView({ program }: { program: TrainingProgram }) {
                 className={cn(
                   'flex h-full w-full flex-col items-start justify-start rounded-xl border p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                   index === phaseIndex
-                    ? 'border-primary bg-accent'
+                    ? 'border-workouts bg-accent'
                     : 'hover:bg-accent/40',
                 )}
               >
