@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { SearchIcon } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,12 +21,15 @@ import {
   DrawerTrigger,
 } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { TickIcon } from '@/components/TickIcon'
 import { PopcornIllustration } from '@/illustrations/Popcorn'
 import { useTheme } from '@/theme/useTheme'
+import './fieldVariants.css'
 import {
   GENRE_CLASSES,
   LABEL_CLASSES,
@@ -222,6 +226,45 @@ function IllustrationDemo() {
   )
 }
 
+const FIELD_VARIANTS = [
+  { code: '0', note: 'now: a 1 px line, 4.2:1' },
+  { code: 'A', note: 'a lighter line, at the 3:1 minimum' },
+  { code: 'B', note: 'filled, no line (below 3:1, see the note)' },
+  { code: 'C', note: 'filled, a line along the bottom' },
+  { code: 'D', note: 'only a line along the bottom' },
+] as const
+
+/** A small form: a labelled field, a search, a choice, a note and an error. */
+function Fields() {
+  const id = React.useId()
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-name`}>Display name</Label>
+        <Input id={`${id}-name`} defaultValue="Alex" />
+      </div>
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          aria-label="Search"
+          placeholder="Search by title"
+          className="pl-8"
+        />
+      </div>
+      <NativeSelect aria-label="Kind" defaultValue="movie">
+        <NativeSelectOption value="movie">Movie</NativeSelectOption>
+        <NativeSelectOption value="series">Series</NativeSelectOption>
+      </NativeSelect>
+      <Textarea aria-label="Note" placeholder="A note for the members" />
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`${id}-weight`}>Body weight, kg</Label>
+        <Input id={`${id}-weight`} aria-invalid defaultValue="-3" />
+        <p className="text-xs text-destructive">Enter a weight above zero.</p>
+      </div>
+    </div>
+  )
+}
+
 function Catalogue() {
   const [tab, setTab] = React.useState('today')
   return (
@@ -260,13 +303,20 @@ function Catalogue() {
       </Group>
 
       <Group code="K2" title="Fields and chips">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {FIELD_VARIANTS.map(({ code, note }) => (
+            <Specimen
+              key={code}
+              code={`K2·${code}`}
+              note={note}
+              data-v-field={code === '0' ? undefined : code.toLowerCase()}
+            >
+              <Fields />
+            </Specimen>
+          ))}
+        </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          <Specimen code="K2·1" note="fields">
-            <Input placeholder="Search by title" />
-            <Input aria-invalid defaultValue="An invalid value" />
-            <Textarea placeholder="A note for the members" />
-          </Specimen>
-          <Specimen code="K2·2" note="statuses, genres, labels">
+          <Specimen code="K2·5" note="statuses, genres, labels">
             <div className="flex flex-wrap gap-1.5">
               {(['want', 'now', 'pause', 'done'] as const).map((s) => (
                 <span
@@ -298,7 +348,7 @@ function Catalogue() {
               ))}
             </div>
           </Specimen>
-          <Specimen code="K2·3" note="ratings 1-10">
+          <Specimen code="K2·6" note="ratings 1-10">
             <div className="flex flex-wrap gap-1.5">
               {Array.from({ length: 10 }, (_, i) => (
                 <span

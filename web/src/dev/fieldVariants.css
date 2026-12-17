@@ -1,0 +1,130 @@
+/* Field styles compared side by side on the components page (development only). The
+   fields take these rules inside an element with data-v-field="a|b|c|d"; without it
+   they keep their own look (variant 0). */
+
+[data-v-field]
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ) {
+  transition:
+    background-color var(--duration-fast) var(--motion-ease-out),
+    border-color var(--duration-fast) var(--motion-ease-out),
+    box-shadow var(--duration-fast) var(--motion-ease-out);
+}
+
+/* A: a lighter line, at the 3:1 minimum for a control's edge; darker on hover, the
+   tone's colour with a soft ring on focus. */
+[data-v-field='a'] {
+  --field-line: color-mix(
+    in oklch,
+    var(--outline) 80%,
+    var(--surface-container)
+  );
+}
+[data-v-field='a']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ) {
+  border-color: var(--field-line);
+}
+[data-v-field='a']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):hover {
+  border-color: var(--outline);
+}
+
+/* B: a filled field with no line; on focus it turns white with a line. */
+[data-v-field='b']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ) {
+  background: var(--surface-container-high);
+  border-color: transparent;
+}
+[data-v-field='b']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):hover {
+  background: color-mix(
+    in oklch,
+    var(--surface-container-high),
+    var(--on-surface) 5%
+  );
+}
+[data-v-field='b']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):focus-visible {
+  background: var(--surface-container);
+  border-color: var(--focus);
+}
+
+/* C: filled with a line along the bottom only; the line thickens on focus. */
+[data-v-field='c']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ) {
+  background: var(--surface-container-high);
+  border-color: transparent;
+  border-bottom-color: var(--outline);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+[data-v-field='c']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):focus-visible {
+  border-bottom-color: var(--focus);
+  box-shadow: inset 0 -1px var(--focus);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* D: only a line along the bottom, no box at all. */
+[data-v-field='d']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ) {
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--outline);
+  border-radius: 0;
+}
+[data-v-field='d']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):focus-visible {
+  border-bottom-color: var(--focus);
+  box-shadow: inset 0 -1px var(--focus);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* An invalid field keeps the error colour in every variant. */
+[data-v-field] [aria-invalid='true'] {
+  border-color: var(--error);
+}
+[data-v-field='c'] [aria-invalid='true'],
+[data-v-field='d'] [aria-invalid='true'] {
+  border-color: transparent;
+  border-bottom-color: var(--error);
+}
