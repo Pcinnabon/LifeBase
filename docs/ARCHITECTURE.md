@@ -110,7 +110,9 @@ LifeBase/
 │       ├── styles/tokens.css   Generated from design/tokens.json: the themes' CSS variables
 │       ├── design/             The token format and its check, the CSS and Kotlin generators, the WCAG contrast test
 │       ├── components/ui/      shadcn/ui components, copied into the repository and ours to change
-│       ├── components/         Our own shared components (choice buttons)
+│       ├── components/         Our own shared components (choice buttons, the drawn tick)
+│       ├── illustrations/      One-line illustrations with their animated details
+│       ├── dev/                The components page, on the dev server only (/dev/components)
 │       ├── auth/               Session gate, welcome screen, pending-deletion page, profile query helpers
 │       ├── profile/            Avatars: default picker, user picture, upload limits
 │       ├── watchlist/          Watchlists, members, invites (link, QR code, invite page), labels; entries/ holds the entry list, filters, the entry sheet and the add dialog
@@ -348,6 +350,16 @@ Step 9.3 turned the visual style into one file read by every client.
 - **Size budget**: `npm --prefix web run size` measures the build (gzip): scripts and stylesheets of the first page, all scripts, and the stored fonts; CI fails above the budgets in `web/scripts/check-size.ts`, which a PR raises only with a reason.
 - **Compose theme**: `mobile/` is the Kotlin Multiplatform project of the native apps (stage 11). For now it has only `designsystem` with a JVM target, which CI compiles with Gradle, so the generated Kotlin always builds; the Android and iOS targets come with the apps.
 
+### Base components and motion ✅
+
+Step 9.4 put the shadcn/ui components into the new style and gave the interface one set of motions.
+
+- **Tone.** A component takes its colours from four variables, `--tone`, `--on-tone`, `--tone-container` and `--on-tone-container` (Tailwind `bg-tone`, `text-on-tone-container`, ...). They are the brand on shared screens; any element with `data-section="workouts"` (or another section) switches them to that section's colours for everything inside it, so a button, a checkbox or a tab is written once and fits every section. The tone blocks are generated with the other tokens.
+- **Components.** A button shrinks to 95% and darkens a little while pressed; the main action is a tone fill, the soft one the tone's soft colour. Fields are filled with a line along the bottom: hovering tints the fill with the tone's soft colour, focus makes the line thicker in the focus colour, and only a wrong value turns it red. A checkbox draws its tick and erases it in reverse; a switch slides; tabs (segments, or a line under the tab) slide an indicator to the chosen tab. Choosing a rating starts with ten neutral buttons, hovering tints one in its own rating's colour, and choosing lights the buttons from 1 up to the rating one after another, each in its own colour.
+- **Motion.** Durations and curves come from the tokens (press 160 ms, fast 180, base 280, sheet 400, drawing a tick 380, list items 440, illustration 900) and are written in CSS as `calc(token * var(--motion-scale))`, so a phone's "reduce motion" setting turns every animation off at once (the scale becomes 0). Transitions name the properties they animate (`scale` and `translate` are separate properties in Tailwind 4, not `transform`). A dialog fades and grows from 96%; list items rise and fade in one after another, at most 8 steps apart; an illustration moves in a little and its small details appear after it.
+- **Bottom sheet.** vaul (shadcn/ui's `drawer`, on Radix Dialog) closes with a swipe down; its own timings are replaced by the sheet duration. vaul is no longer maintained, but it is small (about 9 KB) and what shadcn/ui ships for Radix; Base UI's drawer is the replacement if it ever breaks.
+- **Components page.** `/dev/components` exists only on the dev server (`npm --prefix web run dev`, never in the build): every component and motion in the brand and every section's tone, numbered for review comments, side by side at phone and desktop width, both themes, and a "Durations ×" slider that slows every motion down to look at it.
+
 ### Local development
 
 The website's development server (Vite, http://localhost:5173) forwards every `/api` request to the backend (port 8000). The browser sees the website and the API on one origin, exactly as in production behind Caddy, so session cookies, the CSRF `Origin` check and the Google redirect work locally without CORS. Locally `PUBLIC_URL` is therefore the development server's address. Local sign-in uses a separate Google project that stays in Testing (only its test users can sign in); the production Google client lists only the production address.
@@ -428,6 +440,7 @@ If the load ever grows, the steps are PostgreSQL and more backend containers beh
 | A workout program as one validated JSON document | Tables for phases, day types, variants, exercises and loads | The program is uploaded, edited and downloaded whole; history keeps its own copies; one strict schema checks every client and AI-built file the same way |
 | Several active programs, each on its own days of the week | One active program; sport drills as a practice or as extra day types | Sport-specific home training (coordination, endurance, work with a racket or a ball) needs phases, sets and rest timers like strength training, and its own days; day types take turns by order, not by weekday |
 | Practices as a kind of program run through the same log | Separate tables and endpoints for practices and their check-ins | A practice day is a workout of one set per item: the 70% rule, timers, missed days, the calendar and the archive come for free, and clients learn one model; only the document format and the plan rules differ |
+| A bottom sheet with vaul (shadcn/ui's `drawer`) | Base UI's drawer; a sheet built by hand | Closing with a swipe is expected on a phone; vaul is about 9 KB on top of the Radix Dialog already in the build (Base UI's drawer about 37 KB) and what shadcn/ui ships for Radix, though no longer maintained |
 | Recharts through shadcn/ui's `chart` component, loaded on demand | Chart.js | SVG takes the theme variables like the rest of the interface and can be checked in tests without a canvas; the component's code lives in the repository with the other shadcn/ui components |
 | Phone navigation with only Home and Sections; Home as "Today" reminders | A bottom tab per section; Home as a grid of section links | The number of sections will grow past what a bottom bar holds; the things to do today are one tap away on Home, so a tab per section adds little |
 | PR-only `main` with CI and squash merge | Direct commits | Every change on `main` is reviewed, tested and easy to read in history |

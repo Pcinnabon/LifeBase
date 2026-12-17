@@ -30,7 +30,6 @@ import { TickIcon } from '@/components/TickIcon'
 import { RatingPicker } from '@/watchlist/entries/RatingPicker'
 import { PopcornIllustration } from '@/illustrations/Popcorn'
 import { useTheme } from '@/theme/useTheme'
-import './fieldHover.css'
 import {
   GENRE_CLASSES,
   LABEL_CLASSES,
@@ -273,16 +272,11 @@ function Fields() {
   )
 }
 
-function RatingDemo({ tint }: { tint: 'chosen' | 'own' }) {
+function RatingDemo() {
   const [value, setValue] = React.useState<number | null>(null)
   return (
     <div data-section="watchlist">
-      <RatingPicker
-        value={value}
-        onChange={setValue}
-        label="Your rating"
-        tint={tint}
-      />
+      <RatingPicker value={value} onChange={setValue} label="Your rating" />
     </div>
   )
 }
@@ -328,14 +322,7 @@ function Catalogue() {
         <div className="grid gap-3 lg:grid-cols-2">
           <Specimen
             code="K2·1"
-            note="filled, a line along the bottom; type 0 or less for an error"
-          >
-            <Fields />
-          </Specimen>
-          <Specimen
-            code="K2·2"
-            note="to compare: hover fills the field light green"
-            data-v-hover="fill"
+            note="filled, a line along the bottom; hover tints it, 0 or less is an error"
           >
             <Fields />
           </Specimen>
@@ -473,11 +460,11 @@ function Catalogue() {
 
       <Group code="K10" title="Rating an entry">
         <div className="grid gap-3 lg:grid-cols-2">
-          <Specimen code="K10·A" note="lit in the chosen rating's colour">
-            <RatingDemo tint="chosen" />
-          </Specimen>
-          <Specimen code="K10·B" note="each lit in its own colour">
-            <RatingDemo tint="own" />
+          <Specimen
+            code="K10"
+            note="neutral until chosen, then 1 up to the rating light up"
+          >
+            <RatingDemo />
           </Specimen>
         </div>
       </Group>

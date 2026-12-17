@@ -4,19 +4,17 @@ import { ratingClasses } from './colors'
 
 /**
  * Ten buttons, 1 to 10, all neutral until a rating is chosen; then the buttons from 1
- * up to the rating light up one after another. `tint` colours them all in the chosen
- * rating's colour or each in its own. Choosing the current rating again clears it.
+ * up to the rating light up one after another, each in its own rating's colour.
+ * Choosing the current rating again clears it.
  */
 export function RatingPicker({
   value,
   onChange,
   label,
-  tint = 'chosen',
 }: {
   value: number | null
   onChange: (rating: number | null) => void
   label: string
-  tint?: 'chosen' | 'own'
 }) {
   const { t } = useTranslation()
   return (
@@ -34,7 +32,7 @@ export function RatingPicker({
             className={cn(
               'h-10 rounded-md text-sm font-semibold tabular-nums transition-[background-color,color,scale] duration-(--duration-fast) ease-standard focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.95]',
               lit
-                ? ratingClasses(tint === 'own' ? rating : (value ?? rating))
+                ? ratingClasses(rating)
                 : 'bg-muted text-muted-foreground hover:bg-[color-mix(in_oklch,var(--rating-hover)_30%,var(--muted))]',
             )}
             // Hovering tints a button in its own rating's colour. Lighting up runs
