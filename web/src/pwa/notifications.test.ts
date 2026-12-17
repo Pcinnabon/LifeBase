@@ -1,13 +1,13 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  closeRestNotification,
+  closeTimerNotification,
   notificationsSupported,
-  notifyRestEnded,
-  useRestNotifications,
+  notifyTimer,
+  useTimerNotifications,
 } from './notifications'
 
-describe('rest notifications', () => {
+describe('timer notifications', () => {
   const close = vi.fn()
   const registration = {
     showNotification: vi.fn(() => Promise.resolve()),
@@ -51,7 +51,7 @@ describe('rest notifications', () => {
   })
 
   it('asks for the permission when turned on and remembers the choice', async () => {
-    const { result } = renderHook(() => useRestNotifications())
+    const { result } = renderHook(() => useTimerNotifications())
     expect(result.current.on).toBe(false)
 
     requestPermission.mockResolvedValueOnce('granted')
@@ -59,7 +59,7 @@ describe('rest notifications', () => {
 
     expect(requestPermission).toHaveBeenCalledTimes(1)
     expect(result.current.on).toBe(true)
-    expect(renderHook(() => useRestNotifications()).result.current.on).toBe(
+    expect(renderHook(() => useTimerNotifications()).result.current.on).toBe(
       true,
     )
 
@@ -68,7 +68,7 @@ describe('rest notifications', () => {
   })
 
   it('reports a refusal and stays off', async () => {
-    const { result } = renderHook(() => useRestNotifications())
+    const { result } = renderHook(() => useTimerNotifications())
     requestPermission.mockResolvedValueOnce('denied')
 
     await act(() => result.current.toggle())
@@ -80,24 +80,24 @@ describe('rest notifications', () => {
   it('notifies only when turned on and the app is off the screen', async () => {
     permission = 'granted'
     setVisibility('hidden')
-    notifyRestEnded('Rest is over', 'Next set')
+    notifyTimer('Rest is over', 'Next set')
     await Promise.resolve()
     expect(registration.showNotification).not.toHaveBeenCalled()
 
     localStorage.setItem('lifebase.restNotifications', 'on')
     setVisibility('visible')
-    notifyRestEnded('Rest is over', 'Next set')
+    notifyTimer('Rest is over', 'Next set')
     await Promise.resolve()
     expect(registration.showNotification).not.toHaveBeenCalled()
 
     setVisibility('hidden')
-    notifyRestEnded('Rest is over', 'Next set')
+    notifyTimer('Rest is over', 'Next set')
     await vi.waitFor(() =>
       expect(registration.showNotification).toHaveBeenCalledWith(
         'Rest is over',
         expect.objectContaining({
           body: 'Next set',
-          tag: 'lifebase-rest',
+          tag: 'lifebase-timer',
           renotify: true,
           vibrate: [200, 100, 200],
         }),
@@ -106,10 +106,10 @@ describe('rest notifications', () => {
   })
 
   it('removes a shown notification on return', async () => {
-    closeRestNotification()
+    closeTimerNotification()
     await vi.waitFor(() => expect(close).toHaveBeenCalled())
     expect(registration.getNotifications).toHaveBeenCalledWith({
-      tag: 'lifebase-rest',
+      tag: 'lifebase-timer',
     })
   })
 

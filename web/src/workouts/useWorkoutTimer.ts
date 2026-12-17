@@ -1,21 +1,30 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Dose, Load } from '@/api/generated'
-import { closeRestNotification, notifyRestEnded } from '@/pwa/notifications'
+import { closeTimerNotification, notifyTimer } from '@/pwa/notifications'
 import {
   REST_STEP_SECONDS,
+  clockText,
   restSeconds,
   setSteps,
   signal,
+  timerLabel,
   unlockSound,
   type ActiveTimer,
 } from './timer'
 
+/** A timer that ended unseen: a rest, or a timed set or item with no rest after it. */
+export interface TimerEnded {
+  kind: 'rest' | 'set'
+  /** When it ended, in milliseconds. */
+  at: number
+}
+
 /** How often the shown time is refreshed. */
 const TICK_MS = 250
 /**
- * A rest whose end was noticed this much later than it was due happened while the
- * page was not running (the phone locked, another app in front).
+ * A timer whose end was noticed this much later than it was due ended while the page
+ * was not running (the phone locked, another app in front).
  */
 const LATE_MS = 2000
 
@@ -34,8 +43,9 @@ export function useWorkoutTimer(
   const { t } = useTranslation()
   const [timer, setTimer] = useState<ActiveTimer | null>(null)
   const [now, setNow] = useState(() => Date.now())
-  // When a rest ended that the member could not see or hear end: shown on return.
-  const [restEndedAt, setRestEndedAt] = useState<number | null>(null)
+  // A rest, or a timed set with no rest after it, that the member could not see or
+  // hear end: shown on return.
+  const [ended, setEnded] = useState<TimerEnded | null>(null)
   const setDone = useRef(onSetDone)
   useEffect(() => {
     setDone.current = onSetDone
@@ -46,7 +56,7 @@ export function useWorkoutTimer(
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         setNow(Date.now())
-        closeRestNotification()
+        closeTimerNotification()
       }
     }
     document.addEventListener('visibilitychange', onVisibility)
@@ -66,38 +76,51 @@ export function useWorkoutTimer(
       // This timer is over: no second signal before the next one takes its place.
       clearInterval(id)
       signal()
+      const away =
+        document.visibilityState === 'hidden' || at - timer.endsAt > LATE_MS
       if (timer.kind === 'rest') {
-        notifyRestEnded(
+        notifyTimer(
           t('workouts.timer.restOverTitle'),
           t('workouts.timer.restOverText'),
         )
-        if (
-          document.visibilityState === 'hidden' ||
-          at - timer.endsAt > LATE_MS
-        ) {
-          setRestEndedAt(timer.endsAt)
+        if (away) {
+          setEnded({ kind: 'rest', at: timer.endsAt })
         }
         setTimer(null)
         return
       }
       const next = timer.step + 1
       if (next < timer.steps.length) {
-        setTimer({
+        const following: ActiveTimer = {
           ...timer,
           step: next,
           endsAt: at + timer.steps[next].seconds * 1000,
-        })
+        }
+        notifyTimer(
+          timerLabel(t, following),
+          clockText(timer.steps[next].seconds),
+        )
+        setTimer(following)
         return
       }
-      setTimer(
+      notifyTimer(
+        t('workouts.timer.doneTitle', { name: timer.name }),
         timer.rest > 0
-          ? {
-              kind: 'rest',
-              seconds: timer.rest,
-              endsAt: at + timer.rest * 1000,
-            }
-          : null,
+          ? t('workouts.timer.restStarted', { time: clockText(timer.rest) })
+          : t('workouts.timer.doneText'),
       )
+      if (timer.rest > 0) {
+        setTimer({
+          kind: 'rest',
+          seconds: timer.rest,
+          endsAt: at + timer.rest * 1000,
+        })
+      } else {
+        if (away) {
+          setEnded({ kind: 'set', at: timer.endsAt })
+        }
+        setTimer(null)
+      }
       setDone.current(timer.exercise, timer.set, timer.part)
     }, TICK_MS)
     return () => clearInterval(id)
@@ -106,16 +129,16 @@ export function useWorkoutTimer(
   const begin = (next: ActiveTimer) => {
     unlockSound()
     setNow(Date.now())
-    setRestEndedAt(null)
+    setEnded(null)
     setTimer(next)
   }
 
   return {
     timer,
     now,
-    /** When a rest ended while the member was away from the screen; null if none. */
-    restEndedAt,
-    dismissRestEnded: () => setRestEndedAt(null),
+    /** A timer that ended while the member was away from the screen; null if none. */
+    ended,
+    dismissEnded: () => setEnded(null),
     /** Rest after a set of this load. */
     startRest: (load: Load) => {
       const seconds = restSeconds(load)
@@ -124,11 +147,12 @@ export function useWorkoutTimer(
       }
     },
     /** A timed set: its duration (each side in turn), then the rest. */
-    startSet: (exercise: number, set: number, load: Load) => {
+    startSet: (exercise: number, set: number, load: Load, name: string) => {
       const steps = setSteps(load)
       begin({
         kind: 'set',
         part: 'exercise',
+        name,
         exercise,
         set,
         steps,
@@ -138,11 +162,12 @@ export function useWorkoutTimer(
       })
     },
     /** A timed warmup item: its duration (each side in turn), no rest after it. */
-    startWarmup: (index: number, dose: Dose) => {
+    startWarmup: (index: number, dose: Dose, name: string) => {
       const steps = setSteps(dose)
       begin({
         kind: 'set',
         part: 'warmup',
+        name,
         exercise: index,
         set: 0,
         steps,
@@ -162,7 +187,7 @@ export function useWorkoutTimer(
           : current,
       ),
     stop: () => {
-      setRestEndedAt(null)
+      setEnded(null)
       setTimer(null)
     },
   }

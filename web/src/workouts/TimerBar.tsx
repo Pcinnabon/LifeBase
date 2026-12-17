@@ -3,45 +3,33 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   notificationsSupported,
-  useRestNotifications,
+  useTimerNotifications,
 } from '@/pwa/notifications'
 import {
   REST_STEP_SECONDS,
   clockText,
   secondsLeft,
+  timerLabel,
   type ActiveTimer,
 } from './timer'
+import type { TimerEnded } from './useWorkoutTimer'
 
 /** The running timer, kept in view at the bottom of the screen. */
 export function TimerBar({
   timer,
   now,
-  exerciseName,
   onAddRest,
   onStop,
 }: {
   timer: ActiveTimer
   now: number
-  /** The timed set's exercise. */
-  exerciseName: string | null
   onAddRest: () => void
   onStop: () => void
 }) {
   const { t } = useTranslation()
-  const notifications = useRestNotifications()
+  const notifications = useTimerNotifications()
   const left = secondsLeft(timer.endsAt, now)
-  let label = t('workouts.timer.rest')
-  if (timer.kind === 'set') {
-    const step = timer.steps[timer.step]
-    label =
-      step.kind === 'prepare'
-        ? t('workouts.timer.prepare', { name: exerciseName })
-        : step.kind === 'switch'
-          ? t('workouts.timer.switch')
-          : step.side === null
-            ? (exerciseName ?? '')
-            : t('workouts.timer.side', { name: exerciseName, side: step.side })
-  }
+  const label = timerLabel(t, timer)
   return (
     <div className="fixed inset-x-0 bottom-20 z-20 px-4 md:bottom-6">
       <div
@@ -58,13 +46,13 @@ export function TimerBar({
           <p className="text-2xl font-semibold tabular-nums">
             {clockText(left)}
           </p>
-          {timer.kind === 'rest' && notifications.blocked ? (
+          {notifications.blocked ? (
             <p className="text-xs text-muted-foreground">
               {t('workouts.timer.notifyBlocked')}
             </p>
           ) : null}
         </div>
-        {timer.kind === 'rest' && notificationsSupported() ? (
+        {notificationsSupported() ? (
           <Button
             variant="ghost"
             size="icon"
@@ -96,27 +84,34 @@ export function TimerBar({
 }
 
 /**
- * A rest that ended while the member was away from the screen (phone locked,
- * another app in front): how long ago it ended, until they dismiss it or start the
- * next timer.
+ * A rest, or a timed set or item with no rest after it, that ended while the member
+ * was away from the screen (phone locked, another app in front): how long ago it
+ * ended, until they dismiss it or start the next timer.
  */
-export function RestEndedNote({
-  endedAt,
+export function TimerEndedNote({
+  ended,
   now,
   onDismiss,
 }: {
-  endedAt: number
+  ended: TimerEnded
   now: number
   onDismiss: () => void
 }) {
   const { t } = useTranslation()
-  const seconds = Math.max(0, Math.round((now - endedAt) / 1000))
+  const seconds = Math.max(0, Math.round((now - ended.at) / 1000))
+  const rest = ended.kind === 'rest'
   const text =
     seconds < 60
-      ? t('workouts.timer.restEndedSeconds', { count: seconds })
-      : t('workouts.timer.restEndedMinutes', {
-          count: Math.floor(seconds / 60),
-        })
+      ? rest
+        ? t('workouts.timer.restEndedSeconds', { count: seconds })
+        : t('workouts.timer.timerEndedSeconds', { count: seconds })
+      : rest
+        ? t('workouts.timer.restEndedMinutes', {
+            count: Math.floor(seconds / 60),
+          })
+        : t('workouts.timer.timerEndedMinutes', {
+            count: Math.floor(seconds / 60),
+          })
   return (
     <div className="fixed inset-x-0 bottom-20 z-20 px-4 md:bottom-6">
       <div

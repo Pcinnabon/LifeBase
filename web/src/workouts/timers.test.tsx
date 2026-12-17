@@ -57,6 +57,8 @@ describe('timers in a workout', () => {
 
   afterEach(() => {
     Reflect.deleteProperty(document, 'visibilityState')
+    Reflect.deleteProperty(navigator, 'serviceWorker')
+    localStorage.clear()
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -257,8 +259,10 @@ describe('timers in a workout', () => {
     expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
   })
 
-  it('notifies about a rest that ends in the background, if asked', async () => {
-    const showNotification = vi.fn(() => Promise.resolve())
+  it('notifies about every signal of a timed set and the rest, if asked', async () => {
+    const showNotification = vi.fn(
+      (_title: string, _options: { body: string }) => Promise.resolve(),
+    )
     vi.stubGlobal('Notification', {
       permission: 'default',
       requestPermission: () => Promise.resolve('granted'),
@@ -271,7 +275,7 @@ describe('timers in a workout', () => {
     await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
 
     const bell = screen.getByRole('button', {
-      name: 'Notify when the rest ends while the app is in the background',
+      name: 'Notify about timer signals while the app is in the background',
     })
     expect(bell).toHaveAttribute('aria-pressed', 'false')
     vi.stubGlobal('Notification', { permission: 'granted' })
@@ -287,7 +291,29 @@ describe('timers in a workout', () => {
         expect.objectContaining({ body: 'Time for the next set' }),
       ),
     )
-    Reflect.deleteProperty(navigator, 'serviceWorker')
-    localStorage.clear()
+
+    // A timed set signals each of its moments too: the start, the switch, the end.
+    setVisibility('visible')
+    await events.click(screen.getByRole('button', { name: 'Start set 1' }))
+    setVisibility('hidden')
+    // One wait per stretch: each next stretch starts once the page shows it.
+    await wait(PREPARE_SECONDS * 1000 + 250)
+    await wait(30_500)
+    await wait(SWITCH_SECONDS * 1000)
+    await wait(30_500)
+    await waitFor(() =>
+      expect(
+        showNotification.mock.calls.map(([title, options]) => [
+          title,
+          options.body,
+        ]),
+      ).toEqual([
+        ['Rest is over', 'Time for the next set'],
+        ['Plank, side 1', '0:30'],
+        ['Switch sides', '0:05'],
+        ['Plank, side 2', '0:30'],
+        ['Plank: done', 'Rest 1:30'],
+      ]),
+    )
   })
 })

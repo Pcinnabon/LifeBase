@@ -59,8 +59,8 @@ export default defineConfig({
     // A simulated browser (DOM) for component tests.
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    // Browser tests in e2e/ run with Playwright (npm run e2e), not Vitest.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    // Browser tests in e2e/ and e2e-showcase/ run with Playwright, not Vitest.
+    exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-showcase/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
@@ -74,6 +74,9 @@ export default defineConfig({
         'src/components/ui/**',
         // Only wraps the plugin's virtual module, which exists in the build alone.
         'src/pwa/register.ts',
+        // The design system showcase: a separate site checked by screenshot tests
+        // (e2e-showcase/), not part of the website.
+        'src/showcase/**',
       ],
       reporter: ['text', 'html'],
       // CI fails when coverage drops below these values.
