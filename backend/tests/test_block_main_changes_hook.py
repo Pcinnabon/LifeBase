@@ -26,6 +26,18 @@ def load_hook() -> ModuleType:
 hook = load_hook()
 
 
+@pytest.fixture(autouse=True)
+def plain_git_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run git as an agent's shell does, not as a git hook does.
+
+    A pre-push hook in a worktree runs these tests with `GIT_DIR` and similar variables set,
+    which would point every git call (and the temporary repositories below) at the real one.
+    """
+    for name in list(os.environ):
+        if name.startswith("GIT_"):
+            monkeypatch.delenv(name)
+
+
 @pytest.mark.parametrize(
     "command",
     [
