@@ -7,9 +7,6 @@ name: PR title
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
-  # Started by release-please on its own pull request (see release-please.yml); the
-  # check is skipped there, which counts as passed.
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,7 +14,6 @@ permissions:
 jobs:
   title:
     name: PR title (Conventional Commits)
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
