@@ -59,7 +59,7 @@ test('a menu opened from a card', async ({ page }) => {
   await expect(page).toHaveScreenshot('menu.png')
 })
 
-test('side by side shows a phone and a desktop in both themes', async ({
+test('side by side shows a phone and a desktop in the chosen theme', async ({
   page,
   isMobile,
 }) => {
@@ -67,15 +67,15 @@ test('side by side shows a phone and a desktop in both themes', async ({
     isMobile,
     'A phone shows one page; side by side needs a wide screen',
   )
-  await page.goto('/#/buttons?lang=en&view=side')
+  await page.goto('/#/buttons?lang=en&view=side&theme=dark')
   const frames = page.locator('iframe')
-  await expect(frames).toHaveCount(4)
-  await expect(frames.nth(0)).toHaveAttribute('title', 'Phone · Light')
-  await expect(frames.nth(3)).toHaveAttribute('title', 'Desktop · Dark')
-  await expect(
-    page
-      .frameLocator('iframe')
-      .nth(3)
-      .getByRole('heading', { name: 'Buttons' }),
-  ).toBeVisible()
+  await expect(frames).toHaveCount(2)
+  await expect(frames.nth(0)).toHaveAttribute('title', 'Phone')
+  await expect(frames.nth(1)).toHaveAttribute('title', 'Desktop')
+  for (const i of [0, 1]) {
+    const frame = page.frameLocator('iframe').nth(i)
+    await expect(frame.getByRole('heading', { name: 'Buttons' })).toBeVisible()
+    // Each frame shows the theme chosen outside it.
+    await expect(frame.locator('html')).toHaveClass(/dark/)
+  }
 })
