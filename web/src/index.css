@@ -133,6 +133,7 @@
 @keyframes part-fade {
   from {
     opacity: 0;
+    scale: 0.6;
   }
 }
 [data-illustration] [data-part='scene'] {
@@ -140,9 +141,13 @@
   transform-origin: center;
   animation: scene-push var(--duration-scene) var(--motion-ease-out) both;
 }
+/* The small details appear one by one after the scene has moved in. */
 [data-illustration] [data-part='detail'] {
-  animation: part-fade calc(var(--duration-scene) * 0.55) ease-out both;
-  animation-delay: calc(var(--duration-scene) * 0.33);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: part-fade calc(var(--duration-scene) * 0.4) var(--motion-ease-out)
+    both;
+  animation-delay: calc(var(--duration-scene) * (0.3 + var(--i, 0) * 0.12));
 }
 
 /* shadcn/ui's colour names, mapped onto the Material 3 roles of the tokens. The same

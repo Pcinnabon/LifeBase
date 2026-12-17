@@ -3,7 +3,7 @@ import { cn } from 'cn'
 /*
  * The empty Watchlist: a popcorn bucket with a ticket, in the one-line style of step
  * 9.2. The ink line takes the text colour. It appears with a slow push-in while the
- * details (data-part="detail") fade in; see index.css.
+ * details (data-part="detail" style={{ '--i': 0 }}) fade in; see index.css.
  */
 
 const STROKE = {
@@ -37,6 +37,7 @@ export function PopcornIllustration({ className }: { className?: string }) {
       <g data-part="scene">
         <path
           data-part="detail"
+          style={{ '--i': 1 }}
           d={BUCKET}
           transform="translate(5 4)"
           stroke="var(--watchlist)"
@@ -44,18 +45,21 @@ export function PopcornIllustration({ className }: { className?: string }) {
         />
         <path
           data-part="detail"
+          style={{ '--i': 2 }}
           d={spark(52, 52)}
           stroke="var(--watchlist)"
           {...STROKE}
         />
         <path
           data-part="detail"
+          style={{ '--i': 3 }}
           d={spark(192, 40, 0.7)}
           stroke="var(--watchlist)"
           {...STROKE}
         />
         <path
           data-part="detail"
+          style={{ '--i': 4 }}
           d="M34 104h10"
           stroke="var(--watchlist)"
           {...STROKE}
@@ -68,18 +72,20 @@ export function PopcornIllustration({ className }: { className?: string }) {
         />
         <path
           data-part="detail"
+          style={{ '--i': 5 }}
           d="M107 64a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z"
           stroke="currentColor"
           {...STROKE}
         />
         <path
           data-part="detail"
+          style={{ '--i': 6 }}
           d="M130 70a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
           stroke="currentColor"
           {...STROKE}
         />
         <g transform="translate(180 114) rotate(-10) scale(.8)">
-          <g data-part="detail">
+          <g data-part="detail" style={{ '--i': 7 }}>
             <path
               d={TICKET}
               transform="translate(5 4)"
