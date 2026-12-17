@@ -22,7 +22,10 @@ describe('SessionGate', () => {
     client.setQueryData(getGetCurrentUserQueryKey(), user, {
       updatedAt: Date.now() - 10 * 60_000,
     })
-    client.setQueryData(getGetWorkoutsTodayQueryKey(), { programs: [] })
+    client.setQueryData(getGetWorkoutsTodayQueryKey(), {
+      date: '2026-01-05',
+      programs: [],
+    })
     const draft = draftKey(user.id, 'new')
     localStorage.setItem(draft, '{}')
 

@@ -1,4 +1,4 @@
-""".claude/hooks/block_main_changes.py: the Claude Code hook that keeps `main` untouched."""
+""".agents/hooks/block_main_changes.py: the agent hook that keeps `main` untouched."""
 
 import importlib.util
 import io
@@ -15,7 +15,7 @@ from app.core.config import REPO_ROOT
 
 
 def load_hook() -> ModuleType:
-    path = REPO_ROOT / ".claude" / "hooks" / "block_main_changes.py"
+    path = REPO_ROOT / ".agents" / "hooks" / "block_main_changes.py"
     spec = importlib.util.spec_from_file_location("block_main_changes", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -24,6 +24,18 @@ def load_hook() -> ModuleType:
 
 
 hook = load_hook()
+
+
+@pytest.fixture(autouse=True)
+def plain_git_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run git as an agent's shell does, not as a git hook does.
+
+    A pre-push hook in a worktree runs these tests with `GIT_DIR` and similar variables set,
+    which would point every git call (and the temporary repositories below) at the real one.
+    """
+    for name in list(os.environ):
+        if name.startswith("GIT_"):
+            monkeypatch.delenv(name)
 
 
 @pytest.mark.parametrize(
