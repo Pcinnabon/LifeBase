@@ -128,3 +128,58 @@
   border-color: transparent;
   border-bottom-color: var(--error);
 }
+
+/* E: no line at all. A soft fill at rest, a little deeper on hover; on focus the fill
+   lights up in the tone's soft colour (the brand, or the section's). */
+[data-v-field='e'],
+[data-v-field='f'] {
+  --field-fill: color-mix(
+    in oklch,
+    var(--surface-container-high) 70%,
+    var(--surface-container)
+  );
+}
+:is([data-v-field='e'], [data-v-field='f'])
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ) {
+  background: var(--field-fill);
+  border-color: transparent;
+  --tw-ring-shadow: 0 0 #0000;
+}
+:is([data-v-field='e'], [data-v-field='f'])
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):hover {
+  background: var(--surface-container-high);
+}
+:is([data-v-field='e'], [data-v-field='f'])
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):focus-visible {
+  background: var(--tone-container);
+  border-color: transparent;
+}
+
+/* F: as E, and on focus a thin line in the tone along the bottom, so the field in use
+   stands out also for people who hardly see the soft fill. */
+[data-v-field='f']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):focus-visible {
+  box-shadow: inset 0 -2px var(--on-tone-container);
+}
+
+/* An invalid field in E and F: the error's soft fill instead of a red line. */
+:is([data-v-field='e'], [data-v-field='f']) [aria-invalid='true'] {
+  background: var(--error-container);
+  border-color: transparent;
+}

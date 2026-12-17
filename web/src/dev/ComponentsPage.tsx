@@ -232,6 +232,11 @@ const FIELD_VARIANTS = [
   { code: 'B', note: 'filled, no line (below 3:1, see the note)' },
   { code: 'C', note: 'filled, a line along the bottom' },
   { code: 'D', note: 'only a line along the bottom' },
+  {
+    code: 'E',
+    note: 'no line: a soft fill that lights up in the tone on focus',
+  },
+  { code: 'F', note: 'as E, with a thin tone line on focus' },
 ] as const
 
 /** A small form: a labelled field, a search, a choice, a note and an error. */
