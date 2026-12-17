@@ -1,0 +1,19 @@
+/* For comparison on the components page only: hovering fills the field with the
+   tone's soft colour instead of lighting its bottom line. */
+[data-v-hover='fill']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):hover {
+  background: color-mix(in oklch, var(--tone-container) 70%, var(--muted));
+  border-bottom-color: var(--input);
+}
+[data-v-hover='fill']
+  :is(
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='native-select']
+  ):focus-visible {
+  border-bottom-color: var(--ring);
+}

@@ -30,6 +30,7 @@ import { TickIcon } from '@/components/TickIcon'
 import { RatingPicker } from '@/watchlist/entries/RatingPicker'
 import { PopcornIllustration } from '@/illustrations/Popcorn'
 import { useTheme } from '@/theme/useTheme'
+import './fieldHover.css'
 import {
   GENRE_CLASSES,
   LABEL_CLASSES,
@@ -333,8 +334,8 @@ function Catalogue() {
           </Specimen>
           <Specimen
             code="K2·2"
-            note="the same inside the Watchlist"
-            data-section="watchlist"
+            note="to compare: hover fills the field light green"
+            data-v-hover="fill"
           >
             <Fields />
           </Specimen>

@@ -32,15 +32,17 @@ export function RatingPicker({
             aria-label={t('entries.sheet.rate', { rating })}
             onClick={() => onChange(chosen ? null : rating)}
             className={cn(
-              'h-10 rounded-md text-sm font-semibold tabular-nums transition-[background-color,color,scale] duration-(--duration-base) ease-standard focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.95]',
+              'h-10 rounded-md text-sm font-semibold tabular-nums transition-[background-color,color,scale] duration-(--duration-fast) ease-standard focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.95]',
               lit
                 ? ratingClasses(tint === 'own' ? rating : (value ?? rating))
-                : 'bg-muted text-muted-foreground hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_6%)]',
+                : 'bg-muted text-muted-foreground hover:bg-[color-mix(in_oklch,var(--rating-hover)_30%,var(--muted))]',
             )}
-            // Lighting up runs from 1 upwards; going dark happens at once.
+            // Hovering tints a button in its own rating's colour. Lighting up runs
+            // from 1 upwards and starts at once; going dark happens at once.
             style={{
+              '--rating-hover': `var(--rating-${rating})`,
               transitionDelay: lit
-                ? `calc(${rating - 1} * var(--stagger))`
+                ? `calc(${rating - 1} * var(--stagger) * 0.5)`
                 : '0ms',
             }}
           >
