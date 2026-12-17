@@ -1,8 +1,15 @@
 // Turns the design tokens into Kotlin for the Compose Multiplatform theme
 // (mobile/designsystem/.../Tokens.kt). Material 3 roles become a ColorScheme; the
-// focus colour, the sections' colours and the rating scale become LifeBaseColors.
+// focus colour, the sections' colours, the rating scale and the label colours become
+// LifeBaseColors.
 
-import { type ColorRole, type Theme, type Tokens } from './tokens.ts'
+import {
+  type ColorRole,
+  type ColorSet,
+  type Theme,
+  type ToneColor,
+  type Tokens,
+} from './tokens.ts'
 import { GENERATED_NOTICE } from './css.ts'
 
 export const KOTLIN_PACKAGE = 'lifebase.designsystem'
@@ -59,26 +66,29 @@ function colorScheme(name: string, theme: Theme): string {
   ].join('\n')
 }
 
+function toneColors(c: ToneColor): string {
+  return `ToneColors(container = ${kotlinColor(c.container)}, onContainer = ${kotlinColor(c.onContainer)})`
+}
+
+function colorSet(c: ColorSet): string {
+  return `ColorSet(color = ${kotlinColor(c.color)}, onColor = ${kotlinColor(c.onColor)}, container = ${kotlinColor(c.container)}, onContainer = ${kotlinColor(c.onContainer)})`
+}
+
 function extraColors(name: string, theme: Theme): string {
   const lines = [
     `val ${pascal(name)}LifeBaseColors: LifeBaseColors = LifeBaseColors(`,
   ]
   lines.push(`    focus = ${kotlinColor(theme.color.focus)},`)
   for (const [section, c] of Object.entries(theme.section)) {
-    lines.push(
-      `    ${section} = SectionColors(`,
-      `        color = ${kotlinColor(c.color)},`,
-      `        onColor = ${kotlinColor(c.onColor)},`,
-      `        container = ${kotlinColor(c.container)},`,
-      `        onContainer = ${kotlinColor(c.onContainer)},`,
-      '    ),',
-    )
+    lines.push(`    ${section} = ${colorSet(c)},`)
   }
   lines.push('    rating = listOf(')
   for (const r of theme.rating) {
-    lines.push(
-      `        ToneColors(container = ${kotlinColor(r.container)}, onContainer = ${kotlinColor(r.onContainer)}),`,
-    )
+    lines.push(`        ${colorSet(r)},`)
+  }
+  lines.push('    ),', '    label = LabelColors(')
+  for (const [label, c] of Object.entries(theme.label)) {
+    lines.push(`        ${label} = ${toneColors(c)},`)
   }
   lines.push('    ),', ')')
   return lines.join('\n')
@@ -86,6 +96,7 @@ function extraColors(name: string, theme: Theme): string {
 
 export function renderKotlin(tokens: Tokens): string {
   const sections = Object.keys(tokens.themes.light.section)
+  const labels = Object.keys(tokens.themes.light.label)
   const { font, radius, motion } = tokens
   const out = [
     `// ${GENERATED_NOTICE}`,
@@ -99,9 +110,9 @@ export function renderKotlin(tokens: Tokens): string {
     'import androidx.compose.ui.graphics.Color',
     'import androidx.compose.ui.unit.dp',
     '',
-    "/** A section's colour: a fill with its text, and a soft background with coloured text. */",
+    '/** A fill with its text, and a soft background with coloured text. */',
     '@Immutable',
-    'data class SectionColors(',
+    'data class ColorSet(',
     '    val color: Color,',
     '    val onColor: Color,',
     '    val container: Color,',
@@ -112,12 +123,19 @@ export function renderKotlin(tokens: Tokens): string {
     '@Immutable',
     'data class ToneColors(val container: Color, val onContainer: Color)',
     '',
+    "/** Colours a member can give a watchlist label, named by the API's colour codes. */",
+    '@Immutable',
+    'data class LabelColors(',
+    ...labels.map((l) => `    val ${l}: ToneColors,`),
+    ')',
+    '',
     "/** Colours beyond Material's ColorScheme. `rating[0]` is rating 1. */",
     '@Immutable',
     'data class LifeBaseColors(',
     '    val focus: Color,',
-    ...sections.map((s) => `    val ${s}: SectionColors,`),
-    '    val rating: List<ToneColors>,',
+    ...sections.map((s) => `    val ${s}: ColorSet,`),
+    '    val rating: List<ColorSet>,',
+    '    val label: LabelColors,',
     ')',
     '',
   ]

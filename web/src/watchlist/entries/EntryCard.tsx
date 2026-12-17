@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { MemberResponse, TitleResponse } from '@/api/generated'
 import { cn } from '@/lib/utils'
 import {
-  genreClasses,
+  GENRE_CLASSES,
   LABEL_CLASSES,
   ratingClasses,
   STATUS_CLASSES,
@@ -151,7 +151,7 @@ export function EntryCard({
             {entry.genres.map((genre) => (
               <Tag
                 key={genre.id}
-                className={genreClasses(genre.tmdb_id)}
+                className={GENRE_CLASSES}
                 text={russian ? genre.name_ru : genre.name_en}
               />
             ))}

@@ -30,25 +30,27 @@ export const COLOR_ROLES = [
 
 export type ColorRole = (typeof COLOR_ROLES)[number]
 
-/** A section's colour: a fill with its text, and a soft background with coloured text. */
-export interface SectionColor {
-  color: string
-  onColor: string
-  container: string
-  onContainer: string
-}
-
+/** A soft background with its coloured text. */
 export interface ToneColor {
   container: string
   onContainer: string
 }
 
+/** A fill with its text, and a soft background with coloured text. */
+export interface ColorSet extends ToneColor {
+  color: string
+  onColor: string
+}
+
 export interface Theme {
   mode: 'light' | 'dark'
   color: Record<ColorRole, string>
-  section: Record<string, SectionColor>
-  /** Ratings 1-10, index 0 is rating 1. */
-  rating: ToneColor[]
+  /** Each section's colour. */
+  section: Record<string, ColorSet>
+  /** Ratings 1-10, index 0 is rating 1: a soft tone and a strong fill. */
+  rating: ColorSet[]
+  /** Colours a member can give a watchlist label (the API's label colour codes). */
+  label: Record<string, ToneColor>
 }
 
 export interface Tokens {
@@ -110,6 +112,29 @@ function tone(value: unknown, path: string): ToneColor {
   }
 }
 
+function colorSet(value: unknown, path: string): ColorSet {
+  const s = object(value, path)
+  return {
+    color: hex(s.color, `${path}.color`),
+    onColor: hex(s.onColor, `${path}.onColor`),
+    ...tone(s, path),
+  }
+}
+
+/** A map of named colours, such as the sections or the label colours. */
+function named<T>(
+  value: unknown,
+  path: string,
+  read: (value: unknown, path: string) => T,
+): Record<string, T> {
+  const out: Record<string, T> = {}
+  for (const [name, raw] of Object.entries(object(value, path))) {
+    const p = `${path}.${identifier(name, `${path}.${name}`)}`
+    out[name] = read(raw, p)
+  }
+  return out
+}
+
 function parseTheme(value: unknown, path: string): Theme {
   const theme = object(value, path)
   if (theme.mode !== 'light' && theme.mode !== 'dark') {
@@ -126,23 +151,13 @@ function parseTheme(value: unknown, path: string): Theme {
       fail(`${path}.color.${key}`, 'unknown colour role')
     }
   }
-  const section: Record<string, SectionColor> = {}
-  for (const [name, raw] of Object.entries(
-    object(theme.section, `${path}.section`),
-  )) {
-    const p = `${path}.section.${identifier(name, `${path}.section.${name}`)}`
-    const s = object(raw, p)
-    section[name] = {
-      color: hex(s.color, `${p}.color`),
-      onColor: hex(s.onColor, `${p}.onColor`),
-      ...tone(s, p),
-    }
-  }
+  const section = named(theme.section, `${path}.section`, colorSet)
   if (!Array.isArray(theme.rating) || theme.rating.length !== 10) {
-    fail(`${path}.rating`, 'expected 10 tones, for ratings 1-10')
+    fail(`${path}.rating`, 'expected 10 colours, for ratings 1-10')
   }
-  const rating = theme.rating.map((r, i) => tone(r, `${path}.rating[${i}]`))
-  return { mode: theme.mode, color, section, rating }
+  const rating = theme.rating.map((r, i) => colorSet(r, `${path}.rating[${i}]`))
+  const label = named(theme.label, `${path}.label`, tone)
+  return { mode: theme.mode, color, section, rating, label }
 }
 
 /** Checks the raw content of design/tokens.json and returns it typed. */
@@ -199,14 +214,17 @@ export function parseTokens(raw: unknown): Tokens {
   if (!themes.dark || themes.dark.mode !== 'dark') {
     fail('themes.dark', 'a dark theme is required')
   }
-  // Every theme colours the same sections, so a client can switch themes safely.
-  const sections = Object.keys(themes.light.section).sort().join()
-  for (const [name, theme] of Object.entries(themes)) {
-    if (Object.keys(theme.section).sort().join() !== sections) {
-      fail(
-        `themes.${name}.section`,
-        'every theme must define the same sections',
-      )
+  // Every theme colours the same sections and labels, so a client can switch themes
+  // safely.
+  for (const group of ['section', 'label'] as const) {
+    const names = Object.keys(themes.light[group]).sort().join()
+    for (const [name, theme] of Object.entries(themes)) {
+      if (Object.keys(theme[group]).sort().join() !== names) {
+        fail(
+          `themes.${name}.${group}`,
+          `every theme must define the same ${group}s`,
+        )
+      }
     }
   }
 

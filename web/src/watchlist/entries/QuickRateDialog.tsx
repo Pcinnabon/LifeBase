@@ -19,7 +19,7 @@ import {
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
 import { useRefreshEntries } from '../cache'
-import { genreClasses } from './colors'
+import { GENRE_CLASSES } from './colors'
 import { posterUrl } from './posters'
 import { RatingPicker } from './RatingPicker'
 
@@ -219,7 +219,7 @@ function Genres({ entry }: { entry: TitleResponse }) {
           key={genre.id}
           className={cn(
             'rounded-full px-2 py-0.5 text-xs font-medium',
-            genreClasses(genre.tmdb_id),
+            GENRE_CLASSES,
           )}
         >
           {russian ? genre.name_ru : genre.name_en}

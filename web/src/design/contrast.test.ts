@@ -1,7 +1,7 @@
 // WCAG 2.2 AA contrast of every theme in design/tokens.json: text 4.5:1, borders of
-// controls and the focus ring 3:1 (WCAG 1.4.3 and 1.4.11). Coloured text on its own
-// soft background keeps the project's stricter 5.5:1 (5.4:1 for the rating scale),
-// chosen in step 9.2 so coloured labels read as easily as plain text.
+// controls, the focus ring and the rating fills 3:1 (WCAG 1.4.3 and 1.4.11). Coloured
+// text on its own soft background keeps the project's stricter 5.5:1 (5.4:1 for the
+// rating scale), chosen in step 9.2 so coloured labels read as easily as plain text.
 
 import { describe, expect, it } from 'vitest'
 import raw from '../../../design/tokens.json'
@@ -78,9 +78,21 @@ function pairs(theme: Theme): Pair[] {
       COLOURED_TEXT,
     )
   }
-  theme.rating.forEach((r, i) =>
-    add(`rating ${i + 1}`, r.onContainer, r.container, RATING_TEXT),
-  )
+  theme.rating.forEach((r, i) => {
+    const n = i + 1
+    add(`rating ${n} soft`, r.onContainer, r.container, RATING_TEXT)
+    add(`onRating ${n} on rating ${n}`, r.onColor, r.color, TEXT)
+    // A rating's fill (a stripe beside a poster) stands out from the card it sits on.
+    add(
+      `rating ${n} on surfaceContainer`,
+      r.color,
+      c.surfaceContainer,
+      NON_TEXT,
+    )
+  })
+  for (const [l, v] of Object.entries(theme.label)) {
+    add(`label ${l}`, v.onContainer, v.container, COLOURED_TEXT)
+  }
   return list
 }
 
