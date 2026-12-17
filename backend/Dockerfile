@@ -1,6 +1,6 @@
 # Backend image: the FastAPI application, migrations and administration scripts.
 # Build context is the repository root (see docker-compose.yml).
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 # No .pyc files in the image, log lines appear at once.
 ENV PYTHONDONTWRITEBYTECODE=1 \
