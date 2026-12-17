@@ -203,7 +203,7 @@ object LifeBaseMotion {
     const val PRESS_MILLIS = 160
     const val FAST_MILLIS = 180
     const val BASE_MILLIS = 280
-    const val SHEET_MILLIS = 320
+    const val SHEET_MILLIS = 400
     const val DRAW_MILLIS = 380
     const val APPEAR_MILLIS = 440
     const val SCENE_MILLIS = 900

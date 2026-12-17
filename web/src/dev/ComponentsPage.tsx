@@ -27,9 +27,9 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { TickIcon } from '@/components/TickIcon'
+import { RatingPicker } from '@/watchlist/entries/RatingPicker'
 import { PopcornIllustration } from '@/illustrations/Popcorn'
 import { useTheme } from '@/theme/useTheme'
-import './fieldVariants.css'
 import {
   GENRE_CLASSES,
   LABEL_CLASSES,
@@ -226,22 +226,13 @@ function IllustrationDemo() {
   )
 }
 
-const FIELD_VARIANTS = [
-  { code: '0', note: 'now: a 1 px line, 4.2:1' },
-  { code: 'A', note: 'a lighter line, at the 3:1 minimum' },
-  { code: 'B', note: 'filled, no line (below 3:1, see the note)' },
-  { code: 'C', note: 'filled, a line along the bottom' },
-  { code: 'D', note: 'only a line along the bottom' },
-  {
-    code: 'E',
-    note: 'no line: a soft fill that lights up in the tone on focus',
-  },
-  { code: 'F', note: 'as E, with a thin tone line on focus' },
-] as const
-
 /** A small form: a labelled field, a search, a choice, a note and an error. */
 function Fields() {
   const id = React.useId()
+  // Red only once the member typed something wrong, never before.
+  const [weight, setWeight] = React.useState('72.4')
+  const invalid =
+    weight.trim() !== '' && !(Number(weight.replace(',', '.')) > 0)
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
@@ -263,9 +254,34 @@ function Fields() {
       <Textarea aria-label="Note" placeholder="A note for the members" />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-weight`}>Body weight, kg</Label>
-        <Input id={`${id}-weight`} aria-invalid defaultValue="-3" />
-        <p className="text-xs text-destructive">Enter a weight above zero.</p>
+        <Input
+          id={`${id}-weight`}
+          inputMode="decimal"
+          value={weight}
+          onChange={(e) => setWeight(e.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? `${id}-weight-error` : undefined}
+        />
+        {invalid && (
+          <p id={`${id}-weight-error`} className="text-xs text-destructive">
+            Enter a weight above zero.
+          </p>
+        )}
       </div>
+    </div>
+  )
+}
+
+function RatingDemo({ tint }: { tint: 'chosen' | 'own' }) {
+  const [value, setValue] = React.useState<number | null>(null)
+  return (
+    <div data-section="watchlist">
+      <RatingPicker
+        value={value}
+        onChange={setValue}
+        label="Your rating"
+        tint={tint}
+      />
     </div>
   )
 }
@@ -308,20 +324,21 @@ function Catalogue() {
       </Group>
 
       <Group code="K2" title="Fields and chips">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {FIELD_VARIANTS.map(({ code, note }) => (
-            <Specimen
-              key={code}
-              code={`K2·${code}`}
-              note={note}
-              data-v-field={code === '0' ? undefined : code.toLowerCase()}
-            >
-              <Fields />
-            </Specimen>
-          ))}
-        </div>
         <div className="grid gap-3 lg:grid-cols-2">
-          <Specimen code="K2·5" note="statuses, genres, labels">
+          <Specimen
+            code="K2·1"
+            note="filled, a line along the bottom; type 0 or less for an error"
+          >
+            <Fields />
+          </Specimen>
+          <Specimen
+            code="K2·2"
+            note="the same inside the Watchlist"
+            data-section="watchlist"
+          >
+            <Fields />
+          </Specimen>
+          <Specimen code="K2·3" note="statuses, genres, labels">
             <div className="flex flex-wrap gap-1.5">
               {(['want', 'now', 'pause', 'done'] as const).map((s) => (
                 <span
@@ -353,7 +370,7 @@ function Catalogue() {
               ))}
             </div>
           </Specimen>
-          <Specimen code="K2·6" note="ratings 1-10">
+          <Specimen code="K2·4" note="ratings 1-10">
             <div className="flex flex-wrap gap-1.5">
               {Array.from({ length: 10 }, (_, i) => (
                 <span
@@ -451,6 +468,17 @@ function Catalogue() {
         <Specimen code="K9" note="a slow push-in, the details fade in">
           <IllustrationDemo />
         </Specimen>
+      </Group>
+
+      <Group code="K10" title="Rating an entry">
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Specimen code="K10·A" note="lit in the chosen rating's colour">
+            <RatingDemo tint="chosen" />
+          </Specimen>
+          <Specimen code="K10·B" note="each lit in its own colour">
+            <RatingDemo tint="own" />
+          </Specimen>
+        </div>
       </Group>
     </div>
   )
