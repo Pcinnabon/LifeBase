@@ -1,13 +1,25 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/geist';
+/* Self-hosted fonts with Cyrillic (Fontsource, bundled into the build): no request
+   to a font service, so visitors' addresses go nowhere else. */
+@import '@fontsource-variable/unbounded/wght.css';
+@import '@fontsource-variable/golos-text/wght.css';
+/* Colours, fonts, radii and motion from design/tokens.json (generated). */
+@import './styles/tokens.css';
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tailwind's theme reads the design tokens; the names on the right are generated. */
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
+  --font-heading: var(--font-family-heading);
+  --font-sans: var(--font-family-body);
+  /* Coloured text and marks of shared screens (links, the chosen option): the bright
+     primary is a fill only, too light for lines and text on a light background. */
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-focus: var(--focus);
+  /* Sections, ratings and labels get their names in tokens.css (generated). */
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,82 +51,139 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Small radii of the "Platform" style: elements 4 px, rows 5 px, cards 6 px.
+     shadcn/ui gives controls sm-lg and cards xl. */
+  --radius-sm: var(--shape-element);
+  --radius-md: var(--shape-element);
+  --radius-lg: var(--shape-element);
+  --radius-xl: var(--shape-card);
+  --radius-2xl: var(--shape-card);
+  --radius-3xl: var(--shape-card);
+  --radius-4xl: var(--shape-card);
+  /* Motion curves from the tokens: ease-standard for most movement, ease-sheet for
+     sheets and large surfaces. Durations: duration-(--duration-press) and so on. */
+  --ease-standard: var(--motion-ease-out);
+  --ease-sheet: var(--motion-ease-sheet);
 }
 
+/* Motion. Every duration is a token times --motion-scale, so one variable slows all
+   motion down (the components page) or turns it off: with "reduce motion" in the
+   system nothing moves, and changes happen at once. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --motion-scale: 1;
+  --duration-press: calc(var(--motion-duration-press) * var(--motion-scale));
+  --duration-fast: calc(var(--motion-duration-fast) * var(--motion-scale));
+  --duration-base: calc(var(--motion-duration-base) * var(--motion-scale));
+  --duration-sheet: calc(var(--motion-duration-sheet) * var(--motion-scale));
+  --duration-draw: calc(var(--motion-duration-draw) * var(--motion-scale));
+  --duration-appear: calc(var(--motion-duration-appear) * var(--motion-scale));
+  --duration-scene: calc(var(--motion-duration-scene) * var(--motion-scale));
+  /* The gap between list items appearing one after another. */
+  --stagger: calc(45ms * var(--motion-scale));
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-scale: 0;
+  }
+}
+
+/* A sheet (vaul) moves with the tokens' sheet duration instead of its own. */
+[data-vaul-drawer] {
+  animation-duration: var(--duration-sheet) !important;
+  transition-duration: var(--duration-sheet) !important;
+}
+[data-vaul-overlay] {
+  animation-duration: var(--duration-sheet) !important;
+  transition-duration: var(--duration-sheet) !important;
+}
+
+/* A tick (TickIcon: the checkbox, a done set) is drawn from its start and taken back
+   the same way, so a quick double tap reverses it smoothly. Its path has pathLength=1. */
+[data-slot='tick'] path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--duration-draw) var(--motion-ease-draw);
+}
+[data-slot='tick'][data-drawn='false'] path,
+[data-state='unchecked'] > [data-slot='tick'] path {
+  stroke-dashoffset: 1;
+  transition-duration: var(--duration-fast);
+}
+
+/* A list item appearing: give the element style={{ '--i': index }} for the stagger. */
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@utility animate-item-in {
+  animation: item-in var(--duration-appear) var(--motion-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+/* An illustration (data-illustration) appears with a slow push-in of the whole scene
+   (data-part="scene") while its coloured details fade in. */
+@keyframes scene-push {
+  from {
+    transform: scale(0.92);
+  }
+}
+@keyframes part-fade {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+[data-illustration] [data-part='scene'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scene-push var(--duration-scene) var(--motion-ease-out) both;
+}
+/* The small details appear one by one after the scene has moved in. */
+[data-illustration] [data-part='detail'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: part-fade calc(var(--duration-scene) * 0.4) var(--motion-ease-out)
+    both;
+  animation-delay: calc(var(--duration-scene) * (0.3 + var(--i, 0) * 0.12));
+}
+
+/* shadcn/ui's colour names, mapped onto the Material 3 roles of the tokens. The same
+   mapping serves every theme, since the roles change with the theme. */
+:root {
+  --foreground: var(--on-background);
+  --card: var(--surface-container);
+  --card-foreground: var(--on-surface);
+  --popover: var(--surface-container);
+  --popover-foreground: var(--on-surface);
+  --primary-foreground: var(--on-primary);
+  /* Every button but the screen's main action takes the soft tone. */
+  --secondary: var(--primary-container);
+  --secondary-foreground: var(--on-primary-container);
+  --muted: var(--surface-container-high);
+  --muted-foreground: var(--on-surface-variant);
+  --accent: var(--surface-container-high);
+  --accent-foreground: var(--on-surface);
+  --destructive: var(--error);
+  --border: var(--outline-variant);
+  --input: var(--outline);
+  --ring: var(--focus);
+  --chart-1: var(--workouts);
+  --chart-2: var(--health);
+  --chart-3: var(--watchlist);
+  --chart-4: var(--primary);
+  --chart-5: var(--on-surface-variant);
+  --sidebar: var(--surface-container);
+  --sidebar-foreground: var(--on-surface);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--on-primary);
+  --sidebar-accent: var(--surface-container-high);
+  --sidebar-accent-foreground: var(--on-surface);
+  --sidebar-border: var(--outline-variant);
+  --sidebar-ring: var(--focus);
+  --radius: var(--shape-element);
 }
 
 @layer base {
@@ -131,5 +200,10 @@
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
   }
 }

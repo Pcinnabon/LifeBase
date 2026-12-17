@@ -219,8 +219,8 @@ Caddy выпускает собственный сертификат для `loc
 backend/    API, модели, миграции, тесты, Dockerfile
 web/        веб-приложение (PWA)
 deploy/     настройки Caddy, образ сайта, дополнения Compose и задачи LifeBase на сервере (docs/OPERATIONS.md)
-android/    приложение Android (позже)
-ios/        приложение iOS (позже)
+design/     дизайн-токены всех клиентов
+mobile/     приложения Android и iOS (позже; сейчас их тема Compose)
 seed/       демонстрационные данные
 docs/       документация
 scripts/    служебные скрипты

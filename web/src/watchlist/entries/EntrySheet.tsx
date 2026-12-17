@@ -28,7 +28,7 @@ import { UserAvatar } from '@/profile/UserAvatar'
 import { useRefreshEntries } from '../cache'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { NOTE_MAX_LENGTH, TITLE_MAX_LENGTH } from '../limits'
-import { genreClasses, LABEL_CLASSES, STATUS_CLASSES } from './colors'
+import { GENRE_CLASSES, LABEL_CLASSES, STATUS_CLASSES } from './colors'
 import {
   changesOf,
   draftOf,
@@ -334,7 +334,7 @@ function EntryForm({
                   <ToggleChip
                     key={genre.id}
                     pressed={draft.genreIds.includes(genre.id)}
-                    className={genreClasses(genre.tmdb_id)}
+                    className={GENRE_CLASSES}
                     onClick={() =>
                       set({ genreIds: toggle(draft.genreIds, genre.id) })
                     }

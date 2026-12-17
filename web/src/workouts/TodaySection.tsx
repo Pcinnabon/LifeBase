@@ -188,7 +188,7 @@ function PracticeCard({ item }: { item: TodayProgram }) {
         </CardDescription>
         {item.streak.current > 0 ? (
           <CardDescription className="flex items-center gap-1 font-medium text-foreground">
-            <Flame aria-hidden="true" className="size-4 text-primary" />
+            <Flame aria-hidden="true" className="size-4 text-workouts" />
             {t('workouts.practice.streak', { count: item.streak.current })}
           </CardDescription>
         ) : null}

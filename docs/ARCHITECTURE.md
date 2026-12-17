@@ -69,9 +69,9 @@ LifeBase/
 ├── ruff.toml                   Python lint and format settings
 ├── .gitattributes              LF line endings in the repository
 ├── .github/
-│   ├── workflows/ci.yml        CI: lint, backend tests, website checks, secret scan
+│   ├── workflows/ci.yml        CI: lint, backend tests, website checks and size budget, the Compose theme, secret scan
 │   ├── workflows/release.yml   On main: build the images and push them to ghcr.io
-│   └── dependabot.yml          Weekly dependency update PRs (pip, npm, actions)
+│   └── dependabot.yml          Weekly dependency update PRs (pip, npm, Gradle, actions, Docker)
 ├── backend/
 │   ├── Dockerfile              Backend image (also runs migrations and manage_users)
 │   ├── requirements.txt        Runtime dependencies (pinned)
@@ -94,6 +94,7 @@ LifeBase/
 │   │   └── cli/                Command-line tools (manage_users, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
+├── design/tokens.json          The design tokens: colours (Material 3 roles, sections, ratings), fonts, radii, motion; the source of every client's theme
 ├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts
 │   ├── package.json            npm scripts (dev, build, lint, format, typecheck) and dependencies
 │   ├── .node-version           Node.js version (26 LTS)
@@ -101,12 +102,17 @@ LifeBase/
 │   ├── vite.config.ts          Build, dev server and test settings (coverage threshold)
 │   ├── orval.config.ts         API client generation from docs/api/openapi.json
 │   ├── components.json         shadcn/ui settings (where `npx shadcn add` puts components)
+│   ├── scripts/                generate-tokens.ts (CSS and Kotlin from the tokens), check-size.ts (size budget of the build)
 │   ├── .env.example            Build settings (VITE_*): compiled into the website, never secrets
 │   ├── public/avatars/         Default avatar pictures (temporary until the author's illustrations)
 │   └── src/                    Application code; tests next to the code (*.test.tsx)
-│       ├── index.css           Theme variables for light and dark (the whole look in one place)
+│       ├── index.css           Fonts, and shadcn/ui's and Tailwind's names mapped onto the design tokens
+│       ├── styles/tokens.css   Generated from design/tokens.json: the themes' CSS variables
+│       ├── design/             The token format and its check, the CSS and Kotlin generators, the WCAG contrast test
 │       ├── components/ui/      shadcn/ui components, copied into the repository and ours to change
-│       ├── components/         Our own shared components (choice buttons)
+│       ├── components/         Our own shared components (choice buttons, the drawn tick)
+│       ├── illustrations/      One-line illustrations with their animated details
+│       ├── dev/                The components page, on the dev server only (/dev/components)
 │       ├── auth/               Session gate, welcome screen, pending-deletion page, profile query helpers
 │       ├── profile/            Avatars: default picker, user picture, upload limits
 │       ├── watchlist/          Watchlists, members, invites (link, QR code, invite page), labels; entries/ holds the entry list, filters, the entry sheet and the add dialog
@@ -122,7 +128,7 @@ LifeBase/
 ├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), refresh_tmdb.py (TMDB data before the 6-month limit), import_watchlist.py (a watchlist from a JSON file), load_demo.py (demo data, local only), dev_sign_in.py (a made-up test user signs in locally without Google), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)
 ├── seed/                       Made-up demo data only
 ├── docs/                       This document, design notes, api/openapi.json (the API contract) and program-format.md and practice-format.md (the workout program and practice files)
-├── android/, ios/              🗓️ Native clients
+├── mobile/                     🚧 Kotlin Multiplatform project of the native apps (stage 11); for now designsystem/, the Compose theme (Tokens.kt generated, Theme.kt)
 └── private/, data/             Excluded from Git: real import data, local notes, local database
 ```
 
@@ -261,7 +267,7 @@ Each layer catches problems as early and as cheaply as possible:
 | pre-commit hooks | Developer machine, on commit | Secrets (gitleaks), lint and format (ruff; oxlint and Prettier for the website), strict type check (mypy; TypeScript for the website), English-only text, line endings, large files |
 | pre-push hook | Developer machine, on push | Backend and website tests |
 | Push protection | GitHub, on push | Known secret formats |
-| CI | GitHub Actions, on every PR | All hooks on all files, type check and tests on the minimum and current Python, with a coverage threshold on the current one; website format, lint, type check, tests (Vitest) with a coverage threshold and build; the built website in WebKit with an iPhone's screen (Playwright); secret scan of the full history |
+| CI | GitHub Actions, on every PR | All hooks on all files, type check and tests on the minimum and current Python, with a coverage threshold on the current one; website format, lint, type check, tests (Vitest) with a coverage threshold, build and size budget; design tokens matching the generated CSS and Kotlin, and the Compose theme compiled; the built website in WebKit with an iPhone's screen (Playwright); secret scan of the full history |
 | Branch protection | GitHub, on merge | `main` changes only through a PR with all CI checks green, also for the owner |
 
 Supporting decisions: CI has read-only permissions and pins third-party actions to commit SHAs; Dependabot proposes dependency updates weekly; secret scanning watches the public repository.
@@ -322,6 +328,38 @@ Agreed in step 9.1 for the website, the installed web app and the native apps. S
 - **Health (Z)**, a new section: body weight and its goal move here from Workouts; sleep comes later. Members who recorded a weight get it enabled. A weight card stays on Home and before a workout or practice only while today's weight is missing.
 - **Profile (P)** becomes a short page with sub-pages, like phone settings: personal details, appearance and language, sections (a link to C1), account (sign-out, deletion), about the app, and "Invite to LifeBase" (an invite to the app itself, not to a watchlist, #216). Notifications (#170), achievements (#74), a public profile (#71) and administration (#72) have reserved places.
 
+### Visual style 🚧
+
+Chosen in step 9.2 from three style directions drawn on a design canvas. Since step 9.3 the token file `design/tokens.json` is the source of truth (see "Design tokens" below); the values here explain it.
+
+- **Direction "Platform".** Headings in Unbounded, text in Golos Text (both with Cyrillic). Small radii: 4 px for elements (buttons, fields, chips), 5 px for list rows, 6 px for cards. Each screen has at most one filled main action; other buttons use the soft tone of their section's colour. Lively rather than sterile, but a daily tool: no effects that tire after the first time.
+- **Colours.** The brand is lime `#A1E645` (dark theme `#ABF051`), the colour of the logo, for shared screens (Home, Sections, profile, sign-in) and their main action; text on it is dark, and its links, chosen options and the focus ring use dark lime `#44670D` (the bright lime in the dark theme), since bright lime lines and text are unreadable on a light background. Every section has its own colour: Watchlist blood red `#BB0916` (the same fill in both themes, coloured text `#FF9A90` in the dark theme), Workouts blue `#1F4FFF` (dark `#5577FF`; lime until step 9.3 made it the brand), Health teal `#14BBC2` (dark `#4ECCD3`). Yellow `#FCBB20` is kept for a future section and must not sit next to the brand without a check (the two are hard to tell apart). Marks (streaks, stars) take their section's colour. Soft backgrounds and coloured text come from one OKLCH rule for every section, with text contrast of at least 5.5:1. Ratings 1-10 are coloured on a scale from red through yellow to green, as a soft tone and a strong fill (the stripe beside a poster, the chosen rating), and the number is always written. Watchlist labels take one of nine colours (the API's colour codes) as a soft background with coloured text; genres are all neutral, so colour is left to the labels and the rating. Statuses use the Watchlist's colour. Errors get a separate dark red with an icon and text, so they are not mistaken for the Watchlist.
+- **Illustrations: one line.** One dark ink line 1.8-2, round caps and joins, rounded corners, no fills; the accent (section colours) draws only one or two separate details that never cross the ink line; objects stand on one continuous ground line; no line leaves its shape. Empty Watchlist: a popcorn bucket with a ticket; a counted workout: a cup in a laurel wreath; the welcome screen: an open door with stars and a plant (it does not depend on the sections).
+- **Icons.** One colour (the text colour), rounded, line 1.8, no fills and no accent.
+- **Watchlist row.** The poster at the left edge with a stripe in the rating's colour beside it, the rating in a fixed column; the status is coloured text on the third line under the type and year ("Watching" bold with a dot, the others in regular weight), so it never covers the genres.
+- **Logo.** The letters LB in a Reuleaux triangle (a curved triangle of constant width): a lime outline (`#6FB024` on light backgrounds, `#A1E645` on dark ones) and letters in the text colour; the monochrome version is all text colour. It is not tied to any section, so it does not change when sections are added. Geometry on a 24-unit grid: the triangle is 20.6 wide and tall, centred, vertices rounded with radius 1.7, outline 2.2, letters 1.7 at half size on the centre of the inscribed circle, moved right by 0.26 so the letters' visual weight (B's rounded bowls carry less ink than L's square corner) sits on the axis. A small master for 16-24 px has a thicker outline (2.6) and letters (2.4) so the lines do not melt. The word "LifeBase" is Unbounded Bold; beside it the mark is about twice the capital height, with a third of the mark as the gap; above it (sign-in) the mark is 72 px over a 26 px word. Clear space around the mark is at least a quarter of its height. Step 9.7 makes one SVG of it and generates the icons for every client.
+
+### Design tokens ✅
+
+Step 9.3 turned the visual style into one file read by every client.
+
+- **`design/tokens.json`** holds the colours of every theme as Material 3 roles (`primary`, `surfaceContainer`, `onSurfaceVariant`, `outline`, `error`, ... plus `focus`), each section's colour (a fill and the text on it, a soft background and coloured text), the rating scale 1-10 (the same four colours per rating), the nine label colours, the fonts, the radii and the motion durations and curves. A theme is a set of values for the same roles, so custom themes (#214) are new entries, not new code. The file is checked when read (`web/src/design/tokens.ts`): a missing role, a mistyped colour or a theme without a section fails loudly.
+- **Generated outputs**, committed and checked in CI (`npm --prefix web run tokens:check`): `web/src/styles/tokens.css` (CSS variables; the light theme on `:root`, others as a class on `<html>`) and `mobile/designsystem/.../Tokens.kt` (Material `ColorScheme`s for Compose, `LifeBaseColors` for sections, ratings and focus, radii, fonts, motion). Material roles LifeBase does not use (secondary, tertiary, ...) are filled from its own, so no Material default colour appears in an app. `index.css` maps shadcn/ui's and Tailwind's names onto the roles (`text-on-primary-container`, ...), and the generated file names the palettes that grow with the tokens (`bg-workouts`, `bg-rating-7`, `text-on-label-teal-container`); components never hold colour values.
+- **Contrast** of every theme is a test (`web/src/design/contrast.test.ts`, WCAG 2.2 AA): text 4.5:1 on every surface, control borders and the focus ring 3:1, coloured text on its soft background 5.5:1 (ratings 5.4:1), a rating's strong fill 3:1 against a card. A token change that breaks it fails CI.
+- **Fonts** are self-hosted: Unbounded and Golos Text from Fontsource packages are part of the build, so no font service learns visitors' addresses. The browser loads only the alphabets a page uses; the service worker stores Latin and Cyrillic on the device, rarer alphabets come from the network when user content needs them.
+- **Size budget**: `npm --prefix web run size` measures the build (gzip): scripts and stylesheets of the first page, all scripts, and the stored fonts; CI fails above the budgets in `web/scripts/check-size.ts`, which a PR raises only with a reason.
+- **Compose theme**: `mobile/` is the Kotlin Multiplatform project of the native apps (stage 11). For now it has only `designsystem` with a JVM target, which CI compiles with Gradle, so the generated Kotlin always builds; the Android and iOS targets come with the apps.
+
+### Base components and motion ✅
+
+Step 9.4 put the shadcn/ui components into the new style and gave the interface one set of motions.
+
+- **Tone.** A component takes its colours from four variables, `--tone`, `--on-tone`, `--tone-container` and `--on-tone-container` (Tailwind `bg-tone`, `text-on-tone-container`, ...). They are the brand on shared screens; any element with `data-section="workouts"` (or another section) switches them to that section's colours for everything inside it, so a button, a checkbox or a tab is written once and fits every section. The tone blocks are generated with the other tokens.
+- **Components.** A button shrinks to 95% and darkens a little while pressed; the main action is a tone fill, the soft one the tone's soft colour. Fields are filled with a line along the bottom: hovering tints the fill with the tone's soft colour, focus makes the line thicker in the focus colour, and only a wrong value turns it red. A checkbox draws its tick and erases it in reverse; a switch slides; tabs (segments, or a line under the tab) slide an indicator to the chosen tab. Choosing a rating starts with ten neutral buttons, hovering tints one in its own rating's colour, and choosing lights the buttons from 1 up to the rating one after another, each in its own colour.
+- **Motion.** Durations and curves come from the tokens (press 160 ms, fast 180, base 280, sheet 400, drawing a tick 380, list items 440, illustration 900) and are written in CSS as `calc(token * var(--motion-scale))`, so a phone's "reduce motion" setting turns every animation off at once (the scale becomes 0). Transitions name the properties they animate (`scale` and `translate` are separate properties in Tailwind 4, not `transform`). A dialog fades and grows from 96%; list items rise and fade in one after another, at most 8 steps apart; an illustration moves in a little and its small details appear after it.
+- **Bottom sheet.** vaul (shadcn/ui's `drawer`, on Radix Dialog) closes with a swipe down; its own timings are replaced by the sheet duration. vaul is no longer maintained, but it is small (about 9 KB) and what shadcn/ui ships for Radix; Base UI's drawer is the replacement if it ever breaks.
+- **Components page.** `/dev/components` exists only on the dev server (`npm --prefix web run dev`, never in the build): every component and motion in the brand and every section's tone, numbered for review comments, side by side at phone and desktop width, both themes, and a "Durations ×" slider that slows every motion down to look at it.
+
 ### Local development
 
 The website's development server (Vite, http://localhost:5173) forwards every `/api` request to the backend (port 8000). The browser sees the website and the API on one origin, exactly as in production behind Caddy, so session cookies, the CSRF `Origin` check and the Google redirect work locally without CORS. Locally `PUBLIC_URL` is therefore the development server's address. Local sign-in uses a separate Google project that stays in Testing (only its test users can sign in); the production Google client lists only the production address.
@@ -379,6 +417,8 @@ If the load ever grows, the steps are PostgreSQL and more backend containers beh
 | Projects on subdomains of one domain behind one shared Caddy | A domain or a server per project; paths (`/lifebase`) on one site | No extra cost; each project keeps its own origin, cookies and PWA scope; only one process can own ports 80 and 443 |
 | `__Host-` cookie names over HTTPS | Bare names with narrow paths; `__Secure-` prefix | Sibling subdomains could otherwise set a cookie for the parent domain and push a session of their choosing; the price is Path `/`, so the refresh token also reaches the other API paths of the same host |
 | Tailwind CSS + shadcn/ui for the website | MUI, Mantine, Chakra UI | The whole look (colors of both themes, radii, fonts) lives in CSS variables in one file, and the component code is ours, so a custom design does not fight a library's own style; Radix primitives underneath keep menus and dialogs accessible |
+| One-line illustrations and icons | Risograph prints, flat shapes, stickers, isometric, characters | Light and calm for a daily tool, readable in both themes, and drawn from the same simple line as the icons; the section colours stay as small accents, so screens do not get busy |
+| Logo: LB in a Reuleaux triangle | A sprout or a tree, a door, tiles, a ring or other shapes | An abstract mark independent of the sections, so new sections do not change it; the monogram names the product, the curved triangle is distinctive and still reads at 16 px and in one colour |
 | Profile changes save at once, like phone settings | One Save button for the whole page | Nothing is lost by leaving the page, and it is how settings work on the phones the portal is mostly used on; only the free-text name has its own Save button |
 | React Router | TanStack Router | The most used React router, mature and simple; used for plain browser routing without server rendering, since all logic lives in the API |
 | Files: product files in the repository, user files behind a storage layer (`core/storage.py`) | Files in the database; an object storage service from day one | A directory inside the backed-up data folder costs nothing and is simple to back up; the storage interface lets configuration switch to an S3-compatible bucket when several backend instances or many files need it; user files never enter the public repository |
@@ -400,6 +440,7 @@ If the load ever grows, the steps are PostgreSQL and more backend containers beh
 | A workout program as one validated JSON document | Tables for phases, day types, variants, exercises and loads | The program is uploaded, edited and downloaded whole; history keeps its own copies; one strict schema checks every client and AI-built file the same way |
 | Several active programs, each on its own days of the week | One active program; sport drills as a practice or as extra day types | Sport-specific home training (coordination, endurance, work with a racket or a ball) needs phases, sets and rest timers like strength training, and its own days; day types take turns by order, not by weekday |
 | Practices as a kind of program run through the same log | Separate tables and endpoints for practices and their check-ins | A practice day is a workout of one set per item: the 70% rule, timers, missed days, the calendar and the archive come for free, and clients learn one model; only the document format and the plan rules differ |
+| A bottom sheet with vaul (shadcn/ui's `drawer`) | Base UI's drawer; a sheet built by hand | Closing with a swipe is expected on a phone; vaul is about 9 KB on top of the Radix Dialog already in the build (Base UI's drawer about 37 KB) and what shadcn/ui ships for Radix, though no longer maintained |
 | Recharts through shadcn/ui's `chart` component, loaded on demand | Chart.js | SVG takes the theme variables like the rest of the interface and can be checked in tests without a canvas; the component's code lives in the repository with the other shadcn/ui components |
 | Phone navigation with only Home and Sections; Home as "Today" reminders | A bottom tab per section; Home as a grid of section links | The number of sections will grow past what a bottom bar holds; the things to do today are one tap away on Home, so a tab per section adds little |
 | PR-only `main` with CI and squash merge | Direct commits | Every change on `main` is reviewed, tested and easy to read in history |

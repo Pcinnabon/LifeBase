@@ -2,9 +2,9 @@ import type { CalendarStatus } from '@/api/generated'
 
 /** How each day's status is drawn: a dot in the month and in the list. */
 export const STATUS_DOT: Record<CalendarStatus, string> = {
-  done: 'bg-primary',
-  partial: 'bg-primary/40',
-  open: 'border-2 border-primary',
+  done: 'bg-workouts',
+  partial: 'bg-workouts/40',
+  open: 'border-2 border-workouts',
   skipped_lazy: 'bg-muted-foreground',
   skipped_sick: 'bg-muted-foreground',
   skipped_busy: 'bg-muted-foreground',

@@ -233,7 +233,7 @@ function DayCell({
       className={[
         'flex min-h-14 flex-col items-center gap-1 rounded-lg border p-1 text-sm transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         outside ? 'text-muted-foreground/50' : '',
-        today ? 'border-primary' : 'border-transparent',
+        today ? 'border-workouts' : 'border-transparent',
         selected ? 'bg-accent' : '',
       ].join(' ')}
     >

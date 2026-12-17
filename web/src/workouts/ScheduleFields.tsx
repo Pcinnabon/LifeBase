@@ -43,7 +43,7 @@ export function ScheduleFields({
                 className={cn(
                   'h-10 min-w-12 rounded-md border px-3 text-sm capitalize transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                   chosen
-                    ? 'border-primary bg-primary text-primary-foreground'
+                    ? 'border-workouts bg-workouts text-on-workouts'
                     : 'bg-background hover:bg-accent',
                 )}
               >

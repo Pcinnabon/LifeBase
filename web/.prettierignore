@@ -1,3 +1,5 @@
 dist
 package-lock.json
 coverage
+# Generated from design/tokens.json (npm run tokens:generate)
+src/styles/tokens.css

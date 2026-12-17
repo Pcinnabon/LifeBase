@@ -45,7 +45,7 @@ export default function WeightChart({
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const config = {
-    weight_kg: { label: t('workouts.weight.title'), color: 'var(--primary)' },
+    weight_kg: { label: t('workouts.weight.title'), color: 'var(--workouts)' },
   } satisfies ChartConfig
   const values = points.map((point) => point.weight_kg)
   if (goalKg !== null) {
