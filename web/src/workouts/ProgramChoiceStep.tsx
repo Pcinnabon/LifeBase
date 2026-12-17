@@ -157,7 +157,7 @@ export function Option({
       onClick={onClick}
       className={cn(
         'flex h-auto w-full flex-col items-start gap-1 p-4 text-left whitespace-normal',
-        selected && 'border-primary bg-accent text-accent-foreground',
+        selected && 'border-workouts bg-accent text-accent-foreground',
       )}
     >
       <span className="font-medium">{title}</span>

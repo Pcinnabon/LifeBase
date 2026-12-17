@@ -26,7 +26,7 @@ export function DefaultAvatarPicker({
           onClick={() => onSelect(code)}
           className={cn(
             'rounded-full p-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50',
-            selected === code && 'ring-2 ring-primary',
+            selected === code && 'ring-2 ring-on-primary-container',
           )}
         >
           <img src={defaultAvatarSrc(code)} alt="" className="size-full" />

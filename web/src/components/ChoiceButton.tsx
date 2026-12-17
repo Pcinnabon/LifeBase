@@ -22,7 +22,7 @@ export function ChoiceButton({
       className={cn(
         'rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50',
         selected
-          ? 'border-primary bg-accent text-accent-foreground'
+          ? 'border-on-primary-container bg-accent text-accent-foreground'
           : 'hover:bg-accent/50',
       )}
     >

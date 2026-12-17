@@ -69,9 +69,9 @@ LifeBase/
 ├── ruff.toml                   Python lint and format settings
 ├── .gitattributes              LF line endings in the repository
 ├── .github/
-│   ├── workflows/ci.yml        CI: lint, backend tests, website checks, secret scan
+│   ├── workflows/ci.yml        CI: lint, backend tests, website checks and size budget, the Compose theme, secret scan
 │   ├── workflows/release.yml   On main: build the images and push them to ghcr.io
-│   └── dependabot.yml          Weekly dependency update PRs (pip, npm, actions)
+│   └── dependabot.yml          Weekly dependency update PRs (pip, npm, Gradle, actions, Docker)
 ├── backend/
 │   ├── Dockerfile              Backend image (also runs migrations and manage_users)
 │   ├── requirements.txt        Runtime dependencies (pinned)
@@ -94,6 +94,7 @@ LifeBase/
 │   │   └── cli/                Command-line tools (manage_users, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
+├── design/tokens.json          The design tokens: colours (Material 3 roles, sections, ratings), fonts, radii, motion; the source of every client's theme
 ├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts
 │   ├── package.json            npm scripts (dev, build, lint, format, typecheck) and dependencies
 │   ├── .node-version           Node.js version (26 LTS)
@@ -101,10 +102,13 @@ LifeBase/
 │   ├── vite.config.ts          Build, dev server and test settings (coverage threshold)
 │   ├── orval.config.ts         API client generation from docs/api/openapi.json
 │   ├── components.json         shadcn/ui settings (where `npx shadcn add` puts components)
+│   ├── scripts/                generate-tokens.ts (CSS and Kotlin from the tokens), check-size.ts (size budget of the build)
 │   ├── .env.example            Build settings (VITE_*): compiled into the website, never secrets
 │   ├── public/avatars/         Default avatar pictures (temporary until the author's illustrations)
 │   └── src/                    Application code; tests next to the code (*.test.tsx)
-│       ├── index.css           Theme variables for light and dark (the whole look in one place)
+│       ├── index.css           Fonts, and shadcn/ui's and Tailwind's names mapped onto the design tokens
+│       ├── styles/tokens.css   Generated from design/tokens.json: the themes' CSS variables
+│       ├── design/             The token format and its check, the CSS and Kotlin generators, the WCAG contrast test
 │       ├── components/ui/      shadcn/ui components, copied into the repository and ours to change
 │       ├── components/         Our own shared components (choice buttons)
 │       ├── auth/               Session gate, welcome screen, pending-deletion page, profile query helpers
@@ -122,7 +126,7 @@ LifeBase/
 ├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), refresh_tmdb.py (TMDB data before the 6-month limit), import_watchlist.py (a watchlist from a JSON file), load_demo.py (demo data, local only), dev_sign_in.py (a made-up test user signs in locally without Google), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)
 ├── seed/                       Made-up demo data only
 ├── docs/                       This document, design notes, api/openapi.json (the API contract) and program-format.md and practice-format.md (the workout program and practice files)
-├── android/, ios/              🗓️ Native clients
+├── mobile/                     🚧 Kotlin Multiplatform project of the native apps (stage 11); for now designsystem/, the Compose theme (Tokens.kt generated, Theme.kt)
 └── private/, data/             Excluded from Git: real import data, local notes, local database
 ```
 
@@ -261,7 +265,7 @@ Each layer catches problems as early and as cheaply as possible:
 | pre-commit hooks | Developer machine, on commit | Secrets (gitleaks), lint and format (ruff; oxlint and Prettier for the website), strict type check (mypy; TypeScript for the website), English-only text, line endings, large files |
 | pre-push hook | Developer machine, on push | Backend and website tests |
 | Push protection | GitHub, on push | Known secret formats |
-| CI | GitHub Actions, on every PR | All hooks on all files, type check and tests on the minimum and current Python, with a coverage threshold on the current one; website format, lint, type check, tests (Vitest) with a coverage threshold and build; the built website in WebKit with an iPhone's screen (Playwright); secret scan of the full history |
+| CI | GitHub Actions, on every PR | All hooks on all files, type check and tests on the minimum and current Python, with a coverage threshold on the current one; website format, lint, type check, tests (Vitest) with a coverage threshold, build and size budget; design tokens matching the generated CSS and Kotlin, and the Compose theme compiled; the built website in WebKit with an iPhone's screen (Playwright); secret scan of the full history |
 | Branch protection | GitHub, on merge | `main` changes only through a PR with all CI checks green, also for the owner |
 
 Supporting decisions: CI has read-only permissions and pins third-party actions to commit SHAs; Dependabot proposes dependency updates weekly; secret scanning watches the public repository.
@@ -322,16 +326,27 @@ Agreed in step 9.1 for the website, the installed web app and the native apps. S
 - **Health (Z)**, a new section: body weight and its goal move here from Workouts; sleep comes later. Members who recorded a weight get it enabled. A weight card stays on Home and before a workout or practice only while today's weight is missing.
 - **Profile (P)** becomes a short page with sub-pages, like phone settings: personal details, appearance and language, sections (a link to C1), account (sign-out, deletion), about the app, and "Invite to LifeBase" (an invite to the app itself, not to a watchlist, #216). Notifications (#170), achievements (#74), a public profile (#71) and administration (#72) have reserved places.
 
-### Visual style 🗓️
+### Visual style 🚧
 
-Chosen in step 9.2 from three style directions drawn on a design canvas; step 9.3 turns it into the token file, which then becomes the source of truth.
+Chosen in step 9.2 from three style directions drawn on a design canvas. Since step 9.3 the token file `design/tokens.json` is the source of truth (see "Design tokens" below); the values here explain it.
 
 - **Direction "Platform".** Headings in Unbounded, text in Golos Text (both with Cyrillic). Small radii: 4 px for elements (buttons, fields, chips), 5 px for list rows, 6 px for cards. Each screen has at most one filled main action; other buttons use the soft tone of their section's colour. Lively rather than sterile, but a daily tool: no effects that tire after the first time.
-- **Colours.** Brand blue `#1F4FFF` for shared screens; every section has its own colour: Watchlist blood red `#BB0916` (the same fill in both themes, coloured text `#FF9A90` in the dark theme), Workouts lime `#A1E645` (dark `#ABF051`), Health teal `#14BBC2` (dark `#4ECCD3`). Yellow `#FCBB20` is kept for a future section and must not sit next to Workouts without a check (the two are hard to tell apart). Marks (streaks, stars) take their section's colour. Soft backgrounds and coloured text come from one OKLCH rule for every section, with text contrast of at least 5.5:1. Ratings 1-10 are coloured on a scale from red through yellow to green, and the number is always written. Errors get a separate dark red with an icon and text, so they are not mistaken for the Watchlist.
+- **Colours.** The brand is lime `#A1E645` (dark theme `#ABF051`), the colour of the logo, for shared screens (Home, Sections, profile, sign-in) and their main action; text on it is dark, and its links, chosen options and the focus ring use dark lime `#44670D` (the bright lime in the dark theme), since bright lime lines and text are unreadable on a light background. Every section has its own colour: Watchlist blood red `#BB0916` (the same fill in both themes, coloured text `#FF9A90` in the dark theme), Workouts blue `#1F4FFF` (dark `#5577FF`; lime until step 9.3 made it the brand), Health teal `#14BBC2` (dark `#4ECCD3`). Yellow `#FCBB20` is kept for a future section and must not sit next to the brand without a check (the two are hard to tell apart). Marks (streaks, stars) take their section's colour. Soft backgrounds and coloured text come from one OKLCH rule for every section, with text contrast of at least 5.5:1. Ratings 1-10 are coloured on a scale from red through yellow to green, and the number is always written. Errors get a separate dark red with an icon and text, so they are not mistaken for the Watchlist.
 - **Illustrations: one line.** One dark ink line 1.8-2, round caps and joins, rounded corners, no fills; the accent (section colours) draws only one or two separate details that never cross the ink line; objects stand on one continuous ground line; no line leaves its shape. Empty Watchlist: a popcorn bucket with a ticket; a counted workout: a cup in a laurel wreath; the welcome screen: an open door with stars and a plant (it does not depend on the sections).
 - **Icons.** One colour (the text colour), rounded, line 1.8, no fills and no accent.
 - **Watchlist row.** The poster at the left edge with a stripe in the rating's colour beside it, the rating in a fixed column; the status is coloured text on the third line under the type and year ("Watching" bold with a dot, the others in regular weight), so it never covers the genres.
 - **Logo.** The letters LB in a Reuleaux triangle (a curved triangle of constant width): a lime outline (`#6FB024` on light backgrounds, `#A1E645` on dark ones) and letters in the text colour; the monochrome version is all text colour. It is not tied to any section, so it does not change when sections are added. Geometry on a 24-unit grid: the triangle is 20.6 wide and tall, centred, vertices rounded with radius 1.7, outline 2.2, letters 1.7 at half size on the centre of the inscribed circle, moved right by 0.26 so the letters' visual weight (B's rounded bowls carry less ink than L's square corner) sits on the axis. A small master for 16-24 px has a thicker outline (2.6) and letters (2.4) so the lines do not melt. The word "LifeBase" is Unbounded Bold; beside it the mark is about twice the capital height, with a third of the mark as the gap; above it (sign-in) the mark is 72 px over a 26 px word. Clear space around the mark is at least a quarter of its height. Step 9.7 makes one SVG of it and generates the icons for every client.
+
+### Design tokens ✅
+
+Step 9.3 turned the visual style into one file read by every client.
+
+- **`design/tokens.json`** holds the colours of every theme as Material 3 roles (`primary`, `surfaceContainer`, `onSurfaceVariant`, `outline`, `error`, ... plus `focus`), each section's colour (a fill and the text on it, a soft background and coloured text), the rating scale 1-10, the fonts, the radii and the motion durations and curves. A theme is a set of values for the same roles, so custom themes (#214) are new entries, not new code. The file is checked when read (`web/src/design/tokens.ts`): a missing role, a mistyped colour or a theme without a section fails loudly.
+- **Generated outputs**, committed and checked in CI (`npm --prefix web run tokens:check`): `web/src/styles/tokens.css` (CSS variables; the light theme on `:root`, others as a class on `<html>`) and `mobile/designsystem/.../Tokens.kt` (Material `ColorScheme`s for Compose, `LifeBaseColors` for sections, ratings and focus, radii, fonts, motion). Material roles LifeBase does not use (secondary, tertiary, ...) are filled from its own, so no Material default colour appears in an app. `index.css` maps shadcn/ui's and Tailwind's names onto the roles (`bg-workouts`, `text-on-primary-container`, ...); components never hold colour values.
+- **Contrast** of every theme is a test (`web/src/design/contrast.test.ts`, WCAG 2.2 AA): text 4.5:1 on every surface, control borders and the focus ring 3:1, coloured text on its soft background 5.5:1 (ratings 5.4:1). A token change that breaks it fails CI.
+- **Fonts** are self-hosted: Unbounded and Golos Text from Fontsource packages are part of the build, so no font service learns visitors' addresses. The browser loads only the alphabets a page uses; the service worker stores Latin and Cyrillic on the device, rarer alphabets come from the network when user content needs them.
+- **Size budget**: `npm --prefix web run size` measures the build (gzip): scripts and stylesheets of the first page, all scripts, and the stored fonts; CI fails above the budgets in `web/scripts/check-size.ts`, which a PR raises only with a reason.
+- **Compose theme**: `mobile/` is the Kotlin Multiplatform project of the native apps (stage 11). For now it has only `designsystem` with a JVM target, which CI compiles with Gradle, so the generated Kotlin always builds; the Android and iOS targets come with the apps.
 
 ### Local development
 

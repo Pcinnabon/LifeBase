@@ -25,10 +25,10 @@ export default function StatsChart({ parts, bucket, label }: StatsChartProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const config = {
-    done: { label: t('workouts.stats.done'), color: 'var(--primary)' },
+    done: { label: t('workouts.stats.done'), color: 'var(--workouts)' },
     partial: {
       label: t('workouts.stats.partial'),
-      color: 'color-mix(in oklab, var(--primary) 40%, transparent)',
+      color: 'color-mix(in oklab, var(--workouts) 40%, transparent)',
     },
     missed: { label: t('workouts.stats.missed'), color: 'var(--destructive)' },
     scheduled: {

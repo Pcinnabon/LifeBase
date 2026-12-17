@@ -6,6 +6,7 @@
     "module": "esnext",
     "types": ["vite/client", "@testing-library/jest-dom/vitest"],
     "allowArbitraryExtensions": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": true,
     "paths": { "@/*": ["./src/*"] },
