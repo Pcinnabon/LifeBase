@@ -5,7 +5,7 @@ description: Checks for the LifeBase installable web app (PWA): the service work
 
 # PWA checks
 
-The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/UpdateBanner.tsx` offers a new version, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout), `web/src/pwa/wakeLock.ts` keeps the screen on during an open workout, `web/src/pwa/notifications.ts` shows the experimental "rest is over" notification, and `web/public/sw-notifications.js` (added to the generated worker by `workbox.importScripts`) handles a tap on it. The service worker exists only in the build: `npm --prefix web run dev` has none.
+The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/UpdateBanner.tsx` offers a new version, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout), `web/src/pwa/wakeLock.ts` keeps the screen on during an open workout, `web/src/pwa/notifications.ts` shows the experimental timer notifications (every signal of a workout's or practice's timer), and `web/public/sw-notifications.js` (added to the generated worker by `workbox.importScripts`) handles a tap on it. The service worker exists only in the build: `npm --prefix web run dev` has none.
 
 ## Rules that never change
 
