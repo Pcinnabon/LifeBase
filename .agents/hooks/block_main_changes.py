@@ -1,9 +1,9 @@
-"""Claude Code PreToolUse hook: keep Claude from changing `main` or force pushing.
+"""PreToolUse hook of Claude Code and Codex: keep the agent off `main` and away from force pushes.
 
 `main` changes only through pull requests (see the `pr-flow` skill). GitHub branch protection
 already rejects a push to `main`; this hook stops the attempt earlier, before the command runs,
-and tells Claude why. It reads the hook JSON from standard input and exits with code 2 (which
-blocks the command and shows the message to Claude) when the command is one of:
+and tells the agent why. It reads the hook JSON from standard input and exits with code 2 (which
+blocks the command and shows the message to the agent) when the command is one of:
 
 - `git commit`, `merge`, `cherry-pick` or `revert` while `main` is the current branch;
 - `git push` of `main`, or of the current branch while it is `main`;

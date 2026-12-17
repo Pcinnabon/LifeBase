@@ -2,7 +2,11 @@ import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { ratingClasses } from './colors'
 
-/** Ten coloured buttons, 1 to 10; choosing the current rating again clears it. */
+/**
+ * Ten buttons, 1 to 10, all neutral until a rating is chosen; then the buttons from 1
+ * up to the rating light up one after another, each in its own rating's colour.
+ * Choosing the current rating again clears it.
+ */
 export function RatingPicker({
   value,
   onChange,
@@ -17,6 +21,7 @@ export function RatingPicker({
     <div role="group" aria-label={label} className="grid grid-cols-10 gap-1">
       {Array.from({ length: 10 }, (_, index) => index + 1).map((rating) => {
         const chosen = value === rating
+        const lit = value !== null && rating <= value
         return (
           <button
             key={rating}
@@ -25,11 +30,19 @@ export function RatingPicker({
             aria-label={t('entries.sheet.rate', { rating })}
             onClick={() => onChange(chosen ? null : rating)}
             className={cn(
-              'h-10 rounded-lg border-2 text-sm font-semibold tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-              chosen
-                ? cn(ratingClasses(rating), 'border-transparent')
-                : 'border-border hover:bg-muted',
+              'h-10 rounded-md text-sm font-semibold tabular-nums transition-[background-color,color,scale] duration-(--duration-fast) ease-standard focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.95]',
+              lit
+                ? ratingClasses(rating)
+                : 'bg-muted text-muted-foreground hover:bg-[color-mix(in_oklch,var(--rating-hover)_30%,var(--muted))]',
             )}
+            // Hovering tints a button in its own rating's colour. Lighting up runs
+            // from 1 upwards and starts at once; going dark happens at once.
+            style={{
+              '--rating-hover': `var(--rating-${rating})`,
+              transitionDelay: lit
+                ? `calc(${rating - 1} * var(--stagger) * 0.5)`
+                : '0ms',
+            }}
           >
             {rating}
           </button>

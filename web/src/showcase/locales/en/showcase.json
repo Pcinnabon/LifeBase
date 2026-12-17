@@ -1,0 +1,391 @@
+{
+  "title": "LifeBase design system",
+  "nav": {
+    "label": "Pages",
+    "groups": {
+      "start": "Start",
+      "foundations": "Foundations",
+      "components": "Components",
+      "sections": "Sections"
+    },
+    "overview": "Overview",
+    "colors": "Colours",
+    "typography": "Typography",
+    "shape": "Shape",
+    "motion": "Motion",
+    "icons": "Icons",
+    "illustrations": "Illustrations",
+    "buttons": "Buttons",
+    "fields": "Fields",
+    "chips": "Chips and ratings",
+    "selection": "Choices",
+    "overlays": "Dialogs and sheets",
+    "cards": "Cards",
+    "sections": "Section colours"
+  },
+  "controls": {
+    "language": "Language",
+    "theme": "Theme",
+    "themes": { "system": "System", "light": "Light", "dark": "Dark" },
+    "view": "View",
+    "views": { "single": "One", "side": "Side by side" },
+    "width": "Width",
+    "widths": { "desktop": "Desktop", "phone": "Phone" },
+    "motion": "Motion speed"
+  },
+  "common": { "replay": "Play again" },
+  "tones": {
+    "brand": "Brand",
+    "watchlist": "Watchlist",
+    "workouts": "Workouts",
+    "health": "Health"
+  },
+  "demo": {
+    "name": "Alex",
+    "watchlist": "Movie night",
+    "titles": [
+      "The Lighthouse Keeper",
+      "Paper Planets",
+      "Northern Line",
+      "Seven Quiet Days",
+      "The Clockmaker's Garden",
+      "Salt and Thunder"
+    ],
+    "genres": {
+      "drama": "Drama",
+      "comedy": "Comedy",
+      "scienceFiction": "Science fiction",
+      "animation": "Animation"
+    }
+  },
+  "overview": {
+    "title": "LifeBase design system",
+    "intro": "Every colour, font, motion and component of LifeBase, built from the same code as the website, with made-up data. The native apps take the same tokens.",
+    "principles": {
+      "title": "Principles",
+      "usability": {
+        "title": "Usability before looks",
+        "text": "A tool for every day: nothing that tires after the first time."
+      },
+      "motion": {
+        "title": "Smooth motion",
+        "text": "Short, quiet motion that explains what happened; reduce motion turns it off."
+      },
+      "light": {
+        "title": "Light on a phone",
+        "text": "Self-hosted fonts, no heavy libraries, a size budget checked on every change."
+      },
+      "tone": {
+        "title": "One tone per section",
+        "text": "Each section has its own colour; shared screens use the lime brand."
+      }
+    },
+    "source": {
+      "title": "One source",
+      "text": "The design lives in the repository, not in a drawing.",
+      "tokens": "design/tokens.json holds the colours, fonts, radii and motion.",
+      "web": "A generator writes the website's CSS variables from it.",
+      "compose": "The same generator writes the Compose theme of the Android and iOS apps.",
+      "checks": "Tests check contrast in every theme, and screenshots of this showcase catch unplanned changes."
+    },
+    "reading": {
+      "title": "How to look",
+      "text": "Switch the language and the theme at the top. On a wide screen, \"Width\" shows a page at a phone's width and \"Side by side\" shows a phone and a desktop next to each other. \"Motion speed\" slows every motion down."
+    }
+  },
+  "colors": {
+    "title": "Colours",
+    "intro": "Colours come from Material 3 roles, so a theme is a set of values for the same names. Components never use colour values, only these variables.",
+    "roles": {
+      "title": "Theme roles",
+      "note": "Surfaces, text, lines, focus and errors of the current theme."
+    },
+    "sections": {
+      "title": "Brand and sections",
+      "note": "A fill with its text and a soft background with coloured text. Coloured text has a contrast of at least 5.5:1."
+    },
+    "ratings": {
+      "title": "Ratings",
+      "note": "From red through yellow to green; the number is always written.",
+      "strong": "Strong fill: the chosen rating, the stripe beside a poster",
+      "soft": "Soft tone"
+    },
+    "labels": {
+      "title": "Label colours",
+      "note": "Nine colours a member can give a watchlist label."
+    }
+  },
+  "typography": {
+    "title": "Typography",
+    "intro": "Two self-hosted fonts with Latin and Cyrillic: Unbounded for headings, Golos Text for everything else.",
+    "glyphs": "Aa Bb Gg",
+    "heading": "Headings: wide and bold, used sparingly.",
+    "body": "Text: calm and readable at small sizes.",
+    "styles": "Text styles",
+    "samples": {
+      "page": { "label": "Page title", "text": "Today" },
+      "section": { "label": "Block heading", "text": "Your programs" },
+      "card": { "label": "Card heading", "text": "Full body strength" },
+      "body": {
+        "label": "Body text",
+        "text": "Three workouts a week, each about fifty minutes."
+      },
+      "secondary": {
+        "label": "Secondary text",
+        "text": "Week 3 of 12 · Phase 2"
+      },
+      "small": { "label": "Small print", "text": "Updated 2 hours ago" },
+      "numbers": { "label": "Numbers", "text": "72.4 kg · 3 × 12 · 01:30" }
+    },
+    "alphabets": {
+      "title": "Alphabet",
+      "note": "Switch the language to see the other alphabet.",
+      "sample": "The quick brown fox jumps over the lazy dog"
+    }
+  },
+  "shape": {
+    "title": "Shape",
+    "intro": "Small radii keep the interface precise; larger things get slightly rounder corners.",
+    "radii": "Corner radii",
+    "element": {
+      "title": "Elements",
+      "text": "Buttons, fields, chips."
+    },
+    "row": { "title": "Rows", "text": "List rows." },
+    "card": { "title": "Cards", "text": "Cards, dialogs and sheets." }
+  },
+  "motion": {
+    "title": "Motion",
+    "intro": "Every duration and curve comes from the tokens. In CSS a duration is the token times one scale, so the system's \"reduce motion\" setting turns everything off at once.",
+    "durations": {
+      "title": "Durations",
+      "press": "A pressed button shrinks and darkens.",
+      "fast": "Small changes: colours, a hover, the rating lighting up.",
+      "base": "Tabs and switches sliding, a dialog appearing.",
+      "sheet": "A bottom sheet opening and closing.",
+      "draw": "A tick being drawn.",
+      "appear": "List items rising into place.",
+      "scene": "An illustration moving in."
+    },
+    "curves": {
+      "title": "Curves",
+      "out": "Most motion: starts quickly, settles softly.",
+      "draw": "Drawing a tick: even at both ends.",
+      "sheet": "Sheets and large surfaces."
+    },
+    "press": {
+      "title": "Pressing",
+      "note": "Hold a button: it shrinks to 95% and darkens a little."
+    },
+    "list": {
+      "title": "A list appearing",
+      "note": "Items rise and fade in one after another, at most eight steps apart."
+    },
+    "reduce": {
+      "title": "Reduce motion",
+      "note": "With the phone's \"reduce motion\" setting on, every change happens at once. \"Motion speed\" above overrides it in this showcase only."
+    }
+  },
+  "icons": {
+    "title": "Icons",
+    "intro": "Lucide icons in the text colour: rounded, one line width, no fills and no accent colour.",
+    "set": "Common icons",
+    "tick": {
+      "title": "Tick",
+      "note": "LifeBase's own tick: a checkbox and a done set draw it and take it back."
+    }
+  },
+  "illustrations": {
+    "title": "Illustrations",
+    "intro": "One dark line with round ends; a section colour draws one or two small details that never cross the line.",
+    "popcorn": {
+      "title": "The empty watchlist",
+      "note": "A slow push-in while the small details fade in."
+    }
+  },
+  "buttons": {
+    "title": "Buttons",
+    "intro": "A screen has at most one filled main action. Other buttons use the soft tone of the section.",
+    "main": "Main action",
+    "soft": "Soft",
+    "outline": "Outline",
+    "ghost": "Ghost",
+    "link": "Link",
+    "delete": "Delete",
+    "disabled": "Unavailable",
+    "add": "Add",
+    "search": "Search",
+    "variants": {
+      "title": "Kinds in every tone",
+      "note": "The same buttons take the brand or a section's colour from where they are."
+    },
+    "states": {
+      "title": "Delete and unavailable",
+      "note": "Deleting uses the error colour; an unavailable button fades."
+    },
+    "sizes": {
+      "title": "Sizes",
+      "note": "From the smallest to the largest, and square buttons with an icon only."
+    }
+  },
+  "fields": {
+    "title": "Fields",
+    "intro": "Filled fields with a line along the bottom. Hovering tints the fill, focus makes the line thicker, and only a wrong value turns it red.",
+    "text": {
+      "title": "Text",
+      "note": "A field with its label, an empty one with a hint, and a search."
+    },
+    "other": {
+      "title": "Choice, note and an error",
+      "note": "A weight of 0 is wrong, so the field shows why."
+    },
+    "name": "Display name",
+    "watchlist": "Watchlist name",
+    "search": "Search by title",
+    "note": "A note for the members",
+    "weight": "Body weight, kg",
+    "weightError": "Enter a weight above zero."
+  },
+  "chips": {
+    "title": "Chips and ratings",
+    "intro": "Small marks inside cards and rows.",
+    "badge": "New",
+    "softBadge": "3 in a row",
+    "outlineBadge": "Archived",
+    "badges": {
+      "title": "Badges",
+      "note": "In the tone of where they are, like buttons."
+    },
+    "statuses": {
+      "title": "Watchlist statuses",
+      "note": "\"Watching\" stands out in the watchlist's colour; the others take its soft tone."
+    },
+    "genres": {
+      "title": "Genres",
+      "note": "All neutral: colour is left to the labels and the rating."
+    },
+    "labels": {
+      "title": "Labels",
+      "note": "A watchlist's own labels in one of nine colours."
+    },
+    "ratings": {
+      "title": "Ratings",
+      "note": "Each rating in its own colour, the number always written."
+    }
+  },
+  "selection": {
+    "title": "Choices",
+    "intro": "Checkboxes, switches, tabs and the controls of workouts and ratings.",
+    "checkbox": {
+      "title": "Checkbox",
+      "note": "The tick is drawn and taken back.",
+      "warmup": "Warm-up done",
+      "stretch": "Stretch after the workout"
+    },
+    "switch": {
+      "title": "Switch",
+      "note": "The thumb slides.",
+      "sound": "Sound when a rest ends",
+      "vibration": "Vibration"
+    },
+    "tabs": {
+      "title": "Tabs",
+      "note": "Segments or a line under the tab; the indicator slides to the chosen one.",
+      "today": "Today",
+      "programs": "Programs",
+      "calendar": "Calendar",
+      "stats": "Statistics"
+    },
+    "sets": {
+      "title": "Workout sets",
+      "note": "Tap a set: its number gives way to a drawn tick.",
+      "set": "Set {{n}}"
+    },
+    "rating": {
+      "title": "Rating an entry",
+      "note": "Neutral until chosen; then 1 up to the rating light up one after another.",
+      "label": "Your rating"
+    }
+  },
+  "overlays": {
+    "title": "Dialogs and sheets",
+    "intro": "What opens over a screen: a dialog, a confirmation, a bottom sheet and a menu.",
+    "dialog": {
+      "title": "Dialog",
+      "note": "Fades in and grows from 96%.",
+      "open": "Open a dialog",
+      "heading": "Leave the watchlist?",
+      "text": "Your ratings in \"Movie night\" are removed. The entries stay.",
+      "cancel": "Stay",
+      "confirm": "Leave"
+    },
+    "confirm": {
+      "title": "Confirmation",
+      "note": "Asks before something that cannot be undone.",
+      "open": "Delete the program",
+      "heading": "Delete the program?",
+      "text": "Its workouts and statistics are deleted for good.",
+      "action": "Delete"
+    },
+    "sheet": {
+      "title": "Bottom sheet",
+      "note": "Rises from the bottom; on a phone it closes with a swipe down.",
+      "open": "Open a sheet",
+      "heading": "The Lighthouse Keeper",
+      "meta": "Movie · 2019 · Drama",
+      "lines": [
+        "A keeper and his assistant spend four weeks on a remote island.",
+        "The weather turns, the supply boat does not come, and the days run together.",
+        "A made-up entry, to show how a long text scrolls inside the sheet."
+      ],
+      "action": "Mark as watched"
+    },
+    "menu": {
+      "title": "Menu",
+      "note": "Actions of a card or a row.",
+      "open": "More actions",
+      "edit": "Edit",
+      "share": "Share",
+      "delete": "Delete"
+    }
+  },
+  "cards": {
+    "title": "Cards",
+    "intro": "A card groups one thing: a header with an optional action, content and buttons.",
+    "parts": {
+      "title": "Parts of a card",
+      "note": "On the left in the Workouts tone, on the right in the brand."
+    },
+    "workout": {
+      "title": "Full body A",
+      "meta": "Week 3 · Phase 2",
+      "badge": "Today",
+      "exercises": ["Squat · 3 × 8", "Push-up · 3 × 12", "Plank · 3 × 45 s"],
+      "action": "Start"
+    },
+    "simple": {
+      "title": "Enable Health",
+      "text": "Body weight and its goal, with a chart.",
+      "action": "Enable",
+      "later": "Not now"
+    }
+  },
+  "sections": {
+    "title": "Section colours",
+    "intro": "Every element with data-section switches the tone for everything inside it, so a component is written once and fits every section.",
+    "tones": {
+      "title": "Tones",
+      "note": "The same components in the brand and in each section."
+    },
+    "uses": {
+      "brand": "Home, Sections, the profile and sign-in.",
+      "watchlist": "Movies, series and anime to watch together.",
+      "workouts": "Programs, practices, sets and statistics.",
+      "health": "Body weight and its goal; sleep later."
+    },
+    "blocks": {
+      "title": "Blocks of each section",
+      "note": "Rows, cards and screens of each section are added here as the screens are redrawn."
+    }
+  }
+}

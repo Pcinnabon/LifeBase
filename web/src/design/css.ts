@@ -3,7 +3,8 @@
 // (--on-primary-container); index.css maps shadcn/ui's names and Tailwind's theme onto them.
 // The named palettes (sections, ratings, labels) also get their Tailwind colour names
 // here (bg-workouts, text-on-rating-7, bg-label-red-container), since they grow with
-// the tokens.
+// the tokens. Controls take the "tone" (bg-tone, bg-tone-container): the brand, or the
+// section's colour inside an element with data-section="workouts".
 
 import { COLOR_ROLES, kebab, type Theme, type Tokens } from './tokens.ts'
 
@@ -92,8 +93,36 @@ export function paletteNames(theme: Theme): string[] {
   return names
 }
 
+/** The tone of controls: the brand by default, a section's colour inside it. */
+const TONE = ['tone', 'on-tone', 'tone-container', 'on-tone-container']
+
+function toneBlock(tokens: Tokens): string {
+  const block = (selector: string, from: string[]) =>
+    `${selector} {\n${TONE.map((t, i) => `  --${t}: var(--${from[i]});`).join('\n')}\n}`
+  const blocks = [
+    block(':root', [
+      'primary',
+      'on-primary',
+      'primary-container',
+      'on-primary-container',
+    ]),
+  ]
+  for (const section of Object.keys(tokens.themes.light.section)) {
+    const s = kebab(section)
+    blocks.push(
+      block(`[data-section='${s}']`, [
+        s,
+        `on-${s}`,
+        `${s}-container`,
+        `on-${s}-container`,
+      ]),
+    )
+  }
+  return blocks.join('\n\n')
+}
+
 function tailwindBlock(tokens: Tokens): string {
-  const lines = paletteNames(tokens.themes.light).map(
+  const lines = [...TONE, ...paletteNames(tokens.themes.light)].map(
     (name) => `  --color-${name}: var(--${name});`,
   )
   return `@theme inline {\n${lines.join('\n')}\n}`
@@ -109,6 +138,7 @@ export function renderCss(tokens: Tokens): string {
     ...Object.entries(tokens.themes)
       .sort(([a], [b]) => Number(b === 'light') - Number(a === 'light'))
       .map(([name, theme]) => themeBlock(name, theme)),
+    toneBlock(tokens),
   ]
   return `${blocks.join('\n\n')}\n`
 }

@@ -23,7 +23,7 @@ function NativeSelect({
       <select
         data-slot="native-select"
         data-size={size}
-        className="h-8 w-full min-w-0 appearance-none rounded-lg border border-input bg-transparent py-1 pr-8 pl-2.5 text-sm transition-colors outline-none select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[size=sm]:py-0.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        className="h-8 w-full min-w-0 appearance-none rounded-md border border-transparent border-b-input bg-muted transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-standard outline-none hover:bg-[color-mix(in_oklch,var(--tone-container)_70%,var(--muted))] focus-visible:border-b-ring focus-visible:shadow-[inset_0_-1px_var(--focus)] aria-invalid:border-b-destructive aria-invalid:shadow-[inset_0_-1px_var(--error)] py-1 pr-8 pl-2.5 text-sm select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[size=sm]:h-7 data-[size=sm]:py-0.5"
         {...props}
       />
       <ChevronDownIcon

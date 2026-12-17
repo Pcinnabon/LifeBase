@@ -1,9 +1,9 @@
-"""Claude Code SessionStart hook: remind Claude to open the session with the project skill.
+"""SessionStart hook of Claude Code and Codex: open every session with the project skill.
 
-`CLAUDE.md` says the `session-and-roadmap` skill is invoked first in every session. A rule in
+`AGENTS.md` says the `session-and-roadmap` skill is invoked first in every session. A rule in
 text is easy to skip, so this hook adds the reminder to the session's context as soon as the
-session starts (also after `/clear`, resume and compaction). It prints the JSON that Claude
-Code reads from standard output and always exits with code 0.
+session starts (also after `/clear`, resume and compaction). It prints the JSON that both
+agents read from standard output and always exits with code 0.
 """
 
 import json
@@ -11,7 +11,8 @@ import sys
 
 REMINDER = (
     "LifeBase: before anything else in this session, invoke the project skill "
-    "`session-and-roadmap` with the Skill tool (CLAUDE.md, 'Sessions and context'). "
+    "`session-and-roadmap` (.agents/skills/session-and-roadmap/SKILL.md; "
+    "AGENTS.md, 'Sessions and context'). "
     "Do this even when the first message already contains a task."
 )
 

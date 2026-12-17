@@ -632,10 +632,21 @@
       "restEndedMinutes_many": "Отдых закончился {{count}} мин назад",
       "restEndedMinutes_other": "Отдых закончился {{count}} мин назад",
       "dismiss": "Понятно",
-      "notify": "Уведомлять о конце отдыха, когда приложение свёрнуто",
+      "notify": "Уведомлять о сигналах таймера, когда приложение свёрнуто",
       "notifyBlocked": "Уведомления запрещены в настройках браузера",
       "restOverTitle": "Отдых закончился",
-      "restOverText": "Пора делать следующий подход"
+      "restOverText": "Пора делать следующий подход",
+      "doneTitle": "{{name}}: готово",
+      "doneText": "Время вышло",
+      "restStarted": "Отдых {{time}}",
+      "timerEndedSeconds_one": "Таймер закончился {{count}} с назад",
+      "timerEndedMinutes_one": "Таймер закончился {{count}} мин назад",
+      "timerEndedSeconds_few": "Таймер закончился {{count}} с назад",
+      "timerEndedMinutes_few": "Таймер закончился {{count}} мин назад",
+      "timerEndedSeconds_many": "Таймер закончился {{count}} с назад",
+      "timerEndedMinutes_many": "Таймер закончился {{count}} мин назад",
+      "timerEndedSeconds_other": "Таймер закончился {{count}} с назад",
+      "timerEndedMinutes_other": "Таймер закончился {{count}} мин назад"
     },
     "breakOffer": {
       "label": "После перерыва",

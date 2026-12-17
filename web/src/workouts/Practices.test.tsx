@@ -16,6 +16,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  Reflect.deleteProperty(document, 'visibilityState')
+  Reflect.deleteProperty(navigator, 'serviceWorker')
+  localStorage.clear()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -129,6 +132,59 @@ describe('practices on the day', () => {
             JSON.stringify(call.body) === '{"finished":true}',
         ),
       ).toBe(true),
+    )
+  })
+
+  it('offers the bell, notifies and tells about a timer ended unseen', async () => {
+    const showNotification = vi.fn(
+      (_title: string, _options: { body: string }) => Promise.resolve(),
+    )
+    vi.stubGlobal('Notification', { permission: 'granted' })
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { ready: Promise.resolve({ showNotification }) },
+      configurable: true,
+    })
+    localStorage.setItem('lifebase.restNotifications', 'on')
+    const { events } = open([demoPractice()])
+    await events.click(
+      await screen.findByRole('button', { name: 'Full version' }),
+    )
+    await screen.findByRole('heading', { name: 'Morning routine' })
+
+    await events.click(screen.getByRole('button', { name: 'Start the timer' }))
+    // The same bell as in a workout's rest.
+    expect(
+      screen.getByRole('button', {
+        name: 'Notify about timer signals while the app is in the background',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'hidden',
+      configurable: true,
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_250)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000)
+    })
+    await waitFor(() =>
+      expect(
+        showNotification.mock.calls.map(([title, options]) => [
+          title,
+          options.body,
+        ]),
+      ).toEqual([
+        ['Plank', '0:30'],
+        ['Plank: done', 'Time is up'],
+      ]),
+    )
+    Reflect.deleteProperty(document, 'visibilityState')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /Timer ended \d+ s ago/,
+      ),
     )
   })
 

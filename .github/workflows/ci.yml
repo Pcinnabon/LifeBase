@@ -196,6 +196,39 @@ jobs:
       - name: Build and run the WebKit tests
         run: npm run e2e
 
+  # Screenshots of the design system showcase (web/e2e-showcase/) in WebKit and
+  # Chromium, compared with the committed references. It runs in Playwright's Docker
+  # image, where the references are made (npm --prefix web run showcase:update), so
+  # fonts are drawn the same and no system packages are downloaded. The image's tag
+  # matches @playwright/test in package-lock.json (web/src/showcase/playwrightImage.test.ts).
+  showcase:
+    name: Design showcase screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --ipc=host
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the showcase and compare the screenshots
+        run: npm run showcase:e2e
+
+      # On a difference: the report with the expected, actual and diff pictures.
+      - name: Upload the screenshot report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: showcase-report
+          path: web/playwright-report/
+          retention-days: 7
+
   secrets:
     name: Secret scan (full history)
     runs-on: ubuntu-latest

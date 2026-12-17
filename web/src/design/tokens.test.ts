@@ -112,7 +112,7 @@ describe('renderCss', () => {
       "--font-family-heading: 'Unbounded Variable', system-ui, sans-serif;",
     )
     expect(css).toContain('--shape-element: 4px;')
-    expect(css).toContain('--motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);')
+    expect(css).toContain('--motion-ease-out: cubic-bezier(0.33, 1, 0.68, 1);')
   })
 
   it('names the palettes for Tailwind', () => {
@@ -121,6 +121,11 @@ describe('renderCss', () => {
     )
     expect(css).toContain('  --color-on-workouts: var(--on-workouts);')
     expect(css).toContain('  --color-rating-10: var(--rating-10);')
+    expect(css).toContain('  --color-tone: var(--tone);')
+    expect(css).toContain(
+      "[data-section='health'] {\n  --tone: var(--health);\n  --on-tone: var(--on-health);",
+    )
+    expect(css).toContain(':root {\n  --tone: var(--primary);')
     expect(css).toContain(
       '  --color-on-label-gray-container: var(--on-label-gray-container);',
     )
@@ -169,9 +174,9 @@ describe('renderKotlin', () => {
     )
     expect(kt).toContain('    val Card = 6.dp')
     expect(kt).toContain('    const val HEADING_FAMILY = "Unbounded"')
-    expect(kt).toContain('    const val PRESS_MILLIS = 110')
+    expect(kt).toContain('    const val PRESS_MILLIS = 160')
     expect(kt).toContain(
-      '    val EaseOut = CubicBezierEasing(0.16f, 1.0f, 0.3f, 1.0f)',
+      '    val EaseOut = CubicBezierEasing(0.33f, 1.0f, 0.68f, 1.0f)',
     )
     expect(kotlinColor('#0E0F12')).toBe('Color(0xFF0E0F12)')
   })
