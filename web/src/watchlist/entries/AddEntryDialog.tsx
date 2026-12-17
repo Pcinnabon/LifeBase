@@ -24,7 +24,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { errorMessage } from '@/i18n/errors'
 import { useRefreshEntries } from '../cache'
 import { TITLE_MAX_LENGTH } from '../limits'
-import { genreClasses, LABEL_CLASSES } from './colors'
+import { GENRE_CLASSES, LABEL_CLASSES } from './colors'
 import { localToday, toggle } from './draft'
 import { Field, Group, StatusPicker, ToggleChip } from './formParts'
 import { posterUrl } from './posters'
@@ -400,7 +400,7 @@ function AddForm({
               <ToggleChip
                 key={genre.id}
                 pressed={genreIds.includes(genre.id)}
-                className={genreClasses(genre.tmdb_id)}
+                className={GENRE_CLASSES}
                 onClick={() => setGenreIds(toggle(genreIds, genre.id))}
               >
                 {russian ? genre.name_ru : genre.name_en}

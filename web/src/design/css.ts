@@ -1,6 +1,9 @@
 // Turns the design tokens into CSS custom properties for the website
 // (web/src/styles/tokens.css). Colour roles keep their Material 3 names in kebab-case
 // (--on-primary-container); index.css maps shadcn/ui's names and Tailwind's theme onto them.
+// The named palettes (sections, ratings, labels) also get their Tailwind colour names
+// here (bg-workouts, text-on-rating-7, bg-label-red-container), since they grow with
+// the tokens.
 
 import { COLOR_ROLES, kebab, type Theme, type Tokens } from './tokens.ts'
 
@@ -33,10 +36,19 @@ function themeBlock(name: string, theme: Theme): string {
   }
   theme.rating.forEach((r, i) => {
     lines.push(
+      `  --rating-${i + 1}: ${r.color};`,
+      `  --on-rating-${i + 1}: ${r.onColor};`,
       `  --rating-${i + 1}-container: ${r.container};`,
       `  --on-rating-${i + 1}-container: ${r.onContainer};`,
     )
   })
+  for (const [label, c] of Object.entries(theme.label)) {
+    const l = `label-${kebab(label)}`
+    lines.push(
+      `  --${l}-container: ${c.container};`,
+      `  --on-${l}-container: ${c.onContainer};`,
+    )
+  }
   return `${themeSelector(name)} {\n${lines.join('\n')}\n}`
 }
 
@@ -62,9 +74,35 @@ function commonBlock(tokens: Tokens): string {
   return `:root {\n${lines.join('\n')}\n}`
 }
 
+/** The colour variables every theme sets, as Tailwind colour names. */
+export function paletteNames(theme: Theme): string[] {
+  const names: string[] = []
+  for (const section of Object.keys(theme.section)) {
+    const s = kebab(section)
+    names.push(s, `on-${s}`, `${s}-container`, `on-${s}-container`)
+  }
+  theme.rating.forEach((_, i) => {
+    const r = `rating-${i + 1}`
+    names.push(r, `on-${r}`, `${r}-container`, `on-${r}-container`)
+  })
+  for (const label of Object.keys(theme.label)) {
+    const l = `label-${kebab(label)}`
+    names.push(`${l}-container`, `on-${l}-container`)
+  }
+  return names
+}
+
+function tailwindBlock(tokens: Tokens): string {
+  const lines = paletteNames(tokens.themes.light).map(
+    (name) => `  --color-${name}: var(--${name});`,
+  )
+  return `@theme inline {\n${lines.join('\n')}\n}`
+}
+
 export function renderCss(tokens: Tokens): string {
   const blocks = [
     `/* ${GENERATED_NOTICE} */`,
+    tailwindBlock(tokens),
     commonBlock(tokens),
     // :root and a class have the same specificity: the light theme comes first, so a
     // theme class on <html> wins.

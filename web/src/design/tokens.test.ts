@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../../../design/tokens.json'
-import { renderCss, themeSelector, webFontStack } from './css.ts'
+import {
+  GENERATED_NOTICE,
+  renderCss,
+  themeSelector,
+  webFontStack,
+} from './css.ts'
 import { kotlinColor, renderKotlin } from './kotlin.ts'
 import { kebab, parseTokens } from './tokens.ts'
 
@@ -44,6 +49,16 @@ describe('parseTokens', () => {
       'a missing section',
       (t: any) => delete t.themes.dark.section.health,
       'same sections',
+    ],
+    [
+      'a rating without its fill',
+      (t: any) => delete t.themes.dark.rating[4].color,
+      'themes.dark.rating[4].color',
+    ],
+    [
+      'a missing label colour',
+      (t: any) => delete t.themes.dark.label.pink,
+      'same labels',
     ],
     [
       'a kebab-case section',
@@ -91,11 +106,24 @@ describe('renderCss', () => {
     expect(css).toContain('.dark {\n  color-scheme: dark;')
     expect(css).toContain('--on-workouts-container: #1A43D9;')
     expect(css).toContain('--on-rating-10-container: #106E20;')
+    expect(css).toContain('--rating-1: #E15955;')
+    expect(css).toContain('--on-label-teal-container: #006969;')
     expect(css).toContain(
       "--font-family-heading: 'Unbounded Variable', system-ui, sans-serif;",
     )
     expect(css).toContain('--shape-element: 4px;')
     expect(css).toContain('--motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);')
+  })
+
+  it('names the palettes for Tailwind', () => {
+    expect(css.startsWith(`/* ${GENERATED_NOTICE} */\n\n@theme inline {`)).toBe(
+      true,
+    )
+    expect(css).toContain('  --color-on-workouts: var(--on-workouts);')
+    expect(css).toContain('  --color-rating-10: var(--rating-10);')
+    expect(css).toContain(
+      '  --color-on-label-gray-container: var(--on-label-gray-container);',
+    )
   })
 
   it('puts the light theme first, whatever the order in the file', () => {
@@ -129,13 +157,15 @@ describe('renderKotlin', () => {
     expect(kt).not.toMatch(/ {4}focus = Color\(0xFF44670D\),\n {4}error/)
   })
 
-  it('writes the sections, ratings, shapes, fonts and motion', () => {
-    expect(kt).toContain('    val workouts: SectionColors,')
+  it('writes the sections, ratings, labels, shapes, fonts and motion', () => {
+    expect(kt).toContain('    val workouts: ColorSet,')
+    expect(kt).toContain('    val purple: ToneColors,')
+    expect(kt).toContain('    label = LabelColors(')
     expect(kt).toContain(
       'val DarkLifeBaseColors: LifeBaseColors = LifeBaseColors(',
     )
     expect(kt).toContain(
-      'ToneColors(container = Color(0xFFD1F5D1), onContainer = Color(0xFF106E20)),',
+      'ColorSet(color = Color(0xFF37A643), onColor = Color(0xFF011D04), container = Color(0xFFD1F5D1), onContainer = Color(0xFF106E20)),',
     )
     expect(kt).toContain('    val Card = 6.dp')
     expect(kt).toContain('    const val HEADING_FAMILY = "Unbounded"')
