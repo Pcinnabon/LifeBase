@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { Dose, Load } from '@/api/generated'
 
 /** Rest after a set when the program sets none, in seconds. */
@@ -45,6 +46,8 @@ export type ActiveTimer =
       kind: 'set'
       /** A set of an exercise (or a practice item), or a warmup item. */
       part: 'exercise' | 'warmup'
+      /** The exercise's or item's name, for the timer bar and notifications. */
+      name: string
       exercise: number
       set: number
       steps: TimerStep[]
@@ -79,6 +82,23 @@ export function setSteps(load: Dose): TimerStep[] {
     { kind: 'switch', seconds: SWITCH_SECONDS, side: null },
     { kind: 'work', seconds, side: 2 },
   ]
+}
+
+/** What a timer is counting now: "Rest", "Get ready: Plank", "Plank, side 2"... */
+export function timerLabel(t: TFunction, timer: ActiveTimer): string {
+  if (timer.kind === 'rest') {
+    return t('workouts.timer.rest')
+  }
+  const step = timer.steps[timer.step]
+  if (step.kind === 'prepare') {
+    return t('workouts.timer.prepare', { name: timer.name })
+  }
+  if (step.kind === 'switch') {
+    return t('workouts.timer.switch')
+  }
+  return step.side === null
+    ? timer.name
+    : t('workouts.timer.side', { name: timer.name, side: step.side })
 }
 
 /** Seconds left, rounded up, never below zero. */

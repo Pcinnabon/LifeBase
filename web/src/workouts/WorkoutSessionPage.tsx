@@ -38,7 +38,7 @@ import {
   versionText,
   workoutTitle,
 } from './place'
-import { RestEndedNote, TimerBar } from './TimerBar'
+import { TimerBar, TimerEndedNote } from './TimerBar'
 import { WorkoutState } from './TodaySection'
 import { useWorkoutTimer } from './useWorkoutTimer'
 
@@ -227,19 +227,10 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
   const error = mark.error ?? update.error ?? reopen.error
 
   const timer = clock.timer
-  const timedExercise =
-    timer?.kind !== 'set'
-      ? null
-      : timer.part === 'warmup'
-        ? planned.warmup[timer.exercise].name
-        : planned.exercises[timer.exercise].name
 
   return (
     <div
-      className={cn(
-        'space-y-6',
-        (timer || clock.restEndedAt !== null) && 'pb-24',
-      )}
+      className={cn('space-y-6', (timer || clock.ended !== null) && 'pb-24')}
     >
       <div className="space-y-2">
         <BackLink />
@@ -296,7 +287,9 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
                 open={open}
                 timerRunning={timer?.kind === 'set'}
                 onToggle={(done) => toggleWarmup(index, done)}
-                onStartTimer={() => clock.startWarmup(index, item.dose)}
+                onStartTimer={() =>
+                  clock.startWarmup(index, item.dose, item.name)
+                }
               />
             ))}
           </ol>
@@ -321,7 +314,9 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
                 open={open}
                 timerRunning={timer?.kind === 'set'}
                 onToggle={() => toggleSet(index, 0)}
-                onStartTimer={() => clock.startSet(index, 0, item.load)}
+                onStartTimer={() =>
+                  clock.startSet(index, 0, item.load, item.name)
+                }
               />
             ))}
           </ol>
@@ -380,7 +375,12 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
                       exercise={exerciseIndex}
                       running={timer?.kind === 'set'}
                       onStart={(set) =>
-                        clock.startSet(exerciseIndex, set, exercise.load)
+                        clock.startSet(
+                          exerciseIndex,
+                          set,
+                          exercise.load,
+                          exercise.name,
+                        )
                       }
                     />
                   ) : null}
@@ -431,15 +431,14 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
         <TimerBar
           timer={timer}
           now={clock.now}
-          exerciseName={timedExercise}
           onAddRest={clock.addRest}
           onStop={clock.stop}
         />
-      ) : clock.restEndedAt !== null ? (
-        <RestEndedNote
-          endedAt={clock.restEndedAt}
+      ) : clock.ended !== null ? (
+        <TimerEndedNote
+          ended={clock.ended}
           now={clock.now}
-          onDismiss={clock.dismissRestEnded}
+          onDismiss={clock.dismissEnded}
         />
       ) : null}
 
