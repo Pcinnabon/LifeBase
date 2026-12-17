@@ -49,6 +49,10 @@ updates:
   # Base images of the Docker images (backend/Dockerfile, deploy/caddy/Dockerfile).
   - package-ecosystem: docker
     directories: [/backend, /deploy/caddy]
+    # Add new Python minor versions to CI before changing the runtime image.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-minor"]
     schedule:
       interval: weekly
     commit-message:
