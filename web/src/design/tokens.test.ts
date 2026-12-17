@@ -121,6 +121,11 @@ describe('renderCss', () => {
     )
     expect(css).toContain('  --color-on-workouts: var(--on-workouts);')
     expect(css).toContain('  --color-rating-10: var(--rating-10);')
+    expect(css).toContain('  --color-tone: var(--tone);')
+    expect(css).toContain(
+      "[data-section='health'] {\n  --tone: var(--health);\n  --on-tone: var(--on-health);",
+    )
+    expect(css).toContain(':root {\n  --tone: var(--primary);')
     expect(css).toContain(
       '  --color-on-label-gray-container: var(--on-label-gray-container);',
     )

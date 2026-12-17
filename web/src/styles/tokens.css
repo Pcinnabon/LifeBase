@@ -1,6 +1,10 @@
 /* Generated from design/tokens.json by `npm --prefix web run tokens:generate`. Do not edit. */
 
 @theme inline {
+  --color-tone: var(--tone);
+  --color-on-tone: var(--on-tone);
+  --color-tone-container: var(--tone-container);
+  --color-on-tone-container: var(--on-tone-container);
   --color-watchlist: var(--watchlist);
   --color-on-watchlist: var(--on-watchlist);
   --color-watchlist-container: var(--watchlist-container);
@@ -279,4 +283,32 @@
   --on-label-purple-container: #DEC3FF;
   --label-pink-container: #412331;
   --on-label-pink-container: #FFB9D9;
+}
+
+:root {
+  --tone: var(--primary);
+  --on-tone: var(--on-primary);
+  --tone-container: var(--primary-container);
+  --on-tone-container: var(--on-primary-container);
+}
+
+[data-section='watchlist'] {
+  --tone: var(--watchlist);
+  --on-tone: var(--on-watchlist);
+  --tone-container: var(--watchlist-container);
+  --on-tone-container: var(--on-watchlist-container);
+}
+
+[data-section='workouts'] {
+  --tone: var(--workouts);
+  --on-tone: var(--on-workouts);
+  --tone-container: var(--workouts-container);
+  --on-tone-container: var(--on-workouts-container);
+}
+
+[data-section='health'] {
+  --tone: var(--health);
+  --on-tone: var(--on-health);
+  --tone-container: var(--health-container);
+  --on-tone-container: var(--on-health-container);
 }

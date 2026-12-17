@@ -60,6 +60,58 @@
   --radius-2xl: var(--shape-card);
   --radius-3xl: var(--shape-card);
   --radius-4xl: var(--shape-card);
+  /* Motion curves from the tokens: ease-standard for most movement, ease-sheet for
+     sheets and large surfaces. Durations: duration-(--duration-press) and so on. */
+  --ease-standard: var(--motion-ease-out);
+  --ease-sheet: var(--motion-ease-sheet);
+}
+
+/* Motion. Every duration is a token times --motion-scale, so one variable slows all
+   motion down (the components page) or turns it off: with "reduce motion" in the
+   system nothing moves, and changes happen at once. */
+:root {
+  --motion-scale: 1;
+  --duration-press: calc(var(--motion-duration-press) * var(--motion-scale));
+  --duration-fast: calc(var(--motion-duration-fast) * var(--motion-scale));
+  --duration-base: calc(var(--motion-duration-base) * var(--motion-scale));
+  --duration-sheet: calc(var(--motion-duration-sheet) * var(--motion-scale));
+  /* The gap between list items appearing one after another. */
+  --stagger: calc(30ms * var(--motion-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-scale: 0;
+  }
+}
+
+/* A sheet (vaul) moves with the tokens' sheet duration instead of its own. */
+[data-vaul-drawer] {
+  animation-duration: var(--duration-sheet) !important;
+  transition-duration: var(--duration-sheet) !important;
+}
+[data-vaul-overlay] {
+  animation-duration: var(--duration-sheet) !important;
+  transition-duration: var(--duration-sheet) !important;
+}
+
+/* A tick drawn from its start (the checkbox, a done set): the path has pathLength=1. */
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A list item appearing: give the element style={{ '--i': index }} for the stagger. */
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@utility animate-item-in {
+  animation: item-in var(--duration-base) var(--motion-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
 }
 
 /* shadcn/ui's colour names, mapped onto the Material 3 roles of the tokens. The same
