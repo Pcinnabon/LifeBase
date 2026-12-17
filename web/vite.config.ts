@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -58,6 +59,9 @@ export default defineConfig({
   test: {
     // A simulated browser (DOM) for component tests.
     environment: 'jsdom',
+    // Concurrent local suites can otherwise start dozens of jsdom workers
+    // and starve the tests that load charts on demand.
+    maxWorkers: Math.min(8, availableParallelism()),
     setupFiles: ['./src/test/setup.ts'],
     // Browser tests in e2e/ and e2e-showcase/ run with Playwright, not Vitest.
     exclude: [...configDefaults.exclude, 'e2e/**', 'e2e-showcase/**'],

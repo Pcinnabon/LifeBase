@@ -159,22 +159,28 @@ describe('a workout without a network', () => {
 
     await backOnline(network)
 
-    const notice = await screen.findByRole('alert')
-    // The day is the device's today (the member's time zone).
-    expect(notice).toHaveTextContent(
-      /^The workout marks of \w+ \d+, \d{4} were not saved\. This program already has a workout today\.$/,
-    )
+    // The outbox reports the rejection and the page refetches the missing
+    // workout independently. Both alerts can already be visible on first render.
+    const refusal =
+      /^The workout marks of \w+ \d+, \d{4} were not saved\. This program already has a workout today\.$/
+    const missing = 'This workout was not found.'
+    await waitFor(() => {
+      const alerts = screen.getAllByRole('alert')
+      expect(alerts).toHaveLength(2)
+      expect(alerts.map((alert) => alert.textContent)).toEqual(
+        expect.arrayContaining([expect.stringMatching(refusal), missing]),
+      )
+    })
     // The ticks of the refused workout are dropped with it.
     expect(calls.slice(offline).some((call) => call.method === 'PUT')).toBe(
       false,
     )
     expect(screen.queryByText(/wait to be sent/)).not.toBeInTheDocument()
-    // The open page of the refused workout has nothing to show any more.
-    expect(screen.getByText('This workout was not found.')).toBeInTheDocument()
     await events.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() =>
       expect(screen.queryByText(/were not saved/)).not.toBeInTheDocument(),
     )
+    expect(screen.getByRole('alert')).toHaveTextContent(missing)
   })
 
   it('discards a workout that never reached the server', async () => {
