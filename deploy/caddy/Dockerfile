@@ -8,6 +8,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
+# TypeScript checks tests and showcase pages that import the shared design tokens.
+COPY design/tokens.json /design/tokens.json
 # The release's version (vite.config.ts reads ../version.txt).
 COPY version.txt /version.txt
 # The API client is generated from the committed schema at docs/api/openapi.json;
