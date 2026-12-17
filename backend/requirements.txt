@@ -2,7 +2,7 @@
 # Versions are pinned so every environment gets the same set.
 
 # Web framework: API routes, request validation, automatic OpenAPI schema and /docs.
-fastapi==0.168.0
+fastapi==0.168.1
 # ASGI server that runs the FastAPI application and accepts HTTP requests.
 uvicorn==0.57.0
 # ORM and database layer: the same code for SQLite now and PostgreSQL later.
