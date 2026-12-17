@@ -1,6 +1,10 @@
 /* Generated from design/tokens.json by `npm --prefix web run tokens:generate`. Do not edit. */
 
 @theme inline {
+  --color-tone: var(--tone);
+  --color-on-tone: var(--on-tone);
+  --color-tone-container: var(--tone-container);
+  --color-on-tone-container: var(--on-tone-container);
   --color-watchlist: var(--watchlist);
   --color-on-watchlist: var(--on-watchlist);
   --color-watchlist-container: var(--watchlist-container);
@@ -81,11 +85,15 @@
   --shape-element: 4px;
   --shape-row: 5px;
   --shape-card: 6px;
-  --motion-duration-press: 110ms;
-  --motion-duration-fast: 150ms;
-  --motion-duration-base: 220ms;
-  --motion-duration-sheet: 320ms;
-  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-duration-press: 160ms;
+  --motion-duration-fast: 180ms;
+  --motion-duration-base: 280ms;
+  --motion-duration-sheet: 400ms;
+  --motion-duration-draw: 380ms;
+  --motion-duration-appear: 440ms;
+  --motion-duration-scene: 900ms;
+  --motion-ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --motion-ease-draw: cubic-bezier(0.65, 0, 0.35, 1);
   --motion-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -279,4 +287,32 @@
   --on-label-purple-container: #DEC3FF;
   --label-pink-container: #412331;
   --on-label-pink-container: #FFB9D9;
+}
+
+:root {
+  --tone: var(--primary);
+  --on-tone: var(--on-primary);
+  --tone-container: var(--primary-container);
+  --on-tone-container: var(--on-primary-container);
+}
+
+[data-section='watchlist'] {
+  --tone: var(--watchlist);
+  --on-tone: var(--on-watchlist);
+  --tone-container: var(--watchlist-container);
+  --on-tone-container: var(--on-watchlist-container);
+}
+
+[data-section='workouts'] {
+  --tone: var(--workouts);
+  --on-tone: var(--on-workouts);
+  --tone-container: var(--workouts-container);
+  --on-tone-container: var(--on-workouts-container);
+}
+
+[data-section='health'] {
+  --tone: var(--health);
+  --on-tone: var(--on-health);
+  --tone-container: var(--health-container);
+  --on-tone-container: var(--on-health-container);
 }

@@ -60,6 +60,94 @@
   --radius-2xl: var(--shape-card);
   --radius-3xl: var(--shape-card);
   --radius-4xl: var(--shape-card);
+  /* Motion curves from the tokens: ease-standard for most movement, ease-sheet for
+     sheets and large surfaces. Durations: duration-(--duration-press) and so on. */
+  --ease-standard: var(--motion-ease-out);
+  --ease-sheet: var(--motion-ease-sheet);
+}
+
+/* Motion. Every duration is a token times --motion-scale, so one variable slows all
+   motion down (the components page) or turns it off: with "reduce motion" in the
+   system nothing moves, and changes happen at once. */
+:root {
+  --motion-scale: 1;
+  --duration-press: calc(var(--motion-duration-press) * var(--motion-scale));
+  --duration-fast: calc(var(--motion-duration-fast) * var(--motion-scale));
+  --duration-base: calc(var(--motion-duration-base) * var(--motion-scale));
+  --duration-sheet: calc(var(--motion-duration-sheet) * var(--motion-scale));
+  --duration-draw: calc(var(--motion-duration-draw) * var(--motion-scale));
+  --duration-appear: calc(var(--motion-duration-appear) * var(--motion-scale));
+  --duration-scene: calc(var(--motion-duration-scene) * var(--motion-scale));
+  /* The gap between list items appearing one after another. */
+  --stagger: calc(45ms * var(--motion-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-scale: 0;
+  }
+}
+
+/* A sheet (vaul) moves with the tokens' sheet duration instead of its own. */
+[data-vaul-drawer] {
+  animation-duration: var(--duration-sheet) !important;
+  transition-duration: var(--duration-sheet) !important;
+}
+[data-vaul-overlay] {
+  animation-duration: var(--duration-sheet) !important;
+  transition-duration: var(--duration-sheet) !important;
+}
+
+/* A tick (TickIcon: the checkbox, a done set) is drawn from its start and taken back
+   the same way, so a quick double tap reverses it smoothly. Its path has pathLength=1. */
+[data-slot='tick'] path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--duration-draw) var(--motion-ease-draw);
+}
+[data-slot='tick'][data-drawn='false'] path,
+[data-state='unchecked'] > [data-slot='tick'] path {
+  stroke-dashoffset: 1;
+  transition-duration: var(--duration-fast);
+}
+
+/* A list item appearing: give the element style={{ '--i': index }} for the stagger. */
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@utility animate-item-in {
+  animation: item-in var(--duration-appear) var(--motion-ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+/* An illustration (data-illustration) appears with a slow push-in of the whole scene
+   (data-part="scene") while its coloured details fade in. */
+@keyframes scene-push {
+  from {
+    transform: scale(0.92);
+  }
+}
+@keyframes part-fade {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+[data-illustration] [data-part='scene'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scene-push var(--duration-scene) var(--motion-ease-out) both;
+}
+/* The small details appear one by one after the scene has moved in. */
+[data-illustration] [data-part='detail'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: part-fade calc(var(--duration-scene) * 0.4) var(--motion-ease-out)
+    both;
+  animation-delay: calc(var(--duration-scene) * (0.3 + var(--i, 0) * 0.12));
 }
 
 /* shadcn/ui's colour names, mapped onto the Material 3 roles of the tokens. The same
