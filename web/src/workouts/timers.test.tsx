@@ -10,6 +10,7 @@ import {
   restSeconds,
   secondsLeft,
   PREPARE_SECONDS,
+  SIGNAL_VIBRATION_MS,
   setSteps,
   SWITCH_SECONDS,
 } from './timer'
@@ -44,7 +45,7 @@ describe('timer helpers', () => {
 })
 
 describe('timers in a workout', () => {
-  const vibrate = vi.fn<(pattern: number[]) => boolean>(() => true)
+  const vibrate = vi.fn<(pattern: number | number[]) => boolean>(() => true)
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -108,6 +109,9 @@ describe('timers in a workout', () => {
 
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
     expect(vibrate).toHaveBeenCalledTimes(1)
+    // Over a second, or Android drops it with touch vibration turned off.
+    expect(vibrate).toHaveBeenCalledWith(SIGNAL_VIBRATION_MS)
+    expect(SIGNAL_VIBRATION_MS).toBeGreaterThan(1000)
   })
 
   it('stops a rest', async () => {

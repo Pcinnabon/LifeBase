@@ -8,8 +8,20 @@ export const REST_STEP_SECONDS = 30
 export const SWITCH_SECONDS = 5
 /** The pause to get into position before a timed set starts. */
 export const PREPARE_SECONDS = 5
-/** Loudness of the signal (0-1). */
-export const SIGNAL_VOLUME = 0.26
+/**
+ * Loudness of the signal (0-1): about 10 dB above the first 0.26, which sounds about
+ * twice as loud, and below 1, so the tone does not clip.
+ */
+export const SIGNAL_VOLUME = 0.8
+/**
+ * How long the signal vibrates, in milliseconds. Chrome on Android hands
+ * `navigator.vibrate` to Android without saying what the vibration is for, and
+ * Android counts such a vibration of up to one second as touch feedback: with touch
+ * vibration turned off in the phone's settings (a common choice) it is dropped. A
+ * longer one counts as media vibration, which phones keep on, so the signal is one
+ * buzz a little over a second rather than short pulses.
+ */
+export const SIGNAL_VIBRATION_MS = 1200
 
 /**
  * One stretch of a timed set: getting into position, work (on a side, if per side)
@@ -96,7 +108,7 @@ export function unlockSound(): void {
 /** A short beep and a vibration, where the device can do them. */
 export function signal(): void {
   if (typeof navigator.vibrate === 'function') {
-    navigator.vibrate([200, 100, 200])
+    navigator.vibrate(SIGNAL_VIBRATION_MS)
   }
   if (audio === null) {
     return
