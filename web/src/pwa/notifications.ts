@@ -1,8 +1,9 @@
 import { useState } from 'react'
 
 /**
- * A notification when a rest ends while the app is off the screen (phone locked,
- * another app in front). An experiment of stage 8: the page itself shows it from its
+ * A notification at every moment a workout timer signals (a rest ends, a timed set or
+ * practice item starts, switches sides or ends) while the app is off the screen
+ * (phone locked, another app in front). An experiment of stage 8: the page itself shows it from its
  * own timer, with no server and no push, so it appears only if the browser still runs
  * the page in the background (Android Chrome may freeze it). The choice is kept on
  * this device only, like the browser's permission it depends on.
@@ -10,7 +11,7 @@ import { useState } from 'react'
 
 const STORAGE_KEY = 'lifebase.restNotifications'
 /** One notification at a time: a new one replaces the previous. */
-const TAG = 'lifebase-rest'
+const TAG = 'lifebase-timer'
 
 /** Whether this browser can show notifications from a web page at all. */
 export function notificationsSupported(): boolean {
@@ -29,7 +30,7 @@ function enabled(): boolean {
 }
 
 /** The member's choice and whether the browser blocks notifications. */
-export function useRestNotifications(): {
+export function useTimerNotifications(): {
   on: boolean
   blocked: boolean
   toggle: () => Promise<void>
@@ -71,8 +72,8 @@ interface AlertOptions extends NotificationOptions {
  * when asked to. The sound follows the phone's notification settings. */
 const ALERT: AlertOptions = { renotify: true, vibrate: [200, 100, 200] }
 
-/** Shows "rest is over", if the member asked for it and the app is off the screen. */
-export function notifyRestEnded(title: string, body: string): void {
+/** Shows a timer's signal, if the member asked for it and the app is off the screen. */
+export function notifyTimer(title: string, body: string): void {
   if (!enabled() || document.visibilityState !== 'hidden') {
     return
   }
@@ -89,8 +90,8 @@ export function notifyRestEnded(title: string, body: string): void {
     .catch(() => undefined)
 }
 
-/** Removes a shown "rest is over" once the member is back in the app. */
-export function closeRestNotification(): void {
+/** Removes a shown timer notification once the member is back in the app. */
+export function closeTimerNotification(): void {
   if (!notificationsSupported()) {
     return
   }

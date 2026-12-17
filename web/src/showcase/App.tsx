@@ -250,24 +250,21 @@ function Frame({
 
 function Content({ settings }: { settings: Settings }) {
   const { t } = useTranslation('showcase')
+  // Side by side: a phone and a desktop in the chosen theme.
   if (settings.view === 'side') {
     return (
-      <div className="flex flex-col gap-6">
-        {(['light', 'dark'] as const).map((theme) => (
-          <div key={theme} className="flex gap-4">
-            <Frame
-              title={`${t('controls.widths.phone')} · ${t(`controls.themes.${theme}`)}`}
-              theme={theme}
-              settings={settings}
-              width={PHONE_WIDTH}
-            />
-            <Frame
-              title={`${t('controls.widths.desktop')} · ${t(`controls.themes.${theme}`)}`}
-              theme={theme}
-              settings={settings}
-            />
-          </div>
-        ))}
+      <div className="flex gap-4">
+        <Frame
+          title={t('controls.widths.phone')}
+          theme={settings.theme}
+          settings={settings}
+          width={PHONE_WIDTH}
+        />
+        <Frame
+          title={t('controls.widths.desktop')}
+          theme={settings.theme}
+          settings={settings}
+        />
       </div>
     )
   }

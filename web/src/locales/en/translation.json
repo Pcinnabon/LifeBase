@@ -598,10 +598,17 @@
       "restEndedMinutes_one": "Rest ended {{count}} min ago",
       "restEndedMinutes_other": "Rest ended {{count}} min ago",
       "dismiss": "OK",
-      "notify": "Notify when the rest ends while the app is in the background",
+      "notify": "Notify about timer signals while the app is in the background",
       "notifyBlocked": "Notifications are blocked in the browser settings",
       "restOverTitle": "Rest is over",
-      "restOverText": "Time for the next set"
+      "restOverText": "Time for the next set",
+      "doneTitle": "{{name}}: done",
+      "doneText": "Time is up",
+      "restStarted": "Rest {{time}}",
+      "timerEndedSeconds_one": "Timer ended {{count}} s ago",
+      "timerEndedSeconds_other": "Timer ended {{count}} s ago",
+      "timerEndedMinutes_one": "Timer ended {{count}} min ago",
+      "timerEndedMinutes_other": "Timer ended {{count}} min ago"
     },
     "breakOffer": {
       "label": "After a break",

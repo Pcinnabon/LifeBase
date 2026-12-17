@@ -16,6 +16,8 @@ htmlcov
 data
 private
 .claude
+.agents
+.codex
 **/node_modules
 web/dist
 web/coverage
