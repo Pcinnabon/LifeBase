@@ -75,8 +75,11 @@
   --duration-fast: calc(var(--motion-duration-fast) * var(--motion-scale));
   --duration-base: calc(var(--motion-duration-base) * var(--motion-scale));
   --duration-sheet: calc(var(--motion-duration-sheet) * var(--motion-scale));
+  --duration-draw: calc(var(--motion-duration-draw) * var(--motion-scale));
+  --duration-appear: calc(var(--motion-duration-appear) * var(--motion-scale));
+  --duration-scene: calc(var(--motion-duration-scene) * var(--motion-scale));
   /* The gap between list items appearing one after another. */
-  --stagger: calc(30ms * var(--motion-scale));
+  --stagger: calc(45ms * var(--motion-scale));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -95,23 +98,51 @@
   transition-duration: var(--duration-sheet) !important;
 }
 
-/* A tick drawn from its start (the checkbox, a done set): the path has pathLength=1. */
-@keyframes tick-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
+/* A tick (TickIcon: the checkbox, a done set) is drawn from its start and taken back
+   the same way, so a quick double tap reverses it smoothly. Its path has pathLength=1. */
+[data-slot='tick'] path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--duration-draw) var(--motion-ease-draw);
+}
+[data-slot='tick'][data-drawn='false'] path,
+[data-state='unchecked'] > [data-slot='tick'] path {
+  stroke-dashoffset: 1;
+  transition-duration: var(--duration-fast);
 }
 
 /* A list item appearing: give the element style={{ '--i': index }} for the stagger. */
 @keyframes item-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 }
 @utility animate-item-in {
-  animation: item-in var(--duration-base) var(--motion-ease-out) both;
+  animation: item-in var(--duration-appear) var(--motion-ease-out) both;
   animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+
+/* An illustration (data-illustration) appears with a slow push-in of the whole scene
+   (data-part="scene") while its coloured details fade in. */
+@keyframes scene-push {
+  from {
+    transform: scale(0.92);
+  }
+}
+@keyframes part-fade {
+  from {
+    opacity: 0;
+  }
+}
+[data-illustration] [data-part='scene'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scene-push var(--duration-scene) var(--motion-ease-out) both;
+}
+[data-illustration] [data-part='detail'] {
+  animation: part-fade calc(var(--duration-scene) * 0.55) ease-out both;
+  animation-delay: calc(var(--duration-scene) * 0.33);
 }
 
 /* shadcn/ui's colour names, mapped onto the Material 3 roles of the tokens. The same

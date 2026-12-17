@@ -32,13 +32,12 @@ import {
   STATUS_CLASSES,
   ratingClasses,
 } from '@/watchlist/entries/colors'
-import './motionVariants.css'
 
 /*
  * The base components with made-up content, for design reviews (development only; the
- * route exists only in `npm run dev`). Every specimen has a code (K1, K3·B, ...) that
- * review comments refer to. Motion variants sit side by side; a control slows every
- * animation down five times. Step 9.5 turns this into the published showcase.
+ * route exists only in `npm run dev`). Every specimen has a code (K1, K3, ...) that
+ * review comments refer to. A slider scales every duration, to judge the speed of
+ * motion. Step 9.5 turns this into the published showcase.
  * Text here is a developer tool's, not product UI, so it is not translated.
  */
 
@@ -48,9 +47,6 @@ const SECTIONS = [
   { code: 'workouts', section: 'workouts' },
   { code: 'health', section: 'health' },
 ] as const
-
-const VARIANTS = ['a', 'b', 'c'] as const
-type Variant = (typeof VARIANTS)[number]
 
 function Group({
   code,
@@ -96,34 +92,6 @@ function Specimen({
   )
 }
 
-function Variants({
-  code,
-  notes,
-  attribute,
-  render,
-}: {
-  code: string
-  notes: Record<Variant, string>
-  attribute: string
-  render: (variant: Variant) => React.ReactNode
-}) {
-  const variants = VARIANTS.filter((v) => notes[v] !== '')
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {variants.map((v) => (
-        <Specimen
-          key={v}
-          code={`${code}·${v.toUpperCase()}`}
-          note={notes[v]}
-          {...{ [`data-v-${attribute}`]: v }}
-        >
-          {render(v)}
-        </Specimen>
-      ))}
-    </div>
-  )
-}
-
 function Replay({ onClick }: { onClick: () => void }) {
   return (
     <Button
@@ -137,7 +105,7 @@ function Replay({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** A workout set tile: the number, then a tick once done. */
+/** A workout set tile: the number gives way to a drawn tick once the set is done. */
 function SetTile({ n }: { n: number }) {
   const [done, setDone] = React.useState(false)
   return (
@@ -146,15 +114,18 @@ function SetTile({ n }: { n: number }) {
       data-slot="button"
       data-done={done}
       onClick={() => setDone(!done)}
-      className="flex size-12 items-center justify-center rounded-md border border-input text-base font-medium tabular-nums transition-[color,background-color,border-color,transform] duration-(--duration-press) ease-standard active:scale-[0.97] data-[done=true]:border-tone data-[done=true]:bg-tone data-[done=true]:text-on-tone"
+      className="group/set grid size-12 place-items-center rounded-md border border-input text-base font-medium tabular-nums transition-[color,background-color,border-color,scale] duration-(--duration-press) ease-standard active:scale-[0.95] data-[done=true]:border-tone data-[done=true]:bg-tone data-[done=true]:text-on-tone"
       aria-pressed={done}
     >
-      {done ? <TickIcon className="size-6" /> : n}
+      <span className="col-start-1 row-start-1 transition-[opacity,scale] duration-(--duration-fast) ease-standard group-data-[done=true]/set:scale-50 group-data-[done=true]/set:opacity-0">
+        {n}
+      </span>
+      <TickIcon drawn={done} className="col-start-1 row-start-1 size-6" />
     </button>
   )
 }
 
-function DialogDemo({ variant }: { variant: Variant }) {
+function DialogDemo() {
   const [open, setOpen] = React.useState(false)
   return (
     <>
@@ -166,7 +137,7 @@ function DialogDemo({ variant }: { variant: Variant }) {
         Open dialog
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent data-motion={variant}>
+        <DialogContent>
           <DialogTitle>Leave the watchlist?</DialogTitle>
           <DialogDescription>
             Your ratings in “Movie night” are removed. The entries stay.
@@ -183,7 +154,7 @@ function DialogDemo({ variant }: { variant: Variant }) {
   )
 }
 
-function SheetDemo({ ms }: { ms: number }) {
+function SheetDemo() {
   return (
     <Drawer>
       <DrawerTrigger asChild>
@@ -191,9 +162,7 @@ function SheetDemo({ ms }: { ms: number }) {
           Open sheet
         </Button>
       </DrawerTrigger>
-      <DrawerContent
-        style={{ '--duration-sheet': `calc(${ms}ms * var(--motion-scale))` }}
-      >
+      <DrawerContent>
         <DrawerHeader>
           <DrawerTitle>Interstellar</DrawerTitle>
           <DrawerDescription>Movie · 2014 · Adventure, Drama</DrawerDescription>
@@ -279,24 +248,15 @@ function Catalogue() {
             </Specimen>
           ))}
         </div>
-        <p className="text-sm text-muted-foreground">
-          Press variants: hold a button to compare.
-        </p>
-        <Variants
+        <Specimen
           code="K1"
-          attribute="press"
-          notes={{
-            a: 'shrinks to 97 %',
-            b: 'shrinks to 94 % and darkens',
-            c: 'moves down 1 px',
-          }}
-          render={() => (
-            <div className="flex flex-wrap gap-2">
-              <Button>Main action</Button>
-              <Button variant="secondary">Soft</Button>
-            </div>
-          )}
-        />
+          note="hold a button: it shrinks to 95 % and darkens"
+        >
+          <div className="flex flex-wrap gap-2">
+            <Button>Main action</Button>
+            <Button variant="secondary">Soft</Button>
+          </div>
+        </Specimen>
       </Group>
 
       <Group code="K2" title="Fields and chips">
@@ -368,143 +328,109 @@ function Catalogue() {
       </Group>
 
       <Group code="K3" title="A tick: the checkbox and a workout set">
-        <Variants
-          code="K3"
-          attribute="tick"
-          notes={{
-            a: 'the line is drawn',
-            b: 'the tick pops in',
-            c: 'drawn while the box pulses',
-          }}
-          render={() => (
-            <div
-              className="flex flex-wrap items-center gap-3"
-              data-section="workouts"
-            >
-              <Checkbox aria-label="A" />
-              <Checkbox aria-label="B" />
-              <SetTile n={1} />
-              <SetTile n={2} />
-              <SetTile n={3} />
-            </div>
-          )}
-        />
+        <Specimen code="K3" note="the tick is drawn and taken back">
+          <div
+            className="flex flex-wrap items-center gap-3"
+            data-section="workouts"
+          >
+            <Checkbox aria-label="A" />
+            <Checkbox aria-label="B" />
+            <SetTile n={1} />
+            <SetTile n={2} />
+            <SetTile n={3} />
+          </div>
+        </Specimen>
       </Group>
 
       <Group code="K4" title="Switch">
-        <Variants
-          code="K4"
-          attribute="switch"
-          notes={{
-            a: 'slides',
-            b: 'the thumb stretches while pressed',
-            c: 'slides with a small overshoot',
-          }}
-          render={() => (
-            <div className="flex items-center gap-4">
-              <Switch aria-label="Sound" />
-              <Switch aria-label="Vibration" defaultChecked />
-            </div>
-          )}
-        />
+        <Specimen code="K4" note="the thumb slides">
+          <div className="flex items-center gap-4">
+            <Switch aria-label="Sound" />
+            <Switch aria-label="Vibration" defaultChecked />
+          </div>
+        </Specimen>
       </Group>
 
       <Group code="K5" title="Tabs">
-        <Variants
-          code="K5"
-          attribute="tabs"
-          notes={{
-            a: 'the indicator slides',
-            b: 'the chosen tab lights up in place',
-            c: '',
-          }}
-          render={() => (
-            <div className="flex flex-col gap-3" data-section="workouts">
-              <Tabs value={tab} onValueChange={setTab}>
-                <TabsList className="w-full">
-                  <TabsTrigger value="today">Today</TabsTrigger>
-                  <TabsTrigger value="programs">Programs</TabsTrigger>
-                  <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                  <TabsTrigger value="stats">Statistics</TabsTrigger>
-                </TabsList>
-              </Tabs>
-              <Tabs value={tab} onValueChange={setTab}>
-                <TabsList variant="line" className="w-full">
-                  <TabsTrigger value="today">Today</TabsTrigger>
-                  <TabsTrigger value="programs">Programs</TabsTrigger>
-                  <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                  <TabsTrigger value="stats">Statistics</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-          )}
-        />
+        <Specimen code="K5" note="the indicator slides">
+          <div className="flex flex-col gap-3" data-section="workouts">
+            <Tabs value={tab} onValueChange={setTab}>
+              <TabsList className="w-full">
+                <TabsTrigger value="today">Today</TabsTrigger>
+                <TabsTrigger value="programs">Programs</TabsTrigger>
+                <TabsTrigger value="calendar">Calendar</TabsTrigger>
+                <TabsTrigger value="stats">Statistics</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Tabs value={tab} onValueChange={setTab}>
+              <TabsList variant="line" className="w-full">
+                <TabsTrigger value="today">Today</TabsTrigger>
+                <TabsTrigger value="programs">Programs</TabsTrigger>
+                <TabsTrigger value="calendar">Calendar</TabsTrigger>
+                <TabsTrigger value="stats">Statistics</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        </Specimen>
       </Group>
 
       <Group code="K6" title="Dialog">
-        <Variants
-          code="K6"
-          attribute="dialog"
-          notes={{
-            a: 'fades in and grows from 96 %',
-            b: 'rises 8 px',
-            c: 'only fades',
-          }}
-          render={(v) => <DialogDemo variant={v} />}
-        />
+        <Specimen code="K6" note="fades in and grows from 96 %">
+          <DialogDemo />
+        </Specimen>
       </Group>
 
       <Group code="K7" title="Sheet on a phone (swipe it down)">
-        <Variants
-          code="K7"
-          attribute="sheet"
-          notes={{ a: '320 ms (the token)', b: '500 ms (vaul’s own)', c: '' }}
-          render={(v) => <SheetDemo ms={v === 'a' ? 320 : 500} />}
-        />
+        <Specimen code="K7" note="320 ms, swipe it down on a phone">
+          <SheetDemo />
+        </Specimen>
       </Group>
 
       <Group code="K8" title="A list appearing">
-        <Variants
-          code="K8"
-          attribute="list"
-          notes={{
-            a: 'rises and fades in, one after another',
-            b: 'only fades in, slower one after another',
-            c: 'all at once',
-          }}
-          render={() => <ListDemo />}
-        />
+        <Specimen code="K8" note="rises and fades in, one after another">
+          <ListDemo />
+        </Specimen>
       </Group>
 
       <Group code="K9" title="An illustration: the empty Watchlist">
-        <Variants
-          code="K9"
-          attribute="illustration"
-          notes={{
-            a: 'the details come in one by one',
-            b: 'a slow push-in, the details fade in',
-            c: 'both',
-          }}
-          render={() => <IllustrationDemo />}
-        />
+        <Specimen code="K9" note="a slow push-in, the details fade in">
+          <IllustrationDemo />
+        </Specimen>
       </Group>
     </div>
+  )
+}
+
+/** Every duration times this factor: --motion-scale on the page and in both frames. */
+function useMotionScale(
+  scale: number,
+  frames: React.RefObject<HTMLIFrameElement | null>[],
+) {
+  React.useEffect(() => {
+    const roots = [
+      document.documentElement,
+      ...frames.map((f) => f.current?.contentDocument?.documentElement),
+    ]
+    for (const root of roots) {
+      root?.style.setProperty('--motion-scale', String(scale))
+    }
+  })
+  React.useEffect(
+    () => () => {
+      document.documentElement.style.removeProperty('--motion-scale')
+    },
+    [],
   )
 }
 
 export function ComponentsPage() {
   const [params, setParams] = useSearchParams()
   const { mode, setMode } = useTheme()
-  const slow = params.get('slow') === '1'
+  const scale = Number(params.get('scale') ?? '1') || 1
   const frame = params.get('frame')
-
-  React.useEffect(() => {
-    const root = document.documentElement
-    root.style.setProperty('--motion-scale', slow ? '5' : '1')
-    return () => {
-      root.style.removeProperty('--motion-scale')
-    }
-  }, [slow])
+  const phone = React.useRef<HTMLIFrameElement>(null)
+  const desktop = React.useRef<HTMLIFrameElement>(null)
+  useMotionScale(scale, [phone, desktop])
 
   if (frame) {
     return (
@@ -518,20 +444,33 @@ export function ComponentsPage() {
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params)
     next.set(key, value)
-    setParams(next)
+    setParams(next, { replace: true })
   }
-  const frameSrc = `/dev/components?frame=1${slow ? '&slow=1' : ''}`
+  const frameSrc = '/dev/components?frame=1'
+  const onFrameLoad = (event: React.SyntheticEvent<HTMLIFrameElement>) =>
+    event.currentTarget.contentDocument?.documentElement.style.setProperty(
+      '--motion-scale',
+      String(scale),
+    )
   return (
     <div className="flex min-h-svh flex-col gap-4 p-4">
-      <header className="flex flex-wrap items-center gap-2">
+      <header className="flex flex-wrap items-center gap-3">
         <h1 className="mr-4 text-lg">Components and motion</h1>
-        <Button
-          variant={slow ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => set('slow', slow ? '0' : '1')}
-        >
-          Slow motion ×5
-        </Button>
+        <label className="flex items-center gap-2 text-sm">
+          Durations ×
+          <input
+            type="range"
+            min={0.5}
+            max={3}
+            step={0.1}
+            value={scale}
+            onChange={(e) => set('scale', e.target.value)}
+            className="w-40 accent-on-primary-container"
+          />
+          <span className="w-8 font-semibold tabular-nums">
+            {scale.toFixed(1)}
+          </span>
+        </label>
         <Button
           variant="outline"
           size="sm"
@@ -552,14 +491,18 @@ export function ComponentsPage() {
         <div className="flex flex-1 gap-4">
           {/* oxlint-disable-next-line react/iframe-missing-sandbox -- this same page in a frame: it needs scripts and the shared theme setting */}
           <iframe
-            key={`phone-${frameSrc}-${mode}`}
+            key={`phone-${mode}`}
+            ref={phone}
+            onLoad={onFrameLoad}
             title="Phone, 390 px"
             src={frameSrc}
             className="h-[calc(100svh-6rem)] w-[390px] shrink-0 rounded-xl border border-border"
           />
           {/* oxlint-disable-next-line react/iframe-missing-sandbox -- as above */}
           <iframe
-            key={`desktop-${frameSrc}-${mode}`}
+            key={`desktop-${mode}`}
+            ref={desktop}
+            onLoad={onFrameLoad}
             title="Desktop"
             src={frameSrc}
             className="h-[calc(100svh-6rem)] min-w-0 flex-1 rounded-xl border border-border"

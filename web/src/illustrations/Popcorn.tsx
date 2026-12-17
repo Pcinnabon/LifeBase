@@ -2,8 +2,8 @@ import { cn } from 'cn'
 
 /*
  * The empty Watchlist: a popcorn bucket with a ticket, in the one-line style of step
- * 9.2. The ink line takes the text colour; the details in the section's colour are
- * separate parts (data-part), so motion can bring them in one by one.
+ * 9.2. The ink line takes the text colour. It appears with a slow push-in while the
+ * details (data-part="detail") fade in; see index.css.
  */
 
 const STROKE = {
@@ -36,26 +36,26 @@ export function PopcornIllustration({ className }: { className?: string }) {
     >
       <g data-part="scene">
         <path
-          data-part="offset"
+          data-part="detail"
           d={BUCKET}
           transform="translate(5 4)"
           stroke="var(--watchlist)"
           {...STROKE}
         />
         <path
-          data-part="spark"
+          data-part="detail"
           d={spark(52, 52)}
           stroke="var(--watchlist)"
           {...STROKE}
         />
         <path
-          data-part="spark"
+          data-part="detail"
           d={spark(192, 40, 0.7)}
           stroke="var(--watchlist)"
           {...STROKE}
         />
         <path
-          data-part="dash"
+          data-part="detail"
           d="M34 104h10"
           stroke="var(--watchlist)"
           {...STROKE}
@@ -67,19 +67,19 @@ export function PopcornIllustration({ className }: { className?: string }) {
           {...STROKE}
         />
         <path
-          data-part="kernel"
+          data-part="detail"
           d="M107 64a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z"
           stroke="currentColor"
           {...STROKE}
         />
         <path
-          data-part="kernel"
+          data-part="detail"
           d="M130 70a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
           stroke="currentColor"
           {...STROKE}
         />
         <g transform="translate(180 114) rotate(-10) scale(.8)">
-          <g data-part="ticket">
+          <g data-part="detail">
             <path
               d={TICKET}
               transform="translate(5 4)"

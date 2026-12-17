@@ -20,6 +20,7 @@ function Checkbox({
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
+        forceMount
         className="grid place-content-center text-current transition-none"
       >
         <TickIcon className="size-3.5" />

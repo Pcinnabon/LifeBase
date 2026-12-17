@@ -200,10 +200,14 @@ object LifeBaseFonts {
 }
 
 object LifeBaseMotion {
-    const val PRESS_MILLIS = 110
-    const val FAST_MILLIS = 150
-    const val BASE_MILLIS = 220
+    const val PRESS_MILLIS = 160
+    const val FAST_MILLIS = 180
+    const val BASE_MILLIS = 280
     const val SHEET_MILLIS = 320
-    val EaseOut = CubicBezierEasing(0.16f, 1.0f, 0.3f, 1.0f)
+    const val DRAW_MILLIS = 380
+    const val APPEAR_MILLIS = 440
+    const val SCENE_MILLIS = 900
+    val EaseOut = CubicBezierEasing(0.33f, 1.0f, 0.68f, 1.0f)
+    val EaseDraw = CubicBezierEasing(0.65f, 0.0f, 0.35f, 1.0f)
     val EaseSheet = CubicBezierEasing(0.32f, 0.72f, 0.0f, 1.0f)
 }

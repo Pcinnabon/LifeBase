@@ -112,7 +112,7 @@ describe('renderCss', () => {
       "--font-family-heading: 'Unbounded Variable', system-ui, sans-serif;",
     )
     expect(css).toContain('--shape-element: 4px;')
-    expect(css).toContain('--motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);')
+    expect(css).toContain('--motion-ease-out: cubic-bezier(0.33, 1, 0.68, 1);')
   })
 
   it('names the palettes for Tailwind', () => {
@@ -174,9 +174,9 @@ describe('renderKotlin', () => {
     )
     expect(kt).toContain('    val Card = 6.dp')
     expect(kt).toContain('    const val HEADING_FAMILY = "Unbounded"')
-    expect(kt).toContain('    const val PRESS_MILLIS = 110')
+    expect(kt).toContain('    const val PRESS_MILLIS = 160')
     expect(kt).toContain(
-      '    val EaseOut = CubicBezierEasing(0.16f, 1.0f, 0.3f, 1.0f)',
+      '    val EaseOut = CubicBezierEasing(0.33f, 1.0f, 0.68f, 1.0f)',
     )
     expect(kotlinColor('#0E0F12')).toBe('Color(0xFF0E0F12)')
   })
