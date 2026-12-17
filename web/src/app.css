@@ -1,0 +1,4 @@
+/* The website's stylesheet: the shared styles (index.css) without the classes that
+   only the design system showcase (src/showcase/, a separate build) uses. */
+@import './index.css';
+@source not './showcase';

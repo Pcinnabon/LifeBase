@@ -29,18 +29,6 @@ export const routes: RouteObject[] = [
   { path: 'onboarding', element: <OnboardingRoute /> },
   // An invite link: visitors sign in from here, so it is outside the gate.
   { path: 'invite/:token', element: <InvitePage /> },
-  // Design review of the base components: only in development, never in a build.
-  ...(import.meta.env.DEV
-    ? [
-        {
-          path: 'dev/components',
-          lazy: () =>
-            import('@/dev/ComponentsPage').then((m) => ({
-              Component: m.ComponentsPage,
-            })),
-        },
-      ]
-    : []),
   // The portal itself: signed-in users who finished onboarding.
   {
     element: <SessionGate />,

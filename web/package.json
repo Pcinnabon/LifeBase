@@ -22,7 +22,13 @@
     "lint:fix": "oxlint --fix --deny-warnings",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "showcase": "vite --config vite.showcase.config.ts",
+    "showcase:build": "vite build --config vite.showcase.config.ts",
+    "showcase:preview": "vite preview --config vite.showcase.config.ts",
+    "showcase:e2e": "npm run showcase:build && playwright test --config playwright.showcase.config.ts",
+    "showcase:docker": "node scripts/showcase-snapshots.ts",
+    "showcase:update": "node scripts/showcase-snapshots.ts --update"
   },
   "dependencies": {
     "@fontsource-variable/golos-text": "^5.3.1",

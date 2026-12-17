@@ -100,19 +100,22 @@ LifeBase/
 │   ├── .node-version           Node.js version (26 LTS)
 │   ├── .oxlintrc.json          Lint rules (oxlint, type-aware)
 │   ├── vite.config.ts          Build, dev server and test settings (coverage threshold)
+│   ├── vite.showcase.config.ts The design system showcase's build (showcase/index.html into dist-showcase/)
+│   ├── playwright.showcase.config.ts  Screenshot tests of the showcase (e2e-showcase/, references in __screenshots__/)
 │   ├── orval.config.ts         API client generation from docs/api/openapi.json
 │   ├── components.json         shadcn/ui settings (where `npx shadcn add` puts components)
-│   ├── scripts/                generate-tokens.ts (CSS and Kotlin from the tokens), check-size.ts (size budget of the build)
+│   ├── scripts/                generate-tokens.ts (CSS and Kotlin from the tokens), check-size.ts (size budget of the build), showcase-snapshots.ts (screenshot tests in Docker)
 │   ├── .env.example            Build settings (VITE_*): compiled into the website, never secrets
 │   ├── public/avatars/         Default avatar pictures (temporary until the author's illustrations)
 │   └── src/                    Application code; tests next to the code (*.test.tsx)
 │       ├── index.css           Fonts, and shadcn/ui's and Tailwind's names mapped onto the design tokens
+│       ├── app.css             The website's stylesheet: index.css without the showcase's classes
 │       ├── styles/tokens.css   Generated from design/tokens.json: the themes' CSS variables
 │       ├── design/             The token format and its check, the CSS and Kotlin generators, the WCAG contrast test
 │       ├── components/ui/      shadcn/ui components, copied into the repository and ours to change
 │       ├── components/         Our own shared components (choice buttons, the drawn tick)
 │       ├── illustrations/      One-line illustrations with their animated details
-│       ├── dev/                The components page, on the dev server only (/dev/components)
+│       ├── showcase/           The design system showcase: pages, menu and settings, its texts in locales/
 │       ├── auth/               Session gate, welcome screen, pending-deletion page, profile query helpers
 │       ├── profile/            Avatars: default picker, user picture, upload limits
 │       ├── watchlist/          Watchlists, members, invites (link, QR code, invite page), labels; entries/ holds the entry list, filters, the entry sheet and the add dialog
@@ -267,7 +270,7 @@ Each layer catches problems as early and as cheaply as possible:
 | pre-commit hooks | Developer machine, on commit | Secrets (gitleaks), lint and format (ruff; oxlint and Prettier for the website), strict type check (mypy; TypeScript for the website), English-only text, line endings, large files |
 | pre-push hook | Developer machine, on push | Backend and website tests |
 | Push protection | GitHub, on push | Known secret formats |
-| CI | GitHub Actions, on every PR | All hooks on all files, type check and tests on the minimum and current Python, with a coverage threshold on the current one; website format, lint, type check, tests (Vitest) with a coverage threshold, build and size budget; design tokens matching the generated CSS and Kotlin, and the Compose theme compiled; the built website in WebKit with an iPhone's screen (Playwright); secret scan of the full history |
+| CI | GitHub Actions, on every PR | All hooks on all files, type check and tests on the minimum and current Python, with a coverage threshold on the current one; website format, lint, type check, tests (Vitest) with a coverage threshold, build and size budget; design tokens matching the generated CSS and Kotlin, and the Compose theme compiled; the built website in WebKit with an iPhone's screen (Playwright); screenshots of the design system showcase in WebKit and Chromium; secret scan of the full history |
 | Branch protection | GitHub, on merge | `main` changes only through a PR with all CI checks green, also for the owner |
 
 Supporting decisions: CI has read-only permissions and pins third-party actions to commit SHAs; Dependabot proposes dependency updates weekly; secret scanning watches the public repository.
@@ -358,7 +361,16 @@ Step 9.4 put the shadcn/ui components into the new style and gave the interface 
 - **Components.** A button shrinks to 95% and darkens a little while pressed; the main action is a tone fill, the soft one the tone's soft colour. Fields are filled with a line along the bottom: hovering tints the fill with the tone's soft colour, focus makes the line thicker in the focus colour, and only a wrong value turns it red. A checkbox draws its tick and erases it in reverse; a switch slides; tabs (segments, or a line under the tab) slide an indicator to the chosen tab. Choosing a rating starts with ten neutral buttons, hovering tints one in its own rating's colour, and choosing lights the buttons from 1 up to the rating one after another, each in its own colour.
 - **Motion.** Durations and curves come from the tokens (press 160 ms, fast 180, base 280, sheet 400, drawing a tick 380, list items 440, illustration 900) and are written in CSS as `calc(token * var(--motion-scale))`, so a phone's "reduce motion" setting turns every animation off at once (the scale becomes 0). Transitions name the properties they animate (`scale` and `translate` are separate properties in Tailwind 4, not `transform`). A dialog fades and grows from 96%; list items rise and fade in one after another, at most 8 steps apart; an illustration moves in a little and its small details appear after it.
 - **Bottom sheet.** vaul (shadcn/ui's `drawer`, on Radix Dialog) closes with a swipe down; its own timings are replaced by the sheet duration. vaul is no longer maintained, but it is small (about 9 KB) and what shadcn/ui ships for Radix; Base UI's drawer is the replacement if it ever breaks.
-- **Components page.** `/dev/components` exists only on the dev server (`npm --prefix web run dev`, never in the build): every component and motion in the brand and every section's tone, numbered for review comments, side by side at phone and desktop width, both themes, and a "Durations ×" slider that slows every motion down to look at it.
+- **Components page.** Step 9.4 reviewed the components on a page of the dev server; step 9.5 replaced it with the showcase below.
+
+### Design system showcase ✅
+
+Step 9.5 made the design system something to look at, for the author, for people joining the project and as part of the portfolio.
+
+- **A separate static site** (`web/src/showcase/`, built by `vite.showcase.config.ts` into `web/dist-showcase/`) made from the website's own components, tokens and fonts with made-up demo data: no backend, no sign-in, no service worker, and nothing of it goes into the website's build (the website's stylesheet `app.css` leaves its classes out, so the size budget is not touched). It is published on the subdomain for designs in step 9.12.
+- **Pages with a menu**: an overview, foundations (colours read from `design/tokens.json` with their values in the current theme, typography, shape, motion with every duration and curve, icons, illustrations), components (buttons, fields, chips and ratings, choices, dialogs and sheets, cards) and the section colours. Blocks of each section (a watchlist row, a workout card) are added as steps 9.8-9.10 redraw the screens.
+- **Settings in the address** (`#/colors?lang=ru&theme=dark`), so a link opens the same view: English and Russian (the showcase's texts in `web/src/showcase/locales/`, real components show the website's own translations), the theme, and on a wide screen a page at a phone's width or "side by side": a phone and a desktop in both themes at once, each a frame of the same page. A "Motion speed" slider scales every duration (it overrides "reduce motion" in the showcase only). The page list is plain data (`pageList.ts`), shared with the tests.
+- **Screenshot tests** (`web/e2e-showcase/`, Playwright): every page in both themes in WebKit on an iPhone's screen, Chromium on an Android phone's and Chromium on a desktop's, plus the Russian alphabet, the header and the menu, and an open dialog, sheet and menu, compared with reference pictures in `web/e2e-showcase/__screenshots__/`. Motion is off in them, so a picture is the final state of every motion. Fonts are drawn differently on each system, so references are made and checked only in Linux, in Playwright's Docker image of the installed version: CI runs the job in that image, and `npm --prefix web run showcase:update` makes new references locally in Docker after an intended change (`showcase:docker` checks without changing them). A test keeps the image in `ci.yml` in step with `@playwright/test`: raising Playwright means raising the image and making the references again in the same PR.
 
 ### Local development
 
