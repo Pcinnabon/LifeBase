@@ -1,4 +1,5 @@
 import { Clapperboard, Dumbbell } from 'lucide-react'
+import { Logo } from '@/components/Logo'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { ErrorCode } from '@/api/generated'
@@ -41,7 +42,7 @@ export function WelcomePage() {
     <FullScreen>
       <div className="space-y-8 text-center">
         <div className="space-y-3">
-          <img src="/favicon.svg" alt="" className="mx-auto size-16" />
+          <Logo size={64} className="mx-auto" />
           <h1 className="text-3xl font-semibold">LifeBase</h1>
           <p className="text-muted-foreground">{t('welcome.about')}</p>
         </div>

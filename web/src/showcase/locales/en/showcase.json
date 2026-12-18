@@ -187,6 +187,7 @@
     }
   },
   "icons": {
+    "logo": "Logo and app icon",
     "title": "Icons",
     "intro": "Lucide icons in the text colour: rounded, one line width, no fills and no accent colour.",
     "set": "Common icons",

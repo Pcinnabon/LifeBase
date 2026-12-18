@@ -25,6 +25,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import appIcon from '../../../public/pwa-192x192.png'
+import { Logo } from '@/components/Logo'
 import { TickIcon } from '@/components/TickIcon'
 import { Block, Page, PageHeader } from '../parts'
 
@@ -63,6 +65,21 @@ export function IconsPage() {
   return (
     <Page>
       <PageHeader title={t('icons.title')} intro={t('icons.intro')} />
+      <Block title={t('icons.logo')}>
+        <div className="flex flex-wrap items-center gap-4">
+          {[16, 20, 24, 32, 64].map((size) => (
+            <Logo key={size} size={size} />
+          ))}
+          <Logo size={32} monochrome />
+          <img
+            src={appIcon}
+            width={64}
+            height={64}
+            alt=""
+            className="rounded-xl"
+          />
+        </div>
+      </Block>
       <Block title={t('icons.set')}>
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
           {ICONS.map(([name, Icon]) => (

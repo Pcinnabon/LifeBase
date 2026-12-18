@@ -22,6 +22,12 @@ for (const theme of ['light', 'dark'] as const) {
   for (const { key, path } of PAGE_LIST) {
     test(`${key} in the ${theme} theme`, async ({ page }) => {
       await open(page, path, { theme })
+      if (key === 'icons') {
+        await expect(page.locator('main img')).toHaveJSProperty(
+          'naturalWidth',
+          192,
+        )
+      }
       // The page's content only: the header and the menu have a picture of their own.
       await expect(page.locator('main')).toHaveScreenshot(`${key}-${theme}.png`)
     })
