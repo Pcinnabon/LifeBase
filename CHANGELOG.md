@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.1](https://github.com/Pcinnabon/LifeBase/compare/v0.9.0...v0.9.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** Run release pull request checks with a GitHub App ([#244](https://github.com/Pcinnabon/LifeBase/issues/244)) ([b1f0ed2](https://github.com/Pcinnabon/LifeBase/commit/b1f0ed23ef4f478b20336e86e54ec2682212afd8))
+* **ci:** Run WebKit in the pinned Playwright image ([#246](https://github.com/Pcinnabon/LifeBase/issues/246)) ([11e6717](https://github.com/Pcinnabon/LifeBase/commit/11e6717c4b20f912bc98cc6b165e82d634044366))
+* **web:** Include design tokens in the Docker build stage ([#242](https://github.com/Pcinnabon/LifeBase/issues/242)) ([096c9c4](https://github.com/Pcinnabon/LifeBase/commit/096c9c4d9fae83d20d78033abb44406368a37591))
+
 ## [0.9.0](https://github.com/Pcinnabon/LifeBase/compare/v0.8.1...v0.9.0) (2026-12-17)
 
 
