@@ -1,3 +1,6 @@
+import { SetupPage } from './pages/SetupPage'
+import { ArrivalPage } from './pages/ArrivalPage'
+import { JourneyPage } from './pages/JourneyPage'
 import type * as React from 'react'
 import { PAGE_GROUPS, type PageKey } from './pageList'
 import { ButtonsPage } from './pages/ButtonsPage'
@@ -17,6 +20,9 @@ import { TypographyPage } from './pages/TypographyPage'
 
 /** Every page of pageList.ts with its component. */
 const COMPONENTS: Record<PageKey, React.ComponentType> = {
+  journey: JourneyPage,
+  arrival: ArrivalPage,
+  setup: SetupPage,
   overview: OverviewPage,
   colors: ColorsPage,
   typography: TypographyPage,

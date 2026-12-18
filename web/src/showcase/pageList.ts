@@ -29,7 +29,15 @@ export const PAGE_GROUPS = [
       { key: 'cards', path: 'cards' },
     ],
   },
-  { key: 'sections', pages: [{ key: 'sections', path: 'sections' }] },
+  {
+    key: 'sections',
+    pages: [
+      { key: 'journey', path: 'navigation' },
+      { key: 'arrival', path: 'welcome' },
+      { key: 'setup', path: 'onboarding' },
+      { key: 'sections', path: 'sections' },
+    ],
+  },
 ] as const
 
 export type PageKey = (typeof PAGE_GROUPS)[number]['pages'][number]['key']

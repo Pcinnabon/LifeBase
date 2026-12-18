@@ -1,3 +1,5 @@
+import { Maximize, Minimize } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import * as React from 'react'
 import {
   createHashRouter,
@@ -202,6 +204,19 @@ function Controls({ settings }: { settings: Settings }) {
           </span>
         </span>
       </label>
+      <Button
+        variant="outline"
+        onClick={() => {
+          set('full', '1')
+          if (document.fullscreenEnabled)
+            void document.documentElement
+              .requestFullscreen()
+              .catch(() => undefined)
+        }}
+      >
+        <Maximize />
+        {t('controls.expand')}
+      </Button>
     </div>
   )
 }
@@ -249,11 +264,19 @@ function Frame({
 }
 
 function Content({ settings }: { settings: Settings }) {
+  const journey = ['/navigation', '/welcome', '/onboarding'].includes(
+    useLocation().pathname,
+  )
   const { t } = useTranslation('showcase')
   // Side by side: a phone and a desktop in the chosen theme.
   if (settings.view === 'side') {
     return (
-      <div className="flex gap-4">
+      <div
+        className={cn(
+          'flex gap-4',
+          journey && 'overflow-x-auto [&>figure:last-child]:min-w-[740px]',
+        )}
+      >
         <Frame
           title={t('controls.widths.phone')}
           theme={settings.theme}
@@ -284,6 +307,30 @@ function Shell() {
   const { t } = useTranslation('showcase')
   const settings = useSettings()
   useApplySettings(settings)
+  const { full, set } = settings
+  const journey = ['/navigation', '/welcome', '/onboarding'].includes(
+    useLocation().pathname,
+  )
+  React.useEffect(() => {
+    if (!full) return undefined
+    const changed = () => {
+      if (!document.fullscreenElement) set('full', '0')
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.fullscreenElement
+      )
+        set('full', '0')
+    }
+    document.addEventListener('fullscreenchange', changed)
+    window.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('fullscreenchange', changed)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [full, set])
 
   if (settings.frame) {
     return (
@@ -295,20 +342,49 @@ function Shell() {
 
   return (
     <div className="flex min-h-svh bg-background text-foreground">
-      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-border p-4 md:flex">
-        <p className="px-2.5 font-heading text-base font-bold">{t('title')}</p>
-        <Menu layout="column" />
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col gap-6 p-4 md:p-8">
-        <p className="font-heading text-base font-bold md:hidden">
-          {t('title')}
-        </p>
-        <Controls settings={settings} />
-        <div className="md:hidden">
-          <Menu layout="row" />
-        </div>
+      {full && (
+        <Button
+          className="fixed right-[calc(0.5rem+env(safe-area-inset-right))] top-[calc(0.5rem+env(safe-area-inset-top))] z-30 size-10 bg-background/90"
+          variant="outline"
+          aria-label={t('controls.collapse')}
+          title={t('controls.collapse')}
+          onClick={() => {
+            set('full', '0')
+            if (document.fullscreenElement) void document.exitFullscreen()
+          }}
+        >
+          <Minimize />
+        </Button>
+      )}
+      {!full && (
+        <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-border p-4 md:flex">
+          <p className="px-2.5 font-heading text-base font-bold">
+            {t('title')}
+          </p>
+          <Menu layout="column" />
+        </aside>
+      )}
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col',
+          !full && 'gap-6 p-4 md:p-8',
+          full && !journey && 'p-4 pt-14',
+        )}
+      >
+        {!full && (
+          <>
+            <p className="font-heading text-base font-bold md:hidden">
+              {t('title')}
+            </p>
+            <Controls settings={settings} />
+            <div className="md:hidden">
+              <Menu layout="row" />
+            </div>
+          </>
+        )}
         <main className="min-w-0">
-          {settings.view === 'single' && settings.width === 'desktop' ? (
+          {full ||
+          (settings.view === 'single' && settings.width === 'desktop') ? (
             <Outlet />
           ) : (
             <>
