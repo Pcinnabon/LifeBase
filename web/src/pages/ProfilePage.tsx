@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SECTIONS } from '@/sections'
 import {
-  Section,
+  type Section,
   useDeleteAvatar,
   useRequestAccountDeletion,
   useUploadAvatar,
@@ -337,7 +338,7 @@ function SectionsCard() {
   const toggle = (section: Section, on: boolean) => {
     const others = user.enabled_sections.filter((item) => item !== section)
     // Keep the order of the section list, whatever order they were turned on in.
-    const next = Object.values(Section).filter(
+    const next = SECTIONS.map(({ id }) => id).filter(
       (item) => others.includes(item) || (on && item === section),
     )
     save.mutate({ data: { enabled_sections: next } })
@@ -348,15 +349,15 @@ function SectionsCard() {
       title={t('profile.sectionsTitle')}
       description={t('profile.sectionsHint')}
     >
-      {Object.values(Section).map((section) => (
+      {SECTIONS.map(({ id: section, title, summary }) => (
         <div key={section} className="flex items-center justify-between gap-4">
           <Label
             htmlFor={`section-${section}`}
             className="flex flex-col items-start gap-1"
           >
-            <span>{t(`sections.${section}.title`)}</span>
+            <span>{t(title)}</span>
             <span className="font-normal text-muted-foreground">
-              {t(`sections.${section}.summary`)}
+              {t(summary)}
             </span>
           </Label>
           <Switch

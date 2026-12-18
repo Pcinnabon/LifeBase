@@ -1,3 +1,4 @@
+import { watchlist as watchlistSection } from '@/sections'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate } from 'react-router'
@@ -58,9 +59,9 @@ export function WatchlistsPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              <h2>{t('watchlist.emptyTitle')}</h2>
+              <h2>{t(watchlistSection.emptyTitle)}</h2>
             </CardTitle>
-            <CardDescription>{t('watchlist.emptyText')}</CardDescription>
+            <CardDescription>{t(watchlistSection.emptyText)}</CardDescription>
             <div className="pt-2">{createButton}</div>
           </CardHeader>
         </Card>

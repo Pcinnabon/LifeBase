@@ -128,7 +128,7 @@ LifeBase/
 │       ├── pages/              Pages: home summary, onboarding, profile, privacy policy, placeholders
 │       ├── test/               Test helpers: rendering with providers, an in-memory fake API
 │       ├── theme/              Light / dark / system theme
-│       ├── sections.ts         Registry of sections; navigation and home cards are built from it
+│       ├── sections.ts         Section registry for navigation, home, onboarding, profile, empty states and setup (see docs/adding-a-section.md)
 │       ├── router.tsx          Addresses of pages (React Router)
 │       ├── api/  i18n/  locales/  Generated API client, translations
 ├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), refresh_tmdb.py (TMDB data before the 6-month limit), import_watchlist.py (a watchlist from a JSON file), load_demo.py (demo data, local only), dev_sign_in.py (a made-up test user signs in locally without Google), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)

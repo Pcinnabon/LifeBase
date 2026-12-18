@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from 'react-router'
+import { SECTIONS } from '@/sections'
 import {
-  Section,
+  type Section,
   type Locale,
   type ProfileUpdate,
   type UserResponse,
@@ -191,7 +192,7 @@ export function OnboardingPage({ user }: { user: UserResponse }) {
               </p>
             </div>
             <div className="space-y-3">
-              {Object.values(Section).map((section) => (
+              {SECTIONS.map(({ id: section, title, summary }) => (
                 <div
                   key={section}
                   className="flex items-start gap-3 rounded-lg border p-3"
@@ -207,9 +208,9 @@ export function OnboardingPage({ user }: { user: UserResponse }) {
                     htmlFor={`section-${section}`}
                     className="flex flex-col items-start gap-1"
                   >
-                    <span>{t(`sections.${section}.title`)}</span>
+                    <span>{t(title)}</span>
                     <span className="font-normal text-muted-foreground">
-                      {t(`sections.${section}.summary`)}
+                      {t(summary)}
                     </span>
                   </Label>
                 </div>

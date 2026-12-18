@@ -1,8 +1,9 @@
+import { workouts } from '@/sections'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from 'react-router'
-import { putBodyWeight, Section, updateCurrentUser } from '@/api/generated'
+import { putBodyWeight, updateCurrentUser } from '@/api/generated'
 import { useCurrentUser, useStoreProfile } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +15,7 @@ import { ProgramChoiceStep } from './ProgramChoiceStep'
 import { ScheduleStep } from './ScheduleStep'
 import { readyToStart, useProgramStart } from './useProgramStart'
 
-const SECTION = Section.workouts
+const SECTION = workouts.id
 
 type Step = 'program' | 'schedule' | 'weight'
 
@@ -22,7 +23,7 @@ type Step = 'program' | 'schedule' | 'weight'
 export function WorkoutsSetupRoute() {
   const user = useCurrentUser()
   if (user.completed_section_setups.includes(SECTION)) {
-    return <Navigate to="/workouts" replace />
+    return <Navigate to={workouts.path} replace />
   }
   return <WorkoutsSetupPage />
 }

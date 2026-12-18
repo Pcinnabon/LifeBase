@@ -10,7 +10,6 @@ import {
 import { useCurrentUser } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { enabledSections } from '@/sections'
-import { WorkoutsHomeSummary } from '@/workouts/HomeSummary'
 
 /** The summary: one card per enabled section, with today's workouts on the workouts card. */
 export function HomePage() {
@@ -37,10 +36,11 @@ export function HomePage() {
           </Card>
         ) : null}
         {sections.map((section) => {
-          const Icon = section.icon
+          const { icon: Icon, HomeSummary } = section
           return (
             <Link
               key={section.id}
+              data-section={section.id}
               to={section.path}
               className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
@@ -48,15 +48,13 @@ export function HomePage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Icon className="size-5" />
-                    {t(`sections.${section.id}.title`)}
+                    {t(section.title)}
                   </CardTitle>
-                  <CardDescription>
-                    {t(`sections.${section.id}.summary`)}
-                  </CardDescription>
+                  <CardDescription>{t(section.summary)}</CardDescription>
                 </CardHeader>
-                {section.id === 'workouts' ? (
+                {HomeSummary ? (
                   <CardContent>
-                    <WorkoutsHomeSummary />
+                    <HomeSummary />
                   </CardContent>
                 ) : null}
               </Card>
