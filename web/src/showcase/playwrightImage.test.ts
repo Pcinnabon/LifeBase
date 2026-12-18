@@ -1,22 +1,24 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-// CI compares the showcase's screenshots in Playwright's Docker image; its tag must be
-// the Playwright version the references were made with (scripts/showcase-snapshots.ts
-// takes the installed one). When Dependabot raises @playwright/test, this fails until
-// the image in ci.yml is raised too and the references are made again.
+// When upgrading @playwright/test, update the shared image tag and digest in
+// ci.yml and review the screenshot references made by showcase-snapshots.ts.
 
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), 'utf8')
 
-describe('the Playwright image of the showcase CI job', () => {
-  it('matches @playwright/test in package-lock.json', () => {
+describe('the Playwright image for WebKit and showcase CI', () => {
+  it('pins the image matching @playwright/test in package-lock.json', () => {
     const version =
       /"node_modules\/@playwright\/test": \{\s*"version": "([^"]+)"/.exec(
         read('../../package-lock.json'),
       )?.[1]
     const ci = read('../../../.github/workflows/ci.yml')
     expect(version).toBeDefined()
-    expect(ci).toContain(`mcr.microsoft.com/playwright:v${version}-noble`)
+    const image = ci.match(
+      /image: &playwright-image (\S+)@sha256:[a-f0-9]{64}$/m,
+    )
+    expect(image?.[1]).toBe(`mcr.microsoft.com/playwright:v${version}-noble`)
+    expect(ci).toContain('image: *playwright-image')
   })
 })
