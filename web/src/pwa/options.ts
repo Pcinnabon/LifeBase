@@ -29,7 +29,6 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     // theme; the status bar takes the theme-color meta tags of index.html (light and
     // dark). Set to undefined rather than left out, or vite-plugin-pwa adds its own.
     theme_color: undefined,
-    // Temporary icons drawn from the current logo, until the design pass (#77).
     icons: [
       { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
       { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },

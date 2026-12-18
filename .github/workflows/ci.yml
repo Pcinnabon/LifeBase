@@ -118,6 +118,8 @@ jobs:
       # The website's CSS variables and the Compose theme must match design/tokens.json.
       - name: Design tokens match the generated files
         run: npm run tokens:check
+      - name: App icons match the logo
+        run: npm run icons:check
 
       - name: Format (Prettier)
         run: npm run format:check

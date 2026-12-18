@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { Logo } from '@/components/Logo'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import {
@@ -64,7 +65,7 @@ function SignInFirst({ token }: { token: string }) {
     <FullScreen>
       <div className="space-y-8 text-center">
         <div className="space-y-3">
-          <img src="/favicon.svg" alt="" className="mx-auto size-16" />
+          <Logo size={64} className="mx-auto" />
           <h1 className="text-2xl font-semibold">{t('invite.title')}</h1>
           <p className="text-muted-foreground">{t('invite.signInText')}</p>
         </div>
