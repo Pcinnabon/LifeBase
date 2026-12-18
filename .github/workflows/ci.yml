@@ -172,6 +172,10 @@ jobs:
     name: Web in WebKit (iPhone)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # WebKit and its system libraries are preinstalled. Keep the shared image
+    # in sync with @playwright/test (web/src/showcase/playwrightImage.test.ts).
+    container:
+      image: &playwright-image mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
     defaults:
       run:
         working-directory: web
@@ -187,25 +191,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Playwright's own WebKit build and the system libraries it needs, in the version
-      # that matches @playwright/test in package-lock.json.
-      - name: Install WebKit
-        run: npx playwright install --with-deps webkit
-
       - name: Build and run the WebKit tests
         run: npm run e2e
 
   # Screenshots of the design system showcase (web/e2e-showcase/) in WebKit and
   # Chromium, compared with the committed references. It runs in Playwright's Docker
   # image, where the references are made (npm --prefix web run showcase:update), so
-  # fonts are drawn the same and no system packages are downloaded. The image's tag
-  # matches @playwright/test in package-lock.json (web/src/showcase/playwrightImage.test.ts).
+  # fonts are drawn the same and no system packages are downloaded.
   showcase:
     name: Design showcase screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      image: *playwright-image
       options: --ipc=host
     defaults:
       run:
