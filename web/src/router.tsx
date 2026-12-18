@@ -1,3 +1,4 @@
+import { watchlist, workouts } from '@/sections'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { SessionGate } from '@/auth/SessionGate'
 import { WelcomePage } from '@/auth/WelcomePage'
@@ -37,10 +38,10 @@ export const routes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: 'watchlist', element: <WatchlistsPage /> },
+          { path: watchlist.path, element: <WatchlistsPage /> },
           { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
-          { path: 'workouts', element: <WorkoutsPage /> },
-          { path: 'workouts/setup', element: <WorkoutsSetupRoute /> },
+          { path: workouts.path, element: <WorkoutsPage /> },
+          { path: workouts.setupPath, element: <WorkoutsSetupRoute /> },
           { path: 'workouts/new', element: <AddProgramPage /> },
           { path: 'workouts/practices/new', element: <AddPracticePage /> },
           { path: 'workouts/archive', element: <ArchivePage /> },

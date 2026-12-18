@@ -1,6 +1,7 @@
+import { workouts } from '@/sections'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate } from 'react-router'
-import { Section, useListPrograms, type ProgramSummary } from '@/api/generated'
+import { useListPrograms, type ProgramSummary } from '@/api/generated'
 import { useCurrentUser } from '@/auth/session'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -30,8 +31,8 @@ const ARCHIVE_COUNT = { status: 'archived', limit: 1 } as const
  */
 export function WorkoutsPage() {
   const user = useCurrentUser()
-  if (!user.completed_section_setups.includes(Section.workouts)) {
-    return <Navigate to="/workouts/setup" replace />
+  if (!user.completed_section_setups.includes(workouts.id)) {
+    return <Navigate to={workouts.setupPath} replace />
   }
   return <ProgramsOverview />
 }
@@ -71,9 +72,9 @@ function ProgramsOverview() {
           <Card>
             <CardHeader>
               <CardTitle>
-                <h3>{t('workouts.emptyTitle')}</h3>
+                <h3>{t(workouts.emptyTitle)}</h3>
               </CardTitle>
-              <CardDescription>{t('workouts.emptyText')}</CardDescription>
+              <CardDescription>{t(workouts.emptyText)}</CardDescription>
             </CardHeader>
           </Card>
         ) : (
