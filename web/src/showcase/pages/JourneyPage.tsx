@@ -1,6 +1,9 @@
+import { useProfilePanel, scenarios, type ProfileMode } from './ProfilePanel'
+import { useTodayWorkouts } from './TodayWorkouts'
+import { useTodayWatchlist } from './TodayWatchlist'
 import { showcaseAvatar } from '../avatars'
-import type { DefaultAvatar } from '@/api/generated'
-import { useState } from 'react'
+import { DefaultAvatar } from '@/api/generated'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -51,7 +54,8 @@ const headings: Screen[] = ['home', 'catalog', 'profile', ...sections]
 const defaults = sections.slice(0, 2)
 type Screen = 'catalog' | 'home' | 'profile' | Section
 const modes = ['normal', 'first', 'loading', 'error'] as const
-type Mode = 'first' | 'normal' | 'loading' | 'error'
+const dayModes = [...modes, 'newbie', 'films', 'finished'] as const
+type Mode = (typeof dayModes)[number]
 const codes = {
   catalog: 'C1',
   home: 'H1',
@@ -66,24 +70,74 @@ const actions = {
   health: 'weigh',
 } as const
 
+export function ProfileJourney() {
+  const [scenario, choose] = useState<ProfileMode>('normal')
+  const [round, restart] = useState(0)
+  const { full } = useSettings()
+  const { t } = useTranslation('showcase')
+  return (
+    <div className={full ? '' : 'space-y-3'}>
+      {!full && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <label>
+            {t('journey.demo')}{' '}
+            <select
+              className="rounded-md border bg-background p-2"
+              value={scenario}
+              onChange={(e) =>
+                choose(
+                  scenarios.find((value) => value === e.target.value) ??
+                    'normal',
+                )
+              }
+            >
+              {scenarios.map((value) => (
+                <option key={value} value={value}>
+                  {t(`member.${value}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            variant="ghost"
+            aria-label={t('journey.reset')}
+            onClick={() => restart(round + 1)}
+          >
+            <RotateCcw />
+          </Button>
+        </div>
+      )}
+      <JourneyPage key={scenario + round} profileMode={scenario} />
+    </div>
+  )
+}
 export function JourneyPage({
+  profileMode,
+  today = false,
   initial,
-  avatar,
   display,
   nickname,
   again,
 }: {
+  profileMode?: ProfileMode
+  today?: boolean
   initial?: Section[]
-  avatar?: DefaultAvatar | null
   display?: string
   nickname?: string
   again?: () => void
 } = {}) {
-  const { t } = useTranslation('showcase')
+  const { t, i18n } = useTranslation('showcase')
   const { theme, set, full } = useSettings()
   const ThemeIcon = { system: Monitor, light: Sun, dark: Moon }[theme]
+  const [avatar] = useState(() => {
+    if (!initial) return null
+    const pictures = Object.values(DefaultAvatar)
+    return pictures[Math.floor(Math.random() * pictures.length)]
+  })
   const [mode, change] = useState<Mode>('normal')
-  const [stack, move] = useState<Screen[]>([initial ? 'home' : 'catalog'])
+  const [stack, move] = useState<Screen[]>(
+    profileMode ? ['home', 'profile'] : [initial || today ? 'home' : 'catalog'],
+  )
   const screen = stack.at(-1) ?? 'catalog'
   const [active, enable] = useState(initial ?? defaults)
   const [seen, complete] = useState<Section[]>(initial ? [] : defaults)
@@ -107,17 +161,96 @@ export function JourneyPage({
       : t(`journey.${id}`)
   const current = sections.find((id) => id === screen)
   const setup = current && !seen.includes(current)
-  const showBack = !current && stack.length > 1
+  const [trail, navigate] = useState<string[]>([])
+  const scroll = useRef(0)
+  const content = useRef<HTMLDivElement>(null)
+  const inProfile = screen === 'profile'
+  const member = useProfilePanel(
+    profileMode ?? 'normal',
+    {
+      name: display ?? t('setup.guest'),
+      nick: nickname ?? 'alex_42',
+      avatar: avatar
+        ? showcaseAvatar(avatar)
+        : profileMode
+          ? showcaseAvatar(DefaultAvatar.avatar_08)
+          : '',
+    },
+    trail,
+    navigate,
+    () => go('catalog'),
+    num,
+  )
+  const showBack = current ? trail.length > 0 : stack.length > 1
   const sorted = [...active].sort(
     (a, b) =>
       Number(pins.includes(b)) - Number(pins.includes(a)) ||
       visits[b] - visits[a],
   )
+  const [usage, setUsage] = useState<Record<string, number>>({})
+  function used(id: string) {
+    setUsage((previous) => ({ ...previous, [id]: (previous[id] ?? 0) + 1 }))
+  }
+  const work = useTodayWorkouts(
+    trail,
+    (...path) => {
+      if (path[0] === 'practice') used('practice')
+      go('workouts')
+      navigate(path)
+    },
+    back,
+    () => used('weight'),
+    num,
+  )
+  const watch = useTodayWatchlist(
+    mode === 'films',
+    trail,
+    (...path) => {
+      if (path.length === 1 && path[0]) used(path[0])
+      go('watchlist')
+      navigate(path)
+    },
+    num,
+  )
+  const [returning, returnLater] = useState(false)
+  const firstVisit = !!initial || mode === 'newbie'
+  const tasks =
+    firstVisit && !returning ? active.filter((id) => !seen.includes(id)) : []
+  const demo = !firstVisit && mode !== 'first' && mode !== 'finished'
+  const hasWatch = demo && active.includes('watchlist')
+  const hasWork = demo && active.includes('workouts')
+  // The workout is the demo's lead until cross-section priority is decided.
+  const primary = hasWork && work.primary
+  const hero =
+    screen === 'home' && mode !== 'loading' && mode !== 'error' && primary
+  const toolbar = useRef<HTMLElement>(null)
+  function syncHeader(node: HTMLDivElement) {
+    const task = node.querySelector<HTMLElement>('[data-tile="primary"]')
+    const expanded = !!task && node.scrollTop < task.offsetHeight - 0.5
+    toolbar.current?.toggleAttribute('data-expanded', expanded)
+    if (task) task.inert = !expanded
+  }
+  const tiles = [
+    { id: 'now', content: hasWatch && watch.card },
+    { id: 'practice', content: hasWork && work.routine },
+    { id: 'weight', content: hasWork && work.weighIn },
+    { id: 'unrated', content: hasWatch && watch.summary },
+    { id: 'club', content: hasWatch && watch.invite },
+  ]
+    .filter((item) => item.content)
+    .sort((a, b) => (usage[b.id] ?? 0) - (usage[a.id] ?? 0))
+    .slice(0, primary ? 2 : 3)
   function reset(next: Mode) {
+    setUsage({})
+    watch.reset()
+    work.reset()
+    returnLater(false)
+    navigate([])
+    scroll.current = 0
     change(next)
-    move([next === 'first' ? 'home' : 'catalog'])
+    move([today || next === 'first' ? 'home' : 'catalog'])
     enable(next === 'first' ? [] : defaults)
-    complete(next === 'first' ? [] : defaults)
+    complete(next === 'first' || next === 'newbie' ? [] : defaults)
     pin([])
     count({ watchlist: 0, workouts: 0, health: 0 })
     select(null)
@@ -125,6 +258,8 @@ export function JourneyPage({
   }
   function go(id: Screen) {
     if (id === screen) return
+    if (screen === 'home') scroll.current = content.current?.scrollTop ?? 0
+    navigate([])
     const section = sections.find((s) => s === id)
     if (section) {
       if (!active.includes(section)) enable([...active, section])
@@ -136,6 +271,7 @@ export function JourneyPage({
     move(previous < 0 ? [...stack, id] : stack.slice(0, previous + 1))
   }
   function back() {
+    navigate([])
     if (current && setup) complete([...seen, current])
     move(stack.length > 1 ? stack.slice(0, -1) : ['catalog'])
   }
@@ -172,7 +308,7 @@ export function JourneyPage({
       </button>
     )
   }
-  const switcher = (showLabel = false) => (
+  const switcher = () => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
@@ -183,7 +319,6 @@ export function JourneyPage({
         >
           {num('N4')}
           <ThemeIcon />
-          {showLabel && t(`controls.themes.${theme}`)}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -261,10 +396,125 @@ export function JourneyPage({
       </section>
     )
   }
+  if (member.gate)
+    return (
+      <>
+        {member.gate}
+        {member.dialog}
+      </>
+    )
   const Icon = current ? icons[current] : active.length ? Check : LayoutGrid
+  const bar = (
+    <header
+      ref={toolbar}
+      data-section={hero ? 'workouts' : undefined}
+      className="demo-toolbar group/header shrink-0 sticky top-0 z-10 bg-card"
+    >
+      <div
+        style={full ? { paddingRight: '3.5rem' } : undefined}
+        className="relative flex h-16 items-center gap-2 pl-5 pr-3"
+      >
+        <Button
+          variant="ghost"
+          aria-label={t('journey.back')}
+          onClick={() =>
+            current || (inProfile && member.selected)
+              ? navigate(trail.slice(0, -1))
+              : back()
+          }
+          aria-hidden={!showBack}
+          inert={!showBack}
+          className={`absolute left-2 transition-opacity duration-(--duration-base) ease-standard ${showBack ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        >
+          {num('N5')}
+          <ArrowLeft />
+        </Button>
+        <div
+          className={`mr-auto min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-standard ${showBack ? (numbers && !full ? 'pl-16' : 'pl-8') : 'pl-0'}`}
+        >
+          <div className="flex items-center gap-1">
+            {num(
+              (inProfile ? member.code : codes[screen]) + (setup ? '.0' : ''),
+            )}
+            <h1 className="relative min-w-0 flex-1 font-heading text-lg font-bold">
+              {headings.map((id) => (
+                <span
+                  key={id}
+                  aria-hidden={id !== screen}
+                  className={`block ${id === 'profile' && member.selected ? 'text-base leading-tight break-words' : 'truncate'} transition-opacity duration-(--duration-base) ease-standard ${id === screen ? 'opacity-100' : 'absolute inset-0 opacity-0 pointer-events-none'}`}
+                >
+                  {id === 'home'
+                    ? t('journey.today')
+                    : id === 'profile'
+                      ? member.title
+                      : name(id)}
+                </span>
+              ))}
+            </h1>
+          </div>
+          {screen === 'home' && (
+            <p className="text-sm text-muted-foreground first-letter:uppercase group-data-expanded/header:text-on-tone">
+              {new Intl.DateTimeFormat(i18n.language, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              }).format(new Date(2025, 11, 17))}
+            </p>
+          )}
+        </div>
+        {!setup && <div className="hidden @2xl:block">{switcher()}</div>}
+        {current ? (
+          <Button
+            variant="ghost"
+            className="h-10 min-w-10"
+            aria-label={t('journey.closeSection')}
+            onClick={back}
+          >
+            {num('N6')}
+            <X className="size-5" />
+          </Button>
+        ) : inProfile ? null : (
+          <>
+            {num('N1')}
+            <button
+              type="button"
+              className="grid size-10 place-items-center rounded-full bg-tone-container font-heading text-sm font-bold text-on-tone-container"
+              aria-label={name('profile')}
+              onClick={() => go('profile')}
+            >
+              {member.person.avatar ? (
+                <img
+                  className="size-10 rounded-full"
+                  src={member.person.avatar}
+                  alt=""
+                />
+              ) : member.person.name === t('setup.guest') ? (
+                'AM'
+              ) : (
+                member.person.name.slice(0, 2).toUpperCase()
+              )}
+            </button>
+          </>
+        )}
+      </div>
+    </header>
+  )
+
   return (
     <div className={full ? '@container' : '@container space-y-3'}>
-      {again && !full ? (
+      {member.dialog}
+      {profileMode ? (
+        !full && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={numbers}
+              onChange={(e) => label(e.target.checked)}
+            />
+            {t('journey.numbers')}
+          </label>
+        )
+      ) : again && !full ? (
         <Button variant="outline" onClick={again}>
           {t('setup.reset')}
         </Button>
@@ -277,12 +527,17 @@ export function JourneyPage({
                 className="rounded-md border bg-background p-2"
                 value={mode}
                 onChange={(e) =>
-                  reset(modes.find((m) => m === e.target.value) ?? 'normal')
+                  reset(dayModes.find((m) => m === e.target.value) ?? 'normal')
                 }
               >
-                {modes.map((m) => (
+                {(today ? dayModes : modes).map((m) => (
                   <option key={m} value={m}>
-                    {t(`journey.${m}`)}
+                    {m === 'films' ||
+                    m === 'finished' ||
+                    m === 'newbie' ||
+                    (m === 'normal' && today)
+                      ? t(`day.${m}`)
+                      : t(`journey.${m}`)}
                   </option>
                 ))}
               </select>
@@ -305,11 +560,21 @@ export function JourneyPage({
           </div>
         )
       )}
+      {firstVisit &&
+        !returning &&
+        !full &&
+        screen === 'home' &&
+        tasks.length > 0 && (
+          <Button variant="outline" onClick={() => returnLater(true)}>
+            {t('day.again')}
+          </Button>
+        )}
       <div
         className={
           full
             ? 'flex h-[calc(100dvh-env(safe-area-inset-top))] overflow-hidden bg-muted/30'
-            : 'flex min-h-[32rem] overflow-hidden rounded-lg border bg-muted/30'
+            : (hero ? 'h-[80dvh] ' : '') +
+              'flex min-h-[32rem] overflow-hidden rounded-lg border bg-muted/30'
         }
       >
         {!setup && (
@@ -324,127 +589,126 @@ export function JourneyPage({
           </nav>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header
-            style={full ? { paddingRight: '3.5rem' } : undefined}
-            className="relative flex items-center gap-2 border-b bg-card py-3 pl-5 pr-3"
-          >
-            <Button
-              variant="ghost"
-              aria-label={t('journey.back')}
-              onClick={back}
-              aria-hidden={!showBack}
-              inert={!showBack}
-              className={`absolute left-2 transition-opacity duration-(--duration-base) ease-standard ${showBack ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-            >
-              {num('N5')}
-              <ArrowLeft />
-            </Button>
-            <div
-              className={`mr-auto min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-standard ${showBack ? (numbers && !full ? 'pl-16' : 'pl-8') : 'pl-0'}`}
-            >
-              {num(codes[screen] + (setup ? '.0' : ''))}
-              <h1 className="relative font-heading text-lg font-bold">
-                {headings.map((id) => (
-                  <span
-                    key={id}
-                    aria-hidden={id !== screen}
-                    className={`block truncate transition-opacity duration-(--duration-base) ease-standard ${id === screen ? 'opacity-100' : 'absolute inset-0 opacity-0 pointer-events-none'}`}
-                  >
-                    {id === 'home' ? t('journey.today') : name(id)}
-                  </span>
-                ))}
-              </h1>
-            </div>
-            {!setup && <div className="hidden @2xl:block">{switcher()}</div>}
-            {current ? (
-              <Button
-                variant="ghost"
-                className="h-10 min-w-10"
-                aria-label={t('journey.closeSection')}
-                onClick={back}
-              >
-                {num('N6')}
-                <X className="size-5" />
-              </Button>
-            ) : (
-              <>
-                {num('N1')}
-                <button
-                  type="button"
-                  className="grid size-10 place-items-center rounded-full bg-tone-container font-heading text-sm font-bold text-on-tone-container"
-                  aria-label={name('profile')}
-                  onClick={() => go('profile')}
-                >
-                  {avatar ? (
-                    <img
-                      className="size-10 rounded-full"
-                      src={showcaseAvatar(avatar)}
-                      alt=""
-                    />
-                  ) : (
-                    (display?.slice(0, 2).toUpperCase() ?? 'AM')
-                  )}
-                </button>
-              </>
-            )}
-          </header>
+          {!hero && bar}
           <div
-            key={screen + mode}
-            className={`demo-screen-in overflow-y-auto mx-auto w-full max-w-2xl flex-1 px-3 @2xl:px-6 ${screen === 'catalog' || screen === 'profile' ? 'pb-6' : 'flex flex-col'}`}
+            key={screen + mode + trail.join('/')}
+            ref={(node) => {
+              content.current = node
+              if (node) {
+                if (screen === 'home') node.scrollTop = scroll.current
+                syncHeader(node)
+              }
+            }}
+            onScroll={(event) => {
+              if (screen === 'home') {
+                scroll.current = event.currentTarget.scrollTop
+                syncHeader(event.currentTarget)
+              }
+            }}
+            className={`demo-screen-in ${hero ? 'snap-y snap-mandatory scroll-pt-16' : ''} [overflow-anchor:none] overflow-y-auto mx-auto w-full ${hero || (current === 'watchlist' && hasWatch && !trail.length) ? '' : (screen === 'home' || inProfile ? 'max-w-6xl' : 'max-w-2xl') + ' px-3 @2xl:px-6'} flex-1 ${screen === 'catalog' || screen === 'profile' ? 'pb-6' : 'flex flex-col'}`}
           >
-            {screen === 'catalog' ? (
-              mode === 'loading' ? (
-                <div role="status" className="space-y-3 pt-6">
-                  {t('journey.loading')}
-                  {sections.map((id) => (
-                    <div key={id} className="h-24 rounded-lg bg-muted" />
-                  ))}
-                </div>
-              ) : mode === 'error' ? (
-                <div
-                  role="alert"
-                  className="flex flex-col items-center gap-4 py-16"
-                >
-                  <CircleAlert />
-                  {t('journey.failed')}
-                  <Button onClick={() => change('normal')}>
-                    {num('C1.4')}
-                    {t('journey.retry')}
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  {cards(sorted, true)}
-                  {cards(
-                    sections.filter((id) => !active.includes(id)),
-                    false,
-                  )}
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    {t('journey.hint')}
-                  </p>
-                </>
-              )
-            ) : screen === 'profile' ? (
-              <div className="mt-6 grid gap-4">
-                {display && (
-                  <p className="break-words">
-                    {display} · @{nickname}
-                  </p>
-                )}
-                <Button
-                  className="hidden @2xl:inline-flex"
-                  variant="outline"
-                  onClick={() => go('catalog')}
-                >
-                  <LayoutGrid />
-                  {name('catalog')}
-                </Button>
-                <div className="flex items-center justify-between">
-                  {t('controls.theme')}
-                  {switcher(true)}
-                </div>
-                <p>{t('journey.preview')}</p>
+            {hero && bar}
+            {hero && (
+              <div
+                data-tile="primary"
+                data-section="workouts"
+                className="snap-start shrink-0 bg-card"
+              >
+                {hero}
               </div>
+            )}
+            {(screen === 'catalog' || screen === 'home') &&
+            mode === 'loading' ? (
+              <div role="status" className="space-y-3 pt-6">
+                {t('journey.loading')}
+                {sections.map((id) => (
+                  <div key={id} className="h-24 rounded-lg bg-muted" />
+                ))}
+              </div>
+            ) : (screen === 'catalog' || screen === 'home') &&
+              mode === 'error' ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center gap-4 py-16"
+              >
+                <CircleAlert />
+                {screen === 'home' ? t('day.failed') : t('journey.failed')}
+                <Button onClick={() => change('normal')}>
+                  {num(screen === 'home' ? 'H1.0' : 'C1.4')}
+                  {t('journey.retry')}
+                </Button>
+              </div>
+            ) : screen === 'catalog' ? (
+              <>
+                {cards(sorted, true)}
+                {cards(
+                  sections.filter((id) => !active.includes(id)),
+                  false,
+                )}
+                <p className="mt-4 text-sm text-muted-foreground">
+                  {t('journey.hint')}
+                </p>
+              </>
+            ) : inProfile ? (
+              member.panel
+            ) : current === 'watchlist' && hasWatch ? (
+              watch.detail
+            ) : current === 'workouts' && hasWork ? (
+              work.detail
+            ) : screen === 'home' && tasks.length ? (
+              <div className="grid gap-3 py-6">
+                {tasks.map((id, index) => {
+                  const Symbol = icons[id]
+                  return (
+                    <button
+                      key={id}
+                      data-section={id}
+                      className="flex items-center gap-3 rounded-lg border bg-card p-4 text-left font-medium"
+                      onClick={() => go(id)}
+                    >
+                      <span className="rounded-md bg-tone-container p-3 text-on-tone-container">
+                        <Symbol />
+                      </span>
+                      <span className="flex-1">
+                        {num('H1.0.' + (index + 1))}{' '}
+                        {id === 'watchlist'
+                          ? t('journey.create')
+                          : t('day.setup', { section: name(id) })}
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  )
+                })}
+                <p className="text-sm text-muted-foreground">
+                  {t('day.todayOnly')}
+                </p>
+              </div>
+            ) : screen === 'home' && (hasWatch || hasWork) ? (
+              <>
+                <div
+                  className={
+                    (hero
+                      ? 'mx-auto w-full max-w-6xl shrink-0 px-3 @2xl:px-6 ' +
+                        'snap-start min-h-[calc(100%_-_4rem)] '
+                      : '') +
+                    (hasWatch
+                      ? 'grid content-start items-start gap-5 py-5 @5xl:grid-cols-[minmax(0,1.8fr)_minmax(16rem,1fr)]'
+                      : 'mx-auto w-full max-w-2xl py-5')
+                  }
+                >
+                  <div
+                    className={`grid min-w-0 gap-3 @5xl:sticky ${hero ? '@5xl:top-21' : '@5xl:top-5'}`}
+                  >
+                    {tiles.map(({ id, content: tile }) => (
+                      <div key={id} data-tile={id} className="grid">
+                        {tile}
+                      </div>
+                    ))}
+                    {!primary && !tiles.length && <h2>{t('journey.done')}</h2>}
+                  </div>
+                  {hasWatch && watch.feed}
+                </div>
+              </>
             ) : (
               <div
                 data-section={current}
@@ -471,20 +735,11 @@ export function JourneyPage({
                           {num('S1')}
                           {t(`journey.${actions[current]}`)}
                         </Button>
-                        {current === 'watchlist' && (
-                          <Button
-                            variant="secondary"
-                            onClick={() => complete([...seen, current])}
-                          >
-                            {num('S2')}
-                            {t('journey.wait')}
-                          </Button>
-                        )}
                         <Button
                           variant="ghost"
                           onClick={() => complete([...seen, current])}
                         >
-                          {num('S3')}
+                          {num('S2')}
                           {t('journey.skip')}
                         </Button>
                       </>
@@ -501,7 +756,7 @@ export function JourneyPage({
                     </h2>
                     <p>{t('journey.emptyText')}</p>
                     <Button onClick={() => go('catalog')}>
-                      {num('H1.1')}
+                      {num('H1.0')}
                       {t('journey.choose')}
                     </Button>
                   </>
@@ -509,7 +764,7 @@ export function JourneyPage({
               </div>
             )}
           </div>
-          {!current && (
+          {!current && !(inProfile && member.selected) && (
             <nav className="border-t bg-card px-2 pt-1 pb-[calc(0.25rem+var(--demo-bottom))] @2xl:hidden">
               <div className="relative flex gap-2">
                 <span

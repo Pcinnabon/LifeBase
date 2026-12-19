@@ -15,7 +15,7 @@ const BUDGET = {
   // Scripts the first page loads (the entry script and its preloaded chunks).
   initialJs: 295,
   // Stylesheets the first page loads.
-  initialCss: 19,
+  initialCss: 20,
   // Every script of the build, also pages loaded on demand (charts, editor).
   allJs: 440,
   // Font files stored on the device by the service worker (Latin and Cyrillic).

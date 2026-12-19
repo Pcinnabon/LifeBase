@@ -19,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
-from app.models.common import Timestamps, UTCDateTime, UUIDPrimaryKey, str_enum
+from app.models.common import Timestamps, UTCDateTime, UUIDPrimaryKey, str_enum, utc_now
 
 TITLE_MAX_LENGTH = 300
 # A TMDB image path such as "/abc123.jpg"; clients build the image address and size.
@@ -89,7 +89,7 @@ class Title(UUIDPrimaryKey, Timestamps, Base):
         # ID; NULLs never conflict, so any number of them is allowed.
         UniqueConstraint("watchlist_id", "tmdb_type", "tmdb_id"),
         # The entry list is filtered by status within a watchlist.
-        Index("ix_titles_watchlist_id_status", "watchlist_id", "status"),
+        Index("ix_titles_list_status_changed", "watchlist_id", "status", "status_changed_at"),
         # The TMDB refresh job looks for linked entries not refreshed for a while.
         Index("ix_titles_tmdb_synced_at", "tmdb_synced_at"),
         CheckConstraint("year BETWEEN 1870 AND 2200", name="year_range"),
@@ -115,6 +115,8 @@ class Title(UUIDPrimaryKey, Timestamps, Base):
     status: Mapped[TitleStatus] = mapped_column(
         str_enum(TitleStatus, "title_status"), default=TitleStatus.WANT
     )
+    # Entries from before status tracking keep NULL until their next status change.
+    status_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=utc_now)
     tmdb_type: Mapped[TmdbMediaType | None] = mapped_column(
         str_enum(TmdbMediaType, "tmdb_media_type")
     )

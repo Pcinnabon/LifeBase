@@ -12,9 +12,9 @@ import {
 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
-import { TmdbAttribution } from '@/components/TmdbAttribution'
+import { PrivacyText } from './PrivacyText'
 import { useSettings } from '../settings'
-import { Door } from './Door'
+import { Door } from '@/auth/WelcomeDoor'
 
 const modes = [
   'normal',
@@ -41,27 +41,12 @@ const items = [
   ['sport', Dumbbell, 'workouts'],
   ['weight', HeartPulse, 'health'],
 ] as const
-const policy = [
-  'operator',
-  'collected',
-  'purposes',
-  'visible',
-  'sharing',
-  'storage',
-  'cookies',
-  'retention',
-  'deletion',
-  'rights',
-  'children',
-  'changes',
-] as const
-
 export function ArrivalPage() {
   const { t, i18n } = useTranslation()
   const { t: s } = useTranslation('showcase', { keyPrefix: 'arrival' })
   const { t: ui } = useTranslation('showcase', { keyPrefix: 'journey' })
-  const { full, set } = useSettings()
-  const [mode, choose] = useState<Mode>('normal')
+  const { full, set, params } = useSettings()
+  const [mode, choose] = useState<Mode>(params.has('invite') ? 'app' : 'normal')
   const [round, replay] = useState(0)
   const [step, go] = useState<Step>('welcome')
   const [numbers, label] = useState(true)
@@ -151,8 +136,8 @@ export function ArrivalPage() {
         <header
           className={
             full
-              ? 'flex items-center gap-2 px-6 py-3 pr-14'
-              : 'flex items-center gap-2 px-6 py-3'
+              ? 'demo-toolbar flex items-center gap-2 px-6 pr-14'
+              : 'demo-toolbar flex items-center gap-2 px-6'
           }
         >
           {step !== 'welcome' && (
@@ -244,18 +229,7 @@ export function ArrivalPage() {
               <h1 className="font-heading text-xl font-bold">
                 {t('privacy.title')}
               </h1>
-              <p>{t('privacy.intro')}</p>
-              {policy.map((key) => (
-                <section key={key}>
-                  <h2 className="font-bold">{t(`privacy.${key}.title`)}</h2>
-                  <p className="whitespace-pre-line">
-                    {t(`privacy.${key}.text`)}
-                  </p>
-                </section>
-              ))}
-              <TmdbAttribution />
-              <h2 className="font-bold">{t('privacy.contact.title')}</h2>
-              <p>{t('privacy.contact.notSet')}</p>
+              <PrivacyText />
               <Button onClick={() => go('welcome')}>{s('start')}</Button>
             </article>
           ) : (

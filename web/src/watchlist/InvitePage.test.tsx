@@ -32,16 +32,19 @@ describe('the invite page', () => {
     fakeApi(null)
     renderRoute('/invite/abc123')
     expect(
-      await screen.findByRole('heading', {
-        name: 'You are invited to a watchlist',
-      }),
+      await screen.findByText('Sign in to view your invitation'),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Sign in with Google' }),
     ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
+    const events = userEvent.setup()
+    await events.click(screen.getByRole('link', { name: /privacy policy/ }))
+    await events.click(
+      await screen.findByRole('button', { name: 'Back to welcome' }),
+    )
     expect(
-      screen.getByRole('link', { name: 'privacy policy' }),
-    ).toBeInTheDocument()
+      await screen.findByRole('link', { name: 'Sign in with Google' }),
+    ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
   })
 
   it('shows who invites where, and joining opens the watchlist', async () => {

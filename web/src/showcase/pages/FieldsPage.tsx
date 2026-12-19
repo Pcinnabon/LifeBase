@@ -32,11 +32,11 @@ export function FieldsPage() {
               <Input id={`${id}-empty`} placeholder={t('demo.watchlist')} />
             </div>
             <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label={t('fields.search')}
                 placeholder={t('fields.search')}
-                className="pl-8"
+                type="search"
               />
             </div>
           </Specimen>

@@ -264,9 +264,14 @@ function Frame({
 }
 
 function Content({ settings }: { settings: Settings }) {
-  const journey = ['/navigation', '/welcome', '/onboarding'].includes(
-    useLocation().pathname,
-  )
+  const journey = [
+    '/navigation',
+    '/welcome',
+    '/onboarding',
+    '/today',
+    '/profile',
+  ].includes(useLocation().pathname)
+  const wideJourney = ['/today', '/profile'].includes(useLocation().pathname)
   const { t } = useTranslation('showcase')
   // Side by side: a phone and a desktop in the chosen theme.
   if (settings.view === 'side') {
@@ -274,7 +279,10 @@ function Content({ settings }: { settings: Settings }) {
       <div
         className={cn(
           'flex gap-4',
-          journey && 'overflow-x-auto [&>figure:last-child]:min-w-[740px]',
+          journey && 'overflow-x-auto',
+          wideJourney
+            ? '[&>figure:last-child]:min-w-[1100px]'
+            : journey && '[&>figure:last-child]:min-w-[740px]',
         )}
       >
         <Frame
@@ -308,9 +316,13 @@ function Shell() {
   const settings = useSettings()
   useApplySettings(settings)
   const { full, set } = settings
-  const journey = ['/navigation', '/welcome', '/onboarding'].includes(
-    useLocation().pathname,
-  )
+  const journey = [
+    '/navigation',
+    '/welcome',
+    '/onboarding',
+    '/today',
+    '/profile',
+  ].includes(useLocation().pathname)
   React.useEffect(() => {
     if (!full) return undefined
     const changed = () => {

@@ -3,6 +3,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { SessionGate } from '@/auth/SessionGate'
 import { WelcomePage } from '@/auth/WelcomePage'
 import { AppLayout } from '@/layout/AppLayout'
+import { SectionsPage } from '@/pages/SectionsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { OnboardingRoute } from '@/pages/OnboardingPage'
@@ -18,6 +19,7 @@ import { CalendarPage } from '@/workouts/CalendarPage'
 import { EditProgramPage } from '@/workouts/EditProgramPage'
 import { ProgramPage } from '@/workouts/ProgramPage'
 import { WorkoutSessionPage } from '@/workouts/WorkoutSessionPage'
+import { WorkoutOrderPage } from '@/workouts/WorkoutOrderPage'
 import { WorkoutsPage } from '@/workouts/WorkoutsPage'
 import { StatsPage } from '@/workouts/StatsPage'
 import { WeightPage } from '@/workouts/WeightPage'
@@ -42,6 +44,7 @@ export const routes: RouteObject[] = [
           { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
           { path: workouts.path, element: <WorkoutsPage /> },
           { path: workouts.setupPath, element: <WorkoutsSetupRoute /> },
+          { path: 'workouts/order', element: <WorkoutOrderPage /> },
           { path: 'workouts/new', element: <AddProgramPage /> },
           { path: 'workouts/practices/new', element: <AddPracticePage /> },
           { path: 'workouts/archive', element: <ArchivePage /> },
@@ -58,9 +61,10 @@ export const routes: RouteObject[] = [
             element: <EditProgramPage />,
           },
           {
-            path: 'profile',
-            element: <ProfilePage />,
+            path: 'sections',
+            element: <SectionsPage />,
           },
+          { path: 'profile/*', element: <ProfilePage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

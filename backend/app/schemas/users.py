@@ -47,6 +47,10 @@ class UserResponse(BaseModel):
         description="Code of the chosen default avatar picture; null if none is chosen."
     )
     avatar_token: str | None = Field(exclude=True)
+    workout_program_order: list[uuid.UUID] = Field(
+        description="Preferred program IDs, first to last. "
+        "Ignore inactive IDs and append unranked programs."
+    )
     enabled_sections: list[Section] = Field(
         description="Sections the user has turned on, in the portal's order; may be empty."
     )
@@ -143,6 +147,20 @@ class ProfileUpdate(BaseModel):
     default_avatar: DefaultAvatar | None = Field(
         default=None, description="A default avatar code; null removes the choice."
     )
+    workout_program_order: list[uuid.UUID] | None = Field(
+        default=None,
+        max_length=100,
+        description="Active workout program IDs in preferred order. "
+        "An empty list resets the order.",
+    )
+
+    @field_validator("workout_program_order")
+    @classmethod
+    def _unique_programs(cls, value: list[uuid.UUID]) -> list[uuid.UUID]:
+        if len(value) != len(set(value)):
+            raise ValueError("duplicate program")
+        return value
+
     enabled_sections: list[Section] | None = Field(
         default=None,
         max_length=len(Section),
@@ -164,6 +182,7 @@ class ProfileUpdate(BaseModel):
         "locale",
         "timezone",
         "theme",
+        "workout_program_order",
         "enabled_sections",
         "onboarding_completed",
         "completed_section_setups",

@@ -31,7 +31,7 @@ describe('OnboardingPage', () => {
     expect(name).toHaveValue('Name From Google')
     await user.clear(name)
     await user.type(name, '  New Name ')
-    await user.click(screen.getByRole('button', { name: 'Avatar 3' }))
+    expect(screen.queryByRole('button', { name: 'Avatar 3' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Next' }))
 
     expect(screen.getByText('Step 2 of 3')).toBeInTheDocument()
@@ -64,7 +64,7 @@ describe('OnboardingPage', () => {
     await waitFor(() => {
       expect(saved(calls)).toEqual({
         display_name: 'New Name',
-        default_avatar: 'avatar_03',
+        default_avatar: expect.stringMatching(/^avatar_\d+$/),
         locale: 'ru',
         theme: 'dark',
         enabled_sections: ['workouts'],
@@ -91,6 +91,7 @@ describe('OnboardingPage', () => {
 
     await waitFor(() => {
       expect(saved(calls)).toEqual({
+        default_avatar: expect.stringMatching(/^avatar_\d+$/),
         locale: 'en',
         theme: 'system',
         enabled_sections: [],
@@ -132,6 +133,7 @@ describe('OnboardingPage', () => {
     await user.clear(field)
     await user.type(field, 'taken_name')
     expect(await screen.findByText('This nickname is taken.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Skip' }))
 
     await waitFor(() => {
@@ -159,8 +161,7 @@ describe('OnboardingPage', () => {
     const calls = fakeApi({ ...newUser(), avatar_url: '/api/v1/avatars/x' })
     const user = userEvent.setup()
     renderRoute('/onboarding')
-    await user.click(await screen.findByRole('button', { name: 'Avatar 1' }))
-    await user.click(screen.getByRole('button', { name: 'Skip' }))
+    await user.click(await screen.findByRole('button', { name: 'Skip' }))
     await waitFor(() => {
       expect(saved(calls)).not.toHaveProperty('default_avatar')
     })

@@ -223,11 +223,7 @@ describe('the plan on other pages', () => {
       }),
     ])
 
-    expect(
-      await screen.findByText('Today: Day A · Push-ups'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Rest day, next workout March 6, 2026'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/Day A · Push-ups/)).toBeInTheDocument()
+    expect(screen.queryByText(/Drills/)).not.toBeInTheDocument()
   })
 })

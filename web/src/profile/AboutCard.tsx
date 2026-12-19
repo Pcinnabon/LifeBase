@@ -1,3 +1,4 @@
+import { Logo } from '@/components/Logo'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useGetHealth } from '@/api/generated'
@@ -34,6 +35,7 @@ function Release({
  */
 export function AboutCard() {
   const { t } = useTranslation()
+  const { t: s } = useTranslation('member')
   const health = useGetHealth()
   // A server of a release before versions (#188) answers without them: unknown.
   const server = health.data?.version ? health.data : undefined
@@ -43,58 +45,64 @@ export function AboutCard() {
     (server.version !== WEBSITE_VERSION ||
       (server.build !== WEBSITE_BUILD && WEBSITE_BUILD !== 'dev'))
   return (
-    <footer
-      aria-labelledby="about-title"
-      className="space-y-4 border-t pt-4 text-sm"
-    >
-      <h2 id="about-title" className="font-medium">
-        {t('profile.about.title')}
-      </h2>
-      <dl className="space-y-1">
-        <Release
-          label={t('profile.about.website')}
-          version={WEBSITE_VERSION}
-          build={WEBSITE_BUILD}
-        />
-        {server ? (
-          <Release
-            label={t('profile.about.server')}
-            version={server.version}
-            build={server.build}
-          />
-        ) : (
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">
-              {t('profile.about.server')}
-            </dt>
-            <dd>
-              {health.isError || health.data ? t('profile.about.unknown') : '…'}
-            </dd>
-          </div>
-        )}
-      </dl>
-      {differs ? (
-        <p className="text-muted-foreground">{t('profile.about.differs')}</p>
-      ) : null}
-      <ul className="space-y-1">
+    <footer aria-label={t('profile.about.title')} className="grid gap-5">
+      <div className="flex items-center gap-4">
+        <Logo size={56} />
+        <div>
+          <strong className="font-heading text-xl">LifeBase</strong>
+          <p className="text-sm text-muted-foreground">{WEBSITE_VERSION}</p>
+        </div>
+      </div>{' '}
+      <ul className="space-y-5">
         {changelog ? (
           <li>
             <a
               href={changelog}
               target="_blank"
               rel="noreferrer"
-              className="underline underline-offset-4"
+              className="font-medium hover:underline"
             >
               {t('profile.about.whatsNew')}
             </a>
           </li>
         ) : null}
         <li>
-          <Link to="/privacy" className="underline underline-offset-4">
+          <Link to="/privacy" className="font-medium hover:underline">
             {t('profile.about.privacy')}
           </Link>
         </li>
       </ul>
+      <details>
+        <summary className="cursor-pointer font-medium">{s('tech')}</summary>{' '}
+        <dl className="space-y-1">
+          <Release
+            label={t('profile.about.website')}
+            version={WEBSITE_VERSION}
+            build={WEBSITE_BUILD}
+          />
+          {server ? (
+            <Release
+              label={t('profile.about.server')}
+              version={server.version}
+              build={server.build}
+            />
+          ) : (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">
+                {t('profile.about.server')}
+              </dt>
+              <dd>
+                {health.isError || health.data
+                  ? t('profile.about.unknown')
+                  : '…'}
+              </dd>
+            </div>
+          )}
+        </dl>
+        {differs ? (
+          <p className="text-muted-foreground">{t('profile.about.differs')}</p>
+        ) : null}
+      </details>{' '}
       <section className="space-y-2">
         <h3 className="font-medium">{t('tmdb.title')}</h3>
         <TmdbAttribution />

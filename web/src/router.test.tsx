@@ -16,44 +16,55 @@ async function navigations() {
 }
 
 describe('pages and navigation of a signed-in user', () => {
-  it('shows the home summary with a card per enabled section', async () => {
-    fakeApi(demoUser())
-    renderRoute('/')
-    expect(
-      await screen.findByRole('heading', { name: 'Today' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Movies, series and anime to watch together.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Your program, sets, body weight and progress.'),
-    ).toBeInTheDocument()
-  })
-
-  it('builds the side menu and the bottom tab bar from the enabled sections', async () => {
+  it('keeps the profile on the avatar and just two shortcuts in the bottom bar', async () => {
     fakeApi(demoUser({ enabled_sections: ['workouts'] }))
     renderRoute('/')
-    for (const nav of await navigations()) {
-      const names = within(nav)
-        .getAllByRole('link')
-        .map((link) => link.textContent)
-      expect(names).toEqual(['Home', 'Workouts', 'Profile'])
-    }
+    const [side, tabs] = await navigations()
     expect(
-      screen.queryByText('Movies, series and anime to watch together.'),
-    ).not.toBeInTheDocument()
-  })
-
-  it('suggests enabling sections when none are on', async () => {
-    fakeApi(demoUser({ enabled_sections: [] }))
-    renderRoute('/')
-    expect(await screen.findByText('No sections yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open profile' })).toHaveAttribute(
+      within(side)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual(['/', '/workouts', '/sections'])
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('aria-label')),
+    ).toEqual(['Home', 'Sections'])
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       '/profile',
     )
   })
-
+  it('suggests enabling sections when none are on', async () => {
+    fakeApi(demoUser({ enabled_sections: [] }))
+    renderRoute('/')
+    expect(await screen.findByText('No sections yet')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: /sections/i }),
+    ).toHaveAttribute('href', '/sections')
+  })
+  it('confirms disabling and opens a newly enabled section', async () => {
+    const user = userEvent.setup()
+    const calls = fakeApi(demoUser(), fakeWatchlists([]))
+    renderRoute('/sections')
+    await user.click(
+      await screen.findByRole('button', { name: 'Movies options' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Disable' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(0)
+    await user.click(within(dialog).getByRole('button', { name: 'Disable' }))
+    await user.click(
+      await screen.findByRole('button', { name: /Movies.*Enable/ }),
+    )
+    expect(await screen.findByText('No watchlists yet')).toBeVisible()
+    expect(
+      calls.filter((c) => c.method === 'PATCH').map((c) => c.body),
+    ).toEqual([
+      { enabled_sections: ['workouts'] },
+      { enabled_sections: ['workouts', 'watchlist'] },
+    ])
+  })
   it('moves between pages and marks the current one', async () => {
     fakeApi(demoUser(), fakePrograms([]))
     const user = userEvent.setup()
@@ -71,16 +82,21 @@ describe('pages and navigation of a signed-in user', () => {
     ).toHaveAttribute('aria-current', 'page')
   })
 
-  it('opens a section from its home card', async () => {
+  it('closes a section back to its catalogue', async () => {
     fakeApi(demoUser(), fakeWatchlists([]))
     const user = userEvent.setup()
-    renderRoute('/')
+    renderRoute('/sections')
     await user.click(
       await screen.findByText('Movies, series and anime to watch together.'),
     )
     expect(
-      await screen.findByRole('heading', { name: 'Watchlist' }),
+      await screen.findByRole('heading', { name: 'Movies' }),
     ).toBeInTheDocument()
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+    await user.click(screen.getByRole('link', { name: 'Close section' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Sections' }),
+    ).toBeVisible()
   })
 
   it('opens the profile page', async () => {

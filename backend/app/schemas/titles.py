@@ -63,6 +63,9 @@ class TitleResponse(BaseModel):
     kind: TitleKind
     year: int | None
     status: TitleStatus
+    status_changed_at: datetime | None = Field(
+        default=None, description="When this status was set, if recorded."
+    )
     tmdb_type: TmdbMediaType | None
     tmdb_id: int | None
     poster_path: str | None = Field(
@@ -95,6 +98,7 @@ class TitleResponse(BaseModel):
             kind=title.kind,
             year=title.year,
             status=title.status,
+            status_changed_at=title.status_changed_at,
             tmdb_type=title.tmdb_type,
             tmdb_id=title.tmdb_id,
             poster_path=title.poster_path,

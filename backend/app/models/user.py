@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, ForeignKey, String, UniqueConstraint, text
+from sqlalchemy import JSON, BigInteger, ForeignKey, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.models.base import Base
@@ -85,6 +85,9 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     role: Mapped[Role] = mapped_column(str_enum(Role, "user_role"), default=Role.USER)
     # A disabled user cannot sign in; their data is kept.
     is_active: Mapped[bool] = mapped_column(default=True)
+    workout_program_order: Mapped[list[str]] = mapped_column(
+        JSON, default=list, server_default=text("'[]'")
+    )
     theme: Mapped[Theme] = mapped_column(
         str_enum(Theme, "user_theme"), default=Theme.SYSTEM, server_default=text("'system'")
     )

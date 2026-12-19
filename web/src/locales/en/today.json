@@ -1,0 +1,23 @@
+{
+  "weight": "Weight today",
+  "next": "+1 episode",
+  "undo": "Undo",
+  "kg": "kg",
+  "save": "Save weight",
+  "invalid": "Enter a weight between 20 and 500 kg",
+  "watching": "Continue watching?",
+  "rate": "Rate what you watched",
+  "unrated": "Unrated · {{count}}",
+  "training": "Workout",
+  "start": "Start",
+  "resume": "Continue",
+  "skip": "Skip day",
+  "reason": "Why skip this workout?",
+  "now": "Watching now",
+  "setup": "Set up {{section}}",
+  "todayOnly": "You can still set up sections later.",
+  "failed": "Could not load reminders",
+  "create": "Create a list",
+  "done": "All done for today",
+  "cancel": "Cancel"
+}

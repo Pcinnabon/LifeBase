@@ -18,6 +18,7 @@ export const demoUser = {
   theme: 'system',
   default_avatar: null,
   avatar_url: null,
+  workout_program_order: [],
   enabled_sections: [],
   completed_section_setups: [],
   onboarding_completed_at: '2026-01-01T00:00:00Z',

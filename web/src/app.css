@@ -1,4 +1,8 @@
 /* The website's stylesheet: the shared styles (index.css) without the classes that
    only the design system showcase (src/showcase/, a separate build) uses. */
 @import './index.css';
+@import './styles/shell.css';
 @source not './showcase';
+@source not './**/*.test.{ts,tsx}';
+@source not '../e2e';
+@source not '../e2e-showcase';

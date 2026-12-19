@@ -219,11 +219,7 @@ describe('practices on the day', () => {
       '/',
     )
 
-    expect(
-      await screen.findByText('Today: Morning routine'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Stretching: next time March 6, 2026'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/Morning routine/)).toBeInTheDocument()
+    expect(screen.queryByText(/Stretching/)).not.toBeInTheDocument()
   })
 })

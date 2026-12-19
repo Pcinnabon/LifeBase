@@ -212,7 +212,11 @@ describe('a workout without a network', () => {
       within(today).getByRole('button', { name: 'Start workout' }),
     )
     await screen.findByRole('heading', { name: 'Day A · Push-ups' })
-    await events.click(screen.getAllByRole('link', { name: 'Profile' })[0])
+    await events.click(screen.getByRole('link', { name: '← Workouts' }))
+    await events.click(
+      await screen.findByRole('link', { name: 'Close section' }),
+    )
+    await events.click(await screen.findByRole('link', { name: 'Profile' }))
 
     await events.click(await screen.findByRole('button', { name: 'Sign out' }))
 
@@ -220,9 +224,12 @@ describe('a workout without a network', () => {
     expect(dialog).toHaveTextContent(
       '1 workout change has not been sent yet. If you sign out now, it is lost.',
     )
+    expect(
+      within(dialog).getByRole('button', { name: 'Sign out anyway' }),
+    ).toBeVisible()
     await backOnline(network)
     await events.click(
-      within(dialog).getByRole('button', { name: 'Sign out anyway' }),
+      await within(dialog).findByRole('button', { name: 'Sign out' }),
     )
     await waitFor(() =>
       expect(calls.some((call) => call.path === '/api/v1/auth/logout')).toBe(

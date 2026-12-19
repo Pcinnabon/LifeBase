@@ -47,6 +47,7 @@ def test_me_with_bearer_token(
         "theme": "system",
         "default_avatar": None,
         "avatar_url": None,
+        "workout_program_order": [],
         "enabled_sections": [],
         "completed_section_setups": [],
         "onboarding_completed_at": None,

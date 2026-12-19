@@ -29,9 +29,11 @@ from app.services.avatars import (
     set_uploaded_avatar,
 )
 from app.services.profile import (
+    UnknownProgramError,
     set_completed_section_setups,
     set_enabled_sections,
     set_onboarding_completed,
+    set_workout_program_order,
 )
 from app.services.usernames import (
     UsernameChangeTooSoonError,
@@ -59,11 +61,15 @@ def get_me(user: CurrentUser) -> UserResponse:
     response_model=UserResponse,
     operation_id="update_current_user",
     responses={
+        404: {
+            "model": ErrorResponse,
+            "description": "Unavailable workout program (program_not_found)",
+        },
         409: {
             "model": ErrorResponse,
             "description": "Nickname taken or changed too recently "
             "(codes: username_taken, username_change_too_soon)",
-        }
+        },
     },
 )
 def update_me(
@@ -74,6 +80,12 @@ def update_me(
 ) -> UserResponse:
     """Change the signed-in user's profile settings. Fields left out stay as they are."""
     values = changes.model_dump(exclude_unset=True)
+    order = values.pop("workout_program_order", None)
+    if order is not None:
+        try:
+            set_workout_program_order(db, user, order)
+        except UnknownProgramError:
+            raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND) from None
     username = values.pop("username", None)
     if username is not None:
         # Before onboarding is marked complete, so a nickname chosen there is free.

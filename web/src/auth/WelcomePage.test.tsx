@@ -18,7 +18,7 @@ describe('WelcomePage', () => {
     expect(
       await screen.findByRole('link', { name: 'Sign in with Google' }),
     ).toHaveAttribute('href', '/api/v1/auth/google/start')
-    await user.click(screen.getByRole('link', { name: 'privacy policy' }))
+    await user.click(screen.getByRole('link', { name: /privacy policy/ }))
     expect(
       screen.getByRole('heading', { name: 'Privacy policy' }),
     ).toBeInTheDocument()
@@ -30,12 +30,12 @@ describe('WelcomePage', () => {
     renderRoute('/welcome')
 
     expect(
-      await screen.findByText(
-        'A private portal for friends and family, open by invitation.',
-      ),
+      await screen.findByText('Everything you love in one place'),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Shared watchlists/)).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Privacy policy' }))
+    expect(
+      screen.getByText(/Share watchlists with friends/),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: /privacy policy/ }))
     expect(
       screen.getByRole('heading', { name: 'Privacy policy' }),
     ).toBeInTheDocument()

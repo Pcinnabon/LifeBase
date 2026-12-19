@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Role, User, UserSection
 from tests.conftest import SignedInUser
+from tests.test_programs import start
 
 ME = "/api/v1/auth/me"
 
@@ -22,6 +23,21 @@ def client(make_client: Callable[[], TestClient]) -> TestClient:
 def reload(db_session: Session, signed_in: SignedInUser) -> User:
     db_session.expire_all()
     return db_session.get_one(User, signed_in.user.id)
+
+
+def test_workout_program_order(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    key = "workout_program_order"
+    order = [start(client, user_a)["id"], start(client, user_a)["id"]]
+    assert client.get(ME, headers=user_a.headers).json()[key] == []
+    assert client.patch(ME, json={key: order}, headers=user_a.headers).json()[key] == order
+    assert client.get(ME, headers=user_b.headers).json()[key] == []
+    assert client.patch(ME, json={key: order}, headers=user_b.headers).status_code == 404
+    for invalid in (None, [order[0], order[0]], ["bad"]):
+        assert client.patch(ME, json={key: invalid}, headers=user_a.headers).status_code == 422
+    assert client.get(ME, headers=user_a.headers).json()[key] == order
+    assert client.patch(ME, json={key: []}, headers=user_a.headers).json()[key] == []
 
 
 def test_change_language_and_name(

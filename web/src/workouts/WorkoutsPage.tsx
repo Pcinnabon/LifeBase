@@ -1,3 +1,4 @@
+import { Settings2 } from 'lucide-react'
 import { workouts } from '@/sections'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate } from 'react-router'
@@ -39,6 +40,7 @@ export function WorkoutsPage() {
 
 function ProgramsOverview() {
   const { t } = useTranslation()
+  const { t: s } = useTranslation('arrival')
   const active = useListPrograms(ACTIVE_PAGE)
   const practices = useListPrograms(ACTIVE_PRACTICES)
   const archive = useListPrograms(ARCHIVE_COUNT)
@@ -63,6 +65,12 @@ function ProgramsOverview() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">{t('sections.workouts.title')}</h1>
+      <Button asChild>
+        <Link to="/workouts/order">
+          <Settings2 />
+          {s('settings')}
+        </Link>
+      </Button>
       <TodaySection />
       <section aria-labelledby="programs-heading" className="space-y-3">
         <h2 id="programs-heading" className="text-lg font-medium">

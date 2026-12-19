@@ -1,485 +1,263 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SECTIONS } from '@/sections'
 import {
-  type Section,
-  useDeleteAvatar,
-  useRequestAccountDeletion,
-  useUploadAvatar,
-  type Locale,
-} from '@/api/generated'
-import {
-  formatLongDate,
-  useCurrentUser,
-  useLeavePortal,
-  useSaveProfile,
-  useSignOutAndLeave,
-  useStoreProfile,
-} from '@/auth/session'
-import { ChoiceButton } from '@/components/ChoiceButton'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
+  Camera,
+  ChevronRight,
+  Info,
+  LayoutGrid,
+  LogOut,
+  Settings2,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react'
+import { useNavigate, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Switch } from '@/components/ui/switch'
-import { errorMessage } from '@/i18n/errors'
-import { nativeLanguageName, SUPPORTED_LOCALES } from '@/i18n/locale'
-import { AboutCard } from '@/profile/AboutCard'
-import { DefaultAvatarPicker } from '@/profile/DefaultAvatarPicker'
+
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import {
-  AVATAR_MAX_BYTES,
-  AVATAR_TYPES,
-  DISPLAY_NAME_MAX_LENGTH,
-  normalizeUsername,
-} from '@/profile/limits'
-import { UserAvatar } from '@/profile/UserAvatar'
-import { UsernameField } from '@/profile/UsernameField'
-import { useUsernameStatus } from '@/profile/usernameStatus'
-import { THEME_MODES, type ThemeMode } from '@/theme/theme'
-import { useTheme } from '@/theme/useTheme'
+  useCurrentUser,
+  useSignOutAndLeave,
+  useLeavePortal,
+} from '@/auth/session'
+import { useRequestAccountDeletion } from '@/api/generated'
 import { useOutbox } from '@/workouts/outbox'
-import {
-  browserTimeZone,
-  timeZoneChoices,
-  timeZoneLabel,
-} from '@/timezone/timeZones'
+import { Identity, Preferences } from '@/profile/ProfileFields'
+import { ProfileAvatar } from '@/profile/ProfileAvatar'
+import { AboutCard } from '@/profile/AboutCard'
+import { UserAvatar } from '@/profile/UserAvatar'
+import { errorMessage } from '@/i18n/errors'
 
-function Problem({ error }: { error: unknown }) {
-  const { t } = useTranslation()
-  return error ? (
-    <p role="alert" className="text-sm text-destructive">
-      {errorMessage(t, error)}
-    </p>
-  ) : null
-}
-
-function ProfileCard({
-  title,
-  description,
-  children,
-}: {
-  title: string
-  description?: string
-  children: ReactNode
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>{title}</h2>
-        </CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
-    </Card>
-  )
-}
-
-/** The nickname: changed with its own Save button, at most once in 30 days. */
-function UsernameForm() {
+export function ProfilePage() {
   const { t, i18n } = useTranslation()
+  const { t: s } = useTranslation('member')
   const user = useCurrentUser()
-  const save = useSaveProfile()
-  const [username, setUsername] = useState(user.username)
-  const status = useUsernameStatus(username, user.username)
-  const lockedUntil = user.username_change_available_at
-  const hint = lockedUntil
-    ? t('username.changeAvailableAt', {
-        date: formatLongDate(i18n.language, lockedUntil),
-      })
-    : t('username.changeLimit')
-
-  return (
-    <form
-      className="space-y-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        save.mutate({ data: { username: normalizeUsername(username) } })
-      }}
-    >
-      <UsernameField
-        id="username"
-        value={username}
-        status={status}
-        onChange={setUsername}
-        disabled={Boolean(lockedUntil)}
-        hint={hint}
-        action={
-          <Button
-            type="submit"
-            disabled={save.isPending || status !== 'available'}
-          >
-            {t('common.save')}
-          </Button>
-        }
-      />
-      {status === 'available' ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      ) : null}
-      <Problem error={save.error} />
-    </form>
-  )
-}
-
-/** Name, nickname and avatar: a default picture or an uploaded one. */
-function IdentityCard() {
-  const { t } = useTranslation()
-  const user = useCurrentUser()
-  const store = useStoreProfile()
-  const save = useSaveProfile()
-  const [name, setName] = useState(user.display_name)
-  const [tooLarge, setTooLarge] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const upload = useUploadAvatar({ mutation: { onSuccess: store } })
-  const remove = useDeleteAvatar({ mutation: { onSuccess: store } })
-  const busy = save.isPending || upload.isPending || remove.isPending
-  const trimmed = name.trim()
-
-  const chooseFile = (file: File | undefined) => {
-    if (fileInput.current) {
-      // Choosing the same file again must fire the change event again.
-      fileInput.current.value = ''
-    }
-    if (!file) {
-      return
-    }
-    // Checked here too, so a big photo is refused before it is sent.
-    setTooLarge(file.size > AVATAR_MAX_BYTES)
-    if (file.size > AVATAR_MAX_BYTES) {
-      return
-    }
-    upload.mutate({ data: { file } })
+  const theme = user.theme
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [logout, ask] = useState(false)
+  const signOut = useSignOutAndLeave()
+  const waiting = useOutbox().changes.length
+  const labels = {
+    details: s('details'),
+    avatar: t('profile.avatar'),
+    interface: s('interface'),
+    account: t('profile.accountTitle'),
+    about: t('profile.about.title'),
   }
 
-  return (
-    <ProfileCard title={t('profile.identityTitle')}>
-      <form
-        className="space-y-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save.mutate({ data: { display_name: trimmed } })
-        }}
-      >
-        <Label htmlFor="display-name">{t('profile.displayName')}</Label>
-        <div className="flex gap-2">
-          <Input
-            id="display-name"
-            value={name}
-            maxLength={DISPLAY_NAME_MAX_LENGTH}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Button
-            type="submit"
-            disabled={busy || !trimmed || trimmed === user.display_name}
-          >
-            {t('common.save')}
-          </Button>
-        </div>
-      </form>
-
-      <UsernameForm />
-
-      <div className="space-y-3">
-        <p className="text-sm font-medium">{t('profile.avatar')}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <UserAvatar user={user} className="size-16 text-2xl" />
-          <input
-            ref={fileInput}
-            type="file"
-            accept={AVATAR_TYPES}
-            className="hidden"
-            data-testid="avatar-file"
-            onChange={(event) => chooseFile(event.target.files?.[0])}
-          />
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => fileInput.current?.click()}
-          >
-            {t('profile.uploadAvatar')}
-          </Button>
-          {user.avatar_url ? (
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => remove.mutate()}
-            >
-              {t('profile.removeAvatar')}
-            </Button>
-          ) : null}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t('profile.avatarHint')}
-        </p>
-        <DefaultAvatarPicker
-          selected={user.avatar_url ? null : user.default_avatar}
-          disabled={busy}
-          onSelect={(code) => save.mutate({ data: { default_avatar: code } })}
-        />
+  type Item = keyof typeof labels
+  const selected = Object.keys(labels).find(
+    (key): key is Item => key === pathname.split('/').at(-1),
+  )
+  const page = selected ?? 'details'
+  function open(id: Item) {
+    void navigate(
+      id === 'avatar' && selected === 'details'
+        ? '/profile/details/avatar'
+        : '/profile/' + id,
+    )
+  }
+  const rows = [
+    {
+      id: 'interface',
+      Icon: Settings2,
+      value:
+        (theme === 'system' ? s('system') : t(`theme.${theme}`)) +
+        ' · ' +
+        i18n.language.toUpperCase(),
+    },
+    { id: 'account', Icon: ShieldCheck, value: '' },
+    { id: 'about', Icon: Info, value: '' },
+  ] as const
+  const menu = (
+    <div className={`min-w-0 space-y-4 ${selected ? 'hidden @4xl:block' : ''}`}>
+      <div className="flex items-center gap-4 rounded-lg border bg-card p-4">
+        <button
+          className="relative shrink-0"
+          aria-label={labels.avatar}
+          onClick={() => open('avatar')}
+        >
+          <UserAvatar user={user} className="size-[72px] text-2xl" />
+          <span className="absolute bottom-0 right-0 rounded-full bg-tone p-1.5 text-on-tone">
+            <Camera size={15} />
+          </span>
+        </button>
+        <button
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          onClick={() => open('details')}
+        >
+          <span className="min-w-0 flex-1">
+            <strong className="block truncate font-heading">
+              {user.display_name}
+            </strong>
+            <span className="block truncate text-sm text-muted-foreground">
+              @{user.username}
+            </span>
+            <span className="mt-1 block text-sm font-medium text-on-tone-container">
+              {labels.details}
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0" />
+        </button>
       </div>
-      <Problem error={save.error ?? upload.error ?? remove.error} />
-      {tooLarge ? (
-        <p role="alert" className="text-sm text-destructive">
-          {t('errors.file_too_large')}
-        </p>
-      ) : null}
-    </ProfileCard>
-  )
-}
-
-/** The zone the member's workouts are dated by; the list shows each zone's offset. */
-function TimeZoneField() {
-  const { t, i18n } = useTranslation()
-  const user = useCurrentUser()
-  const save = useSaveProfile()
-  const zones = useMemo(
-    () =>
-      timeZoneChoices(user.timezone, browserTimeZone()).map((zone) => ({
-        zone,
-        label: timeZoneLabel(i18n.language, zone),
-      })),
-    [user.timezone, i18n.language],
+      {[[rows[0]], [rows[1], rows[2]]].map((group, index) => (
+        <div
+          key={index}
+          className="divide-y overflow-hidden rounded-lg border bg-card"
+        >
+          {group.map(({ id, Icon, value }) => (
+            <button
+              key={id}
+              className="flex min-h-16 w-full items-center gap-3 p-4 text-left text-sm hover:bg-muted aria-[current]:bg-tone-container"
+              aria-current={page === id ? 'page' : undefined}
+              onClick={() => open(id)}
+            >
+              <Icon className="size-5 shrink-0 text-on-tone-container" />
+              <span className="flex-1 font-medium">{labels[id]}</span>
+              <span className="text-xs text-muted-foreground">{value}</span>
+              <ChevronRight size={17} />
+            </button>
+          ))}
+          {index === 0 && (
+            <button
+              onClick={() => void navigate('/sections')}
+              className="hidden min-h-16 w-full items-center gap-3 p-4 text-sm font-medium hover:bg-muted md:flex"
+            >
+              <LayoutGrid className="size-5 text-on-tone-container" />
+              {s('catalog')}
+              <ChevronRight className="ml-auto size-4" />
+            </button>
+          )}
+        </div>
+      ))}
+      <Button
+        variant="ghost"
+        className="h-12 w-full justify-start px-4 text-destructive"
+        onClick={() => ask(true)}
+      >
+        <LogOut />
+        {t('auth.signOut')}
+      </Button>
+    </div>
   )
   return (
-    <div className="space-y-2">
-      <Label htmlFor="profile-timezone">{t('timezone.label')}</Label>
-      <NativeSelect
-        id="profile-timezone"
-        className="w-full sm:w-80"
-        value={user.timezone ?? ''}
-        disabled={save.isPending}
-        onChange={(event) =>
-          save.mutate({ data: { timezone: event.target.value } })
+    <div className="@container">
+      <div className="grid items-start gap-6 pt-5 @4xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.2fr)]">
+        {menu}
+        <section
+          className={`min-w-0 space-y-5 rounded-lg border bg-card p-4 @2xl:p-6 ${selected ? '' : 'hidden @4xl:block'}`}
+        >
+          <h2 className="hidden font-heading text-lg font-bold @4xl:block">
+            {labels[page]}
+          </h2>
+          {page === 'details' ? (
+            <Identity avatar={() => open('avatar')} />
+          ) : page === 'avatar' ? (
+            <ProfileAvatar
+              cancel={() =>
+                void navigate(pathname.slice(0, pathname.lastIndexOf('/')), {
+                  replace: true,
+                })
+              }
+            />
+          ) : page === 'interface' ? (
+            <Preferences />
+          ) : page === 'account' ? (
+            <Account />
+          ) : (
+            <AboutCard />
+          )}
+        </section>
+      </div>
+      <ConfirmDialog
+        open={logout}
+        onOpenChange={ask}
+        title={waiting ? t('profile.signOutWaitingTitle') : s('leave')}
+        text={
+          waiting
+            ? t('profile.signOutWaitingText', { count: waiting })
+            : user.email
         }
-      >
-        {user.timezone ? null : (
-          <NativeSelectOption value="">
-            {t('timezone.notSet')}
-          </NativeSelectOption>
-        )}
-        {zones.map(({ zone, label }) => (
-          <NativeSelectOption key={zone} value={zone}>
-            {label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-      <p className="text-sm text-muted-foreground">{t('timezone.hint')}</p>
-      <Problem error={save.error} />
+        confirm={waiting ? t('profile.signOutAnyway') : t('auth.signOut')}
+        pending={signOut.isPending}
+        error={signOut.error}
+        onConfirm={() => signOut.mutate({ data: null })}
+      />
     </div>
   )
 }
-
-/** Language, theme and time zone apply at once and are saved to the profile. */
-function AppearanceCard() {
-  const { t, i18n } = useTranslation()
-  const user = useCurrentUser()
-  const save = useSaveProfile()
-  const { setMode } = useTheme()
-
-  const chooseLocale = (locale: Locale) => {
-    void i18n.changeLanguage(locale)
-    save.mutate({ data: { locale } })
-  }
-  const chooseTheme = (theme: ThemeMode) => {
-    setMode(theme)
-    save.mutate({ data: { theme } })
-  }
-
-  return (
-    <ProfileCard title={t('profile.appearanceTitle')}>
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t('language.label')}</p>
-        <div className="flex flex-wrap gap-2">
-          {SUPPORTED_LOCALES.map((locale) => (
-            <ChoiceButton
-              key={locale}
-              selected={user.locale === locale}
-              onClick={() => chooseLocale(locale)}
-            >
-              {nativeLanguageName(t, locale)}
-            </ChoiceButton>
-          ))}
-        </div>
-      </div>
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t('theme.label')}</p>
-        <div className="flex flex-wrap gap-2">
-          {THEME_MODES.map((mode) => (
-            <ChoiceButton
-              key={mode}
-              selected={user.theme === mode}
-              onClick={() => chooseTheme(mode)}
-            >
-              {t(`theme.${mode}`)}
-            </ChoiceButton>
-          ))}
-        </div>
-      </div>
-      <Problem error={save.error} />
-      <TimeZoneField />
-    </ProfileCard>
-  )
-}
-
-/** Which sections appear in the navigation and on the home page. */
-function SectionsCard() {
-  const { t } = useTranslation()
-  const user = useCurrentUser()
-  const save = useSaveProfile()
-
-  const toggle = (section: Section, on: boolean) => {
-    const others = user.enabled_sections.filter((item) => item !== section)
-    // Keep the order of the section list, whatever order they were turned on in.
-    const next = SECTIONS.map(({ id }) => id).filter(
-      (item) => others.includes(item) || (on && item === section),
-    )
-    save.mutate({ data: { enabled_sections: next } })
-  }
-
-  return (
-    <ProfileCard
-      title={t('profile.sectionsTitle')}
-      description={t('profile.sectionsHint')}
-    >
-      {SECTIONS.map(({ id: section, title, summary }) => (
-        <div key={section} className="flex items-center justify-between gap-4">
-          <Label
-            htmlFor={`section-${section}`}
-            className="flex flex-col items-start gap-1"
-          >
-            <span>{t(title)}</span>
-            <span className="font-normal text-muted-foreground">
-              {t(summary)}
-            </span>
-          </Label>
-          <Switch
-            id={`section-${section}`}
-            checked={user.enabled_sections.includes(section)}
-            disabled={save.isPending}
-            onCheckedChange={(on) => toggle(section, on)}
-          />
-        </div>
-      ))}
-      <Problem error={save.error} />
-    </ProfileCard>
-  )
-}
-
-/** Sign out, and delete the account after typing its email. */
-function AccountCard() {
-  const { t } = useTranslation()
-  const user = useCurrentUser()
+function Account() {
+  const { email } = useCurrentUser()
   const leave = useLeavePortal()
-  const signOut = useSignOutAndLeave()
-  // Workout changes not sent yet are erased with the rest of the data on sign-out.
-  const waiting = useOutbox().changes.length
-  const [leaving, setLeaving] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-  const [email, setEmail] = useState('')
   const deletion = useRequestAccountDeletion({
     mutation: {
       onSuccess: (result) =>
         leave({ deletionScheduledAt: result.deletion_scheduled_at }),
     },
   })
-  const matches = email.trim().toLowerCase() === user.email.toLowerCase()
 
+  const { t } = useTranslation()
+  const { t: s } = useTranslation('member')
+  const [typed, set] = useState('')
+  const [expanded, show] = useState(false)
   return (
-    <ProfileCard title={t('profile.accountTitle')}>
-      <p className="text-sm text-muted-foreground">
-        {t('profile.signedInAs', { email: user.email })}
-      </p>
+    <div className="grid gap-5">
+      <p className="break-words">{t('profile.signedInAs', { email })}</p>
       <Button
-        variant="outline"
-        disabled={signOut.isPending}
-        onClick={() =>
-          waiting > 0 ? setLeaving(true) : signOut.mutate({ data: null })
-        }
+        variant="destructive"
+        className="h-11"
+        aria-expanded={expanded}
+        onClick={() => {
+          show(!expanded)
+          set('')
+        }}
       >
-        {t('auth.signOut')}
+        <Trash2 />
+        {t('profile.deleteTitle')}
       </Button>
-      <ConfirmDialog
-        open={leaving}
-        onOpenChange={setLeaving}
-        title={t('profile.signOutWaitingTitle')}
-        text={t('profile.signOutWaitingText', { count: waiting })}
-        confirm={t('profile.signOutAnyway')}
-        pending={signOut.isPending}
-        error={null}
-        onConfirm={() => signOut.mutate({ data: null })}
-      />
-
-      <div className="space-y-3 border-t pt-4">
-        <h3 className="font-medium">{t('profile.deleteTitle')}</h3>
-        <p className="text-sm text-muted-foreground">
-          {t('profile.deleteText')}
+      {deletion.error && (
+        <p role="alert" className="text-destructive">
+          {errorMessage(t, deletion.error)}
         </p>
-        {confirming ? (
-          <form
-            className="space-y-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              deletion.mutate({ data: { confirm_email: email.trim() } })
-            }}
-          >
-            <Label htmlFor="confirm-email">{t('profile.deleteConfirm')}</Label>
+      )}
+      {expanded && (
+        <div className="grid gap-4">
+          <p>{t('profile.deleteText')}</p>
+          <p className="text-sm text-muted-foreground">{s('consequences')}</p>
+          <label className="grid gap-2 text-sm">
+            {t('profile.deleteConfirm')}
             <Input
-              id="confirm-email"
               type="email"
               autoComplete="off"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              value={typed}
+              onChange={(e) => set(e.target.value)}
             />
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="submit"
-                variant="destructive"
-                disabled={!matches || deletion.isPending}
-              >
-                {t('profile.deleteAccount')}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setConfirming(false)
-                  setEmail('')
-                }}
-              >
-                {t('common.cancel')}
-              </Button>
-            </div>
-            <Problem error={deletion.error} />
-          </form>
-        ) : (
-          <Button variant="destructive" onClick={() => setConfirming(true)}>
+          </label>
+          <Button
+            className="h-11"
+            variant="destructive"
+            disabled={
+              typed.trim().toLowerCase() !== email.toLowerCase() ||
+              deletion.isPending
+            }
+            onClick={() =>
+              deletion.mutate({ data: { confirm_email: typed.trim() } })
+            }
+          >
             {t('profile.deleteAccount')}
           </Button>
-        )}
-      </div>
-    </ProfileCard>
-  )
-}
-
-/** The user's own settings: everything saves at once, there is no Save-all button. */
-export function ProfilePage() {
-  const { t } = useTranslation()
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold">{t('nav.profile')}</h1>
-      <IdentityCard />
-      <AppearanceCard />
-      <SectionsCard />
-      <AccountCard />
-      <AboutCard />
+          <Button
+            variant="ghost"
+            onClick={() => {
+              show(false)
+              set('')
+            }}
+          >
+            {t('common.cancel')}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

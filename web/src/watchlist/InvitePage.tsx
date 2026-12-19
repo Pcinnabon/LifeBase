@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Logo } from '@/components/Logo'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import {
@@ -9,12 +8,8 @@ import {
   type InvitePreview,
 } from '@/api/generated'
 import { FullScreen } from '@/auth/FullScreen'
-import { LanguageSwitcher } from '@/auth/LanguageSwitcher'
-import {
-  GOOGLE_SIGN_IN_URL,
-  isNotSignedIn,
-  useCurrentUserQuery,
-} from '@/auth/session'
+import { WelcomeContent } from '@/auth/WelcomePage'
+import { isNotSignedIn, useCurrentUserQuery } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { UserAvatar } from '@/profile/UserAvatar'
@@ -42,7 +37,7 @@ export function InvitePage() {
   }
   if (!user) {
     return isNotSignedIn(error) ? (
-      <SignInFirst token={token} />
+      <WelcomeContent invite={token} />
     ) : (
       <FullScreen>
         <p role="alert" className="text-center">
@@ -56,41 +51,6 @@ export function InvitePage() {
     return <Navigate to="/" replace />
   }
   return <Preview token={token} />
-}
-
-function SignInFirst({ token }: { token: string }) {
-  const { t } = useTranslation()
-  const signIn = `${GOOGLE_SIGN_IN_URL}?${new URLSearchParams({ invite: token }).toString()}`
-  return (
-    <FullScreen>
-      <div className="space-y-8 text-center">
-        <div className="space-y-3">
-          <Logo size={64} className="mx-auto" />
-          <h1 className="text-2xl font-semibold">{t('invite.title')}</h1>
-          <p className="text-muted-foreground">{t('invite.signInText')}</p>
-        </div>
-        <div className="space-y-3">
-          <Button asChild size="lg" className="w-full">
-            <a href={signIn}>{t('auth.signInWithGoogle')}</a>
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            <Trans
-              i18nKey="auth.consent"
-              components={{
-                policy: (
-                  <Link
-                    to="/privacy"
-                    className="underline underline-offset-2"
-                  />
-                ),
-              }}
-            />
-          </p>
-        </div>
-        <LanguageSwitcher />
-      </div>
-    </FullScreen>
-  )
 }
 
 function Preview({ token }: { token: string }) {

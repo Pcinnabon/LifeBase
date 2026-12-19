@@ -32,18 +32,21 @@ it('registers each API section exactly once with a colour and translated copy', 
   }
 })
 
-it('renders only the enabled home card and skips disabled summary requests', async () => {
+it('offers disabled sections without loading their personal data', async () => {
   const calls = fakeApi(demoUser({ enabled_sections: [watchlist.id] }))
-  renderRoute('/')
+  renderRoute('/sections')
   const summary = await screen.findByText(
     resources.en.translation.sections.watchlist.summary,
   )
   const card = summary.closest('a')
   expect(card).toHaveAttribute('href', watchlist.path)
-  expect(card).toHaveAttribute('data-section', watchlist.id)
+  expect(card?.closest('[data-section]')).toHaveAttribute(
+    'data-section',
+    watchlist.id,
+  )
   expect(
     screen.queryByText(resources.en.translation.sections.workouts.summary),
-  ).toBeNull()
+  ).toBeInTheDocument()
   expect(calls.some(({ path }) => path.includes('/workouts/today'))).toBe(false)
 })
 

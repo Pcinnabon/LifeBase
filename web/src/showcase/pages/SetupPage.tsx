@@ -1,16 +1,12 @@
-import { showcaseAvatar } from '../avatars'
+import { AppearanceChoices } from './AppearanceChoices'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   Clapperboard,
   Dumbbell,
   HeartPulse,
-  Monitor,
-  Moon,
-  Sun,
   RotateCcw,
 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
@@ -18,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { DefaultAvatar } from '@/api/generated'
 
 import { UsernameField } from '@/profile/UsernameField'
 import {
@@ -26,15 +21,11 @@ import {
   USERNAME_PATTERN,
   normalizeUsername,
 } from '@/profile/limits'
-import { nativeLanguageName, SUPPORTED_LOCALES } from '@/i18n/locale'
-import { THEME_MODES } from '@/theme/theme'
 import { useSettings } from '../settings'
 import { JourneyPage, type Section } from './JourneyPage'
 
-const avatars = Object.values(DefaultAvatar)
 const modes = ['normal', 'invite', 'taken', 'empty', 'failure'] as const
 type Mode = (typeof modes)[number]
-const themes = { system: Monitor, light: Sun, dark: Moon }
 const options = [
   ['watchlist', Clapperboard],
   ['workouts', Dumbbell],
@@ -46,20 +37,15 @@ export function SetupPage({
   invited = false,
   onExit,
 }: { invited?: boolean; onExit?: () => void } = {}) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { t: s } = useTranslation('showcase')
-  const { full, theme, set, params } = useSettings()
+  const { full } = useSettings()
   const [numbers, label] = useState(true)
   const [mode, choose] = useState<Mode>(invited ? 'invite' : 'normal')
   const [step, go] = useState(0)
   const [name, rename] = useState(() => s('setup.guest'))
   const [username, edit] = useState<string>(suggestion)
 
-  const [avatar] = useState(
-    () =>
-      avatars.find((code) => code === params.get('avatar')) ??
-      avatars[Math.floor(Math.random() * avatars.length)],
-  )
   const [sections, select] = useState<Section[]>([])
   const [state, save] = useState<'idle' | 'saving' | 'error' | 'done'>('idle')
   const [failed, fail] = useState(false)
@@ -112,7 +98,6 @@ export function SetupPage({
         initial={sections}
         display={name.trim() || s('setup.guest')}
         nickname={valid ? nick : suggestion}
-        avatar={avatar}
         again={() => reset(mode)}
       />
     )
@@ -164,8 +149,8 @@ export function SetupPage({
         <header
           className={
             full
-              ? 'flex items-center gap-2 p-3 pr-14'
-              : 'flex items-center gap-2 p-4'
+              ? 'demo-toolbar flex items-center gap-2 px-3 pr-14'
+              : 'demo-toolbar flex items-center gap-2 px-4'
           }
         >
           <Logo size={28} />
@@ -179,12 +164,12 @@ export function SetupPage({
             {t('onboarding.skip')}
           </Button>
         </header>
-        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-3 @2xl:px-8 @2xl:pt-6">
-          <div className="mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-6 @2xl:px-8 @2xl:pt-9">
+          <div className="mb-4 flex items-center gap-2 text-sm font-medium text-muted-foreground">
             {num('O' + (step + 1))}
             {t('onboarding.step', { current: step + 1, total: 3 })}
           </div>
-          <div className="mb-6 flex gap-2" aria-hidden>
+          <div className="mb-8 flex gap-2" aria-hidden>
             {titles.map((key, i) => (
               <span
                 key={key}
@@ -199,7 +184,7 @@ export function SetupPage({
           <fieldset
             key={step}
             disabled={busy}
-            className="demo-screen-in min-w-0 space-y-5"
+            className="demo-screen-in min-w-0 space-y-7 @2xl:space-y-8"
           >
             <h1
               aria-live="polite"
@@ -214,17 +199,7 @@ export function SetupPage({
                     {s('arrival.inviter')}
                   </p>
                 )}
-                <div className="flex items-center gap-3">
-                  <img
-                    src={showcaseAvatar(avatar)}
-                    className="size-14 shrink-0 rounded-full"
-                    alt={t('profile.avatar')}
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    {s('setup.picture')}
-                  </p>
-                </div>
-                <div className="space-y-2">
+                <div className="relative space-y-2.5">
                   <Label htmlFor="demo-name">
                     {num('O1.1')}
                     {t('profile.displayName')}
@@ -239,8 +214,10 @@ export function SetupPage({
                     {t('onboarding.nameHint')}
                   </p>
                 </div>
-                <div>
-                  {num('O1.2')}
+                <div className="relative [&_.space-y-2]:space-y-2.5">
+                  <span className="absolute right-3 top-1 z-10 pointer-events-none">
+                    {num('O1.2')}
+                  </span>
                   <UsernameField
                     id="demo-nick"
                     value={username}
@@ -252,60 +229,19 @@ export function SetupPage({
               </>
             ) : step === 1 ? (
               <>
-                <div className="space-y-2">
-                  <p>
-                    {num('O2.1')}
-                    {t('language.label')}
-                  </p>
-                  <div className="flex gap-2">
-                    {SUPPORTED_LOCALES.map((l) => (
-                      <Button
-                        key={l}
-                        variant={i18n.language === l ? 'secondary' : 'outline'}
-                        className="aria-pressed:inset-ring aria-pressed:inset-ring-on-tone-container/50 dark:aria-pressed:inset-ring-0 h-12 flex-1"
-                        aria-pressed={i18n.language === l}
-                        onClick={() => set('lang', l)}
-                      >
-                        {nativeLanguageName(t, l)}
-                        {i18n.language === l && <Check />}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <p>
-                    {num('O2.2')}
-                    {t('theme.label')}
-                  </p>
-                  {THEME_MODES.map((m) => {
-                    const Icon = themes[m]
-                    return (
-                      <Button
-                        key={m}
-                        className="aria-pressed:inset-ring aria-pressed:inset-ring-on-tone-container/50 dark:aria-pressed:inset-ring-0 h-12 w-full justify-start active:not-aria-[haspopup]:scale-[0.975]"
-                        aria-pressed={theme === m}
-                        variant={theme === m ? 'secondary' : 'outline'}
-                        onClick={() => set('theme', m)}
-                      >
-                        <Icon />
-                        {t(`theme.${m}`)}
-                        {theme === m && <Check className="ml-auto" />}
-                      </Button>
-                    )
-                  })}
-                </div>
+                <AppearanceChoices num={num} />
               </>
             ) : (
               <>
                 <p className="text-sm text-muted-foreground">
                   {s('setup.hint')}
                 </p>
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {options.map(([key, Icon], i) => (
                     <label
                       key={key}
                       data-section={key}
-                      className="flex cursor-pointer items-center gap-3 rounded-lg border bg-card p-3 pr-5 has-[[aria-checked=true]]:border-tone"
+                      className="flex cursor-pointer items-center gap-3 rounded-lg border bg-card p-4 pr-5 has-[[aria-checked=true]]:border-tone"
                     >
                       <span className="rounded-md bg-tone p-2 text-on-tone">
                         <Icon />
@@ -344,11 +280,11 @@ export function SetupPage({
               {s('setup.failed')}
             </p>
           )}
-          <div className="sticky bottom-0 mt-auto flex items-center gap-2 bg-background pt-5 pb-[calc(1.25rem+var(--demo-bottom))]">
+          <div className="sticky bottom-0 mt-auto flex items-center gap-2 bg-background pt-7 pb-[calc(1.25rem+var(--demo-bottom))]">
             {(step > 0 || onExit) && (
               <Button
-                variant="outline"
-                className="h-11"
+                variant="ghost"
+                className="h-11 min-w-11 px-2 hover:bg-transparent"
                 aria-label={t('common.back')}
                 disabled={busy}
                 onClick={() => {
@@ -358,7 +294,7 @@ export function SetupPage({
                 }}
               >
                 {num('O5')}
-                <ArrowLeft />
+                <ArrowLeft className="size-5" />
               </Button>
             )}
             <Button

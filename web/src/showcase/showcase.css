@@ -1,5 +1,6 @@
 /* The website's own styles: Tailwind, the design tokens, the fonts and the motion. */
 @import '../index.css';
+@import '../styles/shell.css';
 /* The showcase is built from web/showcase/, so Tailwind is told to read the classes of
    every source file (the website's components and the showcase's pages). */
 @source '..';
@@ -15,46 +16,4 @@ body {
   :root:fullscreen {
     --demo-bottom: max(3rem, env(safe-area-inset-bottom, 0px));
   }
-}
-
-/* A single continuous edge avoids a seam at the ends of a rounded underline. */
-[data-onboarding] input[data-slot='input'] {
-  border-color: var(--border);
-  box-shadow: none;
-}
-[data-onboarding] input[data-slot='input']:focus-visible {
-  border-color: var(--focus);
-  outline: 1px solid var(--focus);
-  outline-offset: -2px;
-}
-[data-onboarding] input[data-slot='input'][aria-invalid='true'] {
-  border-color: var(--error);
-  outline-color: var(--error);
-}
-/* Neutral outlines disappear in dark previews, including portalled dialogs.
-   Keep the semantic stroke colours for focus, errors and section selection. */
-.dark {
-  --border: transparent;
-}
-.dark [data-variant='outline']:not(:focus-visible):not([aria-invalid='true']),
-.dark
-  :where(button, input, textarea, select).border-input:not(:focus-visible):not(
-    [aria-invalid='true']
-  ):not([data-done='true']):not([data-checked]):not([aria-pressed='true']) {
-  border-color: transparent;
-}
-.dark .ring-foreground\/10:not(:focus-visible) {
-  --tw-ring-color: transparent;
-}
-
-/* Screen changes travel half as far as list items and play at 1.3x speed. */
-@keyframes demo-screen-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-.demo-screen-in {
-  animation: demo-screen-in calc(var(--duration-appear) / 1.3)
-    var(--motion-ease-out) both;
 }
