@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/Pcinnabon/LifeBase/compare/v0.9.1...v0.10.0) (2026-12-19)
+
+
+### Features
+
+* Generate app icons from the approved LifeBase logo ([#252](https://github.com/Pcinnabon/LifeBase/issues/252)) ([6adcf95](https://github.com/Pcinnabon/LifeBase/commit/6adcf959fea86ad8b9d4518d7b240e7405e7d4f9))
+* **web:** Bring the approved website shell and Today screen to the app ([#254](https://github.com/Pcinnabon/LifeBase/issues/254)) ([2ef8ce3](https://github.com/Pcinnabon/LifeBase/commit/2ef8ce3ee24af4181308adde981205234f25c427))
+
 ## [0.9.1](https://github.com/Pcinnabon/LifeBase/compare/v0.9.0...v0.9.1) (2026-12-18)
 
 
