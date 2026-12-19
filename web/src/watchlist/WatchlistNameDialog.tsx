@@ -21,6 +21,7 @@ import { useWatchlistCache } from './cache'
 import { WATCHLIST_NAME_MAX_LENGTH } from './limits'
 
 interface Props {
+  onCreated?: () => void
   open: boolean
   onOpenChange: (open: boolean) => void
   /** The watchlist to rename; without it the dialog creates a new one. */
@@ -28,13 +29,24 @@ interface Props {
 }
 
 /** Creates a watchlist (and opens it) or renames one. */
-export function WatchlistNameDialog({ open, onOpenChange, watchlist }: Props) {
+export function WatchlistNameDialog({
+  open,
+  onOpenChange,
+  watchlist,
+  onCreated,
+}: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} aria-describedby={undefined}>
         {/* Mounted only while open, so the field starts fresh every time. */}
         {open ? (
-          <NameForm watchlist={watchlist} onDone={() => onOpenChange(false)} />
+          <NameForm
+            watchlist={watchlist}
+            onDone={() => {
+              if (!watchlist) onCreated?.()
+              onOpenChange(false)
+            }}
+          />
         ) : null}
       </DialogContent>
     </Dialog>

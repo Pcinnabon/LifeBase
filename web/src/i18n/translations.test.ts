@@ -4,8 +4,7 @@ import { baseKeys, leaves, type Tree } from '../test/translationKeys'
 import { resources } from '.'
 
 const languages = Object.entries(resources).map(
-  ([language, { translation }]) =>
-    [language, leaves(translation as Tree)] as const,
+  ([language, bundles]) => [language, leaves(bundles as Tree)] as const,
 )
 
 describe('translation files', () => {
@@ -27,9 +26,10 @@ describe('translation files', () => {
   it('translate every error code the API can return', () => {
     for (const [language, keys] of languages) {
       for (const code of Object.values(ErrorCode)) {
-        expect(keys.has(`errors.${code}`), `${language}: errors.${code}`).toBe(
-          true,
-        )
+        expect(
+          keys.has(`translation.errors.${code}`),
+          `${language}: translation.errors.${code}`,
+        ).toBe(true)
       }
     }
   })

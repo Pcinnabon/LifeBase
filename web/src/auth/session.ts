@@ -1,3 +1,4 @@
+import { markFirstVisit } from '@/pages/HomeVisit'
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 import { useNavigate } from 'react-router'
@@ -65,6 +66,7 @@ export function useLeavePortal(): (state?: WelcomeState) => void {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   return (state) => {
+    markFirstVisit(undefined)
     queryClient.clear()
     void forgetSavedData()
     announceSignOut()

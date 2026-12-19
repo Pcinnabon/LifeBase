@@ -1,5 +1,19 @@
 /* The website's own styles: Tailwind, the design tokens, the fonts and the motion. */
 @import '../index.css';
+@import '../styles/shell.css';
 /* The showcase is built from web/showcase/, so Tailwind is told to read the classes of
    every source file (the website's components and the showcase's pages). */
 @source '..';
+
+/* Some Android browsers draw system controls over fullscreen content but report zero inset. */
+:root {
+  --demo-bottom: env(safe-area-inset-bottom, 0px);
+}
+body {
+  padding-top: env(safe-area-inset-top);
+}
+@media (pointer: coarse) {
+  :root:fullscreen {
+    --demo-bottom: max(3rem, env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -533,6 +533,16 @@
               }
             }
           },
+          "404": {
+            "description": "Unavailable workout program (program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Nickname taken or changed too recently (codes: username_taken, username_change_too_soon)",
             "content": {
@@ -8950,6 +8960,23 @@
             ],
             "description": "A default avatar code; null removes the choice."
           },
+          "workout_program_order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workout Program Order",
+            "description": "Active workout program IDs in preferred order. An empty list resets the order."
+          },
           "enabled_sections": {
             "anyOf": [
               {
@@ -10202,6 +10229,19 @@
           "status": {
             "$ref": "#/components/schemas/TitleStatus"
           },
+          "status_changed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Changed At",
+            "description": "When this status was set, if recorded."
+          },
           "tmdb_type": {
             "anyOf": [
               {
@@ -10380,6 +10420,7 @@
           "year_newest",
           "year_oldest",
           "watched_recently",
+          "continue_watching",
           "top_rated"
         ],
         "title": "TitleSort"
@@ -10804,6 +10845,15 @@
             ],
             "description": "Code of the chosen default avatar picture; null if none is chosen."
           },
+          "workout_program_order": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Workout Program Order",
+            "description": "Preferred program IDs, first to last. Ignore inactive IDs and append unranked programs."
+          },
           "enabled_sections": {
             "items": {
               "$ref": "#/components/schemas/Section"
@@ -10877,6 +10927,7 @@
           "role",
           "theme",
           "default_avatar",
+          "workout_program_order",
           "enabled_sections",
           "completed_section_setups",
           "onboarding_completed_at",

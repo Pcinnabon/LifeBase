@@ -65,6 +65,7 @@ export function useSettings() {
     [setParams],
   )
   return {
+    full: params.get('full') === '1',
     params,
     set,
     lang: lang !== null && isSupportedLocale(lang) ? lang : null,

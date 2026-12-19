@@ -24,6 +24,7 @@ from app.models import (
     TitleLabel,
     TitleRating,
     TitleStatus,
+    TmdbMediaType,
     User,
     WatchlistMember,
 )
@@ -58,6 +59,7 @@ class TitleSort(StrEnum):
     YEAR_NEWEST = "year_newest"
     YEAR_OLDEST = "year_oldest"
     WATCHED_RECENTLY = "watched_recently"
+    CONTINUE_WATCHING = "continue_watching"
     # Highest average rating first; unrated entries last.
     TOP_RATED = "top_rated"
 
@@ -132,6 +134,17 @@ def _order(sort: TitleSort, locale: Locale) -> list[UnaryExpression[Any] | Colum
             order = [Title.year.asc().nulls_last(), name]
         case TitleSort.WATCHED_RECENTLY:
             order = [Title.watched_on.desc().nulls_last(), Title.created_at.desc()]
+        case TitleSort.CONTINUE_WATCHING:
+            episodic = or_(
+                Title.kind.in_([TitleKind.SERIES, TitleKind.ANIMATED_SERIES]),
+                (Title.kind == TitleKind.ANIME)
+                & Title.tmdb_type.is_distinct_from(TmdbMediaType.MOVIE),
+            )
+            order = [
+                episodic.desc(),
+                Title.status_changed_at.desc().nulls_last(),
+                Title.created_at.desc(),
+            ]
         case TitleSort.TOP_RATED:
             order = [_average_rating().desc().nulls_last(), name]
     # A stable order, so pages do not overlap.
@@ -344,6 +357,8 @@ def update_title(
     replaces its TMDB names for everyone."""
     if title.tmdb_id is not None and TMDB_FIELDS & changes.keys():
         raise TmdbFieldError
+    if "status" in changes and changes["status"] != title.status:
+        title.status_changed_at = utc_now()
     for name, value in changes.items():
         setattr(title, name, value)
     if "title" in changes:

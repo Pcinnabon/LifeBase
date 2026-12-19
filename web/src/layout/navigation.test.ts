@@ -3,12 +3,12 @@ import { enabledSections, SECTIONS } from '@/sections'
 import { navItems } from './navigation'
 
 describe('navigation', () => {
-  it('shows home, every section and the profile by default', () => {
+  it('shows home, every section and the section catalogue by default', () => {
     expect(navItems().map((item) => item.path)).toEqual([
       '/',
       '/watchlist',
       '/workouts',
-      '/profile',
+      '/sections',
     ])
   })
 
@@ -16,7 +16,7 @@ describe('navigation', () => {
     expect(navItems(['workouts']).map((item) => item.path)).toEqual([
       '/',
       '/workouts',
-      '/profile',
+      '/sections',
     ])
     expect(enabledSections([])).toEqual([])
     expect(enabledSections()).toEqual(SECTIONS)

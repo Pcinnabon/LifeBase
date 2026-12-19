@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import { WelcomeHeader } from '@/auth/WelcomeHeader'
 import { formatLongDate } from '@/auth/session'
 import { TmdbAttribution } from '@/components/TmdbAttribution'
 import { Button } from '@/components/ui/button'
@@ -26,19 +27,23 @@ export const POLICY_UPDATED = '2026-12-12'
 /** The privacy policy, public. The operator's email comes from the build. */
 export function PrivacyPage() {
   const { t, i18n } = useTranslation()
+  const { t: s } = useTranslation('arrival')
+  const navigate = useNavigate()
+  const fromArrival = useLocation().state === 'arrival'
+  function back() {
+    if (fromArrival) void navigate(-1)
+    else void navigate('/')
+  }
   const contact = import.meta.env.VITE_PRIVACY_CONTACT_EMAIL
   return (
-    <div className="min-h-svh bg-background text-foreground">
-      <article className="mx-auto max-w-2xl space-y-6 px-4 py-8 break-words hyphens-auto">
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/">
-            <ArrowLeft />
-            {t('common.back')}
-          </Link>
+    <main className="min-h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <WelcomeHeader>
+        <Button variant="ghost" onClick={back} aria-label={t('common.back')}>
+          <ArrowLeft />
         </Button>
-        <h1 className="text-2xl font-semibold sm:text-3xl">
-          {t('privacy.title')}
-        </h1>
+      </WelcomeHeader>
+      <article className="screen-in mx-auto max-w-2xl space-y-4 px-6 pb-6 break-words hyphens-auto">
+        <h1 className="font-heading text-xl font-bold">{t('privacy.title')}</h1>
         <p className="text-sm text-muted-foreground">
           {t('privacy.updated', {
             date: formatLongDate(i18n.language, `${POLICY_UPDATED}T12:00:00`),
@@ -81,7 +86,8 @@ export function PrivacyPage() {
             )}
           </p>
         </section>
+        {fromArrival && <Button onClick={back}>{s('start')}</Button>}
       </article>
-    </div>
+    </main>
   )
 }

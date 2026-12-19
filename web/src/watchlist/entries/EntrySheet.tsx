@@ -74,6 +74,8 @@ function EntryForm({
   onDone: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const { t: day } = useTranslation('today')
+  const [episode, setEpisode] = useState(entry.episode)
   const russian = i18n.language === 'ru'
   const refresh = useRefreshEntries()
   const [draft, setDraft] = useState<EntryDraft>(() => draftOf(entry))
@@ -106,12 +108,28 @@ function EntryForm({
         : {}),
     })
 
+  // Quick progress is saved immediately. Other draft fields still require Save.
+  async function stepEpisode(next: number | null) {
+    setSaving(true)
+    setError(null)
+    try {
+      const result = await updateTitle(entry.id, { episode: next })
+      setEpisode(result.episode)
+      set({ episode: result.episode?.toString() ?? '' })
+      await refresh()
+    } catch (problem) {
+      setError(problem)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const save = async (event: FormEvent) => {
     event.preventDefault()
     setSaving(true)
     setError(null)
     try {
-      const changes = changesOf(entry, draft)
+      const changes = changesOf({ ...entry, episode }, draft)
       if (Object.keys(changes).length > 0) {
         await updateTitle(entry.id, changes)
       }
@@ -203,10 +221,40 @@ function EntryForm({
                 type="number"
                 inputMode="numeric"
                 min={1}
+                disabled={saving}
                 value={draft.episode}
                 onChange={(event) => set({ episode: event.target.value })}
               />
             </Field>
+            {entry.status === 'now' &&
+              draft.status === 'now' &&
+              draft.episode === (episode?.toString() ?? '') &&
+              draft.season === (entry.season?.toString() ?? '') && (
+                <div className="col-span-2 flex flex-wrap justify-end gap-2">
+                  <Button
+                    type="button"
+                    disabled={saving}
+                    variant="secondary"
+                    className="h-11"
+                    onClick={() => void stepEpisode((episode ?? 0) + 1)}
+                  >
+                    {day('next')}
+                  </Button>
+                  {episode !== null && episode > (entry.episode ?? 0) && (
+                    <Button
+                      type="button"
+                      disabled={saving}
+                      variant="ghost"
+                      className="h-11"
+                      onClick={() =>
+                        void stepEpisode(episode === 1 ? null : episode - 1)
+                      }
+                    >
+                      {day('undo')}
+                    </Button>
+                  )}
+                </div>
+              )}
           </div>
         ) : null}
 

@@ -65,6 +65,34 @@ def join(client: TestClient, owner: SignedInUser, member: SignedInUser, watchlis
     )
 
 
+def test_continue_watching(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, watchlist_id: str
+) -> None:
+    series = add(client, user_a, watchlist_id, kind="series", title="First")
+    other = add(client, user_a, watchlist_id, kind="anime", status="now", title="Other")
+    assert other["status_changed_at"]
+    params = {
+        "watchlist_id": watchlist_id,
+        "sort": "continue_watching",
+        "status": "now",
+        "limit": "1",
+    }
+    assert client.get(TITLES, params=params, headers=user_b.headers).status_code == 404
+    join(client, user_a, user_b, watchlist_id)
+    changed = client.patch(
+        f"{TITLES}/{series['id']}", json={"status": "now"}, headers=user_b.headers
+    ).json()
+    assert changed["status_changed_at"] > other["status_changed_at"]
+    edited = client.patch(
+        f"{TITLES}/{other['id']}", json={"note": "Updated", "status": "now"}, headers=user_a.headers
+    ).json()
+    assert edited["status_changed_at"] == other["status_changed_at"]
+    add(client, user_a, watchlist_id, status="now", title="New movie")
+    page = client.get(TITLES, params=params, headers=user_b.headers).json()
+    assert page["total"] == 3
+    assert names(page) == ["First"]
+
+
 # --- Genres ----------------------------------------------------------------------------
 
 

@@ -16,11 +16,10 @@ function health(version: string, build: string) {
 }
 
 async function openAbout() {
-  renderRoute('/profile')
-  const title = await screen.findByRole('heading', { name: 'About the app' })
-  const footer = title.closest('footer')
-  if (!footer) throw new Error('no footer')
-  return within(footer)
+  renderRoute('/profile/about')
+  return within(
+    await screen.findByRole('contentinfo', { name: 'About the app' }),
+  )
 }
 
 describe('About the app', () => {

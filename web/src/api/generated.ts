@@ -891,6 +891,8 @@ export interface ProfileUpdate {
   theme?: Theme | null
   /** A default avatar code; null removes the choice. */
   default_avatar?: DefaultAvatar | null
+  /** Active workout program IDs in preferred order. An empty list resets the order. */
+  workout_program_order?: string[] | null
   /** The complete list of enabled sections; it replaces the current one. */
   enabled_sections?: Section[] | null
   /** true when the first-visit setup is finished. */
@@ -1232,6 +1234,8 @@ export interface TitleResponse {
   kind: TitleKind
   year: number | null
   status: TitleStatus
+  /** When this status was set, if recorded. */
+  status_changed_at?: string | null
   tmdb_type: TmdbMediaType | null
   tmdb_id: number | null
   /** TMDB image path; load it from TMDB's image server in a chosen size. */
@@ -1271,6 +1275,7 @@ export const TitleSort = {
   year_newest: 'year_newest',
   year_oldest: 'year_oldest',
   watched_recently: 'watched_recently',
+  continue_watching: 'continue_watching',
   top_rated: 'top_rated',
 } as const
 
@@ -1386,6 +1391,8 @@ export interface UserResponse {
   theme: Theme
   /** Code of the chosen default avatar picture; null if none is chosen. */
   default_avatar: DefaultAvatar | null
+  /** Preferred program IDs, first to last. Ignore inactive IDs and append unranked programs. */
+  workout_program_order: string[]
   /** Sections the user has turned on, in the portal's order; may be empty. */
   enabled_sections: Section[]
   /** Sections whose own first-use setup is done or skipped; a client shows a section's setup while the section is missing here. */

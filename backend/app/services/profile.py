@@ -1,10 +1,20 @@
 """The user's own profile settings. Functions do not commit: the caller does."""
 
 from enum import StrEnum
+from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Section, User, UserSection, UserSectionSetup
+from app.models import (
+    Program,
+    ProgramKind,
+    ProgramStatus,
+    Section,
+    User,
+    UserSection,
+    UserSectionSetup,
+)
 from app.models.common import utc_now
 
 
@@ -27,6 +37,25 @@ class DefaultAvatar(StrEnum):
     AVATAR_10 = "avatar_10"
     AVATAR_11 = "avatar_11"
     AVATAR_12 = "avatar_12"
+
+
+class UnknownProgramError(Exception):
+    """A preference refers to a missing or unavailable workout program."""
+
+
+def set_workout_program_order(session: Session, user: User, order: list[UUID]) -> None:
+    if order:
+        owned = session.scalars(
+            select(Program.id).where(
+                Program.user_id == user.id,
+                Program.kind == ProgramKind.PROGRAM,
+                Program.status == ProgramStatus.ACTIVE,
+                Program.id.in_(order),
+            )
+        )
+        if set(owned) != set(order):
+            raise UnknownProgramError
+    user.workout_program_order = [str(program_id) for program_id in order]
 
 
 def set_enabled_sections(session: Session, user: User, sections: list[Section]) -> None:

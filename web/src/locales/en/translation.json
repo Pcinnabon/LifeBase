@@ -9,13 +9,23 @@
   "nav": {
     "label": "Main navigation",
     "home": "Home",
-    "profile": "Profile"
+    "profile": "Profile",
+    "sections": "Sections",
+    "today": "Today",
+    "close": "Close section",
+    "enable": "Enable",
+    "disable": "Disable",
+    "options": "{{name}} options",
+    "confirm": "Disable {{name}}?",
+    "keep": "Your data will be kept. You can enable the section again at any time.",
+    "skip": "Skip",
+    "movies": "Movies"
   },
   "home": {
     "title": "Today",
     "emptyTitle": "No sections yet",
-    "emptyText": "Turn on the sections you want to use in your profile, and their summaries will appear here.",
-    "openProfile": "Open profile"
+    "emptyText": "Choose the sections you want to use to see their tasks here.",
+    "openSections": "Choose sections"
   },
   "sections": {
     "watchlist": {
@@ -121,6 +131,7 @@
       "year_newest": "Newest releases",
       "year_oldest": "Oldest releases",
       "watched_recently": "Recently watched",
+      "continue_watching": "Series first, by latest status change",
       "top_rated": "Top rated"
     },
     "filters": {
