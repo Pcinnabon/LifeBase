@@ -1,6 +1,6 @@
 # Stage 9. Website mockups and user journeys
 
-**Current step** 9.9 [Index and navigation](https://github.com/Pcinnabon/LifeBase/issues/256)
+**Current step** 9.10 [Design system](https://github.com/Pcinnabon/LifeBase/issues/257)
 
 Design for desktop and phone browsers, including the installed website. Follow the [review rules](docs/ARCHITECTURE.md#web-design-review). Keep the website and showcase unchanged during this stage.
 
@@ -8,7 +8,6 @@ Each row identifies a separate tab in the design workspace. The index links to e
 
 | Step | Tab | Scope |
 | --- | --- | --- |
-| [9.9](https://github.com/Pcinnabon/LifeBase/issues/256) | Index and navigation | Map entry points, routes, deep links, overlays, Back, Close and return destinations. Inventory existing references and missing states. |
 | [9.10](https://github.com/Pcinnabon/LifeBase/issues/257) | Design system | Catalogue colours, type, grids, spacing, icons, illustrations, buttons, inputs, chips, ratings, cards, menus, dialogs, sheets, focus and motion. |
 | [9.11](https://github.com/Pcinnabon/LifeBase/issues/258) | Welcome and sign-in | Public landing, language, privacy, terms, sign-in, cancellation, expired session and invite return. |
 | [9.12](https://github.com/Pcinnabon/LifeBase/issues/259) | Onboarding | Name, username availability, avatar, language, theme, optional sections, skip and resume. |
