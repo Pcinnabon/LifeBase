@@ -83,7 +83,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Code quality | pre-commit, ruff, mypy (strict), oxlint (type-aware), Prettier, gitleaks |
 | Deployment | Docker Compose, Caddy |
 | External services | TMDB API, Claude API (assistant) |
-| Mobile clients | Android, then iOS (technology chosen before that stage) |
+| Mobile clients | Native Android and iOS design and development are deferred |
 
 ## Security and privacy
 
@@ -99,20 +99,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Roadmap
 
-- [x] Stack selection and architecture design
-- [x] Backend skeleton: FastAPI, database, migrations, tests, CI
-- [x] Authentication and users (Google sign-in)
-- [x] Website skeleton: React, translations, generated API client, sign-in, profile
-- [x] VPS deployment, HTTPS, backups, monitoring
-- [x] Watchlist: shared lists, invites, TMDB
-- [x] Workouts: programs, practices, body weight, statistics
-- [x] PWA: install on a phone, offline reading and workout logging
-- [ ] Design system for the website and the apps
-- [ ] Assistant: Telegram bot and MCP connector
-- [ ] Native Android app
-- [ ] Native iOS app
-- [ ] New sections (notes and more)
-- [ ] Portfolio showcase: screenshots, demo version
+[Current stage and step](ROADMAP.md)
 
 ## Getting started
 
