@@ -9,9 +9,9 @@ Knowledge lives in the repository, not in a chat. Every decision that should out
 
 ## At the start of a session
 
-1. Read `AGENTS.md`, `docs/ARCHITECTURE.md` and `private/product-notes.md` (if present).
-2. Switch to `main` and pull.
-3. Read only the active stage in `ROADMAP.md` and its current issue. For design work open the index entry, target tab and referenced shared components only.
+1. Read `AGENTS.md`, `docs/ARCHITECTURE.md` and the short `private/product-notes.md` index (if present). In a linked worktree, locate the primary checkout with `git worktree list`. Keep one private index there.
+2. Fetch `origin/main` and read the current pointer with `git show origin/main:ROADMAP.md`. For new work fast-forward a free, clean main checkout or create a branch in a separate worktree from the fetched tip. Never switch a busy checkout. For an existing PR continue on its branch.
+3. Read only the active stage in `ROADMAP.md` and its current issue. Read only the linked decisions for that topic. Consult the archive for unresolved history. For design work use `npm --prefix web run mockups` and open only the relevant index entry, target tab and referenced shared components.
 4. Review the open `backlog` issues (`gh issue list --label backlog`) for items that are due.
 5. Tell the author, in Russian, where the project stands.
 
@@ -36,7 +36,7 @@ Reviewing the roadmap before a stage gets its own session.
 
 ## Product decisions belong to the author
 
-Product questions and the author's answers live in a local file, `private/product-notes.md` (excluded from Git).
+Record each round in `private/product-notes.md` (excluded from Git). Summarize confirmed answers in linked topic files, distinguish pending questions and archive the full round before shortening the index. Keep operational information private.
 
 - As part of every roadmap review, read it, add the questions the active stage raises, and ask the author the ones due by the coming stage.
 - Ask early and generously: before a stage or step, every question whose answer could change a technical decision, the plan or cause rework later. For each, state what changes under each likely answer.
@@ -47,7 +47,7 @@ Product questions and the author's answers live in a local file, `private/produc
 ## Step and stage handoff
 
 1. Record decisions and verify acceptance with the author. Apply the full web design review rules in `docs/ARCHITECTURE.md`. A single approved journey never unlocks the next stage.
-2. Follow the mandatory `AGENTS.md` handoff in the final PR, including for private mockups. Keep only the remaining active stage in `ROADMAP.md`. Move the current marker and issue together. At a stage change replace the contents with the next approved stage or its review task pending agreement.
+2. Follow the mandatory `AGENTS.md` handoff in the final PR, including the reviewed files from `design/mockups/` and their checks together with the pointer. Never move the pointer for workspace maintenance. Keep only the remaining active stage in `ROADMAP.md`. Move the current marker and issue together. At a stage change replace the contents with the next approved stage or its review task pending agreement.
 3. After merge verify the new pointer and issue status. Close the finished milestone when all its work is complete.
 
 Only when a step's last PR is merged, suggest starting a new session for the next step, with a first message that names the stage, the step and its issue.

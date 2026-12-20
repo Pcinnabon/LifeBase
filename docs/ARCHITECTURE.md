@@ -344,6 +344,10 @@ Keep button labels on one line. When two buttons do not fit side by side, stack 
 
 For each journey show entry, forward, Back, Close, cancel, success and recovery paths. Include first use, empty, loading, validation, error, permissions and offline states where relevant. Review phone and desktop independently in English and Russian, light and dark themes, normal and reduced motion. Check keyboard focus, contrast and long text. Use fictional data. The top bar names the current screen or activity. Avoid repeating the list name on each row unless several lists appear together.
 
+The [design workspace](../design/mockups/README.md) is versioned independently of the deployed website. Its local preview resolves Russian copy, serves the generated CSS and uses the same installed fonts as the website. Only synthetic examples and publishable assets belong in the boards. Keep raw exports, personal notes and destructive generators outside Git.
+
+Use shared theme roles for current components. Treat frozen visual references as historical examples. Record missing roles for design review before changing the shared tokens. Browser checks cover loading and layout and complement the manual approval matrix.
+
 The approved navigation map and canvas format establish the review workflow. Keep screen mockups as static HTML and CSS with selectable elements and text. Implement interactive controls in the showcase after mockup approval. Track source references and missing variants separately by screen ID. Navigation approval does not imply visual approval of any variant.
 
 ### Screen map and navigation
