@@ -1,6 +1,6 @@
 # Stage 9. Website mockups and user journeys
 
-**Current step** 9.11 [Welcome and sign-in](https://github.com/Pcinnabon/LifeBase/issues/258)
+**Current step** 9.12 [Onboarding](https://github.com/Pcinnabon/LifeBase/issues/259)
 
 Design for desktop and phone browsers, including the installed website. Follow the [review rules](docs/ARCHITECTURE.md#web-design-review). Keep the website and showcase unchanged during this stage.
 
@@ -8,7 +8,6 @@ Each row identifies a separate tab in the design workspace. The index links to e
 
 | Step | Tab | Scope |
 | --- | --- | --- |
-| [9.11](https://github.com/Pcinnabon/LifeBase/issues/258) | Welcome and sign-in | Public landing, language, privacy, terms, sign-in, cancellation, expired session and invite return. |
 | [9.12](https://github.com/Pcinnabon/LifeBase/issues/259) | Onboarding | Name, username availability, avatar, language, theme, optional sections, skip and resume. |
 | [9.13](https://github.com/Pcinnabon/LifeBase/issues/260) | Today and navigation | Desktop sidebar and phone bars, reminders, reorder, empty home and return from each card. |
 | [9.14](https://github.com/Pcinnabon/LifeBase/issues/261) | Sections | Browse, enable, first setup, skip, disable and re-enable without losing data. |

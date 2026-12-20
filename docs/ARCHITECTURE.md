@@ -332,6 +332,8 @@ The website and showcase share field, dialog and motion rules in `web/src/styles
 
 ### Web design review
 
+Keep button labels on one line. When two buttons do not fit side by side, stack them at equal width. On phones, stacked buttons fill the available content width.
+
 1. **Mockups.** Design the complete desktop and phone website, including installed web use. Use the existing shell, tokens, showcase and Watchlist drafts as references. Native Android and iOS design has its own deferred review. Keep an index of stable tab, journey, screen and element IDs with links, approval status and open decisions. Each work area has a separately loadable tab or file. Open only the relevant tab and linked dependencies. The Design system tab owns approved shared components, icons, states and motion. Reference these by ID from screens.
 2. **Showcase.** Start only after the author approves all mockups and cross-section journeys. Mirror every mockup section with real components and demo data. Require a matching approved mockup for every showcase section, including existing ones. Link both ways using the same IDs and verify that neither side has missing entries.
 3. **Website.** Start integration only after author approval of both complete sets. Compare the website against both, including previously implemented screens. Once the showcase exists for a design, change the mockup and showcase together, recheck dependent journeys and renew approval before shipping the change.
