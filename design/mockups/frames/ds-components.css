@@ -1,0 +1,322 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--on-background);
+  font:
+    16px/1.45 "Golos Text",
+    sans-serif;
+}
+main {
+  max-width: 1040px;
+  margin: auto;
+  min-height: 100dvh;
+  padding: 16px 24px 28px;
+  display: flex;
+  flex-direction: column;
+}
+header,
+li,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  justify-content: space-between;
+}
+strong,
+h1,
+h2 {
+  font:
+    700 18px/1.25 Unbounded,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+button,
+a {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button {
+  white-space: nowrap;
+  border: 0;
+  background: var(--surface-container);
+  border-radius: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+button:active {
+  transform: scaleY(0.95833);
+}
+button:focus-visible,
+a:focus-visible,
+[role="checkbox"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  width: 100%;
+}
+header button {
+  background: transparent;
+  padding: 8px;
+}
+
+header {
+  height: 56px;
+  flex: none;
+}
+header strong {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 48px;
+  border-radius: 6px;
+  padding: 0 10px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+p {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}
+.progress {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 32px;
+}
+.progress b {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--outline-variant);
+}
+.progress .active {
+  background: var(--primary);
+}
+article {
+  display: grid;
+  gap: 28px;
+}
+h1 {
+  font-size: 22px;
+  margin: 0;
+  text-wrap: balance;
+}
+label {
+  display: block;
+  background: var(--surface-container);
+  border-radius: 6px;
+  padding: 8px 14px;
+  height: 56px;
+  box-shadow: inset 0 -1px var(--outline);
+  margin-bottom: 10px;
+  color: var(--on-surface-variant);
+  font: 500 13px/18px "Golos Text";
+}
+label:focus-within {
+  color: var(--focus);
+  box-shadow: inset 0 -2px var(--focus);
+}
+input {
+  display: block;
+  color: var(--on-surface);
+  font: 400 16px/20px "Golos Text";
+  background: none;
+  border: 0;
+  width: 100%;
+  padding: 0;
+  margin-top: 2px;
+  outline: none !important;
+}
+label:has([aria-invalid="true"]) {
+  box-shadow: inset 0 -2px var(--error);
+  color: var(--error);
+}
+.bad {
+  color: var(--error);
+}
+.good {
+  color: var(--on-primary-container);
+}
+aside {
+  padding: 12px 16px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.group {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.group button {
+  padding: 0 4px;
+  font-size: 14px;
+}
+.group button[aria-pressed="true"] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.choices {
+  grid-template-columns: 1.25fr 1fr 1fr;
+}
+.card {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--surface-container);
+  font-size: 14px;
+}
+.card + .card {
+  margin-top: 16px;
+}
+.card i,
+.box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  background: var(--accent);
+  color: var(--ink);
+  border-radius: 6px;
+}
+.box {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+[aria-checked="false"] .box {
+  background: none;
+  border: 2px solid var(--outline);
+}
+[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+dialog {
+  background: var(--surface-container);
+  color: inherit;
+  border: none;
+  border-radius: 16px;
+  padding: 24px;
+  width: min(360px, 90%);
+}
+dialog::backdrop {
+  background: #0007;
+}
+dialog button {
+  width: 100%;
+  margin-top: 12px;
+}
+dialog p {
+  margin: 16px 0;
+}
+@media (max-width: 600px) {
+  section {
+    margin-top: 24px;
+  }
+  h1 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 430px) {
+  .choices svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .choices button {
+    font-size: 12px;
+  }
+  .card {
+    padding: 12px;
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  article {
+    animation: enter 0.18s ease-out;
+  }
+  button {
+    transition: transform 0.12s;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0.6;
+      translate: 0 4px;
+    }
+  }
+}
+
+button.soft {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+button:disabled[aria-busy="true"] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+button.icon {
+  background: transparent;
+  width: 48px;
+}
+button,
+.primary {
+  border-radius: 4px;
+}
+button:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+button:disabled {
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  opacity: 1;
+}
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+a.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  height: 48px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+a.primary:active {
+  transform: scaleY(0.95833);
+}

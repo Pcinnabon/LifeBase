@@ -1,0 +1,380 @@
+.hm-bar,
+.hm-item,
+.hm-summary,
+.hm-hero,
+.hm-event,
+.hm-bottom,
+.hm-sort,
+.hm-line,
+.hm-load {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+.hm-bar {
+  height: 64px;
+  padding: 0 20px;
+  gap: 8px;
+}
+.hm-bar h1 {
+  flex: 1;
+  font-size: 20px;
+}
+.hm-bar.compact {
+  border-bottom: 1px solid var(--outline-variant);
+}
+.hm-avatar {
+  width: 48px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.hm-menu {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 14px;
+  gap: 14px;
+  background: none;
+  font-weight: 500;
+}
+.hm-menu[aria-current="page"],
+.hm-tab[aria-current="page"] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.hm-bottom {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  height: 72px;
+  border-top: 1px solid var(--outline-variant);
+}
+.hm-tab {
+  width: 76px;
+  background: none;
+  border-radius: 24px;
+}
+.workouts {
+  --tone: var(--workouts);
+  --ink: var(--on-workouts);
+  --tint: var(--workouts-container);
+  --deep: var(--on-workouts-container);
+}
+.watchlist {
+  --tone: var(--watchlist);
+  --ink: var(--on-watchlist);
+  --tint: var(--watchlist-container);
+  --deep: var(--on-watchlist-container);
+}
+.health {
+  --tone: var(--health);
+  --ink: var(--on-health);
+  --tint: var(--health-container);
+  --deep: var(--on-health-container);
+}
+.hm-action.primary,
+.hm-hero.primary,
+.hm-item.primary {
+  --tone: var(--primary);
+  --ink: var(--on-primary);
+  --tint: var(--primary-container);
+  --deep: var(--on-primary-container);
+}
+.hm-hero {
+  padding: 12px 24px 28px;
+  border-radius: 0 0 16px 16px;
+}
+.hm-hero h2,
+.hm-summary h2 {
+  font-size: 22px;
+  margin: 14px 0 6px;
+  overflow-wrap: anywhere;
+}
+.hm-category,
+.hm-actions,
+.hm-sort,
+.hm-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hm-category {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--deep);
+  min-height: 28px;
+}
+.hm-actions {
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.hm-action {
+  background: var(--tone);
+  color: var(--ink);
+  width: auto;
+  padding-inline: 24px;
+}
+.hm-action.softTone {
+  background: var(--tint);
+  color: var(--deep);
+}
+.hm-item,
+.hm-event {
+  width: 100%;
+  min-height: 84px;
+  height: auto;
+  gap: 14px;
+  text-align: left;
+  white-space: normal;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid var(--outline-variant);
+}
+.hm-item span,
+.hm-event span,
+.hm-sort b {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.hm-item svg,
+.hm-sort button {
+  flex: none;
+}
+.hm-item i,
+.hm-summary i,
+.hm-event i,
+.hm-line b {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--tint, var(--primary-container));
+  color: var(--deep, var(--on-primary-container));
+}
+.hm-title {
+  margin: 0;
+  font-size: 16px;
+}
+.hm-event {
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--outline-variant);
+  align-items: flex-start;
+  font-size: 15px;
+  gap: 12px;
+}
+.hm-event i,
+.hm-line b {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.hm-event i svg {
+  width: 18px;
+}
+.hm-event time,
+.hm-item small,
+.hm-event small,
+.hm-sort small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+  margin-top: 3px;
+}
+.hm-event time {
+  font-size: 12px;
+  margin: 0;
+}
+.hm-sort,
+.hm-line {
+  padding: 14px;
+  border-radius: 10px;
+}
+.hm-sort {
+  gap: 4px;
+}
+.hm-sort > span {
+  display: flex;
+  color: var(--on-surface-variant);
+  margin-right: 6px;
+  cursor: grab;
+}
+.hm-sort.drag {
+  outline: 2px solid var(--focus);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.hm-summary {
+  padding: 28px 20px;
+  border-radius: 12px;
+  text-align: center;
+}
+.hm-summary i {
+  margin: auto;
+}
+.hm-load {
+  padding: 24px;
+  border-radius: 12px;
+}
+.hm-load div {
+  height: 16px;
+  background: var(--surface-container-high);
+  border-radius: 8px;
+}
+.hm-load div + div {
+  width: 60%;
+  margin-top: 14px;
+}
+@media (min-width: 760px) {
+  .hm-more {
+    display: none;
+  }
+  .hm-hero {
+    padding: 20px 32px 32px;
+  }
+  .hm-hero h2 {
+    font-size: 26px;
+  }
+  .hm-bar {
+    padding-inline: 32px;
+  }
+}
+@media (max-width: 759px) {
+  .hm-theme,
+  .hm-actions .softTone {
+    display: none;
+  }
+  .hm-more {
+    margin-left: auto;
+  }
+  .hm-actions button {
+    width: 100%;
+  }
+  .hm-hero {
+    padding: 0 20px 24px;
+  }
+  .hm-sort {
+    padding: 10px;
+  }
+  .hm-bar.section h1 {
+    font-size: 16px;
+  }
+  .hm-bar.section {
+    padding: 0 8px;
+  }
+  .hm-event {
+    padding: 14px 12px;
+  }
+  .hm-bar {
+    padding-inline: 16px;
+  }
+}
+
+.hm-film {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.hm-poster {
+  display: flex;
+  align-items: end;
+  flex: none;
+  width: 80px;
+  height: 120px;
+  padding: 8px;
+  font: 700 10px/1.2 Unbounded;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 65% 27%, var(--primary) 0 12%, transparent 13%),
+    linear-gradient(
+      155deg,
+      var(--workouts-container) 42%,
+      var(--workouts) 43% 54%,
+      var(--on-workouts-container) 55%
+    );
+  color: var(--workouts-container);
+}
+.hm-film h2 {
+  font-size: 18px;
+  margin-top: 6px;
+}
+
+/* Strong health action: light health foreground and light surface from the shared tokens. */
+:root {
+  --health-strong: #00686c;
+  --on-health-strong: #ffffff;
+}
+.hm-summary svg[data-ds] {
+  width: min(100%, 216px);
+  height: auto;
+  display: block;
+  margin: auto;
+  --line: var(--on-surface);
+  --paper: var(--surface-container);
+  --leaf: var(--primary);
+  --accent: var(--on-primary-container);
+}
+svg[data-ds^="art."] {
+  --line: var(--on-surface);
+  --paper: var(--surface-container);
+  --leaf: var(--primary);
+  --accent: var(--on-primary-container);
+}
+.hm-bar.expanded,
+.hm-hero {
+  background: var(--tone);
+  color: var(--ink);
+}
+.hm-hero p,
+.hm-hero .hm-category {
+  color: inherit;
+}
+.hm-action:not(.softTone),
+.hm-bar.expanded .hm-avatar {
+  background: var(--surface-container);
+  color: var(--deep);
+}
+.hm-action.softTone {
+  background: var(--tint);
+  color: var(--deep);
+}
+.hm-hero.health,
+.hm-bar.health {
+  background: var(--health-container);
+  color: var(--on-health-container);
+}
+.hm-action.health:not(.softTone) {
+  background: var(--health-strong);
+  color: var(--on-health-strong);
+}
+.hm-save {
+  background: var(--tone);
+  color: var(--ink);
+  width: 100%;
+}
+.hm-menu.workouts,
+.hm-cancel,
+aside.workouts,
+.hm-sort.drag {
+  background: var(--tint);
+  color: var(--deep);
+}
+.hm-cancel {
+  width: 100%;
+}
+.hm-sort.drag {
+  outline-color: var(--deep);
+}
+.hm-sort.drag small {
+  color: inherit;
+}
+.hm-bar.expanded button:focus-visible,
+.hm-hero button:focus-visible {
+  outline-color: var(--ink);
+}
+.hm-bar.health button:focus-visible,
+.hm-hero.health button:focus-visible {
+  outline-color: var(--deep);
+}
