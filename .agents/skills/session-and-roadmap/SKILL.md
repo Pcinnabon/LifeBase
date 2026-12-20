@@ -1,6 +1,6 @@
 ---
 name: session-and-roadmap
-description: What to do at the start of every LifeBase session (read the project notes, sync main, find the current roadmap step, check due backlog issues, report to the author), plus the review before a roadmap stage, the way product questions are asked and recorded, and what to do at the end of a stage. Use at the very start of a session, before planning a stage, when a technical choice depends on a product decision, and when a stage ends.
+description: What to do at the start of every LifeBase session (read the project notes, fetch origin/main without switching a busy checkout, find the current roadmap step, check due backlog issues, report to the author), plus the review before a roadmap stage, the way product questions are asked and recorded, and what to do at the end of a stage. Use at the very start of a session, before planning a stage, when a technical choice depends on a product decision, and when a stage ends.
 ---
 
 # Session start, roadmap review, product decisions, end of a stage
@@ -11,7 +11,7 @@ Knowledge lives in the repository, not in a chat. Every decision that should out
 
 1. Read `AGENTS.md`, `docs/ARCHITECTURE.md` and the short `private/product-notes.md` index (if present). In a linked worktree, locate the primary checkout with `git worktree list`. Keep one private index there.
 2. Fetch `origin/main` and read the current pointer with `git show origin/main:ROADMAP.md`. For new work fast-forward a free, clean main checkout or create a branch in a separate worktree from the fetched tip. Never switch a busy checkout. For an existing PR continue on its branch.
-3. Read only the active stage in `ROADMAP.md` and its current issue. Read only the linked decisions for that topic. Consult the archive for unresolved history. For design work use `npm --prefix web run mockups` and open only the relevant index entry, target tab and referenced shared components.
+3. Read only the active stage in `ROADMAP.md` and its current issue. Read only the linked decisions for that topic in `private/decisions/<stage>/`. Consult `private/archive/` for unresolved history. For design work use `npm --prefix web run mockups` and open only the relevant index entry, target tab and referenced shared components.
 4. Review the open `backlog` issues (`gh issue list --label backlog`) for items that are due.
 5. Tell the author, in Russian, where the project stands.
 
@@ -36,7 +36,7 @@ Reviewing the roadmap before a stage gets its own session.
 
 ## Product decisions belong to the author
 
-Record each round in `private/product-notes.md` (excluded from Git). Summarize confirmed answers in linked topic files, distinguish pending questions and archive the full round before shortening the index. Keep operational information private.
+Record each round in `private/product-notes.md` (excluded from Git). Summarize confirmed answers in linked topic files, distinguish pending questions and archive the full round before shortening the index. Keep operational information in `private/operations.md`.
 
 - As part of every roadmap review, read it, add the questions the active stage raises, and ask the author the ones due by the coming stage.
 - Ask early and generously: before a stage or step, every question whose answer could change a technical decision, the plan or cause rework later. For each, state what changes under each likely answer.

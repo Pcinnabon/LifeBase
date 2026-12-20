@@ -13,7 +13,8 @@ REMINDER = (
     "LifeBase: before anything else in this session, invoke the project skill "
     "`session-and-roadmap` (.agents/skills/session-and-roadmap/SKILL.md; "
     "AGENTS.md, 'Sessions and context'). "
-    "Do this even when the first message already contains a task."
+    "Do this even when the first message already contains a task. "
+    "Fetch origin/main and never switch a busy checkout."
 )
 
 
