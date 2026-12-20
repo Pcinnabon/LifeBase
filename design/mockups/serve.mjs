@@ -42,9 +42,6 @@ for (const family of ["unbounded", "golos-text"]) {
     );
 }
 export function serve(port) {
-  const labels = import.meta.dirname + "/locales/ru/boards.json";
-  const loadLabels = () => JSON.parse(readFileSync(labels, "utf8"));
-  const snapshot = port === 0 ? loadLabels() : null;
   const server = createServer((req, res) => {
     const path = req.url.split("?")[0];
     if (path === "/")
@@ -54,14 +51,7 @@ export function serve(port) {
     if (!file) return res.writeHead(404).end();
     try {
       const ext = extname(file);
-      let body = readFileSync(file);
-      if (path.startsWith(base) && ext !== ".svg") {
-        const strings = snapshot ?? loadLabels();
-        body = body.toString().replace(/\{\{ru\.([\w]+)\}\}/g, (_, key) => {
-          if (!Object.hasOwn(strings, key)) throw Error("Unknown label " + key);
-          return strings[key];
-        });
-      }
+      const body = readFileSync(file);
       res
         .writeHead(200, {
           "Content-Type": types[ext],

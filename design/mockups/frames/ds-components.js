@@ -33,136 +33,136 @@ const DS = {
 const library = {
   "button.primary": [
     2,
-    "{{ru.osnovnaya}}",
-    () => DS.button("primary", "{{ru.dalee}}" + art.ArrowRight, "primary"),
+    "Основная",
+    () => DS.button("primary", "Далее" + art.ArrowRight, "primary"),
   ],
   "button.soft": [
     2,
-    "{{ru.vtorichnaya}}",
-    () => DS.button("secondary", "{{ru.vyjti}}", "soft"),
+    "Вторичная",
+    () => DS.button("secondary", "Выйти", "soft"),
   ],
   "button.icon": [
     6,
-    "{{ru.dejstvie_bez_fona}}",
-    () => DS.button("previous", art.ArrowLeft, "icon", "{{ru.nazad}}"),
+    "Действие без фона",
+    () => DS.button("previous", art.ArrowLeft, "icon", "Назад"),
   ],
   "button.disabled": [
     2,
-    "{{ru.nedostupna}}",
+    "Недоступна",
     () =>
-      DS.button("disabled", "{{ru.dalee}}", "primary").replace(
+      DS.button("disabled", "Далее", "primary").replace(
         "<button",
         "<button disabled",
       ),
   ],
   "button.pending": [
     8,
-    "{{ru.ozhidanie}}",
+    "Ожидание",
     () =>
-      DS.button("pending", "{{ru.sohranyaem}}…", "primary").replace(
+      DS.button("pending", "Сохраняем…", "primary").replace(
         "<button",
         '<button disabled aria-busy="true"',
       ),
   ],
   input: [
     2,
-    "{{ru.pole_s_vnutrennej_podpis_yu}}",
+    "Поле с внутренней подписью",
     () =>
-      DS.field("sample", "{{ru.imya2}}", 100).replace(
+      DS.field("sample", "Имя", 100).replace(
         "<input",
         '<input value="Alex"',
       ),
   ],
   "input.invalid": [
     8,
-    "{{ru.oshibka_vvoda}}",
+    "Ошибка ввода",
     () =>
-      DS.field("invalid", "{{ru.niknejm2}}", 30).replace(
+      DS.field("invalid", "Никнейм", 30).replace(
         "<input",
         '<input value="a!" aria-invalid="true"',
       ),
   ],
   "choices.selected": [
     9,
-    "{{ru.vybrano}}",
+    "Выбрано",
     () =>
       '<div class="group">' +
-      DS.option("language", "{{ru.russkij}}" + art.Check, true) +
+      DS.option("language", "Русский" + art.Check, true) +
       "</div>",
   ],
   "choices.default": [
     9,
-    "{{ru.bez_vybora}}",
+    "Без выбора",
     () =>
       '<div class="group">' +
       DS.option("language2", "English", false) +
       "</div>",
   ],
-  progress: [0, "{{ru.shagi_nastrojki}}", () => DS.progress(1)],
+  progress: [0, "Шаги настройки", () => DS.progress(1)],
   "card.selected": [
     10,
-    "{{ru.razdel_vklyuchyon}}",
+    "Раздел включён",
     () =>
       DS.card(
         "sample1",
         "watchlist",
         art.Clapperboard,
-        "{{ru.kinospiski}}",
-        "{{ru.fil_my_i_serialy}}",
+        "Киносписки",
+        "Фильмы и сериалы",
         true,
       ),
   ],
   "card.default": [
     10,
-    "{{ru.razdel_vyklyuchen}}",
+    "Раздел выключен",
     () =>
       DS.card(
         "sample2",
         "workouts",
         art.Dumbbell,
-        "{{ru.trenirovki2}}",
-        "{{ru.programmy_i_praktiki}}",
+        "Тренировки",
+        "Программы и практики",
         false,
       ),
   ],
   dialog: [
     4,
-    "{{ru.podtverzhdenie}}",
+    "Подтверждение",
     () =>
       DS.dialog(
-        "{{ru.vyjti_iz_akkaunta}}?",
-        "{{ru.chernovik_budet_udalyon}}.",
-        DS.button("stay", "{{ru.ostat_sya}}", "primary"),
-        DS.button("leave", "{{ru.vyjti}}", "soft"),
+        "Выйти из аккаунта?",
+        "Черновик будет удалён.",
+        DS.button("stay", "Остаться", "primary"),
+        DS.button("leave", "Выйти", "soft"),
       )
         .replace("<dialog", "<dialog open")
         .replace(" autofocus", ""),
   ],
-  brand: [0, "{{ru.logotip}}", () => "<header>" + DS.brand() + "</header>"],
+  brand: [0, "Логотип", () => "<header>" + DS.brand() + "</header>"],
   illustration: [
     7,
-    "{{ru.vhod_i_zavershenie}}",
+    "Вход и завершение",
     () => DS.illustration(document.documentElement.className || "light"),
   ],
   notice: [
     8,
-    "{{ru.uvedomlenie}}",
-    () => DS.notice("{{ru.prodolzhaem_s_mesta_ostanovki}}."),
+    "Уведомление",
+    () => DS.notice("Продолжаем с места остановки."),
   ],
-  "text.title": [0, "{{ru.zagolovok}}", () => "<h1>{{ru.yazyk_i_tema}}</h1>"],
+  "text.title": [0, "Заголовок", () => "<h1>Язык и тема</h1>"],
   "text.body": [
     0,
-    "{{ru.tekst}}",
-    () => "<p>{{ru.imya_vidyat_uchastniki_obschih_spiskov}}.</p>",
+    "Текст",
+    () => "<p>Имя видят участники общих списков.</p>",
   ],
   "text.success": [
     1,
-    "{{ru.podtverzhdenie}}",
-    () => '<p class="good">{{ru.etot_niknejm_svoboden}}.</p>',
+    "Подтверждение",
+    () => '<p class="good">Этот никнейм свободен.</p>',
   ],
   "text.error": [
     8,
-    "{{ru.oshibka}}",
-    () => '<p class="bad">{{ru.etot_niknejm_zanyat}}.</p>',
+    "Ошибка",
+    () => '<p class="bad">Этот никнейм занят.</p>',
   ],
 };

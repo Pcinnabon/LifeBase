@@ -13,21 +13,21 @@ DS.home = (key, ...args) => library[key][2](...args);
     const state = active ? "active" : "default";
     add(
       "menu." + state,
-      "{{ru.razdel_menyu}}",
-      (name = "{{ru.segodnya}}", symbol = "House") =>
+      "Раздел меню",
+      (name = "Сегодня", symbol = "House") =>
         `<button class="hm-menu" aria-current="${active ? "page" : "false"}">${art[symbol]}${name}</button>`,
     );
     add(
       "tab." + state,
-      "{{ru.nizhnyaya_vkladka}}",
-      (name = "{{ru.segodnya}}", symbol = "House") =>
+      "Нижняя вкладка",
+      (name = "Сегодня", symbol = "House") =>
         `<button class="hm-tab" aria-label="${name}" aria-current="${active ? "page" : "false"}">${art[symbol]}</button>`,
     );
   }
   add(
     "bar.bottom",
-    "{{ru.nizhnyaya_panel}}",
-    (home = "{{ru.segodnya}}", sections = "{{ru.razdely}}") =>
+    "Нижняя панель",
+    (home = "Сегодня", sections = "Разделы") =>
       '<nav class="hm-bottom">' +
       h("tab.active", home) +
       h("tab.default", sections, "Inbox") +
@@ -35,8 +35,8 @@ DS.home = (key, ...args) => library[key][2](...args);
   );
   add(
     "profile.avatar",
-    "{{ru.profil}}",
-    (label = "{{ru.profil}}") =>
+    "Профиль",
+    (label = "Профиль") =>
       '<button class="hm-avatar" aria-label="' +
       label +
       '">' +
@@ -52,13 +52,13 @@ DS.home = (key, ...args) => library[key][2](...args);
   ]) {
     add(
       "bar." + type,
-      "{{ru.shapka}} · " + type,
+      "Шапка · " + type,
       (
-        title = "{{ru.segodnya}}",
-        back = "{{ru.nazad}}",
-        close = "{{ru.zakryt}}",
-        profile = "{{ru.profil}}",
-        theme = "{{ru.tema2}}",
+        title = "Сегодня",
+        back = "Назад",
+        close = "Закрыть",
+        profile = "Профиль",
+        theme = "Тема",
         dark = document.documentElement.className === "dark",
       ) =>
         '<header class="hm-bar ' +
@@ -80,8 +80,8 @@ DS.home = (key, ...args) => library[key][2](...args);
   }
   add(
     "menu.workouts",
-    "{{ru.aktivnyj_razdel_trenirovok}}",
-    (name = "{{ru.trenirovki2}}") =>
+    "Активный раздел тренировок",
+    (name = "Тренировки") =>
       '<button class="hm-menu workouts" aria-current="page">' +
       art.Dumbbell +
       name +
@@ -89,22 +89,22 @@ DS.home = (key, ...args) => library[key][2](...args);
   );
   add(
     "notice.workouts",
-    "{{ru.trenirovki_podtverzhdenie}}",
-    (text = "{{ru.poryadok_sohranyon}}") =>
+    "Тренировки · подтверждение",
+    (text = "Порядок сохранён") =>
       '<aside class="workouts">' + text + "</aside>",
     8,
   );
   add(
     "action.save",
-    "{{ru.trenirovki_sohranit}}",
-    (text = "{{ru.sohranit}}", id = "save") =>
+    "Тренировки · сохранить",
+    (text = "Сохранить", id = "save") =>
       '<button class="hm-save workouts" id="' + id + '">' + text + "</button>",
     2,
   );
   add(
     "action.cancel",
-    "{{ru.trenirovki_otmenit}}",
-    (text = "{{ru.otmena}}", id = "cancel") =>
+    "Тренировки · отменить",
+    (text = "Отмена", id = "cancel") =>
       '<button class="hm-cancel workouts" id="' +
       id +
       '">' +
@@ -114,19 +114,19 @@ DS.home = (key, ...args) => library[key][2](...args);
   );
   add(
     "poster.film",
-    "{{ru.poster_fil_m}}",
-    (name = "{{ru.dal_nij_bereg}}") =>
+    "Постер · фильм",
+    (name = "Дальний берег") =>
       '<span class="hm-poster" aria-hidden="true">' + name + "</span>",
     10,
   );
   add(
     "hero.film",
-    "{{ru.prodolzhit_prosmotr_fil_m}}",
+    "Продолжить просмотр · фильм",
     (
-      category = "{{ru.prodolzhim_prosmotr}}?",
-      title = "{{ru.dal_nij_bereg}}",
-      detail = "{{ru.fil_m}} · 2025",
-      action = "{{ru.otkryt}}",
+      category = "Продолжим просмотр?",
+      title = "Дальний берег",
+      detail = "Фильм · 2025",
+      action = "Открыть",
     ) =>
       '<div class="hm-hero watchlist"><div class="hm-film">' +
       h("poster.film", title) +
@@ -144,10 +144,10 @@ DS.home = (key, ...args) => library[key][2](...args);
   );
   for (const tone of ["workouts", "watchlist", "health", "primary"]) {
     const name = {
-      workouts: "{{ru.trenirovki2}}",
-      watchlist: "{{ru.kinospiski}}",
-      health: "{{ru.zdorov_e}}",
-      primary: "{{ru.priglashenie}}",
+      workouts: "Тренировки",
+      watchlist: "Киносписки",
+      health: "Здоровье",
+      primary: "Приглашение",
     }[tone];
     const symbol = {
       workouts: "Dumbbell",
@@ -158,7 +158,7 @@ DS.home = (key, ...args) => library[key][2](...args);
     add(
       "task." + tone,
       name,
-      (title = name, detail = "{{ru.otkryt}}", glyph = symbol) =>
+      (title = name, detail = "Открыть", glyph = symbol) =>
         `<button class="hm-item ${tone}"><i>${art[glyph]}</i><span>${title}<small>${detail}</small></span>${art.ChevronRight}</button>`,
       10,
     );
@@ -166,11 +166,11 @@ DS.home = (key, ...args) => library[key][2](...args);
       const key = "action." + tone + (inverted ? "Soft" : "");
       add(
         key,
-        name + " · {{ru.dejstvie}}",
+        name + " · действие",
         (
           label = tone === "workouts" && inverted
-            ? "{{ru.propustit}}"
-            : "{{ru.nachat}}",
+            ? "Пропустить"
+            : "Начать",
           id = "example" + key,
         ) =>
           `<button id="${id}" class="hm-action ${tone} ${inverted ? "softTone" : ""}">${label}</button>`,
@@ -180,14 +180,14 @@ DS.home = (key, ...args) => library[key][2](...args);
     for (const skippable of tone === "workouts" ? [true, false] : [false])
       add(
         "hero." + tone + (skippable ? "Plan" : ""),
-        name + " · {{ru.glavnaya_zadacha}}",
+        name + " · главная задача",
         (
           category = name,
-          title = "{{ru.zadacha_na_segodnya}}",
-          detail = "{{ru.podrobnosti}}",
-          action = "{{ru.otkryt}}",
-          skip = skippable ? "{{ru.propustit}}" : "",
-          more = "{{ru.eschyo}}",
+          title = "Задача на сегодня",
+          detail = "Подробности",
+          action = "Открыть",
+          skip = skippable ? "Пропустить" : "",
+          more = "Ещё",
           glyph = symbol,
         ) =>
           `<div class="hm-hero ${tone}"><div class="hm-category">${art[glyph]}${category}${skip ? '<div class="hm-more">' + icon("Ellipsis", more) + "</div>" : ""}</div><h2>${title}</h2><p>${detail}</p><div class="hm-actions">${h("action." + tone, action, "go")}${skip ? h("action." + tone + "Soft", skip, "skip") : ""}</div></div>`,
@@ -196,8 +196,8 @@ DS.home = (key, ...args) => library[key][2](...args);
   }
   add(
     "group.title",
-    "{{ru.zagolovok_gruppy}}",
-    (title = "{{ru.sobytiya}}") => '<h2 class="hm-title">' + title + "</h2>",
+    "Заголовок группы",
+    (title = "События") => '<h2 class="hm-title">' + title + "</h2>",
     0,
   );
   for (const glyph of [
@@ -209,10 +209,10 @@ DS.home = (key, ...args) => library[key][2](...args);
   ]) {
     add(
       "event." + glyph,
-      "{{ru.lenta}} · " + glyph,
+      "Лента · " + glyph,
       (
-        title = "{{ru.dal_nij_bereg}}",
-        detail = "{{ru.dobavleno_v_spisok}}",
+        title = "Дальний берег",
+        detail = "Добавлено в список",
         time = "12:30",
       ) =>
         `<button class="hm-event watchlist"><i>${art[glyph]}</i><span>${title}<small>${detail}</small></span><time>${time}</time></button>`,
@@ -221,8 +221,8 @@ DS.home = (key, ...args) => library[key][2](...args);
   }
   add(
     "sort.disabled",
-    "{{ru.nedostupnoe_peremeschenie}}",
-    (k = "ChevronUp", label = "{{ru.vyshe}}", id = "disabledMove") =>
+    "Недоступное перемещение",
+    (k = "ChevronUp", label = "Выше", id = "disabledMove") =>
       DS.button(id, art[k], "icon", label).replace(
         'data-ds="button.icon"',
         "disabled",
@@ -232,13 +232,13 @@ DS.home = (key, ...args) => library[key][2](...args);
   for (const mode of ["first", "middle", "last", "drag"]) {
     add(
       "sort." + mode,
-      "{{ru.poryadok}} · " + mode,
+      "Порядок · " + mode,
       (
-        title = "{{ru.silovaya}}",
-        detail = "{{ru.programma}}",
-        up = "{{ru.vyshe}}",
-        down = "{{ru.nizhe}}",
-        move = "{{ru.peretaschit}}",
+        title = "Силовая",
+        detail = "Программа",
+        up = "Выше",
+        down = "Ниже",
+        move = "Перетащить",
       ) =>
         `<div class="hm-sort workouts ${mode}"><span aria-label="${move}" role="img">${art.GripVertical}</span><b>${title}<small>${detail}</small></b>${["ChevronUp", "ChevronDown"].map((k, i) => (mode === (i ? "last" : "first") ? h("sort.disabled", k, (i ? down : up) + " · " + title, mode + k) : DS.button(mode + k, art[k], "icon", (i ? down : up) + " · " + title))).join("")}</div>`,
       10,
@@ -247,31 +247,31 @@ DS.home = (key, ...args) => library[key][2](...args);
   for (const glyph of ["CircleCheck", "CircleAlert", "Inbox", "WifiOff"]) {
     add(
       "summary." + glyph,
-      "{{ru.svodka}} · " + glyph,
-      (title = "{{ru.na_segodnya_vsyo}}", detail = "{{ru.zadach_net}}") =>
+      "Сводка · " + glyph,
+      (title = "На сегодня всё", detail = "Задач нет") =>
         `<div class="hm-summary">${drawHomeArt(glyph)}<h2>${title}</h2><p>${detail}</p></div>`,
       8,
     );
   }
   add(
     "summary.line",
-    "{{ru.zavtra}}",
-    (title = "{{ru.zaryadka}}", n = 1) =>
+    "Завтра",
+    (title = "Зарядка", n = 1) =>
       '<div class="hm-line workouts"><b>' + n + "</b>" + title + "</div>",
     8,
   );
   add(
     "task.loading",
-    "{{ru.zagruzka}}",
+    "Загрузка",
     () => '<div class="hm-load" aria-busy="true"><div></div><div></div></div>',
     8,
   );
   add(
     "dialog.options",
-    "{{ru.vybor_dejstviya}}",
+    "Выбор действия",
     (
-      title = "{{ru.vyberite_variant}}",
-      buttons = DS.button("sampleoption", "{{ru.zakryt}}", "soft"),
+      title = "Выберите вариант",
+      buttons = DS.button("sampleoption", "Закрыть", "soft"),
     ) =>
       '<dialog aria-labelledby="question" ' +
       (location.pathname.endsWith("components.html") ? "open" : "") +

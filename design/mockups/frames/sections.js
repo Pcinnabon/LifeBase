@@ -8,28 +8,28 @@
   document.documentElement.className =
     q.get("theme") === "dark" ? "dark" : "light";
   const main = document.querySelector("main"),
-    today = r("{{ru.segodnya}}", "Today"),
-    catalog = r("{{ru.razdely}}", "Sections"),
-    work = r("{{ru.trenirovki2}}", "Workouts"),
-    film = r("{{ru.fil_my}}", "Movies"),
-    health = r("{{ru.zdorov_e}}", "Health"),
-    skip = r("{{ru.propustit}}", "Skip"),
-    save = r("{{ru.sohranit}}", "Save"),
-    cancel = r("{{ru.otmena}}", "Cancel"),
-    off = r("{{ru.otklyuchit}}", "Disable"),
-    retry = r("{{ru.povtorit}}", "Retry"),
-    morning = r("{{ru.zaryadka}}", "Morning routine"),
-    tennis = r("{{ru.trenirovka_po_tennisu}}", "Tennis training"),
-    club = r("{{ru.vecher_kino}}", "Movie night"),
-    weight = r("{{ru.ves_kg}}", "Weight, kg"),
-    schedule = r("{{ru.pn_sr_pt}}", "Mon, Wed, Fri");
+    today = r("Сегодня", "Today"),
+    catalog = r("Разделы", "Sections"),
+    work = r("Тренировки", "Workouts"),
+    film = r("Фильмы", "Movies"),
+    health = r("Здоровье", "Health"),
+    skip = r("Пропустить", "Skip"),
+    save = r("Сохранить", "Save"),
+    cancel = r("Отмена", "Cancel"),
+    off = r("Отключить", "Disable"),
+    retry = r("Повторить", "Retry"),
+    morning = r("Зарядка", "Morning routine"),
+    tennis = r("Тренировка по теннису", "Tennis training"),
+    club = r("Вечер кино", "Movie night"),
+    weight = r("Вес, кг", "Weight, kg"),
+    schedule = r("Пн, ср, пт", "Mon, Wed, Fri");
   const data = [
     [
       "workouts",
       work,
       "Dumbbell",
       r(
-        "{{ru.zanyatiya_raspisanie_i_progress}}",
+        "Занятия, расписание и прогресс",
         "Sessions, schedule and progress",
       ),
     ],
@@ -38,7 +38,7 @@
       film,
       "Clapperboard",
       r(
-        "{{ru.lichnye_i_obschie_kinospiski}}",
+        "Личные и общие киносписки",
         "Personal and shared watchlists",
       ),
     ],
@@ -46,7 +46,7 @@
       "health",
       health,
       "Activity",
-      r("{{ru.ves_tsel_i_istoriya_izmerenij}}", "Weight, goal and history"),
+      r("Вес, цель и история измерений", "Weight, goal and history"),
     ],
   ];
   const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25].includes(s);
@@ -123,8 +123,8 @@
         return h(
           (resume ? "resume" : on ? "enabled" : "available") + "." + tone,
           name,
-          resume ? r("{{ru.prodolzhit_nastrojku}}", "Continue setup") : desc,
-          r("{{ru.vklyuchit}}", "Enable"),
+          resume ? r("Продолжить настройку", "Continue setup") : desc,
+          r("Включить", "Enable"),
           off,
         );
       })
@@ -135,10 +135,10 @@
     const rest = data.map((_, i) => i).filter((i) => !enabled.includes(i));
     body =
       (enabled.length
-        ? title(r("{{ru.moi_razdely}}", "My sections")) + cards(enabled, true)
+        ? title(r("Мои разделы", "My sections")) + cards(enabled, true)
         : "") +
       (rest.length
-        ? title(r("{{ru.dostupnye}}", "Available")) + cards(rest, false)
+        ? title(r("Доступные", "Available")) + cards(rest, false)
         : "");
     if (s === 17) body = h("task.loading").repeat(3);
     if (s === 15 || s === 16)
@@ -146,11 +146,11 @@
         info(
           s === 15
             ? r(
-                "{{ru.ne_udalos_vklyuchit}} «{{ru.zdorov_e}}».",
+                "Не удалось включить «Здоровье».",
                 "Could not enable Health.",
               )
             : r(
-                "{{ru.net_seti_podklyuchites_chtoby_vklyuchit_ra}}.",
+                "Нет сети. Подключитесь, чтобы включить раздел.",
                 "You’re offline. Reconnect to enable this section.",
               ),
           true,
@@ -159,34 +159,34 @@
       const i = s === 18 ? 1 : s === 19 ? 2 : 0;
       const explanation = [
         r(
-          "{{ru.raspisanie_prodolzhit_dejstvovat_propusche}}.",
+          "Расписание продолжит действовать. Пропущенные занятия повлияют на статистику и серии.",
           "Your schedule will stay active. Missed sessions will affect statistics and streaks.",
         ),
         r(
-          "{{ru.vy_ostanetes_uchastnikom_obschih_spiskov}}.",
+          "Вы останетесь участником общих списков.",
           "You will remain a member of shared lists.",
         ),
         r(
-          "{{ru.istoriya_vesa_i_tsel_sohranyatsya}}.",
+          "История веса и цель сохранятся.",
           "Your weight history and goal will be kept.",
         ),
       ][i];
       modal = h(
         "dialog.options",
         r(
-          "{{ru.otklyuchit}} «" + data[i][1] + "»?",
+          "Отключить «" + data[i][1] + "»?",
           "Disable " + data[i][1] + "?",
         ),
         info(
           r(
-            "{{ru.razdel_ischeznet_iz_menyu_i_s_ekrana}} «{{ru.segodnya}}». {{ru.dannye_sohranyatsya}}. ",
+            "Раздел исчезнет из меню и с экрана «Сегодня». Данные сохранятся. ",
             "The section will disappear from the menu and Today. Your data will be kept. ",
           ) + explanation,
         ) +
           (s === 25
             ? info(
                 r(
-                  "{{ru.ne_udalos_otklyuchit_razdel}}.",
+                  "Не удалось отключить раздел.",
                   "Could not disable section.",
                 ),
                 true,
@@ -201,44 +201,44 @@
       case 3:
         body =
           title(
-            r("{{ru.s_chego_nachnyom}}?", "Where would you like to start?"),
+            r("С чего начнём?", "Where would you like to start?"),
           ) +
           info(
             r(
-              "{{ru.vyberite_primer_nazvanie_i_uprazhneniya_mo}}.",
+              "Выберите пример. Название и упражнения можно изменить.",
               "Choose an example. You can change its name and exercises.",
             ),
           ) +
           task(
             0,
             morning,
-            r("5 {{ru.minut}} · 4 {{ru.uprazhneniya}}", "5 min · 4 exercises"),
+            r("5 минут · 4 упражнения", "5 min · 4 exercises"),
             "Activity",
           ) +
           task(
             0,
-            r("{{ru.vorkaut}}", "Workout"),
-            r("30 {{ru.minut}} · 6 {{ru.uprazhnenij}}", "30 min · 6 exercises"),
+            r("Воркаут", "Workout"),
+            r("30 минут · 6 упражнений", "30 min · 6 exercises"),
           ) +
           task(
             0,
             tennis,
-            r("45 {{ru.minut}} · 8 {{ru.uprazhnenij}}", "45 min · 8 exercises"),
+            r("45 минут · 8 упражнений", "45 min · 8 exercises"),
           ) +
           btn(skip);
         break;
       case 4:
         body =
-          title(r("{{ru.kogda_zanimat_sya}}?", "When will you train?")) +
-          field("name", r("{{ru.nazvanie}}", "Name"), tennis) +
-          info(r("{{ru.dni_nedeli}}", "Days of the week")) +
+          title(r("Когда заниматься?", "When will you train?")) +
+          field("name", r("Название", "Name"), tennis) +
+          info(r("Дни недели", "Days of the week")) +
           h(
             "week.days",
             en ? ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] : undefined,
           ) +
           field(
             "date",
-            r("{{ru.data_nachala}}", "Start date"),
+            r("Дата начала", "Start date"),
             r("21.12.2026", "Dec 21, 2026"),
           ) +
           start(save) +
@@ -248,16 +248,16 @@
         body =
           h(
             "summary.MovieNight",
-            r("{{ru.pervyj_kinospisok}}", "Your first watchlist"),
+            r("Первый киносписок", "Your first watchlist"),
             r(
-              "{{ru.sozdajte_svoj_spisok_ili_dozhdites_priglas}}.",
+              "Создайте свой список или дождитесь приглашения в общий.",
               "Create your own list or wait for an invitation to a shared one.",
             ),
           ) +
-          field("list", r("{{ru.nazvanie_spiska}}", "List name"), club) +
-          start(r("{{ru.sozdat_spisok}}", "Create list")) +
+          field("list", r("Название списка", "List name"), club) +
+          start(r("Создать список", "Create list")) +
           btn(
-            r("{{ru.zhdat_priglasheniya}}", "Wait for an invitation"),
+            r("Ждать приглашения", "Wait for an invitation"),
             "wait",
           ) +
           btn(skip);
@@ -266,12 +266,12 @@
         body =
           h(
             "summary.MovieNight",
-            r("{{ru.poka_net_spiskov}}", "No lists yet"),
+            r("Пока нет списков", "No lists yet"),
             r(
-              "{{ru.priglashenie_poyavitsya_na_ekrane}} «{{ru.segodnya}}».",
+              "Приглашение появится на экране «Сегодня».",
               "Invitations will appear on Today.",
             ),
-          ) + start(r("{{ru.sozdat_spisok}}", "Create list"));
+          ) + start(r("Создать список", "Create list"));
         break;
       case 7:
       case 8:
@@ -281,8 +281,8 @@
         body =
           title(
             s === 8
-              ? r("{{ru.ves_pered_zanyatiem}}", "Pre-workout weight")
-              : r("{{ru.zapishite_ves}}", "Log your weight"),
+              ? r("Вес перед занятием", "Pre-workout weight")
+              : r("Запишите вес", "Log your weight"),
           ) +
           field(
             "weight",
@@ -293,7 +293,7 @@
           (s === 20
             ? info(
                 r(
-                  "{{ru.ves_dolzhen_byt_bol_she_nulya}}.",
+                  "Вес должен быть больше нуля.",
                   "Weight must be greater than zero.",
                 ),
                 true,
@@ -303,19 +303,19 @@
             ? ""
             : field(
                 "goal",
-                r("{{ru.tsel_kg_neobyazatel_no}}", "Goal, kg · optional"),
+                r("Цель, кг · необязательно", "Goal, kg · optional"),
               )) +
           (s === 21
             ? info(
                 r(
-                  "{{ru.ne_udalos_sohranit_vvedyonnye_dannye_ostal}}.",
+                  "Не удалось сохранить. Введённые данные остались в форме.",
                   "Could not save. Your entries are still here.",
                 ),
                 true,
               )
             : "") +
           (s === 22
-            ? h("pending.health", r("{{ru.sohranyaem}}…", "Saving…"))
+            ? h("pending.health", r("Сохраняем…", "Saving…"))
             : start(s === 21 ? retry : save)) +
           btn(skip);
         break;
@@ -324,33 +324,33 @@
           h(
             "notice.health",
             r(
-              "{{ru.ves_sohranyon_zapis_vesa_avtomaticheski_vk}} «{{ru.zdorov_e}}».",
+              "Вес сохранён. Запись веса автоматически включила раздел «Здоровье».",
               "Weight saved. Logging your weight automatically enabled Health.",
             ),
-          ) + task(0, tennis, r("{{ru.nachat_zanyatie}}", "Start session"));
+          ) + task(0, tennis, r("Начать занятие", "Start session"));
         break;
       case 11:
         body =
           h(
             "summary.Inbox",
-            r("{{ru.poka_net_zanyatij}}", "No sessions yet"),
+            r("Пока нет занятий", "No sessions yet"),
             r(
-              "{{ru.dobav_te_zanyatie_kogda_budete_gotovy}}.",
+              "Добавьте занятие, когда будете готовы.",
               "Add a session when you’re ready.",
             ),
-          ) + start(r("{{ru.dobavit_zanyatie}}", "Add session"));
+          ) + start(r("Добавить занятие", "Add session"));
         break;
       case 14:
       case 24:
         body =
           title(
             s === 14
-              ? r("{{ru.moi_zanyatiya}}", "My sessions")
-              : r("{{ru.zanyatie_dobavleno}}", "Session added"),
+              ? r("Мои занятия", "My sessions")
+              : r("Занятие добавлено", "Session added"),
           ) +
           task(0, tennis, schedule) +
           (s === 14
-            ? task(0, morning, r("{{ru.kazhdyj_den}}", "Every day"))
+            ? task(0, morning, r("Каждый день", "Every day"))
             : "");
         break;
       case 23:
@@ -358,20 +358,20 @@
           title(club) +
           info(
             r(
-              "{{ru.spisok_sozdan_dobav_te_pervyj_fil_m}}.",
+              "Список создан. Добавьте первый фильм.",
               "List created. Add your first movie.",
             ),
           ) +
-          start(r("{{ru.dobavit_fil_m}}", "Add movie"));
+          start(r("Добавить фильм", "Add movie"));
     }
   main.innerHTML =
     h(
       "bar." + (cat ? "compact" : "section"),
       cat ? catalog : data[section][1],
-      r("{{ru.nazad}}", "Back"),
-      r("{{ru.zakryt}}", "Close"),
-      r("{{ru.profil}}", "Profile"),
-      r("{{ru.tema2}}", "Theme"),
+      r("Назад", "Back"),
+      r("Закрыть", "Close"),
+      r("Профиль", "Profile"),
+      r("Тема", "Theme"),
     ) +
     '<div id="content"><div class="stack">' +
     body +

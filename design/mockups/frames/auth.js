@@ -21,12 +21,12 @@ const b = (s, n, primary = false) =>
   '">' +
   s +
   "</button>";
-const home = r("{{ru.segodnya}}", "Today"),
-  terms = r("{{ru.usloviya_ispol_zovaniya}}", "Terms of use"),
-  back = r("{{ru.nazad}}", "Back"),
-  cancel = r("{{ru.otmena}}", "Cancel"),
-  enter = r("{{ru.vojti_cherez}} Google", "Sign in with Google"),
-  inv = r("{{ru.vas_priglashaet}} @alex", "Invitation from @alex"),
+const home = r("Сегодня", "Today"),
+  terms = r("Условия использования", "Terms of use"),
+  back = r("Назад", "Back"),
+  cancel = r("Отмена", "Cancel"),
+  enter = r("Войти через Google", "Sign in with Google"),
+  inv = r("Вас приглашает @alex", "Invitation from @alex"),
   doc = state === 2 || state === 3,
   src = Number(q.get("src") || 0),
   origin = Number(q.get("origin") || 0);
@@ -41,30 +41,30 @@ if (doc) {
           .map((x) => [x.title, x === p.contact ? x.notSet : x.text])
       : [
           [
-            r("{{ru.dostup_k}} LifeBase", "Access to LifeBase"),
+            r("Доступ к LifeBase", "Access to LifeBase"),
             r(
-              "{{ru.dlya_vhoda_nuzhen_akkaunt}} Google. {{ru.esli_vy_poluchili_priglashenie_otkrojte_ss}}.",
+              "Для входа нужен аккаунт Google. Если вы получили приглашение, откройте ссылку и войдите.",
               "Use your Google account to sign in. If you received an invitation, open the link and sign in.",
             ),
           ],
           [
-            r("{{ru.sovmestnye_spiski}}", "Shared lists"),
+            r("Совместные списки", "Shared lists"),
             r(
-              "{{ru.uchastniki_vidyat_obschie_zapisi_i_otsenki}}.",
+              "Участники видят общие записи и оценки друг друга. Изменения в списке видны всей группе.",
               "Members can see shared entries and each other’s ratings. Changes are visible to the whole group.",
             ),
           ],
           [
-            r("{{ru.lichnye_dannye}}", "Personal data"),
+            r("Личные данные", "Personal data"),
             r(
-              "{{ru.trenirovki_i_zapisi_vesa_vidny_tol_ko_vam}}.",
+              "Тренировки и записи веса видны только вам.",
               "Only you can see your workouts and weight entries.",
             ),
           ],
           [
-            r("{{ru.upravlenie_akkauntom}}", "Managing your account"),
+            r("Управление аккаунтом", "Managing your account"),
             r(
-              "{{ru.v_profile_mozhno_vyjti_iz_akkaunta_ili_zap}}.",
+              "В профиле можно выйти из аккаунта или запросить его удаление.",
               "You can sign out or request account deletion in your profile.",
             ),
           ],
@@ -77,14 +77,14 @@ if (doc) {
       ? "<p>" +
         p.updated.replace(
           "{{date}}",
-          r("12 {{ru.dekabrya}} 2026 {{ru.g}}.", "December 12, 2026"),
+          r("12 декабря 2026 г.", "December 12, 2026"),
         ) +
         "</p><p>" +
         p.intro +
         "</p>"
       : "<aside>" +
         r(
-          "{{ru.maket_primer_teksta_dlya_obsuzhdeniya}}",
+          "Макет · Пример текста для обсуждения",
           "Mockup · Sample text for review",
         ) +
         "</aside>") +
@@ -93,25 +93,25 @@ if (doc) {
     "</section>";
 } else {
   const notice = {
-    4: r("{{ru.perehodim_v}} Google…", "Opening Google…"),
+    4: r("Переходим в Google…", "Opening Google…"),
     5: r(
-      "{{ru.vhod_otmenyon_vy_mozhete_poprobovat_snova}}.",
+      "Вход отменён. Вы можете попробовать снова.",
       "Sign-in cancelled. You can try again.",
     ),
     6: r(
-      "{{ru.ne_udalos_vojti_povtorite_popytku}}.",
+      "Не удалось войти. Повторите попытку.",
       "Sign-in failed. Please try again.",
     ),
     7: r(
-      "{{ru.u_etogo_akkaunta_net_dostupa_otkrojte_prig}}.",
+      "У этого аккаунта нет доступа. Откройте приглашение или смените аккаунт.",
       "This account has no access. Open an invitation or switch accounts.",
     ),
     8: r(
-      "{{ru.net_seti_dlya_vhoda_podklyuchites_k_intern}}.",
+      "Нет сети. Для входа подключитесь к интернету.",
       "You’re offline. Connect to sign in.",
     ),
     9: r(
-      "{{ru.sessiya_istekla_vojdite_snova_chtoby_prodo}}.",
+      "Сессия истекла. Войдите снова, чтобы продолжить.",
       "Your session expired. Sign in again to continue.",
     ),
     10: t.invited,
@@ -142,10 +142,10 @@ if (doc) {
         )) +
     "<small>" +
     (lang === "ru"
-      ? "{{ru.prodolzhaya_vy_prinimaete}} " +
-        link(3, "{{ru.usloviya_ispol_zovaniya2}}") +
-        " {{ru.i_podtverzhdaete_chto_oznakomilis_s}} " +
-        link(2, "{{ru.politikoj_konfidentsial_nosti}}") +
+      ? "Продолжая, вы принимаете " +
+        link(3, "условия использования") +
+        " и подтверждаете, что ознакомились с " +
+        link(2, "политикой конфиденциальности") +
         "."
       : "By continuing, you accept the " +
         link(3, terms) +
@@ -179,55 +179,55 @@ if (doc) {
     const app = state === 12 || q.get("kind") === "app";
     const [title, msg, actions] = {
       11: [
-        r("{{ru.v_kinospisok}}", "Join a watchlist"),
-        inv + " · " + r("«{{ru.vecher_kino}}»", "Movie night"),
-        b(r("{{ru.prisoedinit_sya}}", "Join"), 14, true) + b(cancel, 15),
+        r("В киносписок", "Join a watchlist"),
+        inv + " · " + r("«Вечер кино»", "Movie night"),
+        b(r("Присоединиться", "Join"), 14, true) + b(cancel, 15),
       ],
       12: [
-        r("{{ru.v}} LifeBase", "Join LifeBase"),
+        r("В LifeBase", "Join LifeBase"),
         inv,
-        b(r("{{ru.prinyat_priglashenie}}", "Accept invitation"), 14, true) +
+        b(r("Принять приглашение", "Accept invitation"), 14, true) +
           b(cancel, 0),
       ],
       13: [
-        r("{{ru.ssylka_nedejstvitel_na}}", "Invalid invitation"),
+        r("Ссылка недействительна", "Invalid invitation"),
         r(
-          "{{ru.srok_dejstviya_istyok_ili_ssylku_uzhe_ispo}}.",
+          "Срок действия истёк или ссылку уже использовали. Попросите новое приглашение.",
           "This link expired or has already been used. Ask for a new invitation.",
         ),
         b(t.start, 0, true),
       ],
       14: [
-        r("{{ru.priglashenie_prinyato}}", "Invitation accepted"),
+        r("Приглашение принято", "Invitation accepted"),
         app
-          ? r("{{ru.dobro_pozhalovat_v}} LifeBase!", "Welcome to LifeBase!")
+          ? r("Добро пожаловать в LifeBase!", "Welcome to LifeBase!")
           : r(
-              "{{ru.vy_v_spiske}} «{{ru.vecher_kino}}».",
+              "Вы в списке «Вечер кино».",
               "You joined Movie night.",
             ),
         app
-          ? next(r("{{ru.nastroit_profil}}", "Set up profile"), "9.12")
-          : next(r("{{ru.otkryt_spisok}}", "Open list"), "9.16"),
+          ? next(r("Настроить профиль", "Set up profile"), "9.12")
+          : next(r("Открыть список", "Open list"), "9.16"),
       ],
       15:
         q.get("kind") === "new"
           ? [
-              r("{{ru.dobro_pozhalovat}}", "Welcome"),
+              r("Добро пожаловать", "Welcome"),
               r(
-                "{{ru.ostalos_nastroit_profil}}.",
+                "Осталось настроить профиль.",
                 "Set up your profile to continue.",
               ),
-              next(r("{{ru.nachat}}", "Get started"), "9.12"),
+              next(r("Начать", "Get started"), "9.12"),
             ]
           : [
-              r("{{ru.vy_voshli}}", "Signed in"),
+              r("Вы вошли", "Signed in"),
               r(
-                "{{ru.prodolzhite_s_togo_mesta_gde_ostanovilis}}.",
+                "Продолжите с того места, где остановились.",
                 "Continue where you left off.",
               ),
               next(
                 origin === 9 && q.get("kind") !== "switch"
-                  ? r("{{ru.vernut_sya_v_kinospisok}}", "Return to watchlist")
+                  ? r("Вернуться в киносписок", "Return to watchlist")
                   : home,
                 origin === 9 && q.get("kind") !== "switch" ? "9.16" : "9.13",
               ),
@@ -254,7 +254,7 @@ document.querySelector("main").innerHTML =
 const dialog = document.createElement("dialog");
 dialog.innerHTML =
   '<h2 style="margin-top:0">' +
-  r("{{ru.yazyk2}}", "Language") +
+  r("Язык", "Language") +
   "</h2>" +
   ["ru", "en"]
     .map(
@@ -262,7 +262,7 @@ dialog.innerHTML =
         '<button data-lang="' +
         l +
         '">' +
-        (l === "ru" ? "{{ru.russkij}}" : "English") +
+        (l === "ru" ? "Русский" : "English") +
         (lang === l ? " ✓" : "") +
         "</button>",
     )

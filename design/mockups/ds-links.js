@@ -57,7 +57,7 @@ window.addEventListener("message", (e) => {
         link.style.cssText =
           "color:white;display:block;padding:5px 0;text-decoration:underline";
         link.textContent =
-          (i ? "{{ru.kontejner}}" : "{{ru.otkryt_komponent}}") +
+          (i ? "Контейнер" : "Открыть компонент") +
           " · " +
           a.textContent;
         return link;
@@ -79,5 +79,5 @@ window.addEventListener("message", (e) => {
   }
   document
     .querySelector("#hint")
-    .replaceChildren("{{ru.dizajn_sistema}} DS1 · ", ...links);
+    .replaceChildren("Дизайн-система DS1 · ", ...links);
 });

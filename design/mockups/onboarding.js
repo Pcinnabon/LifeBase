@@ -18,7 +18,7 @@ let page = 0,
   w,
   h,
   frames = [];
-const themes = ["{{ru.obe_temy}}", "{{ru.svetlaya}}", "{{ru.tyomnaya}}"];
+const themes = ["Обе темы", "Светлая", "Тёмная"];
 function group(el, list, active, fn) {
   el.replaceChildren(
     ...list.map((name, i) => {
@@ -60,7 +60,7 @@ function render() {
   });
   group(
     $("#device"),
-    ["{{ru.vse}}", "{{ru.telefon}}", "{{ru.komp_yuter}}"],
+    ["Все", "Телефон", "Компьютер"],
     device,
     (i) => {
       device = i;
@@ -87,10 +87,10 @@ function render() {
   $("#map").href = "map.html";
   $("#notes").href = "9." + id + ".html";
   $("#hint").textContent = document.body.classList.contains("selecting")
-    ? "{{ru.vyberite_element_ili_vydelite_tekst_mysh_y}}"
+    ? "Выберите элемент или выделите текст мышью · Для перемещения холста выключите выделение"
     : focus
-      ? "Esc — {{ru.vernut_sya_k_holstu_koleso_menyaet_masshta}}"
-      : "{{ru.nazhmite_na_maket_chtoby_rassmotret_pereta}}";
+      ? "Esc — вернуться к холсту · Колесо меняет масштаб"
+      : "Нажмите на макет, чтобы рассмотреть · Перетаскивайте холст · Колесо меняет масштаб";
   frames = [];
   w = h = 0;
   const stacked = stage.clientWidth < 650;
@@ -102,7 +102,7 @@ function render() {
   }
   if (focus) add(focus.file, focus.width, focus.height, focus.title, 0, 0);
   else if (!mobile)
-    add(desktop, 1600, 1100, "{{ru.tajmery}} · 1600 × 1100", 0, 0);
+    add(desktop, 1600, 1100, "Таймеры · 1600 × 1100", 0, 0);
   else {
     const variants = theme ? [theme] : [1, 2];
     const phones = device !== 2,
@@ -116,7 +116,7 @@ function render() {
           mobile + suffix,
           390,
           844,
-          "{{ru.telefon}} · " + tone,
+          "Телефон · " + tone,
           desk || stacked ? 0 : w ? w + 60 : 0,
           desk || stacked ? top : 0,
         );
@@ -125,7 +125,7 @@ function render() {
           t === 1 ? desktop : dark,
           1280,
           800,
-          "{{ru.komp_yuter}} · " + tone,
+          "Компьютер · " + tone,
           phones && !stacked ? 460 : 0,
           phones && stacked ? top + 950 : top,
         );

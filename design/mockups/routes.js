@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
-screens["TRAIN.result"] = [19, "{{ru.itog_trenirovki}}"];
-screens["PROG.confirm"] = [20, "{{ru.vyjti_bez_sohraneniya}}?"];
+screens["TRAIN.result"] = [19, "Итог тренировки"];
+screens["PROG.confirm"] = [20, "Выйти без сохранения?"];
 const samples = {
   W2: [0, "BLineOkS4Light"],
   H1: [2, "BH1Light"],
@@ -10,140 +10,140 @@ const samples = {
   "TRAIN.timer": [6, "BTimers"],
 };
 Object.assign(screens, {
-  "C1.empty": [14, "{{ru.vse_dostupny}}"],
-  "C1.all": [14, "{{ru.vse_vklyucheny}}"],
-  "SEC.schedule": [14, "{{ru.raspisanie}}"],
-  "SEC.movies": [14, "{{ru.pervyj_kinospisok}}"],
-  "SEC.wait": [14, "{{ru.ozhidanie_priglasheniya}}"],
-  "SEC.health": [14, "{{ru.ves_i_tsel}}"],
-  "SEC.weight": [14, "{{ru.ves_pered_zanyatiem}}"],
-  "SEC.saved": [14, "{{ru.zdorov_e_vklyucheno}}"],
-  "SEC.resume": [14, "{{ru.nastrojka_prervana}}"],
-  "SEC.skip": [14, "{{ru.posle_propuska}}"],
-  "SEC.off": [14, "{{ru.otklyucheno}}"],
-  "SEC.restore": [14, "{{ru.vozvrat_s_dannymi}}"],
-  "SEC.error": [14, "{{ru.oshibka_vklyucheniya}}"],
-  "SEC.offline": [14, "{{ru.bez_seti}}"],
-  "SEC.loading": [14, "{{ru.zagruzka}}"],
-  "SEC.movieOff": [14, "{{ru.otklyuchit_fil_my}}"],
-  "SEC.healthOff": [14, "{{ru.otklyuchit_zdorov_e}}"],
-  "SEC.invalid": [14, "{{ru.oshibka_vvoda}}"],
-  "SEC.retry": [14, "{{ru.oshibka_sohraneniya}}"],
-  "SEC.pending": [14, "{{ru.sohranenie}}"],
-  "SEC.created": [14, "{{ru.spisok_sozdan}}"],
-  "SEC.ready": [14, "{{ru.zanyatie_dobavleno}}"],
-  "SEC.disableError": [14, "{{ru.oshibka_otklyucheniya}}"],
+  "C1.empty": [14, "Все доступны"],
+  "C1.all": [14, "Все включены"],
+  "SEC.schedule": [14, "Расписание"],
+  "SEC.movies": [14, "Первый киносписок"],
+  "SEC.wait": [14, "Ожидание приглашения"],
+  "SEC.health": [14, "Вес и цель"],
+  "SEC.weight": [14, "Вес перед занятием"],
+  "SEC.saved": [14, "Здоровье включено"],
+  "SEC.resume": [14, "Настройка прервана"],
+  "SEC.skip": [14, "После пропуска"],
+  "SEC.off": [14, "Отключено"],
+  "SEC.restore": [14, "Возврат с данными"],
+  "SEC.error": [14, "Ошибка включения"],
+  "SEC.offline": [14, "Без сети"],
+  "SEC.loading": [14, "Загрузка"],
+  "SEC.movieOff": [14, "Отключить фильмы"],
+  "SEC.healthOff": [14, "Отключить здоровье"],
+  "SEC.invalid": [14, "Ошибка ввода"],
+  "SEC.retry": [14, "Ошибка сохранения"],
+  "SEC.pending": [14, "Сохранение"],
+  "SEC.created": [14, "Список создан"],
+  "SEC.ready": [14, "Занятие добавлено"],
+  "SEC.disableError": [14, "Ошибка отключения"],
 });
 const graph = {
-  H2: "W3 {{ru.otkryt_zapis}}",
-  A1: "H1 {{ru.vojti}}|ON.start {{ru.pervyj_vhod}}|A4 {{ru.prodolzhit_priglashenie}}|AUTH.privacy {{ru.dokument}}|AUTH.terms {{ru.dokument}}",
-  A4: "A1 {{ru.trebuetsya_vhod}}|W2 {{ru.prinyat_priglashenie}}",
-  "ON.start": "ON.name {{ru.nachat}}",
-  "ON.name": "ON.theme {{ru.prodolzhit}}",
-  "ON.theme": "ON.sections {{ru.prodolzhit}}",
+  H2: "W3 Открыть запись",
+  A1: "H1 Войти|ON.start Первый вход|A4 Продолжить приглашение|AUTH.privacy Документ|AUTH.terms Документ",
+  A4: "A1 Требуется вход|W2 Принять приглашение",
+  "ON.start": "ON.name Начать",
+  "ON.name": "ON.theme Продолжить",
+  "ON.theme": "ON.sections Продолжить",
   "ON.sections":
-    "H1 {{ru.gotovo_ili_propustit}}|A4 {{ru.vernut_sya_k_priglasheniyu}}",
-  H1: "C1 {{ru.razdely}}|PROFILE.root {{ru.avatar}}|W2 {{ru.podborka}} «{{ru.smotrim}}»|TITLE.rate {{ru.otsenit}}|SEC.setup {{ru.nastroit_zanyatiya}}|SEC.movies {{ru.nastroit_fil_my}}|SEC.health {{ru.nastroit_zdorov_e}}|T5 {{ru.nachat_trenirovku}}|TRAIN.practice {{ru.nachat_praktiku}}|Z.weight {{ru.zapisat_ves}}|A4 {{ru.priglashenie}}|H2 {{ru.sobytiya}}",
-  C1: "H1 {{ru.glavnaya}}|PROFILE.root {{ru.avatar}}|SEC.setup {{ru.vklyuchit_trenirovki}}|SEC.disable {{ru.otklyuchit}}|W1 {{ru.net_spiskov_ili_neskol_ko}}|W2 {{ru.edinstvennyj_spisok}}|TRAIN.today {{ru.trenirovki2}}|Z.weight {{ru.zdorov_e}}",
+    "H1 Готово или пропустить|A4 Вернуться к приглашению",
+  H1: "C1 Разделы|PROFILE.root Аватар|W2 Подборка «Смотрим»|TITLE.rate Оценить|SEC.setup Настроить занятия|SEC.movies Настроить фильмы|SEC.health Настроить здоровье|T5 Начать тренировку|TRAIN.practice Начать практику|Z.weight Записать вес|A4 Приглашение|H2 События",
+  C1: "H1 Главная|PROFILE.root Аватар|SEC.setup Включить тренировки|SEC.disable Отключить|W1 Нет списков или несколько|W2 Единственный список|TRAIN.today Тренировки|Z.weight Здоровье",
 
   "PROFILE.root":
-    "PROFILE.data {{ru.lichnye_dannye}}|PROFILE.ui {{ru.tema_i_yazyk}}|PROFILE.account {{ru.upravlenie}}|PROFILE.about {{ru.spravka}}|P11 {{ru.priglasit}}|C1 {{ru.tol_ko_na_komp_yutere}}",
-  "PROFILE.data": "PROFILE.avatar {{ru.vybrat_foto}}",
-  "PROFILE.account": "A1 {{ru.vyjti}}",
-  W1: "W2 {{ru.vybrat_spisok}}|SHARE.list {{ru.sozdat}}",
-  W2: "W3 {{ru.otkryt_fil_m}}|TITLE.add {{ru.dobavit2}}|WL.filters {{ru.nastroit_vydachu}}|TITLE.rate {{ru.bystraya_otsenka}}|SHARE.list {{ru.nastrojki}}",
-  W3: "TITLE.edit {{ru.izmenit}}|TITLE.rate {{ru.otsenit}}|TITLE.delete {{ru.udalit}}",
-  "TITLE.add": "W2 {{ru.dobavleno}}",
-  "TITLE.edit": "W3 {{ru.sohraneno}}",
-  "TITLE.delete": "W2 {{ru.podtverdit}}",
+    "PROFILE.data Личные данные|PROFILE.ui Тема и язык|PROFILE.account Управление|PROFILE.about Справка|P11 Пригласить|C1 Только на компьютере",
+  "PROFILE.data": "PROFILE.avatar Выбрать фото",
+  "PROFILE.account": "A1 Выйти",
+  W1: "W2 Выбрать список|SHARE.list Создать",
+  W2: "W3 Открыть фильм|TITLE.add Добавить|WL.filters Настроить выдачу|TITLE.rate Быстрая оценка|SHARE.list Настройки",
+  W3: "TITLE.edit Изменить|TITLE.rate Оценить|TITLE.delete Удалить",
+  "TITLE.add": "W2 Добавлено",
+  "TITLE.edit": "W3 Сохранено",
+  "TITLE.delete": "W2 Подтвердить",
   "SHARE.list":
-    "W2 {{ru.sozdano}}|SHARE.people {{ru.uchastniki}}|SHARE.invite {{ru.priglasit}}|SHARE.labels {{ru.metki}}|SHARE.leave {{ru.pokinut}}",
-  "SHARE.invite": "A4 {{ru.u_poluchatelya_ssylki}}",
-  "SHARE.leave": "W1 {{ru.podtverdit_vyhod}}",
+    "W2 Создано|SHARE.people Участники|SHARE.invite Пригласить|SHARE.labels Метки|SHARE.leave Покинуть",
+  "SHARE.invite": "A4 У получателя ссылки",
+  "SHARE.leave": "W1 Подтвердить выход",
   "TRAIN.today":
-    "HOME.order {{ru.nastrojki_trenirovok_ocherednost}}|T5 {{ru.nachat}}|TRAIN.practice {{ru.vybrat_versiyu}}|Z.weight {{ru.pered_zanyatiem}}|PROG.list {{ru.programmy}}|CAL.day {{ru.kalendar}}|CAL.stats {{ru.statistika}}",
-  T5: "TRAIN.timer {{ru.zapustit_tajmer}}|TRAIN.result {{ru.zavershit}}|TRAIN.today {{ru.svernut}}",
-  "TRAIN.practice": "TRAIN.result {{ru.zavershit}}|TRAIN.today {{ru.svernut}}",
-  "TRAIN.result": "TRAIN.today {{ru.k_tekuschemu_dnyu}}",
+    "HOME.order Настройки тренировок · Очередность|T5 Начать|TRAIN.practice Выбрать версию|Z.weight Перед занятием|PROG.list Программы|CAL.day Календарь|CAL.stats Статистика",
+  T5: "TRAIN.timer Запустить таймер|TRAIN.result Завершить|TRAIN.today Свернуть",
+  "TRAIN.practice": "TRAIN.result Завершить|TRAIN.today Свернуть",
+  "TRAIN.result": "TRAIN.today К текущему дню",
   "PROG.list":
-    "PROG.new {{ru.dobavit2}}|PROG.card {{ru.otkryt}}|PROG.archive {{ru.arhiv}}",
+    "PROG.new Добавить|PROG.card Открыть|PROG.archive Архив",
   "PROG.new":
-    "PROG.practice {{ru.vybrat_praktiku}}|PROG.edit {{ru.s_nulya}}|PROG.card {{ru.obrazets_ili_fajl}} → {{ru.dni}}",
-  "PROG.practice": "PROG.card {{ru.vybrat_dni}}",
-  "PROG.card": "PROG.edit {{ru.izmenit}}|PROG.archive {{ru.arhivirovat}}",
+    "PROG.practice Выбрать практику|PROG.edit С нуля|PROG.card Образец или файл → дни",
+  "PROG.practice": "PROG.card Выбрать дни",
+  "PROG.card": "PROG.edit Изменить|PROG.archive Архивировать",
   "PROG.edit":
-    "PROG.confirm {{ru.vyjti_s_izmeneniyami}}|PROG.card {{ru.sohranit}}",
-  "PROG.confirm": "PROG.edit {{ru.ostat_sya_sohranit_vvod}}",
-  "PROG.archive": "PROG.list {{ru.vosstanovit}}",
+    "PROG.confirm Выйти с изменениями|PROG.card Сохранить",
+  "PROG.confirm": "PROG.edit Остаться · сохранить ввод",
+  "PROG.archive": "PROG.list Восстановить",
   "CAL.day":
-    "CAL.bulk {{ru.vybrat_period}}|CAL.shift {{ru.sdvinut_plan}}|T5 {{ru.otkryt_zapis}}|CAL.stats {{ru.statistika}}",
-  "CAL.stats": "PROG.card {{ru.vybrat_programmu}}",
+    "CAL.bulk Выбрать период|CAL.shift Сдвинуть план|T5 Открыть запись|CAL.stats Статистика",
+  "CAL.stats": "PROG.card Выбрать программу",
   "Z.weight":
-    "Z.goal {{ru.izmenit_tsel}}|Z.history {{ru.grafik}}|T5 {{ru.prodolzhit_k_trenirovke}}",
-  "PWA.install": "H1 {{ru.zapustit}}",
-  "PWA.update": "PWA.sync {{ru.proverit_ochered}}",
-  "PWA.sync": "T5 {{ru.prodolzhit_zanyatie}}",
-  "PWA.lost": "H1 {{ru.na_glavnuyu}}|A1 {{ru.vojti_snova}}",
+    "Z.goal Изменить цель|Z.history График|T5 Продолжить к тренировке",
+  "PWA.install": "H1 Запустить",
+  "PWA.update": "PWA.sync Проверить очередь",
+  "PWA.sync": "T5 Продолжить занятие",
+  "PWA.lost": "H1 На главную|A1 Войти снова",
 };
 graph.C1 +=
-  "|C1.empty {{ru.net_vklyuchyonnyh}}|C1.all {{ru.vse_vklyucheny}}|SEC.movies {{ru.vklyuchit_fil_my}}|SEC.health {{ru.vklyuchit_zdorov_e}}|SEC.movieOff {{ru.otklyuchit_fil_my}}|SEC.healthOff {{ru.otklyuchit_zdorov_e}}|SEC.error {{ru.oshibka}}|SEC.loading {{ru.zagruzka}}|SEC.offline {{ru.bez_seti}}";
+  "|C1.empty Нет включённых|C1.all Все включены|SEC.movies Включить фильмы|SEC.health Включить здоровье|SEC.movieOff Отключить фильмы|SEC.healthOff Отключить здоровье|SEC.error Ошибка|SEC.loading Загрузка|SEC.offline Без сети";
 Object.assign(graph, {
   "C1.empty":
-    "SEC.setup {{ru.trenirovki2}}|SEC.movies {{ru.fil_my}}|SEC.health {{ru.zdorov_e}}",
+    "SEC.setup Тренировки|SEC.movies Фильмы|SEC.health Здоровье",
   "C1.all":
-    "SEC.disable {{ru.trenirovki2}}|SEC.movieOff {{ru.fil_my}}|SEC.healthOff {{ru.zdorov_e}}",
+    "SEC.disable Тренировки|SEC.movieOff Фильмы|SEC.healthOff Здоровье",
   "SEC.setup":
-    "SEC.schedule {{ru.vybrat_zanyatie}}|SEC.skip {{ru.propustit}}|SEC.resume {{ru.zakryt}}",
+    "SEC.schedule Выбрать занятие|SEC.skip Пропустить|SEC.resume Закрыть",
   "SEC.schedule":
-    "SEC.ready {{ru.sohranit}}|SEC.skip {{ru.propustit}}|SEC.resume {{ru.zakryt}}",
+    "SEC.ready Сохранить|SEC.skip Пропустить|SEC.resume Закрыть",
   "SEC.movies":
-    "SEC.created {{ru.sozdat}}|SEC.wait {{ru.zhdat_ili_propustit}}|SEC.resume {{ru.zakryt}}",
-  "SEC.wait": "SEC.movies {{ru.sozdat_spisok}}|A4 {{ru.priglashenie}}",
-  "SEC.created": "W2 {{ru.otkryt_spisok}}",
+    "SEC.created Создать|SEC.wait Ждать или пропустить|SEC.resume Закрыть",
+  "SEC.wait": "SEC.movies Создать список|A4 Приглашение",
+  "SEC.created": "W2 Открыть список",
   "SEC.health":
-    "Z.weight {{ru.sohranit_ili_propustit}}|SEC.invalid {{ru.oshibka_vvoda}}|SEC.pending {{ru.sohranenie}}|SEC.retry {{ru.sboj}}|SEC.resume {{ru.zakryt}}",
-  "SEC.weight": "SEC.saved {{ru.sohranit}}|T5 {{ru.propustit}}",
-  "SEC.saved": "T5 {{ru.nachat}}",
+    "Z.weight Сохранить или пропустить|SEC.invalid Ошибка ввода|SEC.pending Сохранение|SEC.retry Сбой|SEC.resume Закрыть",
+  "SEC.weight": "SEC.saved Сохранить|T5 Пропустить",
+  "SEC.saved": "T5 Начать",
   "SEC.disable":
-    "SEC.off {{ru.podtverdit}}|C1 {{ru.otmena}}|SEC.disableError {{ru.oshibka}}",
-  "SEC.disableError": "SEC.off {{ru.povtorit}}|C1 {{ru.otmena}}",
-  "SEC.off": "SEC.restore {{ru.snova_vklyuchit}}",
-  "SEC.restore": "TRAIN.today {{ru.otkryt}}",
-  "SEC.resume": "SEC.setup {{ru.prodolzhit}}|H1 {{ru.vernut_sya}}",
-  "SEC.error": "SEC.health {{ru.povtorit}}",
-  "SEC.offline": "C1 {{ru.podklyuchit_sya}}",
-  "SEC.loading": "C1 {{ru.zagruzilos}}",
-  "SEC.ready": "TRAIN.today {{ru.perejti}}",
-  "SEC.skip": "SEC.setup {{ru.dobavit_zanyatie}}",
+    "SEC.off Подтвердить|C1 Отмена|SEC.disableError Ошибка",
+  "SEC.disableError": "SEC.off Повторить|C1 Отмена",
+  "SEC.off": "SEC.restore Снова включить",
+  "SEC.restore": "TRAIN.today Открыть",
+  "SEC.resume": "SEC.setup Продолжить|H1 Вернуться",
+  "SEC.error": "SEC.health Повторить",
+  "SEC.offline": "C1 Подключиться",
+  "SEC.loading": "C1 Загрузилось",
+  "SEC.ready": "TRAIN.today Перейти",
+  "SEC.skip": "SEC.setup Добавить занятие",
   "SEC.movieOff":
-    "C1 {{ru.otmena}}|C1.empty {{ru.otklyuchit_poslednij_razdel}}",
-  "SEC.healthOff": "C1 {{ru.otmena_ili_otklyuchenie}}",
-  "SEC.invalid": "SEC.health {{ru.ispravit}}",
-  "SEC.retry": "SEC.pending {{ru.povtorit}}",
-  "SEC.pending": "Z.weight {{ru.sohraneno}}",
+    "C1 Отмена|C1.empty Отключить последний раздел",
+  "SEC.healthOff": "C1 Отмена или отключение",
+  "SEC.invalid": "SEC.health Исправить",
+  "SEC.retry": "SEC.pending Повторить",
+  "SEC.pending": "Z.weight Сохранено",
 });
-graph["TRAIN.today"] += "|SEC.weight {{ru.ves_pered_zanyatiem}}";
+graph["TRAIN.today"] += "|SEC.weight Вес перед занятием";
 const edges = Object.entries(graph).flatMap(([from, line]) =>
   line
     .split("|")
     .map((s) => [from, s.split(" ")[0], s.slice(s.indexOf(" ") + 1)]),
 );
 const starts = {
-  "{{ru.segodnya}}": "H1",
-  "{{ru.vhod}}": "A1",
-  "{{ru.pervyj_zapusk}}": "ON.start",
-  "{{ru.priglashenie}}": "A4",
-  "{{ru.razdely}}": "C1",
-  "{{ru.profil}}": "PROFILE.root",
-  "{{ru.kino}}": "W2",
-  "{{ru.trenirovki2}}": "TRAIN.today",
-  "{{ru.programmy}}": "PROG.list",
-  "{{ru.kalendar}}": "CAL.day",
-  "{{ru.zdorov_e}}": "Z.weight",
-  "{{ru.bez_seti}}": "PWA.sync",
-  "{{ru.ustanovka}}": "PWA.install",
-  "{{ru.obnovlenie}}": "PWA.update",
-  "{{ru.poterya_dostupa}}": "PWA.lost",
+  "Сегодня": "H1",
+  "Вход": "A1",
+  "Первый запуск": "ON.start",
+  "Приглашение": "A4",
+  "Разделы": "C1",
+  "Профиль": "PROFILE.root",
+  "Кино": "W2",
+  "Тренировки": "TRAIN.today",
+  "Программы": "PROG.list",
+  "Календарь": "CAL.day",
+  "Здоровье": "Z.weight",
+  "Без сети": "PWA.sync",
+  "Установка": "PWA.install",
+  "Обновление": "PWA.update",
+  "Потеря доступа": "PWA.lost",
 };
 const parents = {
   "HOME.order": "TRAIN.today",
@@ -163,20 +163,20 @@ const parents = {
   "PROG.confirm": "PROG.edit",
 };
 const hints = {
-  C1: "{{ru.bez_zakrepleniya}}. ⋯ {{ru.otkryvaet_podtverzhdenie_otklyucheniya}}.",
-  W1: "{{ru.net_maketa_obschego_spiska_na_korne_razdel}} ×.",
+  C1: "Без закрепления. ⋯ открывает подтверждение отключения.",
+  W1: "Нет макета общего списка. На корне раздела есть только ×.",
   W2: (route) =>
     '<a href="9.9.html?route=' +
     route +
-    '#1">{{ru.pustoj}} W2 ↗</a> · {{ru.odin_spisok_otkryvaetsya_srazu_bez_knopki}} «{{ru.nazad}}». {{ru.pri_neskol_kih_spiskah}} «{{ru.nazad}}» {{ru.vedyot_k}} W1.',
-  W3: "{{ru.telefon_otdel_nyj_ekran_bez_nizhnej_paneli}}.",
-  H1: "{{ru.telefon_dve_knopki_vnizu_komp_yuter_razdel}}.",
-  A4: "{{ru.vneshnyaya_ssylka_sohranyaetsya_pri_vhode_}}.",
-  T5: "{{ru.polnyj_ekran_otmena_zaversheniya_ostavlyae}}.",
-  "PROG.edit": "{{ru.polnyj_ekran_pri_nesohranyonnyh_izmeneniya}}.",
-  "PROG.confirm": "{{ru.ostat_sya_sohranit_vvod_vyjti_sbrosit_izme}}.",
-  "TITLE.rate": "{{ru.posle_otsenki_podsvetka_na_polsekundy_mozh}}.",
-  "PWA.sync": "{{ru.bez_seti_izmeneniya_zhdut_otpravki_posle_p}}.",
+    '#1">Пустой W2 ↗</a> · Один список открывается сразу, без кнопки «Назад». При нескольких списках «Назад» ведёт к W1.',
+  W3: "Телефон — отдельный экран без нижней панели. Компьютер — панель справа. Назад сохраняет фильтры списка.",
+  H1: "Телефон — две кнопки внизу. Компьютер — разделы слева, без закрепления.",
+  A4: "Внешняя ссылка сохраняется при входе. Новый участник сначала проходит настройку.",
+  T5: "Полный экран. Отмена завершения оставляет занятие открытым.",
+  "PROG.edit": "Полный экран. При несохранённых изменениях выход требует подтверждения.",
+  "PROG.confirm": "Остаться — сохранить ввод. Выйти — сбросить изменения. Авточерновика нет.",
+  "TITLE.rate": "После оценки подсветка на полсекунды. Можно вернуться и исправить оценку.",
+  "PWA.sync": "Без сети изменения ждут отправки. После подключения повторить синхронизацию.",
 };
 const tone = (id) =>
   ({
@@ -243,22 +243,22 @@ const board = (id) =>
     : "9.9.html?route=" + location.hash.slice(1) + "#" + samples[id][0];
 const select = $("select");
 const categories = [
-  "{{ru.obzor}}",
-  "{{ru.dizajn_sistema}}",
-  "{{ru.nachalo_raboty}}",
-  "{{ru.nachalo_raboty}}",
-  "{{ru.osnovnye_ekrany}}",
-  "{{ru.osnovnye_ekrany}}",
-  "{{ru.osnovnye_ekrany}}",
-  "{{ru.fil_my}}",
-  "{{ru.fil_my}}",
-  "{{ru.fil_my}}",
-  "{{ru.trenirovki2}}",
-  "{{ru.trenirovki2}}",
-  "{{ru.trenirovki2}}",
-  "{{ru.zdorov_e}}",
-  "{{ru.sistemnye_stsenarii}}",
-  "{{ru.sistemnye_stsenarii}}",
+  "Обзор",
+  "Дизайн-система",
+  "Начало работы",
+  "Начало работы",
+  "Основные экраны",
+  "Основные экраны",
+  "Основные экраны",
+  "Фильмы",
+  "Фильмы",
+  "Фильмы",
+  "Тренировки",
+  "Тренировки",
+  "Тренировки",
+  "Здоровье",
+  "Системные сценарии",
+  "Системные сценарии",
 ];
 for (const name of new Set(categories)) {
   const group = document.createElement("optgroup");
@@ -298,7 +298,7 @@ function draw() {
     .map(([n, k]) => link([k], n, k === id ? "active" : ""))
     .join("");
   $(".track").innerHTML =
-    "{{ru.put}}　" +
+    "Путь　" +
     path
       .slice(0, -1)
       .map((k, i) => link(path.slice(0, i + 1), screens[k][1]) + " → ")
@@ -318,7 +318,7 @@ function draw() {
         screens[k][1] +
         "<small>" +
         label +
-        (k in current || samples[k] ? " · {{ru.maket}}" : "") +
+        (k in current || samples[k] ? " · Макет" : "") +
         "</small></span>",
       "node",
     );
@@ -329,7 +329,7 @@ function draw() {
     edges
       .filter((e) => e[1] === id)
       .map(([k, , l]) => node(k, l, [k]))
-      .join("") || '<div class="node">{{ru.zapusk_prilozheniya}}</div>';
+      .join("") || '<div class="node">Запуск приложения</div>';
   $(".right").innerHTML =
     edges
       .filter((e) => e[0] === id)
@@ -337,11 +337,11 @@ function draw() {
         node(k, l, k === "A4" && id === "SHARE.invite" ? [k] : forward(k)),
       )
       .join("") ||
-    '<div class="node">↩ {{ru.vernut_sya_posle_dejstviya}}</div>';
+    '<div class="node">↩ Вернуться после действия</div>';
   const timer = id === "TRAIN.timer",
     scale = timer ? 0.16 : 0.39;
   const preview = sample
-    ? '<a class="preview" aria-label="{{ru.otkryt_maket}}" href="' +
+    ? '<a class="preview" aria-label="Открыть макет" href="' +
       board(id) +
       '" style="width:' +
       (timer ? 256 : 152) +
@@ -359,7 +359,7 @@ function draw() {
       '" style="transform:scale(' +
       scale +
       ')"></iframe></a>'
-    : '<div class="stub"><svg width="54" height="60" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="48" height="36" rx="4"/><path d="M4 16H50M27 42V51M14 51H40"/></svg>{{ru.maketa_poka_net}}</div>';
+    : '<div class="stub"><svg width="54" height="60" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="48" height="36" rx="4"/><path d="M4 16H50M27 42V51M14 51H40"/></svg>Макета пока нет</div>';
   const desktop = id in current ? sample[1] : { W2: "BDeskW2Light" }[id];
   const card = $(".card");
   card.style.setProperty("--tone", tone(id));
@@ -374,18 +374,18 @@ function draw() {
     preview +
     '<div class="actions">' +
     (sample
-      ? '<a class="primary" href="' + board(id) + '">{{ru.otkryt_maket}} ↗</a>'
+      ? '<a class="primary" href="' + board(id) + '">Открыть макет ↗</a>'
       : "") +
     '<a class="light" href="9.' +
     step +
     ".html#" +
     id +
-    '">{{ru.zametki}}</a></div>' +
+    '">Заметки</a></div>' +
     (id === "W2" ? hints.W2(path.join("~")) : hints[id] || "");
   if (desktop) {
     const switcher = document.createElement("button");
     switcher.className = "light";
-    switcher.textContent = "{{ru.pokazat_komp_yuter}}";
+    switcher.textContent = "Показать компьютер";
     let wide = false;
     switcher.onclick = () => {
       wide = !wide;
@@ -402,8 +402,8 @@ function draw() {
       box.style.width = width + "px";
       box.style.height = (width * frame.height) / frame.width + "px";
       switcher.textContent = wide
-        ? "{{ru.pokazat_telefon}}"
-        : "{{ru.pokazat_komp_yuter}}";
+        ? "Показать телефон"
+        : "Показать компьютер";
     };
     $(".actions").append(switcher);
   }
@@ -423,27 +423,27 @@ function draw() {
     path[Math.max(entryIndex, beforeWeight)] || (step === 14 ? "C1" : "H1");
   let actions = [];
   if (id === "A1" && prev === "PROFILE.account")
-    actions.push(link(["A1"], "{{ru.ostat_sya_na_privetstvii}}"));
-  else if (id === "H1") actions.push(link(["C1"], "{{ru.perejti_v_razdely}}"));
+    actions.push(link(["A1"], "Остаться на приветствии"));
+  else if (id === "H1") actions.push(link(["C1"], "Перейти в разделы"));
   else if (
     ["T5", "TRAIN.practice", "TRAIN.result"].includes(id) &&
     path.includes("H1")
   )
-    actions.push(link(forward("H1"), "{{ru.vernut_sya_na_glavnuyu}}"));
+    actions.push(link(forward("H1"), "Вернуться на главную"));
   else if (id === "PROG.edit")
     actions.push(
-      link(forward("PROG.confirm"), "← {{ru.nazad_s_izmeneniyami}}"),
+      link(forward("PROG.confirm"), "← Назад с изменениями"),
     );
   else if (id === "PROG.confirm")
     actions.push(
       link(
         path.length >= 3 ? path.slice(0, -2) : ["PROG.card"],
-        "{{ru.vyjti_bez_sohraneniya}}",
+        "Выйти без сохранения",
       ),
     );
   else if (back && id !== "W1" && !(id === "W2" && prev !== "W1"))
     actions.push(
-      link(returnPath(back), "← {{ru.nazad}} · " + screens[back][1]),
+      link(returnPath(back), "← Назад · " + screens[back][1]),
     );
   if (
     ((step === 14 && id.startsWith("SEC.")) ||
@@ -460,14 +460,14 @@ function draw() {
     actions.push(
       link(
         path.includes(origin) ? forward(origin) : [origin],
-        "× {{ru.zakryt_razdel}} · " + screens[origin][1] + " (" + origin + ")",
+        "× Закрыть раздел · " + screens[origin][1] + " (" + origin + ")",
       ),
     );
   $(".panel").innerHTML =
-    '<h2>{{ru.vozvrat}}</h2><div class="row">' +
+    '<h2>Возврат</h2><div class="row">' +
     actions.join("") +
-    link([id], "{{ru.otkryt_bez_istorii}}") +
-    '</div><p class="sub">N6 · × {{ru.vozvraschaet_k_tochke_vhoda_bez_neyo_na}} H1. {{ru.nazad_podnimaet_na_uroven_otmena_v_dialoge}}.</p>';
+    link([id], "Открыть без истории") +
+    '</div><p class="sub">N6 · × возвращает к точке входа, без неё — на H1. Назад поднимает на уровень. Отмена в диалоге закрывает верхний слой и возвращает фокус к вызвавшей кнопке.</p>';
 }
 onhashchange = draw;
 draw();

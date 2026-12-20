@@ -70,32 +70,32 @@ function validate() {
     invalid || st === "network" ? "bad" : st === "free" ? "good" : "";
   get("result").textContent = {
     invalid: r(
-      "3–30 {{ru.latinskih_bukv_tsifr_ili_znakov_podchyorki}}.",
+      "3–30 латинских букв, цифр или знаков подчёркивания.",
       "Use 3–30 letters A–Z, numbers or underscores.",
     ),
     current: r(
-      "{{ru.po_niknejmu_vas_uznayut_drugie_uchastniki_}}.",
+      "По никнейму вас узнают другие участники. Изменить его можно в профиле.",
       "Others can identify you by your username. You can change it in your profile.",
     ),
-    checking: r("{{ru.proveryaem}}…", "Checking…"),
+    checking: r("Проверяем…", "Checking…"),
     taken: r(
-      "{{ru.etot_niknejm_zanyat_poprobujte_drugoj}}.",
+      "Этот никнейм занят. Попробуйте другой.",
       "This username is taken. Try another.",
     ),
-    free: r("{{ru.etot_niknejm_svoboden}}.", "This username is available."),
+    free: r("Этот никнейм свободен.", "This username is available."),
     conflict: r(
-      "{{ru.poka_vy_nastraivali_profil_niknejm_zanyali}}.",
+      "Пока вы настраивали профиль, никнейм заняли. Выберите другой. Остальные ответы сохранены в черновике.",
       "Someone just took this username. Choose another. Your other choices are still in the draft.",
     ),
     network: r(
-      "{{ru.net_seti_ne_udalos_proverit_niknejm}}.",
+      "Нет сети. Не удалось проверить никнейм.",
       "Offline. Could not check your username.",
     ),
   }[st];
   get("next").innerHTML =
     st === "network"
-      ? r("{{ru.obnovit}}", "Refresh")
-      : r("{{ru.dalee}}", "Next") + art.ArrowRight;
+      ? r("Обновить", "Refresh")
+      : r("Далее", "Next") + art.ArrowRight;
   get("next").disabled = !["current", "free", "network"].includes(st);
 }
 function verify() {
@@ -123,66 +123,66 @@ function render() {
   const head =
     "<header>" +
     DS.brand() +
-    button("exit", art.LogOut, "icon", r("{{ru.vyjti}}", "Sign out")) +
+    button("exit", art.LogOut, "icon", r("Выйти", "Sign out")) +
     "</header>";
   if (save === "done") {
     main.innerHTML =
       '<section class="ready"><article>' +
       DS.illustration(theme) +
       "<h1>" +
-      r("{{ru.profil_nastroen}}", "Profile ready") +
+      r("Профиль настроен", "Profile ready") +
       "</h1><p>" +
       r(
-        "{{ru.nastrojki_mozhno_izmenit_v_profile}}.",
+        "Настройки можно изменить в профиле.",
         "You can change your settings in your profile.",
       ) +
       "</p>" +
       DS.link(
         "../today.html#" +
           (d.selected.length || s === 17 ? "H1.first" : "H1.empty"),
-        r("{{ru.segodnya}}", "Today"),
+        r("Сегодня", "Today"),
       ) +
       "</article></section>";
     return;
   }
   const titles = [
-    r("{{ru.dobro_pozhalovat_v}} LifeBase", "Welcome to LifeBase"),
-    r("{{ru.yazyk_i_tema}}", "Language and theme"),
-    r("{{ru.razdely}}", "Sections"),
+    r("Добро пожаловать в LifeBase", "Welcome to LifeBase"),
+    r("Язык и тема", "Language and theme"),
+    r("Разделы", "Sections"),
   ];
   const modes = ["system", "light", "dark"];
   const body =
     step === 0
       ? (d.invite
-          ? DS.notice(r("{{ru.vas_priglasil}} @alex", "Invited by @alex"))
+          ? DS.notice(r("Вас пригласил @alex", "Invited by @alex"))
           : "") +
         "<div>" +
-        field("name", r("{{ru.imya2}}", "Name"), 100) +
+        field("name", r("Имя", "Name"), 100) +
         '<p id="nameHint">' +
         r(
-          "{{ru.eto_imya_vidyat_uchastniki_vashih_obschih_}}.",
+          "Это имя видят участники ваших общих списков.",
           "Members of your shared watchlists see this name.",
         ) +
         "</p></div>" +
         "<div>" +
-        field("nick", r("{{ru.niknejm2}}", "Username"), 30) +
+        field("nick", r("Никнейм", "Username"), 30) +
         '<div id="nickHint"><p id="result" role="status"></p></div></div>'
       : step === 1
         ? "<div>" +
-          r("{{ru.yazyk2}}", "Language") +
+          r("Язык", "Language") +
           '<div class="group">' +
           ["ru", "en"]
             .map((l, i) =>
               option(
                 l,
-                (i ? "English" : "{{ru.russkij}}") +
+                (i ? "English" : "Русский") +
                   (d.lang === l ? art.Check : ""),
                 d.lang === l,
               ),
             )
             .join("") +
           "</div></div><div>" +
-          r("{{ru.tema2}}", "Theme") +
+          r("Тема", "Theme") +
           '<div class="group choices">' +
           modes
             .map((m, i) =>
@@ -190,7 +190,7 @@ function render() {
                 m,
                 [art.Monitor, art.Sun, art.Moon][i] +
                   r(
-                    ["{{ru.sistemnaya}}", "{{ru.svetlaya}}", "{{ru.tyomnaya}}"],
+                    ["Системная", "Светлая", "Тёмная"],
                     ["System", "Light", "Dark"],
                   )[i],
                 m === d.mode,
@@ -200,7 +200,7 @@ function render() {
           "</div></div>"
         : "<p>" +
           r(
-            "{{ru.vyberite_chem_hotite_pol_zovat_sya_mozhno_}}.",
+            "Выберите, чем хотите пользоваться. Можно ничего не выбирать.",
             "Choose what you want to use. You can leave both options off.",
           ) +
           "</p><div>" +
@@ -212,13 +212,13 @@ function render() {
                 k,
                 i ? art.Dumbbell : art.Clapperboard,
                 r(
-                  ["{{ru.kinospiski}}", "{{ru.trenirovki2}}"],
+                  ["Киносписки", "Тренировки"],
                   ["Watchlists", "Workouts"],
                 )[i],
                 r(
                   [
-                    "{{ru.fil_my_i_serialy_dlya_sebya_i_druzej}}",
-                    "{{ru.programmy_praktiki_i_progress}}",
+                    "Фильмы и сериалы для себя и друзей",
+                    "Программы, практики и прогресс",
                   ],
                   [
                     "Movies and shows for you and friends",
@@ -232,7 +232,7 @@ function render() {
             .join("") +
           "</div><p>" +
           r(
-            "{{ru.pozzhe_eto_mozhno_izmenit_v}} «{{ru.razdelah}}».",
+            "Позже это можно изменить в «Разделах».",
             "You can change this later in Sections.",
           ) +
           "</p>" +
@@ -240,11 +240,11 @@ function render() {
             ? '<p role="alert" class="bad">' +
               (save === "offline"
                 ? r(
-                    "{{ru.net_seti_chernovik_na_ustrojstve_povtorite}}.",
+                    "Нет сети. Черновик на устройстве. Повторите после подключения.",
                     "Offline. Your draft is on this device. Retry when connected.",
                   )
                 : r(
-                    "{{ru.ne_udalos_sohranit_profil_povtorite_popytk}}.",
+                    "Не удалось сохранить профиль. Повторите попытку.",
                     "Could not save your profile. Try again.",
                   )) +
               "</p>"
@@ -253,7 +253,7 @@ function render() {
     head +
     "<section><p>" +
     r(
-      "{{ru.shag}} " + (step + 1) + " {{ru.iz}} 3",
+      "Шаг " + (step + 1) + " из 3",
       "Step " + (step + 1) + " of 3",
     ) +
     "</p>" +
@@ -264,7 +264,7 @@ function render() {
     (resume
       ? DS.notice(
           r(
-            "{{ru.prodolzhaem_s_mesta_ostanovki}}.",
+            "Продолжаем с места остановки.",
             "Picking up where you left off.",
           ),
         )
@@ -275,25 +275,25 @@ function render() {
     button(
       "next",
       busy
-        ? r("{{ru.sohranyaem}}…", "Saving…")
+        ? r("Сохраняем…", "Saving…")
         : save
-          ? r("{{ru.povtorit}}", "Retry")
+          ? r("Повторить", "Retry")
           : (step === 2
-              ? r("{{ru.gotovo}}", "Finish")
-              : r("{{ru.dalee}}", "Next")) + art.ArrowRight,
+              ? r("Готово", "Finish")
+              : r("Далее", "Next")) + art.ArrowRight,
       "primary",
     ) +
     "</footer></section>" +
     DS.dialog(
-      r("{{ru.vyjti_iz_akkaunta}}?", "Sign out?"),
+      r("Выйти из аккаунта?", "Sign out?"),
       r(
-        "{{ru.chernovik_nastrojki_na_etom_ustrojstve_bud}}.",
+        "Черновик настройки на этом устройстве будет удалён.",
         "Your setup draft will be removed from this device.",
       ),
-      button("cancel", r("{{ru.ostat_sya}}", "Stay"), "primary"),
-      button("logout", r("{{ru.vyjti}}", "Sign out"), "soft"),
+      button("cancel", r("Остаться", "Stay"), "primary"),
+      button("logout", r("Выйти", "Sign out"), "soft"),
     );
-  if (step) get("back").ariaLabel = r("{{ru.nazad}}", "Back");
+  if (step) get("back").ariaLabel = r("Назад", "Back");
   if (!step) {
     get("name").value = d.name;
     get("nick").value = d.nick;

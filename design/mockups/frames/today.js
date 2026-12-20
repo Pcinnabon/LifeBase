@@ -6,13 +6,13 @@ const q = new URLSearchParams(location.search),
 document.documentElement.lang = en ? "en" : "ru";
 document.documentElement.className =
   q.get("theme") === "dark" ? "dark" : "light";
-const today = r("{{ru.segodnya}}", "Today"),
-  sections = r("{{ru.razdely}}", "Sections"),
-  work = r("{{ru.trenirovki2}}", "Workouts"),
-  watch = r("{{ru.kinospiski}}", "Watchlists"),
-  health = r("{{ru.zdorov_e}}", "Health"),
-  cancel = r("{{ru.otmena}}", "Cancel"),
-  open = r("{{ru.otkryt}}", "Open"),
+const today = r("Сегодня", "Today"),
+  sections = r("Разделы", "Sections"),
+  work = r("Тренировки", "Workouts"),
+  watch = r("Киносписки", "Watchlists"),
+  health = r("Здоровье", "Health"),
+  cancel = r("Отмена", "Cancel"),
+  open = r("Открыть", "Open"),
   order = s >= 16 && s <= 19;
 const menu = [
   [today, "House"],
@@ -45,27 +45,27 @@ if (!order)
 const btn = (id, label, kind = "primary") => DS.button(id, label, kind),
   title = (t) => h("group.title", t),
   summary = (icon, a, b) => h("summary." + icon, a, b);
-const strength = r("{{ru.silovaya_trenirovka}}", "Strength training"),
-  morning = r("{{ru.utrennyaya_zaryadka}}", "Morning stretches"),
-  routine = r("{{ru.praktika2}}", "Practice"),
-  program = r("{{ru.programma}}", "Program"),
-  start = r("{{ru.nachat}}", "Start"),
-  skip = r("{{ru.propustit}}", "Skip"),
-  more = r("{{ru.eschyo}}", "More"),
-  body = r("{{ru.zapisat_ves}}", "Log weight"),
-  cont = r("{{ru.prodolzhit}}", "Continue");
-const movie = r("{{ru.dal_nij_bereg}}", "Distant Shore"),
-  season = r("{{ru.sezon2}} 2 · {{ru.seriya2}} 4", "Season 2 · Episode 4"),
-  now = r("{{ru.prodolzhim_prosmotr}}?", "Keep watching?"),
-  unrated = r("{{ru.otsenit_prosmotrennoe}}", "Rate watched titles"),
-  ratings = r("3 {{ru.fil_ma_bez_otsenki}}", "3 unrated movies"),
-  invite = r("{{ru.priglashenie_v_kinospisok}}", "Watchlist invitation"),
-  club = r("{{ru.mira_vecher_kino}}", "Mira · Movie night");
+const strength = r("Силовая тренировка", "Strength training"),
+  morning = r("Утренняя зарядка", "Morning stretches"),
+  routine = r("Практика", "Practice"),
+  program = r("Программа", "Program"),
+  start = r("Начать", "Start"),
+  skip = r("Пропустить", "Skip"),
+  more = r("Ещё", "More"),
+  body = r("Записать вес", "Log weight"),
+  cont = r("Продолжить", "Continue");
+const movie = r("Дальний берег", "Distant Shore"),
+  season = r("Сезон 2 · Серия 4", "Season 2 · Episode 4"),
+  now = r("Продолжим просмотр?", "Keep watching?"),
+  unrated = r("Оценить просмотренное", "Rate watched titles"),
+  ratings = r("3 фильма без оценки", "3 unrated movies"),
+  invite = r("Приглашение в киносписок", "Watchlist invitation"),
+  club = r("Мира · Вечер кино", "Mira · Movie night");
 const cinema = h("task.watchlist", now, movie + " · " + season),
   weight = h(
     "task.health",
     body,
-    r("{{ru.poslednyaya_zapis_vchera}}", "Last recorded yesterday"),
+    r("Последняя запись вчера", "Last recorded yesterday"),
   ),
   rating = h("task.watchlist", unrated, ratings, "Star"),
   inv = h("task.watchlist", invite, club, "Mail");
@@ -73,33 +73,33 @@ const feed = [
   [
     "ListPlus",
     r(
-      "{{ru.mira_dobavila}} «{{ru.dal_nij_bereg}}»",
+      "Мира добавила «Дальний берег»",
       "Mira added Distant Shore",
     ),
-    r("{{ru.vecher_kino}}", "Movie night"),
+    r("Вечер кино", "Movie night"),
     "14:20",
   ],
   [
     "Star",
-    r("{{ru.lev_otsenil}} «{{ru.severnyj_veter}}»", "Leo rated North Wind"),
-    r("8 {{ru.iz}} 10 · {{ru.vyhodnye}}", "8 out of 10 · Weekend"),
+    r("Лев оценил «Северный ветер»", "Leo rated North Wind"),
+    r("8 из 10 · Выходные", "8 out of 10 · Weekend"),
     "12:05",
   ],
   [
     "CircleCheck",
-    r("{{ru.mira_posmotrela}} «{{ru.orbitu}}»", "Mira finished Orbit"),
-    r("{{ru.vecher_kino}}", "Movie night"),
+    r("Мира посмотрела «Орбиту»", "Mira finished Orbit"),
+    r("Вечер кино", "Movie night"),
     "10:40",
   ],
   [
     "Play",
-    r("{{ru.lev_nachal}} «{{ru.letnij_dozhd}}»", "Leo started Summer Rain"),
-    r("{{ru.vyhodnye}}", "Weekend"),
+    r("Лев начал «Летний дождь»", "Leo started Summer Rain"),
+    r("Выходные", "Weekend"),
     "09:30",
   ],
   [
     "CheckCheck",
-    r("{{ru.mira_otmetila_novuyu_seriyu}}", "Mira marked an episode watched"),
+    r("Мира отметила новую серию", "Mira marked an episode watched"),
     movie + " · S2 E4",
     "08:15",
   ],
@@ -109,7 +109,7 @@ let hero = "",
   events = "",
   dialog = "";
 const list = (n = 3) =>
-  title(r("{{ru.sobytiya}}", "Activity")) +
+  title(r("События", "Activity")) +
   '<div class="events">' +
   feed
     .slice(0, n)
@@ -119,24 +119,24 @@ const list = (n = 3) =>
 const plan = (practice = false, resume = false) =>
   h(
     "hero.workouts" + (resume ? "" : "Plan"),
-    practice ? routine : r("{{ru.sila_nedelya}} 3", "Strength · Week 3"),
+    practice ? routine : r("Сила · Неделя 3", "Strength · Week 3"),
     practice
       ? morning
       : s === 23
         ? r(
-            "{{ru.silovaya_trenirovka_dlya_myshts_spiny_i_pl}}",
+            "Силовая тренировка для мышц спины и плечевого пояса с дополнительной разминкой",
             "Strength training for the back and shoulders with an extended warm-up",
           )
-        : r("{{ru.spina_i_plechi}}", "Back and shoulders"),
+        : r("Спина и плечи", "Back and shoulders"),
     resume
       ? r(
-          "{{ru.vypolneno}} 8 {{ru.iz}} 15 {{ru.podhodov}}",
+          "Выполнено 8 из 15 подходов",
           "8 of 15 sets complete",
         )
       : practice
-        ? r("{{ru.korotkaya_ili_polnaya_versiya}}", "Short or full version")
+        ? r("Короткая или полная версия", "Short or full version")
         : r(
-            "5 {{ru.uprazhnenij}} · 15 {{ru.podhodov}}",
+            "5 упражнений · 15 подходов",
             "5 exercises · 15 sets",
           ),
     resume ? cont : start,
@@ -146,32 +146,32 @@ const plan = (practice = false, resume = false) =>
   );
 const go = (tone, a, b, c, d = open, glyph) =>
   h("hero." + tone, a, b, c, d, "", more, glyph);
-const tryAgain = btn("retry", r("{{ru.povtorit}}", "Retry"));
+const tryAgain = btn("retry", r("Повторить", "Retry"));
 if (order) {
   const names = [
     strength,
     morning,
-    r("{{ru.koordinatsiya}}", "Coordination"),
-    r("{{ru.rastyazhka}}", "Stretching"),
+    r("Координация", "Coordination"),
+    r("Растяжка", "Stretching"),
   ];
   const ids = s === 16 ? [0, 1, 2, 3] : [1, 0, 2, 3];
   cards =
     "<p>" +
     r(
-      "{{ru.peretaschite_stroki_ili_ispol_zujte_strelk}}.",
+      "Перетащите строки или используйте стрелки. Из занятий на сегодня первым появится то, что выше в списке.",
       "Drag rows or use the arrows. Of today’s sessions, the highest one on this list appears first.",
     ) +
     "</p>";
   if (s === 18)
     cards += h(
       "notice.workouts",
-      r("{{ru.poryadok_sohranyon}}", "Order saved"),
+      r("Порядок сохранён", "Order saved"),
     );
   if (s === 19)
     cards +=
       '<p class="bad" role="alert">' +
       r(
-        "{{ru.ne_udalos_sohranit_prover_te_soedinenie_i_}}.",
+        "Не удалось сохранить. Проверьте соединение и повторите.",
         "Could not save. Check your connection and try again.",
       ) +
       "</p>";
@@ -188,9 +188,9 @@ if (order) {
               : "middle"),
         names[id],
         id % 2 ? routine : program,
-        r("{{ru.vyshe}}", "Move up"),
-        r("{{ru.nizhe}}", "Move down"),
-        r("{{ru.peretaschit}}", "Drag"),
+        r("Выше", "Move up"),
+        r("Ниже", "Move down"),
+        r("Перетащить", "Drag"),
       ).replaceAll('id="middleChevron', 'id="row' + i + "Chevron"),
     )
     .join("");
@@ -198,7 +198,7 @@ if (order) {
     '<div id="buttons">' +
     h(
       "action.save",
-      s === 19 ? r("{{ru.povtorit}}", "Retry") : r("{{ru.sohranit}}", "Save"),
+      s === 19 ? r("Повторить", "Retry") : r("Сохранить", "Save"),
     ) +
     h("action.cancel", cancel) +
     "</div>";
@@ -206,20 +206,20 @@ if (order) {
   switch (s) {
     case 2:
       cards =
-        title(r("{{ru.s_chego_nachnyom}}?", "Where shall we start?")) +
+        title(r("С чего начнём?", "Where shall we start?")) +
         h(
           "task.workouts",
-          r("{{ru.nastroit_trenirovki}}", "Set up workouts"),
+          r("Настроить тренировки", "Set up workouts"),
           r(
-            "{{ru.vybrat_programmu_ili_praktiku}}",
+            "Выбрать программу или практику",
             "Choose a program or practice",
           ),
         ) +
         h(
           "task.watchlist",
-          r("{{ru.nastroit_kinospiski}}", "Set up watchlists"),
+          r("Настроить киносписки", "Set up watchlists"),
           r(
-            "{{ru.sozdat_spisok_ili_prinyat_priglashenie}}",
+            "Создать список или принять приглашение",
             "Create a list or accept an invitation",
           ),
         );
@@ -228,29 +228,29 @@ if (order) {
       cards =
         summary(
           "Inbox",
-          r("{{ru.vyberite_razdely}}", "Choose your sections"),
+          r("Выберите разделы", "Choose your sections"),
           r(
-            "{{ru.zdes_poyavyatsya_zadachi_iz_podklyuchyonny}}.",
+            "Здесь появятся задачи из подключённых разделов.",
             "Tasks from your enabled sections will appear here.",
           ),
-        ) + btn("choose", r("{{ru.otkryt_razdely}}", "Browse sections"));
+        ) + btn("choose", r("Открыть разделы", "Browse sections"));
       break;
     case 4:
     case 5:
       cards = summary(
         "CircleCheck",
-        r("{{ru.na_segodnya_vsyo}}", "All done for today"),
+        r("На сегодня всё", "All done for today"),
         s === 5
           ? r(
-              "{{ru.na_zavtra_poka_nichego_ne_zaplanirovano}}.",
+              "На завтра пока ничего не запланировано.",
               "Nothing planned for tomorrow yet.",
             )
-          : r("{{ru.mozhno_otdohnut}}.", "Time to relax."),
+          : r("Можно отдохнуть.", "Time to relax."),
       );
       if (s === 4)
         cards +=
-          title(r("{{ru.zavtra}}", "Tomorrow")) +
-          [morning, strength, r("{{ru.rastyazhka}}", "Stretching")]
+          title(r("Завтра", "Tomorrow")) +
+          [morning, strength, r("Растяжка", "Stretching")]
             .map((v, i) => h("summary.line", v, i + 1))
             .join("");
       break;
@@ -259,8 +259,8 @@ if (order) {
         "health",
         health,
         body,
-        r("{{ru.vchera}} · 72,4 {{ru.kg}}", "Yesterday · 72.4 kg"),
-        r("{{ru.zapisat}}", "Log weight"),
+        r("Вчера · 72,4 кг", "Yesterday · 72.4 kg"),
+        r("Записать", "Log weight"),
       );
       cards = cinema + rating;
       break;
@@ -270,8 +270,8 @@ if (order) {
         s === 25 ? "film" : "watchlist",
         now,
         movie,
-        s === 25 ? r("{{ru.fil_m}} · 2025", "Movie · 2025") : season,
-        r("{{ru.otkryt}} «{{ru.smotrim}}»", "Open Watching"),
+        s === 25 ? r("Фильм · 2025", "Movie · 2025") : season,
+        r("Открыть «Смотрим»", "Open Watching"),
       );
       cards = rating;
       events = list();
@@ -282,7 +282,7 @@ if (order) {
         watch,
         unrated,
         ratings,
-        r("{{ru.otsenit}}", "Rate"),
+        r("Оценить", "Rate"),
         "Star",
       );
       break;
@@ -290,19 +290,19 @@ if (order) {
       hero = go(
         "watchlist",
         invite,
-        r("{{ru.vecher_kino}}", "Movie night"),
+        r("Вечер кино", "Movie night"),
         r(
-          "{{ru.mira_priglashaet_vas_v_spisok}}",
+          "Мира приглашает вас в список",
           "Mira invited you to a watchlist",
         ),
-        r("{{ru.posmotret}}", "Review"),
+        r("Посмотреть", "Review"),
         "Mail",
       );
       cards =
         h(
           "task.watchlist",
-          r("{{ru.priglashenie_v_razdel}}", "Section invitation"),
-          r("{{ru.lev_kinospiski}}", "Leo · Watchlists"),
+          r("Приглашение в раздел", "Section invitation"),
+          r("Лев · Киносписки", "Leo · Watchlists"),
           "Mail",
         ) + cinema;
       break;
@@ -310,28 +310,28 @@ if (order) {
       cards =
         summary(
           "CircleAlert",
-          r("{{ru.priglashenie_nedostupno}}", "Invitation unavailable"),
+          r("Приглашение недоступно", "Invitation unavailable"),
           r(
-            "{{ru.srok_dejstviya_istyok_ili_priglashenie_oto}}.",
+            "Срок действия истёк или приглашение отозвали.",
             "The invitation expired or was revoked.",
           ),
-        ) + btn("home", r("{{ru.na_glavnuyu}}", "Go home"));
+        ) + btn("home", r("На главную", "Go home"));
       break;
     case 15:
       cards = list(5);
       break;
     case 20:
       cards =
-        title(r("{{ru.zagruzhaem_zadachi}}…", "Loading tasks…")) +
+        title(r("Загружаем задачи…", "Loading tasks…")) +
         h("task.loading").repeat(3);
       break;
     case 21:
       cards =
         summary(
           "CircleAlert",
-          r("{{ru.ne_udalos_zagruzit_zadachi}}", "Could not load tasks"),
+          r("Не удалось загрузить задачи", "Could not load tasks"),
           r(
-            "{{ru.prover_te_podklyuchenie_k_internetu}}.",
+            "Проверьте подключение к интернету.",
             "Check your internet connection.",
           ),
         ) + tryAgain;
@@ -340,14 +340,14 @@ if (order) {
       cards =
         summary(
           "WifiOff",
-          r("{{ru.net_seti}}", "You’re offline"),
+          r("Нет сети", "You’re offline"),
           r(
-            "{{ru.sohranyonnye_zanyatiya_dostupny_v_trenirov}}.",
+            "Сохранённые занятия доступны в тренировках.",
             "Saved sessions are available in Workouts.",
           ),
         ) +
         btn("work", work) +
-        btn("retry", r("{{ru.povtorit}}", "Retry"), "soft");
+        btn("retry", r("Повторить", "Retry"), "soft");
       break;
     case 24:
     case 27:
@@ -356,8 +356,8 @@ if (order) {
         h(
           "notice.workouts",
           s === 24
-            ? r("{{ru.trenirovka_zavershena}}", "Workout complete")
-            : r("{{ru.propusk_otmechen}}", "Workout skipped"),
+            ? r("Тренировка завершена", "Workout complete")
+            : r("Пропуск отмечен", "Workout skipped"),
         ) + cinema;
       events = list();
       break;
@@ -366,7 +366,7 @@ if (order) {
       cards =
         DS.notice(
           r(
-            "{{ru.vy_v_spiske}} «{{ru.vecher_kino}}»",
+            "Вы в списке «Вечер кино»",
             "You joined Movie night",
           ),
         ) +
@@ -381,20 +381,20 @@ if (order) {
         const opts =
           s === 8
             ? [
-                r("{{ru.korotkaya}} · 5 {{ru.minut}}", "Short · 5 min"),
-                r("{{ru.polnaya}} · 12 {{ru.minut}}", "Full · 12 min"),
+                r("Короткая · 5 минут", "Short · 5 min"),
+                r("Полная · 12 минут", "Full · 12 min"),
               ]
             : [
-                r("{{ru.net_vremeni}}", "Busy"),
-                r("{{ru.boleyu}}", "Sick"),
-                r("{{ru.net_zhelaniya}}", "Not feeling it"),
-                r("{{ru.den_otdyha}}", "Rest day"),
+                r("Нет времени", "Busy"),
+                r("Болею", "Sick"),
+                r("Нет желания", "Not feeling it"),
+                r("День отдыха", "Rest day"),
               ];
         dialog = h(
           "dialog.options",
           s === 8
-            ? r("{{ru.vyberite_versiyu}}", "Choose a version")
-            : r("{{ru.prichina_propuska}}", "Reason for skipping"),
+            ? r("Выберите версию", "Choose a version")
+            : r("Причина пропуска", "Reason for skipping"),
           opts.map((v, i) => h("action.cancel", v, "opt" + i)).join("") +
             h("action.cancel", cancel),
         );
@@ -411,11 +411,11 @@ const bar = h(
             ? "watchlist"
             : "workouts"
         : "compact"),
-  order ? r("{{ru.ocherednost}}", "Session order") : today,
-  r("{{ru.nazad}}", "Back"),
-  r("{{ru.zakryt}}", "Close"),
-  r("{{ru.profil}}", "Profile"),
-  r("{{ru.tema2}}", "Theme"),
+  order ? r("Очередность", "Session order") : today,
+  r("Назад", "Back"),
+  r("Закрыть", "Close"),
+  r("Профиль", "Profile"),
+  r("Тема", "Theme"),
 );
 main.innerHTML =
   bar +

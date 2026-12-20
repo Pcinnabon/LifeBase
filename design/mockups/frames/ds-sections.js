@@ -9,8 +9,8 @@
   }
   add(
     "bar.catalog",
-    "{{ru.razdely_vkladki}}",
-    (a = "{{ru.segodnya}}", b = "{{ru.razdely}}") =>
+    "Разделы · вкладки",
+    (a = "Сегодня", b = "Разделы") =>
       '<nav class="hm-bottom">' +
       h("tab.default", a) +
       h("tab.active", b, "Inbox") +
@@ -19,15 +19,15 @@
   );
   add(
     "notice.health",
-    "{{ru.zdorov_e_vklyuchenie}}",
-    (text = "{{ru.zapis_vesa_avtomaticheski_vklyuchaet}} «{{ru.zdorov_e}}».") =>
+    "Здоровье · включение",
+    (text = "Запись веса автоматически включает «Здоровье».") =>
       '<aside role="status" class="health sc-note">' + text + "</aside>",
     8,
   );
   add(
     "pending.health",
-    "{{ru.zdorov_e_sohranenie}}",
-    (label = "{{ru.sohranyaem}}…") =>
+    "Здоровье · сохранение",
+    (label = "Сохраняем…") =>
       '<button class="sc-start health" id="next" disabled aria-busy="true">' +
       label +
       "</button>",
@@ -35,20 +35,20 @@
   );
   add(
     "action.disable",
-    "{{ru.otklyuchit}}",
-    (label = "{{ru.otklyuchit}}") =>
+    "Отключить",
+    (label = "Отключить") =>
       '<button id="disableSection" class="primary">' + label + "</button>",
     2,
   );
   for (const [tone, glyph, name] of [
-    ["workouts", "Dumbbell", "{{ru.trenirovki2}}"],
-    ["watchlist", "Clapperboard", "{{ru.fil_my}}"],
-    ["health", "Activity", "{{ru.zdorov_e}}"],
+    ["workouts", "Dumbbell", "Тренировки"],
+    ["watchlist", "Clapperboard", "Фильмы"],
+    ["health", "Activity", "Здоровье"],
   ]) {
     add(
       "start." + tone,
-      name + " · {{ru.osnovnoe_dejstvie}}",
-      (label = "{{ru.vklyuchit}}", id = "enable" + tone) =>
+      name + " · основное действие",
+      (label = "Включить", id = "enable" + tone) =>
         '<button class="sc-start ' +
         tone +
         '" id="' +
@@ -64,9 +64,9 @@
         name + " · " + mode,
         (
           title = name,
-          detail = "{{ru.otkryt_razdel}}",
-          action = "{{ru.vklyuchit}}",
-          more = "{{ru.otklyuchit}}",
+          detail = "Открыть раздел",
+          action = "Включить",
+          more = "Отключить",
         ) => {
           const available = mode === "available";
           const tag = available ? "div" : "button";
@@ -102,16 +102,16 @@
   }
   add(
     "week.days",
-    "{{ru.dni_zanyatij}}",
+    "Дни занятий",
     (
       days = [
-        "{{ru.pn}}",
-        "{{ru.vt}}",
-        "{{ru.sr}}",
-        "{{ru.cht}}",
-        "{{ru.pt}}",
-        "{{ru.sb}}",
-        "{{ru.vs}}",
+        "Пн",
+        "Вт",
+        "Ср",
+        "Чт",
+        "Пт",
+        "Сб",
+        "Вс",
       ],
     ) =>
       '<div class="sc-days">' +
@@ -124,8 +124,8 @@
 })();
 library["summary.MovieNight"] = [
   8,
-  "{{ru.pervyj_spisok}}",
-  (a = "{{ru.pervyj_kinospisok}}", b = "{{ru.sozdajte_svoj_spisok}}") =>
+  "Первый список",
+  (a = "Первый киносписок", b = "Создайте свой список") =>
     '<div class="hm-summary" data-ds="summary.MovieNight">' +
     drawHomeArt("MovieNight") +
     "<h2>" +
@@ -136,12 +136,12 @@ library["summary.MovieNight"] = [
 ];
 
 for (const [tone, glyph, title] of [
-  ["health", "Activity", "{{ru.zdorov_e}}"],
-  ["watchlist", "Clapperboard", "{{ru.fil_my}}"],
+  ["health", "Activity", "Здоровье"],
+  ["watchlist", "Clapperboard", "Фильмы"],
 ]) {
   library["menu." + tone] = [
     6,
-    title + " · {{ru.aktivnyj_razdel}}",
+    title + " · активный раздел",
     (label = title) =>
       '<button data-ds="menu.' +
       tone +

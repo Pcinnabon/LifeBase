@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LifeBase · {{ru.makety}}</title>
+<title>LifeBase · Макеты</title>
 <style>
 @font-face{font-family:Golos;src:url(../../web/node_modules/@fontsource-variable/golos-text/files/golos-text-cyrillic-wght-normal.woff2);unicode-range:U+400-52F;font-weight:100 900}
 @font-face{font-family:Golos;src:url(../../web/node_modules/@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2);font-weight:100 900}
@@ -34,9 +34,9 @@ body.single #close{display:block}
 body.single .group{display:none}
 @media(max-width:850px){header{flex-wrap:wrap;padding:7px 10px;gap:5px}nav{order:3;width:100%}nav button{padding:8px;font-size:13px}section{padding:8px 10px}h1{font-size:15px}.group button{padding:7px;font-size:12px}.tools{flex-wrap:wrap}#hint{font-size:11px}footer button{padding:8px}}
 body.selecting iframe{pointer-events:auto;user-select:text}#pick[aria-pressed=true]{background:#22252b;color:white}</style>
-<header><strong><img width="30" src="../../design/logo.svg" alt="">LifeBase</strong><nav></nav><a id="map" style="background:#b3ef6a;color:#202329" href="map.html">{{ru.karta}}</a><a style="margin:0" href="hub.html">{{ru.hab}}</a><a id="notes" style="margin:0" href="navigation.html">{{ru.zametki}}</a></header>
-<section><h1></h1><div class="tools"><div class="group" id="device"></div><div class="group" id="theme"></div><button id="pick" aria-pressed="false">{{ru.vydelenie}}</button><button id="close">← {{ru.k_holstu}}</button></div></section>
+<header><strong><img width="30" src="../../design/logo.svg" alt="">LifeBase</strong><nav></nav><a id="map" style="background:#b3ef6a;color:#202329" href="map.html">Карта</a><a style="margin:0" href="hub.html">Хаб</a><a id="notes" style="margin:0" href="navigation.html">Заметки</a></header>
+<section><h1></h1><div class="tools"><div class="group" id="device"></div><div class="group" id="theme"></div><button id="pick" aria-pressed="false">Выделение</button><button id="close">← К холсту</button></div></section>
 <main><div id="world"></div>
-<footer><button id="less" aria-label="{{ru.umen_shit}}">−</button><button id="percent" title="{{ru.masshtab}} 100%"></button><button id="more" aria-label="{{ru.uvelichit}}">+</button><button id="fit">{{ru.vpisat}}</button><button id="full" title="{{ru.na_ves_ekran}}" aria-label="{{ru.na_ves_ekran}}">⛶</button></footer></main>
-<div id="hint">{{ru.nazhmite_na_maket_chtoby_rassmotret_pereta}}</div>
+<footer><button id="less" aria-label="Уменьшить">−</button><button id="percent" title="Масштаб 100%"></button><button id="more" aria-label="Увеличить">+</button><button id="fit">Вписать</button><button id="full" title="На весь экран" aria-label="На весь экран">⛶</button></footer></main>
+<div id="hint">Нажмите на макет, чтобы рассмотреть · Перетаскивайте холст · Колесо меняет масштаб</div>
 <script src="board.js"></script></html>

@@ -2,48 +2,48 @@ const $ = (s) => document.querySelector(s),
   stage = $("main"),
   world = $("#world");
 const tabs = [
-  ["{{ru.osnova}}", "9.10 · {{ru.osnova}}", 10, "DS0", "DS0Light", "DS0Dark"],
-  ["{{ru.palitra}}", "9.10 · {{ru.palitra}}", 10, "DS1", "DS1Light", "DS1Dark"],
+  ["Основа", "9.10 · Основа", 10, "DS0", "DS0Light", "DS0Dark"],
+  ["Палитра", "9.10 · Палитра", 10, "DS1", "DS1Light", "DS1Dark"],
   [
-    "{{ru.dejstviya}}",
-    "9.10 · {{ru.dejstviya}}",
+    "Действия",
+    "9.10 · Действия",
     10,
     "DS2",
     "DS2Light",
     "DS2Dark",
   ],
-  ["{{ru.otsenki}}", "9.10 · {{ru.otsenki}}", 10, "DS3", "DS3Light", "DS3Dark"],
-  ["{{ru.sloi}}", "9.10 · {{ru.sloi}}", 10, "DS4", "DS4Light", "DS4Dark"],
+  ["Оценки", "9.10 · Оценки", 10, "DS3", "DS3Light", "DS3Dark"],
+  ["Слои", "9.10 · Слои", 10, "DS4", "DS4Light", "DS4Dark"],
   [
-    "{{ru.dvizhenie}}",
-    "9.10 · {{ru.dvizhenie}}",
+    "Движение",
+    "9.10 · Движение",
     10,
     "DS5",
     "DS5Light",
     "DS5Dark",
   ],
-  ["{{ru.ikonki}}", "9.10 · {{ru.ikonki}}", 10, "DS6", "DS6Light", "DS6Dark"],
-  ["{{ru.risunki}}", "9.10 · {{ru.risunki}}", 10, "DS7", "DS7Light", "DS7Dark"],
+  ["Иконки", "9.10 · Иконки", 10, "DS6", "DS6Light", "DS6Dark"],
+  ["Рисунки", "9.10 · Рисунки", 10, "DS7", "DS7Light", "DS7Dark"],
   [
-    "{{ru.sostoyaniya2}}",
-    "9.10 · {{ru.sostoyaniya2}}",
+    "Состояния",
+    "9.10 · Состояния",
     10,
     "DS8",
     "DS8Light",
     "DS8Dark",
   ],
-  ["{{ru.vybor}}", "9.10 · {{ru.vybor}}", 10, "DS9", "DS9Light", "DS9Dark"],
+  ["Выбор", "9.10 · Выбор", 10, "DS9", "DS9Light", "DS9Dark"],
   [
-    "{{ru.kartochki}}",
-    "9.10 · {{ru.kartochki}}",
+    "Карточки",
+    "9.10 · Карточки",
     10,
     "DS10",
     "DS10Light",
     "DS10Dark",
   ],
   [
-    "{{ru.vozvrat}}",
-    "9.10 · {{ru.vozvrat}}",
+    "Возврат",
+    "9.10 · Возврат",
     10,
     "DS11",
     "DS11Light",
@@ -67,7 +67,7 @@ let page = 0,
   w,
   h,
   frames = [];
-const themes = ["{{ru.obe_temy}}", "{{ru.svetlaya}}", "{{ru.tyomnaya}}"];
+const themes = ["Обе темы", "Светлая", "Тёмная"];
 function group(el, list, active, fn) {
   el.replaceChildren(
     ...list.map((name, i) => {
@@ -109,7 +109,7 @@ function render() {
   });
   group(
     $("#device"),
-    ["{{ru.vse}}", "{{ru.telefon}}", "{{ru.komp_yuter}}"],
+    ["Все", "Телефон", "Компьютер"],
     device,
     (i) => {
       device = i;
@@ -129,10 +129,10 @@ function render() {
   $("#map").href = "map.html";
   $("#notes").href = "9." + id + ".html";
   $("#hint").textContent = document.body.classList.contains("selecting")
-    ? "{{ru.vyberite_element_ili_vydelite_tekst_mysh_y}}"
+    ? "Выберите элемент или выделите текст мышью · Для перемещения холста выключите выделение"
     : focus
-      ? "Esc — {{ru.vernut_sya_k_holstu_koleso_menyaet_masshta}}"
-      : "{{ru.nazhmite_na_maket_chtoby_rassmotret_pereta}}";
+      ? "Esc — вернуться к холсту · Колесо меняет масштаб"
+      : "Нажмите на макет, чтобы рассмотреть · Перетаскивайте холст · Колесо меняет масштаб";
   frames = [];
   w = h = 0;
   const stacked = stage.clientWidth < 650;
@@ -144,7 +144,7 @@ function render() {
   }
   if (focus) add(focus.file, focus.width, focus.height, focus.title, 0, 0);
   else if (!mobile)
-    add(desktop, 1600, 1100, "{{ru.tajmery}} · 1600 × 1100", 0, 0);
+    add(desktop, 1600, 1100, "Таймеры · 1600 × 1100", 0, 0);
   else {
     const variants = theme ? [theme] : [1, 2];
     const phones = device !== 2,
@@ -158,7 +158,7 @@ function render() {
           mobile + suffix,
           390,
           page === 7 ? 1792 : 844,
-          "{{ru.telefon}} · " + tone,
+          "Телефон · " + tone,
           desk || stacked ? 0 : w ? w + 60 : 0,
           desk || stacked ? top : 0,
         );
@@ -167,7 +167,7 @@ function render() {
           t === 1 ? desktop : dark,
           1280,
           page === 7 ? 1260 : 800,
-          "{{ru.komp_yuter}} · " + tone,
+          "Компьютер · " + tone,
           phones && !stacked ? 460 : 0,
           phones && stacked ? top + (page === 7 ? 1900 : 950) : top,
         );

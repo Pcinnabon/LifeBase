@@ -1,15 +1,15 @@
 <!doctype html><html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>9.10 · {{ru.komponenty}}</title><link rel=stylesheet href="../../../web/src/styles/tokens.css"><link rel=stylesheet href="auth-font.css">
+<title>9.10 · Компоненты</title><link rel=stylesheet href="../../../web/src/styles/tokens.css"><link rel=stylesheet href="auth-font.css">
 <link rel="stylesheet" href="ds-components.css"><script src="ds-icons.js"></script><script src="auth-data.js"></script><script src="ds-components.js"></script><link rel="stylesheet" href="ds-home.css"><script src="ds-home-icons.js"></script><script src="ds-art.js"></script><script src="ds-home.js"></script><link rel="stylesheet" href="ds-sections.css"><script src="ds-sections.js"></script><style>
 main{max-width:680px;gap:20px}section{padding:24px;border-radius:12px;background:var(--surface);scroll-margin:88px}
 section:target{box-shadow:0 0 0 3px var(--focus)}header:first-child{position:sticky;top:0;background:var(--background);z-index:2}
 dialog{position:static;margin:auto}h2{font:600 15px Golos Text}figure{max-width:300px}section>a:last-child{display:block;margin-top:20px;font-size:14px}
-</style><body><main><header><a href="../9.10.html">← 9.10</a><a href="../hub.html">{{ru.hab}}</a><a href="../system.html">{{ru.listy}}</a><button id="theme">{{ru.tema2}}</button></header><div id="index"></div><div id="samples"></div></main>
+</style><body><main><header><a href="../9.10.html">← 9.10</a><a href="../hub.html">Хаб</a><a href="../system.html">Листы</a><button id="theme">Тема</button></header><div id="index"></div><div id="samples"></div></main>
 <script>
 const theme=document.getElementById('theme')
 function draw(){
 document.getElementById('index').innerHTML=Object.keys(library).map(k=>'<a href="#DS.'+k+'">'+k+'</a>').join(' · ')
-document.getElementById('samples').innerHTML=Object.entries(library).map(([k,[sheet,title,view]])=>'<section id="DS.'+k+'"><h2>DS.'+k+' · '+title+'</h2>'+view()+'<a href="../system.html#'+sheet+'">{{ru.list}} '+(sheet+1)+' ↗</a></section>').join('')
+document.getElementById('samples').innerHTML=Object.entries(library).map(([k,[sheet,title,view]])=>'<section id="DS.'+k+'"><h2>DS.'+k+' · '+title+'</h2>'+view()+'<a href="../system.html#'+sheet+'">Лист '+(sheet+1)+' ↗</a></section>').join('')
 document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }
 document.documentElement.className=location.search.includes('dark')?'dark':'light'
