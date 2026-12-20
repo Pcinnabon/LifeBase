@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>N2 · Карта LifeBase</title>
+<link rel="stylesheet" href="frames/auth-font.css"><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f7 radial-gradient(#ced4df .8px, transparent .9px) 0 0/18px 18px;color:#1b2231;font:15px/1.4 "Golos Text",sans-serif}
+header,.row,nav,.track,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:14px 3vw;background:white;border-bottom:1px solid #dce1e8}header b{font-size:19px;letter-spacing:-.6px;margin-right:auto}
+a,select,button{font:inherit;text-decoration:none;color:inherit;cursor:pointer;background:white;border:none;padding:9px 13px;border-radius:10px;font-weight:600}
+select{background:#eef1f5;max-width:100%}a:hover,button:hover{box-shadow:0 0 0 2px #75994d}a:focus-visible,select:focus-visible{outline:3px solid #2851df}
+main{max-width:1280px;margin:auto;padding:22px 3vw}nav{gap:6px}nav a{font-size:14px}nav .active,.dark{background:#202634;color:white}
+.track{gap:6px;margin:18px 0;align-items:center;color:#555f71}.track a{font-size:13px;padding:6px 10px}.track b,.primary{background:#b3ef6a;color:#192914;border-radius:9px;padding:9px 13px}
+.grid{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:54px;align-items:center}
+.side{display:grid;gap:9px;position:relative}.side:after{content:'';position:absolute;top:0;bottom:0;right:-27px;width:2px;background:#a5afbf}.right:after{left:-27px}
+.node,.card{position:relative;background:white;border-radius:14px;box-shadow:0 3px 12px #1c30400c}
+.node{display:flex;gap:12px;align-items:center;min-height:71px;padding:10px 13px}.node:after,.card:before,.card:after{content:'';position:absolute;right:-27px;width:27px;height:2px;background:#a5afbf;top:50%}
+.right .node:after,.card:before{left:-27px}.node i,.card i{font-style:normal;position:absolute;left:-12px;top:calc(50% - 11px);color:#67758d;z-index:1}.left .node i{display:none}
+small,.sub{display:block;font-weight:400;color:#525f71;font-size:13px}em{font:700 12px Consolas,monospace;color:var(--tone);display:block;margin-bottom:3px}
+.card{border-top:5px solid var(--tone);padding:18px;min-width:0}.card h1{margin:0 0 4px;font-size:23px;letter-spacing:-.6px}
+.preview{overflow:hidden;position:relative;margin:16px auto;background:#eee;border-radius:9px;display:block;padding:0;box-shadow:0 3px 15px #18213924}
+iframe{pointer-events:none;border:0;position:absolute;inset:0;transform-origin:0 0}
+.actions{margin:12px 0;gap:6px}.actions a{font-size:14px;flex:auto;text-align:center}.light{background:#eef1f5}
+h2{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#536177;margin:0 0 12px}
+.panel{background:#fff;padding:16px;border-radius:14px;margin:20px 0}.panel a{background:#edf1f5;font-size:14px}
+.stub{margin:16px 0;padding:24px 12px;text-align:center;border:2px dashed #ccd3de;border-radius:12px;color:#526077}.stub svg{display:block;margin:0 auto 12px}
+@media(max-width:850px){.grid{display:flex;flex-direction:column;gap:18px;align-items:stretch}.grid>div:first-child{order:3}.card:before,.card:after,.side:after,.node:after,.card i{display:none}.node i,.left .node i{display:block;left:auto;right:12px}.node{padding-right:32px}header b{width:75%}main{padding:14px}nav,.track{flex-wrap:nowrap;overflow:auto;white-space:nowrap;padding:4px}.track{margin:8px 0}}
+</style>
+<header><img src="../../design/logo.svg" width="30" alt=""><b>LifeBase　/　Карта N2</b><select aria-label="Перейти к экрану"></select><a href="hub.html">Хаб</a><a href="system.html">Дизайн-система</a><a href="navigation.html">Индекс ↗</a><a class="dark" id="board" href="9.9.html">Холст</a></header>
+<main><nav></nav><div class="track"></div><div class="grid"><div><h2>Откуда приходят</h2><div class="side left"></div></div><div class="card"></div><div><h2>Куда перейти</h2><div class="side right"></div></div></div><div class="panel"></div><small>Карта согласована · Выберите соседний экран для перехода. Пунктир означает, что макета на холсте пока нет. Адреса относятся к текущему сайту.</small></main>
+<script src="screens.js"></script><script src="routes.js"></script></html>

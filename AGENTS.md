@@ -25,7 +25,7 @@ The portal is a hub of sections (mini-apps): each user enables the sections they
 - The README exists in two separate files: `README.md` (English, shown by GitHub) and `README.ru.md` (Russian), with a language switcher at the top. Any README change updates both files.
 - Conversation with the author is in Russian (the author's personal instructions), the project itself is in English.
 - The GitHub Wiki is the exception: plain-language guides for the author in Russian (see "Wiki" under "Task tracking"). It lives outside the repository, so the `english-only` hook does not apply.
-- The `english-only` pre-commit hook rejects Cyrillic everywhere except `README.ru.md`, `seed/`, Russian UI translation files (`web/**/locales/ru/`) and the Russian versions of the sample workout programs (`backend/app/program_samples/*.ru.json`, product content like translations).
+- The `english-only` pre-commit hook rejects Cyrillic everywhere except `README.ru.md`, `seed/`, mockup UI copy (`design/mockups/`), Russian UI translation files (`web/**/locales/ru/`) and the Russian versions of the sample workout programs (`backend/app/program_samples/*.ru.json`, product content like translations).
 
 **Bilingual portal (en, ru)**
 - The API is language-neutral: it returns data, enum codes (`want`, `done`, `movie`, ...) and machine-readable error codes (e.g. `title_not_found`), never UI phrases. Clients translate codes into the user's language, so web, mobile and the bot share the same keys.

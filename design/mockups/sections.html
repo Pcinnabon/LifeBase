@@ -1,0 +1,42 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C1 · Разделы</title>
+<style>
+@font-face{font-family:Golos;src:url(../../web/node_modules/@fontsource-variable/golos-text/files/golos-text-cyrillic-wght-normal.woff2);unicode-range:U+400-52F;font-weight:100 900}
+@font-face{font-family:Golos;src:url(../../web/node_modules/@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;font:14px Golos,Segoe UI,sans-serif;color:#202329;background:#f1f2f4;overflow:hidden}
+header,nav,.tools,.group,footer,section{display:flex;align-items:center;gap:6px}
+header{padding:12px 20px;background:white;gap:20px;box-shadow:0 1px 0 #0001;z-index:1}
+strong{display:flex;align-items:center;font-size:18px;gap:9px;letter-spacing:-.6px}
+button,a{font:inherit;font-weight:500;cursor:pointer;color:inherit;background:none;border:0;text-decoration:none;padding:9px 13px;border-radius:8px;white-space:nowrap}
+button:hover,a:hover{background:#e5e7eb}
+nav{overflow:auto;scrollbar-width:none}
+nav [aria-pressed=true]{background:#22252b;color:white}
+a{margin-left:auto;color:#535966}
+section{padding:14px 20px;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:18px;letter-spacing:-.4px;margin:0}
+.group,footer{border-radius:11px;background:white;box-shadow:0 1px 4px #19233a14;padding:4px;gap:2px}
+.group button{padding:7px 11px;font-size:13px}
+.group [aria-pressed=true]{background:#dff7bf;color:#25410a}
+main{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;background:radial-gradient(#c9ccd2 .85px,transparent 1px) 0 0/18px 18px}
+main:active{cursor:grabbing}
+#world{position:absolute;transform-origin:0 0}
+article{position:absolute;box-shadow:0 6px 22px #2027381c;border-radius:10px;background:white}
+iframe{display:block;border:0;pointer-events:none;border-radius:inherit}
+label{position:absolute;bottom:100%;left:0;padding-bottom:10px;font-weight:550;white-space:nowrap;color:#525965;transform-origin:left bottom}
+article:hover{outline:3px solid #78a844}
+footer{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);box-shadow:0 3px 18px #15213920}
+footer button{font-size:15px;padding:8px 11px}
+#percent{min-width:62px;font-variant-numeric:tabular-nums}
+#hint{font-size:12px;color:#535965;padding:8px;text-align:center}
+#close{display:none;background:#22252b;color:white}
+body.single #close{display:block}
+body.single .group{display:none}
+@media(max-width:850px){header{flex-wrap:wrap;padding:7px 10px;gap:5px}nav{order:3;width:100%}nav button{padding:8px;font-size:13px}section{padding:8px 10px}h1{font-size:15px}.group button{padding:7px;font-size:12px}.tools{flex-wrap:wrap}#hint{font-size:11px}footer button{padding:8px}}
+body.selecting iframe{pointer-events:auto;user-select:text}#pick[aria-pressed=true]{background:#22252b;color:white}#jump{font:inherit;width:126px;background:white;color:inherit;padding:5px;border:0}nav{flex:1;min-width:0;scrollbar-width:thin}header{gap:8px}@media(max-width:850px){nav{display:none}#jump{flex:1;min-width:70px}header{gap:2px}header a,header button{padding:7px}}@media(max-width:440px){header strong{font-size:0;gap:0}}</style>
+<header><strong><img width="30" src="../../design/logo.svg" alt="">LifeBase</strong><button id="lang">EN</button><select id="jump" aria-label="Состояние разделов"><option value="0">1 · Каталог</option><option value="1">2 · Все доступны</option><option value="2">3 · Все включены</option><option value="3">4 · Выбор занятия</option><option value="4">5 · Расписание</option><option value="5">6 · Первый киносписок</option><option value="6">7 · Ожидание приглашения</option><option value="7">8 · Вес и цель</option><option value="8">9 · Вес перед занятием</option><option value="9">10 · Здоровье включено</option><option value="10">11 · Настройка прервана</option><option value="11">12 · После пропуска</option><option value="12">13 · Отключить тренировки</option><option value="13">14 · Отключено</option><option value="14">15 · Возврат с данными</option><option value="15">16 · Ошибка включения</option><option value="16">17 · Без сети</option><option value="17">18 · Загрузка</option><option value="18">19 · Отключить фильмы</option><option value="19">20 · Отключить здоровье</option><option value="20">21 · Ошибка ввода</option><option value="21">22 · Ошибка сохранения</option><option value="22">23 · Сохранение</option><option value="23">24 · Список создан</option><option value="24">25 · Занятие добавлено</option><option value="25">26 · Ошибка отключения</option></select><nav></nav><a id="map" style="background:#b3ef6a;color:#202329" href="map.html">Карта</a><a style="margin:0" href="hub.html">Хаб</a><a id="notes" style="margin:0" href="navigation.html">C1</a></header>
+<section><h1></h1><div class="tools"><div class="group" id="device"></div><div class="group" id="theme"></div><a id="play" target="_blank">Открыть ↗</a><button id="pick" aria-pressed="false">Выделение</button><button id="close">← К холсту</button></div></section>
+<main><div id="world"></div>
+<footer><button id="less" aria-label="Уменьшить">−</button><button id="percent" title="Масштаб 100%"></button><button id="more" aria-label="Увеличить">+</button><button id="fit">Вписать</button><button id="full" title="На весь экран" aria-label="На весь экран">⛶</button></footer></main>
+<div id="hint">Нажмите на макет, чтобы рассмотреть · Перетаскивайте холст · Колесо меняет масштаб</div>
+<script src="frames/sections-tabs.js"></script><script src="sections.js"></script><script src="ds-links.js"></script></html>

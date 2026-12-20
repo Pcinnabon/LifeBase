@@ -1,0 +1,440 @@
+const q = new URLSearchParams(location.search),
+  s = Number(q.get("state")),
+  en = q.get("lang") === "en",
+  r = (a, b) => (en ? b : a),
+  h = DS.home;
+document.documentElement.lang = en ? "en" : "ru";
+document.documentElement.className =
+  q.get("theme") === "dark" ? "dark" : "light";
+const today = r("Сегодня", "Today"),
+  sections = r("Разделы", "Sections"),
+  work = r("Тренировки", "Workouts"),
+  watch = r("Киносписки", "Watchlists"),
+  health = r("Здоровье", "Health"),
+  cancel = r("Отмена", "Cancel"),
+  open = r("Открыть", "Open"),
+  order = s >= 16 && s <= 19;
+const menu = [
+  [today, "House"],
+  [watch, "Clapperboard"],
+  [work, "Dumbbell"],
+  [health, "Activity"],
+  [sections, "Inbox"],
+];
+const main = document.querySelector("main");
+main.insertAdjacentHTML(
+  "beforebegin",
+  '<nav id="rail"><header>' +
+    DS.brand() +
+    "</header>" +
+    menu
+      .map(([title, k], i) =>
+        h(
+          order && i === 2
+            ? "menu.workouts"
+            : "menu." + (!order && !i ? "active" : "default"),
+          title,
+          k,
+        ),
+      )
+      .join("") +
+    "</nav>",
+);
+if (!order)
+  main.insertAdjacentHTML("afterend", h("bar.bottom", today, sections));
+const btn = (id, label, kind = "primary") => DS.button(id, label, kind),
+  title = (t) => h("group.title", t),
+  summary = (icon, a, b) => h("summary." + icon, a, b);
+const strength = r("Силовая тренировка", "Strength training"),
+  morning = r("Утренняя зарядка", "Morning stretches"),
+  routine = r("Практика", "Practice"),
+  program = r("Программа", "Program"),
+  start = r("Начать", "Start"),
+  skip = r("Пропустить", "Skip"),
+  more = r("Ещё", "More"),
+  body = r("Записать вес", "Log weight"),
+  cont = r("Продолжить", "Continue");
+const movie = r("Дальний берег", "Distant Shore"),
+  season = r("Сезон 2 · Серия 4", "Season 2 · Episode 4"),
+  now = r("Продолжим просмотр?", "Keep watching?"),
+  unrated = r("Оценить просмотренное", "Rate watched titles"),
+  ratings = r("3 фильма без оценки", "3 unrated movies"),
+  invite = r("Приглашение в киносписок", "Watchlist invitation"),
+  club = r("Мира · Вечер кино", "Mira · Movie night");
+const cinema = h("task.watchlist", now, movie + " · " + season),
+  weight = h(
+    "task.health",
+    body,
+    r("Последняя запись вчера", "Last recorded yesterday"),
+  ),
+  rating = h("task.watchlist", unrated, ratings, "Star"),
+  inv = h("task.watchlist", invite, club, "Mail");
+const feed = [
+  [
+    "ListPlus",
+    r(
+      "Мира добавила «Дальний берег»",
+      "Mira added Distant Shore",
+    ),
+    r("Вечер кино", "Movie night"),
+    "14:20",
+  ],
+  [
+    "Star",
+    r("Лев оценил «Северный ветер»", "Leo rated North Wind"),
+    r("8 из 10 · Выходные", "8 out of 10 · Weekend"),
+    "12:05",
+  ],
+  [
+    "CircleCheck",
+    r("Мира посмотрела «Орбиту»", "Mira finished Orbit"),
+    r("Вечер кино", "Movie night"),
+    "10:40",
+  ],
+  [
+    "Play",
+    r("Лев начал «Летний дождь»", "Leo started Summer Rain"),
+    r("Выходные", "Weekend"),
+    "09:30",
+  ],
+  [
+    "CheckCheck",
+    r("Мира отметила новую серию", "Mira marked an episode watched"),
+    movie + " · S2 E4",
+    "08:15",
+  ],
+];
+let hero = "",
+  cards = "",
+  events = "",
+  dialog = "";
+const list = (n = 3) =>
+  title(r("События", "Activity")) +
+  '<div class="events">' +
+  feed
+    .slice(0, n)
+    .map(([k, ...args]) => h("event." + k, ...args))
+    .join("") +
+  "</div>";
+const plan = (practice = false, resume = false) =>
+  h(
+    "hero.workouts" + (resume ? "" : "Plan"),
+    practice ? routine : r("Сила · Неделя 3", "Strength · Week 3"),
+    practice
+      ? morning
+      : s === 23
+        ? r(
+            "Силовая тренировка для мышц спины и плечевого пояса с дополнительной разминкой",
+            "Strength training for the back and shoulders with an extended warm-up",
+          )
+        : r("Спина и плечи", "Back and shoulders"),
+    resume
+      ? r(
+          "Выполнено 8 из 15 подходов",
+          "8 of 15 sets complete",
+        )
+      : practice
+        ? r("Короткая или полная версия", "Short or full version")
+        : r(
+            "5 упражнений · 15 подходов",
+            "5 exercises · 15 sets",
+          ),
+    resume ? cont : start,
+    resume ? "" : skip,
+    more,
+    practice ? "Activity" : "Dumbbell",
+  );
+const go = (tone, a, b, c, d = open, glyph) =>
+  h("hero." + tone, a, b, c, d, "", more, glyph);
+const tryAgain = btn("retry", r("Повторить", "Retry"));
+if (order) {
+  const names = [
+    strength,
+    morning,
+    r("Координация", "Coordination"),
+    r("Растяжка", "Stretching"),
+  ];
+  const ids = s === 16 ? [0, 1, 2, 3] : [1, 0, 2, 3];
+  cards =
+    "<p>" +
+    r(
+      "Перетащите строки или используйте стрелки. Из занятий на сегодня первым появится то, что выше в списке.",
+      "Drag rows or use the arrows. Of today’s sessions, the highest one on this list appears first.",
+    ) +
+    "</p>";
+  if (s === 18)
+    cards += h(
+      "notice.workouts",
+      r("Порядок сохранён", "Order saved"),
+    );
+  if (s === 19)
+    cards +=
+      '<p class="bad" role="alert">' +
+      r(
+        "Не удалось сохранить. Проверьте соединение и повторите.",
+        "Could not save. Check your connection and try again.",
+      ) +
+      "</p>";
+  cards += ids
+    .map((id, i) =>
+      h(
+        "sort." +
+          (i === 0
+            ? s === 17
+              ? "drag"
+              : "first"
+            : i === 3
+              ? "last"
+              : "middle"),
+        names[id],
+        id % 2 ? routine : program,
+        r("Выше", "Move up"),
+        r("Ниже", "Move down"),
+        r("Перетащить", "Drag"),
+      ).replaceAll('id="middleChevron', 'id="row' + i + "Chevron"),
+    )
+    .join("");
+  cards +=
+    '<div id="buttons">' +
+    h(
+      "action.save",
+      s === 19 ? r("Повторить", "Retry") : r("Сохранить", "Save"),
+    ) +
+    h("action.cancel", cancel) +
+    "</div>";
+} else
+  switch (s) {
+    case 2:
+      cards =
+        title(r("С чего начнём?", "Where shall we start?")) +
+        h(
+          "task.workouts",
+          r("Настроить тренировки", "Set up workouts"),
+          r(
+            "Выбрать программу или практику",
+            "Choose a program or practice",
+          ),
+        ) +
+        h(
+          "task.watchlist",
+          r("Настроить киносписки", "Set up watchlists"),
+          r(
+            "Создать список или принять приглашение",
+            "Create a list or accept an invitation",
+          ),
+        );
+      break;
+    case 3:
+      cards =
+        summary(
+          "Inbox",
+          r("Выберите разделы", "Choose your sections"),
+          r(
+            "Здесь появятся задачи из подключённых разделов.",
+            "Tasks from your enabled sections will appear here.",
+          ),
+        ) + btn("choose", r("Открыть разделы", "Browse sections"));
+      break;
+    case 4:
+    case 5:
+      cards = summary(
+        "CircleCheck",
+        r("На сегодня всё", "All done for today"),
+        s === 5
+          ? r(
+              "На завтра пока ничего не запланировано.",
+              "Nothing planned for tomorrow yet.",
+            )
+          : r("Можно отдохнуть.", "Time to relax."),
+      );
+      if (s === 4)
+        cards +=
+          title(r("Завтра", "Tomorrow")) +
+          [morning, strength, r("Растяжка", "Stretching")]
+            .map((v, i) => h("summary.line", v, i + 1))
+            .join("");
+      break;
+    case 10:
+      hero = go(
+        "health",
+        health,
+        body,
+        r("Вчера · 72,4 кг", "Yesterday · 72.4 kg"),
+        r("Записать", "Log weight"),
+      );
+      cards = cinema + rating;
+      break;
+    case 11:
+    case 25:
+      hero = go(
+        s === 25 ? "film" : "watchlist",
+        now,
+        movie,
+        s === 25 ? r("Фильм · 2025", "Movie · 2025") : season,
+        r("Открыть «Смотрим»", "Open Watching"),
+      );
+      cards = rating;
+      events = list();
+      break;
+    case 12:
+      hero = go(
+        "watchlist",
+        watch,
+        unrated,
+        ratings,
+        r("Оценить", "Rate"),
+        "Star",
+      );
+      break;
+    case 13:
+      hero = go(
+        "watchlist",
+        invite,
+        r("Вечер кино", "Movie night"),
+        r(
+          "Мира приглашает вас в список",
+          "Mira invited you to a watchlist",
+        ),
+        r("Посмотреть", "Review"),
+        "Mail",
+      );
+      cards =
+        h(
+          "task.watchlist",
+          r("Приглашение в раздел", "Section invitation"),
+          r("Лев · Киносписки", "Leo · Watchlists"),
+          "Mail",
+        ) + cinema;
+      break;
+    case 14:
+      cards =
+        summary(
+          "CircleAlert",
+          r("Приглашение недоступно", "Invitation unavailable"),
+          r(
+            "Срок действия истёк или приглашение отозвали.",
+            "The invitation expired or was revoked.",
+          ),
+        ) + btn("home", r("На главную", "Go home"));
+      break;
+    case 15:
+      cards = list(5);
+      break;
+    case 20:
+      cards =
+        title(r("Загружаем задачи…", "Loading tasks…")) +
+        h("task.loading").repeat(3);
+      break;
+    case 21:
+      cards =
+        summary(
+          "CircleAlert",
+          r("Не удалось загрузить задачи", "Could not load tasks"),
+          r(
+            "Проверьте подключение к интернету.",
+            "Check your internet connection.",
+          ),
+        ) + tryAgain;
+      break;
+    case 22:
+      cards =
+        summary(
+          "WifiOff",
+          r("Нет сети", "You’re offline"),
+          r(
+            "Сохранённые занятия доступны в тренировках.",
+            "Saved sessions are available in Workouts.",
+          ),
+        ) +
+        btn("work", work) +
+        btn("retry", r("Повторить", "Retry"), "soft");
+      break;
+    case 24:
+    case 27:
+      hero = plan(true);
+      cards =
+        h(
+          "notice.workouts",
+          s === 24
+            ? r("Тренировка завершена", "Workout complete")
+            : r("Пропуск отмечен", "Workout skipped"),
+        ) + cinema;
+      events = list();
+      break;
+    case 26:
+      hero = plan();
+      cards =
+        DS.notice(
+          r(
+            "Вы в списке «Вечер кино»",
+            "You joined Movie night",
+          ),
+        ) +
+        cinema +
+        weight;
+      break;
+    default:
+      if (s !== 1) hero = plan(s === 6 || s === 8, s === 7);
+      cards = cinema + (s === 6 ? inv : weight);
+      events = list(s === 1 ? 5 : 3);
+      if (s === 8 || s === 9) {
+        const opts =
+          s === 8
+            ? [
+                r("Короткая · 5 минут", "Short · 5 min"),
+                r("Полная · 12 минут", "Full · 12 min"),
+              ]
+            : [
+                r("Нет времени", "Busy"),
+                r("Болею", "Sick"),
+                r("Нет желания", "Not feeling it"),
+                r("День отдыха", "Rest day"),
+              ];
+        dialog = h(
+          "dialog.options",
+          s === 8
+            ? r("Выберите версию", "Choose a version")
+            : r("Причина пропуска", "Reason for skipping"),
+          opts.map((v, i) => h("action.cancel", v, "opt" + i)).join("") +
+            h("action.cancel", cancel),
+        );
+      }
+  }
+const bar = h(
+  "bar." +
+    (order
+      ? "section"
+      : hero
+        ? s === 10
+          ? "health"
+          : [11, 12, 13, 25].includes(s)
+            ? "watchlist"
+            : "workouts"
+        : "compact"),
+  order ? r("Очередность", "Session order") : today,
+  r("Назад", "Back"),
+  r("Закрыть", "Close"),
+  r("Профиль", "Profile"),
+  r("Тема", "Theme"),
+);
+main.innerHTML =
+  bar +
+  hero +
+  '<div id="content"><div class="stack">' +
+  cards +
+  "</div>" +
+  (events ? '<div class="stack">' + events + "</div>" : "") +
+  "</div>" +
+  dialog;
+if (dialog) {
+  const d = document.querySelector("dialog");
+  d.showModal();
+  d.querySelector("h1").focus();
+  d.oncancel = (e) => e.preventDefault();
+}
+
+if (q.has("pick")) {
+  const script = document.createElement("script");
+  script.src = "../select.js";
+  document.body.append(script);
+}

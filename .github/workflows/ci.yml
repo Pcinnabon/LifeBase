@@ -216,6 +216,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify design boards
+        run: npm run mockups:check
+
       - name: Build the showcase and compare the screenshots
         run: npm run showcase:e2e
 

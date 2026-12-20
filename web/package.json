@@ -7,6 +7,8 @@
     "node": ">=26"
   },
   "scripts": {
+    "mockups": "node ../design/mockups/serve.mjs",
+    "mockups:check": "node ../design/mockups/check.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "size": "node scripts/check-size.ts",
