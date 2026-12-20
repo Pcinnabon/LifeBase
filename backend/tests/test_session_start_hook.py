@@ -15,6 +15,8 @@ def test_hook_outputs_the_reminder_as_session_context() -> None:
     output = json.loads(result.stdout)["hookSpecificOutput"]
     assert output["hookEventName"] == "SessionStart"
     assert "session-and-roadmap" in output["additionalContext"]
+    assert "Fetch origin/main" in output["additionalContext"]
+    assert "never switch a busy checkout" in output["additionalContext"]
 
 
 def test_reminder_names_an_existing_skill() -> None:

@@ -7,6 +7,7 @@ node_modules/
 __pycache__/
 .venv/
 private/
+/.codex-attachments/
 CLAUDE.local.md
 .pytest_cache/
 .coverage
