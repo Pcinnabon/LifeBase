@@ -11,7 +11,7 @@ Knowledge lives in the repository, not in a chat. Every decision that should out
 
 1. Read `AGENTS.md`, `docs/ARCHITECTURE.md` and `private/product-notes.md` (if present).
 2. Switch to `main` and pull.
-3. Find the first roadmap stage and step not marked done.
+3. Read only the active stage in `ROADMAP.md` and its current issue. For design work open the index entry, target tab and referenced shared components only.
 4. Review the open `backlog` issues (`gh issue list --label backlog`) for items that are due.
 5. Tell the author, in Russian, where the project stands.
 
@@ -19,7 +19,7 @@ Keep the context light while doing this: read only the files the step needs.
 
 ## Before starting a stage
 
-Review the whole roadmap, not only the current stage:
+Review the active file and GitHub milestones for dependencies:
 
 - stage order and dependencies between stages;
 - gaps: security, privacy, two languages, tests, deployment, documentation, readiness for mobile apps;
@@ -28,7 +28,7 @@ Review the whole roadmap, not only the current stage:
 Then:
 
 1. Propose corrections to the author first.
-2. Only after they are agreed and written into `AGENTS.md`, propose a plan of small steps for the stage, starting with any due `backlog` issues.
+2. Only after they are agreed and recorded in the relevant milestone, propose a plan of small steps for the stage, starting with any due `backlog` issues.
 3. Every step of the agreed plan gets an issue in the stage's milestone.
 4. Do not start work before the author agrees.
 
@@ -38,18 +38,16 @@ Reviewing the roadmap before a stage gets its own session.
 
 Product questions and the author's answers live in a local file, `private/product-notes.md` (excluded from Git).
 
-- As part of every roadmap review, read it, add the questions the coming stages raise, and ask the author the ones due by the coming stage.
+- As part of every roadmap review, read it, add the questions the active stage raises, and ask the author the ones due by the coming stage.
 - Ask early and generously: before a stage or step, every question whose answer could change a technical decision, the plan or cause rework later. For each, state what changes under each likely answer.
-- Ask all questions of a round at once as one questionnaire (an inline form with a button that sends every answer back where the agent's app has one, otherwise a numbered list with lettered answers the author can reply to in one message), each with a few ready answers and an "Other" free-text option. Analyse the answers and send another round in the same form while new questions appear.
+- Show every question of the round directly in one visible chat message. Number questions and letter the choices. Include the effect of each choice, a recommendation and Other. A form may supplement the message. Never rely on a form alone. Accept one reply for the round.
 - Never silently assume a product decision. When a technical choice depends on an unrecorded answer, ask first.
 - The resulting decisions (impersonal, without personal details) go into `docs/ARCHITECTURE.md`, `AGENTS.md` or the roadmap.
 
-## At the end of a stage
+## Step and stage handoff
 
-1. Make sure every decision and agreement from the session is written down in `AGENTS.md`, in `docs/ARCHITECTURE.md` or in an issue.
-2. Mark the stage as done in the roadmap.
-3. Suggest the author start a new session for the next stage.
-
-## Between roadmap steps
+1. Record decisions and verify acceptance with the author. Apply the full web design review rules in `docs/ARCHITECTURE.md`. A single approved journey never unlocks the next stage.
+2. Follow the mandatory `AGENTS.md` handoff in the final PR, including for private mockups. Keep only the remaining active stage in `ROADMAP.md`. Move the current marker and issue together. At a stage change replace the contents with the next approved stage or its review task pending agreement.
+3. After merge verify the new pointer and issue status. Close the finished milestone when all its work is complete.
 
 Only when a step's last PR is merged, suggest starting a new session for the next step, with a first message that names the stage, the step and its issue.

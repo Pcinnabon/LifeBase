@@ -20,6 +20,7 @@ When work on a GitHub issue starts, move it to "In progress" on the project boar
 
 ## 2. Before committing
 
+- Check the mandatory roadmap handoff in `AGENTS.md` for the final PR of a step. The tracked `ROADMAP.md` is public project documentation.
 - Run the tests that cover the change and make sure they pass.
 - Check the changes for secrets and personal data.
 - Review `git diff --cached --stat` and confirm that every staged file belongs in the public project (code, tests, configuration, user and architecture documentation). Working notes, questions to the author, drafts, plans, scratch files and PR description files stay out; they go to `private/` or the session scratchpad. If unsure whether a file belongs, ask the author.
