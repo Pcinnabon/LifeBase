@@ -1,6 +1,6 @@
 # Stage 9. Website mockups and user journeys
 
-**Current step** 9.13 [Today and navigation](https://github.com/Pcinnabon/LifeBase/issues/260)
+**Current step** 9.14 [Sections](https://github.com/Pcinnabon/LifeBase/issues/261)
 
 Design for desktop and phone browsers, including the installed website. Follow the [review rules](docs/ARCHITECTURE.md#web-design-review). Keep the website and showcase unchanged during this stage.
 
@@ -8,7 +8,6 @@ Each row identifies a separate tab in the design workspace. The index links to e
 
 | Step | Tab | Scope |
 | --- | --- | --- |
-| [9.13](https://github.com/Pcinnabon/LifeBase/issues/260) | Today and navigation | Desktop sidebar and phone bars, reminders, reorder, empty home and return from each card. |
 | [9.14](https://github.com/Pcinnabon/LifeBase/issues/261) | Sections | Browse, enable, first setup, skip, disable and re-enable without losing data. |
 | [9.15](https://github.com/Pcinnabon/LifeBase/issues/262) | Profile and account | Personal details, avatar, time zone, appearance, language, about, sign-out, deletion and cancellation. |
 | [9.16](https://github.com/Pcinnabon/LifeBase/issues/263) | Watchlists and titles | Single and multiple lists, W1/W2, filters, sorting, empty results, desktop detail panel and phone details. |
