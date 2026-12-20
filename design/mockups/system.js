@@ -73,6 +73,7 @@ function group(el, list, active, fn) {
     ...list.map((name, i) => {
       const b = document.createElement("button");
       b.textContent = name;
+      if (fn === openTab) b.id = String(i);
       b.setAttribute("aria-pressed", active === i);
       b.onclick = () => fn(i);
       return b;

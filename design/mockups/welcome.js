@@ -1,115 +1,6 @@
 const $ = (s) => document.querySelector(s),
   stage = $("main"),
   world = $("#world");
-const tabs = [
-  ["{{ru.vhod}}", "A1 · {{ru.vhod}}", 11, "M0", "D0Light", "D0Dark"],
-  [
-    "{{ru.yazyk2}}",
-    "A1.language · {{ru.yazyk2}}",
-    11,
-    "M1",
-    "D1Light",
-    "D1Dark",
-  ],
-  [
-    "{{ru.politika}}",
-    "AUTH.privacy · {{ru.politika}}",
-    11,
-    "M2",
-    "D2Light",
-    "D2Dark",
-  ],
-  [
-    "{{ru.usloviya}}",
-    "AUTH.terms · {{ru.usloviya}}",
-    11,
-    "M3",
-    "D3Light",
-    "D3Dark",
-  ],
-  [
-    "{{ru.ozhidanie}}",
-    "A1.loading · {{ru.ozhidanie}}",
-    11,
-    "M4",
-    "D4Light",
-    "D4Dark",
-  ],
-  ["{{ru.otmena}}", "A1.cancel · {{ru.otmena}}", 11, "M5", "D5Light", "D5Dark"],
-  [
-    "{{ru.oshibka}}",
-    "A1.error · {{ru.oshibka}}",
-    11,
-    "M6",
-    "D6Light",
-    "D6Dark",
-  ],
-  [
-    "{{ru.net_dostupa}}",
-    "A1.denied · {{ru.net_dostupa}}",
-    11,
-    "M7",
-    "D7Light",
-    "D7Dark",
-  ],
-  [
-    "{{ru.bez_seti}}",
-    "A1.offline · {{ru.bez_seti}}",
-    11,
-    "M8",
-    "D8Light",
-    "D8Dark",
-  ],
-  [
-    "{{ru.sessiya}}",
-    "A1.session · {{ru.sessiya}}",
-    11,
-    "M9",
-    "D9Light",
-    "D9Dark",
-  ],
-  [
-    "{{ru.po_ssylke}}",
-    "A4 · {{ru.po_ssylke}}",
-    11,
-    "M10",
-    "D10Light",
-    "D10Dark",
-  ],
-  [
-    "{{ru.kinospisok}}",
-    "A4.list · {{ru.kinospisok}}",
-    11,
-    "M11",
-    "D11Light",
-    "D11Dark",
-  ],
-  ["LifeBase", "A4.app · LifeBase", 11, "M12", "D12Light", "D12Dark"],
-  [
-    "{{ru.ssylka_nedejstvitel_na}}",
-    "A4.invalid · {{ru.ssylka_nedejstvitel_na}}",
-    11,
-    "M13",
-    "D13Light",
-    "D13Dark",
-  ],
-  [
-    "{{ru.prinyato}}",
-    "A4.accepted · {{ru.prinyato}}",
-    11,
-    "M14",
-    "D14Light",
-    "D14Dark",
-  ],
-  [
-    "{{ru.vozvrat}}",
-    "A1.return · {{ru.vozvrat}}",
-    11,
-    "M15",
-    "D15Light",
-    "D15Dark",
-  ],
-];
 $("#jump").onchange = (e) => openTab(+e.target.value);
 let lang = "ru";
 $("#lang").onclick = () => {
@@ -133,6 +24,7 @@ function group(el, list, active, fn) {
     ...list.map((name, i) => {
       const b = document.createElement("button");
       b.textContent = name;
+      if (fn === openTab) b.id = tabs[i][1].split(" ")[0];
       b.setAttribute("aria-pressed", active === i);
       b.onclick = () => fn(i);
       return b;

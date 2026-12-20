@@ -19,9 +19,12 @@ try {
   page.on("response", (r) => {
     if (!r.ok()) errors.add(r.status() + " " + r.url());
   });
+  const counts = new Map();
+  const journeys = ["auth", "on", "today", "sections"];
+  const fragments = new Map();
   for (const name of pages) {
     await page.goto(base + name);
-    const issues = await page.evaluate(async () => {
+    const { issues, links, count } = await page.evaluate(async () => {
       const problems = [];
       for (const a of document.links) {
         if (a.origin === location.origin && !(await fetch(a.href)).ok)
@@ -42,11 +45,48 @@ try {
         !document.querySelector("iframe,svg")
       )
         problems.push("Empty page");
-      return problems;
+      return {
+        issues: problems,
+        links: [...document.links]
+          .filter((a) => a.origin === location.origin && a.hash)
+          .map((a) => a.href),
+        count: Number(document.documentElement.dataset.states),
+      };
     });
+    for (const href of links) {
+      const url = new URL(href);
+      const id = decodeURIComponent(url.hash.slice(1));
+      url.hash = "";
+      if (!fragments.has(url.href)) fragments.set(url.href, new Set());
+      fragments.get(url.href).add(id);
+    }
+    const screen = journeys.find((key) => name === "frames/" + key + ".html");
+    if (screen) {
+      if (!Number.isSafeInteger(count) || count < 1)
+        throw Error(name + ": missing or invalid state count");
+      counts.set(screen, count);
+    }
     for (const issue of issues) errors.add(name + " " + issue);
   }
-  const counts = { auth: 16, on: 19, today: 28, sections: 26 };
+  if (counts.size !== journeys.length) throw Error("Missing journey frame");
+  for (const [url, ids] of fragments) {
+    await page.goto(url);
+    const missing = await page.evaluate(
+      (ids) => ids.filter((id) => !document.getElementById(id)),
+      [...ids],
+    );
+    for (const id of missing) {
+      // The journey map renders only the requested path.
+      const href = url + "#" + encodeURIComponent(id);
+      await page.goto(href);
+      await page
+        .waitForFunction((id) => !!document.getElementById(id), id, {
+          timeout: 1000,
+        })
+        .catch(() => errors.add("Missing anchor " + href));
+    }
+  }
+  if (errors.size) throw Error([...errors].join("\n"));
   await Promise.all(
     [390, 1280].map(async (width) => {
       const view = await browser.newPage({
@@ -56,7 +96,7 @@ try {
       view.on("response", (r) => {
         if (!r.ok()) errors.add(r.status() + " " + r.url());
       });
-      for (const [screen, count] of Object.entries(counts)) {
+      for (const [screen, count] of counts) {
         for (const lang of ["ru", "en"])
           for (const theme of ["light", "dark"]) {
             for (let state = 0; state < count; state++) {

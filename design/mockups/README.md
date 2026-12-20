@@ -21,6 +21,11 @@ the product build and uses no sign-in or backend.
 Run `npm --prefix web run mockups:check` with Edge on Windows or Playwright
 Chromium on Linux. The check visits each sheet and frame, tests local link
 targets and font loading, and exercises the four implemented journeys in
-both languages, themes and widths. Update the state counts in `check.mjs`
-when adding states. Review interactions, visuals, motion, contrast and
-fragment destinations separately under the architecture review rules.
+both languages, themes and widths. Each journey shares its tab list
+in `frames/*-tabs.js` with its frame, which reports the list length via
+`data-states`. Local fragments must match element IDs. Review interactions,
+visuals, motion, contrast and the meaning of each destination separately
+under the architecture review rules.
+
+The web Prettier and oxlint checks exclude `design/mockups/**`. The browser
+check covers the mockups independently of the production web build.

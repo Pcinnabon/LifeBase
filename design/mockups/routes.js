@@ -291,6 +291,7 @@ function draw() {
               "&lang=ru&theme=light",
           ]
         : samples[id];
+  $(".card").id = path.join("~");
   select.value = id;
   $("#board").href = sample ? board(id) : "9.9.html";
   $("nav").innerHTML = Object.entries(starts)
