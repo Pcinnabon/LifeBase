@@ -6,6 +6,7 @@ The local preview serves only the board files and their design dependencies.
 The preview is separate from
 the product build and uses no sign-in or backend.
 
+- Read [the design code](code.html) before editing a board. Use the current LB mark, section roles and shared catalogue variants. Frozen references document earlier layouts only.
 - Start at `hub.html`. Use `navigation.html` for screen IDs and `map.html` for journeys.
 - Numbered sheets record scope and missing variants. A placeholder is not approval.
 - Use `system.html` and shared components in `frames/` for new states.
@@ -19,8 +20,8 @@ the product build and uses no sign-in or backend.
 
 Run `npm --prefix web run mockups:check` with Edge on Windows or Playwright
 Chromium on Linux. The check visits each sheet and frame, tests local link
-targets and font loading, and exercises the five implemented journeys in
-both languages, themes and widths. Each journey shares its tab list
+targets and font loading, and exercises the implemented journeys in
+both languages, themes and widths. The later journeys use a shared canvas and separately authored topic files (titles, sharing, training, programs, tracking and recovery). The quick rating preview advances between static boards after 500 ms. Direct links to feedback states stay still for inspection. Each journey shares its tab list
 in `frames/*-tabs.js` with its frame, which reports the list length via
 `data-states`. Local fragments must match element IDs. Review interactions,
 visuals, motion, contrast and the meaning of each destination separately

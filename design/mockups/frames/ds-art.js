@@ -1,5 +1,9 @@
 // Review drafts. Shared 240 x 180 illustration grid, round line caps and flat section accents.
 const homeArt = {
+  Balance: ["Вес и цель","Weight and goal",'<rect x="50" y="30" width="140" height="120" rx="28" fill="var(--paper)"/><path d="M79 56Q120 32 161 56L149 82Q120 68 91 82Z" fill="var(--leaf)"/><path d="M120 76l14-22M88 103v25m64-25v25" stroke-width="5"/><circle cx="182" cy="129" r="23" fill="var(--paper)"/><path d="m171 128 8 8 14-16" stroke-width="4"/>'],
+  Lift: ["Занятия","Activities",'<g transform="rotate(-24 120 90)" fill="var(--paper)"><rect x="28" y="81" width="184" height="18" rx="8"/><g fill="var(--leaf)"><rect x="45" y="54" width="21" height="72" rx="6"/><rect x="66" y="39" width="24" height="102" rx="8"/><rect x="150" y="39" width="24" height="102" rx="8"/><rect x="174" y="54" width="21" height="72" rx="6"/></g></g><path d="M35 154h158m-91-104 6-20m-17 26-8-14" stroke-width="3"/>'],
+  Device: ["Установка","Installation",'<rect x="75" y="16" width="90" height="148" rx="16" fill="var(--paper)"/><path d="M108 26h24m-22 127h20" stroke-width="4"/><rect x="91" y="51" width="58" height="58" rx="14" fill="var(--leaf)"/><path d="M120 64v30m-13-13 13 13 13-13M47 126h20m107-83h20" stroke-width="4"/>'],
+
   MovieNight: [
     "Первый киносписок",
     "First watchlist",

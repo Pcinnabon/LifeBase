@@ -17,6 +17,8 @@ main {
   display: flex;
   flex-direction: column;
 }
+.arrival-feature{font-size:15px}
+.arrival-feature i{display:grid;place-items:center;width:40px;height:40px;flex:none;background:var(--surface-container);border-radius:6px}
 header,
 li,
 .row {
@@ -339,4 +341,38 @@ a.primary:active {
   position: static;
   transform: none;
   max-width: 100%;
+}
+
+.ds-skeleton {
+  display: grid;
+  gap: 16px;
+}
+.ds-skeleton div,
+.ds-skeleton > b {
+  background: var(--surface-container);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  align-items: center;
+  gap: 12px;
+}
+.ds-skeleton div {
+  grid-template-columns: 72px 1fr;
+}
+.ds-skeleton i,
+.ds-skeleton b:before,
+.ds-skeleton b:after {
+  display: block;
+  background: var(--surface-container-high);
+  border-radius: 8px;
+  content: "";
+  height: 16px;
+}
+.ds-skeleton i {
+  height: 72px;
+  border-radius: 50%;
+}
+.ds-skeleton b:after {
+  width: 55%;
+  margin-top: 8px;
 }

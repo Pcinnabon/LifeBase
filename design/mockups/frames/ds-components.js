@@ -30,6 +30,14 @@ const DS = {
     art.ArrowRight +
     "</a>",
 };
+DS.feature = (i, text, theme) =>
+  '<li class="arrival-feature" data-ds="arrival.' +
+  ["film", "sport", "weight"][i] +
+  '"><i>' +
+  data[theme][i + 1] +
+  "</i>" +
+  text +
+  "</li>";
 const library = {
   "button.primary": [
     2,
@@ -152,6 +160,14 @@ const library = {
   "text.error": [8, "Ошибка", () => '<p class="bad">Этот никнейм занят.</p>'],
 };
 
+["film", "sport", "weight"].forEach((key, i) => {
+  const text = data.ru[["films", "sport", "weight"][i]];
+  library["arrival." + key] = [
+    6,
+    text,
+    () => DS.feature(i, text, document.documentElement.className || "light"),
+  ];
+});
 DS.toast = (message) =>
   '<div data-ds="toast" class="ds-toast" role="status">' + message + "</div>";
 library.toast = [

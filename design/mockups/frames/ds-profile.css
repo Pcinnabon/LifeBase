@@ -251,39 +251,6 @@ button.pf-delete:disabled[aria-busy] {
   overflow: auto;
   scrollbar-gutter: stable;
 }
-.pf-skeleton {
-  display: grid;
-  gap: 16px;
-}
-.pf-skeleton div,
-.pf-skeleton > b {
-  background: var(--surface-container);
-  border-radius: 16px;
-  padding: 16px;
-  display: grid;
-  align-items: center;
-  gap: 12px;
-}
-.pf-skeleton div {
-  grid-template-columns: 72px 1fr;
-}
-.pf-skeleton i,
-.pf-skeleton b:before,
-.pf-skeleton b:after {
-  display: block;
-  background: var(--surface-container-high);
-  border-radius: 8px;
-  content: "";
-  height: 16px;
-}
-.pf-skeleton i {
-  height: 72px;
-  border-radius: 50%;
-}
-.pf-skeleton b:after {
-  width: 55%;
-  margin-top: 8px;
-}
 @media (min-width: 760px) {
   .pf-active {
     background: var(--primary-container);

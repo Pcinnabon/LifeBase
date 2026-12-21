@@ -3,6 +3,7 @@ function componentFor(node) {
   if (host?.dataset.ds === "pending.health") return "pending.health";
   if (host?.dataset.ds === "sort.disabled") return "sort.disabled";
   if (host?.matches(".pf-delete")) return host.dataset.ds;
+  if (host?.dataset.ds.startsWith("journey.")) return host.dataset.ds;
   if (host?.matches("button:disabled"))
     return host.getAttribute("aria-busy") === "true"
       ? "button.pending"
@@ -29,9 +30,12 @@ document.addEventListener("click", (event) => {
   const key = componentFor(event.target);
   const keys = [
     key,
-    ...(["/sections.html", "/profile.html"].some((path) =>
-      location.pathname.endsWith(path),
-    )
+    ...([
+      "/sections.html",
+      "/profile.html",
+      "/movies.html",
+      "/journey.html",
+    ].some((path) => location.pathname.endsWith(path))
       ? [...event.composedPath()].map((el) => el.dataset?.ds)
       : [event.target.closest("dialog")?.dataset.ds]),
   ].filter((k) => Object.hasOwn(library, k));
@@ -42,6 +46,7 @@ document.addEventListener("click", (event) => {
       type: "design-selection",
       keys: [...new Set(keys)],
       theme: document.documentElement.className,
+      tone: document.querySelector(".jr-layout")?.classList[1],
     },
     "*",
   );

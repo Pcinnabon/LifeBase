@@ -31,9 +31,9 @@ const home = r("Сегодня", "Today"),
   src = Number(q.get("src") || 0),
   origin = Number(q.get("origin") || 0);
 let content = "",
-  head = "<strong>LifeBase</strong>" + b(lang === "ru" ? "RU ▾" : "EN ▾", 1);
+  head = DS.brand() + b(lang === "ru" ? "RU ▾" : "EN ▾", 1);
 if (doc) {
-  head = b("← " + back, src) + "<strong>LifeBase</strong>";
+  head = b("← " + back, src) + DS.brand();
   const blocks =
     state === 2
       ? Object.values(p)
@@ -123,7 +123,7 @@ if (doc) {
     t.headline +
     "</h1><ul>" +
     [t.films, t.sport, t.weight]
-      .map((s, i) => "<li><i>" + data[theme][i + 1] + "</i>" + s + "</li>")
+      .map((s, i) => DS.feature(i, s, theme))
       .join("") +
     "</ul>" +
     (notice[state]
@@ -156,25 +156,27 @@ if (doc) {
   const next = (title, page) =>
     page === "9.13"
       ? '<a href="../today.html#H1">' + title + " →</a>"
-      : page === "9.12"
-        ? '<a href="on.html?state=' +
-          (q.get("kind") === "app" ? 2 : 0) +
-          "&account=" +
-          (q.get("account") === "second" ? "second" : "demo") +
-          "&lang=" +
-          lang +
-          "&theme=" +
-          theme +
-          '">' +
-          title +
-          " →</a>"
-        : '<a href="../' +
-          page +
-          ".html#" +
-          { 9.12: "ON.start", 9.13: "H1", 9.16: "W2" }[page] +
-          '">' +
-          title +
-          " →</a>";
+      : page === "9.16"
+        ? '<a href="../movies.html#W2">' + title + " →</a>"
+        : page === "9.12"
+          ? '<a href="on.html?state=' +
+            (q.get("kind") === "app" ? 2 : 0) +
+            "&account=" +
+            (q.get("account") === "second" ? "second" : "demo") +
+            "&lang=" +
+            lang +
+            "&theme=" +
+            theme +
+            '">' +
+            title +
+            " →</a>"
+          : '<a href="../' +
+            page +
+            ".html#" +
+            { 9.12: "ON.start", 9.13: "H1", 9.16: "W2" }[page] +
+            '">' +
+            title +
+            " →</a>";
   if (state >= 11) {
     const app = state === 12 || q.get("kind") === "app";
     const [title, msg, actions] = {
@@ -201,10 +203,7 @@ if (doc) {
         r("Приглашение принято", "Invitation accepted"),
         app
           ? r("Добро пожаловать в LifeBase!", "Welcome to LifeBase!")
-          : r(
-              "Вы в списке «Вечер кино».",
-              "You joined Movie night.",
-            ),
+          : r("Вы в списке «Вечер кино».", "You joined Movie night."),
         app
           ? next(r("Настроить профиль", "Set up profile"), "9.12")
           : next(r("Открыть список", "Open list"), "9.16"),
@@ -243,11 +242,7 @@ if (doc) {
       "</div>";
   }
   content =
-    "<article><figure>" +
-    data[theme][0] +
-    "</figure><div>" +
-    panel +
-    "</div></article>";
+    "<article>" + DS.illustration(theme) + "<div>" + panel + "</div></article>";
 }
 document.querySelector("main").innerHTML =
   "<header>" + head + "</header>" + content;
@@ -269,6 +264,26 @@ dialog.innerHTML =
     .join("") +
   b(cancel, 0);
 document.body.append(dialog);
+for (const node of document.querySelectorAll(
+  "button,aside,li,small,a,h2,dialog",
+)) {
+  node.dataset.ds = node.matches("button")
+    ? node.classList.contains("primary")
+      ? "button.primary"
+      : "button.soft"
+    : node.matches("dialog")
+      ? "dialog"
+      : node.matches("aside")
+        ? "notice"
+        : node.matches("li")
+          ? "arrival." +
+            ["film", "sport", "weight"][
+              Array.from(node.parentElement.children).indexOf(node)
+            ]
+          : node.matches("h2")
+            ? "text.title"
+            : "text.body";
+}
 if (state === 1) dialog.showModal();
 if (q.has("pick")) {
   document.addEventListener("click", (e) => e.preventDefault());

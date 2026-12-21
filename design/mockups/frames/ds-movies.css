@@ -1,0 +1,366 @@
+.cin-source [data-ds="brand"] {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.cin-quick {
+  font-size: 14px;
+  color: var(--on-watchlist-container);
+  background: var(--watchlist-container);
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+}
+.cin-head,
+.cin-faces,
+.cin-counts,
+.cin-block > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cin-head > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cin-head h1,
+.cin-message h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.cin-head small,
+.cin-list small,
+.cin-message p {
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  font-weight: 400;
+  display: block;
+  margin: 4px 0 0;
+}
+.cin-list,
+.cin-message,
+.cin-block {
+  background: var(--surface-container);
+  color: var(--on-surface);
+  border-radius: 16px;
+  padding: 18px;
+}
+.cin-list {
+  width: 100%;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  display: grid;
+  justify-content: stretch;
+  overflow-wrap: anywhere;
+}
+.cin-list {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 22px;
+}
+.cin-list > b {
+  font-size: 20px;
+}
+.cin-faces {
+  padding-left: 9px;
+  margin-bottom: 12px;
+  gap: 0;
+}
+.cin-faces img {
+  width: 42px;
+  border-radius: 50%;
+  margin-left: -9px;
+  border: 2px solid var(--surface-container);
+}
+.cin-counts {
+  justify-content: space-between;
+  margin-top: 16px;
+  font-size: 12px;
+  font-weight: 400;
+  flex-wrap: wrap;
+}
+.cin-counts b {
+  display: block;
+  font-size: 20px;
+  color: var(--watchlist);
+}
+.cin-chip {
+  font-size: 14px;
+  min-height: 40px;
+  height: auto;
+  white-space: normal;
+  border-radius: 24px;
+  background: var(--surface-container-high);
+  padding: 8px 13px;
+}
+.cin-chip[aria-pressed="true"] {
+  background: var(--watchlist);
+  color: var(--on-watchlist);
+}
+.cin-message {
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 400px;
+}
+.cin-message p {
+  max-width: 32ch;
+  margin: 0 0 8px;
+}
+.cin-message svg[data-ds] {
+  width: min(100%, 220px);
+  height: auto;
+}
+.cin-message button {
+  width: auto;
+  padding-inline: 20px;
+}
+.cin-block > div {
+  flex-wrap: wrap;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.cin-source {
+  line-height: normal;
+  font-family: "Golos Text", system-ui, sans-serif;
+}
+.cin-source .cin-original {
+  all: revert;
+}
+.cin-source .cin-original.cin-truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 60vw;
+}
+.cin-source .cin-extra {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  overflow: auto;
+  flex: 1;
+  line-height: 1.45;
+}
+.cin-source .cin-extra.cin-back {
+  flex: none;
+  padding-inline: 12px;
+}
+.cin-source .cin-extra.cin-options {
+  flex: 0 0 360px;
+}
+.cin-source .cin-extra .primary {
+  background: var(--watchlist);
+  color: var(--on-watchlist);
+}
+.cin-source .cin-extra .cin-message {
+  padding: 12px;
+}
+.cin-source .cin-original.cin-scroll {
+  overflow: auto;
+}
+.cin-source .cin-original.cin-phone-detail {
+  width: 100% !important;
+  overflow: auto;
+  flex: 1;
+  border: 0 !important;
+}
+.cin-phone-detail > div:first-child {
+  flex-shrink: 0;
+}
+@media (max-width: 959px) {
+  .cin-source > .cin-extra {
+    padding: 12px 16px;
+  }
+  .cin-source .cin-extra.cin-options {
+    flex: 1;
+  }
+}
+
+.cin-source.lbd button.cin-original {
+  font: inherit;
+  cursor: pointer;
+}
+.cin-source .cin-original:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.cin-source .cin-extra.cin-return,
+.cin-source .cin-extra.cin-result {
+  flex: none;
+  padding: 0;
+}
+.cin-source .cin-return button {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+.cin-source .cin-list,
+.cin-source .cin-block,
+.cin-source .cin-message {
+  border-radius: 6px;
+}
+.cin-source .cin-chip {
+  border-radius: 4px;
+}
+.cin-source .cin-block p {
+  margin: 0;
+}
+.cin-source .cin-extra.cin-options {
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+
+.cin-source [data-ds^="cinema.desktopRow"],
+.cin-source [data-ds="cinema.desktopDefault"] {
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cin-source [data-ds^="cinema.desktopRow"] > span:nth-child(2),
+.cin-source [data-ds="cinema.desktopDefault"] > span:nth-child(2) {
+  height: 100% !important;
+}
+.cin-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.cin-search input,
+.cin-filter {
+  font:
+    500 14px "Golos Text",
+    sans-serif;
+  color: var(--on-surface);
+  background: var(--surface-container);
+  border: 0;
+  border-radius: 4px;
+  height: 40px;
+  padding: 0 10px;
+  margin: 0;
+}
+.cin-search input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+}
+.cin-search input::placeholder {
+  color: var(--on-surface-variant);
+}
+.cin-filter {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+.cin-filter[aria-pressed="true"] {
+  background: var(--watchlist-container);
+  color: var(--on-watchlist-container);
+}
+.cin-search input:focus-visible,
+.cin-filter:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.cin-source header .cin-search {
+  flex: 0 1 360px;
+  margin-inline: 16px;
+}
+.cin-source .cin-block {
+  margin: 0;
+  padding: 12px;
+}
+.cin-source .cin-block > div {
+  gap: 6px;
+  margin-top: 6px;
+}
+.cin-source .cin-extra.cin-options {
+  gap: 10px;
+}
+.cin-source .cin-chip {
+  min-height: 36px;
+  padding: 5px 7px;
+  font-size: 13px;
+}
+.movie-cards.ds-skeleton div > b:last-child {
+  grid-column: 1/-1;
+}
+.movie-cards.ds-skeleton i {
+  width: 44px;
+  height: 44px;
+}
+.movie-cards.ds-skeleton div {
+  grid-template-columns: 44px 1fr;
+}
+.cin-source [data-jump] {
+  cursor: pointer;
+}
+
+.cin-source header .cin-search {
+  min-width: 260px;
+}
+.cin-source header > div:has(.cin-truncate) {
+  min-width: 0;
+}
+.cin-source header .cin-truncate {
+  display: block;
+  max-width: 360px;
+}
+.cin-source > .cin-original > .cin-search {
+  height: 42px;
+}
+.cin-source .cin-block {
+  padding: 10px;
+}
+.cin-source .cin-extra.cin-options {
+  gap: 6px;
+}
+.cin-source .cin-block > div {
+  margin-top: 4px;
+}
+.cin-source .cin-options button {
+  min-height: 36px;
+}
+
+.cin-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cin-actions button {
+  font-size: 14px;
+  padding: 0 5px;
+  height: 40px;
+}
+.cin-source .cin-options .cin-head h1 {
+  font-size: 15px;
+}
+.cin-source .cin-options .cin-head small {
+  display: none;
+}
+.cin-options .movie-tools {
+  gap: 4px;
+}
+.cin-source .cin-options .cin-block {
+  padding: 8px 10px;
+}
+.cin-source .cin-options .cin-chip {
+  min-height: 32px;
+}
+.cin-source header .cin-original.cin-truncate {
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
+}
+.cin-source [data-ds="brand"] {
+  min-height: 30px;
+}
+.cin-source [data-ds="cinema.sort"] .cin-quick {
+  margin: -10px 0 -6px;
+}

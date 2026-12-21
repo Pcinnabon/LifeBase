@@ -221,7 +221,7 @@
     "skeleton",
     "Загрузка профиля",
     () =>
-      '<div class="pf-skeleton" aria-busy="true"><div><i></i><b></b></div><b></b><b></b><b></b></div>',
+      '<div class="ds-skeleton" aria-busy="true"><div><i></i><b></b></div><b></b><b></b><b></b></div>',
   );
   add("identityActive", "Открыты личные данные", (...args) =>
     h("member.identity", ...args)

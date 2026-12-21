@@ -409,6 +409,16 @@ if (dialog) {
   d.oncancel = (e) => e.preventDefault();
 }
 
+for (const el of main.querySelectorAll(".hm-item,.hm-hero")) {
+  const dest = el.textContent.includes(unrated)
+    ? "TITLE.rate"
+    : el.textContent.includes(body)
+      ? "Z.weight.today"
+      : el.textContent.includes(invite)
+        ? "SHARE.invite.accept"
+        : null;
+  if (dest) el.dataset.preview = "journey.html?from=today#" + dest;
+}
 if (q.has("pick")) {
   const script = document.createElement("script");
   script.src = "../select.js";
