@@ -5,20 +5,63 @@
 #samples,#index{overflow-wrap:anywhere;min-width:0}
 #samples>section{overflow:auto}
 main{max-width:680px;gap:20px}section{padding:24px;border-radius:12px;background:var(--surface);scroll-margin:88px}
-section:target{box-shadow:0 0 0 3px var(--focus)}header:first-child{position:sticky;top:0;background:var(--background);z-index:2}
+section.current{box-shadow:0 0 0 3px var(--focus)}header:first-child{position:sticky;top:0;background:var(--background);z-index:2}
 dialog{position:static;margin:auto}h2{font:600 15px Golos Text}figure{max-width:300px}section>a:last-child{display:block;margin-top:20px;font-size:14px}
 </style><body><main><header><a href="../9.10.html">← 9.10</a><a href="../hub.html">Хаб</a><a href="../system.html">Листы</a><button id="theme">Тема</button></header><div id="index"></div><div id="samples"></div></main>
 <script>
 const theme=document.getElementById('theme')
+// Preserve links from earlier reviews without duplicating catalogue samples.
+function resolveSample(id) {
+  const aliases = {
+    "action.save":"button.primary", "action.cancel":"button.soft",
+    "pending.health":"button.pending", "start.health":"button.primary",
+    "start.workouts":"button.primary", "start.watchlist":"button.primary",
+    "bar.catalog":"bar.bottom", "notice.workouts":"toast",
+    "member.portrait":"member.identity", "member.name":"member.identity",
+    "action.disable":"button.primary", "journey.submit":"button.primary",
+    "journey.body":"text.body", "journey.error":"text.error",
+    "cinema.chip":"chip.default", "journey.chip":"chip.default",
+    "cinema.active":"chip.selected", "journey.selected":"chip.selected",
+    "cinema.message":"summary.MovieNight", "cinema.desktopDefault":"cinema.desktopRow",
+    "cinema.desktopRow0":"cinema.desktopRowSelected"
+  };
+  const key = id.slice(3);
+  return "DS." + (aliases[key] ?? key.replace(/^event\..+$/,"event").replace(/^menu\.(workouts|watchlist|health)$/,"menu.active").replace(/^resume\./,"enabled.")
+    .replace(/^(cinema\.(?:phone|desktop)Row)\d+$/,"$1"));
+}
+function focusSample() {
+  document.querySelector("section.current")?.classList.remove("current");
+  if(!location.hash.startsWith("#DS."))return;
+  const id = resolveSample(location.hash.slice(1));
+  if(location.hash !== "#"+id)history.replaceState(null,"","#"+id);
+  const sample = document.getElementById(id);
+  sample?.classList.add("current");
+  sample?.scrollIntoView();
+}
+window.addEventListener("hashchange",focusSample);
 async function draw(){
 await DS.reviewedMovies(document.documentElement.className==="dark")
 document.getElementById('index').innerHTML=Object.keys(library).map(k=>'<a href="#DS.'+k+'">'+k+'</a>').join(' · ')
 document.getElementById('samples').innerHTML=Object.entries(library).map(([k,[sheet,title,view]])=>'<section id="DS.'+k+'"><h2>DS.'+k+' · '+title+'</h2>'+view()+'<a href="../system.html#'+sheet+'">Лист '+(sheet+1)+' ↗</a></section>').join('')
+for (const sample of document.querySelectorAll('#samples > section')) {
+  const animations = sample.getAnimations({subtree:true});
+  if (!animations.length) continue;
+  const replay = document.createElement('button');
+  replay.textContent = '↻ Повторить';
+  replay.onclick = () => {
+    for (const animation of animations) {
+      animation.currentTime = 0;
+      animation.play();
+    }
+  };
+  sample.querySelector('h2').after(replay);
+}
 const tone=new URLSearchParams(location.search).get('tone');
 if(['watchlist','workouts','health','primary'].includes(tone)){
+ for(const el of document.querySelectorAll('section[id^="DS.menu."],section[id^="DS.art."],section[id^="DS.button."],section[id^="DS.chip."],section[id^="DS.summary."]'))el.dataset.tone=tone;
  for(const el of document.querySelectorAll('section[id^="DS.journey."]'))el.classList.add('jr-layout',tone,'sample');
 }
-document.getElementById(location.hash.slice(1))?.scrollIntoView()
+focusSample()
 }
 document.documentElement.className=location.search.includes('dark')?'dark':'light'
 theme.onclick=()=>{document.documentElement.className=document.documentElement.className==='light'?'dark':'light';draw()}

@@ -139,3 +139,4 @@ const tabs = [
   ["Выход", "ON.exit · Выход", 12, "M18", "D18Light", "D18Dark"],
 ];
 document.documentElement.dataset.states = tabs.length;
+globalThis.registerFlowTabs?.('on', tabs);

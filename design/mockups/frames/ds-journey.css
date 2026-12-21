@@ -67,8 +67,7 @@
   padding: 0 12px;
   margin-bottom: 24px;
 }
-.jr-rail [aria-current="page"],
-.jr-chip[aria-pressed="true"] {
+.jr-rail [aria-current="page"] {
   background: var(--tint);
   color: var(--deep);
 }
@@ -126,8 +125,6 @@
   width: 36%;
   height: auto;
   flex: none;
-  --leaf: var(--tone);
-  --accent: var(--deep);
   --paper: var(--surface);
 }
 .jr-summary h2,
@@ -162,23 +159,8 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.jr-chip[aria-label] {
-  padding: 0;
-  outline-offset: 2px;
-}
-.jr-chip[aria-label][aria-pressed="true"] {
-  outline: 2px solid var(--on-surface);
-}
-.jr-chip,
 .jr-set {
   background: var(--surface-container-high);
-}
-.jr-chip {
-  min-height: 32px;
-  height: 32px;
-  border-radius: 16px;
-  font-size: 14px;
-  padding: 0 12px;
 }
 .jr-set {
   padding: 12px;
@@ -231,10 +213,7 @@
 .jr-layout.health .jr-plot svg {
   color: var(--on-health-container);
 }
-.jr-layout.health .jr-summary svg {
-  --leaf: var(--health);
-}
-.jr-layout .jr-submit {
+.jr-layout .primary {
   width: 100%;
 }
 .jr-scale [aria-pressed="true"] {
@@ -349,10 +328,6 @@
   :root {
     --motion-scale: 0;
   }
-}
-.jr-submit {
-  background: var(--tone, var(--primary));
-  color: var(--ink, var(--on-primary));
 }
 
 .jr-content label {

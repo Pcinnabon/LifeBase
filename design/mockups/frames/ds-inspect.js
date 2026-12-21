@@ -1,6 +1,5 @@
 function componentFor(node) {
   const host = node.closest("[data-ds]");
-  if (host?.dataset.ds === "pending.health") return "pending.health";
   if (host?.dataset.ds === "sort.disabled") return "sort.disabled";
   if (host?.matches(".pf-delete")) return host.dataset.ds;
   if (host?.dataset.ds.startsWith("journey.")) return host.dataset.ds;
@@ -30,23 +29,22 @@ document.addEventListener("click", (event) => {
   const key = componentFor(event.target);
   const keys = [
     key,
-    ...([
-      "/sections.html",
-      "/profile.html",
-      "/movies.html",
-      "/journey.html",
-    ].some((path) => location.pathname.endsWith(path))
-      ? [...event.composedPath()].map((el) => el.dataset?.ds)
-      : [event.target.closest("dialog")?.dataset.ds]),
+    ...event.composedPath().map((el) => el.dataset?.ds),
   ].filter((k) => Object.hasOwn(library, k));
   const { left, top, width, height } = event.target.getBoundingClientRect();
   parent.postMessage(
     {
-      point: [left + width / 2, top + height / 2],
+      point: event.detail
+        ? [event.clientX, event.clientY]
+        : [left + width / 2, top + height / 2],
       type: "design-selection",
       keys: [...new Set(keys)],
       theme: document.documentElement.className,
-      tone: document.querySelector(".jr-layout")?.classList[1],
+      tone: event.target.closest(".cin-source")
+        ? "watchlist"
+        : (["workouts", "watchlist", "health"].find((tone) =>
+            event.target.closest("." + tone),
+          ) ?? document.querySelector(".jr-layout")?.classList[1]),
     },
     "*",
   );

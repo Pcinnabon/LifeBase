@@ -30,11 +30,11 @@
     "identity",
     "Карточка профиля",
     (name = "Мира Соколова", nick = "mira_demo", n = 3, avatar = "Аватар") =>
-      '<div class="pf-card"><button data-ds="member.portrait" aria-label="' +
+      '<div class="pf-card"><button aria-label="' +
       avatar +
       '">' +
       img(n) +
-      '</button><button data-ds="member.name"><span>' +
+      '</button><button><span>' +
       name +
       "<small>@" +
       nick +
@@ -65,13 +65,6 @@
         )
         .replace(" autofocus", ""),
   );
-  for (const [k, i] of [
-    ["portrait", 0],
-    ["name", 1],
-  ])
-    add(k, "Карточка · " + (i ? "данные" : "аватар"), () =>
-      h("member.identity").replace(/ data-ds="member.identity"/, ""),
-    );
   for (const state of [
     "row",
     "current",

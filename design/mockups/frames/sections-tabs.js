@@ -200,5 +200,14 @@ const tabs = [
     "DLight",
     "DDark",
   ],
+  [
+    "Фильмы отключены",
+    "SEC.moviesDisabled · Фильмы отключены",
+    14,
+    "M26",
+    "DLight",
+    "DDark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
+globalThis.registerFlowTabs?.('sections', tabs);

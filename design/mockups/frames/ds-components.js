@@ -1,9 +1,24 @@
 // Shared static mockup templates. IDs are stable links into the 9.10 component library.
 const DS = {
-  button: (id, text, variant = "icon", label = "") =>
-    `<button data-ds="button.${variant}" id="${id}" class="${variant}" ${label ? 'aria-label="' + label + '"' : ""}>${text}</button>`,
+  button: (
+    id,
+    text,
+    variant = "icon",
+    label = "",
+    tone = "",
+    pending = false,
+  ) =>
+    `<button data-ds="button.${pending ? "pending" : variant}" id="${id}" class="${variant}${tone ? " " + tone : ""}"${pending ? ' disabled aria-busy="true"' : ""} ${label ? 'aria-label="' + label + '"' : ""}>${text}</button>`,
   field: (id, label, max) =>
     `<label data-ds="input">${label}<input id="${id}" maxlength="${max}" autocomplete="off" aria-describedby="${id}Hint"></label>`,
+  chip: (text, selected) =>
+    '<button class="ds-chip" data-ds="chip.' +
+    (selected ? "selected" : "default") +
+    '" aria-pressed="' +
+    selected +
+    '">' +
+    text +
+    "</button>",
   option: (id, label, on) =>
     `<button data-ds="choices.${on ? "selected" : "default"}" id="${id}" aria-pressed="${on}">${label}</button>`,
   progress: (current, total = 3) =>
@@ -66,11 +81,7 @@ const library = {
   "button.pending": [
     8,
     "Ожидание",
-    () =>
-      DS.button("pending", "Сохраняем…", "primary").replace(
-        "<button",
-        '<button disabled aria-busy="true"',
-      ),
+    () => DS.button("pending", "Сохраняем…", "primary", "", "", true),
   ],
   input: [
     2,
@@ -87,6 +98,8 @@ const library = {
         '<input value="a!" aria-invalid="true"',
       ),
   ],
+  "chip.default": [3, "Фильтр", () => DS.chip("Комедия", false)],
+  "chip.selected": [3, "Выбранный фильтр", () => DS.chip("Комедия", true)],
   "choices.selected": [
     9,
     "Выбрано",
@@ -151,13 +164,23 @@ const library = {
   ],
   notice: [8, "Уведомление", () => DS.notice("Продолжаем с места остановки.")],
   "text.title": [0, "Заголовок", () => "<h1>Язык и тема</h1>"],
-  "text.body": [0, "Текст", () => "<p>Имя видят участники общих списков.</p>"],
+  "text.body": [
+    0,
+    "Текст",
+    (text = "Имя видят участники общих списков.") =>
+      '<p data-ds="text.body">' + text + "</p>",
+  ],
   "text.success": [
     1,
     "Подтверждение",
     () => '<p class="good">Этот никнейм свободен.</p>',
   ],
-  "text.error": [8, "Ошибка", () => '<p class="bad">Этот никнейм занят.</p>'],
+  "text.error": [
+    8,
+    "Ошибка",
+    (text = "Этот никнейм занят.") =>
+      '<p class="bad" data-ds="text.error">' + text + "</p>",
+  ],
 };
 
 ["film", "sport", "weight"].forEach((key, i) => {

@@ -33,3 +33,4 @@ const tabs = profileStates.map(({ title, id }, i) => [
   "DDark",
 ]);
 document.documentElement.dataset.states = tabs.length;
+globalThis.registerFlowTabs?.('profile', tabs);

@@ -220,17 +220,56 @@ groupOf(22, "Z.weight", "", (p) => {
       task("Цель|Goal", "70 кг|70 kg", "Z.goal") +
       task("История|History", "−1,2 кг|−1.2 kg", "Z.history"),
   );
+  const firstMeasurement = (action, value = "") =>
+    summary(
+      "Первое измерение|First weigh-in",
+      "LifeBase",
+      "Для графика понадобится две записи.|Two records unlock the chart.",
+    ) +
+    field("Вес, кг|Weight, kg", value) +
+    action;
+  p("empty", "Здоровье|Health", () =>
+    firstMeasurement(go("Сохранить|Save", "Z.weight.first")),
+  );
   p(
-    "empty",
-    "Здоровье|Health",
+    "pending",
+    "Сохранение веса|Saving weight",
+    () =>
+      firstMeasurement(
+        DS.button(
+          "next",
+          t("Сохраняем…|Saving…"),
+          "primary",
+          "",
+          "health",
+          true,
+        ),
+        "72,4|72.4",
+      ),
+    "Z.weight.empty",
+  );
+  p(
+    "retry",
+    "Ошибка сохранения веса|Could not save weight",
+    () =>
+      firstMeasurement(
+        h("text.error", t("Не удалось сохранить вес.|Could not save weight.")) +
+          go("Повторить|Retry", "Z.weight.first"),
+        "72,4|72.4",
+      ),
+    "Z.weight.empty",
+  );
+  p(
+    "first",
+    "Вес сохранён|Weight logged",
     () =>
       summary(
+        "72,4 кг|72.4 kg",
+        "Сегодня|Today",
         "Первое измерение|First weigh-in",
-        "LifeBase",
-        "Для графика понадобится две записи.|Two records unlock the chart.",
-      ) +
-      field("Вес, кг|Weight, kg") +
-      go("Сохранить|Save", "Z.weight.saved"),
+        "CircleCheck",
+      ) + go("Готово|Done", "H1"),
+    "Z.weight.empty",
   );
   p(
     "exists",

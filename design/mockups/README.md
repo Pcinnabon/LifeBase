@@ -36,3 +36,28 @@ check covers the mockups independently of the production web build.
 - Prefer a skeleton matching the page layout while loading known content. Use an illustrated summary with contextual text and a recovery action for whole-page failures. Keep validation beside the affected field.
 - Use DS.toast for brief confirmations that need no action. Overlay it at the top inside the safe area without shifting content or taking focus. In the showcase, announce it as a status, slide it in from above and dismiss it automatically. Skip motion when reduced motion is enabled. Static boards show the visible instant. Keep ongoing conditions, risks and recovery actions inline.
 - Keep pending actions in place and block duplicate submission. Use the same neutral button surface with error-coloured text for destructive actions, including disabled and pending variants.
+
+### Scenario canvas
+
+Open [Flows](flows.html) from the hub. Each path in flows-data.js starts at a
+screen ID. A branch names its parent, a caption and the next path. The page
+checks coverage against the current frame tabs. Alternate states include
+failure cases and different starting conditions, not just button clicks.
+Copy a frame ID to identify its state, device (M/D), theme (L/D) and language.
+Searching for the whole ID restores the variant when a result is selected.
+
+Use the selection tool on the canvas or in the enlarged view to open the
+component and its parent in the catalogue. Keep one sample per visual state.
+When merging samples, preserve old fragments in the catalogue resolver.
+Illustrations use the section roles in frames/art-motion.css. Contextual
+illustrations inherit their section. The film, training and health drawings
+keep their section colours even when viewed independently.
+
+### Replay
+
+The circular arrow replays the original state of a moving preview, including
+timed sign-in, name checks, saving and rating feedback. In a source board
+it replays the displayed variants together. The scenario canvas also has a
+per-frame control in the enlarged view. Selection previews never write an
+onboarding draft. Illustration gestures use the shared motion tokens and
+settle back to the unmodified SVG. Reduced motion leaves the drawing still.

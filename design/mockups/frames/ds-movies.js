@@ -31,25 +31,6 @@
     ) =>
       `<button class="cin-list"><span class="cin-faces">${Array.from({ length: n }, (_, i) => '<img alt="" src="../../../web/public/avatars/avatar_0' + (3 + i) + '.svg">').join("")}</span><b>${name}</b><small>${members}</small><span class="cin-counts">${counts.map((c, i) => "<span><b>" + nums[i] + "</b>" + c + "</span>").join("")}</span></button>`,
   );
-  for (const active of [false, true]) {
-    add(
-      active ? "active" : "chip",
-      active ? "Выбранный фильтр" : "Фильтр",
-      (label = "Комедия") =>
-        `<button class="cin-chip" aria-pressed="${active}">${label}</button>`,
-    );
-  }
-  add(
-    "message",
-    "Подсказка и восстановление",
-    (
-      title = "Добавьте фильм",
-      detail = "Выберите фильм в списке или добавьте новый.",
-      action = "",
-      image = "MovieNight",
-    ) =>
-      `<div class="cin-message">${drawHomeArt(image)}<h2>${title}</h2><p>${detail}</p>${action}</div>`,
-  );
   add(
     "block",
     "Группа параметров",
@@ -212,11 +193,12 @@ function markBoard(root, phone, empty) {
     part(root.lastElementChild, "bottom");
     if (empty) {
       part(tabs, "empty");
+      tabs.querySelector("svg").outerHTML = drawScene("Tickets");
       return;
     }
     part(tabs, "tabs");
     part(info, "sort");
-    [...rows.children].forEach((row, i) => part(row, "phoneRow" + i));
+    [...rows.children].forEach((row) => part(row, "phoneRow"));
   } else {
     const [nav, page] = root.children,
       [head, body] = page.children,
@@ -227,7 +209,7 @@ function markBoard(root, phone, empty) {
     part(column.firstElementChild, "desktopTabs");
     [...column.children]
       .slice(1)
-      .forEach((row, i) => part(row, "desktopRow" + i));
+      .forEach((row, i) => part(row, i ? "desktopRow" : "desktopRowSelected"));
     part(panel, "detail");
     [...panel.children].forEach((el, i) =>
       part(el, ["cover", "description", "status", "ratings", "note"][i]),
@@ -239,10 +221,13 @@ async function reviewedBoards(dark) {
     ? ["BLineOkS4Dark", "BLineOkS3Dark", "BDeskW2"]
     : ["BLineOkS4Light", "BLineOkS3Light", "BDeskW2Light"];
   const [phone, empty, desktop] = await Promise.all(names.map(sourceBoard));
+  const seen = new Set();
   for (const root of [phone, empty, desktop]) {
     markBoard(root, root !== desktop, root === empty);
     root.querySelectorAll("[data-ds]").forEach((el) => {
       const key = el.dataset.ds;
+      if (!key.startsWith("cinema.") || seen.has(key)) return;
+      seen.add(key);
       const title = el.textContent.trim().replace(/\s+/g, " ").slice(0, 44);
       library[key] = [
         6,
@@ -251,19 +236,6 @@ async function reviewedBoards(dark) {
       ];
     });
   }
-  const first = desktop
-    .querySelector('[data-ds="cinema.desktopRow0"]')
-    .cloneNode(true);
-  first.style.boxShadow = "none";
-  first.style.border = desktop.querySelector(
-    '[data-ds="cinema.desktopRow1"]',
-  ).style.border;
-  first.dataset.ds = "cinema.desktopDefault";
-  library["cinema.desktopDefault"] = [
-    6,
-    "Строка без выбора",
-    () => '<div class="cin-source">' + first.outerHTML + "</div>",
-  ];
   return {
     phone: phone.cloneNode(true),
     empty: empty.cloneNode(true),
@@ -393,7 +365,7 @@ async function renderCinema({
   if (!phone && !detail) {
     rows[0].style.boxShadow = "none";
     rows[0].style.border = rows[1].style.border;
-    rows[0].dataset.ds = "cinema.desktopDefault";
+    rows[0].dataset.ds = "cinema.desktopRow";
   }
   if (state === "long") {
     rowTitle(rows[0]).textContent = r(

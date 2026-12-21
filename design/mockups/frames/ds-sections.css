@@ -20,18 +20,9 @@
   flex: none;
   background: transparent;
 }
-.sc-start {
-  background: var(--tone);
-  color: var(--ink);
+.sc-card button.primary {
+  width: auto;
   padding-inline: 16px;
-}
-.sc-start.health {
-  background: var(--health-strong);
-  color: var(--on-health-strong);
-}
-button.sc-start.health:disabled[aria-busy="true"] {
-  background: var(--tint);
-  color: var(--deep);
 }
 .sc-note {
   background: var(--tint);
@@ -51,11 +42,11 @@ button.sc-start.health:disabled[aria-busy="true"] {
   color: var(--on-workouts-container);
 }
 @media (max-width: 480px) {
-  .sc-card:has(.sc-start) {
+  .sc-card:has(button.primary) {
     flex-wrap: wrap;
     padding: 0 12px 12px;
   }
-  .sc-card .sc-start {
+  .sc-card button.primary {
     width: 100%;
   }
   .sc-card div.hm-item {
@@ -84,11 +75,6 @@ button.sc-start.health:disabled[aria-busy="true"] {
   gap: 14px;
 }
 
-.hm-menu.health[aria-current],
-.hm-menu.watchlist[aria-current] {
-  background: var(--tint);
-  color: var(--deep);
-}
 .sc-days button[aria-pressed="true"]:focus-visible {
   outline-color: var(--focus);
 }

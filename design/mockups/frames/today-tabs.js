@@ -197,3 +197,4 @@ const tabs = [
   ],
 ];
 document.documentElement.dataset.states = tabs.length;
+globalThis.registerFlowTabs?.('today', tabs);

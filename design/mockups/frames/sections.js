@@ -43,15 +43,15 @@
       r("Вес, цель и история измерений", "Weight, goal and history"),
     ],
   ];
-  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25].includes(s);
+  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26].includes(s);
   const enabled =
     s === 1
       ? []
       : s === 13
         ? [1, 2]
-        : s === 8
-          ? [0, 1]
-          : [0, 10, 15, 16].includes(s)
+        : s === 26
+          ? [0, 2]
+          : [0, 8, 10, 15, 16].includes(s)
             ? [0, 1]
             : [0, 1, 2];
   const menu = [
@@ -72,14 +72,12 @@
       menu
         .map(([label, k]) =>
           h(
-            "menu." +
-              (label === (cat ? catalog : data[section][1])
-                ? cat
-                  ? "active"
-                  : data[section][0]
-                : "default"),
+            label === (cat ? catalog : data[section][1])
+              ? "menu.active"
+              : "menu.default",
             label,
             k,
+            !cat && label === data[section][1] ? data[section][0] : "",
           ),
         )
         .join("") +
@@ -87,13 +85,14 @@
       "</nav>",
   );
   if (cat)
-    main.insertAdjacentHTML("afterend", h("bar.catalog", today, catalog));
+    main.insertAdjacentHTML("afterend", h("bar.bottom", today, catalog, true));
   const title = (t) => h("group.title", t),
     btn = (t, id = "skip") =>
       cat
         ? DS.button(id, t, "soft")
         : h("action." + data[section][0] + "Soft", t, id),
-    start = (t, id = "next") => h("start." + data[section][0], t, id);
+    start = (t, id = "next") =>
+      DS.button(id, t, "primary", "", data[section][0]);
   const field = (k, label, v = "", bad = false) =>
     DS.field(k, label, 80)
       .replace(
@@ -116,7 +115,7 @@
         const [tone, name, , desc] = data[i],
           resume = s === 10 && !i;
         return h(
-          (resume ? "resume" : on ? "enabled" : "available") + "." + tone,
+          (resume || on ? "enabled" : "available") + "." + tone,
           name,
           resume ? r("Продолжить настройку", "Continue setup") : desc,
           r("Включить", "Enable"),
@@ -178,7 +177,7 @@
                 true,
               )
             : "") +
-          h("action.disable", s === 25 ? retry : off) +
+          DS.button("disableSection", s === 25 ? retry : off, "primary") +
           btn(cancel, "cancel"),
       );
     }
@@ -296,7 +295,14 @@
               )
             : "") +
           (s === 22
-            ? h("pending.health", r("Сохраняем…", "Saving…"))
+            ? DS.button(
+                "next",
+                r("Сохраняем…", "Saving…"),
+                "primary",
+                "",
+                "health",
+                true,
+              )
             : start(s === 21 ? retry : save)) +
           btn(skip);
         break;

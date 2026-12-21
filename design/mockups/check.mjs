@@ -73,6 +73,147 @@ try {
     .filter({ hasText: "7" })
     .waitFor({ timeout: 2000 });
   await page.waitForURL("**/journey.html#TITLE.rate.next", { timeout: 3000 });
+  // Each illustration moves once, then settles on the reviewed drawing.
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto(base + "frames/DS7Lightru.html");
+    const moving = await page
+      .locator("main svg")
+      .evaluateAll((drawings) =>
+        drawings.map((svg) => svg.getAnimations({ subtree: true }).length > 0),
+      );
+    if (
+      moving.length !== 11 ||
+      moving.some((value) => value !== (reducedMotion === "no-preference"))
+    )
+      throw Error("Unexpected illustration motion: " + moving);
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(base + "flows.html#first-list/mobile/dark/ru");
+  const emptyList = page
+    .locator("article")
+    .filter({ hasText: "W1.empty-MD-RU" })
+    .first();
+  const filmArt = 'svg[data-ds="art.MovieNight"]';
+  await page.locator("header .pick").click();
+  await emptyList
+    .frameLocator("iframe")
+    .locator(filmArt)
+    .click({ timeout: 5000 });
+  const jump = page.locator('.component-jump a[href*="#DS.art.MovieNight"]');
+  await jump.waitFor({ timeout: 3000 });
+  const [sample] = await Promise.all([
+    page.waitForEvent("popup"),
+    jump.click(),
+  ]);
+  await sample.locator("section.current").waitFor({ timeout: 5000 });
+  if (
+    !(await sample.locator("section.current svg").evaluate((el) => {
+      const css = getComputedStyle(el);
+      return (
+        document.documentElement.className === "dark" &&
+        css.getPropertyValue("--leaf") === css.getPropertyValue("--watchlist")
+      );
+    }))
+  )
+    throw Error("Wrong illustration in catalogue");
+  await sample.evaluate(() => {
+    const samples = new Map();
+    for (const [key, [, , render]] of Object.entries(library)) {
+      // Text and instance IDs can differ without changing the component.
+      const markup = render()
+        .replace(/(data-ds|id)="[^"]*"/g, "")
+        .replace(/>[^<>]+</g, "><");
+      if (samples.has(markup))
+        throw Error("Duplicate samples: " + samples.get(markup) + ", " + key);
+      samples.set(markup, key);
+    }
+  });
+  await sample.close();
+  await page.locator("header .pick").click();
+  await emptyList.locator(".preview").click();
+  await page.locator("dialog .pick").click();
+  await page.frameLocator("dialog iframe").locator(filmArt).click();
+  await page
+    .locator("dialog .component-jump a")
+    .first()
+    .waitFor({ timeout: 3000 });
+  await page.locator("#close").click();
+  await page.locator("header .pick").click();
+  await page.goto(base + "flows.html#login/mobile/light/ru");
+  const loading = page
+    .locator("article")
+    .filter({ hasText: "A1.loading-ML-RU" });
+  const waitForAuthState = (state) =>
+    page.waitForFunction(
+      (state) =>
+        new URLSearchParams(
+          document.querySelectorAll("article iframe")[1].contentWindow.location
+            .search,
+        ).get("state") === state,
+      state,
+      { timeout: 5000 },
+    );
+  await waitForAuthState("15");
+  await loading.locator(".restart").click();
+  await waitForAuthState("4");
+  await loading.locator(".preview").click();
+  await page.locator("#again .restart").click();
+  await page.locator("#close").click();
+  await page.goto(base + "flows.html#name/mobile/light/ru");
+  await page.locator("#desktop").click();
+  await page.locator("#theme").click();
+  await page.locator("#lang").click();
+  if (await page.locator("article .restart:visible").count())
+    throw Error("Static profile screens have a replay control");
+  const variant = "PROFILE.data.name-DD-EN";
+  const card = page.locator("article").filter({ hasText: variant });
+  await card.locator(".preview").click({ timeout: 5000 });
+  if ((await page.locator("#copy").textContent()).trim() !== variant)
+    throw Error("Incorrect scenario ID");
+  await page.locator("#close").click();
+  await page.locator("input").fill("W1.empty-ML-RU");
+  await page.locator("nav a").first().click();
+  if (
+    !(await page.locator("article").first().innerText()).includes(
+      "W1.empty-ML-RU",
+    )
+  )
+    throw Error(
+      "Scenario search did not restore the device, theme and language",
+    );
+  await page.locator("#branch").click();
+  await page.locator("#fit").click();
+  await page.goto(base + "flows.html#catalog/mobile/light/ru");
+  const targets = await page.evaluate(() => active.nodes.map((n) => n.id));
+  if (
+    targets.join(" ") !== "C1.empty TRAIN.today.empty W1.empty Z.weight.empty"
+  )
+    throw Error("Unexpected section destinations: " + targets);
+  await page.locator("input").fill("SEC.pending-ML-RU");
+  const results = page.locator("nav a");
+  if (
+    (await results.count()) !== 1 ||
+    !(await results.getAttribute("href")).startsWith("#weight/")
+  )
+    throw Error("Saving weight must only appear under Health");
+  await results.click();
+  const pending = page
+    .locator("article")
+    .filter({ hasText: "SEC.pending-ML-RU" })
+    .first();
+  await pending
+    .frameLocator("iframe")
+    .locator("[aria-busy=true]:disabled")
+    .waitFor({ timeout: 5000 });
+  await pending.locator(".preview").click();
+  if (
+    !(await page.locator("#original").getAttribute("href")).endsWith(
+      "#Z.weight.pending",
+    )
+  )
+    throw Error("Wrong weight preview source");
+  await page.locator("#close").click();
   await page.goto(base + "map.html");
   const gaps = await page.evaluate(() =>
     Object.keys(screens).filter(
@@ -191,6 +332,27 @@ try {
                 if (
                   /\/(profile|movies|journey)\.html$/.test(location.pathname)
                 ) {
+                  for (const svg of document.querySelectorAll(
+                    'svg[data-ds^="art."]',
+                  )) {
+                    const css = getComputedStyle(svg);
+                    const tone = svg.closest(".cin-source")
+                      ? "watchlist"
+                      : (svg.closest(".jr-layout")?.classList[1] ?? "primary");
+                    const key = svg.dataset.ds;
+                    const role = key === "art.Tickets" ? "watchlist" : tone;
+                    const color =
+                      key === "art.Tickets"
+                        ? svg.querySelector('[stroke="var(--watchlist)"]')
+                        : svg.querySelector('[fill="var(--leaf)"]');
+                    if (
+                      !color ||
+                      (key !== "art.Tickets" &&
+                        css.getPropertyValue("--leaf") !==
+                          css.getPropertyValue("--" + role))
+                    )
+                      return "Wrong colour for " + key + " in " + role;
+                  }
                   for (const el of document.querySelectorAll("[data-ds]")) {
                     if (!Object.hasOwn(library, el.dataset.ds))
                       return "Unknown component " + el.dataset.ds;
@@ -230,9 +392,9 @@ try {
                   const search = document.querySelector(" .cin-search input");
                   if (search?.offsetWidth && search.offsetWidth < 135)
                     return "Search field squeezed by actions";
-                  const row = document.querySelector(
-                    '[data-ds="cinema.desktopRow2"]',
-                  );
+                  const row = document.querySelectorAll(
+                    '[data-ds="cinema.desktopRow"]',
+                  )[1];
                   if (
                     row &&
                     (row.children[1].offsetHeight !== row.clientHeight ||
@@ -260,7 +422,7 @@ try {
                   )
                     return "Filter actions off screen";
                   const selected = document.querySelector(
-                    '[data-ds="cinema.desktopRow0"]',
+                    '[data-ds="cinema.desktopRowSelected"]',
                   );
                   if (selected && innerWidth < 960 && selected.offsetWidth)
                     return "List visible behind phone details";
@@ -300,6 +462,26 @@ try {
         });
       await document.fonts.ready;
     });
+    // Apply the current section role only to the old reference's ticket ink.
+    // Compare the full drawing, including the outlines, with the live frame.
+    if (file === "BLineOkS3Dark.html") {
+      await page.addStyleTag({ url: origin + "/web/src/styles/tokens.css" });
+      const ink = await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.className = "dark";
+        document.body.append(probe);
+        const value = getComputedStyle(probe).getPropertyValue("--watchlist");
+        probe.remove();
+        return value;
+      });
+      if (!ink) throw Error("Missing watchlist role");
+      await page
+        .locator('svg[width="280"] [stroke="#E02937"]')
+        .evaluateAll((paths, ink) => {
+          if (!paths.length) throw Error("Missing ticket reference");
+          paths.forEach((path) => path.setAttribute("stroke", ink));
+        }, ink);
+    }
     // Exclude the revised logo, quick rating, search controls and poster seam, keeping the rest pixel-exact.
     await page.evaluate(() => {
       const mask = (x, y, w, h) => {
@@ -316,6 +498,9 @@ try {
         mask(259, 153, 66, 534);
       }
     });
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.finished)),
+    );
     return page.screenshot();
   };
   for (const [width, state, light, dark] of [

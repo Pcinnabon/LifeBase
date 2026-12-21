@@ -294,10 +294,14 @@ function render() {
     get("next").setAttribute("aria-busy", "true");
     main.querySelectorAll("button").forEach((b) => (b.disabled = true));
   }
-  if (pick) return;
+  if (busy || status === "checking")
+    document.documentElement.dataset.autoStep = "onboarding";
+  if (pick && !q.has("preview")) return;
+  if (pick && status === "checking") verify();
+  if (pick && !busy) return;
   if (busy) {
     setTimeout(() => {
-      localStorage.removeItem(key);
+      if (!pick) localStorage.removeItem(key);
       save = "done";
       render();
     }, 900);

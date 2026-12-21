@@ -108,3 +108,4 @@ const tabs = [
   ],
 ];
 document.documentElement.dataset.states = tabs.length;
+globalThis.registerFlowTabs?.('auth', tabs);

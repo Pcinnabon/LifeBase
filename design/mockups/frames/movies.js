@@ -18,9 +18,7 @@ window.moviesReady = (async () => {
     back = () => icon("ArrowLeft", r("Назад", "Back")),
     block = (t, c) => h("block", t, c),
     chips = (labels, selected = []) =>
-      labels
-        .map((t, i) => h(selected.includes(i) ? "active" : "chip", t))
-        .join("");
+      labels.map((t, i) => DS.chip(t, selected.includes(i))).join("");
   const add = r("Добавить фильм", "Add a title"),
     create = r("Создать список", "Create watchlist"),
     all = r("Все", "All"),
@@ -41,7 +39,8 @@ window.moviesReady = (async () => {
         ["Хотим", "Смотрим", "Пауза", "Посмотрели"],
         ["Want", "Watching", "Paused", "Watched"],
       );
-  const message = (t, d, a, img) => h("message", t, d, btn(a), img),
+  const message = (t, d, a, img) =>
+      DS.home("summary." + (img || "MovieNight"), t, d, btn(a)),
     error = message(
       r("Не удалось загрузить", "Couldn’t load"),
       r("Попробуйте ещё раз.", "Try again in a moment."),
@@ -64,6 +63,7 @@ window.moviesReady = (async () => {
         "Start with a film or series you want to watch.",
       ),
       add,
+      "Tickets",
     );
   const fallback =
     s === "loading"
@@ -227,8 +227,7 @@ window.moviesReady = (async () => {
   );
   for (const el of main.querySelectorAll("[data-ds]")) {
     const key = el.dataset.ds;
-    if (/^cinema.(phoneRow|desktopRow|desktopDefault)/.test(key))
-      el.dataset.jump = "W3";
+    if (/^cinema.(phoneRow|desktopRow)/.test(key)) el.dataset.jump = "W3";
     if (key === "cinema.add") el.dataset.jump = "TITLE.add";
     if (key === "cinema.ratings") el.dataset.jump = "TITLE.rate.single";
     if (["cinema.status", "cinema.note", "cinema.description"].includes(key))
