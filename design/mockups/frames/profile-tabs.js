@@ -1,0 +1,35 @@
+const groups = {
+  root: "Профиль|long Длинное имя|photo Своя фотография|loading Загрузка|error Ошибка загрузки|offline Без сети|signout Выход|unsynced Остались изменения|exitError Ошибка выхода",
+  data: "Личные данные|name Изменение имени|invalid Пустое имя|nick Проверка ника|format Неверный формат|taken Ник занят|reserved Зарезервирован|free Ник свободен|confirm Сохранить новый ник?|locked Ограничение 30 дней|leave Сохранить изменения?|error Ошибка сохранения|offline Данные без сети",
+  avatar:
+    "Аватар|choose Примерка|crop Кадрирование|upload Загрузка фото|photo Своё фото|discard Отмена примерки|invalid Неверный файл|error Ошибка загрузки|offline Фото без сети",
+  ui: "Настройки интерфейса|light Выбор светлой темы|dark Выбор тёмной темы|zone Часовой пояс|search Поиск города|empty Ничего не найдено|device Пояс устройства|manual Пояс недоступен|saved Новый пояс|error Не удалось применить|offline Настройки без сети",
+  invite:
+    "Пригласить в LifeBase|empty Первое приглашение|pending Создание|link Новая ссылка|revoke Отзыв|revoked Отозвано|limit Лимит|error Ошибка создания|offline Приглашения без сети",
+  account:
+    "Аккаунт|expand Удаление|invalid Неверная почта|ready Почта совпадает|pending Обработка|error Ошибка удаления|offline Аккаунт без сети",
+  about:
+    "О приложении|versions Версии|privacy Конфиденциальность|tmdb TMDB|offline Версия без сети",
+};
+const profileStates = Object.entries(groups).flatMap(([group, list]) =>
+  list.split("|").map((item, i) => {
+    const [state, ...rest] = item.split(" ");
+    const base = group === "invite" ? "P11" : "PROFILE." + group;
+    return {
+      group,
+      base,
+      state: i ? state : "main",
+      title: i ? rest.join(" ") : item,
+      id: base + (i ? "." + state : ""),
+    };
+  }),
+);
+const tabs = profileStates.map(({ title, id }, i) => [
+  title,
+  id + " · " + title,
+  15,
+  "M" + i,
+  "DLight",
+  "DDark",
+]);
+document.documentElement.dataset.states = tabs.length;

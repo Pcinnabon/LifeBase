@@ -1,0 +1,595 @@
+(() => {
+  const q = new URLSearchParams(location.search),
+    en = q.get("lang") === "en",
+    r = (ru, eng) => (en ? eng : ru);
+  document.documentElement.lang = en ? "en" : "ru";
+  document.documentElement.className =
+    q.get("theme") === "dark" ? "dark" : "light";
+  const { group: g, state: s, id } = profileStates[+q.get("state") || 0],
+    is = (...states) => states.includes(s);
+  const h = DS.home,
+    m = (k, ...args) => h("member." + k, ...args);
+  const titles = {
+    root: r("Профиль", "Profile"),
+    data: r("Личные данные", "Personal details"),
+    avatar: r("Аватар", "Avatar"),
+    ui: r("Настройки интерфейса", "Interface settings"),
+    account: r("Аккаунт", "Account"),
+    about: r("О приложении", "About"),
+    invite: r("Пригласить в LifeBase", "Invite to LifeBase"),
+  };
+  const today = r("Сегодня", "Today"),
+    sections = r("Разделы", "Sections"),
+    cancel = r("Отмена", "Cancel"),
+    save = r("Сохранить", "Save"),
+    retry = r("Повторить", "Retry"),
+    leave = r("Выйти", "Sign out"),
+    email = "mira@example.test",
+    mail = r("Электронная почта", "Email"),
+    name = r("Мира Соколова", "Mira Reed"),
+    date = r("14 июня 2027", "June 14, 2027");
+  let seq = 0,
+    modal = "",
+    body = "";
+  const btn = (text, v = "primary", status = "") =>
+    DS.button("p" + seq++, text, v).replace(
+      "<button",
+      status
+        ? '<button disabled aria-busy="' + (status === "busy") + '"'
+        : "<button",
+    );
+  const soft = (t) => btn(t, "soft"),
+    pending = (t) => btn(t, "primary", "busy"),
+    p = (t, c = "") => '<p class="' + c + '">' + t + "</p>",
+    bad = (t) => p(t, "bad"),
+    head = (t) => m("heading", t),
+    row = (l, i, v = "", k = "row") => m(k, l, i, v);
+  const dialog = (title, msg, yes, no = cancel) =>
+    DS.dialog(title, msg, btn(yes), soft(no));
+  const field = (key, title, value, invalid = false) =>
+    '<div class="pf-field">' +
+    DS.field(key, title, key === "nickname" ? 30 : 100)
+      .replace(
+        "<input",
+        '<input readonly value="' + value + '" aria-invalid="' + invalid + '"',
+      )
+      .replace(' aria-describedby="' + key + 'Hint"', "") +
+    "</div>";
+  const root = g === "root",
+    details = root || g === "data",
+    offline = is("offline"),
+    rail = [
+      [today, "House"],
+      [r("Тренировки", "Workouts"), "Dumbbell"],
+      [r("Фильмы", "Movies"), "Clapperboard"],
+      [r("Здоровье", "Health"), "Activity"],
+      [sections, "Inbox"],
+    ];
+  const main = document.querySelector("main");
+  main.insertAdjacentHTML(
+    "beforebegin",
+    '<nav id="rail"><header>' +
+      DS.brand() +
+      "</header>" +
+      rail.map(([t, i]) => h("menu.default", t, i)).join("") +
+      h("menu.active", titles.root, "UserRound") +
+      "</nav>",
+  );
+  if (root)
+    main.insertAdjacentHTML("afterend", h("bar.bottom", today, sections));
+  const avatar =
+    (root && is("photo")) || (g === "avatar" && is("photo", "error")) ? 0 : 3;
+  const displayName =
+    root && is("long")
+      ? r(
+          "Александра Константинова-Воскресенская",
+          "Alexandra Montgomery-Winterbourne",
+        )
+      : name;
+  const username =
+    root && is("long")
+      ? "alexandra_montgomery_winter"
+      : g === "data" && is("locked")
+        ? "mira_sky"
+        : "mira_demo";
+  const person = m(
+    details ? "identityActive" : "identity",
+    displayName,
+    username,
+    avatar,
+    titles.avatar,
+  );
+  const item = (key, i, v = "") =>
+    row(titles[key], i, v, g === key ? "current" : "row");
+  const warning =
+    DS.notice(
+      r(
+        "Нет сети. Подключитесь к интернету и обновите страницу, чтобы внести изменения.",
+        "Offline. Reconnect and refresh to make changes.",
+      ),
+    ) + soft(r("Обновить", "Refresh"));
+  let menu =
+    person +
+    m(
+      "group",
+      item("ui", "Settings", en ? "EN" : "RU") +
+        row(sections, "Inbox").replace(
+          'class="pf-row',
+          'class="desktop pf-row',
+        ) +
+        item("invite", "Mail"),
+    ) +
+    m("group", item("account", "UserRound") + item("about", "CircleAlert")) +
+    row(leave, "LogOut", "", "exit");
+  if (root) {
+    if (offline) menu = warning + menu;
+    if (is("loading")) menu = m("skeleton");
+    if (is("error"))
+      menu =
+        h(
+          "summary.CircleAlert",
+          r("Профиль не загрузился", "Couldn’t load profile"),
+          r(
+            "Проверьте подключение и попробуйте ещё раз.",
+            "Check your connection and try again.",
+          ),
+        ) + btn(retry);
+    if (is("signout", "unsynced"))
+      modal = dialog(
+        r("Выйти из LifeBase?", "Sign out of LifeBase?"),
+        is("unsynced")
+          ? r(
+              "Есть неотправленные изменения. При выходе они будут потеряны. Чтобы сохранить их, останьтесь и дождитесь синхронизации.",
+              "Unsynced changes will be lost. Stay signed in until sync finishes to keep them.",
+            )
+          : r(
+              "Для доступа к данным потребуется снова войти.",
+              "Sign back in to access your data.",
+            ),
+        leave,
+        r("Остаться", "Stay signed in"),
+      );
+
+    if (is("exitError"))
+      menu =
+        bad(
+          r(
+            "Не удалось выйти. Повторите попытку.",
+            "Sign-out failed. Try again.",
+          ),
+        ) + menu;
+  }
+  if (details) {
+    const edit = !root && is("name", "invalid", "error", "leave"),
+      nick =
+        !root && is("nick", "format", "taken", "free", "reserved", "confirm"),
+      invalid = nick && is("format", "taken", "reserved");
+    const nameLabel = r("Имя", "Name"),
+      nickLabel = r("Никнейм", "Username");
+    body =
+      row(
+        r("Изменить аватар", "Change avatar"),
+        "UserRound",
+        "",
+        "editAvatar",
+      ) +
+      (offline
+        ? m("readonly", nameLabel, displayName)
+        : field(
+            "name",
+            nameLabel,
+            edit && is("invalid") ? "" : edit ? r("Мира", "Mira") : displayName,
+            edit && is("invalid"),
+          )) +
+      (edit && is("invalid") ? bad(r("Введите имя.", "Enter a name.")) : "") +
+      (offline || is("locked")
+        ? m("readonly", nickLabel, username)
+        : field(
+            "nickname",
+            nickLabel,
+            nick
+              ? is("format")
+                ? "mi!"
+                : is("reserved")
+                  ? "admin"
+                  : "mira_sky"
+              : username,
+            invalid,
+          ));
+    const hints = {
+      format: r(
+        "От 3 до 30 символов. Латинские буквы, цифры и подчёркивание.",
+        "Use 3–30 letters A–Z, numbers or underscores.",
+      ),
+      reserved: r("Этот никнейм зарезервирован.", "This username is reserved."),
+      taken: r("Этот никнейм уже занят.", "Username taken."),
+      free: r("Никнейм свободен.", "Username available."),
+      nick: r("Проверяем…", "Checking…"),
+      locked:
+        r("Следующая смена доступна с ", "You can change it again on ") + date,
+    };
+    body +=
+      (hints[s]
+        ? p(hints[s], invalid ? "bad" : is("free") ? "good" : "")
+        : p(
+            r(
+              "Имя и никнейм видят участники общих списков.",
+              "People in shared lists see your name and username.",
+            ),
+          )) +
+      m("readonly", mail, email) +
+      p(r("Эту почту видите только вы.", "Only you can see this email."));
+    if (is("confirm", "leave"))
+      modal = m(
+        "save",
+        r("Сохранить изменения?", "Save changes?"),
+        is("confirm")
+          ? r(
+              "Новый никнейм — @mira_sky. Повторно изменить его можно через 30 дней, с ",
+              "Your new username will be @mira_sky. You can change it again in 30 days, on ",
+            ) +
+              date +
+              "."
+          : r("Новое имя — Мира.", "Your new name will be Mira."),
+        save,
+        r("Не сохранять", "Don’t save"),
+        cancel,
+      );
+    if (edit && is("error"))
+      body += bad(
+        r(
+          "Имя не сохранено. Попробуйте снова.",
+          "Couldn’t save your name. Try again.",
+        ),
+      );
+    if (root && is("error")) body = "";
+    if (root && is("loading")) body = h("task.loading").repeat(3);
+  }
+  if (g === "avatar") {
+    const photo = is("photo", "crop", "upload", "error"),
+      pick = is("choose", "discard");
+    const n = pick ? 6 : photo ? 0 : 3;
+    body =
+      m("preview", n) +
+      btn(
+        r("Загрузить фото", "Upload photo"),
+        "primary",
+        offline ? "off" : "",
+      ) +
+      (is("photo") ? soft(r("Удалить фото", "Remove photo")) : "");
+    if (is("invalid", "error"))
+      body += bad(
+        is("invalid")
+          ? r(
+              "Не удалось открыть изображение. Выберите другой файл.",
+              "Can’t open this image. Choose another file.",
+            )
+          : r(
+              "Загрузка не удалась. Прежнее фото сохранено.",
+              "Upload failed. Your previous photo is unchanged.",
+            ),
+      );
+    body +=
+      head(r("Стандартные аватары", "Default avatars")) +
+      '<div class="pf-grid">' +
+      Array.from({ length: 12 }, (_, i) =>
+        m(i + 1 === n ? "selected" : "choice", i + 1),
+      ).join("") +
+      "</div>";
+    if (pick) body += btn(save);
+    if (is("crop", "upload"))
+      body =
+        m("crop", r("Масштаб", "Zoom")) +
+        p(
+          r(
+            "Перемещайте фото внутри круга. Ползунок меняет масштаб.",
+            "Move the photo inside the circle. Use the slider to zoom.",
+          ),
+        ) +
+        (is("crop")
+          ? btn(save) + soft(cancel)
+          : pending(r("Загружаем…", "Uploading…")));
+  }
+  if (is("discard"))
+    modal = dialog(
+      r("Сбросить изменения?", "Discard changes?"),
+      r(
+        "Несохранённые изменения будут потеряны.",
+        "Your changes haven’t been saved.",
+      ),
+      r("Сбросить", "Discard"),
+      r("Продолжить", "Keep editing"),
+    );
+  if (g === "ui") {
+    const opts = (labels, selected) =>
+      '<div class="group ' +
+      (labels.length === 3 ? "choices" : "") +
+      '">' +
+      labels
+        .map((l, i) => DS.option("opt" + seq++, l, i === selected))
+        .join("") +
+      "</div>";
+    const zone = r("Часовой пояс", "Time zone"),
+      berlin = r("Берлин", "Berlin"),
+      london = r("Лондон", "London"),
+      device = r("Использовать пояс устройства", "Use device time zone");
+    body =
+      head(r("Язык", "Language")) +
+      opts(["Русский", "English"], +en) +
+      head(r("Тема", "Theme")) +
+      opts(
+        [r("Системная", "System"), r("Светлая", "Light"), r("Тёмная", "Dark")],
+        is("light") ? 1 : is("dark") ? 2 : 0,
+      ) +
+      head(zone) +
+      row(
+        is("saved") ? london : berlin,
+        "Clock",
+        is("saved") ? "14:30 · UTC+1" : "15:30 · UTC+2",
+        "zone",
+      );
+    if (
+      is("light", "dark") &&
+      is("dark") !== (document.documentElement.className === "dark")
+    )
+      body += DS.notice(r("Применяем тему…", "Applying theme…"));
+    if (is("zone", "search", "empty", "manual")) {
+      const results = is("empty")
+        ? p(
+            r(
+              "Города не найдены. Измените запрос.",
+              "No cities found. Try another search.",
+            ),
+          )
+        : m(
+            "group",
+            row(london, "Clock", "UTC+1") +
+              (is("search")
+                ? ""
+                : row(berlin, "Clock", "UTC+2", "current") +
+                  row(r("Токио", "Tokyo"), "Clock", "UTC+9") +
+                  row(r("Париж", "Paris"), "Clock", "UTC+2") +
+                  row(r("Дубай", "Dubai"), "Clock", "UTC+4") +
+                  row(r("Сеул", "Seoul"), "Clock", "UTC+9")),
+          );
+      modal = m(
+        "picker",
+        zone,
+        (is("manual")
+          ? bad(
+              r(
+                "Не удалось определить пояс. Найдите город.",
+                "Can’t detect time zone. Search for a city.",
+              ),
+            )
+          : soft(device)) +
+          field(
+            "city",
+            r("Найти город", "Find a city"),
+            is("empty") ? "zzz" : is("search") ? r("Лон", "Lon") : "",
+          ) +
+          results,
+        soft(cancel),
+      );
+    }
+    if (is("device"))
+      modal = dialog(
+        r("Сменить часовой пояс?", "Change time zone?"),
+        r(
+          "Пояс устройства — Лондон, 14:30. Сейчас выбран Берлин, 15:30.",
+          "Your device uses London time, 14:30. Berlin is selected, 15:30.",
+        ),
+        r("Применить", "Apply"),
+      );
+    if (is("saved"))
+      body += DS.toast(r("Часовой пояс изменён", "Time zone updated"));
+    if (is("error"))
+      body += bad(
+        r(
+          "Изменение не сохранено. Возвращено прежнее значение.",
+          "Couldn’t save. Previous setting restored.",
+        ),
+      );
+  }
+  if (g === "invite") {
+    const create = r("Создать приглашение", "Create invite"),
+      revoke = r("Отозвать", "Revoke"),
+      link = "https://example.test/i/demo",
+      until = r("До 19 мая, 18:00", "Until May 19, 18:00");
+    body =
+      p(
+        r(
+          "По одноразовой ссылке один человек сможет зарегистрироваться в LifeBase. Доступ к киноспискам она не даёт.",
+          "One person can use this link to join LifeBase. It doesn’t give access to watchlists.",
+        ),
+      ) +
+      (is("pending")
+        ? pending(r("Создаём…", "Creating…"))
+        : btn(create, "primary", offline || is("limit") ? "off" : ""));
+    if (is("link"))
+      body =
+        m("qr") +
+        p(until) +
+        m(
+          "copy",
+          r("Ссылка", "Link"),
+          link,
+          r("Копировать ссылку", "Copy link"),
+        ) +
+        btn(r("Поделиться", "Share")) +
+        soft(r("Готово", "Done"));
+    else {
+      if (is("error"))
+        body += bad(
+          r(
+            "Не удалось создать ссылку. Попробуйте позже.",
+            "Couldn’t create link. Try again later.",
+          ),
+        );
+      if (is("limit"))
+        body += DS.notice(
+          r(
+            "Достигнут лимит. Отзовите активную ссылку, чтобы создать новую.",
+            "Limit reached. Revoke an active link to create another.",
+          ),
+        );
+      if (is("revoked"))
+        body += DS.toast(r("Приглашение отозвано", "Invite revoked"));
+      body +=
+        head(r("Активные", "Active")) +
+        (is("empty", "pending", "revoked")
+          ? p(r("Нет активных ссылок", "No active links"))
+          : m(
+              "group",
+              row(until, "Clock", r("Открыть", "Open")) +
+                row(revoke, "X", "", "exit"),
+            )) +
+        head(r("Принятые", "Accepted")) +
+        (is("empty", "pending")
+          ? p(r("Пока никто не зарегистрировался", "No sign-ups yet"))
+          : m(
+              "accepted",
+              r("Лев Орлов", "Leo Marsh"),
+              r("12 мая 2027", "May 12, 2027"),
+            ));
+      if (is("revoke"))
+        modal = dialog(
+          r("Отозвать приглашение?", "Revoke invite?"),
+          r(
+            "Ссылка сразу перестанет работать.",
+            "The link will stop working immediately.",
+          ),
+          revoke,
+        );
+    }
+  }
+  if (g === "account") {
+    const del = r("Удалить аккаунт", "Delete account"),
+      expanded = is("expand", "invalid", "ready", "pending", "error");
+    body =
+      m("readonly", mail, email) +
+      p(r("Вход через Google", "Signed in with Google")) +
+      row(del, "CircleAlert", "", expanded ? "collapse" : "expand");
+    if (expanded)
+      body +=
+        p(
+          r(
+            "Вы сразу выйдете из LifeBase. Чтобы отменить удаление, войдите снова в течение 30 дней.",
+            "You’ll be signed out immediately. Sign back in within 30 days to cancel deletion.",
+          ),
+        ) +
+        p(
+          r(
+            "Через 30 дней личные данные и оценки будут удалены. Общие списки перейдут участнику с наибольшим стажем. Списки без других участников будут удалены.",
+            "After 30 days your personal data and ratings will be deleted. Shared lists pass to the longest-standing member. Lists without other members will be deleted.",
+          ),
+        ) +
+        p(
+          r(
+            "Для подтверждения введите свою почту.",
+            "Enter your email to confirm.",
+          ),
+        ) +
+        field(
+          "verify",
+          mail,
+          is("expand") ? "" : is("invalid") ? "mia@example.test" : email,
+          is("invalid"),
+        ) +
+        (is("invalid")
+          ? bad(r("Почта не совпадает", "Email doesn’t match"))
+          : "") +
+        m(
+          "delete." +
+            (is("pending")
+              ? "busy"
+              : is("ready", "error")
+                ? "ready"
+                : "disabled"),
+          is("pending") ? r("Отправляем…", "Submitting…") : del,
+        ) +
+        (is("error")
+          ? bad(
+              r(
+                "Удаление не назначено. Попробуйте позже.",
+                "Deletion wasn’t scheduled. Try again later.",
+              ),
+            )
+          : "");
+  }
+  if (g === "about") {
+    const news = r("Что нового", "What’s new"),
+      privacy = r("Конфиденциальность", "Privacy"),
+      tech = r("Техническая информация", "Technical details");
+    body =
+      "<header>" +
+      DS.brand() +
+      "</header>" +
+      m(
+        "group",
+        m("release", news) + row(privacy, "UserRound") + row("TMDB", "Film"),
+      ) +
+      row(
+        tech,
+        "Settings",
+        "",
+        is("versions", "offline") ? "collapse" : "expand",
+      ) +
+      m(
+        "versions",
+        is("versions", "offline")
+          ? r("Сайт", "Website") +
+              " · 1.2.0<br>" +
+              r("Сервер", "Server") +
+              " · " +
+              (offline ? r("недоступен", "unavailable") : "1.2.1")
+          : "v1.2.0",
+      );
+    if (is("privacy", "tmdb"))
+      modal = DS.dialog(
+        is("privacy") ? privacy : "TMDB",
+        is("privacy")
+          ? r(
+              "Почта и тренировки видны только вам. Участники общих списков видят имя, никнейм, аватар и оценки.",
+              "Only you can see your email and workouts. Shared list members see your name, username, avatar and ratings.",
+            )
+          : r(
+              "Данные о фильмах предоставляет TMDB. Приложение не одобрено и не сертифицировано TMDB.",
+              "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+            ),
+        btn(r("Закрыть", "Close")),
+        "",
+      );
+  }
+  if (!root && offline && g !== "about") body = warning + body;
+  const title = root ? titles.data : titles[g];
+  main.innerHTML =
+    m("bar", titles[g], r("Назад", "Back")) +
+    '<div class="pf-layout"><div class="stack ' +
+    (root ? "" : "desktop") +
+    '"><h1 class="desktop">' +
+    titles.root +
+    "</h1>" +
+    menu +
+    '</div><div class="stack ' +
+    (root ? "desktop" : g === "about" ? "pf-about" : "") +
+    '">' +
+    (body ? '<h1 class="desktop">' + title + "</h1>" + body : "") +
+    "</div></div>" +
+    modal;
+  const d = document.querySelector("dialog");
+  if (d) {
+    d.showModal();
+    d.querySelector("h1").focus();
+  }
+  main
+    .querySelectorAll("[data-ds]")
+    .forEach(
+      (el, i) => (el.dataset.element = id + "." + el.dataset.ds + "." + i),
+    );
+  if (q.has("pick")) {
+    const script = document.createElement("script");
+    script.src = "../select.js";
+    document.body.append(script);
+  }
+})();

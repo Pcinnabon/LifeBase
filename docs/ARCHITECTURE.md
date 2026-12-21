@@ -332,6 +332,8 @@ The website and showcase share field, dialog and motion rules in `web/src/styles
 
 ### Web design review
 
+Prefer skeletons matching the expected layout for initial loading. Use a shared illustrated error summary with context-specific text and a recovery action for whole-page failures. Use the top overlay toast for brief, non-blocking confirmations. Keep actionable errors and ongoing conditions visible inline. Follow the [feedback patterns](../design/mockups/README.md#feedback-patterns).
+
 **Component reuse.** The Design system tab owns the templates, styles and stable IDs for each component and state. A screen owns placement, content and the journey. Add missing variants to the library first. Use the same definition for the library sample and every instance. In selection mode, expose a direct link to the exact variant, including nested controls in a dialog. Check that these links resolve and recheck dependent screens after a shared change. Keep keyboard focus visible. When opening a confirmation dialog, focus its heading so neither action looks selected.
 
 Use integer dp for fixed heights (prefer multiples of four, then two). At 100% zoom one dp is one CSS pixel. Both primary and secondary actions occupy 48 dp and appear 46 dp high while pressed. Single-line fields are 56 dp high. Let content-driven elements grow.

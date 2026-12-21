@@ -41,15 +41,15 @@ const graph = {
   "ON.start": "ON.name Начать",
   "ON.name": "ON.theme Продолжить",
   "ON.theme": "ON.sections Продолжить",
-  "ON.sections":
-    "H1 Готово или пропустить|A4 Вернуться к приглашению",
+  "ON.sections": "H1 Готово или пропустить|A4 Вернуться к приглашению",
   H1: "C1 Разделы|PROFILE.root Аватар|W2 Подборка «Смотрим»|TITLE.rate Оценить|SEC.setup Настроить занятия|SEC.movies Настроить фильмы|SEC.health Настроить здоровье|T5 Начать тренировку|TRAIN.practice Начать практику|Z.weight Записать вес|A4 Приглашение|H2 События",
   C1: "H1 Главная|PROFILE.root Аватар|SEC.setup Включить тренировки|SEC.disable Отключить|W1 Нет списков или несколько|W2 Единственный список|TRAIN.today Тренировки|Z.weight Здоровье",
 
   "PROFILE.root":
-    "PROFILE.data Личные данные|PROFILE.ui Тема и язык|PROFILE.account Управление|PROFILE.about Справка|P11 Пригласить|C1 Только на компьютере",
+    "PROFILE.avatar Аватар|PROFILE.data Личные данные|PROFILE.ui Тема, язык и часовой пояс|A1 Выйти|PROFILE.account Управление|PROFILE.about Справка|P11 Пригласить|C1 Только на компьютере",
+  "PROFILE.account": "A1 Удаление и выход",
   "PROFILE.data": "PROFILE.avatar Выбрать фото",
-  "PROFILE.account": "A1 Выйти",
+
   W1: "W2 Выбрать список|SHARE.list Создать",
   W2: "W3 Открыть фильм|TITLE.add Добавить|WL.filters Настроить выдачу|TITLE.rate Быстрая оценка|SHARE.list Настройки",
   W3: "TITLE.edit Изменить|TITLE.rate Оценить|TITLE.delete Удалить",
@@ -65,14 +65,12 @@ const graph = {
   T5: "TRAIN.timer Запустить таймер|TRAIN.result Завершить|TRAIN.today Свернуть",
   "TRAIN.practice": "TRAIN.result Завершить|TRAIN.today Свернуть",
   "TRAIN.result": "TRAIN.today К текущему дню",
-  "PROG.list":
-    "PROG.new Добавить|PROG.card Открыть|PROG.archive Архив",
+  "PROG.list": "PROG.new Добавить|PROG.card Открыть|PROG.archive Архив",
   "PROG.new":
     "PROG.practice Выбрать практику|PROG.edit С нуля|PROG.card Образец или файл → дни",
   "PROG.practice": "PROG.card Выбрать дни",
   "PROG.card": "PROG.edit Изменить|PROG.archive Архивировать",
-  "PROG.edit":
-    "PROG.confirm Выйти с изменениями|PROG.card Сохранить",
+  "PROG.edit": "PROG.confirm Выйти с изменениями|PROG.card Сохранить",
   "PROG.confirm": "PROG.edit Остаться · сохранить ввод",
   "PROG.archive": "PROG.list Восстановить",
   "CAL.day":
@@ -88,14 +86,11 @@ const graph = {
 graph.C1 +=
   "|C1.empty Нет включённых|C1.all Все включены|SEC.movies Включить фильмы|SEC.health Включить здоровье|SEC.movieOff Отключить фильмы|SEC.healthOff Отключить здоровье|SEC.error Ошибка|SEC.loading Загрузка|SEC.offline Без сети";
 Object.assign(graph, {
-  "C1.empty":
-    "SEC.setup Тренировки|SEC.movies Фильмы|SEC.health Здоровье",
-  "C1.all":
-    "SEC.disable Тренировки|SEC.movieOff Фильмы|SEC.healthOff Здоровье",
+  "C1.empty": "SEC.setup Тренировки|SEC.movies Фильмы|SEC.health Здоровье",
+  "C1.all": "SEC.disable Тренировки|SEC.movieOff Фильмы|SEC.healthOff Здоровье",
   "SEC.setup":
     "SEC.schedule Выбрать занятие|SEC.skip Пропустить|SEC.resume Закрыть",
-  "SEC.schedule":
-    "SEC.ready Сохранить|SEC.skip Пропустить|SEC.resume Закрыть",
+  "SEC.schedule": "SEC.ready Сохранить|SEC.skip Пропустить|SEC.resume Закрыть",
   "SEC.movies":
     "SEC.created Создать|SEC.wait Ждать или пропустить|SEC.resume Закрыть",
   "SEC.wait": "SEC.movies Создать список|A4 Приглашение",
@@ -104,8 +99,7 @@ Object.assign(graph, {
     "Z.weight Сохранить или пропустить|SEC.invalid Ошибка ввода|SEC.pending Сохранение|SEC.retry Сбой|SEC.resume Закрыть",
   "SEC.weight": "SEC.saved Сохранить|T5 Пропустить",
   "SEC.saved": "T5 Начать",
-  "SEC.disable":
-    "SEC.off Подтвердить|C1 Отмена|SEC.disableError Ошибка",
+  "SEC.disable": "SEC.off Подтвердить|C1 Отмена|SEC.disableError Ошибка",
   "SEC.disableError": "SEC.off Повторить|C1 Отмена",
   "SEC.off": "SEC.restore Снова включить",
   "SEC.restore": "TRAIN.today Открыть",
@@ -115,8 +109,7 @@ Object.assign(graph, {
   "SEC.loading": "C1 Загрузилось",
   "SEC.ready": "TRAIN.today Перейти",
   "SEC.skip": "SEC.setup Добавить занятие",
-  "SEC.movieOff":
-    "C1 Отмена|C1.empty Отключить последний раздел",
+  "SEC.movieOff": "C1 Отмена|C1.empty Отключить последний раздел",
   "SEC.healthOff": "C1 Отмена или отключение",
   "SEC.invalid": "SEC.health Исправить",
   "SEC.retry": "SEC.pending Повторить",
@@ -129,20 +122,20 @@ const edges = Object.entries(graph).flatMap(([from, line]) =>
     .map((s) => [from, s.split(" ")[0], s.slice(s.indexOf(" ") + 1)]),
 );
 const starts = {
-  "Сегодня": "H1",
-  "Вход": "A1",
+  Сегодня: "H1",
+  Вход: "A1",
   "Первый запуск": "ON.start",
-  "Приглашение": "A4",
-  "Разделы": "C1",
-  "Профиль": "PROFILE.root",
-  "Кино": "W2",
-  "Тренировки": "TRAIN.today",
-  "Программы": "PROG.list",
-  "Календарь": "CAL.day",
-  "Здоровье": "Z.weight",
+  Приглашение: "A4",
+  Разделы: "C1",
+  Профиль: "PROFILE.root",
+  Кино: "W2",
+  Тренировки: "TRAIN.today",
+  Программы: "PROG.list",
+  Календарь: "CAL.day",
+  Здоровье: "Z.weight",
   "Без сети": "PWA.sync",
-  "Установка": "PWA.install",
-  "Обновление": "PWA.update",
+  Установка: "PWA.install",
+  Обновление: "PWA.update",
   "Потеря доступа": "PWA.lost",
 };
 const parents = {
@@ -173,10 +166,14 @@ const hints = {
   H1: "Телефон — две кнопки внизу. Компьютер — разделы слева, без закрепления.",
   A4: "Внешняя ссылка сохраняется при входе. Новый участник сначала проходит настройку.",
   T5: "Полный экран. Отмена завершения оставляет занятие открытым.",
-  "PROG.edit": "Полный экран. При несохранённых изменениях выход требует подтверждения.",
-  "PROG.confirm": "Остаться — сохранить ввод. Выйти — сбросить изменения. Авточерновика нет.",
-  "TITLE.rate": "После оценки подсветка на полсекунды. Можно вернуться и исправить оценку.",
-  "PWA.sync": "Без сети изменения ждут отправки. После подключения повторить синхронизацию.",
+  "PROG.edit":
+    "Полный экран. При несохранённых изменениях выход требует подтверждения.",
+  "PROG.confirm":
+    "Остаться — сохранить ввод. Выйти — сбросить изменения. Авточерновика нет.",
+  "TITLE.rate":
+    "После оценки подсветка на полсекунды. Можно вернуться и исправить оценку.",
+  "PWA.sync":
+    "Без сети изменения ждут отправки. После подключения повторить синхронизацию.",
 };
 const tone = (id) =>
   ({
@@ -191,6 +188,14 @@ const tone = (id) =>
 const link = (path, text, cls = "") =>
   '<a class="' + cls + '" href="#' + path.join("~") + '">' + text + "</a>";
 const current = {
+  "PROFILE.root": 0,
+  "PROFILE.data": 9,
+  "PROFILE.avatar": 22,
+  "PROFILE.ui": 31,
+  P11: 42,
+  "PROFILE.account": 51,
+  "PROFILE.about": 58,
+
   C1: 0,
   "C1.empty": 1,
   "C1.all": 2,
@@ -231,13 +236,15 @@ const current = {
 };
 const board = (id) =>
   id in current
-    ? (screens[id][0] === 14
-        ? "sections"
-        : screens[id][0] === 13
-          ? "today"
-          : screens[id][0] === 12
-            ? "onboarding"
-            : "welcome") +
+    ? (screens[id][0] === 15
+        ? "profile"
+        : screens[id][0] === 14
+          ? "sections"
+          : screens[id][0] === 13
+            ? "today"
+            : screens[id][0] === 12
+              ? "onboarding"
+              : "welcome") +
       ".html#" +
       id
     : "9.9.html?route=" + location.hash.slice(1) + "#" + samples[id][0];
@@ -279,13 +286,15 @@ function draw() {
       id in current
         ? [
             0,
-            (step === 14
-              ? "sections"
-              : step === 13
-                ? "today"
-                : step === 12
-                  ? "on"
-                  : "auth") +
+            (step === 15
+              ? "profile"
+              : step === 14
+                ? "sections"
+                : step === 13
+                  ? "today"
+                  : step === 12
+                    ? "on"
+                    : "auth") +
               ".html?state=" +
               current[id] +
               "&lang=ru&theme=light",
@@ -336,8 +345,7 @@ function draw() {
       .map(([, k, l]) =>
         node(k, l, k === "A4" && id === "SHARE.invite" ? [k] : forward(k)),
       )
-      .join("") ||
-    '<div class="node">↩ Вернуться после действия</div>';
+      .join("") || '<div class="node">↩ Вернуться после действия</div>';
   const timer = id === "TRAIN.timer",
     scale = timer ? 0.16 : 0.39;
   const preview = sample
@@ -401,15 +409,16 @@ function draw() {
       frame.style.transform = "scale(" + width / frame.width + ")";
       box.style.width = width + "px";
       box.style.height = (width * frame.height) / frame.width + "px";
-      switcher.textContent = wide
-        ? "Показать телефон"
-        : "Показать компьютер";
+      switcher.textContent = wide ? "Показать телефон" : "Показать компьютер";
     };
     $(".actions").append(switcher);
   }
   const back =
-    (prev === "H1" && id === "TITLE.rate" ? "H1" : parents[id]) ||
-    (id === "W2" && prev !== "W1" ? null : prev);
+    (id === "PROFILE.avatar" && prev === "PROFILE.root"
+      ? prev
+      : prev === "H1" && id === "TITLE.rate"
+        ? "H1"
+        : parents[id]) || (id === "W2" && prev !== "W1" ? null : prev);
   const returnPath = (k) =>
     path.includes(k) ? forward(k) : [...path.slice(0, -1), k];
   const entryIndex = path
@@ -422,7 +431,7 @@ function draw() {
   const origin =
     path[Math.max(entryIndex, beforeWeight)] || (step === 14 ? "C1" : "H1");
   let actions = [];
-  if (id === "A1" && prev === "PROFILE.account")
+  if (id === "A1" && ["PROFILE.root", "PROFILE.account"].includes(prev))
     actions.push(link(["A1"], "Остаться на приветствии"));
   else if (id === "H1") actions.push(link(["C1"], "Перейти в разделы"));
   else if (
@@ -431,9 +440,7 @@ function draw() {
   )
     actions.push(link(forward("H1"), "Вернуться на главную"));
   else if (id === "PROG.edit")
-    actions.push(
-      link(forward("PROG.confirm"), "← Назад с изменениями"),
-    );
+    actions.push(link(forward("PROG.confirm"), "← Назад с изменениями"));
   else if (id === "PROG.confirm")
     actions.push(
       link(
@@ -442,9 +449,7 @@ function draw() {
       ),
     );
   else if (back && id !== "W1" && !(id === "W2" && prev !== "W1"))
-    actions.push(
-      link(returnPath(back), "← Назад · " + screens[back][1]),
-    );
+    actions.push(link(returnPath(back), "← Назад · " + screens[back][1]));
   if (
     ((step === 14 && id.startsWith("SEC.")) ||
       id === "HOME.order" ||

@@ -1,0 +1,299 @@
+.pf-bar {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0 12px;
+  background: var(--background);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: auto;
+  min-height: 64px;
+}
+.pf-bar h1 {
+  font-size: 18px;
+  margin: 8px 0;
+}
+.pf-card,
+.pf-row,
+.pf-accepted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface-container);
+  border-radius: 16px;
+  text-align: left;
+}
+.pf-card button {
+  height: auto;
+  padding: 0;
+  white-space: normal;
+  text-align: left;
+  background: none;
+}
+.pf-card button:first-child,
+.pf-card img {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.pf-card button:last-child,
+.pf-row span,
+.pf-card span,
+.pf-accepted span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-card button:last-child {
+  font-size: 18px;
+}
+.pf-card small,
+.pf-row small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+}
+.pf-card small {
+  margin-top: 4px;
+}
+.pf-card svg,
+.pf-row svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.pf-row {
+  width: 100%;
+  min-height: 56px;
+  height: auto;
+  white-space: normal;
+  font-weight: 500;
+  line-height: 20px;
+}
+.pf-group {
+  display: grid;
+  gap: 2px;
+}
+.pf-group > .pf-row:not(:only-child) {
+  border-radius: 4px;
+}
+.pf-group > .pf-row:first-child {
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+.pf-group > .pf-row:last-child {
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+.pf-group button:focus-visible {
+  outline-offset: -3px;
+}
+.pf-current,
+.pf-choice svg {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.pf-exit,
+.pf-danger {
+  color: var(--error);
+}
+.pf-exit {
+  background: none;
+}
+button.pf-delete,
+button.pf-delete:disabled[aria-busy] {
+  background: var(--surface-container-high);
+  color: var(--error);
+  width: 100%;
+}
+.pf-read input {
+  color: var(--on-surface-variant);
+  opacity: 1;
+}
+.pf-preview,
+.pf-choice,
+.pf-qr {
+  display: grid;
+  place-items: center;
+}
+.pf-preview img,
+.pf-choice img,
+.pf-accepted img {
+  display: block;
+  object-fit: cover;
+  border-radius: 50%;
+  width: 144px;
+  height: 144px;
+}
+.pf-choice {
+  position: relative;
+  padding: 0;
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  justify-self: center;
+}
+.pf-choice img {
+  width: 56px;
+  height: 56px;
+}
+.pf-choice svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+}
+.pf-accepted img {
+  width: 40px;
+  height: 40px;
+}
+.pf-qr img {
+  width: 176px;
+  height: 176px;
+}
+.pf-heading {
+  font: 600 16px/24px "Golos Text";
+  margin: 4px 0 0;
+}
+.pf-crop {
+  max-width: 300px;
+  margin: auto;
+}
+.pf-crop div {
+  overflow: hidden;
+  position: relative;
+  border-radius: 14px;
+}
+.pf-crop div:after {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 100vw
+    color-mix(in srgb, var(--scrim, black) 55%, transparent);
+}
+.pf-crop img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.pf-crop input {
+  height: 48px;
+  accent-color: var(--primary);
+}
+
+.pf-picker {
+  display: grid;
+  gap: 12px;
+}
+.pf-picker button,
+.pf-picker label {
+  margin: 0;
+}
+.pf-picker label {
+  background: var(--background);
+}
+.pf-picker .pf-row {
+  padding: 12px;
+}
+.pf-picker .pf-row:not(.pf-current) {
+  background: var(--background);
+}
+.pf-card small {
+  letter-spacing: -0.02em;
+}
+
+.pf-editAvatar,
+.pf-read,
+.pf-copy {
+  border-radius: 6px;
+  width: 100%;
+  height: 56px;
+}
+.pf-read {
+  box-shadow: none;
+}
+.pf-copy {
+  justify-content: space-between;
+  text-align: left;
+  padding: 8px 14px;
+  font-weight: 400;
+}
+.pf-copy small {
+  display: block;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+}
+.pf-release {
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 500;
+}
+.pf-group > .pf-release:first-child {
+  border-radius: 16px 16px 4px 4px;
+}
+.pf-versions {
+  text-align: right;
+  align-self: end;
+}
+.pf-picker {
+  margin-top: 20px;
+}
+.pf-picker .pf-group {
+  max-height: min(196px, 30dvh);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.pf-skeleton {
+  display: grid;
+  gap: 16px;
+}
+.pf-skeleton div,
+.pf-skeleton > b {
+  background: var(--surface-container);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  align-items: center;
+  gap: 12px;
+}
+.pf-skeleton div {
+  grid-template-columns: 72px 1fr;
+}
+.pf-skeleton i,
+.pf-skeleton b:before,
+.pf-skeleton b:after {
+  display: block;
+  background: var(--surface-container-high);
+  border-radius: 8px;
+  content: "";
+  height: 16px;
+}
+.pf-skeleton i {
+  height: 72px;
+  border-radius: 50%;
+}
+.pf-skeleton b:after {
+  width: 55%;
+  margin-top: 8px;
+}
+@media (min-width: 760px) {
+  .pf-active {
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+  }
+  .pf-active small {
+    color: inherit;
+  }
+}
+
+button.pf-delete:disabled[aria-busy="false"] {
+  opacity: 0.55;
+}

@@ -28,19 +28,13 @@
       "workouts",
       work,
       "Dumbbell",
-      r(
-        "Занятия, расписание и прогресс",
-        "Sessions, schedule and progress",
-      ),
+      r("Занятия, расписание и прогресс", "Sessions, schedule and progress"),
     ],
     [
       "watchlist",
       film,
       "Clapperboard",
-      r(
-        "Личные и общие киносписки",
-        "Personal and shared watchlists",
-      ),
+      r("Личные и общие киносписки", "Personal and shared watchlists"),
     ],
     [
       "health",
@@ -89,6 +83,7 @@
           ),
         )
         .join("") +
+      h("menu.default", r("Профиль", "Profile"), "UserRound") +
       "</nav>",
   );
   if (cat)
@@ -145,10 +140,7 @@
       body +=
         info(
           s === 15
-            ? r(
-                "Не удалось включить «Здоровье».",
-                "Could not enable Health.",
-              )
+            ? r("Не удалось включить «Здоровье».", "Could not enable Health.")
             : r(
                 "Нет сети. Подключитесь, чтобы включить раздел.",
                 "You’re offline. Reconnect to enable this section.",
@@ -173,10 +165,7 @@
       ][i];
       modal = h(
         "dialog.options",
-        r(
-          "Отключить «" + data[i][1] + "»?",
-          "Disable " + data[i][1] + "?",
-        ),
+        r("Отключить «" + data[i][1] + "»?", "Disable " + data[i][1] + "?"),
         info(
           r(
             "Раздел исчезнет из меню и с экрана «Сегодня». Данные сохранятся. ",
@@ -185,10 +174,7 @@
         ) +
           (s === 25
             ? info(
-                r(
-                  "Не удалось отключить раздел.",
-                  "Could not disable section.",
-                ),
+                r("Не удалось отключить раздел.", "Could not disable section."),
                 true,
               )
             : "") +
@@ -200,9 +186,7 @@
     switch (s) {
       case 3:
         body =
-          title(
-            r("С чего начнём?", "Where would you like to start?"),
-          ) +
+          title(r("С чего начнём?", "Where would you like to start?")) +
           info(
             r(
               "Выберите пример. Название и упражнения можно изменить.",
@@ -256,10 +240,7 @@
           ) +
           field("list", r("Название списка", "List name"), club) +
           start(r("Создать список", "Create list")) +
-          btn(
-            r("Ждать приглашения", "Wait for an invitation"),
-            "wait",
-          ) +
+          btn(r("Ждать приглашения", "Wait for an invitation"), "wait") +
           btn(skip);
         break;
       case 6:
@@ -321,8 +302,7 @@
         break;
       case 9:
         body =
-          h(
-            "notice.health",
+          DS.toast(
             r(
               "Вес сохранён. Запись веса автоматически включила раздел «Здоровье».",
               "Weight saved. Logging your weight automatically enabled Health.",
@@ -349,9 +329,7 @@
               : r("Занятие добавлено", "Session added"),
           ) +
           task(0, tennis, schedule) +
-          (s === 14
-            ? task(0, morning, r("Каждый день", "Every day"))
-            : "");
+          (s === 14 ? task(0, morning, r("Каждый день", "Every day")) : "");
         break;
       case 23:
         body =

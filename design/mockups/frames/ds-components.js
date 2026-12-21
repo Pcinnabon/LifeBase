@@ -68,10 +68,7 @@ const library = {
     2,
     "Поле с внутренней подписью",
     () =>
-      DS.field("sample", "Имя", 100).replace(
-        "<input",
-        '<input value="Alex"',
-      ),
+      DS.field("sample", "Имя", 100).replace("<input", '<input value="Alex"'),
   ],
   "input.invalid": [
     8,
@@ -144,25 +141,21 @@ const library = {
     "Вход и завершение",
     () => DS.illustration(document.documentElement.className || "light"),
   ],
-  notice: [
-    8,
-    "Уведомление",
-    () => DS.notice("Продолжаем с места остановки."),
-  ],
+  notice: [8, "Уведомление", () => DS.notice("Продолжаем с места остановки.")],
   "text.title": [0, "Заголовок", () => "<h1>Язык и тема</h1>"],
-  "text.body": [
-    0,
-    "Текст",
-    () => "<p>Имя видят участники общих списков.</p>",
-  ],
+  "text.body": [0, "Текст", () => "<p>Имя видят участники общих списков.</p>"],
   "text.success": [
     1,
     "Подтверждение",
     () => '<p class="good">Этот никнейм свободен.</p>',
   ],
-  "text.error": [
-    8,
-    "Ошибка",
-    () => '<p class="bad">Этот никнейм занят.</p>',
-  ],
+  "text.error": [8, "Ошибка", () => '<p class="bad">Этот никнейм занят.</p>'],
 };
+
+DS.toast = (message) =>
+  '<div data-ds="toast" class="ds-toast" role="status">' + message + "</div>";
+library.toast = [
+  8,
+  "Временное уведомление",
+  () => DS.toast("Приглашение отозвано"),
+];

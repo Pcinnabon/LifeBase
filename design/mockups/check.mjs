@@ -20,7 +20,7 @@ try {
     if (!r.ok()) errors.add(r.status() + " " + r.url());
   });
   const counts = new Map();
-  const journeys = ["auth", "on", "today", "sections"];
+  const journeys = ["auth", "on", "today", "sections", "profile"];
   const fragments = new Map();
   for (const name of pages) {
     await page.goto(base + name);
@@ -117,6 +117,32 @@ try {
                   document.body.innerText.includes("undefined")
                 )
                   return "Empty or missing text";
+                if (location.pathname.endsWith("/profile.html")) {
+                  for (const el of document.querySelectorAll("[data-ds]")) {
+                    if (!Object.hasOwn(library, el.dataset.ds))
+                      return "Unknown component " + el.dataset.ds;
+                  }
+                  const destructive = document.querySelector(".pf-delete");
+                  if (destructive) {
+                    const probe = document.createElement("button");
+                    probe.className = "pf-delete";
+                    document.body.append(probe);
+                    const expected = getComputedStyle(probe);
+                    const actual = getComputedStyle(destructive);
+                    if (
+                      expected.backgroundColor !== actual.backgroundColor ||
+                      expected.color !== actual.color
+                    )
+                      return "Destructive action changed colours";
+                    probe.remove();
+                  }
+                  const dialog = document.querySelector("dialog");
+                  if (
+                    dialog &&
+                    document.activeElement !== dialog.querySelector("h1")
+                  )
+                    return "Missing dialog focus";
+                }
                 if (document.documentElement.scrollWidth > innerWidth + 2)
                   return "Page overflow";
                 for (const el of document.querySelectorAll("button,.stack")) {

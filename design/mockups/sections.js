@@ -1,6 +1,14 @@
+const profileBoard = location.pathname.endsWith("/profile.html");
+const journeyFrame = profileBoard
+  ? "frames/profile.html"
+  : "frames/sections.html";
 const $ = (s) => document.querySelector(s),
   stage = $("main"),
   world = $("#world");
+if (profileBoard)
+  tabs.forEach(([label], i) =>
+    $("#jump").add(new Option(i + 1 + " · " + label, i)),
+  );
 $("#jump").onchange = (e) => openTab(+e.target.value);
 let lang = "ru";
 $("#lang").onclick = () => {
@@ -58,16 +66,11 @@ function render() {
     block: "nearest",
     inline: "nearest",
   });
-  group(
-    $("#device"),
-    ["Все", "Телефон", "Компьютер"],
-    device,
-    (i) => {
-      device = i;
-      if (i === 2 && !dark) theme = 1;
-      render();
-    },
-  );
+  group($("#device"), ["Все", "Телефон", "Компьютер"], device, (i) => {
+    device = i;
+    if (i === 2 && !dark) theme = 1;
+    render();
+  });
   $("#device").hidden = !desktop || !mobile;
   $("#device").style.display = focus || !desktop || !mobile ? "none" : "flex";
   group($("#theme"), themes, theme, (i) => {
@@ -78,13 +81,16 @@ function render() {
     focus || !mobile || (device === 2 && !dark) ? "none" : "flex";
   $("h1").textContent = focus ? focus.title : title;
   $("#play").href =
-    "frames/sections.html?state=" +
+    journeyFrame +
+    "?state=" +
     page +
     "&lang=" +
     lang +
     "&theme=" +
     ((focus?.file.endsWith("Dark") ?? theme === 2) ? "dark" : "light");
-  $("#map").href = "map.html#" + tabs[page][1].split(" ")[0];
+  $("#map").href =
+    "map.html#" +
+    (profileBoard ? profileStates[page].base : tabs[page][1].split(" ")[0]);
   $("#notes").href = "9." + id + ".html";
   $("#hint").textContent = document.body.classList.contains("selecting")
     ? "Выберите элемент или выделите текст мышью · Для перемещения холста выключите выделение"
@@ -101,8 +107,7 @@ function render() {
     h = Math.max(h, top + height);
   }
   if (focus) add(focus.file, focus.width, focus.height, focus.title, 0, 0);
-  else if (!mobile)
-    add(desktop, 1600, 1100, "Таймеры · 1600 × 1100", 0, 0);
+  else if (!mobile) add(desktop, 1600, 1100, "Таймеры · 1600 × 1100", 0, 0);
   else {
     const variants = theme ? [theme] : [1, 2];
     const phones = device !== 2,
@@ -149,7 +154,8 @@ function render() {
         "px";
       const frame = document.createElement("iframe");
       frame.src =
-        "frames/sections.html?pick=1&state=" +
+        journeyFrame +
+        "?pick=1&state=" +
         page +
         "&lang=" +
         lang +
