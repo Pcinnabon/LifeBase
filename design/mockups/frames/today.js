@@ -38,6 +38,7 @@ main.insertAdjacentHTML(
         ),
       )
       .join("") +
+    h("menu.default", r("Профиль", "Profile"), "UserRound") +
     "</nav>",
 );
 if (!order)
@@ -72,10 +73,7 @@ const cinema = h("task.watchlist", now, movie + " · " + season),
 const feed = [
   [
     "ListPlus",
-    r(
-      "Мира добавила «Дальний берег»",
-      "Mira added Distant Shore",
-    ),
+    r("Мира добавила «Дальний берег»", "Mira added Distant Shore"),
     r("Вечер кино", "Movie night"),
     "14:20",
   ],
@@ -129,16 +127,10 @@ const plan = (practice = false, resume = false) =>
           )
         : r("Спина и плечи", "Back and shoulders"),
     resume
-      ? r(
-          "Выполнено 8 из 15 подходов",
-          "8 of 15 sets complete",
-        )
+      ? r("Выполнено 8 из 15 подходов", "8 of 15 sets complete")
       : practice
         ? r("Короткая или полная версия", "Short or full version")
-        : r(
-            "5 упражнений · 15 подходов",
-            "5 exercises · 15 sets",
-          ),
+        : r("5 упражнений · 15 подходов", "5 exercises · 15 sets"),
     resume ? cont : start,
     resume ? "" : skip,
     more,
@@ -162,11 +154,7 @@ if (order) {
       "Drag rows or use the arrows. Of today’s sessions, the highest one on this list appears first.",
     ) +
     "</p>";
-  if (s === 18)
-    cards += h(
-      "notice.workouts",
-      r("Порядок сохранён", "Order saved"),
-    );
+  if (s === 18) cards += DS.toast(r("Порядок сохранён", "Order saved"));
   if (s === 19)
     cards +=
       '<p class="bad" role="alert">' +
@@ -210,10 +198,7 @@ if (order) {
         h(
           "task.workouts",
           r("Настроить тренировки", "Set up workouts"),
-          r(
-            "Выбрать программу или практику",
-            "Choose a program or practice",
-          ),
+          r("Выбрать программу или практику", "Choose a program or practice"),
         ) +
         h(
           "task.watchlist",
@@ -291,10 +276,7 @@ if (order) {
         "watchlist",
         invite,
         r("Вечер кино", "Movie night"),
-        r(
-          "Мира приглашает вас в список",
-          "Mira invited you to a watchlist",
-        ),
+        r("Мира приглашает вас в список", "Mira invited you to a watchlist"),
         r("Посмотреть", "Review"),
         "Mail",
       );
@@ -353,8 +335,7 @@ if (order) {
     case 27:
       hero = plan(true);
       cards =
-        h(
-          "notice.workouts",
+        DS.toast(
           s === 24
             ? r("Тренировка завершена", "Workout complete")
             : r("Пропуск отмечен", "Workout skipped"),
@@ -364,12 +345,7 @@ if (order) {
     case 26:
       hero = plan();
       cards =
-        DS.notice(
-          r(
-            "Вы в списке «Вечер кино»",
-            "You joined Movie night",
-          ),
-        ) +
+        DS.toast(r("Вы в списке «Вечер кино»", "You joined Movie night")) +
         cinema +
         weight;
       break;

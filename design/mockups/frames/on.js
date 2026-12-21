@@ -175,8 +175,7 @@ function render() {
             .map((l, i) =>
               option(
                 l,
-                (i ? "English" : "Русский") +
-                  (d.lang === l ? art.Check : ""),
+                (i ? "English" : "Русский") + (d.lang === l ? art.Check : ""),
                 d.lang === l,
               ),
             )
@@ -211,10 +210,7 @@ function render() {
                 "card" + i,
                 k,
                 i ? art.Dumbbell : art.Clapperboard,
-                r(
-                  ["Киносписки", "Тренировки"],
-                  ["Watchlists", "Workouts"],
-                )[i],
+                r(["Киносписки", "Тренировки"], ["Watchlists", "Workouts"])[i],
                 r(
                   [
                     "Фильмы и сериалы для себя и друзей",
@@ -252,21 +248,15 @@ function render() {
   main.innerHTML =
     head +
     "<section><p>" +
-    r(
-      "Шаг " + (step + 1) + " из 3",
-      "Step " + (step + 1) + " of 3",
-    ) +
+    r("Шаг " + (step + 1) + " из 3", "Step " + (step + 1) + " of 3") +
     "</p>" +
     DS.progress(step) +
     '<article><h1 tabindex="-1">' +
     titles[step] +
     "</h1>" +
     (resume
-      ? DS.notice(
-          r(
-            "Продолжаем с места остановки.",
-            "Picking up where you left off.",
-          ),
+      ? DS.toast(
+          r("Продолжаем с места остановки.", "Picking up where you left off."),
         )
       : "") +
     body +
@@ -278,9 +268,8 @@ function render() {
         ? r("Сохраняем…", "Saving…")
         : save
           ? r("Повторить", "Retry")
-          : (step === 2
-              ? r("Готово", "Finish")
-              : r("Далее", "Next")) + art.ArrowRight,
+          : (step === 2 ? r("Готово", "Finish") : r("Далее", "Next")) +
+            art.ArrowRight,
       "primary",
     ) +
     "</footer></section>" +

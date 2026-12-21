@@ -320,3 +320,23 @@ a.primary {
 a.primary:active {
   transform: scaleY(0.95833);
 }
+
+.ds-toast {
+  position: fixed;
+  inset: max(12px, env(safe-area-inset-top)) auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  z-index: 10;
+  background: var(--on-surface);
+  color: var(--surface);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font: 500 15px/20px "Golos Text";
+  pointer-events: auto;
+}
+[id="DS.toast"] .ds-toast {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}

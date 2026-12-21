@@ -2,12 +2,14 @@ function componentFor(node) {
   const host = node.closest("[data-ds]");
   if (host?.dataset.ds === "pending.health") return "pending.health";
   if (host?.dataset.ds === "sort.disabled") return "sort.disabled";
+  if (host?.matches(".pf-delete")) return host.dataset.ds;
   if (host?.matches("button:disabled"))
     return host.getAttribute("aria-busy") === "true"
       ? "button.pending"
       : "button.disabled";
   if (host?.querySelector("[aria-invalid=true]") && host.matches("label"))
     return "input.invalid";
+  if (node.matches(".pf-bar h1")) return "text.title";
   if (host && host.tagName !== "DIALOG") return host.dataset.ds;
   if (node.closest("h1")) return "text.title";
   if (node.closest("p"))
@@ -27,7 +29,9 @@ document.addEventListener("click", (event) => {
   const key = componentFor(event.target);
   const keys = [
     key,
-    ...(location.pathname.endsWith("/sections.html")
+    ...(["/sections.html", "/profile.html"].some((path) =>
+      location.pathname.endsWith(path),
+    )
       ? [...event.composedPath()].map((el) => el.dataset?.ds)
       : [event.target.closest("dialog")?.dataset.ds]),
   ].filter((k) => Object.hasOwn(library, k));

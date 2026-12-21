@@ -19,7 +19,7 @@ the product build and uses no sign-in or backend.
 
 Run `npm --prefix web run mockups:check` with Edge on Windows or Playwright
 Chromium on Linux. The check visits each sheet and frame, tests local link
-targets and font loading, and exercises the four implemented journeys in
+targets and font loading, and exercises the five implemented journeys in
 both languages, themes and widths. Each journey shares its tab list
 in `frames/*-tabs.js` with its frame, which reports the list length via
 `data-states`. Local fragments must match element IDs. Review interactions,
@@ -28,3 +28,10 @@ under the architecture review rules.
 
 The web Prettier and oxlint checks exclude `design/mockups/**`. The browser
 check covers the mockups independently of the production web build.
+
+
+### Feedback patterns
+
+- Prefer a skeleton matching the page layout while loading known content. Use an illustrated summary with contextual text and a recovery action for whole-page failures. Keep validation beside the affected field.
+- Use DS.toast for brief confirmations that need no action. Overlay it at the top inside the safe area without shifting content or taking focus. In the showcase, announce it as a status, slide it in from above and dismiss it automatically. Skip motion when reduced motion is enabled. Static boards show the visible instant. Keep ongoing conditions, risks and recovery actions inline.
+- Keep pending actions in place and block duplicate submission. Use the same neutral button surface with error-coloured text for destructive actions, including disabled and pending variants.

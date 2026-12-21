@@ -24,6 +24,11 @@ for (const dir of ["", "frames/"]) {
   }
 }
 for (const url of [
+  ...Array.from(
+    { length: 12 },
+    (_, i) =>
+      "/web/public/avatars/avatar_" + String(i + 1).padStart(2, "0") + ".svg",
+  ),
   "/design/logo.svg",
   "/web/public/favicon.svg",
   "/web/src/styles/tokens.css",

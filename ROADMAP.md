@@ -1,6 +1,6 @@
 # Stage 9. Website mockups and user journeys
 
-**Current step** 9.15 [Profile and account](https://github.com/Pcinnabon/LifeBase/issues/262)
+**Current step** 9.16 [Watchlists and titles](https://github.com/Pcinnabon/LifeBase/issues/263)
 
 Design for desktop and phone browsers, including the installed website. Follow the [review rules](docs/ARCHITECTURE.md#web-design-review). Keep the website and showcase unchanged during this stage.
 
@@ -8,7 +8,6 @@ Each row identifies a separate tab in the design workspace. The index links to e
 
 | Step | Tab | Scope |
 | --- | --- | --- |
-| [9.15](https://github.com/Pcinnabon/LifeBase/issues/262) | Profile and account | Personal details, avatar, time zone, appearance, language, about, sign-out, deletion and cancellation. |
 | [9.16](https://github.com/Pcinnabon/LifeBase/issues/263) | Watchlists and titles | Single and multiple lists, W1/W2, filters, sorting, empty results, desktop detail panel and phone details. |
 | [9.17](https://github.com/Pcinnabon/LifeBase/issues/264) | Title actions | Search, manual add, duplicates, edit, status, progress, notes, ratings, quick rating and deletion. |
 | [9.18](https://github.com/Pcinnabon/LifeBase/issues/265) | Sharing and labels | Create and manage lists and labels, invite, accept, revoke, roles, transfer, leave and last-member deletion. |
