@@ -58,16 +58,11 @@ function render() {
     block: "nearest",
     inline: "nearest",
   });
-  group(
-    $("#device"),
-    ["Все", "Телефон", "Компьютер"],
-    device,
-    (i) => {
-      device = i;
-      if (i === 2 && !dark) theme = 1;
-      render();
-    },
-  );
+  group($("#device"), ["Все", "Телефон", "Компьютер"], device, (i) => {
+    device = i;
+    if (i === 2 && !dark) theme = 1;
+    render();
+  });
   $("#device").hidden = !desktop || !mobile;
   $("#device").style.display = focus || !desktop || !mobile ? "none" : "flex";
   group($("#theme"), themes, theme, (i) => {
@@ -103,8 +98,7 @@ function render() {
     h = Math.max(h, top + height);
   }
   if (focus) add(focus.file, focus.width, focus.height, focus.title, 0, 0);
-  else if (!mobile)
-    add(desktop, 1600, 1100, "Таймеры · 1600 × 1100", 0, 0);
+  else if (!mobile) add(desktop, 1600, 1100, "Таймеры · 1600 × 1100", 0, 0);
   else {
     const variants = theme ? [theme] : [1, 2];
     const phones = device !== 2,
@@ -165,8 +159,19 @@ function render() {
       l.textContent = f.title;
       if (!focus) a.append(l);
       a.append(frame);
-      a.onclick = () => {
+      a.onclick = (event) => {
         if (!dragged) {
+          const rect = frame.getBoundingClientRect();
+          const target = frame.contentDocument
+            ?.elementFromPoint(
+              (event.clientX - rect.left) / z,
+              (event.clientY - rect.top) / z,
+            )
+            ?.closest("[data-preview]");
+          if (target) {
+            location.href = target.dataset.preview;
+            return;
+          }
           focus = focus ? null : f;
           render();
         }

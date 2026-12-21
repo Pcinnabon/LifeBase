@@ -157,7 +157,7 @@ const parents = {
 };
 const hints = {
   C1: "Без закрепления. ⋯ открывает подтверждение отключения.",
-  W1: "Нет макета общего списка. На корне раздела есть только ×.",
+  W1: "Карточки списков с участниками и разбивкой по статусу. На корне раздела есть только ×.",
   W2: (route) =>
     '<a href="9.9.html?route=' +
     route +
@@ -188,6 +188,10 @@ const tone = (id) =>
 const link = (path, text, cls = "") =>
   '<a class="' + cls + '" href="#' + path.join("~") + '">' + text + "</a>";
 const current = {
+  W1: 0,
+  W2: 6,
+  W3: 18,
+  "WL.filters": 24,
   "PROFILE.root": 0,
   "PROFILE.data": 9,
   "PROFILE.avatar": 22,
@@ -234,17 +238,24 @@ const current = {
   "ON.theme": 9,
   "ON.sections": 11,
 };
+journeys.forEach(({ id }, i) => {
+  if (id in screens) current[id] = i;
+});
 const board = (id) =>
   id in current
-    ? (screens[id][0] === 15
-        ? "profile"
-        : screens[id][0] === 14
-          ? "sections"
-          : screens[id][0] === 13
-            ? "today"
-            : screens[id][0] === 12
-              ? "onboarding"
-              : "welcome") +
+    ? (screens[id][0] >= 17
+        ? "journey"
+        : screens[id][0] === 16
+          ? "movies"
+          : screens[id][0] === 15
+            ? "profile"
+            : screens[id][0] === 14
+              ? "sections"
+              : screens[id][0] === 13
+                ? "today"
+                : screens[id][0] === 12
+                  ? "onboarding"
+                  : "welcome") +
       ".html#" +
       id
     : "9.9.html?route=" + location.hash.slice(1) + "#" + samples[id][0];
@@ -286,15 +297,19 @@ function draw() {
       id in current
         ? [
             0,
-            (step === 15
-              ? "profile"
-              : step === 14
-                ? "sections"
-                : step === 13
-                  ? "today"
-                  : step === 12
-                    ? "on"
-                    : "auth") +
+            (step >= 17
+              ? "journey"
+              : step === 16
+                ? "movies"
+                : step === 15
+                  ? "profile"
+                  : step === 14
+                    ? "sections"
+                    : step === 13
+                      ? "today"
+                      : step === 12
+                        ? "on"
+                        : "auth") +
               ".html?state=" +
               current[id] +
               "&lang=ru&theme=light",

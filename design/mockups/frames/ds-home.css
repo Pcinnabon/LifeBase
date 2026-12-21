@@ -20,7 +20,7 @@
   font-size: 20px;
 }
 .hm-bar.compact {
-  border-bottom: 1px solid var(--outline-variant);
+  border-bottom: none;
 }
 .hm-avatar {
   width: 48px;
@@ -46,7 +46,7 @@
   justify-content: space-around;
   align-items: center;
   height: 72px;
-  border-top: 1px solid var(--outline-variant);
+  border-top: none;
 }
 .hm-tab {
   width: 76px;
@@ -127,7 +127,7 @@
   white-space: normal;
   border-radius: 12px;
   padding: 16px;
-  border: 1px solid var(--outline-variant);
+  border: none;
 }
 .hm-item span,
 .hm-event span,
@@ -160,7 +160,7 @@
 .hm-event {
   border: none;
   border-radius: 0;
-  border-bottom: 1px solid var(--outline-variant);
+  border-bottom: none;
   align-items: flex-start;
   font-size: 15px;
   gap: 12px;

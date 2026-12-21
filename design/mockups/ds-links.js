@@ -28,7 +28,7 @@ window.addEventListener("message", (e) => {
   )
     return;
   const keys = e.data.keys.filter(
-    (k) => typeof k === "string" && /^[a-zA-Z.]+$/.test(k),
+    (k) => typeof k === "string" && /^[a-zA-Z0-9_.-]+$/.test(k),
   );
   const links = keys.map((k) => {
     const a = document.createElement("a");
@@ -36,6 +36,9 @@ window.addEventListener("message", (e) => {
     a.href =
       "frames/components.html?theme=" +
       (e.data.theme === "dark" ? "dark" : "light") +
+      (["watchlist", "workouts", "health", "primary"].includes(e.data.tone)
+        ? "&tone=" + e.data.tone
+        : "") +
       "#DS." +
       k;
     a.target = "_blank";
@@ -43,6 +46,14 @@ window.addEventListener("message", (e) => {
     a.style.textDecoration = "underline";
     return a;
   });
+  const catalogue = document.createElement("a");
+  catalogue.href =
+    "frames/components.html?theme=" +
+    (e.data.theme === "dark" ? "dark" : "light");
+  catalogue.textContent = "Все элементы ↗";
+  catalogue.target = "_blank";
+  catalogue.rel = "noopener";
+  links.push(catalogue);
   hideJump();
   if (links.length && Array.isArray(e.data.point)) {
     const frame = [...document.querySelectorAll("iframe")].find(
@@ -57,7 +68,7 @@ window.addEventListener("message", (e) => {
         link.style.cssText =
           "color:white;display:block;padding:5px 0;text-decoration:underline";
         link.textContent =
-          (i ? "Контейнер" : "Открыть компонент") +
+          (a === catalogue ? "" : i ? "Контейнер" : "Открыть компонент") +
           " · " +
           a.textContent;
         return link;
