@@ -1,3 +1,4 @@
+@import url("frames/art-motion.css");
 @font-face {
   font-family: golos-text;
   font-weight: 100 900;
@@ -306,10 +307,4 @@ svg {
   .artwork svg[height="225"] {
     height: 224px;
   }
-}
-.artwork svg[data-ds] {
-  --line: var(--on-surface);
-  --paper: var(--surface-container);
-  --leaf: var(--primary);
-  --accent: var(--on-primary-container);
 }

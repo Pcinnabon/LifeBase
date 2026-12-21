@@ -5,10 +5,14 @@ document.head.append(style);
 let picked;
 document.addEventListener("click", (e) => {
   if (getSelection().toString()) return;
-  let node = e.target.closest("svg")?.parentElement || e.target;
-  if (node.closest("button,a")) node = node.closest("button,a");
+  if (
+    new URLSearchParams(location.search).has("preview") &&
+    !parent.document.body.classList.contains("selecting")
+  )
+    return;
+  const node = e.target.closest("[data-ds],button,a") || e.target;
   picked?.removeAttribute("data-picked");
-  picked = node === picked ? null : node;
+  picked = node;
   picked?.setAttribute("data-picked", "");
 });
 document.addEventListener("keydown", (e) => {
@@ -16,5 +20,6 @@ document.addEventListener("keydown", (e) => {
     picked?.removeAttribute("data-picked");
     picked = null;
     getSelection().removeAllRanges();
+    if (window !== parent) parent.postMessage({ type: "design-clear" }, "*");
   }
 });

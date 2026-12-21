@@ -307,7 +307,10 @@ if (q.has("pick")) {
       kind: state === 12 ? "app" : q.get("kind") || "list",
     });
   };
-  if (state === 4)
+}
+if (state === 4) {
+  document.documentElement.dataset.autoStep = "signin";
+  if (!q.has("pick") || q.has("preview"))
     setTimeout(
       () =>
         location.replace(

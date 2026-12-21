@@ -93,19 +93,10 @@
     "Варианты",
     (values = ["Пн", "Ср", "Пт"], selected = [0, 2]) =>
       '<div class="jr-choices">' +
-      values
-        .map((v, i) => view(selected.includes(i) ? "selected" : "chip", v))
-        .join("") +
+      values.map((v, i) => DS.chip(v, selected.includes(i))).join("") +
       "</div>",
   );
   for (const on of [true, false]) {
-    add(
-      on ? "selected" : "chip",
-      on ? "Выбрано" : "Вариант",
-      (v = "Пн") =>
-        '<button class="jr-chip" aria-pressed="' + on + '">' + v + "</button>",
-      3,
-    );
     add(
       on ? "checked" : "set",
       on ? "Выполнено" : "Подход",
@@ -326,28 +317,6 @@
       "</div></div></div>",
   );
 })();
-for (const [key, label, tag, cls] of [
-  ["submit", "Основное действие", "button", "jr-submit"],
-  ["body", "Пояснение", "p", ""],
-  ["error", "Ошибка", "p", "bad"],
-]) {
-  library["journey." + key] = [
-    2,
-    label,
-    (text = label) =>
-      "<" +
-      tag +
-      ' data-ds="journey.' +
-      key +
-      '" class="' +
-      cls +
-      '">' +
-      text +
-      "</" +
-      tag +
-      ">",
-  ];
-}
 library["journey.palette"] = [
   3,
   "Цвет метки",
@@ -366,7 +335,7 @@ library["journey.palette"] = [
     ]
       .map(
         (color, i) =>
-          '<button class="jr-chip" aria-label="' +
+          '<button class="ds-chip" aria-label="' +
           color +
           '" aria-pressed="' +
           (i === 1) +

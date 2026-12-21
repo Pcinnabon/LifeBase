@@ -30,11 +30,10 @@ main.insertAdjacentHTML(
     menu
       .map(([title, k], i) =>
         h(
-          order && i === 2
-            ? "menu.workouts"
-            : "menu." + (!order && !i ? "active" : "default"),
+          i === (order ? 2 : 0) ? "menu.active" : "menu.default",
           title,
           k,
+          order && i === 2 ? "workouts" : "",
         ),
       )
       .join("") +
@@ -111,7 +110,7 @@ const list = (n = 3) =>
   '<div class="events">' +
   feed
     .slice(0, n)
-    .map(([k, ...args]) => h("event." + k, ...args))
+    .map(([k, ...args]) => h("event", k, ...args))
     .join("") +
   "</div>";
 const plan = (practice = false, resume = false) =>
@@ -184,11 +183,14 @@ if (order) {
     .join("");
   cards +=
     '<div id="buttons">' +
-    h(
-      "action.save",
+    DS.button(
+      "save",
       s === 19 ? r("Повторить", "Retry") : r("Сохранить", "Save"),
+      "primary",
+      "",
+      "workouts",
     ) +
-    h("action.cancel", cancel) +
+    DS.button("cancel", cancel, "soft", "", "workouts") +
     "</div>";
 } else
   switch (s) {
@@ -371,8 +373,9 @@ if (order) {
           s === 8
             ? r("Выберите версию", "Choose a version")
             : r("Причина пропуска", "Reason for skipping"),
-          opts.map((v, i) => h("action.cancel", v, "opt" + i)).join("") +
-            h("action.cancel", cancel),
+          opts
+            .map((v, i) => DS.button("opt" + i, v, "soft", "", "workouts"))
+            .join("") + DS.button("cancel", cancel, "soft", "", "workouts"),
         );
       }
   }

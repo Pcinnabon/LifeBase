@@ -1,0 +1,421 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template: 80px 1fr/268px 1fr;
+  background: var(--surface);
+  color: var(--on-surface);
+  font:
+    14px "Golos Text",
+    sans-serif;
+  overflow: hidden;
+}
+button,
+input,
+a {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  text-decoration: none;
+}
+button,
+summary,
+a {
+  cursor: pointer;
+}
+button,
+summary,
+.brand,
+header,
+label,
+footer,
+dialog > div,
+.switch,
+.cap,
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+button,
+summary,
+nav a {
+  border-radius: 9px;
+  padding: 10px;
+}
+button:hover,
+summary:hover,
+nav a:hover {
+  background: var(--surface-variant);
+}
+svg {
+  flex: none;
+  vertical-align: middle;
+}
+aside,
+header,
+footer,
+dialog {
+  background: var(--surface-container);
+}
+aside {
+  grid-row: 1/3;
+  border-right: 1px solid var(--outline-variant);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.brand {
+  margin: 23px 21px;
+  font: 700 16px Unbounded;
+}
+small,
+.cap,
+summary span,
+output {
+  color: var(--on-surface-variant);
+  font: 500 12px "Golos Text";
+}
+.brand small,
+summary span,
+.cap span {
+  margin-left: auto;
+}
+label {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 11px;
+  margin: 0 14px;
+  color: var(--on-surface-variant);
+}
+input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  font-size: 13px;
+}
+.cap {
+  margin: 25px 22px 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+  font-size: 11px;
+}
+nav {
+  overflow: auto;
+  padding: 0 11px 24px;
+  scrollbar-width: thin;
+}
+summary {
+  list-style: none;
+  font-weight: 550;
+  gap: 11px;
+  margin: 2px 0;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+nav a {
+  margin: 2px 0 2px 18px;
+  padding: 9px 8px 9px 14px;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+nav a[aria-current] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 600;
+}
+nav a[aria-current]:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+header {
+  padding: 0 24px;
+  border-bottom: 1px solid var(--outline-variant);
+  min-width: 0;
+  gap: 6px;
+}
+.heading {
+  flex: 1;
+  min-width: 0;
+}
+h1 {
+  font: 600 clamp(14px, 1.4vw, 20px) Unbounded;
+  margin: 5px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.switch {
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 12px;
+  gap: 2px;
+}
+.switch button {
+  font-size: 13px;
+  padding: 8px 12px;
+  gap: 7px;
+}
+.switch [aria-pressed="true"] {
+  background: var(--surface-container);
+  box-shadow: 0 1px 5px #0002;
+  font-weight: 600;
+}
+main {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: radial-gradient(var(--outline-variant) 1px, transparent 1px) 0
+    0/18px 18px;
+}
+main:active {
+  cursor: grabbing;
+}
+#world,
+article,
+.preview iframe,
+main svg.edges {
+  position: absolute;
+  transform-origin: 0 0;
+  left: 0;
+  top: 0;
+}
+#world {
+  user-select: none;
+}
+article {
+  display: grid;
+  gap: 7px;
+}
+article strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+article button {
+  font:
+    12px Consolas,
+    monospace;
+  padding: 3px 0;
+  justify-self: start;
+  color: var(--on-surface-variant);
+}
+.preview {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  border-radius: 13px;
+  box-shadow:
+    0 3px 14px #0001,
+    0 0 0 1px var(--outline-variant);
+  cursor: zoom-in;
+  background: var(--surface-container);
+}
+.preview:hover {
+  outline: 3px solid var(--primary);
+}
+iframe {
+  border: none;
+  display: block;
+}
+.preview iframe {
+  pointer-events: none;
+}
+.edges {
+  overflow: visible;
+  pointer-events: none;
+  color: var(--outline);
+}
+em {
+  font: 500 12px "Golos Text";
+  color: var(--on-primary-container);
+  background: var(--primary-container);
+  padding: 4px 9px;
+  border-radius: 12px;
+  position: absolute;
+  top: -32px;
+  left: 0;
+  white-space: nowrap;
+}
+footer,
+[role="status"] {
+  position: fixed;
+  bottom: 20px;
+  right: 22px;
+  border-radius: 14px;
+  padding: 4px;
+  box-shadow: 0 2px 14px #0002;
+  gap: 1px;
+}
+footer button,
+#close {
+  font-size: 21px;
+  line-height: 18px;
+}
+output {
+  width: 47px;
+  text-align: center;
+}
+#fit {
+  border-left: 1px solid var(--outline-variant);
+  border-radius: 0 9px 9px 0;
+}
+[role="status"] {
+  bottom: 80px;
+  background: var(--on-surface);
+  color: var(--surface);
+  padding: 12px 17px;
+}
+dialog {
+  border: 0;
+  border-radius: 16px;
+  color: inherit;
+  padding: 0;
+  max-width: 96vw;
+  max-height: 96dvh;
+}
+dialog::backdrop,
+#shade {
+  background: #080a10a6;
+}
+dialog > div {
+  justify-content: space-between;
+  padding: 6px;
+  font-size: 13px;
+}
+dialog section iframe {
+  margin-inline: auto;
+}
+dialog section {
+  overflow: auto;
+  max-height: calc(96dvh - 54px);
+}
+#menu,
+#shade {
+  display: none;
+}
+@media (max-width: 1050px) {
+  .switch span {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  body {
+    grid-template: 72px 1fr/100%;
+  }
+  aside {
+    display: none;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(290px, 90vw);
+    z-index: 4;
+  }
+  .open aside,
+  #menu {
+    display: flex;
+  }
+  .open #shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+  }
+  header {
+    padding: 0 6px;
+    gap: 0;
+  }
+  header button,
+  .switch button {
+    padding: 7px;
+  }
+  h1 {
+    font-size: 12px;
+    white-space: normal;
+    max-height: 32px;
+  }
+  #copy {
+    overflow-wrap: anywhere;
+  }
+}
+button[hidden] {
+  display: none;
+}
+#branch {
+  font-size: 13px;
+  color: var(--on-primary-container);
+  background: var(--primary-container);
+}
+.wide article strong {
+  font-size: 16px;
+}
+.wide article button {
+  font-size: 14px;
+}
+article .restart,
+#again button {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  border: 1px solid var(--outline-variant);
+  border-radius: 50%;
+}
+article .restart {
+  position: absolute;
+  top: 3px;
+  right: 0;
+}
+article .restart:hover,
+#again button:hover {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+article strong {
+  padding-right: 40px;
+}
+article button[title="Скопировать ID"] {
+  max-width: calc(100% - 39px);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.pick[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.selecting .preview iframe {
+  pointer-events: auto;
+}
+dialog .pick span {
+  display: none;
+}
+dialog > div {
+  gap: 4px;
+}
+@media (max-width: 1050px) {
+  .pick span {
+    display: none;
+  }
+}
+
+dialog > .component-jump {
+  display: block;
+}
+dialog > .component-jump[hidden] {
+  display: none;
+}

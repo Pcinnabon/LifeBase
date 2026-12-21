@@ -14,8 +14,8 @@ DS.home = (key, ...args) => library[key][2](...args);
     add(
       "menu." + state,
       "Раздел меню",
-      (name = "Сегодня", symbol = "House") =>
-        `<button class="hm-menu" aria-current="${active ? "page" : "false"}">${art[symbol]}${name}</button>`,
+      (name = "Сегодня", symbol = "House", tone = "") =>
+        `<button class="hm-menu ${tone}" aria-current="${active ? "page" : "false"}">${art[symbol]}${name}</button>`,
     );
     add(
       "tab." + state,
@@ -27,10 +27,10 @@ DS.home = (key, ...args) => library[key][2](...args);
   add(
     "bar.bottom",
     "Нижняя панель",
-    (home = "Сегодня", sections = "Разделы") =>
+    (home = "Сегодня", sections = "Разделы", catalog = false) =>
       '<nav class="hm-bottom">' +
-      h("tab.active", home) +
-      h("tab.default", sections, "Inbox") +
+      h(catalog ? "tab.default" : "tab.active", home) +
+      h(catalog ? "tab.active" : "tab.default", sections, "Inbox") +
       "</nav>",
   );
   add(
@@ -78,40 +78,6 @@ DS.home = (key, ...args) => library[key][2](...args);
         "</header>",
     );
   }
-  add(
-    "menu.workouts",
-    "Активный раздел тренировок",
-    (name = "Тренировки") =>
-      '<button class="hm-menu workouts" aria-current="page">' +
-      art.Dumbbell +
-      name +
-      "</button>",
-  );
-  add(
-    "notice.workouts",
-    "Тренировки · подтверждение",
-    (text = "Порядок сохранён") =>
-      '<aside class="workouts">' + text + "</aside>",
-    8,
-  );
-  add(
-    "action.save",
-    "Тренировки · сохранить",
-    (text = "Сохранить", id = "save") =>
-      '<button class="hm-save workouts" id="' + id + '">' + text + "</button>",
-    2,
-  );
-  add(
-    "action.cancel",
-    "Тренировки · отменить",
-    (text = "Отмена", id = "cancel") =>
-      '<button class="hm-cancel workouts" id="' +
-      id +
-      '">' +
-      text +
-      "</button>",
-    2,
-  );
   add(
     "poster.film",
     "Постер · фильм",
@@ -168,9 +134,7 @@ DS.home = (key, ...args) => library[key][2](...args);
         key,
         name + " · действие",
         (
-          label = tone === "workouts" && inverted
-            ? "Пропустить"
-            : "Начать",
+          label = tone === "workouts" && inverted ? "Пропустить" : "Начать",
           id = "example" + key,
         ) =>
           `<button id="${id}" class="hm-action ${tone} ${inverted ? "softTone" : ""}">${label}</button>`,
@@ -200,25 +164,18 @@ DS.home = (key, ...args) => library[key][2](...args);
     (title = "События") => '<h2 class="hm-title">' + title + "</h2>",
     0,
   );
-  for (const glyph of [
-    "ListPlus",
-    "Star",
-    "CircleCheck",
-    "Play",
-    "CheckCheck",
-  ]) {
-    add(
-      "event." + glyph,
-      "Лента · " + glyph,
-      (
-        title = "Дальний берег",
-        detail = "Добавлено в список",
-        time = "12:30",
-      ) =>
-        `<button class="hm-event watchlist"><i>${art[glyph]}</i><span>${title}<small>${detail}</small></span><time>${time}</time></button>`,
-      10,
-    );
-  }
+  add(
+    "event",
+    "Событие ленты",
+    (
+      glyph = "ListPlus",
+      title = "Дальний берег",
+      detail = "Добавлено в список",
+      time = "12:30",
+    ) =>
+      `<button class="hm-event watchlist"><i>${art[glyph]}</i><span>${title}<small>${detail}</small></span><time>${time}</time></button>`,
+    10,
+  );
   add(
     "sort.disabled",
     "Недоступное перемещение",
@@ -244,12 +201,23 @@ DS.home = (key, ...args) => library[key][2](...args);
       10,
     );
   }
-  for (const glyph of ["CircleCheck", "CircleAlert", "Inbox", "WifiOff"]) {
+  for (const glyph of [
+    "CircleCheck",
+    "CircleAlert",
+    "Inbox",
+    "WifiOff",
+    "MovieNight",
+    "Tickets",
+  ]) {
     add(
       "summary." + glyph,
       "Сводка · " + glyph,
-      (title = "На сегодня всё", detail = "Задач нет") =>
-        `<div class="hm-summary">${drawHomeArt(glyph)}<h2>${title}</h2><p>${detail}</p></div>`,
+      (
+        title = (homeArt[glyph] || scenes[glyph])[0],
+        detail = "",
+        action = "",
+      ) =>
+        `<div class="hm-summary">${drawScene(glyph)}<h2>${title}</h2><p>${detail}</p>${action}</div>`,
       8,
     );
   }
@@ -263,7 +231,7 @@ DS.home = (key, ...args) => library[key][2](...args);
   add(
     "task.loading",
     "Загрузка",
-    () => '<div class="hm-load" aria-busy="true"><div></div><div></div></div>',
+    () => '<div class="ds-skeleton" aria-busy="true"><b></b></div>',
     8,
   );
   add(

@@ -1,6 +1,7 @@
 const componentJump = document.createElement("div");
 componentJump.style.cssText =
   "position:fixed;z-index:50;max-width:92vw;background:#202634;color:white;padding:10px 14px;border-radius:9px;box-shadow:0 4px 16px #10111430;font:600 14px/1.5 Segoe UI,sans-serif";
+componentJump.className = "component-jump";
 componentJump.hidden = true;
 document.body.append(componentJump);
 function hideJump() {
@@ -16,6 +17,7 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("pointerdown", (e) => {
   if (!componentJump.contains(e.target)) hideJump();
 });
+document.addEventListener("scroll", hideJump, true);
 window.addEventListener("wheel", hideJump, { passive: true });
 window.addEventListener("message", (e) => {
   if (
@@ -27,6 +29,10 @@ window.addEventListener("message", (e) => {
     !Array.isArray(e.data.keys)
   )
     return;
+  const modal = document.querySelector("dialog[open]");
+  if (modal && modal.querySelector("iframe")?.contentWindow !== e.source)
+    return;
+  (modal || document.body).append(componentJump);
   const keys = e.data.keys.filter(
     (k) => typeof k === "string" && /^[a-zA-Z0-9_.-]+$/.test(k),
   );
@@ -68,8 +74,7 @@ window.addEventListener("message", (e) => {
         link.style.cssText =
           "color:white;display:block;padding:5px 0;text-decoration:underline";
         link.textContent =
-          (a === catalogue ? "" : i ? "Контейнер" : "Открыть компонент") +
-          " · " +
+          (a === catalogue ? "" : i ? "Контейнер · " : "Открыть компонент · ") +
           a.textContent;
         return link;
       }),
@@ -90,5 +95,5 @@ window.addEventListener("message", (e) => {
   }
   document
     .querySelector("#hint")
-    .replaceChildren("Дизайн-система DS1 · ", ...links);
+    ?.replaceChildren("Дизайн-система DS1 · ", ...links);
 });

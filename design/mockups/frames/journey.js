@@ -28,7 +28,7 @@ const go = (name, to, variant = "main") =>
       ? h("member.delete.ready", t(name))
       : variant === "soft"
         ? DS.button("b" + seq++, t(name), "soft")
-        : j("submit", t(name)),
+        : DS.button("b" + seq++, t(name), "primary"),
     to,
   );
 const alt = (name, to) => go(name, to, "soft"),
@@ -42,9 +42,9 @@ const field = (name, value = "", error = "") =>
       t(value) +
       '"' +
       (error ? ' aria-invalid="true"' : ""),
-  ) + (error ? j("error", t(error)) : "");
+  ) + (error ? h("text.error", t(error)) : "");
 const row = (name, value) => j("row", t(name), t(value)),
-  note = (msg) => j("body", t(msg)),
+  note = (msg) => h("text.body", t(msg)),
   toast = (msg) => DS.toast(t(msg));
 const choice = (items, ...selected) =>
   j("choices", t(items).split("/"), selected);
@@ -127,11 +127,9 @@ if (q.has("pick")) {
     }
   });
 
-if (
-  !q.has("pick") &&
-  q.has("advance") &&
-  ["TITLE.rate.chosen", "TITLE.rate.last"].includes(id)
-) {
+const timedRating = ["TITLE.rate.chosen", "TITLE.rate.last"].includes(id);
+if (timedRating) document.documentElement.dataset.autoStep = "rating";
+if (timedRating && ((!q.has("pick") && q.has("advance")) || q.has("preview"))) {
   setTimeout(() => {
     q.delete("score");
     q.delete("advance");

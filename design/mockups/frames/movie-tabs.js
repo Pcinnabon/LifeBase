@@ -67,3 +67,4 @@ const tabs = movieStates.map(({ title, id }, i) => [
   "DDark",
 ]);
 document.documentElement.dataset.states = tabs.length;
+globalThis.registerFlowTabs?.('movie', tabs);

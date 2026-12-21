@@ -113,8 +113,8 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
     "Изменить запись|Edit entry",
     () =>
       editor() +
-      j(
-        "error",
+      h(
+        "text.error",
         t(
           "Не сохранено. Проверьте подключение.|Not saved. Check your connection.",
         ),

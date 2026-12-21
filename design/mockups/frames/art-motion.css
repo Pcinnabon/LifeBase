@@ -1,0 +1,201 @@
+/* Each drawing keeps its section colour in isolation. Contextual drawings
+   (offline, unavailable, empty) inherit the surrounding section. */
+svg[data-ds^="art."] {
+  --line: var(--on-surface);
+  --paper: var(--surface-container);
+  --leaf: var(--art-tone, var(--primary));
+  --accent: var(--art-detail, var(--on-primary-container));
+}
+.cin-source,
+.jr-layout.watchlist,
+[data-tone="watchlist"],
+svg[data-ds="art.MovieNight"],
+svg[data-ds="art.Tickets"] {
+  --art-tone: var(--watchlist);
+  --art-detail: var(--on-watchlist-container);
+}
+.jr-layout.workouts,
+[data-tone="workouts"],
+svg[data-ds="art.Lift"],
+svg[data-ds="art.Trophy"] {
+  --art-tone: var(--workouts);
+  --art-detail: var(--on-workouts-container);
+}
+.jr-layout.health,
+[data-tone="health"],
+svg[data-ds="art.Balance"] {
+  --art-tone: var(--health);
+  --art-detail: var(--on-health-container);
+}
+
+/* Keep the approved drawing as both the resting pose and the reduced-motion version. */
+@media (prefers-reduced-motion: no-preference) {
+  svg[viewBox="0 0 240 180"] {
+    --scene: calc(var(--motion-duration-scene) * var(--motion-scale, 1));
+    --beat: calc(var(--motion-duration-fast) * var(--motion-scale, 1));
+    --gesture: var(--scene) var(--motion-ease-draw) backwards;
+  }
+  /* Welcome: the leaves stir and the lights inside the doorway appear. */
+  svg[viewBox="0 0 240 180"][width="300"] > g > path:nth-child(2) {
+    transform-origin: 57px 130px;
+    animation: sway var(--gesture);
+  }
+  svg[viewBox="0 0 240 180"][width="300"] > g > path:last-child,
+  svg[data-ds^="art."] > path:nth-child(2) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sparkle var(--gesture) var(--beat);
+  }
+  /* Trophy: the wreath unfolds from the bottom up. */
+  svg[viewBox="0 0 240 180"][width="250"] > g > path {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: bloom var(--gesture);
+  }
+  svg[viewBox="0 0 240 180"][width="250"] > g:nth-child(3n) > path {
+    animation-delay: var(--beat);
+  }
+  /* The ticket settles into the popcorn bucket. */
+  svg[viewBox="0 0 240 180"][width="280"] > g {
+    animation: drop-in var(--gesture);
+  }
+  [data-ds="art.Balance"] > path:last-child,
+  [data-ds="art.CircleCheck"] > path:nth-child(8) {
+    stroke-dasharray: 42;
+    animation: trace-check var(--gesture) var(--beat);
+  }
+  [data-ds="art.Lift"] > g {
+    animation: lift-bar var(--gesture);
+  }
+  [data-ds="art.Device"] > rect:nth-child(5) {
+    animation: highlight var(--gesture);
+  }
+  [data-ds="art.MovieNight"] > circle,
+  [data-ds="art.MovieNight"] > path:last-child {
+    transform-origin: 120px 90px;
+    animation: play-pulse var(--gesture);
+  }
+  [data-ds="art.Inbox"] > g {
+    animation: drop-in var(--gesture);
+  }
+  [data-ds="art.Inbox"] > g:nth-of-type(2) {
+    animation-delay: var(--beat);
+  }
+  [data-ds="art.WifiOff"] > path:nth-child(4) {
+    animation: signal var(--gesture);
+  }
+  [data-ds="art.CircleAlert"] > path:nth-child(8) {
+    animation: attention var(--gesture);
+  }
+}
+@keyframes sway {
+  0% {
+    rotate: -19deg;
+  }
+  55% {
+    rotate: 9deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes sparkle {
+  0% {
+    opacity: 0;
+    scale: 0.35;
+    translate: 0 5px;
+  }
+  70% {
+    opacity: 1;
+    scale: 1.12;
+    translate: 0 -2px;
+  }
+  100% {
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@keyframes bloom {
+  from {
+    scale: 0;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes drop-in {
+  0% {
+    translate: 0 -17px;
+    opacity: 0;
+  }
+  65% {
+    translate: 0 3px;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes trace-check {
+  from {
+    stroke-dashoffset: 42;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lift-bar {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40%,
+  60% {
+    translate: 0 -15px;
+  }
+}
+@keyframes highlight {
+  0% {
+    opacity: 0.15;
+  }
+  65% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.55;
+  }
+}
+@keyframes play-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  35% {
+    scale: 0.82;
+  }
+  68% {
+    scale: 1.09;
+  }
+}
+@keyframes signal {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  35%,
+  85% {
+    opacity: 0.12;
+  }
+}
+@keyframes attention {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  35% {
+    translate: 0 -8px;
+  }
+  65% {
+    translate: 0 2px;
+  }
+}

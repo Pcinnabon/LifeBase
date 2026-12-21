@@ -1,3 +1,4 @@
+@import url("art-motion.css");
 * {
   box-sizing: border-box;
 }
@@ -277,13 +278,14 @@ dialog p {
   }
 }
 
-button.soft {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
+button.soft,
 button:disabled[aria-busy="true"] {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
+  background: var(--tint, var(--primary-container));
+  color: var(--deep, var(--on-primary-container));
+}
+button.primary.health:not(:disabled) {
+  background: var(--health-strong);
+  color: var(--on-health-strong);
 }
 button.icon {
   background: transparent;
@@ -375,4 +377,47 @@ a.primary:active {
 .ds-skeleton b:after {
   width: 55%;
   margin-top: 8px;
+}
+
+[data-tone="workouts"] {
+  --tone: var(--workouts);
+  --ink: var(--on-workouts);
+  --tint: var(--workouts-container);
+  --deep: var(--on-workouts-container);
+}
+[data-tone="health"] {
+  --tone: var(--health-strong);
+  --ink: var(--on-health-strong);
+  --tint: var(--health-container);
+  --deep: var(--on-health-container);
+}
+.cin-source, [data-tone="watchlist"] {
+  --tone: var(--watchlist);
+  --ink: var(--on-watchlist);
+  --tint: var(--watchlist-container);
+  --deep: var(--on-watchlist-container);
+}
+button.primary {
+  background: var(--tone, var(--primary));
+  color: var(--ink, var(--on-primary));
+}
+.ds-chip[aria-pressed="true"] {
+  background: var(--tint, var(--primary-container));
+  color: var(--deep, var(--on-primary-container));
+}
+.ds-chip[aria-label] {
+  padding: 0;
+  outline-offset: 2px;
+}
+.ds-chip[aria-label][aria-pressed="true"] {
+  outline: 2px solid var(--on-surface);
+}
+.ds-chip {
+  min-height: 32px;
+  height: auto;
+  background: var(--surface-container-high);
+  white-space: normal;
+  border-radius: 16px;
+  font-size: 14px;
+  padding: 0 12px;
 }

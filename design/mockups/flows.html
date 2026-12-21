@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Сценарии · LifeBase</title>
+  <link rel="stylesheet" href="../../web/src/styles/tokens.css" />
+  <link rel="stylesheet" href="frames/auth-font.css" />
+  <link rel="stylesheet" href="flows.css" />
+  <body>
+    <aside>
+      <a class="brand" href="hub.html"
+        ><img src="../logo.svg" width="32" alt="" />LifeBase
+        <small>Хаб ↗</small></a
+      >
+      <label
+        ><i data-i="search"></i
+        ><input
+          type="search"
+          placeholder="Поиск по названию или ID"
+          aria-label="Поиск по названию или ID"
+      /></label>
+      <div class="cap">Сценарии <span id="total"></span></div>
+      <nav></nav>
+    </aside>
+    <div id="shade"></div>
+    <header>
+      <button id="menu" aria-label="Разделы"><i data-i="menu"></i></button>
+      <div class="heading">
+        <small id="topic"></small>
+        <h1></h1>
+      </div>
+      <div class="switch">
+        <button id="mobile" title="Телефон">
+          <i data-i="phone"></i><span>Телефон</span></button
+        ><button id="desktop" title="Компьютер">
+          <i data-i="monitor"></i><span>Компьютер</span>
+        </button>
+      </div>
+      <button
+        class="pick"
+        aria-pressed="false"
+        title="Выделить элемент"
+        aria-label="Выделить элемент"
+      >
+        <i data-i="pick"></i><span>Выделить</span>
+      </button>
+      <button id="theme" title="Сменить тему" aria-label="Сменить тему">
+        <i data-i="moon"></i>
+      </button>
+      <button id="lang" title="Язык макетов">RU</button>
+    </header>
+    <main><div id="world"></div></main>
+    <footer>
+      <button id="branch"></button
+      ><button id="minus" title="Уменьшить">−</button><output></output
+      ><button id="plus" title="Увеличить">+</button
+      ><button id="fit" title="Весь сценарий" aria-label="Весь сценарий">
+        <i data-i="fit"></i>
+      </button>
+    </footer>
+    <dialog>
+      <div>
+        <span id="again"></span><button id="copy"></button
+        ><button
+          class="pick"
+          aria-pressed="false"
+          title="Выделить элемент"
+          aria-label="Выделить элемент"
+        >
+          <i data-i="pick"></i><span>Выделить</span></button
+        ><a id="original" target="_blank">На исходный холст ↗</a
+        ><button id="close" aria-label="Закрыть">×</button>
+      </div>
+      <section></section>
+    </dialog>
+    <div role="status" hidden></div>
+    <script defer src="replay.js"></script>
+    <script src="frames/journey-tabs.js"></script>
+    <script src="frames/titles.js"></script>
+    <script src="frames/sharing.js"></script>
+    <script src="frames/training.js"></script>
+    <script src="frames/programs.js"></script>
+    <script src="frames/tracking.js"></script>
+    <script src="frames/recovery.js"></script>
+    <script src="frames/journey-index.js"></script>
+    <script src="flows-data.js"></script>
+    <script src="ds-links.js"></script>
+    <script src="flows.js"></script>
+    <script type="module" src="frames/auth-tabs.js"></script>
+    <script type="module" src="frames/on-tabs.js"></script>
+    <script type="module" src="frames/today-tabs.js"></script>
+    <script type="module" src="frames/sections-tabs.js"></script>
+    <script type="module" src="frames/movie-tabs.js"></script>
+    <script type="module" src="frames/profile-tabs.js"></script>
+  </body>
+</html>
