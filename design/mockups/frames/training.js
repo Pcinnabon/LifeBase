@@ -13,10 +13,11 @@ groupOf(19, "TRAIN.today", "", (p) => {
         "Зарядка|Morning routine",
         "5 / 12 мин|5 / 12 min",
         "TRAIN.practice",
+        "ListChecks",
       ) +
-      task("Мои занятия|My activities", "2", "PROG.list") +
-      task("Календарь|Calendar", "Июнь|June", "CAL.day") +
-      task("Статистика|Statistics", "Месяц|Month", "CAL.stats") +
+      task("Мои занятия|My activities", "2", "PROG.list", "Library") +
+      task("Календарь|Calendar", "Июнь|June", "CAL.day", "CalendarDays") +
+      task("Статистика|Statistics", "Месяц|Month", "CAL.stats", "ChartColumn") +
       alt("Изменить порядок|Change order", "HOME.order"),
   );
   p(
@@ -32,6 +33,7 @@ groupOf(19, "TRAIN.today", "", (p) => {
         go("Начать сегодня|Start today", "T5.warmup"),
         alt("Не сейчас|Not now", "TRAIN.today"),
       ),
+    "TRAIN.today",
   );
   p(
     "miss",
@@ -42,11 +44,15 @@ groupOf(19, "TRAIN.today", "", (p) => {
         "Зарядка|Morning routine",
         "Отметьте причину или выполненное занятие.|Log a reason or a completed session.",
       ) +
-      choice("Болезнь/Занятость/Лень/Отдых|Sick/Busy/Lazy/Rest", 1) +
+      choice(
+        "Нет времени/Болею/Нет желания/День отдыха|Busy/Sick/Not feeling it/Rest day",
+        0,
+      ) +
       actions(
-        go("Сохранить|Save", "CAL.day.detail"),
-        alt("Всё выполнено|Mark complete", "TRAIN.result"),
+        go("Сохранить|Save", "CAL.day"),
+        alt("Всё выполнено|Mark complete", "TRAIN.result.routine"),
       ),
+    "CAL.day.missed",
   );
   p(
     "empty",
@@ -54,9 +60,13 @@ groupOf(19, "TRAIN.today", "", (p) => {
     () =>
       summary(
         "Первое занятие|First activity",
-        "LifeBase",
+        "",
         "Начните с примера или составьте свой план.|Use a sample or build a plan.",
       ) + go("Добавить занятие|Add activity", "PROG.new"),
+  );
+  p("loading", "Тренировки|Workouts", () => h("cinema.loading"));
+  p("error", "Тренировки|Workouts", () =>
+    retry("Проверьте подключение.|Check your connection.", "TRAIN.today"),
   );
 });
 groupOf(19, "T5", "TRAIN.today", (p) => {
@@ -99,7 +109,7 @@ groupOf(19, "T5", "TRAIN.today", (p) => {
     () =>
       j("progress", 6, en) +
       sets() +
-      task("Планка|Plank", "2 × 00:45", "TRAIN.timer.exercise") +
+      task("Планка|Plank", "2 × 00:45", "TRAIN.timer.exercise", "Timer") +
       actions(
         go("Отдых · 01:30|Rest · 01:30", "TRAIN.timer"),
         alt("Заметка|Note", "T5.note"),
@@ -120,12 +130,10 @@ groupOf(19, "T5", "TRAIN.today", (p) => {
     "finish",
     "Завершение|Finish session",
     () =>
-      summary(
-        "60 %",
-        "6 / 10",
-        "Для зачёта нужен ещё один подход. Иначе день A повторится.|One more set to reach 70%. Otherwise day A repeats.",
-      ) +
-      actions(
+      ask(
+        "T5",
+        "Завершить занятие?|Finish the session?",
+        "Сделано 6 из 10 подходов. Для зачёта нужен ещё один, иначе день A повторится.|6 of 10 sets done. One more counts the session, otherwise day A repeats.",
         go("Продолжить|Resume", "T5"),
         alt("Завершить сейчас|Finish now", "TRAIN.result.partial"),
       ),
@@ -138,6 +146,7 @@ groupOf(19, "T5", "TRAIN.today", (p) => {
       DS.notice(
         t("Без сети · 2 изменения на устройстве|Offline · 2 changes on device"),
       ) +
+      j("progress", 7, en) +
       sets(3) +
       go("Завершить|Finish", "PWA.sync"),
   );
@@ -251,7 +260,7 @@ groupOf(19, "TRAIN.result", "TRAIN.today", (p) => {
     [
       "partial",
       "6 / 10",
-      "Меньше 70 % · Повторим день A|Below 70% · Repeat day A",
+      "Меньше 70% · Повторим день A|Below 70% · Repeat day A",
     ],
     [
       "routine",

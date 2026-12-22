@@ -57,6 +57,7 @@ const movieStates = [
     state: "empty",
     title: "Нет совпадений",
   },
+  { base: "W3", id: "W3.gone", state: "gone", title: "Запись удалена" },
 ];
 const tabs = movieStates.map(({ title, id }, i) => [
   title,
@@ -67,4 +68,4 @@ const tabs = movieStates.map(({ title, id }, i) => [
   "DDark",
 ]);
 document.documentElement.dataset.states = tabs.length;
-globalThis.registerFlowTabs?.('movie', tabs);
+globalThis.registerFlowTabs?.("movie", tabs);

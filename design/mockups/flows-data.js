@@ -303,7 +303,8 @@ flow(
   "Карточка фильма",
   "W2 W3",
   "W2|Сериал|W3.series",
-  "W2|Запись удалена|W3.missing",
+  "W2|Нет постера|W3.missing",
+  "W2|Запись удалена|W3.gone",
   "W2|Ошибка|W3.error",
   "W2|Нет сети|W3.offline",
 );
@@ -336,24 +337,25 @@ flow(
   "scores",
   "Оценки зрителей",
   "W3 TITLE.rate.group",
-  "W3|Личный список|TITLE.rate.single",
+  "W3|Моя оценка|TITLE.rate.single",
 );
 flow(
   "settings",
   "Управление списком",
   "W2 SHARE.list SHARE.list.delete W1",
   "W1|Лимит списков|SHARE.list.limit",
+  "W2|Не владелец|SHARE.list.member",
 );
 flow(
   "people",
   "Участники и владелец",
-  "SHARE.list SHARE.people SHARE.people.member SHARE.people.owner",
-  "SHARE.people.member|Исключить|SHARE.people.remove",
+  "SHARE.list SHARE.people SHARE.people.owner SHARE.people.member",
+  "SHARE.people|Исключить|SHARE.people.remove",
 );
 flow(
   "share",
   "Пригласить в список",
-  "SHARE.list SHARE.invite SHARE.invite.copied SHARE.invite.accept",
+  "SHARE.list SHARE.invite SHARE.invite.link SHARE.invite.copied SHARE.invite.accept",
   "SHARE.invite|Отозвать|SHARE.invite.revoke SHARE.invite.revoked",
   "SHARE.invite.copied|Ссылка истекла|SHARE.invite.expired",
 );
@@ -417,14 +419,15 @@ flow(
 flow(
   "routine",
   "Настроить практику",
-  "PROG.list PROG.practice PROG.practice.edit PROG.practice.item",
+  "PROG.list PROG.card.practice PROG.practice.edit PROG.practice.item",
   "PROG.practice.edit|Короткая версия|PROG.practice.short",
+  "PROG.list|Новая практика|PROG.new PROG.practice",
 );
 flow(
   "days",
   "Изменить расписание",
   "PROG.list PROG.card PROG.card.days PROG.list",
-  "PROG.list|Практика|PROG.practice.edit PROG.card.daily",
+  "PROG.list|Практика|PROG.card.practice PROG.card.daily",
   "PROG.card|Скачать|PROG.card.export",
 );
 flow(
@@ -438,7 +441,7 @@ flow(
 flow(
   "archive",
   "Архив программ",
-  "PROG.card PROG.archive.confirm PROG.archive PROG.archive.delete",
+  "PROG.card PROG.archive.confirm PROG.archive PROG.archive.item PROG.archive.delete",
   "PROG.archive|Нет программ|PROG.archive.empty",
 );
 flow(
@@ -446,6 +449,8 @@ flow(
   "День в календаре",
   "CAL.day CAL.day.detail",
   "CAL.day|Будущая дата|CAL.day.future",
+  "CAL.day|Пропуск|CAL.day.missed TRAIN.today.miss",
+  "CAL.day|Загрузка|CAL.day.loading CAL.day.error",
 );
 flow(
   "bulk",
@@ -466,6 +471,14 @@ flow(
   "Статистика",
   "CAL.stats CAL.stats.reasons",
   "CAL.stats|Нет данных|CAL.stats.empty",
+  "CAL.stats|Загрузка|CAL.stats.loading CAL.stats.error",
+);
+flow(
+  "train-loading",
+  "Загрузка раздела",
+  "TRAIN.today.loading TRAIN.today",
+  "TRAIN.today.loading|Сбой|TRAIN.today.error",
+  "TRAIN.today|Мои занятия|PROG.list.loading PROG.list.error",
 );
 section("Здоровье", "heart");
 flow(
@@ -495,7 +508,19 @@ flow(
   "Z.history.noGoal Z.goal Z.history",
   "Z.goal|Убрать цель|Z.goal.none",
 );
-flow("history", "История веса", "Z.history Z.history.edit Z.history.delete");
+flow(
+  "history",
+  "История веса",
+  "Z.history Z.history.edit Z.history.delete",
+  "Z.history|Другой день|Z.history.add",
+);
+flow(
+  "health-loading",
+  "Загрузка раздела",
+  "Z.weight.loading Z.weight",
+  "Z.weight.loading|Сбой|Z.weight.error",
+  "Z.weight.loading|Нет сети|Z.weight.offline",
+);
 section("Система", "monitor");
 flow(
   "install",
@@ -513,7 +538,7 @@ flow(
   "PWA.sync|Выйти|PWA.sync.logout",
   "PWA.sync|Только чтение|PWA.sync.read",
   "PWA.sync.busy|Сбой|PWA.sync.error",
-  "PWA.sync.busy|Войти заново|PWA.sync.expired",
+  "PWA.sync.busy|Запись старше 48 ч|PWA.sync.expired",
 );
 flow(
   "lost",

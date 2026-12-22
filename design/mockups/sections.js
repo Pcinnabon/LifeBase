@@ -252,9 +252,7 @@ function render() {
                 }
                 return;
               }
-              location.href = journeyBoard
-                ? destination(target.dataset.jump)
-                : "journey.html#" + target.dataset.jump;
+              location.href = destination(target.dataset.jump);
               return;
             }
           }

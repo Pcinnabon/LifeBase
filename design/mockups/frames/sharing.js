@@ -6,13 +6,22 @@ groupOf(18, "SHARE.list", "W2", (p) => {
     () =>
       field("Название|Name", name) +
       go("Сохранить|Save", "W2") +
-      task("Участники|Members", "3", "SHARE.people") +
-      task("Пригласить|Invite", "По ссылке|By link", "SHARE.invite") +
-      task("Метки|Labels", "2", "SHARE.labels") +
+      task("Участники|Members", "3", "SHARE.people", "UsersRound") +
+      task("Пригласить|Invite", "По ссылке|By link", "SHARE.invite", "Link") +
+      task("Метки|Labels", "2", "SHARE.labels", "Tag") +
       actions(
         alt("Выйти из списка|Leave watchlist", "SHARE.leave"),
         del("Удалить список|Delete watchlist", "SHARE.list.delete"),
       ),
+  );
+  p(
+    "member",
+    "Настройки списка|Watchlist settings",
+    () =>
+      panel(row("Название|Name", name), row("Владелец|Owner", "@lena_k")) +
+      task("Участники|Members", "3", "SHARE.people.member", "UsersRound") +
+      task("Метки|Labels", "2", "SHARE.labels", "Tag") +
+      alt("Выйти из списка|Leave watchlist", "SHARE.leave"),
   );
   p(
     "new",
@@ -68,10 +77,12 @@ groupOf(18, "SHARE.people", "SHARE.list", (p) => {
     () =>
       panel(
         row("@lena_k", "Владелец|Owner"),
+        row("@dima_s", "Участник|Member"),
         row("Вы|You", "Участник|Member"),
       ) +
       note("Можно менять записи и метки.|You can edit entries and labels.") +
       alt("Выйти|Leave", "SHARE.leave"),
+    "SHARE.list.member",
   );
   p(
     "owner",
@@ -100,42 +111,52 @@ groupOf(18, "SHARE.people", "SHARE.list", (p) => {
     "SHARE.people",
   );
 });
-groupOf(18, "SHARE.invite", "SHARE.people", (p) => {
-  p(
-    "",
-    "Приглашение|Invitation",
-    () =>
-      summary(
-        "1 приглашение|1 invitation",
-        "Кино по пятницам|Friday movie night",
-        "Одноразовая ссылка до 15 июня.|Single use until June 15.",
-      ) +
-      jump(
-        h(
-          "member.copy",
-          t("Ссылка|Link"),
-          "https://example.test/i/demo",
-          t("Копировать|Copy"),
-        ),
-        "SHARE.invite.copied",
-      ) +
-      actions(
-        go("Создать ссылку|Create link", "SHARE.invite.copied"),
-        alt("Отозвать|Revoke", "SHARE.invite.revoke"),
-      ),
-  );
-  p(
-    "copied",
-    "Приглашение|Invitation",
-    () =>
-      toast("Ссылка скопирована|Link copied") +
+groupOf(18, "SHARE.invite", "SHARE.list", (p) => {
+  const until = "До 21 июня, 18:00|Until June 21, 18:00";
+  const intro = () =>
+    note(
+      "По одноразовой ссылке к списку присоединится один человек.|One person can join the watchlist with this link.",
+    ) + go("Создать ссылку|Create link", "SHARE.invite.link");
+  // The server keeps only a hash of the link, so it is shown once: right after creation.
+  const link = () =>
+    h("member.qr") +
+    note(until) +
+    jump(
       h(
         "member.copy",
         t("Ссылка|Link"),
         "https://example.test/i/demo",
-        t("Копировать|Copy"),
-      ) +
-      go("Готово|Done", "SHARE.people"),
+        t("Копировать ссылку|Copy link"),
+      ),
+      "SHARE.invite.copied",
+    ) +
+    note(
+      "Сохраните ссылку: позже её нельзя будет открыть.|Save the link: you can’t open it later.",
+    ) +
+    actions(
+      go("Поделиться|Share", "SHARE.invite.copied"),
+      alt("Готово|Done", "SHARE.invite"),
+    );
+  p(
+    "",
+    "Приглашение|Invitation",
+    () =>
+      intro() +
+      h("member.heading", t("Активные|Active")) +
+      h(
+        "member.group",
+        jump(
+          h("member.exit", t("Отозвать|Revoke"), "X", t(until)),
+          "SHARE.invite.revoke",
+        ),
+      ),
+  );
+  p("link", "Приглашение|Invitation", link, "SHARE.invite");
+  p(
+    "copied",
+    "Приглашение|Invitation",
+    () => toast("Ссылка скопирована|Link copied") + link(),
+    "SHARE.invite",
   );
   p(
     "revoke",
@@ -155,12 +176,9 @@ groupOf(18, "SHARE.invite", "SHARE.people", (p) => {
     "Приглашение|Invitation",
     () =>
       toast("Ссылка отозвана|Link revoked") +
-      summary(
-        "Нет активных ссылок|No active links",
-        "Кино по пятницам|Friday movie night",
-        "Создайте новую для следующего участника.|Create one for the next member.",
-      ) +
-      go("Создать ссылку|Create link", "SHARE.invite"),
+      intro() +
+      h("member.heading", t("Активные|Active")) +
+      note("Нет активных ссылок|No active links"),
   );
   p(
     "accept",
@@ -182,8 +200,8 @@ groupOf(18, "SHARE.invite", "SHARE.people", (p) => {
     "Приглашение|Invitation",
     () =>
       summary(
-        "Ссылка недействительна|Invalid link",
-        "LifeBase",
+        "Ссылка не работает|Link doesn’t work",
+        "",
         "Попросите владельца прислать новую.|Ask the owner for a new link.",
         "CircleAlert",
       ) + go("На главную|Home", "H1"),
@@ -195,8 +213,14 @@ groupOf(18, "SHARE.labels", "SHARE.list", (p) => {
     "",
     "Метки|Labels",
     () =>
-      task("На вечер|Movie night", "7", "SHARE.labels.edit") +
-      task("С семьёй|Family", "4", "SHARE.labels.edit") +
+      jump(
+        j("label", t("На вечер|Movie night"), t("7 записей|7 titles"), "red"),
+        "SHARE.labels.edit",
+      ) +
+      jump(
+        j("label", t("С семьёй|Family"), t("4 записи|4 titles"), "teal"),
+        "SHARE.labels.edit",
+      ) +
       go("Добавить метку|Add label", "SHARE.labels.new"),
   );
   for (const edit of [false, true])
@@ -222,7 +246,12 @@ groupOf(18, "SHARE.labels", "SHARE.list", (p) => {
         "Название|Name",
         "На вечер|Movie night",
         "Такая метка уже есть|Label already exists",
-      ) + j("palette"),
+      ) +
+      j("palette") +
+      actions(
+        go("Сохранить|Save", "SHARE.labels.duplicate"),
+        alt("Отмена|Cancel", "SHARE.labels"),
+      ),
     "SHARE.labels",
   );
   p(
@@ -257,7 +286,7 @@ groupOf(18, "SHARE.leave", "SHARE.list", (p) => {
         detail,
         suffix === "last" ? "Выйти и удалить|Leave and delete" : "Выйти|Leave",
         "W1",
-        "SHARE.list",
+        suffix ? "SHARE.list" : "SHARE.list.member",
       ),
     );
 });

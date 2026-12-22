@@ -62,7 +62,7 @@ a:focus-visible,
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-.primary {
+:where(button, a).primary {
   background: var(--primary);
   color: var(--on-primary);
   width: 100%;
@@ -292,7 +292,7 @@ button.icon {
   width: 48px;
 }
 button,
-.primary {
+a.primary {
   border-radius: 4px;
 }
 button:hover:not(:disabled) {

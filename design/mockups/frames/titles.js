@@ -1,14 +1,18 @@
 groupOf(17, "TITLE.add", "W2", (p) => {
-  const search = () => field("Поиск в TMDB|Search TMDB", "Шарада|Charade");
+  const search = (text = "Шарада|Charade") =>
+    field("Поиск в TMDB|Search TMDB", text);
   p(
     "",
     "Добавить фильм|Add a title",
     () =>
       search() +
       jump(film(undefined, "1963 · TMDB"), "TITLE.add.preview") +
-      task(
-        "Шарада|Charade",
-        "Уже есть в списке|Already in watchlist",
+      jump(
+        film(
+          "Шарада 2|Charade 2",
+          "1965 · Уже есть в списке|1965 · Already in watchlist",
+          "Комедия|Comedy",
+        ),
         "TITLE.add.duplicate",
       ) +
       alt("Ввести вручную|Add manually", "TITLE.add.manual"),
@@ -18,9 +22,12 @@ groupOf(17, "TITLE.add", "W2", (p) => {
     "Карточка TMDB|TMDB preview",
     () =>
       film(undefined, "1963 · TMDB") +
-      choice("Фильм/Сериал|Film/Series", 0) +
+      choice(
+        "Фильм/Сериал/Мультфильм/Мультсериал/Аниме|Film/Series/Cartoon/Animated series/Anime",
+        0,
+      ) +
       choice("Комедия/Детектив/Драма|Comedy/Mystery/Drama", 0, 1) +
-      choice("Хочу/Смотрю/Пауза/Посмотрел|Want/Watching/Paused/Watched", 0) +
+      choice("Хотим/Смотрим/Пауза/Посмотрели|Want/Watching/Paused/Watched", 0) +
       go("В киносписок|Add to watchlist", "TITLE.add.saved"),
     "TITLE.add",
   );
@@ -44,18 +51,23 @@ groupOf(17, "TITLE.add", "W2", (p) => {
     () =>
       field("Название|Title", "", "Введите название|Enter a title") +
       field("Год|Year", "1963") +
-      alt("Отмена|Cancel", "TITLE.add"),
+      actions(
+        go("Добавить|Add", "TITLE.add.invalid"),
+        alt("Отмена|Cancel", "TITLE.add"),
+      ),
   );
   p(
     "duplicate",
     "Уже в списке|Already added",
-    () => film(undefined, "1963") + go("Открыть запись|Open entry", "W3"),
+    () =>
+      film("Шарада 2|Charade 2", "1965", "Комедия|Comedy") +
+      go("Открыть запись|Open entry", "W3"),
   );
   p(
     "empty",
-    "Нет совпадений|No matches",
+    "Добавить фильм|Add a title",
     () =>
-      search() +
+      search("Океан|Ocean") +
       summary(
         "Ничего не нашли|No results",
         "TMDB",
@@ -63,10 +75,14 @@ groupOf(17, "TITLE.add", "W2", (p) => {
       ) +
       go("Ввести вручную|Add manually", "TITLE.add.manual"),
   );
-  p("loading", "Поиск|Search", () => search() + h("cinema.loading"));
+  p(
+    "loading",
+    "Добавить фильм|Add a title",
+    () => search() + h("cinema.loading"),
+  );
   p(
     "error",
-    "Поиск|Search",
+    "Добавить фильм|Add a title",
     () =>
       search() +
       retry("Поиск TMDB недоступен.|TMDB search is unavailable.", "TITLE.add") +
@@ -264,6 +280,17 @@ groupOf(17, "TITLE.delete", "W3", (p) =>
       "Удалить|Remove",
       "W2",
       "W3",
+      "danger",
+      {
+        title: "Фильм|Movie",
+        previous: "W2",
+        render: () =>
+          film(undefined, "1963") +
+          panel(
+            row("Моя оценка|My rating", "8"),
+            row("Средняя|Average", "8,2|8.2"),
+          ),
+      },
     ),
   ),
 );

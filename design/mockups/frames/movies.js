@@ -72,7 +72,17 @@ window.moviesReady = (async () => {
         ? error
         : s === "offline"
           ? offline
-          : "";
+          : s === "gone"
+            ? message(
+                r("Записи больше нет", "Title removed"),
+                r(
+                  "Её удалил другой участник списка.",
+                  "Another member removed it from the watchlist.",
+                ),
+                r("К списку", "Back to watchlist"),
+                "CircleAlert",
+              )
+            : "";
   const genres = r(
     ["Детектив", "Ужасы", "Нуар", "Комедия", "", "", "Фантастика"],
     ["Mystery", "Horror", "Noir", "Comedy", "", "", "Science fiction"],
@@ -235,6 +245,7 @@ window.moviesReady = (async () => {
     if (key === "cinema.list") el.dataset.jump = "W2.multiple";
     if (el.matches("button") && el.textContent.includes(create))
       el.dataset.jump = "SHARE.list.new";
+    if (s === "gone" && el.matches(".primary")) el.dataset.jump = "W2";
     if (el.matches("button") && el.textContent.includes(add))
       el.dataset.jump = "TITLE.add";
   }
@@ -246,7 +257,6 @@ window.moviesReady = (async () => {
       '[data-ds="cinema.desktopHeader"] > div:first-of-type, [data-ds="cinema.phoneHeader"] > div',
     )
     ?.setAttribute("data-jump", "SHARE.list");
-  main.querySelector(".cin-back")?.setAttribute("data-jump", "W2");
   main
     .querySelectorAll("[data-ds]")
     .forEach(
@@ -261,7 +271,7 @@ window.moviesReady = (async () => {
         (item) => item.id === link.dataset.jump,
       );
       if (state < 0) {
-        location.href = "../journey.html#" + link.dataset.jump;
+        location.href = "../" + destination(link.dataset.jump);
         return;
       }
       q.set("state", state);

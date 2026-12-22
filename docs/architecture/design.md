@@ -24,6 +24,18 @@ Use shared theme roles for current components. Treat frozen visual references as
 
 The approved navigation map and canvas format establish the review workflow. Keep screen mockups as static HTML and CSS with selectable elements and text. Implement interactive controls in the website's components after mockup approval. Track source references and missing variants separately by screen ID. Navigation approval does not imply visual approval of any variant.
 
+### Direction after the full review 🚧
+
+The review of all boards (#289) approved none of the later groups. These decisions apply to the boards in step 11.2 (#293) and then to the website. Where an older board or a rule below differs, they win.
+
+- **Shape and air.** Sharp corners as on the original Watchlist boards: the radii in the tokens (4, 5 and 6 px) stay. Add the spacing of the workout boards: larger rows and cards, more padding, less information per area. Extra space is not a reason to show more data.
+- **Top bar.** One look for every section, white or the section's colour, never the grey page colour. It may hold filters and other page actions. The exact variant is chosen in #293.
+- **Illustrated screens.** An illustration placed inside a plain card at the top is rejected. The replacement is chosen in #293 and applied everywhere.
+- **Fewer screens.** Before drawing or integrating a screen, check whether a toast, a dialog, a menu or an inline state does the job.
+- **Black surfaces** are not used in the light theme for the timer or the new version bar. The timer uses the section's colours.
+- **Confirmations** are dialogs over the screen that asked.
+- **Names.** The section is "Watchlists" everywhere. In Russian it takes the name Today and onboarding already use, not "Movies".
+
 ## Screen map and navigation
 
 The original screen map from step 9.1 guides web mockups. Backend changes remain separate tasks. Screens keep short codes (A1, H1, T5, ...) that design reviews refer to; they may still change in the design steps.
@@ -38,9 +50,9 @@ The original screen map from step 9.1 guides web mockups. Backend changes remain
 - **Sections (C1)** lists enabled sections by frequency, then available ones. Enabling opens full-screen setup. Closing returns to the entry point and leaves a task on Today. Skipping opens the section and completes setup. Re-enabling preserves data and completed setup.
   - **First use (SEC.setup).** Workouts offers editable activity examples such as morning exercises, a workout or tennis, with a name and schedule and no program/practice split in this picker. Movies offers creating a list or waiting for an invitation. Health offers weight and an optional goal together. Saving a pre-session weight automatically enables Health and shows a notice.
   - **Disabling (SEC.disable).** The overflow button opens confirmation directly. Disabling hides the section from navigation and Today. Schedules continue and missed sessions affect statistics and streaks. Use the shared primary palette for confirmation and retry. Pending actions inside a section retain its palette (SEC.pending for Health).
-- **Watchlist (W):** one watchlist opens directly, otherwise the list of watchlists. On desktop an entry opens in a panel beside the list instead of a centred dialog.
-- **Workouts (T)** gets tabs: Today, Programs (programs, practices and the archive), Calendar (day by day with every program and practice, #186) and Statistics. Adding a program and adding a practice become one flow (what to add, then a sample, a file or from scratch, then the days).
-- **Health (Z)**, a new section: body weight and its goal move here from Workouts; sleep comes later. Members who recorded a weight get it enabled. A weight card stays on Home and before a workout or practice only while today's weight is missing.
+- **Watchlist (W):** one watchlist opens directly, otherwise the list of watchlists. On desktop an entry opens in a panel beside the list instead of a centred dialog. Deleting an entry is in the overflow menu, editing is a visible button. After adding an entry the list opens again with a toast. Actions on a member are in the overflow menu of their row. Offline, show the saved list with a notice. A4.list is the only screen for accepting an invitation.
+- **Workouts (T)** gets tabs: Today, Programs (programs, practices and the archive), Calendar (day by day with every program and practice, #186) and Statistics. Moving the plan starts from the program card. The program editor keeps every ability of the current website. The timer is a bar at the bottom that expands to full screen. Statistics show one bar per day for a month and a quarter and one per month for longer periods (#185). Adding a program and adding a practice become one flow (what to add, then a sample, a file or from scratch, then the days).
+- **Health (Z)**, a new section: body weight and its goal move here from Workouts; sleep comes later. Members who recorded a weight get it enabled. A weight card stays on Home and before a workout or practice only while today's weight is missing. The card on Home opens the usual weight entry directly. The prompt before a session uses the Health colours. Onboarding lists Health once the section exists.
 - **Profile (P)** becomes a short page with sub-pages, like phone settings: personal details, appearance and language, sections (a link to C1 on desktop only), account (sign-out, deletion), about the app, and "Invite to LifeBase" (an invite to the app itself, not to a watchlist, #216). Notifications (#170), achievements (#74), a public profile (#71) and administration (#72) have reserved places.
 
 ## Visual style 🚧

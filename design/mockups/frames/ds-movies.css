@@ -82,7 +82,7 @@
 .cin-counts b {
   display: block;
   font-size: 20px;
-  color: var(--watchlist);
+  color: var(--on-watchlist-container);
 }
 .cin-block > div {
   flex-wrap: wrap;
@@ -309,4 +309,11 @@
 }
 .cin-source [data-ds="cinema.sort"] .cin-quick {
   margin: -10px 0 -6px;
+}
+
+/* A 48 px target that keeps the reviewed height of the header. */
+.cin-source .cin-close {
+  flex: none;
+  margin: -6px -12px -6px 0;
+  background: transparent;
 }
