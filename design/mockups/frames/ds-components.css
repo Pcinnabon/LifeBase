@@ -2,6 +2,24 @@
 * {
   box-sizing: border-box;
 }
+/* Page colours that differ by theme. White pages keep grey controls. */
+html {
+  --calm: var(--surface-container);
+  --calm-card: var(--surface);
+  --sheet: var(--surface-container);
+}
+html.dark {
+  --calm: var(--background);
+  --calm-card: var(--surface-container);
+  --sheet: var(--surface-container-high);
+}
+body.entry {
+  --background: var(--calm);
+  --surface-container: var(--calm-card);
+}
+body.entry dialog {
+  background: var(--sheet);
+}
 body {
   margin: 0;
   background: var(--background);
@@ -177,10 +195,6 @@ aside {
   padding: 0 4px;
   font-size: 14px;
 }
-.group button[aria-pressed="true"] {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
 .choices {
   grid-template-columns: 1.25fr 1fr 1fr;
 }
@@ -220,9 +234,6 @@ aside {
   background: none;
   border: 2px solid var(--outline);
 }
-[aria-checked="true"] {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
 dialog {
   background: var(--surface-container);
   color: inherit;
@@ -250,7 +261,7 @@ dialog p {
   }
 }
 @media (max-width: 430px) {
-  .choices svg {
+  .choices button > svg {
     display: none;
   }
 }
@@ -327,22 +338,47 @@ a.primary:active {
 
 .ds-toast {
   position: fixed;
-  inset: max(12px, env(safe-area-inset-top)) auto auto 50%;
+  inset: max(16px, env(safe-area-inset-top)) auto auto 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(440px, calc(100vw - 32px));
+  min-width: min(320px, calc(100vw - 32px));
+  max-width: min(480px, calc(100vw - 32px));
   z-index: 10;
-  background: var(--on-surface);
-  color: var(--surface);
-  border-radius: 12px;
-  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 16px 8px 10px;
+  background: var(--sheet);
+  color: var(--on-surface);
+  box-shadow:
+    0 0 0 1px var(--outline-variant),
+    0 8px 28px #0003;
   font: 500 15px/20px "Golos Text";
   pointer-events: auto;
 }
-[id="DS.toast"] .ds-toast {
+.ds-toast i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  background: var(--tone, var(--primary));
+  color: var(--ink, var(--on-primary));
+}
+.ds-toast span {
+  flex: 1;
+}
+.ds-toast button {
+  width: auto;
+  margin: 0 -8px 0 0;
+  background: none;
+  color: var(--deep, var(--on-primary-container));
+}
+section[id^="DS.toast"] .ds-toast {
   position: static;
   transform: none;
-  max-width: 100%;
 }
 
 .ds-skeleton {
@@ -401,10 +437,6 @@ button.primary {
   background: var(--tone, var(--primary));
   color: var(--ink, var(--on-primary));
 }
-.ds-chip[aria-pressed="true"] {
-  background: var(--tint, var(--primary-container));
-  color: var(--deep, var(--on-primary-container));
-}
 .ds-chip[aria-label] {
   padding: 0;
   outline-offset: 2px;
@@ -420,4 +452,76 @@ button.primary {
   border-radius: 16px;
   font-size: 14px;
   padding: 0 12px;
+}
+
+/* The chosen option looks the same everywhere: a segment, a row, a chip, a card.
+   It is filled with the colour of its section. */
+.ds-choices {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+/* Beside a list of options the way out stays quiet. */
+:is(.ds-choices, .pf-picker) ~ button.soft {
+  background: none;
+}
+.ds-choice {
+  width: 100%;
+  height: auto;
+  min-height: 52px;
+  margin: 0;
+  padding: 8px 16px;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  white-space: normal;
+  background: var(--surface);
+}
+.ds-choice small {
+  display: block;
+  margin-top: 2px;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.tick {
+  display: grid;
+  flex: none;
+}
+.tick svg {
+  width: 18px;
+  height: 18px;
+}
+:is(.group, .cin-status, .sc-days) button[aria-pressed="true"],
+.ds-choice[aria-pressed="true"],
+.ds-chip[aria-pressed="true"]:not([aria-label]),
+.card[aria-checked="true"] {
+  background: var(--tone, var(--primary));
+  color: var(--ink, var(--on-primary));
+}
+.ds-choice[aria-pressed="true"] small,
+.card[aria-checked="true"] p {
+  color: inherit;
+}
+.card[aria-checked="true"] .box {
+  outline: 2px solid currentColor;
+}
+/* The colour spreads from the point of the tap over its own pale tint. */
+@media (prefers-reduced-motion: no-preference) {
+  .filling.filling {
+    background: radial-gradient(
+        circle at var(--at, 50%) 50%,
+        var(--tone, var(--primary)) 70%,
+        transparent 71%
+      )
+      var(--at, 50%) 50% / 300% 900% no-repeat;
+    animation: option-fill var(--motion-duration-base) var(--motion-ease-out)
+      backwards;
+  }
+}
+@keyframes option-fill {
+  from {
+    background-color: var(--tint, var(--primary-container));
+    background-size: 0% 0%;
+    color: var(--deep, var(--on-primary-container));
+  }
 }

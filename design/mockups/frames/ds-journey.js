@@ -48,6 +48,32 @@
       '<div class="jr-row"><span>' + name + "</span><b>" + value + "</b></div>",
   );
   add(
+    "exercise",
+    "Упражнение",
+    (
+      name = "Наклоны",
+      dose = "3 × 10",
+      facts = ["На каждую сторону", "Отдых 00:30"],
+      tip = "Держите спину прямо.",
+      sets = view("checked", "Подход 1", "10 повторов") +
+        view("set", "Подход 2", "10 повторов"),
+    ) =>
+      '<div class="jr-panel jr-exercise"><header><h2>' +
+      name +
+      "</h2><b>" +
+      dose +
+      "</b></header>" +
+      (facts.length
+        ? '<ul class="jr-facts">' +
+          facts.map((x) => "<li>" + x + "</li>").join("") +
+          "</ul>"
+        : "") +
+      (tip ? "<p>" + tip + "</p>" : "") +
+      "<div>" +
+      sets +
+      "</div></div>",
+  );
+  add(
     "choices",
     "Варианты",
     (values = ["Пн", "Ср", "Пт"], selected = [0, 2]) =>
@@ -164,13 +190,19 @@
   add(
     "progress",
     "Порог зачёта",
-    (count = 6, en = false) =>
+    (count = 6, en = false, total = 10) =>
       '<div class="jr-progress"><b>' +
       count +
-      " / 10</b><div><i style=\"width:" +
-      count * 10 +
+      " / " +
+      total +
+      '</b><div><i style="width:' +
+      (count / total) * 100 +
       '%"></i></div><span>' +
-      (en ? "7 sets to count" : "Для зачёта нужно 7 подходов") +
+      (en
+        ? Math.ceil(total * 0.7) + " sets to count"
+        : "Для зачёта нужно " +
+          Math.ceil(total * 0.7) +
+          (Math.ceil(total * 0.7) < 5 ? " подхода" : " подходов")) +
       "</span></div>",
   );
   add(

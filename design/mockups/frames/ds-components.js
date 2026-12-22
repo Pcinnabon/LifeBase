@@ -1,4 +1,65 @@
 // Shared static mockup templates. IDs are stable links into the 9.10 component library.
+// A tap fills the chosen option and slides the line under the open tab. Most taps here open
+// another page, so the tap is remembered and played on whichever page comes next.
+const OPTION =
+  ":is(.group, .cin-status, .sc-days) button, .ds-choice, .ds-chip:not([aria-label]), .card";
+const playPick = () => {
+  const { kind, text, at, from, time } = JSON.parse(
+    sessionStorage.getItem("ds-pick") || "{}",
+  );
+  if (!kind || Date.now() - time > 1500) return;
+  const same = (el) => el.textContent.trim() === text;
+  if (kind === "option") {
+    const el = [...document.querySelectorAll(OPTION)].find(
+      (el) =>
+        same(el) && (el.ariaPressed === "true" || el.ariaChecked === "true"),
+    );
+    if (!el) return;
+    el.style.setProperty("--at", at + "%");
+    el.classList.add("filling");
+  } else {
+    const tabs = [...document.querySelectorAll(".hm-tab")];
+    const now = tabs.findIndex((el) => el.ariaCurrent === "page");
+    if (now < 0 || !tabs[from] || now === from) return;
+    tabs[now].style.setProperty(
+      "--from",
+      tabs[from].offsetLeft - tabs[now].offsetLeft + "px",
+    );
+    tabs[now].classList.add("arriving");
+    tabs[from].classList.add("leaving");
+  }
+};
+document.addEventListener(
+  "click",
+  (event) => {
+    if (new URLSearchParams(location.search).has("pick")) return;
+    const option = event.target.closest(OPTION);
+    const tab = event.target.closest(".hm-tab");
+    if (!option && !tab) return;
+    const box = (option || tab).getBoundingClientRect();
+    sessionStorage.setItem(
+      "ds-pick",
+      JSON.stringify({
+        kind: option ? "option" : "tab",
+        text: option?.textContent.trim(),
+        at: event.detail
+          ? Math.round(((event.clientX - box.left) / box.width) * 100)
+          : 50,
+        from: [...document.querySelectorAll(".hm-tab")].findIndex(
+          (el) => el.ariaCurrent === "page",
+        ),
+        time: Date.now(),
+      }),
+    );
+    // A board may have nowhere to go: the bar still shows the move.
+    if (tab)
+      for (const el of document.querySelectorAll(".hm-tab"))
+        el.ariaCurrent = el === tab ? "page" : "false";
+    setTimeout(playPick);
+  },
+  true,
+);
+addEventListener("load", playPick);
 const DS = {
   button: (
     id,
@@ -19,8 +80,10 @@ const DS = {
     '">' +
     text +
     "</button>",
-  option: (id, label, on) =>
-    `<button data-ds="choices.${on ? "selected" : "default"}" id="${id}" aria-pressed="${on}">${label}</button>`,
+  option: (id, label, on, tick = true) =>
+    `<button data-ds="choices.${on ? "selected" : "default"}" id="${id}" aria-pressed="${on}">${label}${on && tick ? '<i class="tick">' + art.Check + "</i>" : ""}</button>`,
+  choice: (id, label, on, detail = "") =>
+    `<button class="ds-choice" data-ds="choice.${on ? "selected" : "default"}" id="${id}" aria-pressed="${on}"><span>${label}${detail ? "<small>" + detail + "</small>" : ""}</span>${on ? '<i class="tick">' + art.Check + "</i>" : ""}</button>`,
   progress: (current, total = 3) =>
     '<div class="progress" data-ds="progress">' +
     Array.from(
@@ -29,13 +92,20 @@ const DS = {
     ).join("") +
     "</div>",
   card: (id, k, icon, title, detail, on, busy = false) =>
-    `<div data-ds="card.${on ? "selected" : "default"}" role="checkbox" tabindex="${busy ? -1 : 0}" class="card" id="${id}" aria-checked="${on}" style="--accent:var(--${k});--ink:var(--on-${k})"><i>${icon}</i><div><b>${title}</b><p>${detail}</p></div><span class="box">${on ? art.Check : ""}</span></div>`,
+    `<div data-ds="card.${on ? "selected" : "default"}" role="checkbox" tabindex="${busy ? -1 : 0}" class="card" id="${id}" aria-checked="${on}" style="--accent:var(--${k});--tone:var(--${k});--ink:var(--on-${k});--tint:var(--${k}-container);--deep:var(--on-${k}-container)"><i>${icon}</i><div><b>${title}</b><p>${detail}</p></div><span class="box">${on ? art.Check : ""}</span></div>`,
   dialog: (title, description, primary, secondary) =>
     `<dialog data-ds="dialog" aria-labelledby="question"><h1 id="question" tabindex="-1" autofocus>${title}</h1><p>${description}</p>${primary}${secondary}</dialog>`,
   brand: () =>
     '<strong data-ds="brand"><img src="../../../web/public/favicon.svg" width="28" height="28" alt="">LifeBase</strong>',
-  illustration: (theme) =>
-    '<figure data-ds="illustration">' + data[theme][0] + "</figure>",
+  // The lights in the doorway come up in a new order on every visit.
+  illustration: (theme) => {
+    const order = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+    return (
+      '<figure data-ds="illustration">' +
+      data[theme][0].replace(/--i:\d/g, () => "--i:" + order.pop()) +
+      "</figure>"
+    );
+  },
   notice: (text) => '<aside data-ds="notice">' + text + "</aside>",
   link: (url, text) =>
     '<a data-ds="button.primary" class="primary" href="' +
@@ -105,7 +175,7 @@ const library = {
     "Выбрано",
     () =>
       '<div class="group">' +
-      DS.option("language", "Русский" + art.Check, true) +
+      DS.option("language", "Русский", true) +
       "</div>",
   ],
   "choices.default": [
@@ -115,6 +185,20 @@ const library = {
       '<div class="group">' +
       DS.option("language2", "English", false) +
       "</div>",
+  ],
+  "choice.selected": [
+    9,
+    "Строка списка · выбрана",
+    () =>
+      '<div class="ds-choices">' +
+      DS.choice("rowOn", "Русский", true) +
+      "</div>",
+  ],
+  "choice.default": [
+    9,
+    "Строка списка",
+    () =>
+      '<div class="ds-choices">' + DS.choice("rowOff", "English", false) + "</div>",
   ],
   progress: [0, "Шаги настройки", () => DS.progress(1)],
   "card.selected": [
@@ -191,10 +275,30 @@ const library = {
     () => DS.feature(i, text, document.documentElement.className || "light"),
   ];
 });
-DS.toast = (message) =>
-  '<div data-ds="toast" class="ds-toast" role="status">' + message + "</div>";
+// A short message above the page. The glyph sits in the colour of its section.
+DS.toast = (message, { glyph = "Check", tone = "", action = "", to = "" } = {}) =>
+  '<div data-ds="toast" class="ds-toast ' +
+  tone +
+  '" role="status"><i>' +
+  art[glyph] +
+  "</i><span>" +
+  message +
+  "</span>" +
+  (action
+    ? "<button" + (to ? ' data-jump="' + to + '"' : "") + ">" + action + "</button>"
+    : "") +
+  "</div>";
 library.toast = [
   8,
   "Временное уведомление",
   () => DS.toast("Приглашение отозвано"),
+];
+library["toast.action"] = [
+  8,
+  "Временное уведомление с отменой",
+  () =>
+    DS.toast("Пропуск отмечен", { tone: "workouts", action: "Отменить" }).replace(
+      'data-ds="toast"',
+      'data-ds="toast.action"',
+    ),
 ];

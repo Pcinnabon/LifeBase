@@ -218,14 +218,14 @@ html {
 .jr-record,
 .ds-skeleton div,
 .ds-skeleton > b,
-.events,
+.hm-event,
 dialog,
-aside {
+aside,
+.ds-toast {
   border-radius: var(--r-card);
 }
 .hm-item i,
 .card i,
-.ds-toast,
 .jr-set,
 .jr-set i,
 .hm-avatar,
@@ -400,5 +400,41 @@ dialog .soft {
 @media (max-width: 759px) {
   .ds-toast {
     inset: auto auto calc(88px + env(safe-area-inset-bottom)) 50%;
+  }
+}
+
+/* An empty day, an error, no network: one surface from the bar to the bottom navigation. */
+body:has(.hm-summary),
+body:has(.hm-summary) :is(.app-bar.plain, .hm-bottom),
+body.first-use,
+body.first-use .jr-layout {
+  background: var(--calm);
+}
+body:has(.hm-summary) {
+  --page: var(--calm);
+}
+body.first-use {
+  --background: var(--calm);
+  --surface-container: var(--calm-card);
+}
+body.first-use svg[data-ds^="art."] {
+  --paper: var(--background);
+}
+/* A section with nothing in it yet. The coloured bar comes with the first list or activity. */
+body.first-use .app-bar {
+  --tone: var(--calm);
+  --ink: var(--on-surface);
+  --soft: var(--on-surface-variant);
+  --field: var(--calm-card);
+}
+body:has(.hm-summary) .app-bar.plain {
+  border-color: transparent;
+}
+body:has(.hm-summary) :is(.hm-line, .hm-item) {
+  background: var(--calm-card);
+}
+@media (min-width: 760px) {
+  body:has(.hm-summary) #rail {
+    border-right: 1px solid var(--outline-variant);
   }
 }

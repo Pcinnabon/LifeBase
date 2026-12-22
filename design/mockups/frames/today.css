@@ -44,11 +44,8 @@ main {
   min-width: 0;
 }
 .events {
-  overflow: hidden;
-  border-radius: 12px;
-}
-.events button:focus-visible {
-  outline-offset: -4px;
+  display: grid;
+  gap: 8px;
 }
 .hm-bottom {
   display: none;

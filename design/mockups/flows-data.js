@@ -49,7 +49,7 @@ flow(
   "invite",
   "Вход по приглашению",
   "A4 A4.list W2",
-  "A4|В LifeBase|A4.app ON.invite",
+  "A4|В LifeBase|A4.app ON.start",
   "A4|Ссылка истекла|A4.invalid",
 );
 section("Онбординг", "spark");
@@ -57,7 +57,6 @@ flow(
   "start",
   "Настроить профиль",
   "ON.start ON.name ON.check ON.free ON.theme ON.sections ON.selected ON.saving ON.done H1.first",
-  "ON.start|По приглашению|ON.invite ON.name",
 );
 flow(
   "nickname",
@@ -112,8 +111,8 @@ flow(
 flow(
   "incoming",
   "Принять приглашение",
-  "H2 H1.invite A4.list H1.accepted",
-  "H1.invite|Ссылка истекла|A4.invalid",
+  "H2 H1.invite H1.join H1.accepted",
+  "H1.invite|Ссылка истекла|H1.expired",
 );
 flow(
   "order",
@@ -269,7 +268,7 @@ flow(
   "first-list",
   "Создать первый список",
   "W1.empty SHARE.list.new W2.empty",
-  "W1.empty|По приглашению|A4.list W2",
+  "W1.empty|По приглашению|H1.join W2",
 );
 flow(
   "lists",

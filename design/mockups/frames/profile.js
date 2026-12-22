@@ -355,14 +355,19 @@
           )
         : m(
             "group",
-            row(london, "Clock", "UTC+1") +
-              (is("search")
-                ? ""
-                : row(berlin, "Clock", "UTC+2", "current") +
-                  row(r("Токио", "Tokyo"), "Clock", "UTC+9") +
-                  row(r("Париж", "Paris"), "Clock", "UTC+2") +
-                  row(r("Дубай", "Dubai"), "Clock", "UTC+4") +
-                  row(r("Сеул", "Seoul"), "Clock", "UTC+9")),
+            [
+              [london, "UTC+1"],
+              [berlin, "UTC+2"],
+              [r("Токио", "Tokyo"), "UTC+9"],
+              [r("Париж", "Paris"), "UTC+2"],
+              [r("Дубай", "Dubai"), "UTC+4"],
+              [r("Сеул", "Seoul"), "UTC+9"],
+            ]
+              .slice(0, is("search") ? 1 : 6)
+              .map(([city, offset]) =>
+                DS.choice("zone" + seq++, city, city === berlin, offset),
+              )
+              .join(""),
           );
       modal = m(
         "picker",

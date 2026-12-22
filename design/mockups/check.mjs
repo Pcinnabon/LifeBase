@@ -87,6 +87,18 @@ try {
       moving.some((value) => value !== (reducedMotion === "no-preference"))
     )
       throw Error("Unexpected illustration motion: " + moving);
+    await page.goto(base + "frames/components.html");
+    const long = await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter(
+          (motion) =>
+            motion.effect.target?.closest("svg") &&
+            motion.effect.getComputedTiming().endTime > 5000,
+        )
+        .map((motion) => motion.effect.target.closest("svg").dataset.ds),
+    );
+    if (long.length) throw Error("A drawing moves for over 5 s: " + long);
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(base + "flows.html#first-list/mobile/dark/ru");
@@ -355,7 +367,9 @@ try {
                       !color ||
                       (!outline &&
                         css.getPropertyValue("--leaf") !==
-                          css.getPropertyValue("--" + role))
+                          css.getPropertyValue(
+                            role === "primary" ? "--art-primary" : "--" + role,
+                          ))
                     )
                       return "Wrong colour for " + key + " in " + role;
                   }

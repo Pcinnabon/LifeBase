@@ -224,3 +224,8 @@ if (timedRating && ((!q.has("pick") && q.has("advance")) || q.has("preview"))) {
     location.replace("?" + q);
   }, 500);
 }
+
+document.body.classList.toggle(
+  "first-use",
+  /^(TRAIN\.today\.empty|PROG\.list\.empty|Z\.weight\.(empty|pending|retry|invalid))$/.test(id),
+);

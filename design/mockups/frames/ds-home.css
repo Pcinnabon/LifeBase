@@ -22,8 +22,7 @@
   background: none;
   font-weight: 500;
 }
-.hm-menu[aria-current="page"],
-.hm-tab[aria-current="page"] {
+.hm-menu[aria-current="page"] {
   background: var(--tint, var(--primary-container));
   color: var(--deep, var(--on-primary-container));
 }
@@ -35,9 +34,48 @@
   border-top: none;
 }
 .hm-tab {
+  position: relative;
   width: 76px;
+  height: 72px;
   background: none;
-  border-radius: 24px;
+  color: var(--on-surface-variant);
+}
+/* The open tab is told by its colour and a short line that slides between the tabs. */
+.hm-tab[aria-current="page"] {
+  color: var(--on-primary-container);
+}
+.hm-tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 18px auto;
+  height: 3px;
+  background: var(--primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hm-tab.arriving {
+    animation: tab-on var(--motion-duration-base) var(--motion-ease-out);
+  }
+  .hm-tab.leaving {
+    animation: tab-off var(--motion-duration-base) var(--motion-ease-out);
+  }
+  .hm-tab.arriving::before {
+    animation: tab-line var(--motion-duration-base) var(--motion-ease-draw);
+  }
+}
+@keyframes tab-on {
+  from {
+    color: var(--on-surface-variant);
+  }
+}
+@keyframes tab-off {
+  from {
+    color: var(--on-primary-container);
+  }
+}
+@keyframes tab-line {
+  from {
+    translate: var(--from) 0;
+  }
 }
 .workouts {
   --tone: var(--workouts);
@@ -148,9 +186,7 @@ button.hm-item.primary {
   font-size: 16px;
 }
 .hm-event {
-  border: none;
-  border-radius: 0;
-  border-bottom: none;
+  min-height: 72px;
   align-items: flex-start;
   font-size: 15px;
   gap: 12px;
@@ -314,4 +350,48 @@ button.hm-item.primary {
   width: auto;
   margin: 20px auto 0;
   padding-inline: 20px;
+}
+
+/* A long title keeps the main action on the first screen. */
+.hm-hero h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+.hm-watch {
+  overflow: hidden;
+  padding: 0 16px 0 0;
+}
+.hm-item.hm-watch .hm-poster {
+  flex: none;
+  align-self: stretch;
+  width: 60px;
+  height: auto;
+  min-height: 90px;
+  border-radius: 0;
+}
+.hm-watch .hm-poster + span {
+  padding: 12px 0;
+}
+.hm-invite {
+  text-align: center;
+}
+.hm-invite > img,
+.hm-invite > i {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+}
+.hm-invite > i {
+  background: var(--tint);
+  color: var(--deep);
+}
+.hm-invite > b {
+  display: block;
+  margin-top: 8px;
+  font-weight: 600;
 }

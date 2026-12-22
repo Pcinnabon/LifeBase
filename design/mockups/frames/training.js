@@ -40,14 +40,9 @@ groupOf(19, "TRAIN.today", "", (p) => {
       return sheet(
         "CAL.day",
         "Зарядка · 13 июня|Morning routine · June 13",
+        h("reasons", en, "CAL.day"),
         actions(
-          ...[
-            "Нет времени|Busy",
-            "Болею|Sick",
-            "Нет желания|Not feeling it",
-            "День отдыха|Rest day",
-          ].map((reason) => alt(reason, "CAL.day")),
-          go("Занятие было, забыли отметить|Done, just not logged", "CAL.day"),
+          alt("Занятие было, забыли отметить|Done, just not logged", "CAL.day"),
         ),
       );
     },
@@ -200,8 +195,14 @@ groupOf(19, "TRAIN.timer", "T5", (p) => {
       ),
   );
 });
+// The same session as T5. Only the number of sets and the short version differ.
 groupOf(19, "TRAIN.practice", "TRAIN.today", (p) => {
-  const practice = (short) =>
+  const set = (n, value, done = false, to = "") =>
+    jump(j(done ? "checked" : "set", t("Подход |Set ") + n, t(value)), to);
+  const exercise = (name, dose, facts, tip, ...sets) =>
+    j("exercise", t(name), t(dose), facts.map(t), t(tip), sets.join(""));
+  const session = (short) =>
+    j("progress", short ? 2 : 3, en, short ? 4 : 8) +
     links(
       choice(
         "Полная · 12 мин/Короткая · 5 мин|Full · 12 min/Short · 5 min",
@@ -210,17 +211,60 @@ groupOf(19, "TRAIN.practice", "TRAIN.today", (p) => {
       "TRAIN.practice",
       "TRAIN.practice.short",
     ) +
-    panel(
-      j("checked", t("Ходьба|Walk"), "02:00"),
-      jump(j("set", t("Растяжка|Stretch"), "03:00"), "TRAIN.practice.short"),
-      short ? "" : j("set", t("Дыхание|Breathing"), "07:00"),
+    j(
+      "split",
+      exercise(
+        "Ходьба на месте|Marching in place",
+        "02:00",
+        [],
+        "Колени выше, руки работают в такт.|Lift your knees and swing your arms.",
+        set(1, "02:00", true),
+      ) +
+        exercise(
+          "Наклоны в стороны|Side bends",
+          short ? "1 × 10" : "3 × 10",
+          ["На каждую сторону|Each side", "Отдых 00:30|Rest 00:30"],
+          "Тянитесь вверх, а не вперёд.|Reach up, not forward.",
+          set(1, "10 повторов|10 reps", true),
+          short ? "" : set(2, "10 повторов|10 reps", true),
+          short ? "" : set(3, "10 повторов|10 reps"),
+        ),
+      exercise(
+        "Растяжка бёдер|Hip stretch",
+        short ? "1 × 01:00" : "2 × 01:00",
+        ["На каждую сторону|Each side", "Отдых 00:15|Rest 00:15"],
+        "Без рывков, дышите ровно.|No jerking, keep breathing.",
+        set(1, "Старт · 01:00|Start · 01:00", false, "TRAIN.timer.side"),
+        short
+          ? ""
+          : set(2, "Старт · 01:00|Start · 01:00", false, "TRAIN.timer.side"),
+      ) +
+        exercise(
+          "Спокойное дыхание|Calm breathing",
+          short ? "01:00" : "2 × 01:30",
+          ["Лёжа|Lying down"],
+          "Вдох на 4 счёта, выдох на 6.|Breathe in for 4, out for 6.",
+          set(1, short ? "Старт · 01:00|Start · 01:00" : "Старт · 01:30|Start · 01:30", false, "TRAIN.timer.exercise"),
+          short
+            ? ""
+            : set(2, "Старт · 01:30|Start · 01:30", false, "TRAIN.timer.exercise"),
+        ),
     ) +
+    field("Заметка|Note") +
     go("Завершить|Finish", "TRAIN.today");
-  p("", "Зарядка|Morning routine", () => practice(false));
-  p("short", "Зарядка|Morning routine", () => {
-    after = timerBar("02:45", "Растяжка|Stretch", "TRAIN.timer.exercise", 8);
-    return practice(true);
-  });
+  const title = "Зарядка|Morning routine",
+    every = { sub: "Каждый день|Every day" };
+  p("", title, () => session(false), "TRAIN.today", every);
+  p(
+    "short",
+    title,
+    () => {
+      after = timerBar("00:21", "Отдых|Rest", "TRAIN.timer", 30);
+      return session(true);
+    },
+    "TRAIN.today",
+    every,
+  );
 });
 groupOf(19, "TRAIN.result", "TRAIN.today", (p) => {
   for (const [key, score, detail, image] of [
