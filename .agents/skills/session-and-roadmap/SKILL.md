@@ -46,7 +46,7 @@ Record each round in `private/product-notes.md` (excluded from Git). Summarize c
 
 ## Step and stage handoff
 
-1. Record decisions and verify acceptance with the author. Apply the full web design review rules in `docs/ARCHITECTURE.md`. A single approved journey never unlocks the next stage.
+1. Record decisions and verify acceptance with the author. Apply the full web design review rules in `docs/ARCHITECTURE.md`. A single approved journey never unlocks the rest of the stage.
 2. Follow the mandatory `AGENTS.md` handoff in the final PR, including the reviewed files from `design/mockups/` and their checks together with the pointer. Never move the pointer for workspace maintenance. Keep only the remaining active stage in `ROADMAP.md`. Move the current marker and issue together. At a stage change replace the contents with the next approved stage or its review task pending agreement.
 3. After merge verify the new pointer and issue status. Close the finished milestone when all its work is complete.
 

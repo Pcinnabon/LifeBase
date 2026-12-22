@@ -14,6 +14,9 @@ The branch is read in the repository the command works in: the session's folder,
 `origin` ends in `.wiki.git`) has no pull requests, so commits and pushes to its branch are
 allowed there; force pushes stay blocked everywhere.
 
+Commands of Claude Code's PowerShell tool are checked as well: backslash paths, `Set-Location`,
+script blocks (`if ($?) { git push }`) and the call operator (`& git push`).
+
 Merging a pull request on GitHub (`gh pr merge`) and `git pull` are not touched.
 Limit: only the branch switches and folder changes visible in the same command line are tracked.
 """
@@ -26,6 +29,9 @@ import subprocess
 import sys
 
 PROTECTED = frozenset({"main", "master"})
+SHELL_TOOLS = frozenset({"Bash", "PowerShell"})
+GIT_NAMES = frozenset({"git", "git.exe"})
+CHANGE_FOLDER = frozenset({"cd", "chdir", "sl", "set-location"})
 CHANGING = frozenset({"commit", "merge", "cherry-pick", "revert"})
 FORCE_FLAGS = ("--force", "--force-with-lease", "--force-if-includes")
 # Options of `git` itself that take a separate value.
@@ -83,6 +89,15 @@ def git_folder(words: list[str]) -> str | None:
     return None
 
 
+def from_powershell(command: str) -> str:
+    """A PowerShell command line in the form the checks below read (they follow POSIX rules)."""
+    command = re.sub(r"`\r?\n", " ", command)  # a backtick continues the line
+    command = command.replace("\\", "/")
+    # Script blocks hold commands of their own; `@{` is a hashtable or a Git revision (`x@{1}`).
+    command = re.sub(r"(?<!@)\{|\}", ";", command)
+    return re.sub(r"(^|[;|\n])\s*&\s+", r"\1 ", command)
+
+
 def split_segments(command: str) -> list[list[str]]:
     """The command line as separate commands, each as a list of words."""
     segments: list[list[str]] = []
@@ -98,7 +113,7 @@ def split_segments(command: str) -> list[list[str]]:
 
 def git_call(words: list[str]) -> tuple[str, list[str]] | None:
     """(subcommand, its arguments) for a `git ...` command, otherwise None."""
-    if not words or words[0] != "git":
+    if not words or words[0].lower() not in GIT_NAMES:
         return None
     i = 1
     while i < len(words) and words[i].startswith("-"):
@@ -154,8 +169,9 @@ def find_problem(
     `branch` and `wiki` describe the repository in `cwd`; with a known `cwd`, `cd` and
     `git -C` move the check to the repository they name."""
     for words in split_segments(command):
-        if words[0] == "cd" and cwd is not None:
-            target = resolve(cwd, words[1] if len(words) > 1 else "~")
+        if words[0].lower() in CHANGE_FOLDER and cwd is not None:
+            folders = [word for word in words[1:] if not word.startswith("-")]
+            target = resolve(cwd, folders[0] if folders else "~")
             # A failed `cd` leaves the shell where it was (and `;` runs the rest there).
             if os.path.isdir(target):
                 cwd = target
@@ -187,9 +203,12 @@ def main() -> int:
         event = json.load(sys.stdin)
     except json.JSONDecodeError:
         return 0
-    if event.get("tool_name") != "Bash":
+    tool = event.get("tool_name")
+    if tool not in SHELL_TOOLS:
         return 0
     command = str((event.get("tool_input") or {}).get("command", ""))
+    if tool == "PowerShell":
+        command = from_powershell(command)
     if "git" not in command:
         return 0
     cwd = event.get("cwd")

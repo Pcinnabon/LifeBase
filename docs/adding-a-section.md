@@ -2,9 +2,8 @@
 
 Before implementation, follow the [web design review](ARCHITECTURE.md#web-design-review).
 Include the section in the mockup index and cover its entry, setup, home card,
-main journeys and exit on desktop and phone. Obtain full mockup approval before
-building the matching showcase and full showcase approval before integration.
-Keep the mockup and showcase in sync for every design change.
+main journeys and exit on desktop and phone. Obtain mockup approval before
+integration and change the mockup first for every later design change.
 
 Use Watchlist for a simple section or Workouts for one with setup and a live
 home summary. The registry controls presentation and order. The API controls
@@ -37,4 +36,5 @@ which sections a member has enabled and which setups they have completed.
 7. Run `npm --prefix web test -- sections.test.tsx navigation.test.ts`.
    Add tests for the landing page, empty data, summary and any setup.
    Verify enabled and disabled states, both languages, themes and screen sizes.
-   Check the build budget and update the architecture and verify showcase parity.
+   Check the build budget, compare the screens with their mockups and update
+   the architecture.

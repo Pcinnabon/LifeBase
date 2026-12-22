@@ -1,21 +1,14 @@
-# Stage 9. Website mockups and user journeys
+# Stage 11. Website integration
 
-**Current step** 9.16 [Watchlists and titles](https://github.com/Pcinnabon/LifeBase/issues/263)
+**Current step** 11.1 [Mockup study and integration plan](https://github.com/Pcinnabon/LifeBase/issues/289)
 
-Design for desktop and phone browsers, including the installed website. Follow the [review rules](docs/ARCHITECTURE.md#web-design-review). Keep the website and showcase unchanged during this stage.
+Bring the design from the [versioned boards](design/mockups/README.md) to the website and the installed web app. The separate showcase stage (10) is skipped, the existing showcase and its tests stay. Follow the [review rules](docs/ARCHITECTURE.md#web-design-review): a screen is integrated only after the author approves its boards.
 
-Each row identifies a separate tab in the design workspace. The index links to each tab and records its approval. Reuse existing screen IDs and approved references. Flag missing variants instead of assuming parity.
+Step 11.1 changes no website code. It studies all boards, compares them with the website and the API, collects the approvals still missing for the boards of steps 9.16-9.24 and agrees the order of the steps below. The table is provisional until then.
 
-| Step | Tab | Scope |
-| --- | --- | --- |
-| [9.16](https://github.com/Pcinnabon/LifeBase/issues/263) | Watchlists and titles | Single and multiple lists, W1/W2, filters, sorting, empty results, desktop detail panel and phone details. |
-| [9.17](https://github.com/Pcinnabon/LifeBase/issues/264) | Title actions | Search, manual add, duplicates, edit, status, progress, notes, ratings, quick rating and deletion. |
-| [9.18](https://github.com/Pcinnabon/LifeBase/issues/265) | Sharing and labels | Create and manage lists and labels, invite, accept, revoke, roles, transfer, leave and last-member deletion. |
-| [9.19](https://github.com/Pcinnabon/LifeBase/issues/266) | Workout day | Scheduled and extra sessions, practice versions, warmup, sets, timers, notes, finish, reopen and missed days. |
-| [9.20](https://github.com/Pcinnabon/LifeBase/issues/267) | Programs and practices | Browse, add from samples or import, build and edit, schedule, export, archive, restore and delete. |
-| [9.21](https://github.com/Pcinnabon/LifeBase/issues/268) | Calendar and statistics | Day details, missed periods, bulk reasons, shifts, breaks, streaks, filters and charts. |
-| [9.22](https://github.com/Pcinnabon/LifeBase/issues/269) | Health | Weight, goal, history, charts, existing records and prompts on Today and before training. |
-| [9.23](https://github.com/Pcinnabon/LifeBase/issues/270) | Installed website and recovery | Installation, updates, permissions, offline reading and logging, pending sync, retry, access loss and unknown routes. |
-| [9.24](https://github.com/Pcinnabon/LifeBase/issues/271) | Journey review | Walk all linked paths including sign-in via invite, Today to workout and Health, section setup and return. Resolve gaps and obtain explicit approval for the entire set. |
+| Step | Scope |
+| --- | --- |
+| [11.1](https://github.com/Pcinnabon/LifeBase/issues/289) | Mockup study, open approvals, product questions and the integration plan. |
+| To be ordered in 11.1 | [Watchlist](https://github.com/Pcinnabon/LifeBase/issues/209), [Workouts](https://github.com/Pcinnabon/LifeBase/issues/210), [Health](https://github.com/Pcinnabon/LifeBase/issues/250), [documentation and release](https://github.com/Pcinnabon/LifeBase/issues/213). Shared components, sign-in, onboarding, Today, Sections, Profile, installation and recovery have no issues yet. |
 
-Finish only when the author has approved the entire web design system, all screens and the connected journeys on both widths. Apply the [handoff rules](AGENTS.md#sessions-and-context).
+Finish when every approved screen is live on both widths, the journeys work end to end and the release is out. Apply the [handoff rules](AGENTS.md#sessions-and-context).
