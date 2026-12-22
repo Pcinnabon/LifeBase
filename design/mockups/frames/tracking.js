@@ -79,8 +79,8 @@ groupOf(21, "CAL.day", "", (p) => {
         choice("Все/Силовая/Зарядка|All/Strength/Routine", 0),
         heading("Причина для 2 пропусков|Reason for 2 missed days"),
         choice(
-          "Нет времени/Болею/Нет желания/День отдыха/Без причины|Busy/Sick/Not feeling it/Rest day/No reason",
-          1,
+          "Нет возможности/Нет желания/Без причины|I can’t/I don’t feel like it/No reason",
+          0,
         ),
         go("Отметить|Apply", "CAL.day"),
         alt("Отмена|Cancel", "CAL.day"),
@@ -137,8 +137,8 @@ groupOf(21, "CAL.stats", "", (p) => {
       year ? "84 %|84%" : "83 %|83%",
       year ? "2027 год|2027" : "Июнь|June",
       year
-        ? "200 из 238 занятий. Дни отдыха не считаются.|200 of 238 sessions. Rest days are excluded."
-        : "15 из 18 занятий. Дни отдыха не считаются.|15 of 18 sessions. Rest days are excluded.",
+        ? "200 из 238 занятий. Дни без возможности не считаются.|200 of 238 sessions. Days you couldn’t train are excluded."
+        : "15 из 18 занятий. Дни без возможности не считаются.|15 of 18 sessions. Days you couldn’t train are excluded.",
     ) +
     j(
       "split",
@@ -169,9 +169,8 @@ groupOf(21, "CAL.stats", "", (p) => {
       ) +
         panel(
           heading("Причины пропусков|Missed days"),
-          row("Болею|Sick", year ? "14" : "1"),
-          row("Нет времени|Busy", year ? "16" : "1"),
-          row("Нет желания|Not feeling it", year ? "5" : "0"),
+          row("Нет возможности|Can’t", year ? "30" : "2"),
+          row("Нет желания|Don’t feel like it", year ? "5" : "0"),
           row("Без причины|No reason", year ? "3" : "1"),
         ),
     ) +

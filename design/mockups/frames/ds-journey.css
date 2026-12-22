@@ -621,3 +621,41 @@
     --motion-scale: 0;
   }
 }
+
+/* An exercise: the name and the load first, then the conditions, the tip and the sets. */
+.jr-exercise header {
+  height: auto;
+  align-items: baseline;
+  gap: 16px;
+}
+.jr-exercise h2 {
+  margin: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.jr-exercise header b {
+  flex: none;
+  font: 700 20px/1.2 Unbounded;
+  letter-spacing: -0.035em;
+}
+.jr-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.jr-facts li {
+  padding: 4px 10px;
+  border-radius: var(--shape-element);
+  background: var(--tint);
+  color: var(--deep);
+  font-size: 14px;
+  font-weight: 500;
+}
+.jr-exercise p {
+  font-size: 15px;
+}
+.jr-panel.jr-exercise .jr-set {
+  margin-top: 0;
+}

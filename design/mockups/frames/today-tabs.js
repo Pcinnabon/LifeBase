@@ -195,6 +195,22 @@ const tabs = [
     "D28Light",
     "D28Dark",
   ],
+  [
+    "Принять приглашение",
+    "H1.join · Принять приглашение",
+    13,
+    "M29",
+    "D29Light",
+    "D29Dark",
+  ],
+  [
+    "Приглашение истекло",
+    "H1.expired · Приглашение истекло",
+    13,
+    "M30",
+    "D30Light",
+    "D30Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

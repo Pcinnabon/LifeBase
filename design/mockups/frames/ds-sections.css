@@ -37,10 +37,6 @@
   min-width: 48px;
   flex: 1;
 }
-.sc-days button[aria-pressed="true"] {
-  background: var(--workouts-container);
-  color: var(--on-workouts-container);
-}
 @media (max-width: 480px) {
   .sc-card:has(button.primary) {
     flex-wrap: wrap;

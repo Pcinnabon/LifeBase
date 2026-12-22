@@ -66,7 +66,7 @@
     (days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]) =>
       '<div class="sc-days">' +
       days
-        .map((d, i) => DS.option("day" + i, d, [0, 2, 4].includes(i)))
+        .map((d, i) => DS.option("day" + i, d, [0, 2, 4].includes(i), false))
         .join("") +
       "</div>",
     2,

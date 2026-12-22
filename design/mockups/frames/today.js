@@ -48,8 +48,9 @@ const btn = (id, label, kind = "primary") => DS.button(id, label, kind),
   summary = (icon, a, b) => h("summary." + icon, a, b);
 const strength = r("Силовая тренировка", "Strength training"),
   morning = r("Утренняя зарядка", "Morning stretches"),
-  routine = r("Практика", "Practice"),
-  program = r("Программа", "Program"),
+  // Every activity is one kind of thing. The member names it, the schedule tells it apart.
+  routine = r("Каждый день", "Every day"),
+  program = r("Пн, ср, пт", "Mon, Wed, Fri"),
   start = r("Начать", "Start"),
   skip = r("Пропустить", "Skip"),
   more = r("Ещё", "More"),
@@ -62,7 +63,7 @@ const movie = r("Дальний берег", "Distant Shore"),
   ratings = r("3 фильма без оценки", "3 unrated movies"),
   invite = r("Приглашение в киносписок", "Watchlist invitation"),
   club = r("Мира · Вечер кино", "Mira · Movie night");
-const cinema = h("task.watchlist", now, movie + " · " + season),
+const cinema = h("task.film", now, movie + " · " + season),
   weight = h(
     "task.health",
     body,
@@ -122,8 +123,8 @@ const plan = (practice = false, resume = false) =>
       ? morning
       : s === 23
         ? r(
-            "Силовая тренировка для мышц спины и плечевого пояса с дополнительной разминкой",
-            "Strength training for the back and shoulders with an extended warm-up",
+            "Силовая тренировка для мышц спины и плечевого пояса с дополнительной разминкой, растяжкой и упражнениями на координацию",
+            "Strength training for the back and shoulders with an extended warm-up, stretching, balance work and a few coordination drills",
           )
         : r("Спина и плечи", "Back and shoulders"),
     resume
@@ -154,7 +155,7 @@ if (order) {
       "Drag rows or use the arrows. Of today’s sessions, the highest one on this list appears first.",
     ) +
     "</p>";
-  if (s === 18) cards += DS.toast(r("Порядок сохранён", "Order saved"));
+  if (s === 18) cards += DS.toast(r("Порядок сохранён", "Order saved"), { tone: "workouts" });
   if (s === 19)
     cards +=
       '<p class="bad" role="alert">' +
@@ -201,7 +202,7 @@ if (order) {
         h(
           "task.workouts",
           r("Настроить тренировки", "Set up workouts"),
-          r("Выбрать программу или практику", "Choose a program or practice"),
+          r("Взять пример или составить свой план", "Use a sample or build a plan"),
         ) +
         h(
           "task.watchlist",
@@ -255,7 +256,7 @@ if (order) {
     case 11:
     case 25:
       hero = go(
-        s === 25 ? "film" : "watchlist",
+        "film",
         now,
         movie,
         s === 25 ? r("Фильм · 2025", "Movie · 2025") : season,
@@ -275,6 +276,8 @@ if (order) {
       );
       break;
     case 13:
+    case 29:
+    case 30:
       hero = go(
         "watchlist",
         invite,
@@ -331,13 +334,19 @@ if (order) {
           s === 24
             ? r("Тренировка завершена", "Workout complete")
             : r("Пропуск отмечен", "Workout skipped"),
+          {
+            tone: "workouts",
+            action: s === 24 ? "" : r("Отменить", "Undo"),
+          },
         ) + cinema;
       events = list();
       break;
     case 26:
       hero = plan();
       cards =
-        DS.toast(r("Вы в списке «Вечер кино»", "You joined Movie night")) +
+        DS.toast(r("Вы в списке «Вечер кино»", "You joined Movie night"), {
+          tone: "watchlist",
+        }) +
         cinema +
         weight;
       break;
@@ -360,23 +369,44 @@ if (order) {
                 r("Короткая · 5 минут", "Short · 5 min"),
                 r("Полная · 12 минут", "Full · 12 min"),
               ]
-            : [
-                r("Нет времени", "Busy"),
-                r("Болею", "Sick"),
-                r("Нет желания", "Not feeling it"),
-                r("День отдыха", "Rest day"),
-              ];
+            : [];
         dialog = h(
           "dialog.options",
           s === 8
             ? r("Выберите версию", "Choose a version")
-            : r("Причина пропуска", "Reason for skipping"),
-          opts
-            .map((v, i) => DS.button("opt" + i, v, "soft", "", "workouts"))
-            .join("") + DS.button("cancel", cancel, "soft", "", "workouts"),
+            : r("Почему пропускаем?", "Why skip it?"),
+          (s === 9 ? h("reasons", en) : "") +
+            opts
+              .map((v, i) => DS.button("opt" + i, v, "soft", "", "workouts"))
+              .join("") + DS.button("cancel", cancel, "soft", "", "workouts"),
         );
       }
   }
+// An invitation opens over Today. The sign-in screens are only for people without an account.
+if (s === 29)
+  dialog = h(
+    "dialog.invite",
+    r("«Вечер кино»", "Movie night"),
+    r("Мира приглашает вас в киносписок", "Mira invites you to a watchlist"),
+    r(
+      "Участники увидят ваше имя, никнейм, аватар и оценки.",
+      "Members will see your name, username, avatar and ratings.",
+    ),
+    DS.button("join", r("Присоединиться", "Join"), "primary") +
+      DS.button("later", r("Не сейчас", "Not now"), "soft"),
+  );
+if (s === 30)
+  dialog = h(
+    "dialog.invite",
+    r("Приглашение не работает", "This invitation has ended"),
+    "",
+    r(
+      "Срок истёк или ссылку уже использовали. Попросите Миру прислать новую.",
+      "It expired or was already used. Ask Mira for a new one.",
+    ),
+    DS.button("ok", r("Понятно", "Got it"), "primary"),
+    0,
+  );
 // The bar is white. With a main task it takes the section's colour and collapses back.
 const tone = order
   ? "workouts"
@@ -384,7 +414,7 @@ const tone = order
     ? "plain"
     : s === 10
       ? "health"
-      : [11, 12, 13, 25].includes(s)
+      : [11, 12, 13, 25, 29, 30].includes(s)
         ? "watchlist"
         : "workouts";
 const words = [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")];
@@ -429,7 +459,7 @@ for (const el of main.querySelectorAll(".hm-item,.hm-hero")) {
     : el.textContent.includes(body)
       ? "journey.html?from=today#Z.history.add"
       : el.textContent.includes(invite)
-        ? "welcome.html#A4.list"
+        ? "today.html#H1.join"
         : null;
   if (dest) el.dataset.preview = dest;
 }

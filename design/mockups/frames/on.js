@@ -1,6 +1,7 @@
 const q = new URLSearchParams(location.search),
   pick = q.has("pick"),
-  s = Number(q.get("state")),
+  // A state keeps its number when another one leaves the list.
+  s = Number(tabs[Number(q.get("state")) || 0][3].slice(1)),
   main = document.querySelector("main");
 const account = q.get("account") === "second" ? "second" : "demo",
   key = "lifebase.9.12." + account;
@@ -22,7 +23,6 @@ let d = {
   lang: q.get("lang") === "en" ? "en" : "ru",
   mode: "system",
   selected: s >= 12 && s <= 14 ? [0, 1] : [],
-  invite: s === 2,
 };
 let status = { 5: "checking", 8: "network", 16: "conflict" }[s],
   save = { 13: "busy", 14: "failed", 15: "offline", 17: "done" }[s],
@@ -128,8 +128,9 @@ function render() {
   if (save === "done") {
     main.innerHTML =
       '<section class="ready"><article>' +
-      DS.illustration(theme) +
-      "<h1>" +
+      '<figure data-ds="illustration">' +
+      drawScene("Ready") +
+      "</figure><h1>" +
       r("Профиль настроен", "Profile ready") +
       "</h1><p>" +
       r(
@@ -153,10 +154,7 @@ function render() {
   const modes = ["system", "light", "dark"];
   const body =
     step === 0
-      ? (d.invite
-          ? DS.notice(r("Вас пригласил @alex", "Invited by @alex"))
-          : "") +
-        "<div>" +
+      ? "<div>" +
         field("name", r("Имя", "Name"), 100) +
         '<p id="nameHint">' +
         r(
@@ -175,7 +173,7 @@ function render() {
             .map((l, i) =>
               option(
                 l,
-                (i ? "English" : "Русский") + (d.lang === l ? art.Check : ""),
+                i ? "English" : "Русский",
                 d.lang === l,
               ),
             )
@@ -217,12 +215,12 @@ function render() {
                 r(
                   [
                     "Фильмы и сериалы для себя и друзей",
-                    "Программы, практики и прогресс",
+                    "Занятия, расписание и прогресс",
                     "Вес, цель и история",
                   ],
                   [
                     "Movies and shows for you and friends",
-                    "Programs, practices and progress",
+                    "Sessions, schedule and progress",
                     "Weight, goal and history",
                   ],
                 )[i],
@@ -254,16 +252,14 @@ function render() {
     head +
     "<section><p>" +
     r("Шаг " + (step + 1) + " из 3", "Step " + (step + 1) + " of 3") +
+    (resume
+      ? r(" · продолжаем с места остановки", " · picking up where you left off")
+      : "") +
     "</p>" +
     DS.progress(step) +
     '<article><h1 tabindex="-1">' +
     titles[step] +
     "</h1>" +
-    (resume
-      ? DS.toast(
-          r("Продолжаем с места остановки.", "Picking up where you left off."),
-        )
-      : "") +
     body +
     "</article><footer>" +
     (step ? button("back", art.ArrowLeft) : "") +
@@ -373,7 +369,7 @@ function render() {
         update(id);
       };
   } else
-    for (const i of [0, 1]) {
+    for (const i of [0, 1, 2]) {
       const el = get("card" + i);
       el.onclick = () => {
         d.selected = d.selected.includes(i)

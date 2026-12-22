@@ -63,6 +63,77 @@ DS.home = (key, ...args) => library[key][2](...args);
       "</div></div>",
     10,
   );
+  add(
+    "task.film",
+    "Продолжить просмотр · строка",
+    (title = "Продолжим просмотр?", detail = "Дальний берег · Сезон 2 · Серия 4") =>
+      '<button class="hm-item hm-watch watchlist">' +
+      h("poster.film", "") +
+      "<span>" +
+      title +
+      "<small>" +
+      detail +
+      "</small></span>" +
+      art.ChevronRight +
+      "</button>",
+    10,
+  );
+  // Two reasons are enough: one the member could not help, one they chose.
+  DS.skipReasons = (en) =>
+    en
+      ? [
+          ["I can’t", "Sick, away or busy. Left out of statistics, the streak stays."],
+          ["I don’t feel like it", "Counts as a missed day, the streak starts over."],
+        ]
+      : [
+          ["Нет возможности", "Болезнь, поездка, срочные дела. Не портит статистику и серию."],
+          ["Нет желания", "Засчитается как пропуск, серия начнётся заново."],
+        ];
+
+  add(
+    "reasons",
+    "Причина пропуска",
+    (en = false, to = "") =>
+      '<div class="ds-choices workouts">' +
+      DS.skipReasons(en)
+        .map(([name, detail], i) =>
+          DS.choice("reason" + i, name, false, detail).replace(
+            "<button",
+            to ? '<button data-jump="' + to + '"' : "<button",
+          ),
+        )
+        .join("") +
+      "</div>",
+    4,
+  );
+  add(
+    "dialog.invite",
+    "Приглашение в киносписок",
+    (
+      title = "«Вечер кино»",
+      who = "Мира приглашает вас в киносписок",
+      detail = "Участники увидят ваше имя, никнейм, аватар и оценки.",
+      buttons = DS.button("join", "Присоединиться", "primary") +
+        DS.button("later", "Не сейчас", "soft"),
+      avatar = 4,
+    ) =>
+      '<dialog class="hm-invite watchlist" aria-labelledby="question"' +
+      (location.pathname.endsWith("components.html") ? " open" : "") +
+      ">" +
+      (avatar
+        ? '<img alt="" src="../../../web/public/avatars/avatar_0' + avatar + '.svg">'
+        : "<i>" + art.Mail + "</i>") +
+      '<h1 id="question" tabindex="-1">' +
+      title +
+      "</h1>" +
+      (who ? "<b>" + who + "</b>" : "") +
+      "<p>" +
+      detail +
+      "</p>" +
+      buttons +
+      "</dialog>",
+    4,
+  );
   for (const tone of ["workouts", "watchlist", "health", "primary"]) {
     const name = {
       workouts: "Тренировки",

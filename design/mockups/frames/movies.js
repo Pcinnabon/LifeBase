@@ -382,6 +382,7 @@
     .forEach(
       (el, i) => (el.dataset.element = id + "." + el.dataset.ds + "." + i),
     );
+  document.body.classList.toggle("first-use", id === "W1.empty");
   if (q.has("pick")) {
     const script = document.createElement("script");
     script.src = "../select.js";

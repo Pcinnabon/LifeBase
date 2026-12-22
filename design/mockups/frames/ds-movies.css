@@ -180,10 +180,6 @@
   color: var(--on-surface);
   font-size: 15px;
 }
-.cin-status button[aria-pressed="true"] {
-  background: var(--tone);
-  color: var(--ink);
-}
 .cin-labels {
   display: flex;
   flex-wrap: wrap;

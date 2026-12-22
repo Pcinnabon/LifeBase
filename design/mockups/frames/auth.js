@@ -176,7 +176,7 @@ if (doc) {
         inv,
         go(
           r("Принять приглашение", "Accept invitation"),
-          "on.html?state=2&lang=" + lang + "&theme=" + theme,
+          "on.html?state=0&lang=" + lang + "&theme=" + theme,
         ) +
           b(cancel, 0),
       ],
@@ -205,25 +205,23 @@ document.querySelector("main").innerHTML =
   "<header>" + head + "</header>" + content;
 const dialog = document.createElement("dialog");
 dialog.innerHTML =
-  '<h2 style="margin-top:0">' +
+  '<h2 style="margin-top:0;outline:none" tabindex="-1" autofocus>' +
   r("Язык", "Language") +
   "</h2>" +
+  '<div class="ds-choices">' +
   ["ru", "en"]
-    .map(
-      (l) =>
-        '<button data-lang="' +
-        l +
-        '">' +
-        (l === "ru" ? "Русский" : "English") +
-        (lang === l ? " ✓" : "") +
-        "</button>",
+    .map((l) =>
+      DS.choice("lang-" + l, l === "ru" ? "Русский" : "English", lang === l)
+        .replace("<button", '<button data-lang="' + l + '"'),
     )
     .join("") +
-  b(cancel, 0);
+  "</div>" +
+  DS.button("cancel", cancel, "soft");
 document.body.append(dialog);
 for (const node of document.querySelectorAll(
   "button,aside,li,small,a,h2,dialog",
 )) {
+  if (node.dataset.ds) continue;
   node.dataset.ds = node.matches("button")
     ? node.classList.contains("primary")
       ? "button.primary"

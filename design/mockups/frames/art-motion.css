@@ -1,9 +1,23 @@
+/* Large lime fills glare on a dark page, so drawings use a calmer lime there. */
+:root {
+  --art-primary: var(--primary);
+  --art-leaf: #6fb024;
+  --art-star: #e09a00;
+  /* The calmer Watchlist red. It moves to design/tokens.json with the website in step 11.3. */
+  --watchlist: #b71520;
+}
+.dark {
+  --art-primary: #7dae40;
+  --art-leaf: #b4e079;
+  --art-star: #edc461;
+  --watchlist: #a3131c;
+}
 /* Each drawing keeps its section colour in isolation. Contextual drawings
    (offline, unavailable, empty) inherit the surrounding section. */
 svg[data-ds^="art."] {
   --line: var(--on-surface);
   --paper: var(--surface-container);
-  --leaf: var(--art-tone, var(--primary));
+  --leaf: var(--art-tone, var(--art-primary));
   --accent: var(--art-detail, var(--on-primary-container));
 }
 .cin-source,
@@ -28,7 +42,8 @@ svg[data-ds="art.Balance"] {
   --art-detail: var(--on-health-container);
 }
 
-/* Keep the approved drawing as both the resting pose and the reduced-motion version. */
+/* No drawing moves for longer than 5 seconds (checked by check.mjs).
+   Keep the approved drawing as both the resting pose and the reduced-motion version. */
 @media (prefers-reduced-motion: no-preference) {
   svg[viewBox="0 0 240 180"] {
     --scene: calc(var(--motion-duration-scene) * var(--motion-scale, 1));
@@ -40,7 +55,18 @@ svg[data-ds="art.Balance"] {
     transform-origin: 57px 130px;
     animation: sway var(--gesture);
   }
-  svg[viewBox="0 0 240 180"][width="300"] > g > path:last-child,
+  svg[viewBox="0 0 240 180"] .star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: twinkle calc(var(--scene) * 0.5) var(--motion-ease-out)
+      calc(var(--scene) * (0.35 + var(--i, 0) * 0.3)) backwards;
+  }
+  /* The setup is finished: the lights appear one by one, then the tick is drawn. */
+  [data-ds="art.Ready"] .trace {
+    stroke-dasharray: 42;
+    animation: trace-check calc(var(--scene) * 0.6) var(--motion-ease-draw)
+      calc(var(--scene) * 2.1) backwards;
+  }
   svg[data-ds^="art."] > path:nth-child(2) {
     transform-box: fill-box;
     transform-origin: center;
@@ -59,8 +85,17 @@ svg[data-ds="art.Balance"] {
   svg[viewBox="0 0 240 180"][width="280"] > g {
     animation: drop-in var(--gesture);
   }
-  [data-ds="art.Balance"] > path:last-child,
-  [data-ds="art.CircleCheck"] > path:nth-child(8) {
+  [data-ds="art.CircleCheck"] .sun {
+    animation: sunrise calc(var(--scene) * 1.6) var(--motion-ease-out) backwards;
+  }
+  [data-ds="art.CircleCheck"] .rays {
+    animation: signal calc(var(--scene) * 1.5) var(--motion-ease-draw)
+      var(--scene) 2 backwards;
+  }
+  [data-ds="art.CircleCheck"] .cloud {
+    animation: drift calc(var(--scene) * 5) ease-in-out backwards;
+  }
+  [data-ds="art.Balance"] > path:last-child {
     stroke-dasharray: 42;
     animation: trace-check var(--gesture) var(--beat);
   }
@@ -81,8 +116,23 @@ svg[data-ds="art.Balance"] {
   [data-ds="art.Inbox"] > g:nth-of-type(2) {
     animation-delay: var(--beat);
   }
-  [data-ds="art.WifiOff"] > path:nth-child(4) {
-    animation: signal var(--gesture);
+  /* The plugs try three times, meet pin to pin, spark and bounce back. */
+  [data-ds="art.WifiOff"] :is(.plug, .spark, .arc) {
+    animation: plug calc(var(--scene) * 1.7) var(--motion-ease-draw) var(--beat)
+      3 backwards;
+  }
+  [data-ds="art.WifiOff"] .plug.left {
+    --way: 1;
+  }
+  [data-ds="art.WifiOff"] .plug.right {
+    --way: -1;
+  }
+  [data-ds="art.WifiOff"] .spark {
+    transform-origin: 121px 120px;
+    animation-name: spark;
+  }
+  [data-ds="art.WifiOff"] .arc {
+    animation-name: arc;
   }
   [data-ds="art.CircleAlert"] > path:nth-child(8) {
     animation: attention var(--gesture);
@@ -197,5 +247,90 @@ svg[data-ds="art.Balance"] {
   }
   65% {
     translate: 0 2px;
+  }
+}
+
+@keyframes twinkle {
+  0% {
+    opacity: 0;
+    scale: 0;
+    rotate: -45deg;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.25;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes sunrise {
+  from {
+    translate: 0 34px;
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 9px 0;
+  }
+}
+@keyframes plug {
+  0%,
+  70%,
+  100% {
+    translate: 0 0;
+  }
+  26% {
+    translate: calc(var(--way) * 17px) 0;
+  }
+  32% {
+    translate: calc(var(--way) * 13px) 1px;
+  }
+  38% {
+    translate: calc(var(--way) * 17px) -1px;
+  }
+  46% {
+    translate: calc(var(--way) * -5px) 0;
+  }
+}
+@keyframes spark {
+  0%,
+  24%,
+  58% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  30%,
+  44% {
+    opacity: 1;
+    scale: 1.2;
+  }
+  36% {
+    opacity: 0.2;
+    scale: 0.8;
+  }
+  80%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes arc {
+  0%,
+  44%,
+  100% {
+    opacity: 1;
+  }
+  24% {
+    opacity: 0.15;
+  }
+  34% {
+    opacity: 1;
   }
 }
