@@ -1,19 +1,21 @@
-"""SessionStart hook of Claude Code and Codex: open every session with the project skill.
+"""SessionStart hook of Claude Code and Codex: point project work to the start skill.
 
-`AGENTS.md` says the `session-and-roadmap` skill is invoked first in every session. A rule in
-text is easy to skip, so this hook adds the reminder to the session's context as soon as the
-session starts (also after `/clear`, resume and compaction). It prints the JSON that both
-agents read from standard output and always exits with code 0.
+`AGENTS.md` says the `session-and-roadmap` skill comes first when a session changes the project,
+and that questions and research skip it. A rule in text is easy to skip, so this hook adds the
+reminder to the session's context as soon as the session starts (also after `/clear`, resume and
+compaction). It prints the JSON that both agents read from standard output and always exits with
+code 0.
 """
 
 import json
 import sys
 
 REMINDER = (
-    "LifeBase: before anything else in this session, invoke the project skill "
-    "`session-and-roadmap` (.agents/skills/session-and-roadmap/SKILL.md; "
-    "AGENTS.md, 'Sessions and context'). "
-    "Do this even when the first message already contains a task. "
+    "LifeBase: look at the request first. A question, research or a small check: answer it "
+    "directly and read only what it needs, without the start routine. "
+    "Work that changes the project: before anything else invoke the project skill "
+    "`session-and-roadmap` (.agents/skills/session-and-roadmap/SKILL.md), "
+    "also when the first message already contains the task. "
     "Fetch origin/main and never switch a busy checkout."
 )
 

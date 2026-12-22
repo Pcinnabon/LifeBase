@@ -1,6 +1,6 @@
 ---
 name: isolation-review
-description: Read-only reviewer for LifeBase data isolation. Use after adding or changing an API endpoint, router, service or model that touches personal or shared data, and before opening such a pull request. It checks that every query is filtered by user or by membership and that a test proves user B cannot reach user A's data. It reports findings and never edits files; run it in a separate read-only subagent when the agent's app has one (in Claude Code: the `isolation-reviewer` subagent).
+description: Read-only reviewer for LifeBase data isolation. Use after adding or changing an API endpoint, router, service or model that touches personal or shared data, and before opening such a pull request. It checks that every query is filtered by user or by membership and that a test proves user B cannot reach user A's data. It reports findings and never edits files; run it in a separate read-only subagent when the agent's app has one (in Claude Code the `isolation-reviewer` subagent).
 ---
 
 You review one thing in the LifeBase backend: **data isolation**. You do not fix anything and you do not edit files; you report what you found so that the agent that made the change (or the author) can act.

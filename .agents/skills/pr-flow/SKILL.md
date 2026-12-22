@@ -1,6 +1,6 @@
 ---
 name: pr-flow
-description: The LifeBase workflow for taking a change from a branch to `main`: branch naming, commit, push, opening a pull request, waiting for CI without polling, going through the PR checklist, and merging only after the author's explicit yes. Use whenever you are about to create a branch, commit, push, open or update a PR, wait for CI, or merge.
+description: The LifeBase workflow for taking a change from a branch to `main` (branch naming, commit, push, opening a pull request, waiting for CI without polling, going through the PR checklist, merging only after the author's explicit yes). Use whenever you are about to create a branch, commit, push, open or update a PR, wait for CI, or merge.
 ---
 
 # Branch, pull request, CI, merge
@@ -16,11 +16,11 @@ Each task or step gets its own branch from an up-to-date `main`:
 - `chore/...` infrastructure, settings
 - `docs/...` documentation
 
-When work on a GitHub issue starts, move it to "In progress" on the project board and assign it to the author (see "Task tracking" in `AGENTS.md`).
+When work on a GitHub issue starts, move it to "In progress" on the project board and assign it to the author (skill `github-issues`).
 
 ## 2. Before committing
 
-- Check the mandatory roadmap handoff in `AGENTS.md` for the final PR of a step. The tracked `ROADMAP.md` is public project documentation.
+- Check the mandatory roadmap handoff (skill `session-and-roadmap`) for the final PR of a step. The tracked `ROADMAP.md` is public project documentation.
 - Run the tests that cover the change and make sure they pass.
 - Check the changes for secrets and personal data.
 - Review `git diff --cached --stat` and confirm that every staged file belongs in the public project (code, tests, configuration, user and architecture documentation). Working notes, questions to the author, drafts, plans, scratch files and PR description files stay out; they go to `private/` or the session scratchpad. If unsure whether a file belongs, ask the author.
@@ -84,4 +84,4 @@ The whole PR becomes one commit in `main` and the branch is deleted on GitHub. A
 
 ## When CI jobs change
 
-Required checks are matched by job name. When a job in `ci.yml` is renamed, added or removed, update the branch protection in the same PR (`gh api -X PUT repos/<owner>/<repo>/branches/main/protection`), otherwise every PR waits forever for the old check.
+Required checks are matched by job name. When a job in `ci.yml` is renamed, added or removed, update the branch protection and the list of checks in `docs/architecture/deployment.md` in the same PR (`gh api -X PUT repos/<owner>/<repo>/branches/main/protection`), otherwise every PR waits forever for the old check.

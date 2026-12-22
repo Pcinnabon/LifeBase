@@ -25,7 +25,7 @@ If the PR changed none of these (a bug fix, a feature that adds no technology or
 ## 2. Edit
 
 1. In `C:\dev\pcinnabon\LifeBase.wiki`: `git pull`.
-2. Change the page. The text is Russian, simple and step by step, with PowerShell commands marked as such and the place to run them named. Link to the English source (`docs/OPERATIONS.md`, `docs/ARCHITECTURE.md`) instead of copying it.
+2. Change the page. The text is Russian, simple and step by step, with PowerShell commands marked as such and the place to run them named. Link to the English source (`docs/OPERATIONS.md`, `docs/architecture/`) instead of copying it.
 3. A new page gets an English file name (`Release-and-rollback.md`) and a Russian `#` heading. Link to it as `[[<Russian title>|English-name]]` in `_Sidebar.md` and `Home.md`, in the right group (reference or instructions).
 
 ## 3. Check before pushing

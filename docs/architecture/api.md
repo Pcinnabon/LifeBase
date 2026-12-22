@@ -1,0 +1,41 @@
+# API
+
+Part of the [architecture map](../ARCHITECTURE.md). The full contract is the committed OpenAPI schema, `docs/api/openapi.json`; the list below is an overview.
+
+## Principles
+- The API is versioned from day one (`/api/v1/...`); the OpenAPI schema is always current and clients are generated from it. The schema is committed as `docs/api/openapi.json` (`scripts/export_openapi.py`; a backend test fails when it is stale); every operation has an explicit `operation_id` (clients name their functions after it). After an API change: export the schema, then `npm --prefix web run api:generate` (CI checks that `web/src/api/generated.ts` matches). All web requests go through `web/src/api/http.ts` (cookies, `ApiError` with the API's error code, automatic session refresh serialized across tabs).
+- API changes stay backward compatible while installed apps exist.
+- Authentication supports web and mobile: a short-lived access token and a refresh token (only its hash is stored), delivered in httpOnly cookies to the web and in the response body to mobile clients.
+- Dates in ISO 8601 with time zone; units in one system (kg, meters, seconds).
+- Every personal table has `user_id`; shared data is reached through membership (for example `watchlist_members`).
+- Primary keys are UUIDs, so clients can create records offline; personal and shared tables have `updated_at`.
+- The backend is stateless: sessions, rate-limit counters and similar state live in the database, never in process memory, so several instances can run side by side.
+- Errors have one format: `{"error": {"code": "...", "details": [...]}}`. Codes are listed in `ErrorCode` (`backend/app/schemas/errors.py`); code raises `ApiError(status, ErrorCode.X)`, and `backend/app/core/errors.py` converts every error (including validation and unexpected ones) to this format. Validation details carry only the location and type of a problem, never the submitted values; unexpected errors reveal nothing about internals. A new code is added to `ErrorCode` and to the clients' translations.
+- Every endpoint requires authentication unless its router is in `PUBLIC_ROUTERS` (`backend/app/main.py`); new routers go to `PROTECTED_ROUTERS`. `backend/tests/test_access.py` checks through the OpenAPI schema and real requests that only the endpoints in its `PUBLIC_ENDPOINTS` list are reachable without sign-in; making an endpoint public is a security decision agreed with the author.
+- **Adding or changing an endpoint, model or error code:** follow the project skill `new-endpoint` (`.agents/skills/new-endpoint/SKILL.md`), a step-by-step checklist of everything the points above require (public or protected, isolation tests, `operation_id`, `ErrorCode` and translations, migration, OpenAPI snapshot, generated client, docs).
+
+### Ready for mobile apps
+
+ The website is built first and completely; native apps come after it. While building the website:
+- All logic stays in the API: no server-rendered pages and no web-only endpoints, so an app can do everything the website does.
+- Auth sessions record the client type; mobile sign-in later needs only one new endpoint (exchange a Google token from the native SDK for our session).
+- The OpenAPI schema is kept clean (clear operation names, documented errors), because Kotlin and Swift clients will be generated from it.
+- UUID primary keys and `updated_at` make offline sync possible later (offline logging in the gym is a likely need).
+- Lists are paginated (`limit`, `offset`, `total`; `backend/app/schemas/pagination.py`); responses use ISO dates and codes instead of text.
+- Once the first app is installed, `/api/v1` is never broken.
+
+## Endpoints
+All paths are under `/api/v1`.
+- Auth: `GET /auth/google/start`, `GET /auth/google/callback`, `POST /auth/refresh`, `POST /auth/logout`, `GET/PATCH /auth/me`, `GET /auth/username-availability?username=`, `POST /auth/me/deletion` (schedules deletion of the account and all personal data after a grace period; confirmed by typing the email in the body, never in the URL), `DELETE /auth/me/deletion` (cancels it), `PUT/DELETE /auth/me/avatar` (upload or remove the avatar picture), `GET /avatars/{token}` (public: the picture by its unguessable address)
+- Watchlists and sharing: `GET/POST /watchlists`, `GET/PATCH/DELETE /watchlists/{id}`, `PUT /watchlists/{id}/owner` (transfer ownership), `GET /watchlists/{id}/members`, `DELETE /watchlists/{id}/members/{user_id}` (remove a member or leave), `GET/POST /watchlists/{id}/invites`, `DELETE /watchlists/{id}/invites/{invite_id}`, `GET /invites/{token}` (preview for a signed-in user: watchlist name, inviter), `POST /invites/{token}/accept`. No invite endpoint is public: a signed-out visitor signs in first and the invite survives the sign-in.
+- Watchlist entries: `GET/POST /titles` (filtered by `watchlist_id`; also by status, kind, genre, text, with a sort), `GET/PATCH/DELETE /titles/{id}`, `PUT/DELETE /titles/{id}/rating`, `GET /titles/{id}/ratings` (everyone's ratings), `GET /genres`, `GET/POST /watchlists/{id}/labels`, `PATCH/DELETE /labels/{id}`, `GET /media/search?q=` (TMDB movies and TV in the user's language with a suggested kind and genres; `watchlist_id` marks titles already there; up to 20 best matches, not paginated)
+- Workouts: `GET/POST /programs` (the member's programs and practices with status and kind filters; start one), `GET/PATCH /programs/{id}` (one program, its `definition` is the downloadable JSON file; change an active program's schedule), `PUT /programs/{id}/definition` (edit an active program or practice in place: the whole document, with new days when the workouts per week change; logged workouts keep their copy, the plan pointer stays), `POST /programs/{id}/archive`, `POST /programs/{id}/restore` (back to the active ones, optionally on other days), `DELETE /programs/{id}` (an archived program, for good), `GET /program-samples` and `GET /program-samples/{code}` (sample programs and practices in the member's language), `GET /workouts/today` (every active program on the member's today: today's workout, whether today is scheduled, the next workout and day, a practice's short version), `GET /workouts/calendar?from=&to=` (logged, missed and planned days of a period), `GET/POST /sessions` (the log with program and period filters; start today's workout or log a past one as done), `GET/PATCH/DELETE /sessions/{id}` (warmup, note, finish, reopen; delete the latest or a missed day's mark), `GET/POST /programs/{id}/shifts`, `DELETE /programs/{id}/shifts/{shift_id}` (plan shifts by hand and the answer to a break offer; undo the latest), `PUT /sessions/{id}/sets` (tick sets off), programs carry `position` (the plan pointer) and `upcoming` (the next workouts on their days), `GET /body-weights`, `PUT/DELETE /body-weights/{date}`, `GET/PUT/DELETE /body-weight-goal` (the optional goal); practices use the same endpoints
+- Bulk operations: `POST /sessions/bulk-status` (set or clear the reason of the missed days of a period in one request)
+- Statistics: `GET /stats/workouts?period=&program_id=` (month, quarter, year or all, ending on the member's today; per program and practice: weeks, or months for a year or all time, with scheduled, counted, partial and missed days, missed days by reason, completion with rest days left out, sets, warmups and the streak; active ones and archived ones with workouts in the period), `GET /stats/body-weight?period=` (month, quarter, year or all, ending on the member's today: weights for a chart, the change from the period's first weight, lowest and highest, the latest two weights, the distance to the goal)
+
+## Assistant
+The assistant acts through the same API under a separate account (`role = assistant`), with no direct database access.
+- The assistant has no Google account: it uses a service token issued by a script (designed in the assistant stage).
+- The assistant token has limited permissions. Actions run on behalf of the calling user; other users' personal data is inaccessible.
+- Bulk and irreversible actions require confirmation; all operations are logged.
+- Connection options: Telegram bot (webhook in FastAPI, allow-list of users from settings, Claude API calls), the portal's MCP server as a Claude connector, Claude Code for bulk edits.

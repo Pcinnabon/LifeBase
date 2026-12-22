@@ -1,6 +1,6 @@
 # Adding a section
 
-Before implementation, follow the [web design review](ARCHITECTURE.md#web-design-review).
+Before implementation, follow the [web design review](architecture/design.md#web-design-review).
 Include the section in the mockup index and cover its entry, setup, home card,
 main journeys and exit on desktop and phone. Obtain mockup approval before
 integration and change the mockup first for every later design change.
