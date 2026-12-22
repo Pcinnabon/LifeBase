@@ -62,7 +62,7 @@ Commit `docs/api/openapi.json` and `web/src/api/generated.ts`. A backend test fa
 
 ## 9. Documentation
 
-When the structure, responsibilities or a key decision changed, update `docs/ARCHITECTURE.md` in the same PR. When the API listing in `AGENTS.md` or the data model changed, update `AGENTS.md` too.
+When the structure, responsibilities or a key decision changed, update the matching document in the same PR: the endpoint list in `docs/architecture/api.md`, the tables in `docs/architecture/data-model.md`, how it works in `docs/architecture/backend.md`, a decision in `docs/architecture/decisions.md`, the map in `docs/ARCHITECTURE.md`.
 
 ## 10. Before the commit
 

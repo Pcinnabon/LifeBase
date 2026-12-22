@@ -14,6 +14,7 @@ def test_hook_outputs_the_reminder_as_session_context() -> None:
     result = subprocess.run([sys.executable, str(HOOK)], capture_output=True, text=True, check=True)
     output = json.loads(result.stdout)["hookSpecificOutput"]
     assert output["hookEventName"] == "SessionStart"
+    assert "A question, research or a small check" in output["additionalContext"]
     assert "session-and-roadmap" in output["additionalContext"]
     assert "Fetch origin/main" in output["additionalContext"]
     assert "never switch a busy checkout" in output["additionalContext"]

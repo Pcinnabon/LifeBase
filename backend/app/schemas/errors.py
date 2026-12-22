@@ -6,7 +6,7 @@ Every error response has the same body:
                "details": [{"loc": ["body", "name"], "type": "missing"}]}}
 
 `code` is machine-readable: clients translate it into the user's language.
-The API never returns UI text (see "Language and internationalization" in AGENTS.md).
+The API never returns UI text (see "Language rules" in docs/architecture/web.md).
 """
 
 from enum import StrEnum

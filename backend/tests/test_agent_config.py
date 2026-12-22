@@ -16,6 +16,19 @@ SHARED_SKILLS = REPO_ROOT / ".agents" / "skills"
 CLAUDE_SKILLS = REPO_ROOT / ".claude" / "skills"
 # Shared skills that Claude Code runs another way (a subagent), so they have no skill stub.
 NOT_CLAUDE_SKILLS = {"isolation-review"}
+# Codex cuts project rules after 32 KiB without a warning, and every session of both agents pays
+# for this file: details go to docs/ or a skill instead of raising the limit.
+MAX_RULES_BYTES = 12 * 1024
+LINK = re.compile(r"\]\((?!https?://|mailto:)([^)\s]+)\)")
+CODE_BLOCK = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
+LINKED_DOCUMENTS = sorted(
+    [
+        REPO_ROOT / "AGENTS.md",
+        REPO_ROOT / "ROADMAP.md",
+        *(REPO_ROOT / "docs").rglob("*.md"),
+        *SHARED_SKILLS.glob("*/SKILL.md"),
+    ]
+)
 HOOK_SCRIPTS = ("session_start_reminder.py", "block_main_changes.py")
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 
@@ -25,6 +38,13 @@ def front_matter(path: Path) -> dict[str, str]:
     assert match, f"{path} has no front matter"
     fields = dict(line.split(": ", 1) for line in match.group(1).splitlines())
     return fields
+
+
+def anchors(path: Path) -> set[str]:
+    """The anchors GitHub gives to the headings of a Markdown file."""
+    text = CODE_BLOCK.sub("", path.read_text(encoding="utf-8"))
+    headings = re.findall(r"^#+ (.+)$", text, re.MULTILINE)
+    return {re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-") for heading in headings}
 
 
 def shared_skills() -> list[str]:
@@ -55,12 +75,37 @@ def test_claude_md_imports_agents_md() -> None:
     assert "@AGENTS.md" in lines
 
 
+def test_rules_loaded_into_every_session_stay_short() -> None:
+    size = (REPO_ROOT / "AGENTS.md").stat().st_size
+    assert size <= MAX_RULES_BYTES, "move details from AGENTS.md to docs/ or a skill"
+
+
+def test_agents_md_names_every_shared_skill() -> None:
+    rules = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert [name for name in shared_skills() if f"`{name}`" not in rules] == []
+
+
+@pytest.mark.parametrize(
+    "document", LINKED_DOCUMENTS, ids=lambda path: path.relative_to(REPO_ROOT).as_posix()
+)
+def test_links_between_documents_resolve(document: Path) -> None:
+    text = CODE_BLOCK.sub("", document.read_text(encoding="utf-8"))
+    for link in LINK.findall(text):
+        name, _, anchor = link.partition("#")
+        target = (document.parent / name).resolve() if name else document
+        assert target.exists(), f"broken link {link}"
+        if anchor and target.suffix == ".md":
+            assert anchor in anchors(target), f"no such heading: {link}"
+
+
 def test_every_shared_skill_is_named_after_its_folder() -> None:
     assert shared_skills()
     for name in shared_skills():
         fields = front_matter(SHARED_SKILLS / name / "SKILL.md")
         assert fields["name"] == name
         assert fields["description"]
+        # An unquoted ": " is a YAML error, and a strict parser would skip the skill.
+        assert ": " not in fields["description"]
 
 
 @pytest.mark.parametrize("name", shared_skills())
