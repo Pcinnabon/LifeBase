@@ -7,7 +7,8 @@ groupOf(20, "PROG.list", "TRAIN.today", (p) => {
       task(
         "Зарядка|Morning routine",
         "Каждый день|Every day",
-        "PROG.practice.edit",
+        "PROG.card.practice",
+        "ListChecks",
       ) +
       actions(
         go("Добавить занятие|Add activity", "PROG.new"),
@@ -21,13 +22,17 @@ groupOf(20, "PROG.list", "TRAIN.today", (p) => {
     () =>
       summary(
         "Нет занятий|No activities",
-        "LifeBase",
+        "",
         "Создайте занятие или восстановите из архива.|Create an activity or restore an archived one.",
       ) +
       actions(
         go("Добавить|Add", "PROG.new"),
         alt("Архив|Archive", "PROG.archive"),
       ),
+  );
+  p("loading", "Мои занятия|My activities", () => h("cinema.loading"));
+  p("error", "Мои занятия|My activities", () =>
+    retry("Проверьте подключение.|Check your connection.", "PROG.list"),
   );
 });
 groupOf(20, "PROG.new", "PROG.list", (p) => {
@@ -39,17 +44,25 @@ groupOf(20, "PROG.new", "PROG.list", (p) => {
         "Из примеров|Samples",
         "Выбрать готовое занятие|Choose an activity",
         "PROG.new.samples",
+        "Library",
       ) +
-      task("Загрузить файл|Import a file", "JSON", "PROG.new.file") +
+      task(
+        "Загрузить файл|Import a file",
+        "JSON",
+        "PROG.new.file",
+        "FileJson",
+      ) +
       task(
         "С нуля|Start from scratch",
         "Фазы и нагрузки|Phases and loads",
         "PROG.edit",
+        "Pencil",
       ) +
       task(
         "Чек-лист|Checklist",
         "Полная и короткая версии|Full and short versions",
         "PROG.practice",
+        "ListChecks",
       ),
   );
   p(
@@ -67,6 +80,7 @@ groupOf(20, "PROG.new", "PROG.list", (p) => {
         "Зарядка|Morning routine",
         "Без оборудования|No equipment",
         "PROG.practice",
+        "ListChecks",
       ),
     "PROG.new",
   );
@@ -115,8 +129,11 @@ groupOf(20, "PROG.practice", "PROG.new", (p) => {
         actions(
           alt("Добавить пункт|Add item", "PROG.practice.item"),
           alt("Короткая версия|Short version", "PROG.practice.short"),
-          go("Расписание|Schedule", "PROG.card.daily"),
+          edit
+            ? go("Сохранить|Save", "PROG.card.practice")
+            : go("Расписание|Schedule", "PROG.card.daily"),
         ),
+      edit ? "PROG.card.practice" : "PROG.new",
     );
   p(
     "short",
@@ -148,10 +165,41 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
         "Пн · Ср · Пт|Mon · Wed · Fri",
       ) +
       panel(row("День A|Day A", "14.06"), row("День B|Day B", "16.06")) +
-      task("Статистика|Statistics", "90 % · 3 / 8", "CAL.stats") +
+      task(
+        "Статистика|Statistics",
+        "90 % · серия 3, рекорд 8|90% · streak 3, best 8",
+        "CAL.stats",
+        "ChartColumn",
+      ) +
       actions(
         go("Изменить|Edit", "PROG.edit"),
         alt("Расписание|Schedule", "PROG.card.days"),
+        alt("Скачать JSON|Download JSON", "PROG.card.export"),
+        alt("В архив|Archive", "PROG.archive.confirm"),
+      ),
+  );
+  p(
+    "practice",
+    "Зарядка|Morning routine",
+    () =>
+      summary(
+        "Зарядка|Morning routine",
+        "Каждый день|Every day",
+        "Серия 5 дней · рекорд 12|5 day streak · best 12",
+      ) +
+      panel(
+        row("Полная · 3 пункта|Full · 3 items", "12 мин|12 min"),
+        row("Короткая · 2 пункта|Short · 2 items", "5 мин|5 min"),
+      ) +
+      task(
+        "Статистика|Statistics",
+        "92 % за месяц|92% this month",
+        "CAL.stats",
+        "ChartColumn",
+      ) +
+      actions(
+        go("Изменить|Edit", "PROG.practice.edit"),
+        alt("Расписание|Schedule", "PROG.card.daily"),
         alt("Скачать JSON|Download JSON", "PROG.card.export"),
         alt("В архив|Archive", "PROG.archive.confirm"),
       ),
@@ -196,7 +244,12 @@ groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
         "editor",
         field("Название|Name", "Силовая|Strength") +
           field("Занятий в неделю|Sessions per week", "3") +
-          task("Фазы|Phases", "2 × 4 недели|2 × 4 weeks", "PROG.edit.phase"),
+          task(
+            "Фазы|Phases",
+            "2 × 4 недели|2 × 4 weeks",
+            "PROG.edit.phase",
+            "Layers",
+          ),
         task("День A|Day A", "2 варианта|2 variants", "PROG.edit.day") +
           task("День B|Day B", "1 вариант|1 variant", "PROG.edit.day"),
       ) +
@@ -207,13 +260,10 @@ groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
     "warning",
     "План изменится|Plan will move",
     () =>
-      summary(
-        "Проверить план|Review plan",
-        "Силовая|Strength",
+      ask(
+        "PROG.edit",
+        "Сохранить изменения?|Save changes?",
         "После смены фаз следующим будет день B вместо A. Журнал не изменится.|New phases move the next session from A to B. Your log is preserved.",
-        "CircleAlert",
-      ) +
-      actions(
         go("Сохранить|Save", "PROG.card"),
         alt("Вернуться|Go back", "PROG.edit"),
       ),
@@ -252,8 +302,10 @@ groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
           choice("Фаза 1/Фаза 2|Phase 1/Phase 2", 0) +
           field("Подходы|Sets", "3") +
           field("Повторения|Reps", "8–10") +
+          field("Время, с|Duration, s") +
           field("Вес, кг|Weight, kg", "12") +
           field("Отдых, с|Rest, s", "90") +
+          choice("На каждую сторону|Per side") +
           field("Подсказка|Tip") +
           go("Готово|Done", "PROG.edit.day"),
       ),
@@ -267,25 +319,23 @@ groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
         "Занятий в неделю|Sessions per week",
         "8",
         "Выберите от 1 до 7|Choose 1 to 7",
-      ) + alt("К редактору|Back to editor", "PROG.edit"),
+      ) +
+      actions(
+        go("Сохранить|Save", "PROG.edit.invalid"),
+        alt("К редактору|Back to editor", "PROG.edit"),
+      ),
     "PROG.edit",
   );
 });
 groupOf(20, "PROG.confirm", "PROG.edit", (p) =>
-  p(
-    "",
-    "Редактор|Editor",
-    () =>
-      summary(
-        "Выйти без сохранения?|Discard changes?",
-        "Силовая|Strength",
-        "Черновик не сохранится.|There will be no draft.",
-        "CircleAlert",
-      ) +
-      actions(
-        go("Остаться|Stay", "PROG.edit"),
-        del("Выйти без сохранения|Discard and exit", "PROG.card"),
-      ),
+  p("", "Редактор|Editor", () =>
+    ask(
+      "PROG.edit",
+      "Сбросить изменения?|Discard changes?",
+      "Несохранённые изменения будут потеряны.|Your changes haven’t been saved.",
+      go("Сбросить|Discard", "PROG.card"),
+      alt("Продолжить|Keep editing", "PROG.edit"),
+    ),
   ),
 );
 groupOf(20, "PROG.archive", "PROG.list", (p) => {
@@ -293,29 +343,45 @@ groupOf(20, "PROG.archive", "PROG.list", (p) => {
     "",
     "Архив|Archive",
     () =>
+      task(
+        "Силовая|Strength",
+        "8 недель · до 9 мая|8 weeks · until May 9",
+        "PROG.archive.item",
+      ) +
+      task(
+        "Растяжка|Stretching",
+        "Каждый день · до 2 апреля|Every day · until April 2",
+        "PROG.archive.item",
+        "ListChecks",
+      ),
+  );
+  p(
+    "item",
+    "Архив|Archive",
+    () =>
       summary(
         "Силовая|Strength",
         "8 недель|8 weeks",
         "История и статистика сохранены.|History and statistics preserved.",
       ) +
-      task("Статистика|Statistics", "90 %", "CAL.stats") +
+      task("Статистика|Statistics", "90 %|90%", "CAL.stats", "ChartColumn") +
       actions(
         go("Восстановить|Restore", "PROG.card.days"),
         del("Удалить навсегда|Delete permanently", "PROG.archive.delete"),
       ),
+    "PROG.archive",
   );
   p(
     "confirm",
     "Архив|Archive",
     () =>
-      summary(
-        "В архив?|Archive activity?",
-        "Силовая|Strength",
-        "Занятие исчезнет из расписания. История останется.|Remove from schedule and keep history.",
-      ) +
-      actions(
-        go("В архив|Archive", "PROG.archive"),
-        alt("Отмена|Cancel", "PROG.card"),
+      confirmAction(
+        "Убрать «Силовую» в архив?|Archive Strength?",
+        "Занятие исчезнет из расписания. История останется.|It leaves the schedule. Your history stays.",
+        "В архив|Archive",
+        "PROG.archive",
+        "PROG.card",
+        "main",
       ),
     "PROG.card",
   );
@@ -328,9 +394,9 @@ groupOf(20, "PROG.archive", "PROG.list", (p) => {
         "Будут удалены все записи и статистика.|All records and statistics will be lost.",
         "Удалить|Delete",
         "PROG.archive.empty",
-        "PROG.archive",
+        "PROG.archive.item",
       ),
-    "PROG.archive",
+    "PROG.archive.item",
   );
   p(
     "empty",
@@ -338,7 +404,7 @@ groupOf(20, "PROG.archive", "PROG.list", (p) => {
     () =>
       summary(
         "Архив пуст|Archive empty",
-        "LifeBase",
+        "",
         "Здесь будут завершённые занятия.|Finished activities will appear here.",
       ) + go("Мои занятия|My activities", "PROG.list"),
   );

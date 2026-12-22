@@ -190,7 +190,6 @@ function markBoard(root, phone, empty) {
     part(system, "phoneStatus");
     part(head, "phoneHeader");
     if (!empty) part(tools.lastElementChild, "add");
-    part(root.lastElementChild, "bottom");
     if (empty) {
       part(tabs, "empty");
       tabs.querySelector("svg").outerHTML = drawScene("Tickets");
@@ -203,8 +202,6 @@ function markBoard(root, phone, empty) {
     const [nav, page] = root.children,
       [head, body] = page.children,
       [column, panel] = body.children;
-    part(nav, "rail");
-    nav.firstElementChild.innerHTML = DS.brand();
     part(head, "desktopHeader");
     part(column.firstElementChild, "desktopTabs");
     [...column.children]
@@ -263,6 +260,11 @@ async function renderCinema({
     document.documentElement.className === "dark",
   );
   const phone = matchMedia("(max-width: 959px)").matches;
+  const part = (html) => {
+    const el = document.createElement("template");
+    el.innerHTML = html;
+    return el.content.firstElementChild;
+  };
   const detail = base === "W3",
     filters = base === "WL.filters",
     lists = base === "W1";
@@ -270,14 +272,34 @@ async function renderCinema({
   const root = phone ? (empty ? boards.empty : boards.phone) : boards.desktop;
   translateBoard(root, personal, en);
   if (detail && phone) translateBoard(boards.desktop, personal, en);
+  // Inside a section the phone has no bottom bar, and × takes the place of the profile.
+  if (phone) root.lastElementChild.remove();
+  else
+    root.firstElementChild.replaceWith(
+      part(DS.home("journey.rail", "watchlist", en)),
+    );
   const page = phone ? root : root.lastElementChild;
   const head = phone ? page.children[1] : page.firstElementChild;
+  const close = part(DS.button("close", art.X, "icon", r("Закрыть", "Close")));
+  close.classList.add("cin-close");
+  close.dataset.jump = "H1";
+  head.lastElementChild.replaceWith(close);
   const body = phone ? page : page.lastElementChild;
   const column = phone ? page.children[5] : body.firstElementChild;
   const panel = boards.desktop.querySelector("aside");
   const label = phone ? head.children[1] : head.firstElementChild;
   const heading = label.firstElementChild,
     subtitle = label.children[1];
+  const bar = () =>
+    part(
+      DS.home(
+        "journey.bar",
+        state === "series" ? r("Сериал", "Series") : r("Фильм", "Movie"),
+        "W2",
+        "H1",
+        en,
+      ),
+    );
   const wrap = (html) => {
     const el = document.createElement("div");
     el.className = "cin-extra";
@@ -289,13 +311,7 @@ async function renderCinema({
   if (lists) {
     heading.textContent = r("Киносписки", "Watchlists");
     subtitle.textContent = r("Фильмы и сериалы", "Movies and series");
-    if (phone)
-      page.replaceChildren(
-        page.children[0],
-        head,
-        wrap(content),
-        page.lastElementChild,
-      );
+    if (phone) page.replaceChildren(page.children[0], head, wrap(content));
     else body.replaceChildren(wrap(content));
     const first = root.querySelector(".cin-list");
     if (first) first.dataset.jump = "W2.multiple";
@@ -350,15 +366,20 @@ async function renderCinema({
     return root;
   }
   if (fallback && !detail) {
-    if (phone)
-      page.replaceChildren(
-        page.children[0],
-        head,
-        wrap(fallback),
-        page.lastElementChild,
-      );
+    if (phone) page.replaceChildren(page.children[0], head, wrap(fallback));
     else body.replaceChildren(wrap(fallback));
     return root;
+  }
+  if (!phone) {
+    // The four counters add up to the total: 18 + 3 + 2 + 19 = 42.
+    const watched = column.firstElementChild.children[3],
+      paused = watched.cloneNode();
+    paused.textContent = r("Пауза 2", "Paused 2");
+    watched.before(paused);
+    // Five counters and the button share one line.
+    for (const tab of column.firstElementChild.querySelectorAll("a"))
+      tab.style.padding = "0 10px";
+    column.firstElementChild.style.gap = "6px";
   }
   const rows = [...column.children].slice(phone ? 0 : 1);
   const rowTitle = (row) => row.children[2].firstElementChild;
@@ -434,7 +455,8 @@ async function renderCinema({
         extra.append(actions);
       }
     }
-    if (phone) page.replaceChildren(page.children[0], extra);
+    if (phone)
+      page.replaceChildren(page.children[0], ...(detail ? [bar()] : []), extra);
     else panel.replaceWith(extra);
     return root;
   }
@@ -450,35 +472,57 @@ async function renderCinema({
     );
     return root;
   }
-  const [cover, description, , ratings] = panel.children;
+  const [cover, description, status, ratings] = panel.children;
   if (personal) {
     [...ratings.children].slice(2).forEach((el) => el.remove());
     ratings.firstElementChild.textContent = r("Моя оценка", "My rating");
-    ratings.lastElementChild.lastElementChild.textContent = "9";
-    if (!phone) rows[0].lastElementChild.textContent = "9";
+    const mine = ratings.lastElementChild.lastElementChild;
+    mine.textContent = "9";
+    mine.style.background = "var(--rating-9-container)";
+    mine.style.color = "var(--on-rating-9-container)";
+    // A rated film has been watched.
+    const [want, , , watched] = status.children;
+    [want.style.cssText, watched.style.cssText] = [
+      watched.style.cssText,
+      want.style.cssText,
+    ];
+    if (!phone) {
+      rows[0].lastElementChild.textContent = "9";
+      rows[0].lastElementChild.style.color = "var(--on-rating-9-container)";
+      rows[0].children[3].textContent = r("Посмотрел", "Watched");
+    }
   }
   if (state === "series") {
     const name = r("Северный экспресс", "Northern Express"),
       info = r("Сериал · 2024 · Сезон 2, серия 4", "Series · 2024 · S2 E4");
     description.firstElementChild.textContent = name;
     description.lastElementChild.textContent = info;
+    // Season 2, episode 4: the series is being watched.
+    const [want, watching] = status.children;
+    [want.style.cssText, watching.style.cssText] = [
+      watching.style.cssText,
+      want.style.cssText,
+    ];
     if (!phone) {
       rowTitle(rows[0]).textContent = name;
       rows[0].children[2].lastElementChild.textContent = info;
+      rows[0].children[3].textContent = r("Смотрим", "Watching");
+      rows[0].children[3].style.cssText = rows[1].children[3].style.cssText;
     }
   }
   if (state === "missing") {
     cover.style.background = "var(--surface-container-high)";
     cover.innerHTML = art.Film;
     cover.style.color = "var(--on-surface-variant)";
-    if (!phone)
+    cover.style.alignItems = cover.style.justifyContent = "center";
+    if (!phone) {
       rows[0].children[1].style.background = "var(--surface-container-high)";
+      rows[0].children[1].textContent = "";
+    }
   }
   if (phone) {
-    const bar = wrap(back);
-    bar.classList.add("cin-back");
     panel.classList.add("cin-phone-detail");
-    page.replaceChildren(page.children[0], bar, panel);
+    page.replaceChildren(page.children[0], bar(), panel);
   } else panel.classList.add("cin-scroll");
   return root;
 }

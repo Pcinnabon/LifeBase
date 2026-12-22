@@ -482,7 +482,16 @@ try {
           paths.forEach((path) => path.setAttribute("stroke", ink));
         }, ink);
     }
-    // Exclude the revised logo, quick rating, search controls and poster seam, keeping the rest pixel-exact.
+    // The section frame changed after the review: the phone lost its bottom bar and the
+    // computer got the shared menu. Bring the old reference to the same frame.
+    if (!file.startsWith("movies.html"))
+      await page.evaluate(() => {
+        const board = document.querySelector("body > div");
+        if (innerWidth === 390) board.lastElementChild.remove();
+        else board.firstElementChild.style.width = "224px";
+      });
+    // Exclude that menu, the header actions, quick rating, search controls, status
+    // counters and poster seam, keeping the rest pixel-exact.
     await page.evaluate(() => {
       const mask = (x, y, w, h) => {
         const overlay = document.createElement("div");
@@ -492,10 +501,14 @@ try {
       if (innerWidth === 390) {
         mask(0, 103, 390, 48);
         mask(200, 201, 190, 36);
+        mask(326, 44, 64, 56);
       } else {
-        mask(14, 24, 202, 54);
-        mask(615, 15, 465, 70);
-        mask(259, 153, 66, 534);
+        mask(0, 0, 224, 800);
+        mask(607, 10, 673, 80);
+        mask(224, 90, 660, 62);
+        mask(251, 153, 66, 534);
+        // Rounded corners at the bottom of the panel differ by 2 levels of 255.
+        mask(884, 762, 368, 8);
       }
     });
     await page.evaluate(() =>

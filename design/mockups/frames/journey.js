@@ -18,7 +18,12 @@ const tone =
         : "primary";
 const h = DS.home,
   j = (key, ...args) => h("journey." + key, ...args);
-const t = (s) => String(s).split("|")[en ? 1 : 0] ?? String(s);
+// A single letter never starts a new line on its own.
+const t = (s) =>
+  (String(s).split("|")[en ? 1 : 0] ?? String(s)).replace(
+    /(день|дня|day) (?=[AB](?!\p{L}))/giu,
+    "$1\u00a0",
+  );
 let seq = 0;
 const jump = (html, to) =>
   to ? html.replace(/^<(\w+)/, '<$1 data-jump="' + to + '"') : html;
@@ -62,23 +67,41 @@ const summary = (value, label, detail, image) =>
         primary: "Device",
       }[tone],
   );
-const task = (label, detail, to) =>
-  jump(h("task." + tone, t(label), t(detail)), to);
+const task = (label, detail, to, glyph) =>
+  jump(h("task." + tone, t(label), t(detail), glyph), to);
 const film = (
   name = "Шарада|Charade",
   detail = "1963 · 1 / 2",
   genre = "Комедия · Детектив|Comedy · Mystery",
 ) => j("record", t(name), t(detail), t(genre));
-const confirmAction = (question, detail, action, to, back) =>
-  summary(question, "LifeBase", detail, "CircleAlert") +
-  actions(del(action, to), alt("Отмена|Cancel", back));
+// A question opens as a dialog over the screen that asked it.
+let below = null,
+  modal = "";
+const ask = (parent, question, detail, yes, no) => {
+  below =
+    typeof parent === "string" ? journeys.find((s) => s.id === parent) : parent;
+  modal = DS.dialog(t(question), t(detail), yes, no);
+  return below.render();
+};
+const confirmAction = (
+  question,
+  detail,
+  action,
+  to,
+  back,
+  variant = "danger",
+  parent = back,
+) =>
+  ask(
+    parent,
+    question,
+    detail,
+    go(action, to, variant),
+    alt("Отмена|Cancel", back),
+  );
 const retry = (reason, to) =>
-  summary(
-    "Не получилось|Something went wrong",
-    "LifeBase",
-    reason,
-    "CircleAlert",
-  ) + go("Повторить|Try again", to);
+  summary("Не получилось|Something went wrong", "", reason, "CircleAlert") +
+  go("Повторить|Try again", to);
 const fullscreen = [
   "T5",
   "TRAIN.timer",
@@ -94,13 +117,25 @@ const close =
       : step === 19 && fullscreen
         ? "TRAIN.today"
         : "H1";
+const content = render();
 document.body.innerHTML = j(
   "layout",
-  render(),
+  content + modal,
   fullscreen ? "" : j("rail", tone, en),
-  j("bar", t(title), previous, close, en),
+  j(
+    "bar",
+    t((below ?? { title }).title),
+    (below ?? { previous }).previous,
+    close,
+    en,
+  ),
   tone,
 );
+const question = document.querySelector("dialog");
+if (question) {
+  question.showModal();
+  question.querySelector("h1").focus();
+}
 document
   .querySelectorAll("[data-ds]")
   .forEach(

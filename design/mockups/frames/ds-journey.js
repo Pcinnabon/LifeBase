@@ -21,7 +21,7 @@
         ["primary", "Сегодня", "Today", "House", "H1"],
         ["watchlist", "Киносписки", "Watchlists", "Clapperboard", "W1"],
         ["workouts", "Тренировки", "Workouts", "Dumbbell", "TRAIN.today"],
-        ["health", "Здоровье", "Health", "Scale", "Z.weight"],
+        ["health", "Здоровье", "Health", "Activity", "Z.weight"],
         ["", "Разделы", "Sections", "Inbox", "C1"],
         ["profile", "Профиль", "Profile", "UserRound", "PROFILE.root"],
       ]
@@ -72,9 +72,9 @@
       detail = "−1,2 кг",
       image = "Balance",
     ) =>
-      '<div class="jr-summary"><div><b>' +
-      caption +
-      "</b><h2>" +
+      '<div class="jr-summary"><div>' +
+      (caption ? "<b>" + caption + "</b>" : "") +
+      "<h2>" +
       value +
       "</h2><p>" +
       detail +
@@ -244,6 +244,7 @@
   add(
     "calendar",
     "Месяц",
+    // June 2027 starts on a Tuesday.
     (days = "Пн Вт Ср Чт Пт Сб Вс") =>
       '<div class="jr-month">' +
       days
@@ -253,12 +254,14 @@
       Array.from(
         { length: 30 },
         (_, i) =>
-          '<button data-jump="CAL.day.detail" class="' +
+          '<button data-jump="CAL.day.' +
+          (i > 13 ? "future" : i === 12 ? "missed" : "detail") +
+          '" class="' +
           (i === 13
             ? "current"
-            : [0, 2, 4, 7, 9].includes(i)
+            : [1, 3, 6, 8, 10].includes(i)
               ? "done"
-              : i === 11
+              : i === 12
                 ? "miss"
                 : "") +
           '">' +
@@ -266,6 +269,46 @@
           "</button>",
       ).join("") +
       "</div>",
+  );
+  add(
+    "period",
+    "Листание календаря",
+    (title = "Июнь 2027", before = "Предыдущий", after = "Следующий") =>
+      '<div class="jr-period">' +
+      DS.button("before", art.ArrowLeft, "icon", before) +
+      "<b>" +
+      title +
+      "</b>" +
+      DS.button("after", art.ArrowRight, "icon", after) +
+      "</div>",
+  );
+  add(
+    "legend",
+    "Обозначения календаря",
+    (done = "Зачтено", miss = "Пропуск", today = "Сегодня") =>
+      '<div class="jr-legend"><span class="done">' +
+      done +
+      '</span><span class="miss">' +
+      miss +
+      '</span><span class="current">' +
+      today +
+      "</span></div>",
+  );
+  add(
+    "label",
+    "Метка списка",
+    (name = "На вечер", detail = "7 записей", color = "red") =>
+      '<button class="jr-label"><span class="ds-chip" style="background:var(--label-' +
+      color +
+      "-container);color:var(--on-label-" +
+      color +
+      '-container)">' +
+      name +
+      "</span><small>" +
+      detail +
+      "</small>" +
+      art.ChevronRight +
+      "</button>",
   );
   add(
     "trend",

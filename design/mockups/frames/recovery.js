@@ -41,7 +41,7 @@ groupOf(23, "PWA.install", "H1", (p) => {
     () =>
       summary(
         "Сигнал таймера|Timer alert",
-        "LifeBase",
+        "",
         "Разрешить уведомления, когда окно свёрнуто?|Allow notifications while minimized?",
       ) +
       actions(
@@ -56,7 +56,7 @@ groupOf(23, "PWA.install", "H1", (p) => {
     () =>
       summary(
         "Нет разрешения|Permission denied",
-        "LifeBase",
+        "",
         "Включите уведомления в настройках сайта или оставьте таймер открытым.|Enable site notifications or keep the timer open.",
         "CircleAlert",
       ) + go("К таймеру|Timer", "TRAIN.timer"),
@@ -70,7 +70,7 @@ groupOf(23, "PWA.update", "H1", (p) => {
     () =>
       summary(
         "Новая версия|Update available",
-        "LifeBase",
+        "",
         "Перезагрузите приложение, когда будете готовы.|Reload when ready.",
       ) + actions(go("Обновить|Reload", "H1"), alt("Позже|Later", "H1")),
   );
@@ -79,6 +79,7 @@ groupOf(23, "PWA.update", "H1", (p) => {
       "2 изменения|2 changes",
       "Отправить записи с устройства|Sync device changes",
       "PWA.sync",
+      "Smartphone",
     ),
   );
 });
@@ -89,7 +90,7 @@ groupOf(23, "PWA.sync", "H1", (p) => {
     () =>
       summary(
         "Без сети|Offline",
-        "LifeBase",
+        "",
         "Изменения отправятся после подключения.|Changes sync when online.",
         "WifiOff",
       ) +
@@ -103,12 +104,12 @@ groupOf(23, "PWA.sync", "H1", (p) => {
     "logout",
     "Выход|Sign out",
     () =>
-      confirmAction(
-        "Выйти из аккаунта?|Sign out?",
-        "3 отметки ещё не отправлены. При выходе они пропадут.|3 unsent changes will be lost on sign-out.",
-        "Выйти всё равно|Sign out anyway",
-        "A1",
+      ask(
         "PWA.sync",
+        "Выйти из LifeBase?|Sign out of LifeBase?",
+        "3 отметки ещё не отправлены. При выходе они будут потеряны. Чтобы сохранить их, останьтесь и дождитесь синхронизации.|3 unsynced changes will be lost. Stay signed in until sync finishes to keep them.",
+        del("Выйти|Sign out", "A1"),
+        alt("Остаться|Stay signed in", "PWA.sync"),
       ),
     "PWA.sync",
   );
@@ -125,20 +126,21 @@ groupOf(23, "PWA.sync", "H1", (p) => {
         "Кино по пятницам|Friday movie night",
         "Только чтение|Read only",
         "W2.offline",
+        "Clapperboard",
       ) +
       task(
         "Силовая|Strength",
         "Можно отмечать подходы|Log sets offline",
         "T5.offline",
+        "Dumbbell",
       ),
   );
   p(
     "busy",
     "Синхронизация|Sync",
     () =>
-      row("Отправляем|Sending", "1 / 3") +
-      DS.progress(0, 3) +
-      h("cinema.loading"),
+      panel(row("Отправляем|Sending", "1 / 3"), DS.progress(0, 3)) +
+      note("Можно продолжать занятие.|You can keep training meanwhile."),
   );
   p("error", "Синхронизация|Sync", () =>
     retry(
@@ -152,7 +154,7 @@ groupOf(23, "PWA.sync", "H1", (p) => {
     () =>
       summary(
         "Запись старше 48 ч|Record older than 48 h",
-        "LifeBase",
+        "",
         "Проверьте день в календаре.|Review the day in the calendar.",
         "CircleAlert",
       ) + go("Календарь|Calendar", "CAL.day"),
@@ -163,7 +165,7 @@ groupOf(23, "PWA.sync", "H1", (p) => {
     () =>
       summary(
         "Готово|Up to date",
-        "LifeBase",
+        "",
         "Отправлены все 3 изменения.|All 3 changes synced.",
         "CircleCheck",
       ) + go("Продолжить|Continue", "T5"),
@@ -202,7 +204,7 @@ groupOf(23, "PWA.lost", "H1", (p) => {
       () =>
         summary(
           title,
-          "LifeBase",
+          "",
           detail,
           key === "offline" ? "WifiOff" : "CircleAlert",
         ) +

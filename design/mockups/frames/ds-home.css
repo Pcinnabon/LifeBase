@@ -152,6 +152,10 @@
   background: var(--tint, var(--primary-container));
   color: var(--deep, var(--on-primary-container));
 }
+button.hm-item.primary {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
 .hm-title {
   margin: 0;
   font-size: 16px;
