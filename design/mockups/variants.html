@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeBase · 11.2 · Общие решения</title>
+<link rel="stylesheet" href="../../web/src/styles/tokens.css">
+<link rel="stylesheet" href="frames/auth-font.css">
+<style>
+* { box-sizing: border-box }
+html { scroll-padding-top: 76px }
+body { margin: 0; background: #d5d8de; color: #101114; font: 16px/1.5 "Golos Text", sans-serif }
+nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid #c3c7cf }
+nav a { color: inherit; font-weight: 600; text-decoration: none }
+nav a:hover { text-decoration: underline }
+nav span { display: flex; margin-left: auto; gap: 16px }
+fieldset { display: flex; border: 0; padding: 0; margin: 0; gap: 2px }
+label { cursor: pointer }
+label input { position: absolute; opacity: 0 }
+label b { display: block; font-weight: 600; font-size: 15px; padding: 7px 14px; background: #e6e8ec; border-radius: 4px }
+label :checked + b { background: #101114; color: #fff }
+label :focus-visible + b { outline: 2px solid #44670d; outline-offset: 2px }
+section { padding: 36px 24px 20px }
+h1, h2, h3 { font-family: Unbounded, sans-serif; letter-spacing: -.03em; line-height: 1.2; margin: 0 }
+h1 { font-size: 26px } h2 { font-size: 22px } h3 { font-size: 17px }
+p { margin: 8px 0 0; max-width: 74ch }
+.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 20px }
+.head p { font-size: 15px; line-height: 1.45 }
+h4 { margin: 22px 0 -10px; font-size: 15px; color: #4d525c }
+.shot { position: relative; overflow: hidden; border-radius: 6px; background: #fff; width: 100% }
+.phone .shot { max-width: 390px }
+.shot iframe { border: 0; transform-origin: 0 0; display: block }
+.shot a { position: absolute; inset: 0; z-index: 1 }
+.shot a:hover { box-shadow: inset 0 0 0 3px #101114 }
+.mix { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 18px }
+.mix fieldset { align-items: center }
+.mix legend { float: left; padding: 0 10px 0 0 }
+#code { font: 700 20px Unbounded, sans-serif }
+@media (max-width: 700px) { .row { gap: 8px } section { padding-inline: 10px } nav { padding-inline: 10px } .head p { font-size: 13px } h3 { font-size: 14px } }
+</style>
+<body class="phone">
+<nav><a href="#STYLE">1 Стиль</a><a href="#BAR">2 Панель</a><a href="#ART">3 Иллюстрации</a><a href="#MIX">4 Сочетание</a><a href="#TODAY">5 Сегодня</a>
+<span><fieldset><label><input type="radio" name="device" value="phone" checked><b>Телефон</b></label><label><input type="radio" name="device" value="desktop"><b>Компьютер</b></label></fieldset>
+<fieldset><label><input type="radio" name="theme" value="light" checked><b>Светлая</b></label><label><input type="radio" name="theme" value="dark"><b>Тёмная</b></label></fieldset></span></nav>
+<main></main>
+<script>
+const sets = [
+  { key: "style", id: "STYLE", title: "1. Общий стиль", text: "Углы везде острые (4–6 px), данных в карточках столько же. Отличается, чем отделены элементы и насколько они крупные.", screens: [["W2", "Киносписок"], ["T5", "Тренировка"], ["PROFILE.root", "Профиль"]], base: { bar: "a", art: "b" },
+    options: { a: ["Карточки с воздухом", "Как в исходном киносписке, но строка фильма 100 px вместо 68. На телефоне видно 6 фильмов."], b: ["Сплошной лист", "Карточек нет, вместо них белый фон и тонкие линии. Самый спокойный вид, серого фона почти не остаётся."], c: ["Крупные плитки", "Постер и оценка заметно больше, подходы отмечаются большими плитками. На телефоне видно 4–5 фильмов."] } },
+  { key: "bar", id: "BAR", title: "2. Верхняя панель", text: "Состав одинаковый: название, поиск, фильтры, вкладки. На телефоне «Добавить» внизу под большим пальцем, на компьютере в панели. Общие экраны красятся в лайм.", screens: [["W2", "Киносписок"], ["TRAIN.today", "Тренировки"], ["Z.weight", "Здоровье"], ["H1", "Сегодня"]], base: { style: "a", art: "b" },
+    options: { a: ["Белая", "Цвет раздела только у активной вкладки и главной кнопки. В тёмной теме панель тёмная."], b: ["Цвет раздела целиком", "Сразу видно, в каком вы разделе. Вкладки на том же цвете."], c: ["Цвет сверху, вкладки на белом", "Цветная только строка с названием, вкладки читаются спокойнее."] } },
+  { key: "art", id: "ART", title: "3. Экраны с иллюстрацией", text: "Рисунки те же, меняется композиция. Обычной карточки с картинкой внутри нет ни в одном варианте.", screens: [["TRAIN.today", "Тренировки, сегодня"], ["Z.weight", "Вес"], ["PWA.install", "Установка"], ["TRAIN.result", "Итог занятия"]], base: { style: "a", bar: "a" },
+    options: { a: ["Сцена во всю ширину", "Полоса от края до края под панелью, предмет стоит на её нижнем крае. Текст ниже."], b: ["Рисунок только в особые моменты", "На рабочих экранах крупный текст без рисунка. Рисунок остаётся там, где он к месту: итог, установка, пустой список."], c: ["Плакат", "Блок в цвете раздела, крупный рисунок уходит за край."] } },
+];
+const settings = { device: "phone", theme: "light", style: "a", bar: "a", art: "b" };
+const url = (screen, values) => "frames/variants.html?" + new URLSearchParams({ screen, ...values, theme: settings.theme });
+const shot = (screen, values, label) => `<div class="shot"><iframe loading="lazy" tabindex="-1" title="${label}" data-screen="${screen}" data-values='${JSON.stringify(values)}'></iframe><a target="_blank" aria-label="Открыть: ${label}"></a></div>`;
+const all = [["W2", "Киносписок"], ["TRAIN.today", "Тренировки"], ["T5", "Тренировка"], ["Z.weight", "Здоровье"], ["TRAIN.result", "Итог"], ["H1", "Сегодня"]];
+document.querySelector("main").innerHTML = sets.map((s) => `<section id="${s.id}"><h2>${s.title}</h2><p>${s.text}</p><div class="row head">${Object.entries(s.options).map(([k, [name, text]]) => `<div id="${s.id}.${k.toUpperCase()}"><h3>${s.id[0] === "S" ? 1 : s.id[0] === "B" ? 2 : 3}${{ a: "А", b: "Б", c: "В" }[k]}. ${name}</h3><p>${text}</p></div>`).join("")}</div>${s.screens.map(([id, name]) => `<h4>${name}</h4><div class="row">${["a", "b", "c"].map((k) => shot(id, { ...s.base, [s.key]: k }, name + " " + k.toUpperCase())).join("")}</div>`).join("")}</section>`).join("") +
+  `<section id="MIX"><h2>4. Сочетание</h2><p>Решения независимы. Соберите своё и посмотрите его на всех экранах. Ваш код: <span id="code"></span></p><div class="mix">${sets.map((s) => `<fieldset><legend>${s.title.slice(3)}</legend>${["a", "b", "c"].map((k) => `<label><input type="radio" name="${s.key}" value="${k}"${settings[s.key] === k ? " checked" : ""}><b>${{ a: "А", b: "Б", c: "В" }[k]}</b></label>`).join("")}</fieldset>`).join("")}</div><div class="row" id="mixed">${all.map(([id, name]) => shot(id, {}, name)).join("")}</div></section>` +
+  `<section id="TODAY"><h2>5. Ваш выбор: 1А 2Б 3Б</h2><p>«Сегодня» с белой шапкой. Если есть главная задача, шапка раскрыта, окрашена в цвет её раздела, и задача лежит внутри. При прокрутке она сворачивается в обычную белую.</p>${[["Сегодня", [["H1.task", "Есть главная задача"], ["H1.compact", "Прокрутили вниз"], ["H1.quiet", "Главной задачи нет"]]], ["Остальные экраны", [["W2", "Киносписок"], ["TRAIN.today", "Тренировки"], ["PROFILE.root", "Профиль, без раздела"]]]].map(([, list]) => `<div class="row head">${list.map(([, name]) => `<h4>${name}</h4>`).join("")}</div><div class="row">${list.map(([id, name]) => shot(id, { style: "a", bar: "d", art: "b" }, name)).join("")}</div>`).join("")}</section>`;
+function fit() {
+  const phone = settings.device === "phone", w = phone ? 390 : 1280, h = phone ? 844 : 800;
+  document.body.className = settings.device;
+  for (const f of document.querySelectorAll("iframe")) {
+    const scale = f.parentElement.clientWidth / w;
+    f.style.cssText = `width:${w}px;height:${h}px;transform:scale(${scale})`;
+    f.parentElement.style.height = h * scale + "px";
+  }
+}
+function load() {
+  document.getElementById("code").textContent = sets.map((s, i) => i + 1 + { a: "А", b: "Б", c: "В" }[settings[s.key]]).join(" ");
+  fit();
+  for (const f of document.querySelectorAll("iframe")) {
+    const mixed = f.closest("#mixed"), next = url(f.dataset.screen, mixed ? { style: settings.style, bar: settings.bar, art: settings.art } : JSON.parse(f.dataset.values));
+    if (f.getAttribute("src") !== next) f.src = next;
+    f.nextElementSibling.href = next;
+  }
+}
+document.addEventListener("change", (e) => { settings[e.target.name] = e.target.value; load(); });
+addEventListener("resize", fit);
+load();
+</script>
+</body>
+</html>

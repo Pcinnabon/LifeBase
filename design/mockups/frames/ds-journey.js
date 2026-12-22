@@ -22,7 +22,7 @@
         ["watchlist", "Киносписки", "Watchlists", "Clapperboard", "W1"],
         ["workouts", "Тренировки", "Workouts", "Dumbbell", "TRAIN.today"],
         ["health", "Здоровье", "Health", "Activity", "Z.weight"],
-        ["", "Разделы", "Sections", "Inbox", "C1"],
+        ["sections", "Разделы", "Sections", "Inbox", "C1"],
         ["profile", "Профиль", "Profile", "UserRound", "PROFILE.root"],
       ]
         .map(([id, ru, eng, glyph, to]) =>
@@ -36,51 +36,10 @@
       "</div>",
   );
   add(
-    "bar",
-    "Вложенный экран",
-    (title = "Здоровье", back = "H1", close = "H1", en = false) =>
-      '<header class="jr-bar">' +
-      (back
-        ? DS.button(
-            "back",
-            art.ArrowLeft,
-            "icon",
-            en ? "Back" : "Назад",
-          ).replace("<button", '<button data-jump="' + back + '"')
-        : "") +
-      "<h1>" +
-      title +
-      "</h1>" +
-      DS.button("close", art.X, "icon", en ? "Close" : "Закрыть").replace(
-        "<button",
-        '<button data-jump="' + close + '"',
-      ) +
-      "</header>",
-  );
-  add(
     "panel",
     "Группа действий",
     (content = DS.notice("Готово")) =>
       '<div class="jr-panel">' + content + "</div>",
-  );
-  add(
-    "summary",
-    "Сводка",
-    (
-      value = "72,4 кг",
-      caption = "Сегодня",
-      detail = "−1,2 кг",
-      image = "Balance",
-    ) =>
-      '<div class="jr-summary"><div>' +
-      (caption ? "<b>" + caption + "</b>" : "") +
-      "<h2>" +
-      value +
-      "</h2><p>" +
-      detail +
-      "</p></div>" +
-      drawHomeArt(image) +
-      "</div>",
   );
   add(
     "row",
@@ -112,20 +71,6 @@
         "</span></button>",
     );
   }
-  add(
-    "record",
-    "Карточка фильма",
-    (name = "Шарада", detail = "1963 · 1 / 2", text = "Комедия") =>
-      '<div class="jr-record">' +
-      h("poster.film", name) +
-      "<div><b>" +
-      detail +
-      "</b><h2>" +
-      name +
-      "</h2><p>" +
-      text +
-      "</p></div></div>",
-  );
   for (const mode of ["scale", "locked", "correct"]) {
     add(
       mode,
@@ -162,115 +107,6 @@
     );
   }
   add(
-    "progress",
-    "Порог зачёта",
-    (count = 6, en = false) =>
-      '<div class="jr-progress"><b>' +
-      count +
-      " / 10</b><span>" +
-      (en ? "7 sets to count" : "Для зачёта нужно 7 подходов") +
-      '</span><div><i style="width:' +
-      count * 10 +
-      '%"></i></div></div>',
-  );
-  add(
-    "clock",
-    "Таймер",
-    (time = "01:12", label = "Отдых", pct = 60) =>
-      '<div class="jr-clock" style="--elapsed:' +
-      pct +
-      '%"><div><b>' +
-      time +
-      "</b>" +
-      label +
-      "</div></div>",
-  );
-  add(
-    "week",
-    "Неделя",
-    (en = false) =>
-      '<div class="jr-week">' +
-      (en
-        ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        : ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-      )
-        .map(
-          (day, i) =>
-            '<button data-jump="CAL.day.' +
-            (i ? "future" : "detail") +
-            '"><b>' +
-            day +
-            " · " +
-            (14 + i) +
-            "</b><span>" +
-            (en ? "Routine" : "Зарядка") +
-            ([0, 2, 4].includes(i) ? (en ? " · Strength" : " · Силовая") : "") +
-            "</span>" +
-            art.ChevronRight +
-            "</button>",
-        )
-        .join("") +
-      "</div>",
-  );
-  add(
-    "editor",
-    "Редактор занятия",
-    (general = view("row"), days = view("row")) =>
-      '<div class="jr-editor">' +
-      view("panel", general) +
-      view("panel", days) +
-      "</div>",
-  );
-  add(
-    "sheet",
-    "Нагрузка по фазам",
-    (content = view("row")) =>
-      '<div class="jr-sheet">' + view("panel", content) + "</div>",
-  );
-  add(
-    "goalTrend",
-    "Вес и цель",
-    (labels, goal = "70 кг") =>
-      '<div class="jr-goal">' +
-      view("trend", labels).replace(
-        "</svg>",
-        '<path stroke-dasharray="5 4" d="M8 126h304"/></svg>',
-      ) +
-      "<b>" +
-      goal +
-      "</b></div>",
-    11,
-  );
-  add(
-    "calendar",
-    "Месяц",
-    // June 2027 starts on a Tuesday.
-    (days = "Пн Вт Ср Чт Пт Сб Вс") =>
-      '<div class="jr-month">' +
-      days
-        .split(" ")
-        .map((x) => "<small>" + x + "</small>")
-        .join("") +
-      Array.from(
-        { length: 30 },
-        (_, i) =>
-          '<button data-jump="CAL.day.' +
-          (i > 13 ? "future" : i === 12 ? "missed" : "detail") +
-          '" class="' +
-          (i === 13
-            ? "current"
-            : [1, 3, 6, 8, 10].includes(i)
-              ? "done"
-              : i === 12
-                ? "miss"
-                : "") +
-          '">' +
-          (i + 1) +
-          "</button>",
-      ).join("") +
-      "</div>",
-  );
-  add(
     "period",
     "Листание календаря",
     (title = "Июнь 2027", before = "Предыдущий", after = "Следующий") =>
@@ -281,18 +117,6 @@
       "</b>" +
       DS.button("after", art.ArrowRight, "icon", after) +
       "</div>",
-  );
-  add(
-    "legend",
-    "Обозначения календаря",
-    (done = "Зачтено", miss = "Пропуск", today = "Сегодня") =>
-      '<div class="jr-legend"><span class="done">' +
-      done +
-      '</span><span class="miss">' +
-      miss +
-      '</span><span class="current">' +
-      today +
-      "</span></div>",
   );
   add(
     "label",
@@ -320,35 +144,241 @@
     11,
   );
   add(
-    "columns",
-    "Занятия по неделям",
-    () =>
-      '<div class="jr-cols">' +
-      [2, 3, 1, 3]
-        .map(
-          (n, i) =>
-            "<div><b>" +
-            n +
-            '</b><i style="height:' +
-            n * 32 +
-            'px"></i><small>0' +
-            (i + 1) +
-            "</small></div>",
-        )
-        .join("") +
-      "</div>",
-    11,
-  );
-  add(
     "actions",
     "Действия",
     (content = h("action.workouts")) =>
       '<div class="jr-actions">' + content + "</div>",
   );
   add(
+    "record",
+    "Карточка фильма",
+    (name = "Шарада", detail = "1963 · 1 / 2", text = "Комедия") =>
+      '<div class="jr-record"><img alt="" src="../poster.svg"><div><h2>' +
+      name +
+      "</h2><p>" +
+      detail +
+      "</p><p>" +
+      text +
+      "</p></div></div>",
+  );
+  add(
+    "progress",
+    "Порог зачёта",
+    (count = 6, en = false) =>
+      '<div class="jr-progress"><b>' +
+      count +
+      " / 10</b><div><i style=\"width:" +
+      count * 10 +
+      '%"></i></div><span>' +
+      (en ? "7 sets to count" : "Для зачёта нужно 7 подходов") +
+      "</span></div>",
+  );
+  add(
+    "clock",
+    "Таймер на весь экран",
+    (time = "01:12", label = "Отдых", pct = 60) =>
+      '<div class="jr-clock" style="--elapsed:' +
+      pct +
+      '%"><div><b>' +
+      time +
+      "</b>" +
+      label +
+      "</div></div>",
+  );
+  add(
+    "timerBar",
+    "Таймер · полоса внизу",
+    (
+      time = "01:12",
+      label = "Отдых",
+      to = "TRAIN.timer",
+      words = ["Пауза", "Развернуть"],
+      pct = 20,
+    ) =>
+      '<div class="jr-timer" style="--elapsed:' +
+      pct +
+      '%"><div><button data-jump="' +
+      to +
+      '" aria-label="' +
+      words[1] +
+      '"><b>' +
+      time +
+      "</b><span>" +
+      label +
+      "</span></button><button>+30</button>" +
+      DS.button("pause", art.Pause, "icon", words[0]) +
+      DS.button("expand", art.ChevronUp, "icon", words[1]).replace(
+        "<button",
+        '<button data-jump="' + to + '"',
+      ) +
+      "</div></div>",
+  );
+  add(
+    "editRow",
+    "Строка редактора",
+    (
+      name = "День A",
+      detail = "2 варианта",
+      to = "",
+      place = "middle",
+      words = ["Выше", "Ниже", "Удалить"],
+    ) =>
+      '<div class="jr-edit"><button' +
+      (to ? ' data-jump="' + to + '"' : "") +
+      "><b>" +
+      name +
+      "<small>" +
+      detail +
+      "</small></b></button>" +
+      ["ChevronUp", "ChevronDown", "Trash"]
+        .map((key, i) =>
+          DS.button("edit" + key, art[key], "icon", words[i] + " · " + name).replace(
+            "<button",
+            place === ["first", "last"][i] ? "<button disabled" : "<button",
+          ),
+        )
+        .join("") +
+      "</div>",
+  );
+  add(
+    "member",
+    "Участник списка",
+    (
+      name = "Лена",
+      detail = "@lena_k",
+      image = 4,
+      role = "",
+      to = "",
+      more = "Действия",
+    ) =>
+      '<div class="jr-member"><img alt="" src="../../../web/public/avatars/avatar_0' +
+      image +
+      '.svg"><b>' +
+      name +
+      "<small>" +
+      detail +
+      "</small></b>" +
+      (role ? "<span>" + role + "</span>" : "") +
+      (to
+        ? DS.button("more", art.Ellipsis, "icon", more + " · " + name).replace(
+            "<button",
+            '<button data-jump="' + to + '"',
+          )
+        : "") +
+      "</div>",
+  );
+  add(
+    "editor",
+    "Редактор программы",
+    (general = view("row"), days = view("row")) =>
+      '<div class="jr-editor">' +
+      view("panel", general) +
+      view("panel", days) +
+      "</div>",
+  );
+  add(
+    "split",
+    "Две колонки на компьютере",
+    (main = view("panel"), side = view("panel")) =>
+      '<div class="jr-split"><div>' + main + "</div><div>" + side + "</div></div>",
+  );
+  add(
+    "goalTrend",
+    "Вес и цель",
+    (labels, goal = "70 кг") =>
+      '<div class="jr-goal">' +
+      view("trend", labels).replace(
+        "</svg>",
+        '<path stroke-dasharray="5 4" d="M8 126h304"/></svg>',
+      ) +
+      "<b>" +
+      goal +
+      "</b></div>",
+    11,
+  );
+  add(
+    "calendar",
+    "Месяц",
+    // June 2027 starts on a Tuesday. A range is a pair of days for a bulk mark.
+    (days = "Пн Вт Ср Чт Пт Сб Вс", selected = 14, range = []) =>
+      '<div class="jr-month">' +
+      days
+        .split(" ")
+        .map((x) => "<small>" + x + "</small>")
+        .join("") +
+      Array.from({ length: 30 }, (_, i) => {
+        const day = i + 1,
+          picked = range.length && day >= range[0] && day <= range[1];
+        const kind = [8, 10, 13].includes(day)
+          ? "miss"
+          : day < 14
+            ? "done"
+            : day > 14
+              ? "plan"
+              : "";
+        return (
+          '<button data-day="' +
+          day +
+          '" data-jump="CAL.day" aria-pressed="' +
+          (picked || (!range.length && day === selected)) +
+          '" class="' +
+          kind +
+          (day === 14 ? " today" : "") +
+          '">' +
+          day +
+          "</button>"
+        );
+      }).join("") +
+      "</div>",
+  );
+  add(
+    "legend",
+    "Обозначения календаря",
+    (done = "Зачтено", miss = "Пропуск", plan = "По плану") =>
+      '<div class="jr-legend"><span class="done">' +
+      done +
+      '</span><span class="miss">' +
+      miss +
+      '</span><span class="plan">' +
+      plan +
+      "</span></div>",
+  );
+  add(
+    "bars",
+    "Занятия по дням и месяцам",
+    (
+      values = [1, 0, 2, 1, 0, 1, 2],
+      labels = ["1", "7"],
+      top = "2",
+      name = "Занятия",
+    ) => {
+      const max = Math.max(...values);
+      return (
+        '<div class="jr-bars" role="img" aria-label="' +
+        name +
+        '"><b>' +
+        top +
+        "</b><div>" +
+        values
+          .map((n) => '<i style="height:' + (n / max) * 100 + '%"></i>')
+          .join("") +
+        "</div><p>" +
+        labels.map((x) => "<small>" + x + "</small>").join("") +
+        "</p></div>"
+      );
+    },
+    11,
+  );
+  add(
     "layout",
     "Содержимое раздела",
-    (body = view("panel"), rail = "", bar = view("bar"), tone = "health") =>
+    (
+      body = view("panel"),
+      rail = "",
+      bar = DS.bar({ tone: "health" }),
+      tone = "health",
+      after = "",
+    ) =>
       '<div class="jr-layout ' +
       tone +
       '">' +
@@ -357,7 +387,9 @@
       bar +
       '<div class="jr-content">' +
       body +
-      "</div></div></div>",
+      "</div>" +
+      after +
+      "</div></div>",
   );
 })();
 library["journey.palette"] = [

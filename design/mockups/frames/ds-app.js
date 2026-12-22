@@ -1,0 +1,196 @@
+// The look chosen in step 11.2: one top bar, dialogs that rise from the bottom of a phone,
+// and working screens with large type instead of a drawing. Loaded after the other libraries.
+(() => {
+  const icon = (paths) =>
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    paths +
+    "</svg>";
+  Object.assign(art, {
+    Search: icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
+    Filters: icon(
+      '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>',
+    ),
+    Pause: icon('<path d="M8 5v14M16 5v14"/>'),
+    Trash: icon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/>'),
+    Undo: icon('<path d="M9 7H4V2M4 7a9 9 0 1 1-1 8"/>'),
+    Download: icon('<path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/>'),
+  });
+  const add = (key, title, render, sheet = 6) =>
+    (library[key] = [
+      sheet,
+      title,
+      (...args) =>
+        render(...args).replace(/^<(\w+)/, '<$1 data-ds="' + key + '"'),
+    ]);
+  const go = (html, to) =>
+    to ? html.replace("<button", '<button data-jump="' + to + '"') : html;
+  const barIcon = (id, glyph, label, to) =>
+    go(DS.button("bar-" + id, art[glyph], "icon", label), to);
+  add(
+    "bar.avatar",
+    "Аватар в панели",
+    (label = "Профиль", to = "") =>
+      go(
+        '<button class="app-me" aria-label="' +
+          label +
+          '"><img alt="" src="../../../web/public/avatars/avatar_03.svg"></button>',
+        to,
+      ),
+  );
+  add(
+    "bar.tabs",
+    "Вкладки раздела",
+    (tabs = [["Сегодня"], ["Программы"]], on = 0) =>
+      '<nav class="app-tabs">' +
+      tabs
+        .map(([name, to, count], i) =>
+          go(
+            '<button aria-current="' +
+              (i === on ? "page" : "false") +
+              '">' +
+              name +
+              (count === undefined ? "" : "<i>" + count + "</i>") +
+              "</button>",
+            to,
+          ),
+        )
+        .join("") +
+      "</nav>",
+  );
+  add(
+    "bar.search",
+    "Поиск в панели",
+    (label = "Поиск в списке", value = "", to = "") =>
+      '<label class="app-search"' +
+      (to ? ' data-jump="' + to + '"' : "") +
+      ">" +
+      art.Search +
+      '<input type="search" aria-label="' +
+      label +
+      '" placeholder="' +
+      label +
+      '" value="' +
+      value +
+      '" readonly></label>',
+  );
+  add(
+    "bar.action",
+    "Действие в панели",
+    (glyph = "Plus", label = "Добавить", to = "", main = true) =>
+      go(
+        '<button class="app-do' +
+          (main ? " main" : "") +
+          '">' +
+          art[glyph] +
+          label +
+          "</button>",
+        to,
+      ),
+  );
+  add(
+    "fab",
+    "Добавить на телефоне",
+    (label = "Добавить", to = "") =>
+      go('<button class="app-fab">' + art.Plus + label + "</button>", to),
+  );
+  for (const [tone, name] of [
+    ["workouts", "Тренировки"],
+    ["watchlist", "Киносписки"],
+    ["health", "Здоровье"],
+    ["plain", "Сегодня"],
+  ])
+    add(
+      "bar." + tone,
+      "Верхняя панель · " + name,
+      ({
+        title = name,
+        sub = "",
+        back = "",
+        close = "",
+        me = tone === "plain" && !close,
+        tools = "",
+        tabs,
+        on,
+        words = ["Назад", "Закрыть", "Профиль"],
+      } = {}) =>
+        '<header class="app-bar ' +
+        tone +
+        (back ? " nested" : "") +
+        '"><div>' +
+        (back ? barIcon("back", "ArrowLeft", words[0], back) : "") +
+        "<hgroup><h1>" +
+        title +
+        "</h1>" +
+        (sub ? "<small>" + sub + "</small>" : "") +
+        "</hgroup>" +
+        tools +
+        (me
+          ? DS.home("bar.avatar", words[2], me === true ? "" : me)
+          : close
+            ? barIcon("close", "X", words[1], close)
+            : "") +
+        "</div>" +
+        (tabs ? DS.home("bar.tabs", tabs, on) : "") +
+        "</header>",
+    );
+  DS.bar = ({ tone = "plain", ...options }) =>
+    DS.home("bar." + (library["bar." + tone] ? tone : "plain"), options);
+  DS.barIcon = barIcon;
+  add(
+    "sheet",
+    "Шторка и диалог с формой",
+    (title = "Новая метка", content = DS.field("sheetName", "Название", 60)) =>
+      '<dialog class="app-sheet" aria-labelledby="question"' +
+      (location.pathname.endsWith("components.html") ? " open" : "") +
+      '><h1 id="question" tabindex="-1">' +
+      title +
+      "</h1>" +
+      content +
+      "</dialog>",
+    4,
+  );
+  add(
+    "lead",
+    "Главное на рабочем экране",
+    (value = "Силовая", caption = "Сегодня · 14 июня", detail = "День A") =>
+      '<section class="app-lead">' +
+      (caption ? "<b>" + caption + "</b>" : "") +
+      "<h2>" +
+      value +
+      "</h2>" +
+      (detail ? "<p>" + detail + "</p>" : "") +
+      "</section>",
+  );
+  add(
+    "moment",
+    "Особый момент с рисунком",
+    (
+      value = "Засчитано",
+      caption = "",
+      detail = "7 из 10 подходов",
+      image = "Trophy",
+    ) =>
+      '<section class="app-moment">' +
+      drawScene(image) +
+      (caption ? "<b>" + caption + "</b>" : "") +
+      "<h2>" +
+      value +
+      "</h2><p>" +
+      detail +
+      "</p></section>",
+    7,
+  );
+  add(
+    "banner",
+    "Закрываемая полоса",
+    (text = "Вышла новая версия", action = "Обновить", close = "Закрыть") =>
+      '<aside class="app-banner" role="status"><span>' +
+      text +
+      "</span><button>" +
+      action +
+      "</button>" +
+      barIcon("dismiss", "X", close) +
+      "</aside>",
+    8,
+  );
+})();

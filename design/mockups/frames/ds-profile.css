@@ -1,18 +1,3 @@
-.pf-bar {
-  justify-content: flex-start;
-  gap: 6px;
-  padding: 0 12px;
-  background: var(--background);
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  height: auto;
-  min-height: 64px;
-}
-.pf-bar h1 {
-  font-size: 18px;
-  margin: 8px 0;
-}
 .pf-card,
 .pf-row,
 .pf-accepted {

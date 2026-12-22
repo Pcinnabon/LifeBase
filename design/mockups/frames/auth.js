@@ -153,42 +153,31 @@ if (doc) {
         link(2, "Privacy Policy") +
         ".") +
     "</small>";
-  const next = (title, page) =>
-    page === "9.13"
-      ? '<a href="../today.html#H1">' + title + " →</a>"
-      : page === "9.16"
-        ? '<a href="../movies.html#W2">' + title + " →</a>"
-        : page === "9.12"
-          ? '<a href="on.html?state=' +
-            (q.get("kind") === "app" ? 2 : 0) +
-            "&account=" +
-            (q.get("account") === "second" ? "second" : "demo") +
-            "&lang=" +
-            lang +
-            "&theme=" +
-            theme +
-            '">' +
-            title +
-            " →</a>"
-          : '<a href="../' +
-            page +
-            ".html#" +
-            { 9.12: "ON.start", 9.13: "H1", 9.16: "W2" }[page] +
-            '">' +
-            title +
-            " →</a>";
   if (state >= 11) {
-    const app = state === 12 || q.get("kind") === "app";
+    // Accepting opens the shared list or the setup at once.
+    const go = (s, to, primary = true) =>
+      b(s, "", primary).replace("data-go", 'data-to="' + to + '" data-go');
     const [title, msg, actions] = {
       11: [
         r("В киносписок", "Join a watchlist"),
-        inv + " · " + r("«Вечер кино»", "Movie night"),
-        b(r("Присоединиться", "Join"), 14, true) + b(cancel, 15),
+        inv +
+          " · " +
+          r("«Вечер кино»", "Movie night") +
+          "</p><p>" +
+          r(
+            "Участники увидят ваше имя, никнейм, аватар и оценки.",
+            "Members will see your name, username, avatar and ratings.",
+          ),
+        go(r("Присоединиться", "Join"), "../movies.html#W2") +
+          go(cancel, "../today.html#H1", false),
       ],
       12: [
         r("В LifeBase", "Join LifeBase"),
         inv,
-        b(r("Принять приглашение", "Accept invitation"), 14, true) +
+        go(
+          r("Принять приглашение", "Accept invitation"),
+          "on.html?state=2&lang=" + lang + "&theme=" + theme,
+        ) +
           b(cancel, 0),
       ],
       13: [
@@ -199,38 +188,6 @@ if (doc) {
         ),
         b(t.start, 0, true),
       ],
-      14: [
-        r("Приглашение принято", "Invitation accepted"),
-        app
-          ? r("Добро пожаловать в LifeBase!", "Welcome to LifeBase!")
-          : r("Вы в списке «Вечер кино».", "You joined Movie night."),
-        app
-          ? next(r("Настроить профиль", "Set up profile"), "9.12")
-          : next(r("Открыть список", "Open list"), "9.16"),
-      ],
-      15:
-        q.get("kind") === "new"
-          ? [
-              r("Добро пожаловать", "Welcome"),
-              r(
-                "Осталось настроить профиль.",
-                "Set up your profile to continue.",
-              ),
-              next(r("Начать", "Get started"), "9.12"),
-            ]
-          : [
-              r("Вы вошли", "Signed in"),
-              r(
-                "Продолжите с того места, где остановились.",
-                "Continue where you left off.",
-              ),
-              next(
-                origin === 9 && q.get("kind") !== "switch"
-                  ? r("Вернуться в киносписок", "Return to watchlist")
-                  : home,
-                origin === 9 && q.get("kind") !== "switch" ? "9.16" : "9.13",
-              ),
-            ],
     }[state];
     panel =
       "<h1>" +
@@ -300,6 +257,10 @@ if (q.has("pick")) {
       else dialog.close();
       return;
     }
+    if (el.dataset.to) {
+      location.href = el.dataset.to;
+      return;
+    }
     const n = Number(el.dataset.go);
     if (n === 1) return dialog.showModal();
     location.href = url(n, {
@@ -314,15 +275,15 @@ if (state === 4) {
     setTimeout(
       () =>
         location.replace(
-          url(
-            origin === 10
-              ? q.get("kind") === "app"
-                ? 12
-                : q.get("kind") === "invalid"
-                  ? 13
-                  : 11
-              : 15,
-          ),
+          origin === 10
+            ? url(
+                q.get("kind") === "app"
+                  ? 12
+                  : q.get("kind") === "invalid"
+                    ? 13
+                    : 11,
+              )
+            : "today.html?state=0&lang=" + lang + "&theme=" + theme,
         ),
       2200,
     );

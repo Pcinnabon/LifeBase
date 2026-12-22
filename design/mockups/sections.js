@@ -11,10 +11,9 @@ const journeyFrame = journeyBoard
 const $ = (s) => document.querySelector(s),
   stage = $("main"),
   world = $("#world");
-if (profileBoard || moviesBoard || journeyBoard)
-  tabs.forEach(([label], i) =>
-    $("#jump").add(new Option(i + 1 + " · " + label, i)),
-  );
+tabs.forEach(([label], i) =>
+  $("#jump").add(new Option(i + 1 + " · " + label, i)),
+);
 $("#jump").onchange = (e) => openTab(+e.target.value);
 let lang = "ru";
 $("#lang").onclick = () => {
@@ -45,15 +44,10 @@ function group(el, list, active, fn) {
     }),
   );
 }
-let ratingTimer, selectedScore, previousScore;
+let ratingTimer, selectedScore;
 function openTab(i) {
   clearTimeout(ratingTimer);
-  if (
-    journeyBoard &&
-    !["TITLE.rate.chosen", "TITLE.rate.last", "TITLE.rate.correct"].includes(
-      journeys[i].id,
-    )
-  )
+  if (journeyBoard && journeys[i].id !== "TITLE.rate.chosen")
     selectedScore = null;
   page = i;
   $("#jump").value = i;
@@ -211,11 +205,11 @@ function render() {
             if (target) {
               if (
                 journeyBoard &&
-                target.dataset.jump === "W2" &&
+                ["W2", "W2.rated"].includes(target.dataset.jump) &&
                 journeys[page].base === "TITLE.rate" &&
                 new URLSearchParams(location.search).get("from") === "today"
               ) {
-                location.href = "today.html#H1.rating";
+                location.href = "today.html#H1";
                 return;
               }
               const next = (journeyBoard ? journeys : movieStates).findIndex(
@@ -223,19 +217,14 @@ function render() {
               );
               if (next >= 0) {
                 const dest = target.dataset.jump;
-                if (journeyBoard && target.closest(".jr-scale")) {
+                if (journeyBoard && target.closest(".jr-scale"))
                   selectedScore = Number(target.textContent);
-                  if (dest === "TITLE.rate.chosen")
-                    previousScore = selectedScore;
-                }
-                if (dest === "TITLE.rate.correct")
-                  selectedScore = previousScore;
                 openTab(next);
-                if (["TITLE.rate.chosen", "TITLE.rate.last"].includes(dest)) {
-                  const after =
-                    dest === "TITLE.rate.chosen"
-                      ? "TITLE.rate.next"
-                      : "TITLE.rate.done";
+                if (target.dataset.day)
+                  world
+                    .querySelectorAll("iframe")
+                    .forEach((f) => (f.src += "&day=" + target.dataset.day));
+                if (dest === "TITLE.rate.chosen") {
                   const ready = world.querySelector("iframe");
                   ready.addEventListener(
                     "load",
@@ -243,7 +232,11 @@ function render() {
                       if (page === next)
                         ratingTimer = setTimeout(
                           () =>
-                            openTab(journeys.findIndex((s) => s.id === after)),
+                            openTab(
+                              journeys.findIndex(
+                                (s) => s.id === "TITLE.rate.next",
+                              ),
+                            ),
                           500,
                         );
                     },

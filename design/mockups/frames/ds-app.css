@@ -1,0 +1,404 @@
+/* The look chosen in step 11.2. Radii come from the tokens: 4 px controls, 5 px rows, 6 px cards. */
+:root {
+  --r-control: 4px;
+  --r-row: 5px;
+  --r-card: 6px;
+}
+html {
+  scrollbar-width: none;
+}
+.health,
+.jr-layout.health {
+  --tone: var(--health-strong);
+  --ink: var(--on-health-strong);
+}
+.app-bar.plain {
+  --tone: var(--surface-container);
+  --ink: var(--on-surface);
+}
+
+/* Top bar: the section's colour, white on screens without a section. */
+.app-bar {
+  display: block;
+  height: auto;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--tone);
+  color: var(--ink);
+  --soft: color-mix(in srgb, var(--ink) 86%, var(--tone));
+  --field: color-mix(in srgb, var(--ink) 16%, var(--tone));
+}
+.app-bar.plain {
+  border-bottom: 1px solid var(--outline-variant);
+  --soft: var(--on-surface-variant);
+  --field: var(--surface);
+}
+.app-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 0 8px 0 20px;
+}
+.app-bar.nested > div {
+  padding-left: 8px;
+}
+.app-bar hgroup {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.app-bar h1 {
+  margin: 0;
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-bar small {
+  display: block;
+  font: 400 14px/18px "Golos Text";
+  color: var(--soft);
+  margin-top: 3px;
+}
+.app-bar button {
+  color: inherit;
+  background: none;
+  padding: 0;
+}
+.app-bar button:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: -3px;
+}
+.app-bar .icon {
+  width: 44px;
+  flex: none;
+}
+.app-me {
+  width: 48px;
+  flex: none;
+}
+.app-me img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.app-tabs {
+  display: flex;
+  gap: 16px;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.app-tabs button {
+  height: 46px;
+  min-height: 46px;
+  font: 500 14px "Golos Text";
+  color: var(--soft);
+  border-radius: 0;
+  gap: 6px;
+  flex: none;
+}
+.app-tabs button[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -3px var(--ink);
+}
+.app-tabs i {
+  font-style: normal;
+  font-weight: 400;
+}
+.app-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  margin: 0 4px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  background: var(--field);
+  color: var(--soft);
+  box-shadow: none;
+  cursor: pointer;
+}
+.app-search svg {
+  flex: none;
+}
+.app-search input {
+  margin: 0;
+  min-width: 0;
+  color: inherit;
+}
+.app-search input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+.app-do {
+  display: none;
+}
+.app-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 20px;
+  z-index: 2;
+  height: 52px;
+  padding: 0 20px 0 16px;
+  background: var(--tone);
+  color: var(--ink);
+  box-shadow: 0 4px 16px #0004;
+}
+
+/* Type and drawings */
+.app-lead {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px 4px 8px;
+}
+.app-lead b,
+.app-moment b {
+  font-weight: 600;
+  color: var(--deep, var(--on-surface-variant));
+}
+.app-lead h2 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.app-lead p,
+.app-moment p,
+.hm-summary p {
+  font-size: 16px;
+  line-height: 23px;
+}
+.app-moment,
+.hm-summary {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 24px 12px 12px;
+  background: none;
+}
+.app-moment svg[data-ds],
+.hm-summary svg[data-ds] {
+  width: 264px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 12px;
+}
+.app-moment h2,
+.hm-summary h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.app-moment p {
+  max-width: 36ch;
+}
+
+/* Surfaces and controls */
+.jr-panel,
+.cin-block,
+.hm-item,
+.hm-sort,
+.hm-line,
+.pf-card,
+.pf-row,
+.pf-accepted,
+.sc-card,
+.card,
+.jr-label,
+.jr-progress,
+.jr-record,
+.ds-skeleton div,
+.ds-skeleton > b,
+.events,
+dialog,
+aside {
+  border-radius: var(--r-card);
+}
+.hm-item i,
+.card i,
+.ds-toast,
+.jr-set,
+.jr-set i,
+.hm-avatar,
+.arrival-feature i {
+  border-radius: var(--r-control);
+}
+.ds-chip,
+.hm-tab,
+.cin-quick {
+  border-radius: var(--r-control);
+}
+.ds-chip {
+  min-height: 40px;
+  padding: 0 14px;
+}
+.hm-hero {
+  border-radius: 0;
+}
+.hm-hero.health {
+  background: var(--tone);
+  color: var(--ink);
+}
+.pf-group > .pf-row:not(:only-child),
+.pf-group > .pf-row:first-child,
+.pf-group > .pf-row:last-child,
+.pf-group > .pf-release:first-child {
+  border-radius: var(--r-row);
+}
+.pf-group {
+  gap: 4px;
+}
+.pf-row {
+  min-height: 64px;
+}
+.hm-item {
+  min-height: 80px;
+  gap: 16px;
+  font-size: 16px;
+}
+.pf-crop div,
+.pf-qr img {
+  border-radius: var(--r-card);
+}
+.jr-content .primary,
+.jr-content .soft,
+dialog .primary,
+dialog .soft {
+  height: 52px;
+}
+.sc-card {
+  border: 0;
+}
+
+/* A dialog on a computer, a sheet from the bottom edge on a phone. */
+.app-sheet {
+  width: min(480px, 92vw);
+  max-height: min(720px, 94dvh);
+  overflow: auto;
+}
+.app-sheet[open] {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.app-sheet > *,
+.app-sheet label,
+.app-sheet button {
+  margin: 0;
+}
+.app-sheet label {
+  background: var(--surface);
+}
+.app-sheet .ds-chip,
+.app-sheet .icon,
+.app-sheet .jr-scale button {
+  width: auto;
+}
+.app-sheet .ds-chip[aria-label] {
+  width: 40px;
+}
+.app-sheet .icon {
+  width: 44px;
+}
+@media (max-width: 759px) {
+  .app-sheet:modal {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding: 24px 16px 20px;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+}
+.app-banner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 16px;
+  font-size: 15px;
+}
+.app-banner span {
+  flex: 1;
+}
+.app-banner button {
+  background: none;
+  color: inherit;
+}
+.app-banner button:not(.icon) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.app-banner .icon {
+  width: 44px;
+}
+
+@media (min-width: 960px) {
+  .app-bar > div {
+    min-height: 80px;
+    padding: 0 20px 0 32px;
+    gap: 10px;
+  }
+  .app-bar.nested > div {
+    padding-left: 20px;
+  }
+  .app-bar h1 {
+    font-size: 24px;
+  }
+  .app-tabs {
+    padding: 0 32px;
+    gap: 28px;
+  }
+  .app-tabs button {
+    font-size: 15px;
+  }
+  .app-search {
+    flex: 0 1 280px;
+    height: 44px;
+  }
+  .app-search.phone,
+  .app-bar .icon.phone,
+  .app-fab {
+    display: none;
+  }
+  .app-do {
+    display: flex;
+    height: 44px;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .app-bar .app-do {
+    background: var(--field);
+    padding: 0 16px;
+  }
+  .app-bar .app-do.main {
+    background: var(--ink);
+    color: var(--tone);
+  }
+  .app-lead h2 {
+    font-size: 44px;
+  }
+  .app-moment svg[data-ds],
+  .hm-summary svg[data-ds] {
+    width: 288px;
+  }
+}
+@media (max-width: 959px) {
+  .app-search.desk {
+    display: none;
+  }
+}
+
+/* The message sits above the bottom navigation, so it never covers the bar. */
+@media (max-width: 759px) {
+  .ds-toast {
+    inset: auto auto calc(88px + env(safe-area-inset-bottom)) 50%;
+  }
+}

@@ -1,21 +1,26 @@
 body {
   display: block;
+  height: auto;
+  overflow: visible;
 }
 main {
-  height: 100dvh;
+  height: auto;
+  min-height: 100dvh;
   padding: 0;
-  overflow: auto;
+  overflow: visible;
 }
-.movie-cards {
+.app-bar:has(.app-search.phone) hgroup {
+  display: none;
+}
+.cin-apply {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-}
-.movie-tools {
-  display: flex;
-  align-items: center;
+  grid-template-columns: 1.4fr 1fr;
   gap: 8px;
 }
-.movie-tools > .cin-head {
-  flex: 1;
+.app-sheet .cin-apply {
+  position: sticky;
+  bottom: -20px;
+  margin-bottom: -20px;
+  padding: 12px 0 20px;
+  background: var(--surface-container);
 }

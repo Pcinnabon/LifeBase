@@ -36,8 +36,7 @@ flow(
 flow(
   "return",
   "Повторный вход",
-  "A1.return A1.loading H1",
-  "A1.return|Сессия истекла|A1.session A1",
+  "A1.session A1.loading H1",
 );
 flow(
   "login-errors",
@@ -49,7 +48,7 @@ flow("legal", "Документы", "A1 AUTH.privacy", "A1|Условия|AUTH.t
 flow(
   "invite",
   "Вход по приглашению",
-  "A4 A4.list A4.accepted W2",
+  "A4 A4.list W2",
   "A4|В LifeBase|A4.app ON.invite",
   "A4|Ссылка истекла|A4.invalid",
 );
@@ -113,8 +112,8 @@ flow(
 flow(
   "incoming",
   "Принять приглашение",
-  "H2 H1.invite H1.accepted W2",
-  "H1.invite|Истекло|H1.expired",
+  "H2 H1.invite A4.list H1.accepted",
+  "H1.invite|Ссылка истекла|A4.invalid",
 );
 flow(
   "order",
@@ -135,7 +134,7 @@ flow(
   "Каталог разделов",
   "C1.empty",
   "C1.empty|Включить тренировки|TRAIN.today.empty",
-  "C1.empty|Включить фильмы|W1.empty",
+  "C1.empty|Включить киносписки|W1.empty",
   "C1.empty|Включить здоровье|Z.weight.empty",
 );
 flow(
@@ -143,8 +142,8 @@ flow(
   "Открыть раздел",
   "C1.all",
   "C1.all|Тренировки|TRAIN.today",
-  "C1.all|Фильмы · несколько списков|W1",
-  "C1.all|Фильмы · один список|W2",
+  "C1.all|Киносписки · несколько списков|W1",
+  "C1.all|Киносписки · один|W2",
   "C1.all|Здоровье|Z.weight",
   "C1.all|Сегодня|H1",
   "C1.all|Профиль|PROFILE.root",
@@ -161,7 +160,7 @@ flow(
   "SEC.disable|Отмена|C1.all",
   "SEC.disable|Ошибка|SEC.disableError",
   "SEC.disableError|Повторить|SEC.off",
-  "C1.all|⋯ Фильмы|SEC.movieOff",
+  "C1.all|⋯ Киносписки|SEC.movieOff",
   "SEC.movieOff|Отключить|SEC.moviesDisabled",
   "SEC.movieOff|Отмена|C1.all",
   "SEC.moviesDisabled|Включить снова|W1",
@@ -261,7 +260,7 @@ flow(
 flow(
   "logout",
   "Выйти",
-  "PROFILE.root PROFILE.root.signout A1.return",
+  "PROFILE.root PROFILE.root.signout A1",
   "PROFILE.root|Остались изменения|PROFILE.root.unsynced",
   "PROFILE.root.signout|Сбой|PROFILE.root.exitError",
 );
@@ -270,7 +269,7 @@ flow(
   "first-list",
   "Создать первый список",
   "W1.empty SHARE.list.new W2.empty",
-  "W1.empty|По приглашению|SHARE.invite.accept W2",
+  "W1.empty|По приглашению|A4.list W2",
 );
 flow(
   "lists",
@@ -294,9 +293,6 @@ flow(
   "Поиск и фильтры",
   "W2 W2.search WL.filters WL.filters.selected W2.filtered",
   "W2.search|Ничего не найдено|W2.none",
-  "WL.filters|Сортировка|WL.filters.sort",
-  "WL.filters.selected|Нет совпадений|WL.filters.empty",
-  "WL.filters|Участник|W2.byMember",
 );
 flow(
   "details",
@@ -304,40 +300,30 @@ flow(
   "W2 W3",
   "W2|Сериал|W3.series",
   "W2|Нет постера|W3.missing",
-  "W2|Запись удалена|W3.gone",
   "W2|Ошибка|W3.error",
   "W2|Нет сети|W3.offline",
 );
 flow(
   "add",
   "Добавить фильм",
-  "W2.empty TITLE.add TITLE.add.loading TITLE.add.preview TITLE.add.saved",
-  "TITLE.add|Вручную|TITLE.add.manual TITLE.add.invalid",
-  "TITLE.add.loading|Уже в списке|TITLE.add.duplicate",
+  "W2.empty TITLE.add TITLE.add.preview W2.added",
+  "TITLE.add|Вручную|TITLE.add.invalid",
+  "TITLE.add|Поиск|TITLE.add.loading",
   "TITLE.add.loading|Нет результатов|TITLE.add.empty",
   "TITLE.add.loading|Сбой|TITLE.add.error",
 );
 flow(
   "edit",
   "Изменить или удалить",
-  "W3 TITLE.edit TITLE.edit.done",
+  "W3 TITLE.edit W3",
   "TITLE.edit|Ошибка|TITLE.edit.error",
   "W3|Удалить|TITLE.delete W2",
 );
 flow(
   "rate",
   "Быстрая оценка",
-  "W2 TITLE.rate TITLE.rate.chosen TITLE.rate.next TITLE.rate.last TITLE.rate.done",
-  "TITLE.rate.next|Исправить|TITLE.rate.correct",
-  "TITLE.rate|Пропустить|TITLE.rate.skipped",
+  "W2 TITLE.rate TITLE.rate.chosen TITLE.rate.next W2.rated",
   "TITLE.rate|Ошибка|TITLE.rate.error",
-  "W2|Очередь пуста|TITLE.rate.empty",
-);
-flow(
-  "scores",
-  "Оценки зрителей",
-  "W3 TITLE.rate.group",
-  "W3|Моя оценка|TITLE.rate.single",
 );
 flow(
   "settings",
@@ -349,22 +335,21 @@ flow(
 flow(
   "people",
   "Участники и владелец",
-  "SHARE.list SHARE.people SHARE.people.owner SHARE.people.member",
+  "SHARE.list SHARE.people SHARE.people.owner SHARE.list.member",
   "SHARE.people|Исключить|SHARE.people.remove",
 );
 flow(
   "share",
   "Пригласить в список",
-  "SHARE.list SHARE.invite SHARE.invite.link SHARE.invite.copied SHARE.invite.accept",
-  "SHARE.invite|Отозвать|SHARE.invite.revoke SHARE.invite.revoked",
-  "SHARE.invite.copied|Ссылка истекла|SHARE.invite.expired",
+  "SHARE.list SHARE.invite SHARE.invite.link A4.list",
+  "SHARE.invite|Отозвать|SHARE.invite.revoke",
+  "SHARE.invite.link|Ссылка истекла|A4.invalid",
 );
 flow(
   "labels",
   "Метки",
   "SHARE.list SHARE.labels SHARE.labels.new",
   "SHARE.labels|Изменить|SHARE.labels.edit SHARE.labels.delete",
-  "SHARE.labels.new|Повтор|SHARE.labels.duplicate",
 );
 flow(
   "leave",
@@ -377,30 +362,27 @@ section("Тренировки", "pulse");
 flow(
   "train",
   "Провести тренировку",
-  "TRAIN.today T5.warmup T5 T5.complete TRAIN.result",
-  "TRAIN.today|Вне расписания|TRAIN.today.extra",
-  "TRAIN.today|Пропуск|TRAIN.today.miss",
+  "TRAIN.today T5 T5.complete TRAIN.result",
   "TRAIN.today|Нет занятий|TRAIN.today.empty PROG.new",
-  "T5|Заметка|T5.note",
-  "T5|Нет сети|T5.offline",
+  "TRAIN.today|После перерыва|CAL.shift.break",
 );
 flow(
   "timer",
   "Таймер отдыха",
   "T5 TRAIN.timer TRAIN.timer.done T5.complete",
-  "TRAIN.timer|Вернуться|TRAIN.timer.return",
   "TRAIN.timer|Пауза|TRAIN.timer.paused",
-  "TRAIN.timer|Добавить время|TRAIN.timer.more",
+  "TRAIN.timer|Уведомления выключены|TRAIN.timer.hint",
 );
 flow(
   "exercise",
   "Упражнение на время",
-  "T5 TRAIN.timer.exercise TRAIN.timer.side TRAIN.timer.right",
+  "T5 TRAIN.timer.exercise TRAIN.timer",
+  "T5|На каждую сторону|TRAIN.timer.side",
 );
 flow(
   "practice",
-  "Выполнить практику",
-  "TRAIN.practice TRAIN.practice.full TRAIN.practice.timer TRAIN.result.routine",
+  "Выполнить чек-лист",
+  "TRAIN.today TRAIN.practice",
   "TRAIN.practice|Короткая версия|TRAIN.practice.short",
 );
 flow(
@@ -408,68 +390,58 @@ flow(
   "Итог занятия",
   "T5.complete TRAIN.result TRAIN.result.delete",
   "T5.complete|Завершить раньше|T5.finish TRAIN.result.partial",
-  "T5.complete|Конец дня|TRAIN.result.midnight",
 );
 flow(
   "program",
   "Добавить программу",
-  "PROG.list.empty PROG.new PROG.new.samples PROG.card.days PROG.list",
-  "PROG.new|Из файла|PROG.new.file PROG.new.invalid",
+  "PROG.list.empty PROG.new PROG.new.samples PROG.new.preview PROG.card.days PROG.card",
+  "PROG.new|Ошибка в файле|PROG.new.invalid PROG.edit",
 );
 flow(
   "routine",
-  "Настроить практику",
-  "PROG.list PROG.card.practice PROG.practice.edit PROG.practice.item",
-  "PROG.practice.edit|Короткая версия|PROG.practice.short",
-  "PROG.list|Новая практика|PROG.new PROG.practice",
+  "Настроить чек-лист",
+  "PROG.list PROG.card.practice PROG.practice",
+  "PROG.list|Новый чек-лист|PROG.new PROG.practice",
 );
 flow(
   "days",
   "Изменить расписание",
-  "PROG.list PROG.card PROG.card.days PROG.list",
-  "PROG.list|Практика|PROG.card.practice PROG.card.daily",
-  "PROG.card|Скачать|PROG.card.export",
+  "PROG.list PROG.card PROG.card.days",
 );
 flow(
   "editor",
   "Редактор программы",
-  "PROG.card PROG.edit PROG.edit.phase PROG.edit.day PROG.edit.load",
-  "PROG.edit|Предупреждение|PROG.edit.warning",
-  "PROG.edit.load|Ошибка|PROG.edit.invalid",
+  "PROG.card PROG.edit PROG.edit.day PROG.edit.load",
+  "PROG.edit|Сохранить|PROG.edit.warning",
   "PROG.edit|Выйти|PROG.confirm",
 );
 flow(
   "archive",
   "Архив программ",
-  "PROG.card PROG.archive.confirm PROG.archive PROG.archive.item PROG.archive.delete",
-  "PROG.archive|Нет программ|PROG.archive.empty",
+  "PROG.card PROG.archive.confirm PROG.archive PROG.archive.delete",
+  "PROG.archive|Восстановить|PROG.card.days",
 );
 flow(
   "calendar",
   "День в календаре",
-  "CAL.day CAL.day.detail",
-  "CAL.day|Будущая дата|CAL.day.future",
-  "CAL.day|Пропуск|CAL.day.missed TRAIN.today.miss",
+  "CAL.day TRAIN.today.miss",
   "CAL.day|Загрузка|CAL.day.loading CAL.day.error",
 );
 flow(
   "bulk",
   "Отметить пропуски",
-  "CAL.day CAL.bulk CAL.bulk.confirm CAL.bulk.saved",
-  "CAL.bulk|Снять отметки|CAL.bulk.clear",
+  "CAL.day CAL.bulk CAL.day",
 );
 flow(
   "shift",
   "Сдвинуть план",
-  "CAL.shift CAL.shift.saved",
-  "CAL.shift|История|CAL.shift.history",
-  "CAL.shift|Вперёд|CAL.shift.forward",
-  "CAL.shift|После перерыва|CAL.shift.break CAL.shift.breakSaved",
+  "PROG.card CAL.shift",
+  "PROG.card|После перерыва|CAL.shift.break",
 );
 flow(
   "stats",
   "Статистика",
-  "CAL.stats CAL.stats.reasons",
+  "CAL.stats CAL.stats.year",
   "CAL.stats|Нет данных|CAL.stats.empty",
   "CAL.stats|Загрузка|CAL.stats.loading CAL.stats.error",
 );
@@ -484,35 +456,32 @@ section("Здоровье", "heart");
 flow(
   "weight",
   "Записать вес",
-  "Z.weight.empty SEC.pending Z.weight.first",
+  "Z.weight.empty SEC.pending Z.weight",
   "Z.weight.empty|Неверный вес|Z.weight.invalid",
   "SEC.pending|Ошибка сохранения|SEC.retry",
-  "SEC.retry|Повторить|SEC.pending Z.weight.first",
+  "SEC.retry|Повторить|SEC.pending Z.weight",
 );
 flow(
   "replace-weight",
   "Изменить вес за сегодня",
-  "Z.weight Z.weight.exists Z.weight.saved",
-  "Z.weight.exists|Отмена|Z.weight",
-  "Z.weight|Неверный вес|Z.weight.invalid",
+  "Z.weight Z.history.edit Z.weight",
 );
 flow(
   "before",
   "Вес перед занятием",
-  "TRAIN.today Z.weight.before T5.warmup",
-  "TRAIN.today|С главной|H1 Z.weight.today",
+  "TRAIN.today Z.weight.before T5",
+  "TRAIN.today|С главной|H1 Z.history.add",
 );
 flow(
   "goal",
   "Установить цель",
-  "Z.history.noGoal Z.goal Z.history",
-  "Z.goal|Убрать цель|Z.goal.none",
+  "Z.goal.none Z.goal Z.weight",
 );
 flow(
   "history",
   "История веса",
-  "Z.history Z.history.edit Z.history.delete",
-  "Z.history|Другой день|Z.history.add",
+  "Z.weight Z.history.edit Z.history.delete",
+  "Z.weight|Другой день|Z.history.add",
 );
 flow(
   "health-loading",
@@ -525,26 +494,23 @@ section("Система", "monitor");
 flow(
   "install",
   "Установить приложение",
-  "PWA.install PWA.install.ready H1",
-  "H1|Для таймера|PWA.install.permission",
-  "PWA.install|iPhone|PWA.install.ios",
-  "PWA.install.permission|Отказ|PWA.install.denied",
+  "PROFILE.root PROFILE.root.ios",
 );
-flow("update", "Обновить приложение", "PWA.update PWA.update.wait");
+flow(
+  "update",
+  "Обновить приложение",
+  "H1.update H1",
+);
 flow(
   "sync",
   "Синхронизация",
-  "PWA.sync PWA.sync.busy PWA.sync.done",
-  "PWA.sync|Выйти|PWA.sync.logout",
-  "PWA.sync|Только чтение|PWA.sync.read",
-  "PWA.sync.busy|Сбой|PWA.sync.error",
-  "PWA.sync.busy|Запись старше 48 ч|PWA.sync.expired",
+  "T5.offline T5.complete",
+  "T5.offline|Сбой|T5.error",
+  "T5.offline|Запись старше 48 ч|TRAIN.today.expired",
+  "T5.offline|Выйти из аккаунта|PROFILE.root.unsynced",
 );
 flow(
   "lost",
-  "Восстановить доступ",
-  "PWA.lost H1",
-  "PWA.lost|Неизвестный адрес|PWA.lost.unknown",
-  "PWA.lost|Войти|PWA.lost.auth",
-  "PWA.lost|Нет сети|PWA.lost.offline",
+  "Неизвестный адрес",
+  "PWA.lost.unknown H1",
 );

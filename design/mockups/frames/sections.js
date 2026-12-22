@@ -1,6 +1,7 @@
 (() => {
   const q = new URLSearchParams(location.search),
-    s = +q.get("state"),
+    // A state keeps its number when another one leaves the list.
+    s = +tabs[+q.get("state") || 0][3].slice(1),
     en = q.get("lang") === "en",
     r = (a, b) => (en ? b : a),
     h = DS.home;
@@ -11,7 +12,7 @@
     today = r("Сегодня", "Today"),
     catalog = r("Разделы", "Sections"),
     work = r("Тренировки", "Workouts"),
-    film = r("Фильмы", "Movies"),
+    film = r("Киносписки", "Watchlists"),
     health = r("Здоровье", "Health"),
     skip = r("Пропустить", "Skip"),
     save = r("Сохранить", "Save"),
@@ -51,15 +52,17 @@
         ? [1, 2]
         : s === 26
           ? [0, 2]
-          : [0, 8, 10, 15, 16].includes(s)
+          : [0, 10, 15, 16].includes(s)
             ? [0, 1]
             : [0, 1, 2];
   const menu = [
     [today, "House"],
-    ...enabled.map((i) => data[i].slice(1, 3)),
+    ...[1, 0, 2]
+      .filter((i) => enabled.includes(i))
+      .map((i) => data[i].slice(1, 3)),
     [catalog, "Inbox"],
   ];
-  const section = [5, 6, 23].includes(s)
+  const section = s === 5
     ? 1
     : [7, 9, 20, 21, 22].includes(s)
       ? 2
@@ -233,36 +236,21 @@
             "summary.MovieNight",
             r("Первый киносписок", "Your first watchlist"),
             r(
-              "Создайте свой список или дождитесь приглашения в общий.",
-              "Create your own list or wait for an invitation to a shared one.",
+              "Создайте свой или откройте ссылку-приглашение от друга.",
+              "Create your own or open an invitation link from a friend.",
             ),
           ) +
           field("list", r("Название списка", "List name"), club) +
           start(r("Создать список", "Create list")) +
-          btn(r("Ждать приглашения", "Wait for an invitation"), "wait") +
           btn(skip);
         break;
-      case 6:
-        body =
-          h(
-            "summary.MovieNight",
-            r("Пока нет списков", "No lists yet"),
-            r(
-              "Приглашение появится на экране «Сегодня».",
-              "Invitations will appear on Today.",
-            ),
-          ) + start(r("Создать список", "Create list"));
-        break;
       case 7:
-      case 8:
       case 20:
       case 21:
       case 22:
         body =
           title(
-            s === 8
-              ? r("Вес перед занятием", "Pre-workout weight")
-              : r("Запишите вес", "Log your weight"),
+            r("Запишите вес", "Log your weight"),
           ) +
           field(
             "weight",
@@ -279,12 +267,7 @@
                 true,
               )
             : "") +
-          (s === 8
-            ? ""
-            : field(
-                "goal",
-                r("Цель, кг · необязательно", "Goal, kg · optional"),
-              )) +
+          field("goal", r("Цель, кг · необязательно", "Goal, kg · optional")) +
           (s === 21
             ? info(
                 r(
@@ -315,48 +298,15 @@
             ),
           ) + task(0, tennis, r("Начать занятие", "Start session"));
         break;
-      case 11:
-        body =
-          h(
-            "summary.Inbox",
-            r("Пока нет занятий", "No sessions yet"),
-            r(
-              "Добавьте занятие, когда будете готовы.",
-              "Add a session when you’re ready.",
-            ),
-          ) + start(r("Добавить занятие", "Add session"));
-        break;
-      case 14:
-      case 24:
-        body =
-          title(
-            s === 14
-              ? r("Мои занятия", "My sessions")
-              : r("Занятие добавлено", "Session added"),
-          ) +
-          task(0, tennis, schedule) +
-          (s === 14 ? task(0, morning, r("Каждый день", "Every day")) : "");
-        break;
-      case 23:
-        body =
-          title(club) +
-          info(
-            r(
-              "Список создан. Добавьте первый фильм.",
-              "List created. Add your first movie.",
-            ),
-          ) +
-          start(r("Добавить фильм", "Add movie"));
     }
   main.innerHTML =
-    h(
-      "bar." + (cat ? "compact" : "section"),
-      cat ? catalog : data[section][1],
-      r("Назад", "Back"),
-      r("Закрыть", "Close"),
-      r("Профиль", "Profile"),
-      r("Тема", "Theme"),
-    ) +
+    DS.bar({
+      tone: cat ? "plain" : data[section][0],
+      title: cat ? catalog : data[section][1],
+      me: cat,
+      close: cat ? "" : "C1",
+      words: [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")],
+    }) +
     '<div id="content"><div class="stack">' +
     body +
     "</div></div>" +

@@ -1,5 +1,5 @@
 const groups = {
-  root: "Профиль|long Длинное имя|photo Своя фотография|loading Загрузка|error Ошибка загрузки|offline Без сети|signout Выход|unsynced Остались изменения|exitError Ошибка выхода",
+  root: "Профиль|long Длинное имя|photo Своя фотография|loading Загрузка|error Ошибка загрузки|offline Без сети|signout Выход|unsynced Остались изменения|exitError Ошибка выхода|ios Установка на iPhone",
   data: "Личные данные|name Изменение имени|invalid Пустое имя|nick Проверка ника|format Неверный формат|taken Ник занят|reserved Зарезервирован|free Ник свободен|confirm Сохранить новый ник?|locked Ограничение 30 дней|leave Сохранить изменения?|error Ошибка сохранения|offline Данные без сети",
   avatar:
     "Аватар|choose Примерка|crop Кадрирование|upload Загрузка фото|photo Своё фото|discard Отмена примерки|invalid Неверный файл|error Ошибка загрузки|offline Фото без сети",

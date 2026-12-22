@@ -200,25 +200,30 @@ function render() {
         : "<p>" +
           r(
             "Выберите, чем хотите пользоваться. Можно ничего не выбирать.",
-            "Choose what you want to use. You can leave both options off.",
+            "Choose what you want to use. You can leave them all off.",
           ) +
           "</p><div>" +
-          ["watchlist", "workouts"]
+          ["watchlist", "workouts", "health"]
             .map((k, i) => {
               const on = d.selected.includes(i);
               return DS.card(
                 "card" + i,
                 k,
-                i ? art.Dumbbell : art.Clapperboard,
-                r(["Киносписки", "Тренировки"], ["Watchlists", "Workouts"])[i],
+                [art.Clapperboard, art.Dumbbell, art.Activity][i],
+                r(
+                  ["Киносписки", "Тренировки", "Здоровье"],
+                  ["Watchlists", "Workouts", "Health"],
+                )[i],
                 r(
                   [
                     "Фильмы и сериалы для себя и друзей",
                     "Программы, практики и прогресс",
+                    "Вес, цель и история",
                   ],
                   [
                     "Movies and shows for you and friends",
                     "Programs, practices and progress",
+                    "Weight, goal and history",
                   ],
                 )[i],
                 on,
