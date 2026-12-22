@@ -8,7 +8,7 @@ Step 11.1 ([review](https://github.com/Pcinnabon/LifeBase/issues/289)) compared 
 
 | Step | Scope | Release |
 | --- | --- | --- |
-| [11.2](https://github.com/Pcinnabon/LifeBase/issues/293) | Variants of the style, the top bar and the illustrated screens, removal of unneeded screens, decided changes, approval of every group. | |
+| [11.2](https://github.com/Pcinnabon/LifeBase/issues/293) | Variants of the style, the top bar and the illustrated screens, removal of unneeded screens, decided changes, approval of every group. The new look is on every board and the unneeded screens are gone. Left: approval of every group. | |
 | [11.3](https://github.com/Pcinnabon/LifeBase/issues/294) | Shared components and shell, sign-in, onboarding, Today, Sections, Profile. | Yes |
 | [11.4](https://github.com/Pcinnabon/LifeBase/issues/209) | Watchlists: lists, entries, rating, members, invitations, labels. | Yes |
 | [11.5](https://github.com/Pcinnabon/LifeBase/issues/210) | Workouts: session, timer, programs, practices, calendar, statistics. | |

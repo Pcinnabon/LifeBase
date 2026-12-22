@@ -90,14 +90,6 @@ const tabs = [
     "D13Light",
     "D13Dark",
   ],
-  [
-    "Приглашение недоступно",
-    "H1.expired · Приглашение недоступно",
-    13,
-    "M14",
-    "D14Light",
-    "D14Dark",
-  ],
   ["События", "H2 · События", 13, "M15", "D15Light", "D15Dark"],
   [
     "Очередность",
@@ -194,6 +186,14 @@ const tabs = [
     "M27",
     "D27Light",
     "D27Dark",
+  ],
+  [
+    "Новая версия",
+    "H1.update · Новая версия",
+    13,
+    "M28",
+    "D28Light",
+    "D28Dark",
   ],
 ];
 document.documentElement.dataset.states = tabs.length;

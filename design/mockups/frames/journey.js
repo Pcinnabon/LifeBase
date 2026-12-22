@@ -3,8 +3,8 @@ const q = new URLSearchParams(location.search),
 document.documentElement.lang = en ? "en" : "ru";
 document.documentElement.className =
   q.get("theme") === "dark" ? "dark" : "light";
-const { step, id, base, title, previous, render } =
-  journeys[+q.get("state") || 0];
+const current = journeys[+q.get("state") || 0];
+const { step, id, base, render } = current;
 const score = Number(q.get("score"));
 const pickedRating =
   Number.isInteger(score) && score >= 1 && score <= 10 ? score : null;
@@ -31,42 +31,36 @@ const go = (name, to, variant = "main") =>
   jump(
     variant === "danger"
       ? h("member.delete.ready", t(name))
-      : variant === "soft"
-        ? DS.button("b" + seq++, t(name), "soft")
-        : DS.button("b" + seq++, t(name), "primary"),
+      : DS.button("b" + seq++, t(name), variant === "soft" ? "soft" : "primary"),
     to,
   );
 const alt = (name, to) => go(name, to, "soft"),
   del = (name, to) => go(name, to, "danger");
 const actions = (...items) => j("actions", items.join("")),
-  panel = (...items) => j("panel", items.join(""));
+  panel = (...items) => j("panel", items.join("")),
+  heading = (name) => h("member.heading", t(name));
 const field = (name, value = "", error = "") =>
-  DS.field("f" + seq++, t(name), 200).replace(
-    "<input",
-    '<input readonly value="' +
-      t(value) +
-      '"' +
-      (error ? ' aria-invalid="true"' : ""),
-  ) + (error ? h("text.error", t(error)) : "");
+  DS.field("f" + seq++, t(name), 200)
+    .replace(
+      "<input",
+      '<input readonly value="' +
+        t(value) +
+        '"' +
+        (error ? ' aria-invalid="true"' : ""),
+    )
+    .replace(/ aria-describedby="[^"]*"/, "") +
+  (error ? h("text.error", t(error)) : "");
 const row = (name, value) => j("row", t(name), t(value)),
   note = (msg) => h("text.body", t(msg)),
+  notice = (msg) => DS.notice(t(msg)),
   toast = (msg) => DS.toast(t(msg));
 const choice = (items, ...selected) =>
   j("choices", t(items).split("/"), selected);
+// Working screens open with large type, rare moments with a drawing.
 const summary = (value, label, detail, image) =>
-  j(
-    "summary",
-    t(value),
-    t(label),
-    t(detail),
-    image ||
-      {
-        watchlist: "MovieNight",
-        workouts: "Lift",
-        health: "Balance",
-        primary: "Device",
-      }[tone],
-  );
+  image
+    ? h("moment", t(value), t(label), t(detail), image)
+    : h("lead", t(value), t(label), t(detail));
 const task = (label, detail, to, glyph) =>
   jump(h("task." + tone, t(label), t(detail), glyph), to);
 const film = (
@@ -74,15 +68,45 @@ const film = (
   detail = "1963 · 1 / 2",
   genre = "Комедия · Детектив|Comedy · Mystery",
 ) => j("record", t(name), t(detail), t(genre));
-// A question opens as a dialog over the screen that asked it.
+const editRow = (name, detail, to, place) =>
+  j("editRow", t(name), t(detail), to, place, [
+    t("Выше|Move up"),
+    t("Ниже|Move down"),
+    t("Удалить|Remove"),
+  ]);
+const timerBar = (time, label, to = "TRAIN.timer", pct = 20) =>
+  j(
+    "timerBar",
+    time,
+    t(label),
+    to,
+    [t("Пауза|Pause"), t("Развернуть таймер|Expand timer")],
+    pct,
+  );
+// Gives each button of a group its own target.
+const links = (html, ...targets) => {
+  let i = 0;
+  return html.replace(/<button/g, (tag) => {
+    const to = targets[i++];
+    return to ? tag + ' data-jump="' + to + '"' : tag;
+  });
+};
+// The day opened under the month. A click on another day puts it in the address.
+let day = Number(q.get("day")) || 14;
+// A question or a form opens over the screen that asked for it.
 let below = null,
-  modal = "";
-const ask = (parent, question, detail, yes, no) => {
+  modal = "",
+  after = "";
+const over = (parent, dialog) => {
   below =
     typeof parent === "string" ? journeys.find((s) => s.id === parent) : parent;
-  modal = DS.dialog(t(question), t(detail), yes, no);
+  modal = dialog;
   return below.render();
 };
+const ask = (parent, question, detail, yes, no) =>
+  over(parent, DS.dialog(t(question), t(detail), yes, no));
+const sheet = (parent, title, ...content) =>
+  over(parent, h("sheet", t(title), content.join("")));
 const confirmAction = (
   question,
   detail,
@@ -102,34 +126,56 @@ const confirmAction = (
 const retry = (reason, to) =>
   summary("Не получилось|Something went wrong", "", reason, "CircleAlert") +
   go("Повторить|Try again", to);
+
+// Workouts has four tabs. Everything deeper is a nested screen with Back.
+const workoutTabs = [
+  ["Сегодня|Today", "TRAIN.today"],
+  ["Программы|Programs", "PROG.list"],
+  ["Календарь|Calendar", "CAL.day"],
+  ["Статистика|Statistics", "CAL.stats"],
+];
+const content = render();
+const shown = below ?? current;
 const fullscreen = [
   "T5",
   "TRAIN.timer",
   "TRAIN.practice",
+  "TRAIN.result",
   "PROG.edit",
-  "PROG.confirm",
-].includes(base);
-const close =
-  base === "PROG.edit"
-    ? "PROG.confirm"
-    : base === "PROG.confirm"
-      ? "PROG.edit"
-      : step === 19 && fullscreen
+].includes(shown.base);
+const tab = workoutTabs.findIndex(([, to]) => to === shown.base);
+const words = [t("Назад|Back"), t("Закрыть|Close"), t("Профиль|Profile")];
+const head = {
+  tone,
+  title: t(tab < 0 ? shown.title : "Тренировки|Workouts"),
+  sub: shown.sub ? t(shown.sub) : "",
+  back: tab < 0 ? shown.previous : "",
+  close:
+    shown.base === "PROG.edit"
+      ? "PROG.confirm"
+      : fullscreen && shown.base !== "TRAIN.result"
         ? "TRAIN.today"
-        : "H1";
-const content = render();
+        : "H1",
+  words,
+  tools: shown.tools?.() ?? "",
+};
+if (tab >= 0)
+  Object.assign(head, {
+    tabs: workoutTabs.map(([name, to]) => [t(name), to]),
+    on: tab,
+  });
+if (fullscreen && shown.previous === head.close) head.back = "";
+if (shown.base === "PROG.list" && shown.id !== "PROG.list.loading") {
+  head.tools = h("bar.action", "Plus", t("Добавить|Add"), "PROG.new");
+  after += h("fab", t("Добавить|Add"), "PROG.new");
+}
 document.body.innerHTML = j(
   "layout",
   content + modal,
   fullscreen ? "" : j("rail", tone, en),
-  j(
-    "bar",
-    t((below ?? { title }).title),
-    (below ?? { previous }).previous,
-    close,
-    en,
-  ),
-  tone,
+  DS.bar(head),
+  tone + (shown.base === "TRAIN.timer" ? " timer" : ""),
+  after,
 );
 const question = document.querySelector("dialog");
 if (question) {
@@ -147,14 +193,17 @@ if (q.has("pick")) {
   document.body.append(script);
 } else
   document.addEventListener("click", (event) => {
-    const to = event.target.closest("[data-jump]")?.dataset.jump;
-    if (!to) return;
+    const link = event.target.closest("[data-jump]");
+    if (!link) return;
+    const to = link.dataset.jump;
     const index = journeys.findIndex((s) => s.id === to);
     if (index < 0) location.href = "../" + destination(to);
     else {
       q.set("state", index);
       q.delete("score");
-      if (["TITLE.rate.chosen", "TITLE.rate.last"].includes(to)) {
+      q.delete("day");
+      if (link.dataset.day) q.set("day", link.dataset.day);
+      if (to === "TITLE.rate.chosen") {
         q.set("score", event.target.textContent);
         q.set("advance", "1");
       }
@@ -162,7 +211,7 @@ if (q.has("pick")) {
     }
   });
 
-const timedRating = ["TITLE.rate.chosen", "TITLE.rate.last"].includes(id);
+const timedRating = id === "TITLE.rate.chosen";
 if (timedRating) document.documentElement.dataset.autoStep = "rating";
 if (timedRating && ((!q.has("pick") && q.has("advance")) || q.has("preview"))) {
   setTimeout(() => {
@@ -170,11 +219,7 @@ if (timedRating && ((!q.has("pick") && q.has("advance")) || q.has("preview"))) {
     q.delete("advance");
     q.set(
       "state",
-      journeys.findIndex(
-        (s) =>
-          s.id ===
-          (id === "TITLE.rate.chosen" ? "TITLE.rate.next" : "TITLE.rate.done"),
-      ),
+      journeys.findIndex((s) => s.id === "TITLE.rate.next"),
     );
     location.replace("?" + q);
   }, 500);

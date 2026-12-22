@@ -60,8 +60,8 @@
     offline = is("offline"),
     rail = [
       [today, "House"],
+      [r("Киносписки", "Watchlists"), "Clapperboard"],
       [r("Тренировки", "Workouts"), "Dumbbell"],
-      [r("Фильмы", "Movies"), "Clapperboard"],
       [r("Здоровье", "Health"), "Activity"],
       [sections, "Inbox"],
     ];
@@ -117,7 +117,8 @@
           'class="pf-row',
           'class="desktop pf-row',
         ) +
-        item("invite", "Mail"),
+        item("invite", "Mail") +
+        row(r("Установить приложение", "Install the app"), "Download"),
     ) +
     m("group", item("account", "UserRound") + item("about", "CircleAlert")) +
     row(leave, "LogOut", "", "exit");
@@ -150,6 +151,17 @@
         r("Остаться", "Stay signed in"),
       );
 
+    // Other systems show their own installation window.
+    if (is("ios"))
+      modal = DS.dialog(
+        r("Добавить на экран «Домой»", "Add to Home Screen"),
+        r(
+          "В Safari откройте «Поделиться», выберите «На экран Домой» и нажмите «Добавить».",
+          "In Safari open Share, choose Add to Home Screen and tap Add.",
+        ),
+        btn(r("Понятно", "Got it")),
+        "",
+      );
     if (is("exitError"))
       menu =
         bad(
@@ -564,12 +576,15 @@
   if (!root && offline && g !== "about") body = warning + body;
   const title = root ? titles.data : titles[g];
   main.innerHTML =
-    m("bar", titles[g], r("Назад", "Back")) +
+    DS.bar({
+      title: matchMedia("(max-width: 759px)").matches ? titles[g] : titles.root,
+      back: root ? "H1" : "PROFILE.root",
+      words: [r("Назад", "Back")],
+      me: false,
+    }) +
     '<div class="pf-layout"><div class="stack ' +
     (root ? "" : "desktop") +
-    '"><h1 class="desktop">' +
-    titles.root +
-    "</h1>" +
+    '">' +
     menu +
     '</div><div class="stack ' +
     (root ? "desktop" : g === "about" ? "pf-about" : "") +

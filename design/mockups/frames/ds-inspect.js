@@ -9,7 +9,7 @@ function componentFor(node) {
       : "button.disabled";
   if (host?.querySelector("[aria-invalid=true]") && host.matches("label"))
     return "input.invalid";
-  if (node.matches(".pf-bar h1")) return "text.title";
+  if (node.matches(".app-bar h1")) return "text.title";
   if (host && host.tagName !== "DIALOG") return host.dataset.ds;
   if (node.closest("h1")) return "text.title";
   if (node.closest("p"))

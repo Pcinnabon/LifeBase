@@ -1,5 +1,6 @@
 const q = new URLSearchParams(location.search),
-  s = Number(q.get("state")),
+  // A state keeps its number when another one leaves the list.
+  s = Number(tabs[Number(q.get("state")) || 0][3].slice(1)),
   en = q.get("lang") === "en",
   r = (a, b) => (en ? b : a),
   h = DS.home;
@@ -290,17 +291,6 @@ if (order) {
           "Mail",
         ) + cinema;
       break;
-    case 14:
-      cards =
-        summary(
-          "CircleAlert",
-          r("Приглашение недоступно", "Invitation unavailable"),
-          r(
-            "Срок действия истёк или приглашение отозвали.",
-            "The invitation expired or was revoked.",
-          ),
-        ) + btn("home", r("На главную", "Go home"));
-      break;
     case 15:
       cards = list(5);
       break;
@@ -355,6 +345,14 @@ if (order) {
       if (s !== 1) hero = plan(s === 6 || s === 8, s === 7);
       cards = cinema + (s === 6 ? inv : weight);
       events = list(s === 1 ? 5 : 3);
+      if (s === 28)
+        cards =
+          h(
+            "banner",
+            r("Вышла новая версия", "A new version is ready"),
+            r("Обновить", "Reload"),
+            r("Закрыть", "Close"),
+          ) + cards;
       if (s === 8 || s === 9) {
         const opts =
           s === 8
@@ -379,22 +377,27 @@ if (order) {
         );
       }
   }
-const bar = h(
-  "bar." +
-    (order
-      ? "section"
-      : hero
-        ? s === 10
-          ? "health"
-          : [11, 12, 13, 25].includes(s)
-            ? "watchlist"
-            : "workouts"
-        : "compact"),
-  order ? r("Очередность", "Session order") : today,
-  r("Назад", "Back"),
-  r("Закрыть", "Close"),
-  r("Профиль", "Profile"),
-  r("Тема", "Theme"),
+// The bar is white. With a main task it takes the section's colour and collapses back.
+const tone = order
+  ? "workouts"
+  : !hero
+    ? "plain"
+    : s === 10
+      ? "health"
+      : [11, 12, 13, 25].includes(s)
+        ? "watchlist"
+        : "workouts";
+const words = [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")];
+const bar = DS.bar(
+  order
+    ? {
+        tone,
+        title: r("Очередность", "Session order"),
+        back: "PROG.list",
+        close: "H1",
+        words,
+      }
+    : { tone, title: today, me: true, words },
 );
 main.innerHTML =
   bar +
@@ -412,15 +415,23 @@ if (dialog) {
   d.oncancel = (e) => e.preventDefault();
 }
 
+const topBar = main.querySelector(".app-bar");
+if (hero)
+  main.addEventListener("scroll", () => {
+    const away =
+      main.scrollTop > main.querySelector(".hm-hero").offsetHeight - 8;
+    topBar.classList.toggle("plain", away);
+    topBar.classList.toggle(tone, !away);
+  });
 for (const el of main.querySelectorAll(".hm-item,.hm-hero")) {
   const dest = el.textContent.includes(unrated)
-    ? "TITLE.rate"
+    ? "journey.html?from=today#TITLE.rate"
     : el.textContent.includes(body)
-      ? "Z.weight.today"
+      ? "journey.html?from=today#Z.history.add"
       : el.textContent.includes(invite)
-        ? "SHARE.invite.accept"
+        ? "welcome.html#A4.list"
         : null;
-  if (dest) el.dataset.preview = "journey.html?from=today#" + dest;
+  if (dest) el.dataset.preview = dest;
 }
 if (q.has("pick")) {
   const script = document.createElement("script");

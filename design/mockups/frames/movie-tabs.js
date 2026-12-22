@@ -4,7 +4,7 @@ const movieStates = [
   { base: "W1", id: "W1.loading", state: "loading", title: "Загрузка списков" },
   { base: "W1", id: "W1.error", state: "error", title: "Ошибка списков" },
   { base: "W1", id: "W1.offline", state: "offline", title: "Списки без сети" },
-  { base: "W1", id: "W1.lost", state: "lost", title: "Доступ потерян" },
+  { base: "W1", id: "W1.lost", state: "lost", title: "Список недоступен" },
   { base: "W2", id: "W2", state: "main", title: "Кино по пятницам" },
   {
     base: "W2",
@@ -13,7 +13,7 @@ const movieStates = [
     title: "Возврат ко всем киноспискам",
   },
   { base: "W2", id: "W2.personal", state: "personal", title: "Личный список" },
-  { base: "W2", id: "W2.empty", state: "empty", title: "Первый фильм" },
+  { base: "W2", id: "W2.empty", state: "empty", title: "Пустой список" },
   { base: "W2", id: "W2.search", state: "search", title: "Поиск по названию" },
   { base: "W2", id: "W2.none", state: "none", title: "Ничего не найдено" },
   { base: "W2", id: "W2.filtered", state: "filtered", title: "С фильтрами" },
@@ -21,7 +21,8 @@ const movieStates = [
   { base: "W2", id: "W2.error", state: "error", title: "Ошибка загрузки" },
   { base: "W2", id: "W2.offline", state: "offline", title: "Без сети" },
   { base: "W2", id: "W2.long", state: "long", title: "Длинные названия" },
-  { base: "W2", id: "W2.byMember", state: "byMember", title: "Кто добавил" },
+  { base: "W2", id: "W2.added", state: "added", title: "Фильм добавлен" },
+  { base: "W2", id: "W2.rated", state: "rated", title: "Всё оценено" },
   { base: "W3", id: "W3", state: "main", title: "Карточка фильма" },
   { base: "W3", id: "W3.series", state: "series", title: "Сериал" },
   { base: "W3", id: "W3.personal", state: "personal", title: "Моя оценка" },
@@ -45,19 +46,6 @@ const movieStates = [
     state: "selected",
     title: "Выбранные фильтры",
   },
-  {
-    base: "WL.filters",
-    id: "WL.filters.sort",
-    state: "sort",
-    title: "Сортировка",
-  },
-  {
-    base: "WL.filters",
-    id: "WL.filters.empty",
-    state: "empty",
-    title: "Нет совпадений",
-  },
-  { base: "W3", id: "W3.gone", state: "gone", title: "Запись удалена" },
 ];
 const tabs = movieStates.map(({ title, id }, i) => [
   title,

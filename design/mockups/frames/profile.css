@@ -37,11 +37,6 @@
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 760px) {
-  .pf-bar {
-    display: none;
-  }
-}
 @media (max-width: 1040px) {
   .pf-layout {
     gap: 20px;

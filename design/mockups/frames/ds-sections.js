@@ -15,7 +15,7 @@
   );
   for (const [tone, glyph, name] of [
     ["workouts", "Dumbbell", "Тренировки"],
-    ["watchlist", "Clapperboard", "Фильмы"],
+    ["watchlist", "Clapperboard", "Киносписки"],
     ["health", "Activity", "Здоровье"],
   ]) {
     for (const mode of ["enabled", "available"]) {

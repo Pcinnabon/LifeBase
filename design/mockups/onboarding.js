@@ -19,6 +19,9 @@ let page = 0,
   h,
   frames = [];
 const themes = ["Обе темы", "Светлая", "Тёмная"];
+tabs.forEach(([label], i) =>
+  $("#jump").add(new Option(i + 1 + " · " + label, i)),
+);
 function group(el, list, active, fn) {
   el.replaceChildren(
     ...list.map((name, i) => {

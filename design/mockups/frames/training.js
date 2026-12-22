@@ -1,131 +1,124 @@
 groupOf(19, "TRAIN.today", "", (p) => {
+  const title = "Тренировки|Workouts";
+  const body = () =>
+    summary(
+      "Силовая|Strength",
+      "Сегодня · 14 июня|Today · June 14",
+      "Неделя 3 · День A · 10 подходов|Week 3 · Day A · 10 sets",
+    ) +
+    go("Начать|Start", "T5") +
+    task(
+      "Зарядка|Morning routine",
+      "5 / 12 мин|5 / 12 min",
+      "TRAIN.practice",
+      "ListChecks",
+    ) +
+    heading("Вне расписания|Not scheduled today") +
+    panel(
+      row("Растяжка|Stretching", "В среду|On Wednesday"),
+      alt("Начать сегодня|Start today", "TRAIN.practice"),
+    );
+  p("", title, body);
   p(
-    "",
-    "Тренировки|Workouts",
+    "expired",
+    title,
     () =>
-      summary(
-        "Силовая|Strength",
-        "Сегодня · 14 июня|Today · June 14",
-        "Неделя 3 · День A · 10 подходов|Week 3 · Day A · 10 sets",
+      notice(
+        "Запись от 11 июня не отправлена: прошло больше 48 часов. Проверьте день в календаре.|The June 11 record was not sent: more than 48 hours passed. Check that day in the calendar.",
       ) +
-      go("Начать|Start", "T5.warmup") +
-      task(
-        "Зарядка|Morning routine",
-        "5 / 12 мин|5 / 12 min",
-        "TRAIN.practice",
-        "ListChecks",
+      alt("Открыть 11 июня|Open June 11", "CAL.day").replace(
+        "<button",
+        '<button data-day="11"',
       ) +
-      task("Мои занятия|My activities", "2", "PROG.list", "Library") +
-      task("Календарь|Calendar", "Июнь|June", "CAL.day", "CalendarDays") +
-      task("Статистика|Statistics", "Месяц|Month", "CAL.stats", "ChartColumn") +
-      alt("Изменить порядок|Change order", "HOME.order"),
-  );
-  p(
-    "extra",
-    "Вне расписания|Extra session",
-    () =>
-      summary(
-        "День B|Day B",
-        "Силовая|Strength",
-        "Следующее занятие по плану в среду.|Next scheduled session on Wednesday.",
-      ) +
-      actions(
-        go("Начать сегодня|Start today", "T5.warmup"),
-        alt("Не сейчас|Not now", "TRAIN.today"),
-      ),
-    "TRAIN.today",
+      body(),
   );
   p(
     "miss",
-    "Пропуск|Missed day",
-    () =>
-      summary(
-        "13 июня|June 13",
-        "Зарядка|Morning routine",
-        "Отметьте причину или выполненное занятие.|Log a reason or a completed session.",
-      ) +
-      choice(
-        "Нет времени/Болею/Нет желания/День отдыха|Busy/Sick/Not feeling it/Rest day",
-        0,
-      ) +
-      actions(
-        go("Сохранить|Save", "CAL.day"),
-        alt("Всё выполнено|Mark complete", "TRAIN.result.routine"),
-      ),
-    "CAL.day.missed",
+    "Причина пропуска|Reason",
+    () => {
+      day = 13;
+      return sheet(
+        "CAL.day",
+        "Зарядка · 13 июня|Morning routine · June 13",
+        actions(
+          ...[
+            "Нет времени|Busy",
+            "Болею|Sick",
+            "Нет желания|Not feeling it",
+            "День отдыха|Rest day",
+          ].map((reason) => alt(reason, "CAL.day")),
+          go("Занятие было, забыли отметить|Done, just not logged", "CAL.day"),
+        ),
+      );
+    },
+    "CAL.day",
   );
   p(
     "empty",
-    "Тренировки|Workouts",
+    title,
     () =>
       summary(
         "Первое занятие|First activity",
         "",
         "Начните с примера или составьте свой план.|Use a sample or build a plan.",
+        "Lift",
       ) + go("Добавить занятие|Add activity", "PROG.new"),
   );
-  p("loading", "Тренировки|Workouts", () => h("cinema.loading"));
-  p("error", "Тренировки|Workouts", () =>
+  p("loading", title, () => h("cinema.loading"));
+  p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "TRAIN.today"),
   );
 });
 groupOf(19, "T5", "TRAIN.today", (p) => {
-  const sets = (n = 2) =>
-    panel(
-      row("Приседания|Squats", "3 × 10"),
-      note("Держите спину прямо.|Keep your back straight."),
-      ...[1, 2, 3].map((i) =>
-        jump(
-          j(
-            i <= n ? "checked" : "set",
-            t("Подход |Set ") + i,
-            "10 × " + t("12 кг|12 kg"),
+  const title = "Силовая · A|Strength · A",
+    week = { sub: "Неделя 3|Week 3" };
+  // The whole session on one page: sets, warm-up, note. The timer stays at the bottom.
+  const session = (done, status = "") => {
+    const complete = done > 6;
+    if (!complete) after = timerBar("01:12", "Отдых|Rest");
+    const timed = (n, to) =>
+      jump(
+        j("set", t("Подход |Set ") + n, t("Старт · 00:45|Start · 00:45")),
+        to,
+      );
+    return (
+      status +
+      j("progress", done, en) +
+      j(
+        "split",
+        panel(
+          row("Приседания|Squats", "3 × 10"),
+          note("Держите спину прямо.|Keep your back straight."),
+          ...[1, 2, 3].map((i) =>
+            jump(
+              j(
+                i < 3 || complete ? "checked" : "set",
+                t("Подход |Set ") + i,
+                "10 × " + t("12 кг|12 kg"),
+              ),
+              "T5.complete",
+            ),
           ),
-          "TRAIN.timer",
         ),
-      ),
-    );
-  p(
-    "warmup",
-    "Разминка|Warm-up",
-    () =>
-      summary(
-        "День A|Day A",
-        "Силовая|Strength",
-        "Неделя 3 · 5 минут|Week 3 · 5 min",
+        panel(
+          row("Планка|Plank", "2 × 00:45"),
+          timed(1, "TRAIN.timer.exercise"),
+          timed(2, "TRAIN.timer.side"),
+        ) +
+          panel(
+            row("Разминка|Warm-up", "2 / 2"),
+            j("checked", t("Ходьба|Walk"), "2:00"),
+            j("checked", t("Вращения плеч|Shoulder circles"), "1:00"),
+          ),
       ) +
-      panel(
-        j("checked", t("Ходьба|Walk"), "2:00"),
-        j("set", t("Вращения плеч|Shoulder circles"), "1:00"),
-      ) +
-      actions(
-        go("К упражнениям|Start sets", "T5"),
-        alt("Пропустить|Skip", "T5"),
-      ),
-  );
-  p(
-    "",
-    "Силовая · A|Strength · A",
-    () =>
-      j("progress", 6, en) +
-      sets() +
-      task("Планка|Plank", "2 × 00:45", "TRAIN.timer.exercise", "Timer") +
-      actions(
-        go("Отдых · 01:30|Rest · 01:30", "TRAIN.timer"),
-        alt("Заметка|Note", "T5.note"),
-        alt("Завершить|Finish", "T5.finish"),
-      ),
-  );
-  p(
-    "note",
-    "Заметка|Session note",
-    () =>
       field(
-        "Как прошло занятие?|How did it go?",
-        "Увеличить отдых|Take longer breaks",
-      ) + go("Сохранить|Save", "T5"),
-    "T5",
-  );
+        "Заметка|Note",
+        complete ? "Увеличить отдых|Take longer breaks" : "",
+      ) +
+      go("Завершить|Finish", complete ? "TRAIN.result" : "T5.finish")
+    );
+  };
+  p("", title, () => session(6), "TRAIN.today", week);
   p(
     "finish",
     "Завершение|Finish session",
@@ -141,154 +134,117 @@ groupOf(19, "T5", "TRAIN.today", (p) => {
   );
   p(
     "offline",
-    "Силовая · A|Strength · A",
+    title,
     () =>
-      DS.notice(
-        t("Без сети · 2 изменения на устройстве|Offline · 2 changes on device"),
-      ) +
-      j("progress", 7, en) +
-      sets(3) +
-      go("Завершить|Finish", "PWA.sync"),
+      session(
+        7,
+        notice(
+          "Нет сети. 2 изменения сохранены на устройстве и отправятся сами.|Offline. 2 changes are saved on this device and will sync later.",
+        ),
+      ),
+    "TRAIN.today",
+    week,
   );
   p(
-    "complete",
-    "Силовая · A|Strength · A",
+    "error",
+    title,
     () =>
-      j("progress", 7, en) + sets(3) + go("Завершить|Finish", "TRAIN.result"),
+      session(
+        7,
+        notice(
+          "2 изменения не отправлены. Они сохранены на устройстве.|2 changes were not sent. They are saved on this device.",
+        ) + alt("Отправить ещё раз|Send again", "T5.complete"),
+      ),
+    "TRAIN.today",
+    week,
   );
+  p("complete", title, () => session(7), "TRAIN.today", week);
 });
 groupOf(19, "TRAIN.timer", "T5", (p) => {
-  for (const [key, time, label, n] of [
+  const back = "T5.complete";
+  for (const [key, time, label, pct] of [
     ["", "01:12", "Отдых|Rest", 20],
     ["exercise", "00:35", "Планка|Plank", 22],
     ["paused", "01:12", "Пауза|Paused", 20],
     ["done", "00:00", "Готово|Done", 100],
+    ["hint", "01:12", "Отдых|Rest", 20],
   ])
-    p(
-      key,
-      label,
-      () =>
-        j("clock", time, t(label), n) +
-        (n === 100
-          ? go("К подходам|Back to sets", "T5.complete")
+    p(key, label, () =>
+      [
+        key === "hint"
+          ? notice(
+              "Уведомления выключены. Сигнал прозвучит, только пока таймер открыт.|Notifications are off. The signal plays only while the timer is open.",
+            )
+          : "",
+        j("clock", time, t(label), pct),
+        pct === 100
+          ? go("К подходам|Back to sets", back)
           : actions(
-              go(
-                key === "paused" ? "Продолжить|Resume" : "Пауза|Pause",
-                key === "paused" ? "TRAIN.timer" : "TRAIN.timer.paused",
-              ),
-              alt("+ 30 с|+ 30 s", "TRAIN.timer.more"),
-              alt("Стоп|Stop", "T5.complete"),
-            )),
+              key === "paused"
+                ? go("Продолжить|Resume", "TRAIN.timer")
+                : go("Пауза|Pause", "TRAIN.timer.paused"),
+              alt("+ 30 с|+ 30 s", "TRAIN.timer"),
+              alt("Стоп|Stop", back),
+            ),
+      ].join(""),
     );
   p(
     "side",
-    "На каждую сторону|Both sides",
+    "Планка|Plank",
     () =>
-      j("clock", "00:30", t("Левая · 1 / 2|Left · 1 / 2"), 50) +
-      go("Следующая сторона|Switch sides", "TRAIN.timer.right"),
-  );
-  p(
-    "right",
-    "На каждую сторону|Both sides",
-    () =>
-      j("clock", "00:30", t("Правая · 2 / 2|Right · 2 / 2"), 50) +
-      note(
-        "После сигнала подход отметится и начнётся отдых.|The set is logged and rest starts after the signal.",
-      ) +
-      go("К отдыху|Rest", "TRAIN.timer"),
-  );
-  p(
-    "return",
-    "Силовая|Strength",
-    () =>
-      DS.notice(t("Отдых закончился 18 с назад|Rest ended 18 s ago")) +
-      go("К подходам|Continue", "T5.complete"),
-  );
-  p(
-    "more",
-    "Отдых|Rest",
-    () =>
-      j("clock", "01:42", t("Отдых|Rest"), 17) +
-      go("Завершить|Finish", "T5.complete"),
+      j("clock", "00:30", t("Левая сторона · 1 / 2|Left side · 1 / 2"), 50) +
+      note("Потом правая сторона и отдых.|Right side next, then rest.") +
+      actions(
+        go("Следующая сторона|Switch sides", "TRAIN.timer"),
+        alt("Стоп|Stop", back),
+      ),
   );
 });
 groupOf(19, "TRAIN.practice", "TRAIN.today", (p) => {
-  p(
-    "timer",
-    "Растяжка|Stretch",
-    () =>
-      j("clock", "02:45", t("Растяжка|Stretch"), 8) +
-      note(
-        "После сигнала пункт отметится автоматически.|This item is checked automatically after the signal.",
-      ) +
-      go("Стоп|Stop", "TRAIN.practice.short"),
-    "TRAIN.practice.short",
-  );
-  p(
-    "",
-    "Зарядка|Morning routine",
-    () =>
-      summary(
-        "Зарядка|Morning routine",
-        "Сегодня|Today",
-        "Выберите вариант на сегодня.|Choose today’s version.",
-      ) +
-      actions(
-        go("Полная · 12 мин|Full · 12 min", "TRAIN.practice.full"),
-        alt("Короткая · 5 мин|Short · 5 min", "TRAIN.practice.short"),
+  const practice = (short) =>
+    links(
+      choice(
+        "Полная · 12 мин/Короткая · 5 мин|Full · 12 min/Short · 5 min",
+        +short,
       ),
-  );
-  for (const short of [true, false])
-    p(
-      short ? "short" : "full",
-      short ? "Короткая зарядка|Short routine" : "Полная зарядка|Full routine",
-      () =>
-        panel(
-          j("checked", t("Ходьба|Walk"), "02:00"),
-          jump(
-            j("set", t("Растяжка|Stretch"), t("Старт · 03:00|Start · 03:00")),
-            "TRAIN.practice.timer",
-          ),
-          short ? "" : j("set", t("Дыхание|Breathing"), "07:00"),
-        ) + go("Завершить|Finish", "TRAIN.result.routine"),
       "TRAIN.practice",
-    );
+      "TRAIN.practice.short",
+    ) +
+    panel(
+      j("checked", t("Ходьба|Walk"), "02:00"),
+      jump(j("set", t("Растяжка|Stretch"), "03:00"), "TRAIN.practice.short"),
+      short ? "" : j("set", t("Дыхание|Breathing"), "07:00"),
+    ) +
+    go("Завершить|Finish", "TRAIN.today");
+  p("", "Зарядка|Morning routine", () => practice(false));
+  p("short", "Зарядка|Morning routine", () => {
+    after = timerBar("02:45", "Растяжка|Stretch", "TRAIN.timer.exercise", 8);
+    return practice(true);
+  });
 });
 groupOf(19, "TRAIN.result", "TRAIN.today", (p) => {
-  for (const [key, score, detail] of [
-    ["", "7 / 10", "Зачтено · Следующий день B|Counted · Day B is next"],
+  for (const [key, score, detail, image] of [
+    [
+      "",
+      "Засчитано|Counted",
+      "7 из 10 подходов. Следующий день B.|7 of 10 sets. Day B is next.",
+      "Trophy",
+    ],
     [
       "partial",
-      "6 / 10",
-      "Меньше 70% · Повторим день A|Below 70% · Repeat day A",
-    ],
-    [
-      "routine",
-      "2 / 2",
-      "Зарядка · 5 дней подряд|Morning routine · 5 day streak",
-    ],
-    [
-      "midnight",
-      "6 / 10",
-      "День закончился. Сохранены отмеченные подходы.|Day ended. Checked sets saved.",
+      "6 из 10|6 of 10",
+      "Для зачёта нужно 7 подходов. День A повторится.|7 sets are needed to count. Day A repeats.",
+      "Lift",
     ],
   ])
     p(
       key,
       "Итог занятия|Session summary",
       () =>
-        summary(
-          score,
-          "14 июня|June 14",
-          detail,
-          key === "partial" ? "Lift" : "CircleCheck",
-        ) +
+        summary(score, "14 июня|June 14", detail, image) +
         actions(
           go("Готово|Done", "TRAIN.today"),
-          alt(
-            "Открыть заново|Reopen",
-            key === "routine" ? "TRAIN.practice.short" : "T5",
-          ),
+          alt("Открыть заново|Reopen", "T5"),
           del("Удалить запись|Delete record", "TRAIN.result.delete"),
         ),
     );

@@ -90,22 +90,6 @@ const tabs = [
     "D13Light",
     "D13Dark",
   ],
-  [
-    "Принято",
-    "A4.accepted · Принято",
-    11,
-    "M14",
-    "D14Light",
-    "D14Dark",
-  ],
-  [
-    "Возврат",
-    "A1.return · Возврат",
-    11,
-    "M15",
-    "D15Light",
-    "D15Dark",
-  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('auth', tabs);

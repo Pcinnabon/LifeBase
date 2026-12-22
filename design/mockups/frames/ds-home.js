@@ -34,51 +34,6 @@ DS.home = (key, ...args) => library[key][2](...args);
       "</nav>",
   );
   add(
-    "profile.avatar",
-    "Профиль",
-    (label = "Профиль") =>
-      '<button class="hm-avatar" aria-label="' +
-      label +
-      '">' +
-      art.UserRound +
-      "</button>",
-  );
-  for (const type of [
-    "workouts",
-    "watchlist",
-    "health",
-    "compact",
-    "section",
-  ]) {
-    add(
-      "bar." + type,
-      "Шапка · " + type,
-      (
-        title = "Сегодня",
-        back = "Назад",
-        close = "Закрыть",
-        profile = "Профиль",
-        theme = "Тема",
-        dark = document.documentElement.className === "dark",
-      ) =>
-        '<header class="hm-bar ' +
-        (["compact", "section"].includes(type) ? "" : "expanded ") +
-        type +
-        '">' +
-        (type === "section" ? icon("ArrowLeft", back) : "") +
-        "<h1>" +
-        title +
-        "</h1>" +
-        (type === "section"
-          ? icon("X", close)
-          : '<div class="hm-theme">' +
-            icon(dark ? "Sun" : "Moon", theme) +
-            "</div>" +
-            h("profile.avatar", profile)) +
-        "</header>",
-    );
-  }
-  add(
     "poster.film",
     "Постер · фильм",
     (name = "Дальний берег") =>

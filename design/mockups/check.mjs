@@ -144,19 +144,20 @@ try {
   const loading = page
     .locator("article")
     .filter({ hasText: "A1.loading-ML-RU" });
-  const waitForAuthState = (state) =>
+  // Signing in opens Today by itself. Replay starts from Google again.
+  const waitForSignIn = (path) =>
     page.waitForFunction(
-      (state) =>
-        new URLSearchParams(
-          document.querySelectorAll("article iframe")[1].contentWindow.location
-            .search,
-        ).get("state") === state,
-      state,
+      (path) => {
+        const { pathname, search } =
+          document.querySelectorAll("article iframe")[1].contentWindow.location;
+        return (pathname + search).includes(path);
+      },
+      path,
       { timeout: 5000 },
     );
-  await waitForAuthState("15");
+  await waitForSignIn("/today.html?state=0");
   await loading.locator(".restart").click();
-  await waitForAuthState("4");
+  await waitForSignIn("/auth.html?pick=1&preview=1&state=4");
   await loading.locator(".preview").click();
   await page.locator("#again .restart").click();
   await page.locator("#close").click();
@@ -336,18 +337,23 @@ try {
                     'svg[data-ds^="art."]',
                   )) {
                     const css = getComputedStyle(svg);
-                    const tone = svg.closest(".cin-source")
-                      ? "watchlist"
-                      : (svg.closest(".jr-layout")?.classList[1] ?? "primary");
+                    const tone =
+                      svg.closest(".jr-layout")?.classList[1] ?? "primary";
                     const key = svg.dataset.ds;
-                    const role = key === "art.Tickets" ? "watchlist" : tone;
-                    const color =
-                      key === "art.Tickets"
-                        ? svg.querySelector('[stroke="var(--watchlist)"]')
-                        : svg.querySelector('[fill="var(--leaf)"]');
+                    // Outline drawings carry their own section colour.
+                    const outline = {
+                      "art.Tickets": "watchlist",
+                      "art.Trophy": "workouts",
+                    }[key];
+                    const role = outline ?? tone;
+                    const color = svg.querySelector(
+                      outline
+                        ? `[stroke="var(--${outline})"]`
+                        : '[fill="var(--leaf)"]',
+                    );
                     if (
                       !color ||
-                      (key !== "art.Tickets" &&
+                      (!outline &&
                         css.getPropertyValue("--leaf") !==
                           css.getPropertyValue("--" + role))
                     )
@@ -389,43 +395,23 @@ try {
                     return "Missing dialog focus";
                 }
                 if (location.pathname.endsWith("/movies.html")) {
-                  const search = document.querySelector(" .cin-search input");
-                  if (search?.offsetWidth && search.offsetWidth < 135)
+                  const search = [
+                    ...document.querySelectorAll(".app-search input"),
+                  ].find((input) => input.offsetWidth);
+                  if (search && search.offsetWidth < 135)
                     return "Search field squeezed by actions";
-                  const row = document.querySelectorAll(
-                    '[data-ds="cinema.desktopRow"]',
-                  )[1];
-                  if (
-                    row &&
-                    (row.children[1].offsetHeight !== row.clientHeight ||
-                      getComputedStyle(row).overflow !== "hidden")
-                  )
-                    return "Poster outside row";
-                  if (
-                    search &&
-                    !document.querySelector('[data-jump="WL.filters"]')
-                  )
-                    return "Filter entry missing";
-                  if (
-                    document.querySelector(".cin-block") &&
-                    getComputedStyle(document.querySelector(".cin-block"))
-                      .marginTop !== "0px"
-                  )
-                    return "Extra filter margin";
-                  const header = document.querySelector(".cin-source header");
-                  if (header && header.scrollWidth > header.clientWidth + 1)
-                    return "Clipped title or search";
-                  const actions = document.querySelector(".cin-actions");
+                  for (const row of document.querySelectorAll(".cin-film"))
+                    if (
+                      row.querySelector(".shot").offsetHeight !==
+                      row.clientHeight
+                    )
+                      return "Poster outside row";
+                  const actions = document.querySelector(".cin-apply");
                   if (
                     actions &&
-                    actions.getBoundingClientRect().bottom > innerHeight
+                    actions.getBoundingClientRect().bottom > innerHeight + 1
                   )
                     return "Filter actions off screen";
-                  const selected = document.querySelector(
-                    '[data-ds="cinema.desktopRowSelected"]',
-                  );
-                  if (selected && innerWidth < 960 && selected.offsetWidth)
-                    return "List visible behind phone details";
                   for (const image of document.images)
                     if (
                       !(await image.decode().then(
@@ -435,6 +421,12 @@ try {
                     )
                       return "Missing movie asset " + image.src;
                 }
+                const bars = document.querySelectorAll(".app-bar");
+                if (
+                  !/\/(auth|on)\.html$/.test(location.pathname) &&
+                  bars.length !== 1
+                )
+                  return "Expected one top bar, found " + bars.length;
                 if (document.documentElement.scrollWidth > innerWidth + 2)
                   return "Page overflow";
                 for (const el of document.querySelectorAll("button,.stack")) {
@@ -450,90 +442,6 @@ try {
   );
   if (errors.size) throw Error([...errors].join("\n"));
   console.log([...counts.entries()], "states per variant");
-  // Render both versions in the same browser without storing bitmap copies.
-  const screenshot = async (file) => {
-    await page.goto(base + "frames/" + file);
-    await page.evaluate(async () => {
-      await window.moviesReady;
-      document
-        .querySelectorAll('span[style*="pointer-events: none"]')
-        .forEach((el) => {
-          if (/^\d+$/.test(el.textContent)) el.remove();
-        });
-      await document.fonts.ready;
-    });
-    // Apply the current section role only to the old reference's ticket ink.
-    // Compare the full drawing, including the outlines, with the live frame.
-    if (file === "BLineOkS3Dark.html") {
-      await page.addStyleTag({ url: origin + "/web/src/styles/tokens.css" });
-      const ink = await page.evaluate(() => {
-        const probe = document.createElement("div");
-        probe.className = "dark";
-        document.body.append(probe);
-        const value = getComputedStyle(probe).getPropertyValue("--watchlist");
-        probe.remove();
-        return value;
-      });
-      if (!ink) throw Error("Missing watchlist role");
-      await page
-        .locator('svg[width="280"] [stroke="#E02937"]')
-        .evaluateAll((paths, ink) => {
-          if (!paths.length) throw Error("Missing ticket reference");
-          paths.forEach((path) => path.setAttribute("stroke", ink));
-        }, ink);
-    }
-    // The section frame changed after the review: the phone lost its bottom bar and the
-    // computer got the shared menu. Bring the old reference to the same frame.
-    if (!file.startsWith("movies.html"))
-      await page.evaluate(() => {
-        const board = document.querySelector("body > div");
-        if (innerWidth === 390) board.lastElementChild.remove();
-        else board.firstElementChild.style.width = "224px";
-      });
-    // Exclude that menu, the header actions, quick rating, search controls, status
-    // counters and poster seam, keeping the rest pixel-exact.
-    await page.evaluate(() => {
-      const mask = (x, y, w, h) => {
-        const overlay = document.createElement("div");
-        overlay.style.cssText = `position:fixed;z-index:1000;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:black`;
-        document.body.append(overlay);
-      };
-      if (innerWidth === 390) {
-        mask(0, 103, 390, 48);
-        mask(200, 201, 190, 36);
-        mask(326, 44, 64, 56);
-      } else {
-        mask(0, 0, 224, 800);
-        mask(607, 10, 673, 80);
-        mask(224, 90, 660, 62);
-        mask(251, 153, 66, 534);
-        // Rounded corners at the bottom of the panel differ by 2 levels of 255.
-        mask(884, 762, 368, 8);
-      }
-    });
-    await page.evaluate(() =>
-      Promise.all(document.getAnimations().map((a) => a.finished)),
-    );
-    return page.screenshot();
-  };
-  for (const [width, state, light, dark] of [
-    [390, 6, "BLineOkS4Light", "BLineOkS4Dark"],
-    [390, 9, "BLineOkS3Light", "BLineOkS3Dark"],
-    [1280, 18, "BDeskW2Light", "BDeskW2"],
-  ]) {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
-    for (const [theme, sheet] of [
-      ["light", light],
-      ["dark", dark],
-    ]) {
-      const reference = await screenshot(sheet + ".html");
-      const actual = await screenshot(
-        "movies.html?state=" + state + "&theme=" + theme,
-      );
-      if (!reference.equals(actual))
-        throw Error("Watchlist differs from " + sheet);
-    }
-  }
   console.log(pages.length + " boards and frames verified");
 } finally {
   await browser?.close();

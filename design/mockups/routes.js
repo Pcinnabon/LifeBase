@@ -14,24 +14,18 @@ Object.assign(screens, {
   "C1.all": [14, "Все включены"],
   "SEC.schedule": [14, "Расписание"],
   "SEC.movies": [14, "Первый киносписок"],
-  "SEC.wait": [14, "Ожидание приглашения"],
   "SEC.health": [14, "Вес и цель"],
-  "SEC.weight": [14, "Вес перед занятием"],
   "SEC.saved": [14, "Здоровье включено"],
   "SEC.resume": [14, "Настройка прервана"],
-  "SEC.skip": [14, "После пропуска"],
   "SEC.off": [14, "Отключено"],
-  "SEC.restore": [14, "Возврат с данными"],
   "SEC.error": [14, "Ошибка включения"],
   "SEC.offline": [14, "Без сети"],
   "SEC.loading": [14, "Загрузка"],
-  "SEC.movieOff": [14, "Отключить фильмы"],
+  "SEC.movieOff": [14, "Отключить киносписки"],
   "SEC.healthOff": [14, "Отключить здоровье"],
   "SEC.invalid": [14, "Ошибка ввода"],
   "SEC.retry": [14, "Ошибка сохранения"],
   "SEC.pending": [14, "Сохранение"],
-  "SEC.created": [14, "Список создан"],
-  "SEC.ready": [14, "Занятие добавлено"],
   "SEC.disableError": [14, "Ошибка отключения"],
 });
 const graph = {
@@ -42,7 +36,7 @@ const graph = {
   "ON.name": "ON.theme Продолжить",
   "ON.theme": "ON.sections Продолжить",
   "ON.sections": "H1 Готово или пропустить|A4 Вернуться к приглашению",
-  H1: "C1 Разделы|PROFILE.root Аватар|W2 Подборка «Смотрим»|TITLE.rate Оценить|SEC.setup Настроить занятия|SEC.movies Настроить фильмы|SEC.health Настроить здоровье|T5 Начать тренировку|TRAIN.practice Начать практику|Z.weight Записать вес|A4 Приглашение|H2 События",
+  H1: "C1 Разделы|PROFILE.root Аватар|W2 Подборка «Смотрим»|TITLE.rate Оценить|SEC.setup Настроить занятия|SEC.movies Настроить киносписки|SEC.health Настроить здоровье|T5 Начать тренировку|TRAIN.practice Начать практику|Z.weight Записать вес|A4 Приглашение|H2 События",
   C1: "H1 Главная|PROFILE.root Аватар|SEC.setup Включить тренировки|SEC.disable Отключить|W1 Нет списков или несколько|W2 Единственный список|TRAIN.today Тренировки|Z.weight Здоровье",
 
   "PROFILE.root":
@@ -50,72 +44,68 @@ const graph = {
   "PROFILE.account": "A1 Удаление и выход",
   "PROFILE.data": "PROFILE.avatar Выбрать фото",
 
-  W1: "W2 Выбрать список|SHARE.list Создать",
+  W1:
+    "W2 Выбрать список|SHARE.list Создать",
   W2: "W3 Открыть фильм|TITLE.add Добавить|WL.filters Настроить выдачу|TITLE.rate Быстрая оценка|SHARE.list Настройки",
-  W3: "TITLE.edit Изменить|TITLE.rate Оценить|TITLE.delete Удалить",
-  "TITLE.add": "W2 Добавлено",
+  W3:
+    "TITLE.edit Изменить|TITLE.delete Удалить",
+  "TITLE.add":
+    "W2 Добавлено|W3 Уже в списке",
   "TITLE.edit": "W3 Сохранено",
   "TITLE.delete": "W2 Подтвердить",
   "SHARE.list":
-    "W2 Создано|SHARE.people Участники|SHARE.invite Пригласить|SHARE.labels Метки|SHARE.leave Покинуть",
+    "W2 Создано|SHARE.people Меню участника|SHARE.invite Пригласить|SHARE.labels Метки|SHARE.leave Покинуть",
   "SHARE.invite": "A4 У получателя ссылки",
   "SHARE.leave": "W1 Подтвердить выход",
   "TRAIN.today":
-    "HOME.order Настройки тренировок · Очередность|T5 Начать|TRAIN.practice Выбрать версию|Z.weight Перед занятием|PROG.list Программы|CAL.day Календарь|CAL.stats Статистика",
+    "T5 Начать|TRAIN.practice Зарядка|Z.weight Перед занятием|PROG.list Вкладка «Программы»|CAL.day Вкладка «Календарь»|CAL.stats Вкладка «Статистика»|CAL.shift После перерыва",
   T5: "TRAIN.timer Запустить таймер|TRAIN.result Завершить|TRAIN.today Свернуть",
-  "TRAIN.practice": "TRAIN.result Завершить|TRAIN.today Свернуть",
+  "TRAIN.practice":
+    "TRAIN.today Завершить",
   "TRAIN.result": "TRAIN.today К текущему дню",
-  "PROG.list": "PROG.new Добавить|PROG.card Открыть|PROG.archive Архив",
+  "PROG.list":
+    "PROG.new Добавить|PROG.card Открыть|PROG.archive Развернуть архив|HOME.order Порядок на сегодня",
   "PROG.new":
-    "PROG.practice Выбрать практику|PROG.edit С нуля|PROG.card Образец или файл → дни",
-  "PROG.practice": "PROG.card Выбрать дни",
-  "PROG.card": "PROG.edit Изменить|PROG.archive Архивировать",
+    "PROG.practice Чек-лист|PROG.edit С нуля|PROG.card Просмотр → дни",
+  "PROG.practice":
+    "PROG.card Сохранить",
+  "PROG.card":
+    "PROG.edit Изменить|CAL.shift Сдвинуть план|PROG.archive Архивировать|CAL.stats Статистика",
   "PROG.edit": "PROG.confirm Выйти с изменениями|PROG.card Сохранить",
   "PROG.confirm": "PROG.edit Остаться · сохранить ввод",
   "PROG.archive": "PROG.list Восстановить",
   "CAL.day":
-    "CAL.bulk Выбрать период|CAL.shift Сдвинуть план|T5 Открыть запись|CAL.stats Статистика",
-  "CAL.stats": "PROG.card Выбрать программу",
+    "CAL.bulk Отметить период|TRAIN.result Открыть запись",
+  "CAL.stats":
+    "Z.weight Вес",
   "Z.weight":
-    "Z.goal Изменить цель|Z.history График|T5 Продолжить к тренировке",
-  "PWA.install": "H1 Запустить",
-  "PWA.update": "PWA.sync Проверить очередь",
-  "PWA.sync": "T5 Продолжить занятие",
-  "PWA.lost": "H1 На главную|A1 Войти снова",
+    "Z.goal Изменить цель|Z.history.edit Изменить запись|T5 Продолжить к тренировке",
+  "PWA.lost.unknown": "H1 На главную",
 };
 graph.C1 +=
-  "|C1.empty Нет включённых|C1.all Все включены|SEC.movies Включить фильмы|SEC.health Включить здоровье|SEC.movieOff Отключить фильмы|SEC.healthOff Отключить здоровье|SEC.error Ошибка|SEC.loading Загрузка|SEC.offline Без сети";
+  "|C1.empty Нет включённых|C1.all Все включены|SEC.movies Включить киносписки|SEC.health Включить здоровье|SEC.movieOff Отключить киносписки|SEC.healthOff Отключить здоровье|SEC.error Ошибка|SEC.loading Загрузка|SEC.offline Без сети";
 Object.assign(graph, {
-  "C1.empty": "SEC.setup Тренировки|SEC.movies Фильмы|SEC.health Здоровье",
-  "C1.all": "SEC.disable Тренировки|SEC.movieOff Фильмы|SEC.healthOff Здоровье",
-  "SEC.setup":
-    "SEC.schedule Выбрать занятие|SEC.skip Пропустить|SEC.resume Закрыть",
-  "SEC.schedule": "SEC.ready Сохранить|SEC.skip Пропустить|SEC.resume Закрыть",
-  "SEC.movies":
-    "SEC.created Создать|SEC.wait Ждать или пропустить|SEC.resume Закрыть",
-  "SEC.wait": "SEC.movies Создать список|A4 Приглашение",
-  "SEC.created": "W2 Открыть список",
+  "C1.empty": "SEC.setup Тренировки|SEC.movies Киносписки|SEC.health Здоровье",
+  "C1.all": "SEC.disable Тренировки|SEC.movieOff Киносписки|SEC.healthOff Здоровье",
+  "SEC.setup": "SEC.schedule Выбрать занятие|SEC.resume Закрыть",
+  "SEC.schedule": "PROG.list Сохранить|SEC.resume Закрыть",
+  "SEC.movies": "W2 Создать|SEC.resume Закрыть",
   "SEC.health":
     "Z.weight Сохранить или пропустить|SEC.invalid Ошибка ввода|SEC.pending Сохранение|SEC.retry Сбой|SEC.resume Закрыть",
-  "SEC.weight": "SEC.saved Сохранить|T5 Пропустить",
   "SEC.saved": "T5 Начать",
   "SEC.disable": "SEC.off Подтвердить|C1 Отмена|SEC.disableError Ошибка",
   "SEC.disableError": "SEC.off Повторить|C1 Отмена",
-  "SEC.off": "SEC.restore Снова включить",
-  "SEC.restore": "TRAIN.today Открыть",
+  "SEC.off": "TRAIN.today Снова включить",
   "SEC.resume": "SEC.setup Продолжить|H1 Вернуться",
   "SEC.error": "SEC.health Повторить",
   "SEC.offline": "C1 Подключиться",
   "SEC.loading": "C1 Загрузилось",
-  "SEC.ready": "TRAIN.today Перейти",
-  "SEC.skip": "SEC.setup Добавить занятие",
   "SEC.movieOff": "C1 Отмена|C1.empty Отключить последний раздел",
   "SEC.healthOff": "C1 Отмена или отключение",
   "SEC.invalid": "SEC.health Исправить",
   "SEC.retry": "SEC.pending Повторить",
   "SEC.pending": "Z.weight Сохранено",
 });
-graph["TRAIN.today"] += "|SEC.weight Вес перед занятием";
 const edges = Object.entries(graph).flatMap(([from, line]) =>
   line
     .split("|")
@@ -133,26 +123,23 @@ const starts = {
   Программы: "PROG.list",
   Календарь: "CAL.day",
   Здоровье: "Z.weight",
-  "Без сети": "PWA.sync",
-  Установка: "PWA.install",
-  Обновление: "PWA.update",
-  "Потеря доступа": "PWA.lost",
+  "Нет страницы": "PWA.lost.unknown",
 };
 const parents = {
-  "HOME.order": "TRAIN.today",
+  "HOME.order": "PROG.list",
   W3: "W2",
   "ON.theme": "ON.name",
   "ON.sections": "ON.theme",
   "PROFILE.avatar": "PROFILE.data",
   "Z.goal": "Z.weight",
-  "Z.history": "Z.weight",
+  "Z.history.edit": "Z.weight",
   "TRAIN.timer": "T5",
   "TITLE.edit": "W3",
   "TITLE.delete": "W3",
   "TITLE.add": "W2",
   "WL.filters": "W2",
   "CAL.bulk": "CAL.day",
-  "CAL.shift": "CAL.day",
+  "CAL.shift": "PROG.card",
   "PROG.confirm": "PROG.edit",
 };
 const hints = {
@@ -162,7 +149,7 @@ const hints = {
     '<a href="9.9.html?route=' +
     route +
     '#1">Пустой W2 ↗</a> · Один список открывается сразу, без кнопки «Назад». При нескольких списках «Назад» ведёт к W1.',
-  W3: "Телефон — отдельный экран без нижней панели. Компьютер — панель справа. Назад сохраняет фильтры списка.",
+  W3: "Телефон — отдельный экран. Компьютер — панель рядом со списком. Оценка ставится прямо здесь.",
   H1: "Телефон — две кнопки внизу. Компьютер — разделы слева, без закрепления.",
   A4: "Внешняя ссылка сохраняется при входе. Новый участник сначала проходит настройку.",
   T5: "Полный экран. Отмена завершения оставляет занятие открытым.",
@@ -170,10 +157,7 @@ const hints = {
     "Полный экран. При несохранённых изменениях выход требует подтверждения.",
   "PROG.confirm":
     "Остаться — сохранить ввод. Выйти — сбросить изменения. Авточерновика нет.",
-  "TITLE.rate":
-    "После оценки подсветка на полсекунды. Можно вернуться и исправить оценку.",
-  "PWA.sync":
-    "Без сети изменения ждут отправки. После подключения повторить синхронизацию.",
+  "TITLE.rate": "После оценки подсветка на полсекунды, затем следующий фильм.",
 };
 const tone = (id) =>
   ({
@@ -190,15 +174,15 @@ const link = (path, text, cls = "") =>
 const current = {
   W1: 0,
   W2: 6,
-  W3: 18,
-  "WL.filters": 24,
+  W3: 19,
+  "WL.filters": 25,
   "PROFILE.root": 0,
-  "PROFILE.data": 9,
-  "PROFILE.avatar": 22,
-  "PROFILE.ui": 31,
-  P11: 42,
-  "PROFILE.account": 51,
-  "PROFILE.about": 58,
+  "PROFILE.data": 10,
+  "PROFILE.avatar": 23,
+  "PROFILE.ui": 32,
+  P11: 43,
+  "PROFILE.account": 52,
+  "PROFILE.about": 59,
 
   C1: 0,
   "C1.empty": 1,
@@ -206,29 +190,23 @@ const current = {
   "SEC.setup": 3,
   "SEC.schedule": 4,
   "SEC.movies": 5,
-  "SEC.wait": 6,
-  "SEC.health": 7,
-  "SEC.weight": 8,
-  "SEC.saved": 9,
-  "SEC.resume": 10,
-  "SEC.skip": 11,
-  "SEC.disable": 12,
-  "SEC.off": 13,
-  "SEC.restore": 14,
-  "SEC.error": 15,
-  "SEC.offline": 16,
-  "SEC.loading": 17,
-  "SEC.movieOff": 18,
-  "SEC.healthOff": 19,
-  "SEC.invalid": 20,
-  "SEC.retry": 21,
-  "SEC.pending": 22,
-  "SEC.created": 23,
-  "SEC.ready": 24,
-  "SEC.disableError": 25,
+  "SEC.health": 6,
+  "SEC.saved": 7,
+  "SEC.resume": 8,
+  "SEC.disable": 9,
+  "SEC.off": 10,
+  "SEC.error": 11,
+  "SEC.offline": 12,
+  "SEC.loading": 13,
+  "SEC.movieOff": 14,
+  "SEC.healthOff": 15,
+  "SEC.invalid": 16,
+  "SEC.retry": 17,
+  "SEC.pending": 18,
+  "SEC.disableError": 19,
   H1: 0,
-  H2: 15,
-  "HOME.order": 16,
+  H2: 14,
+  "HOME.order": 15,
   A1: 0,
   "AUTH.privacy": 2,
   "AUTH.terms": 3,

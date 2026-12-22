@@ -31,10 +31,22 @@ The web Prettier and oxlint checks exclude `design/mockups/**`. The browser
 check covers the mockups independently of the production web build.
 
 
+### Shared look
+
+`frames/ds-app.js` and `frames/ds-app.css` hold what every screen shares: the top
+bar (`DS.bar`), section tabs, bottom sheets, the large type lead, the special
+moment with a drawing and the banner. Use them instead of a bar or a sheet of
+your own. The rules are in the "Direction after the full review" section of
+[design.md](../../docs/architecture/design.md). `variants.html` keeps the options
+the author chose from and is not updated.
+
+A state number in the first canvases (sign-in, onboarding, Today, Sections) comes
+from the fourth column of its tab, so removing a state never renumbers the others.
+
 ### Feedback patterns
 
 - Prefer a skeleton matching the page layout while loading known content. Use an illustrated summary with contextual text and a recovery action for whole-page failures. Keep validation beside the affected field.
-- Use DS.toast for brief confirmations that need no action. Overlay it at the top inside the safe area without shifting content or taking focus. On the website, announce it as a status, slide it in from above and dismiss it automatically. Skip motion when reduced motion is enabled. Static boards show the visible instant. Keep ongoing conditions, risks and recovery actions inline.
+- Use DS.toast for brief confirmations that need no action. Overlay it without shifting content or taking focus: above the bottom navigation on phones, so it never covers the top bar, and at the top on desktop. On the website, announce it as a status, slide it in and dismiss it automatically. Skip motion when reduced motion is enabled. Static boards show the visible instant. Keep ongoing conditions, risks and recovery actions inline.
 - Keep pending actions in place and block duplicate submission. Use the same neutral button surface with error-coloured text for destructive actions, including disabled and pending variants.
 
 ### Scenario canvas

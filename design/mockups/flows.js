@@ -29,15 +29,9 @@ const sectionReplacements = {
   "SEC.setup": "PROG.new",
   "SEC.schedule": "PROG.card.days",
   "SEC.movies": "SHARE.list.new",
-  "SEC.wait": "W1.empty",
   "SEC.health": "Z.weight.empty",
-  "SEC.weight": "Z.weight.before",
-  "SEC.saved": "Z.weight.first",
-  "SEC.skip": "TRAIN.today.empty",
-  "SEC.restore": "TRAIN.today",
+  "SEC.saved": "Z.weight",
   "SEC.invalid": "Z.weight.invalid",
-  "SEC.created": "W2.empty",
-  "SEC.ready": "PROG.list",
 };
 // Keep shared review IDs while linking to the actual Health frames.
 const reviewIds = new Map([

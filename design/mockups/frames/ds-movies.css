@@ -1,48 +1,7 @@
-.cin-source [data-ds="brand"] {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.cin-quick {
-  font-size: 14px;
-  color: var(--on-watchlist-container);
-  background: var(--watchlist-container);
-  min-height: 32px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 16px;
-}
-.cin-head,
-.cin-faces,
-.cin-counts,
-.cin-block > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.cin-head > div {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.cin-head h1 {
-  margin: 0;
-  font-size: 18px;
-}
-.cin-head small,
-.cin-list small {
-  color: var(--on-surface-variant);
-  font-size: 14px;
-  font-weight: 400;
-  display: block;
-  margin: 4px 0 0;
-}
 .cin-list,
 .cin-block {
   background: var(--surface-container);
   color: var(--on-surface);
-  border-radius: 16px;
-  padding: 18px;
 }
 .cin-list {
   width: 100%;
@@ -50,270 +9,247 @@
   text-align: left;
   white-space: normal;
   display: grid;
-  justify-content: stretch;
-  overflow-wrap: anywhere;
-}
-.cin-list {
-  grid-template-columns: 1fr;
   gap: 4px;
-  padding: 22px;
+  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  padding: 20px;
+  border-radius: 6px;
 }
 .cin-list > b {
-  font-size: 20px;
+  font-size: 19px;
+}
+.cin-list small {
+  color: var(--on-surface-variant);
+  font: 400 15px/20px "Golos Text";
 }
 .cin-faces {
+  display: flex;
   padding-left: 9px;
   margin-bottom: 12px;
-  gap: 0;
 }
 .cin-faces img {
-  width: 42px;
+  width: 44px;
   border-radius: 50%;
   margin-left: -9px;
   border: 2px solid var(--surface-container);
 }
 .cin-counts {
+  display: flex;
   justify-content: space-between;
+  gap: 8px;
   margin-top: 16px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
-  flex-wrap: wrap;
 }
 .cin-counts b {
   display: block;
   font-size: 20px;
   color: var(--on-watchlist-container);
 }
-.cin-block > div {
-  flex-wrap: wrap;
-  margin-top: 10px;
-  font-size: 14px;
-}
-.cin-source {
-  line-height: normal;
-  font-family: "Golos Text", system-ui, sans-serif;
-}
-.cin-source .cin-original {
-  all: revert;
-}
-.cin-source .cin-original.cin-truncate {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  max-width: 60vw;
-}
-.cin-source .cin-extra {
+.movie-cards {
   display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+/* A film: the poster is flush with the edge, the stripe takes the rating's colour. */
+.cin-films {
+  display: grid;
+  gap: 10px;
   align-content: start;
-  gap: 14px;
   min-width: 0;
-  overflow: auto;
-  flex: 1;
-  line-height: 1.45;
 }
-.cin-source .cin-extra.cin-back {
-  flex: none;
-  padding-inline: 12px;
-}
-.cin-source .cin-extra.cin-options {
-  flex: 0 0 360px;
-}
-.cin-source .cin-extra .hm-summary {
-  padding: 12px;
-}
-.cin-source .cin-original.cin-scroll {
-  overflow: auto;
-}
-.cin-source .cin-original.cin-phone-detail {
-  width: 100% !important;
-  overflow: auto;
-  flex: 1;
-  border: 0 !important;
-}
-.cin-phone-detail > div:first-child {
-  flex-shrink: 0;
-}
-@media (max-width: 959px) {
-  .cin-source > .cin-extra {
-    padding: 12px 16px;
-  }
-  .cin-source .cin-extra.cin-options {
-    flex: 1;
-  }
-}
-
-.cin-source.lbd button.cin-original {
-  font: inherit;
-  cursor: pointer;
-}
-.cin-source .cin-original:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.cin-source .cin-extra.cin-return,
-.cin-source .cin-extra.cin-result {
-  flex: none;
-  padding: 0;
-}
-.cin-source .cin-return button {
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-}
-.cin-source .cin-list,
-.cin-source .cin-block {
+.cin-film {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  width: 100%;
+  height: 100px;
+  padding: 0 16px 0 0;
+  gap: 16px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--surface-container);
   border-radius: 6px;
 }
-.cin-source .cin-block p {
-  margin: 0;
+.cin-film.open {
+  box-shadow: inset 0 0 0 2px var(--tone);
 }
-.cin-source .cin-extra.cin-options {
-  align-content: start;
-  grid-auto-rows: max-content;
-}
-
-.cin-source [data-ds^="cinema.desktopRow"] {
+.cin-film .shot {
+  width: 72px;
+  height: 100%;
+  flex: none;
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  flex-shrink: 0;
-}
-.cin-source [data-ds^="cinema.desktopRow"] > span:nth-child(2) {
-  height: 100% !important;
-}
-.cin-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
-}
-.cin-search input,
-.cin-filter {
-  font:
-    500 14px "Golos Text",
-    sans-serif;
-  color: var(--on-surface);
-  background: var(--surface-container);
-  border: 0;
-  border-radius: 4px;
-  height: 40px;
-  padding: 0 10px;
-  margin: 0;
-}
-.cin-search input {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-}
-.cin-search input::placeholder {
+  border-left: 5px solid var(--score, var(--outline-variant));
+  background: var(--surface-container-high);
   color: var(--on-surface-variant);
 }
-.cin-filter {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
+.cin-film .shot img {
+  display: block;
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
 }
-.cin-filter[aria-pressed="true"] {
-  background: var(--watchlist-container);
-  color: var(--on-watchlist-container);
-}
-.cin-search input:focus-visible,
-.cin-filter:focus-visible {
-  outline: 2px solid var(--focus);
-}
-.cin-source header .cin-search {
-  flex: 0 1 360px;
-  margin-inline: 16px;
-}
-.cin-source .cin-block {
-  margin: 0;
-  padding: 12px;
-}
-.cin-source .cin-block > div {
-  gap: 6px;
-  margin-top: 6px;
-}
-.cin-source .cin-extra.cin-options {
-  gap: 10px;
-}
-.movie-cards.ds-skeleton div > b:last-child {
-  grid-column: 1/-1;
-}
-.movie-cards.ds-skeleton i {
-  width: 44px;
-  height: 44px;
-}
-.movie-cards.ds-skeleton div {
-  grid-template-columns: 44px 1fr;
-}
-.cin-source [data-jump] {
-  cursor: pointer;
-}
-
-.cin-source header .cin-search {
-  min-width: 260px;
-}
-.cin-source header > div:has(.cin-truncate) {
+.cin-film > span:not(.shot) {
+  flex: 1;
   min-width: 0;
 }
-.cin-source header .cin-truncate {
+.cin-film b,
+.cin-film small {
   display: block;
-  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.cin-source > .cin-original > .cin-search {
-  height: 42px;
+.cin-film b {
+  font: 600 17px/22px "Golos Text";
 }
-.cin-source .cin-block {
-  padding: 10px;
+.cin-film small {
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+  margin-top: 2px;
 }
-.cin-source .cin-extra.cin-options {
-  gap: 6px;
-}
-.cin-source .cin-block > div {
+.cin-film small.status {
+  color: var(--deep);
   margin-top: 4px;
 }
-.cin-source .cin-options button:not(.ds-chip) {
-  min-height: 36px;
+.cin-film > strong {
+  font-size: 20px;
+  color: var(--score-text, var(--on-surface-variant));
+  min-width: 40px;
+  text-align: right;
+}
+.cin-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+.cin-quick {
+  background: var(--tint);
+  color: var(--deep);
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
 }
 
-.cin-actions {
+/* The film card: a page on a phone, a panel on a computer */
+.cin-split {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cin-panel {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cin-cover {
+  display: grid;
+  place-items: center;
+  height: 220px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+.cin-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cin-about h2 {
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+.cin-about p {
+  font-size: 15px;
+}
+.cin-status {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.cin-actions button {
-  font-size: 14px;
-  padding: 0 5px;
-  height: 40px;
-}
-.cin-source .cin-options .cin-head h1 {
+.cin-status button {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
   font-size: 15px;
 }
-.cin-source .cin-options .cin-head small {
-  display: none;
+.cin-status button[aria-pressed="true"] {
+  background: var(--tone);
+  color: var(--ink);
 }
-.cin-options .movie-tools {
-  gap: 4px;
+.cin-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.cin-source .cin-options .cin-block {
-  padding: 8px 10px;
+.cin-labels span {
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
 }
-.cin-source header .cin-original.cin-truncate {
-  overflow: hidden !important;
-  text-overflow: ellipsis;
-  white-space: nowrap !important;
+.cin-ratings {
+  display: grid;
+  gap: 12px;
 }
-.cin-source [data-ds="brand"] {
-  min-height: 30px;
+.cin-ratings > div:not(.jr-scale) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
 }
-.cin-source [data-ds="cinema.sort"] .cin-quick {
-  margin: -10px 0 -6px;
+.cin-ratings img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
 }
-
-/* A 48 px target that keeps the reviewed height of the header. */
-.cin-source .cin-close {
-  flex: none;
-  margin: -6px -12px -6px 0;
-  background: transparent;
+.cin-ratings > div > b {
+  margin-left: auto;
+  min-width: 44px;
+  text-align: center;
+}
+.cin-ratings > div > b.score {
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--score-soft);
+  color: var(--score-text);
+}
+.cin-block {
+  margin: 0;
+  background: none;
+}
+.cin-block > b {
+  font-size: 15px;
+}
+.cin-block > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+[data-jump] {
+  cursor: pointer;
+}
+@media (min-width: 960px) {
+  .jr-content.cin-page {
+    max-width: 1240px;
+  }
+  .cin-split {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+  .cin-panel {
+    background: var(--surface-container);
+    border-radius: 6px;
+    padding: 20px;
+  }
+  .cin-cover {
+    height: 190px;
+  }
 }

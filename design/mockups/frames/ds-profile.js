@@ -17,16 +17,6 @@
       : "../poster.svg") +
     '">';
   add(
-    "bar",
-    "Заголовок профиля",
-    (title = "Профиль", back = "Назад") =>
-      '<header class="pf-bar">' +
-      DS.button("back", art.ArrowLeft, "icon", back) +
-      "<h1>" +
-      title +
-      "</h1></header>",
-  );
-  add(
     "identity",
     "Карточка профиля",
     (name = "Мира Соколова", nick = "mira_demo", n = 3, avatar = "Аватар") =>

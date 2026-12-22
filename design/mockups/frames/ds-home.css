@@ -1,4 +1,3 @@
-.hm-bar,
 .hm-item,
 .hm-summary,
 .hm-hero,
@@ -8,18 +7,6 @@
 .hm-line {
   background: var(--surface-container);
   color: var(--on-surface);
-}
-.hm-bar {
-  height: 64px;
-  padding: 0 20px;
-  gap: 8px;
-}
-.hm-bar h1 {
-  flex: 1;
-  font-size: 20px;
-}
-.hm-bar.compact {
-  border-bottom: none;
 }
 .hm-avatar {
   width: 48px;
@@ -227,9 +214,6 @@ button.hm-item.primary {
   .hm-hero h2 {
     font-size: 26px;
   }
-  .hm-bar {
-    padding-inline: 32px;
-  }
 }
 @media (max-width: 759px) {
   .hm-theme,
@@ -248,17 +232,8 @@ button.hm-item.primary {
   .hm-sort {
     padding: 10px;
   }
-  .hm-bar.section h1 {
-    font-size: 16px;
-  }
-  .hm-bar.section {
-    padding: 0 8px;
-  }
   .hm-event {
     padding: 14px 12px;
-  }
-  .hm-bar {
-    padding-inline: 16px;
   }
 }
 
@@ -302,7 +277,6 @@ button.hm-item.primary {
   display: block;
   margin: auto;
 }
-.hm-bar.expanded,
 .hm-hero {
   background: var(--tone);
   color: var(--ink);
@@ -311,23 +285,13 @@ button.hm-item.primary {
 .hm-hero .hm-category {
   color: inherit;
 }
-.hm-action:not(.softTone),
-.hm-bar.expanded .hm-avatar {
+.hm-action:not(.softTone) {
   background: var(--surface-container);
   color: var(--deep);
 }
 .hm-action.softTone {
   background: var(--tint);
   color: var(--deep);
-}
-.hm-hero.health,
-.hm-bar.health {
-  background: var(--health-container);
-  color: var(--on-health-container);
-}
-.hm-action.health:not(.softTone) {
-  background: var(--health-strong);
-  color: var(--on-health-strong);
 }
 .hm-sort.drag {
   background: var(--tint);
@@ -337,13 +301,8 @@ button.hm-item.primary {
 .hm-sort.drag small {
   color: inherit;
 }
-.hm-bar.expanded button:focus-visible,
 .hm-hero button:focus-visible {
   outline-color: var(--ink);
-}
-.hm-bar.health button:focus-visible,
-.hm-hero.health button:focus-visible {
-  outline-color: var(--deep);
 }
 
 .hm-summary p {

@@ -19,6 +19,9 @@ let page = 0,
   h,
   frames = [];
 const themes = ["Обе темы", "Светлая", "Тёмная"];
+tabs.forEach(([label], i) =>
+  $("#jump").add(new Option(i + 1 + " · " + label, i)),
+);
 function group(el, list, active, fn) {
   el.replaceChildren(
     ...list.map((name, i) => {
@@ -81,7 +84,11 @@ function render() {
     ((focus?.file.endsWith("Dark") ?? theme === 2) ? "dark" : "light");
   $("#map").href =
     "map.html#" +
-    (page === 15 ? "H2" : page >= 16 && page <= 19 ? "HOME.order" : "H1");
+    (tabs[page][1].startsWith("H2")
+      ? "H2"
+      : tabs[page][1].startsWith("HOME")
+        ? "HOME.order"
+        : "H1");
   $("#notes").href = "9." + id + ".html";
   $("#hint").textContent = document.body.classList.contains("selecting")
     ? "Выберите элемент или выделите текст мышью · Для перемещения холста выключите выделение"
