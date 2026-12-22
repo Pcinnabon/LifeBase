@@ -42,6 +42,13 @@ def hook_commands(config_path: Path, event: str) -> list[str]:
     ]
 
 
+def test_claude_checks_both_of_its_shells() -> None:
+    config = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    groups = config["hooks"]["PreToolUse"]
+    tools = {tool for group in groups for tool in group["matcher"].split("|")}
+    assert {"Bash", "PowerShell"} <= tools
+
+
 def test_claude_md_imports_agents_md() -> None:
     assert (REPO_ROOT / "AGENTS.md").is_file()
     lines = (REPO_ROOT / "CLAUDE.md").read_text(encoding="utf-8").splitlines()

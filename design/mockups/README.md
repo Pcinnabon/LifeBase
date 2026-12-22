@@ -34,7 +34,7 @@ check covers the mockups independently of the production web build.
 ### Feedback patterns
 
 - Prefer a skeleton matching the page layout while loading known content. Use an illustrated summary with contextual text and a recovery action for whole-page failures. Keep validation beside the affected field.
-- Use DS.toast for brief confirmations that need no action. Overlay it at the top inside the safe area without shifting content or taking focus. In the showcase, announce it as a status, slide it in from above and dismiss it automatically. Skip motion when reduced motion is enabled. Static boards show the visible instant. Keep ongoing conditions, risks and recovery actions inline.
+- Use DS.toast for brief confirmations that need no action. Overlay it at the top inside the safe area without shifting content or taking focus. On the website, announce it as a status, slide it in from above and dismiss it automatically. Skip motion when reduced motion is enabled. Static boards show the visible instant. Keep ongoing conditions, risks and recovery actions inline.
 - Keep pending actions in place and block duplicate submission. Use the same neutral button surface with error-coloured text for destructive actions, including disabled and pending variants.
 
 ### Scenario canvas

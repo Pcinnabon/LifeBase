@@ -158,6 +158,29 @@ def test_main_lets_other_tools_and_commands_through(monkeypatch: pytest.MonkeyPa
     assert run_hook(monkeypatch, ok, "chore/x")[0] == 0
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git commit -m x",
+        "git push origin main",
+        "git add .; if ($?) { git commit -m x }",
+        "& git push origin main",
+        "git.exe push origin main",
+        "git push `\n  origin main",
+        "git push --force origin chore/x",
+    ],
+)
+def test_powershell_commands_are_checked_too(monkeypatch: pytest.MonkeyPatch, command: str) -> None:
+    event = {"tool_name": "PowerShell", "tool_input": {"command": command}, "cwd": "."}
+    assert run_hook(monkeypatch, event, "main")[0] == 2
+
+
+def test_powershell_work_on_a_feature_branch_is_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    for command in ("git commit -m x", "git show HEAD@{1}", "git push -u origin chore/x"):
+        event = {"tool_name": "PowerShell", "tool_input": {"command": command}, "cwd": "."}
+        assert run_hook(monkeypatch, event, "chore/x")[0] == 0
+
+
 def test_main_ignores_input_that_is_not_json(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
     assert hook.main() == 0
@@ -210,6 +233,14 @@ def test_the_branch_is_read_where_the_command_works(repos: tuple[Path, Path, Pat
     assert check(f'cd "{feature}" && git commit -m x', project) is None
     # A folder that does not exist leaves the shell where it was.
     assert check("cd missing; git commit -m x", project) is not None
+
+
+def test_powershell_folder_changes_are_followed(repos: tuple[Path, Path, Path]) -> None:
+    project, feature, _ = repos
+    to_project = hook.from_powershell(f'Set-Location -LiteralPath "{project}"; git commit -m x')
+    assert check(to_project, feature) is not None
+    to_feature = hook.from_powershell(f'cd "{feature}"; git commit -m x')
+    assert check(to_feature, project) is None
 
 
 def test_git_bash_paths_are_understood_on_windows() -> None:
