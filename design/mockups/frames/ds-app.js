@@ -10,6 +10,7 @@
     Filters: icon(
       '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>',
     ),
+    Bookmark: icon('<path d="M6 3h12v18l-6-4.5L6 21z"/>'),
     Pause: icon('<path d="M8 5v14M16 5v14"/>'),
     Trash: icon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/>'),
     Offline: icon(
@@ -46,7 +47,7 @@
   add(
     "bar.tabs",
     "Вкладки раздела",
-    (tabs = [["Сегодня"], ["Программы"]], on = 0) =>
+    (tabs = [["Сегодня"], ["Программы"]], on = 0, pinned = "") =>
       '<nav class="app-tabs">' +
       tabs
         .map(([name, to, count], i) =>
@@ -61,7 +62,24 @@
           ),
         )
         .join("") +
+      pinned +
       "</nav>",
+  );
+  // Stays at the right edge while the tabs scroll under it. The number counts the filters.
+  add(
+    "bar.filter",
+    "Фильтры в строке вкладок",
+    (label = "Фильтры", to = "", chosen = 1) =>
+      go(
+        '<button class="app-pin" aria-label="' +
+          label +
+          (chosen ? ": " + chosen : "") +
+          '">' +
+          art.Filters +
+          (chosen ? "<b>" + chosen + "</b>" : "") +
+          "</button>",
+        to,
+      ),
   );
   add(
     "bar.search",
@@ -141,6 +159,7 @@
         tools = "",
         tabs,
         on,
+        pinned = "",
         offline = "",
         large = false,
         words = ["Назад", "Закрыть", "Профиль"],
@@ -170,7 +189,7 @@
             sub +
             "</small></div>"
           : "") +
-        (tabs ? DS.home("bar.tabs", tabs, on) : "") +
+        (tabs ? DS.home("bar.tabs", tabs, on, pinned) : "") +
         offline +
         "</header>",
     );
@@ -283,6 +302,27 @@
       detail +
       "</small></span>" +
       (action ? "<button>" + action + "</button>" : "") +
+      "</aside>",
+    8,
+  );
+  // Something is gone for good. It stands in the bar like "offline" and is closed by hand.
+  add(
+    "lost",
+    "Доступ потерян",
+    (
+      title = "Список недоступен",
+      detail = "Его удалили или закрыли вам доступ",
+      close = "Закрыть",
+      to = "",
+    ) =>
+      '<aside class="app-offline" role="status">' +
+      art.CircleAlert +
+      "<span><b>" +
+      title +
+      "</b><small>" +
+      detail +
+      "</small></span>" +
+      barIcon("gone", "X", close, to) +
       "</aside>",
     8,
   );

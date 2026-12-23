@@ -123,6 +123,10 @@ html:not(.dark) {
   .app-big small {
     margin: 2px 0 4px;
   }
+  /* Without tabs below the name needs air of its own. */
+  .app-big:last-child small {
+    margin-bottom: 14px;
+  }
 }
 /* A search that is the page itself takes the place of the title on a phone.
    Screen readers still hear the title. */
@@ -159,6 +163,26 @@ html:not(.dark) {
 .app-tabs i {
   font-style: normal;
   font-weight: 400;
+}
+.app-pin,
+.app-bar .app-pin {
+  position: sticky;
+  right: -20px;
+  flex: none;
+  width: 60px;
+  margin: 0 -20px 0 auto;
+  color: var(--ink);
+  background: linear-gradient(90deg, transparent, var(--tone) 14px);
+}
+.app-pin b {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  min-width: 18px;
+  border-radius: 9px;
+  font: 700 11px/18px "Golos Text";
+  background: var(--ink);
+  color: var(--tone);
 }
 .app-search {
   display: flex;
@@ -346,8 +370,7 @@ aside,
   border-radius: var(--r-control);
 }
 .ds-chip,
-.hm-tab,
-.cin-quick {
+.hm-tab {
   border-radius: var(--r-control);
 }
 .ds-chip {
@@ -425,6 +448,24 @@ dialog .jr-record p,
     border-radius: var(--r-card) var(--r-card) 0 0;
   }
 }
+/* The place in a series of sheets stands apart from the title. */
+.app-sheet h1:has(small) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-sheet h1 small {
+  flex: none;
+  font: 400 16px/22px "Golos Text";
+  letter-spacing: 0;
+  color: var(--on-surface-variant);
+}
+.app-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
 /* Being offline is part of the bar, so it stays in sight while the page scrolls. */
 .app-offline {
   display: flex;
@@ -458,14 +499,14 @@ dialog .jr-record p,
   background: none;
   color: var(--deep, var(--on-primary-container));
 }
+/* One colour with the bar. */
 .app-bar .app-offline {
-  padding: 8px 8px 10px 20px;
-  background: var(--field);
+  padding: 0 8px 12px 20px;
+  background: none;
   color: inherit;
 }
-.app-bar.plain .app-offline {
-  padding-top: 0;
-  background: none;
+.app-tabs + .app-offline.app-offline {
+  padding-top: 10px;
 }
 .app-bar .app-offline button {
   padding: 0 12px;

@@ -12,7 +12,8 @@ the product build and uses no sign-in or backend.
 - Use `system.html` and shared components in `frames/` for new states.
   Keep the board and frame together in a review. Preserve existing URL fragments.
 - Use generated theme roles from `web/src/styles/tokens.css`. The B references
-  are historical samples with fixed palettes. Film art uses a generic poster.
+  are historical samples with fixed palettes. Films use the made-up posters in `posters/`
+  (`DS.poster` picks one by title), any other title gets the generic `poster.svg`.
   Older authoring sources and one-off generators are not required.
 - Use fictional examples only. Keep Russian UI copy directly in the HTML and JavaScript.
   The `english-only` hook exempts `design/mockups/` for this purpose.
