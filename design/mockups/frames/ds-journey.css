@@ -81,8 +81,12 @@
   gap: 12px;
 }
 .jr-row {
-  min-height: 36px;
+  padding: 7px 0;
   overflow-wrap: anywhere;
+}
+/* The space above a hairline equals the space below it. */
+.jr-row:has(+ .jr-row) {
+  padding-bottom: 14px;
 }
 .jr-row b {
   text-align: right;
@@ -93,8 +97,7 @@
 }
 .jr-row + .jr-row {
   margin-top: -12px;
-  padding-top: 6px;
-  min-height: 54px;
+  padding-top: 14px;
   border-top: 1px solid var(--outline-variant);
 }
 .app-sheet > .jr-row + .jr-row {
@@ -241,7 +244,14 @@
 .jr-set span {
   font-weight: 400;
 }
-.jr-set i {
+/* A load that starts the timer. */
+.jr-set em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--deep);
+}
+.jr-set i,
+.jr-single i {
   display: grid;
   place-items: center;
   width: 28px;
@@ -249,7 +259,8 @@
   flex: none;
   box-shadow: inset 0 0 0 2px var(--outline);
 }
-.jr-set[aria-pressed="true"] i {
+.jr-set[aria-pressed="true"] i,
+.jr-tick[aria-pressed="true"] i {
   background: var(--tone);
   color: var(--ink);
   box-shadow: none;
@@ -424,6 +435,28 @@
   min-height: 60px;
 }
 /* A hairline only between two rows. */
+.jr-edit {
+  gap: 4px;
+  padding: 12px 0;
+}
+.jr-edit + .jr-edit {
+  margin-top: -12px;
+}
+.jr-edit > span {
+  display: flex;
+  margin-right: 8px;
+  color: var(--on-surface-variant);
+  cursor: grab;
+}
+/* The row is lifted, as in the order for today. */
+.jr-edit.drag {
+  position: relative;
+  z-index: 1;
+  scale: 1.03;
+  background: var(--surface-container);
+  border-radius: var(--shape-element);
+  box-shadow: 0 6px 20px #00000026;
+}
 .jr-edit:has(+ .jr-edit),
 .jr-member:has(+ .jr-member) {
   border-bottom: 1px solid var(--outline-variant);
@@ -433,10 +466,11 @@
   width: 44px;
   flex: none;
 }
-.jr-edit button:first-child {
+.jr-edit > button:first-of-type {
   flex: 1;
   min-width: 0;
-  height: 56px;
+  height: auto;
+  min-height: 44px;
   padding: 0;
   background: none;
   justify-content: start;
@@ -816,4 +850,220 @@
 /* The list of sets starts with a hairline under the name and the tip. */
 .jr-exercise > div {
   border-top: 1px solid var(--outline-variant);
+}
+
+/* The name of an exercise opens its description. */
+.jr-exercise h2 button {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  gap: 4px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  white-space: normal;
+  background: none;
+  color: inherit;
+}
+.jr-exercise h2 button svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--on-surface-variant);
+}
+.jr-picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--shape-element);
+  background: var(--tint);
+  color: var(--on-surface);
+}
+.jr-picture svg {
+  height: 88%;
+}
+.jr-picture .load {
+  color: var(--deep);
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jr-picture .lift {
+    animation: lift 1.4s var(--motion-ease-draw) 2;
+  }
+}
+@keyframes lift {
+  50% {
+    transform: translateY(13px) scaleY(0.82);
+  }
+}
+
+/* An exercise done in one go */
+.jr-single {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+}
+.jr-single + .jr-single {
+  margin-top: -12px;
+  border-top: 1px solid var(--outline-variant);
+}
+.jr-single button {
+  height: auto;
+  min-height: 48px;
+  padding: 8px 0;
+  border-radius: 0;
+  background: none;
+  white-space: normal;
+}
+.jr-single .jr-tick {
+  flex: none;
+  width: 44px;
+  justify-content: start;
+}
+.jr-single .jr-tick i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.jr-single .jr-name {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-size: 16px;
+}
+.jr-single .jr-name b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.jr-single .jr-name svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--on-surface-variant);
+}
+.jr-single small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.jr-single > span,
+.jr-single .jr-start {
+  flex: none;
+  padding-left: 12px;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+}
+.jr-single .jr-start {
+  font-weight: 600;
+  color: var(--deep);
+}
+
+/* A stage in the editor */
+.jr-stageedit {
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 0;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  background: none;
+}
+.jr-stageedit b {
+  font: 700 17px/24px Unbounded;
+  letter-spacing: -0.035em;
+}
+.jr-stageedit small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  letter-spacing: 0;
+  color: var(--on-surface-variant);
+}
+.jr-stageedit svg {
+  width: 18px;
+  height: 18px;
+  color: var(--on-surface-variant);
+}
+
+/* Sets with loads of their own */
+.jr-setedit {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+}
+.jr-setedit.head {
+  min-height: 20px;
+}
+.jr-setedit small {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+.jr-setedit + .jr-setedit {
+  margin-top: -14px;
+}
+.jr-setedit:not(.head) {
+  border-bottom: 1px solid var(--outline-variant);
+}
+.jr-setedit input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 17px/24px "Golos Text";
+  color: inherit;
+}
+.jr-setedit input::placeholder {
+  color: var(--on-surface-variant);
+  opacity: 1;
+}
+
+/* Numbered steps */
+.jr-step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 16px;
+}
+.jr-step > i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--shape-element);
+  background: var(--tint);
+  color: var(--deep);
+  font: 700 15px/1 Unbounded;
+}
+.jr-step > div {
+  display: grid;
+  gap: 8px;
+}
+.jr-step h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 32px;
+}
+.jr-step p:not(.bad) {
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+
+@media (min-width: 760px) {
+  .jr-step .jr-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .jr-step .jr-actions button {
+    width: auto;
+    min-width: 176px;
+  }
 }

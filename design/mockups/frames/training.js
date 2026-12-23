@@ -13,16 +13,19 @@ groupOf(19, "TRAIN.today", "", (p) => {
   );
   const waiting = () =>
     routine("12 мин, короткая 5 мин|12 min, short 5 min");
-  const body = () =>
+  const body = (count = 9) =>
     summary(
       "Силовая|Strength",
       date,
-      "Неделя 3 · День A · 10 подходов|Week 3 · Day A · 10 sets",
+      `Верх А · ${count} из 12 · 10 подходов|Upper body A · ${count} of 12 · 10 sets`,
     ) +
-    go("Начать|Start", "T5") +
+    actions(
+      go("Начать|Start", "T5.start.warm"),
+      ghost("Другая тренировка|Another workout", "TRAIN.today.choose"),
+    ) +
     waiting() +
     later();
-  p("", title, body);
+  p("", title, () => body());
   p(
     "open",
     title,
@@ -64,6 +67,49 @@ groupOf(19, "TRAIN.today", "", (p) => {
       ) +
       routine("8 из 8 · Зачтено|8 of 8 · Counted", "TRAIN.practice.record") +
       extra("Силовая|Strength", "В среду|On Wednesday", "T5"),
+  );
+  // Today's workout can be swapped. The rest of the program follows the chosen one.
+  p(
+    "choose",
+    "Другая тренировка|Another workout",
+    () =>
+      sheet(
+        "TRAIN.today",
+        "Что сделать сегодня?|What to do today?",
+        ...[
+          ["Верх А|Upper body A", "По плану · 9 упражнений|As planned · 9 exercises"],
+          ["Низ А|Lower body A", "5 упражнений|5 exercises"],
+          ["Верх Б|Upper body B", "9 упражнений|9 exercises"],
+          ["Низ Б|Lower body B", "5 упражнений|5 exercises"],
+        ].map(([name, detail]) => line(name, detail, "T5.start.warm")),
+        note("Дальше программа пойдёт от выбранной тренировки.|The program goes on from the one you choose."),
+        ghost("Отмена|Cancel", "TRAIN.today"),
+      ),
+    "TRAIN.today",
+  );
+  // An offer to update the program. Without an answer the program simply goes on.
+  const offer = (question, detail, yes, no, count) =>
+    panel(
+      heading(question),
+      note(detail),
+      actions(alt(yes, "PROG.ai.fix"), ghost(no, "TRAIN.today")),
+    ) + body(count);
+  p("break", title, () =>
+    offer(
+      "Перерыв 18 дней|18 days off",
+      "Сделать «Силовую» легче для начала?|Make Strength easier to start with?",
+      "Обновить с нейросетью|Update with an AI assistant",
+      "Оставить как есть|Keep as it is",
+    ),
+  );
+  p("over", title, () =>
+    offer(
+      "«Силовая» пройдена|Strength is finished",
+      "12 тренировок позади. Пока программа идёт по второму кругу.|12 workouts done. The program is going round again.",
+      "Составить продолжение|Build the next one",
+      "Повторить ещё раз|Repeat it",
+      1,
+    ),
   );
   p(
     "expired",
@@ -116,11 +162,60 @@ groupOf(19, "TRAIN.today", "", (p) => {
 // Programs and checklists share it. A record opened later only shows what was done.
 const setRow = (n, value, done = false, to = "") =>
   jump(j(done ? "checked" : "set", t("Подход |Set ") + n, t(value)), to);
-const exercise = (name, dose, facts, tip, ...sets) =>
-  j("exercise", t(name), t(dose), facts.map(t), t(tip), sets.join(""));
+// Every stage is drawn by one rule. An exercise done in one go is a row, neighbours share
+// a block. An exercise with several sets has a block of its own.
+// A set is [load, done, where the box leads, where the timer starts].
+const exercises = (...items) => {
+  let out = "",
+    rows = [];
+  const flush = () => {
+    if (rows.length) out += panel(...rows);
+    rows = [];
+  };
+  for (const { name, dose, side, pause, hint = "", about = "", sets } of items) {
+    if (sets.length === 1) {
+      const [value, done, to = "", start = ""] = sets[0];
+      rows.push(
+        j(
+          "single." + (done ? "done" : "open"),
+          t(name),
+          t(start && !done ? timed(value) : value),
+          [side && eachSide, hint].filter(Boolean).map(t).join(" · "),
+          about,
+          done ? "" : start,
+          t("Отметить|Mark"),
+          to,
+        ),
+      );
+      continue;
+    }
+    flush();
+    out += j(
+      "exercise",
+      t(name),
+      t(dose),
+      [side && eachSide, pause && rest(pause)].filter(Boolean).map(t),
+      t(hint),
+      sets
+        .map(([value, done, to, start], i) =>
+          setRow(
+            i + 1,
+            start && !done ? "<em>" + t(timed(value)) + "</em>" : value,
+            done,
+            start || to,
+          ),
+        )
+        .join(""),
+      about,
+    );
+  }
+  flush();
+  return out;
+};
 const timed = (time) => "Старт · " + time + "|Start · " + time;
 const eachSide = "На каждую сторону|Each side";
 const rest = (time) => "Отдых " + time + "|Rest " + time;
+// A record is deleted from its summary or from the history, never from an open session.
 const sessionEnd = (record, words, finish, remove, reopen) =>
   record
     ? (words ? panel(heading("Заметка|Note"), note(words)) : "") +
@@ -128,128 +223,181 @@ const sessionEnd = (record, words, finish, remove, reopen) =>
         alt("Открыть заново|Reopen", reopen),
         del("Удалить запись|Delete record", remove),
       )
-    : field("Заметка|Note", words) +
-      actions(
-        go("Завершить|Finish", finish),
-        del("Удалить запись|Delete record", remove),
-      );
-const removeSession = (session) =>
+    : field("Заметка|Note", words) + go("Завершить|Finish", finish);
+const removeSession = (session, to = "CAL.day") =>
   confirmAction(
     "Удалить запись?|Delete record?",
     "Подходы и заметка исчезнут.|Sets and note will be lost.",
     "Удалить|Delete",
-    "TRAIN.today",
+    to,
     session,
   );
 groupOf(19, "T5", "TRAIN.today", (p) => {
-  const title = "Силовая · A|Strength · A",
-    week = { sub: "Неделя 3|Week 3" };
+  const title = "Силовая|Strength",
+    place = "Верх А · 9 из 12|Upper body A · 9 of 12";
+  const names = ["Разогрев|Warm-up", "Основная часть|Main part", "Заминка|Cool-down"],
+    keys = ["warm", "", "cool"];
+  const at = (key, i) => ["T5", key, keys[i]].filter(Boolean).join(".");
   // The timer stays at the bottom while sets are being marked.
-  const session = (done, { status = "", record = false } = {}) => {
-    const complete = done > 6;
-    if (!complete) after = timerBar("01:12", "Отдых|Rest");
-    const reps = (count, first, value) =>
-      Array.from({ length: count }, (_, i) =>
-        setRow(i + 1, value, first + i < done, record ? "" : "T5.complete"),
-      );
-    const plank = record ? "00:45" : timed("00:45");
+  const stage = (key, i, done, { status = "", record = false } = {}) => {
+    if (i === 1 && done > 0 && done < 7) after = timerBar("01:12", "Отдых|Rest");
+    const next = [key ? "T5.warm" : "", key === "start" ? "T5" : "T5.complete", ""],
+      to = record || key === "complete" ? "" : next[i],
+      about = record ? "" : "T5.exercise",
+      clock = record ? "" : "TRAIN.timer.exercise",
+      warm = done > 0;
+    // Sets of the main part are numbered through: the first "done" of them are ticked.
+    const sets = (first, ...values) =>
+      values.map((value, n) => [value, first + n < done, to]);
+    const aside = note(
+      names[i].split("|")[0] + " не влияет на зачёт.|This stage does not count.",
+    );
+    const content = [
+      () =>
+        aside +
+        exercises(
+          { name: "Ходьба|Walk", hint: "Постепенно быстрее|Speed up slowly", about, sets: [["02:00", warm, to, clock]] },
+          {
+            name: "Отжимания от стены|Wall push-ups",
+            dose: "2 × 10",
+            pause: "00:30",
+            hint: "Тело прямое, как доска|Keep your body straight",
+            about,
+            sets: Array(2).fill(["10 повторов|10 reps", warm, to]),
+          },
+          { name: "Вращения плеч|Shoulder circles", hint: "Вперёд, потом назад|Forward, then back", about, sets: [["01:00", warm, to, clock]] },
+        ),
+      () =>
+        j(
+          "split",
+          exercises(
+            {
+              name: "Жим гантелей|Dumbbell press",
+              dose: "3 × 8–12",
+              pause: "01:30",
+              hint: "Лопатки прижаты к скамье|Shoulder blades on the bench",
+              about,
+              sets: sets(0, "12 × 8 кг|12 × 8 kg", "10 × 10 кг|10 × 10 kg", "8 × 12 кг|8 × 12 kg"),
+            },
+            {
+              name: "Тяга гантели|Dumbbell row",
+              dose: "3 × 12",
+              side: true,
+              pause: "01:30",
+              hint: "Локоть идёт вдоль корпуса|Keep the elbow close",
+              about,
+              sets: sets(3, ...Array(3).fill("12 × 10 кг|12 × 10 kg")),
+            },
+          ),
+          exercises(
+            {
+              name: "Отжимания|Push-ups",
+              dose: "2 подхода|2 sets",
+              pause: "01:00",
+              hint: "Живот напряжён|Brace your core",
+              about,
+              sets: sets(6, "До отказа|To failure", "До отказа|To failure"),
+            },
+            {
+              name: "Боковая планка|Side plank",
+              dose: "2 × 00:45",
+              side: true,
+              pause: "01:00",
+              hint: "Локоть под плечом|Elbow under the shoulder",
+              about,
+              sets: Array(2).fill(["00:45", false, "", record ? "" : "TRAIN.timer.prepare"]),
+            },
+          ),
+        ),
+      () =>
+        aside +
+        exercises(
+          { name: "Растяжка груди|Chest stretch", side: true, about, sets: [["00:30", record, to, clock]] },
+          { name: "Спокойное дыхание|Calm breathing", hint: "Выдох длиннее вдоха|Breathe out longer", about, sets: [["01:00", record, to, clock]] },
+        ),
+    ][i];
     return (
       status +
       progress(done, en, 10, record) +
-      j(
-        "split",
-        exercise(
-          "Разминка|Warm-up",
-          "2 / 2",
-          [],
-          "",
-          j("checked", t("Ходьба|Walk"), "02:00"),
-          j("checked", t("Вращения плеч|Shoulder circles"), "01:00"),
-        ) +
-          exercise(
-            "Приседания|Squats",
-            "3 × 10",
-            [rest("01:30")],
-            "Держите спину прямо.|Keep your back straight.",
-            ...reps(3, 0, "10 × 12 кг|10 × 12 kg"),
-          ),
-        exercise(
-          "Тяга гантели|Dumbbell row",
-          "3 × 12",
-          [eachSide, rest("01:30")],
-          "Локоть идёт вдоль корпуса.|Keep the elbow close.",
-          ...reps(3, 3, "12 × 10 кг|12 × 10 kg"),
-        ) +
-          exercise(
-            "Отжимания|Push-ups",
-            "2 × 8",
-            [rest("01:00")],
-            "",
-            ...reps(2, 6, "8 повторов|8 reps"),
-          ) +
-          exercise(
-            "Боковая планка|Side plank",
-            "2 × 00:45",
-            [eachSide, rest("01:00")],
-            "",
-            setRow(1, plank, false, record ? "" : "TRAIN.timer.prepare"),
-            setRow(2, plank, false, record ? "" : "TRAIN.timer.prepare"),
-          ),
-      ) +
-      sessionEnd(
-        record,
-        complete ? "Увеличить отдых|Take longer breaks" : "",
-        complete ? "TRAIN.result" : "T5.finish",
-        record ? "TRAIN.result.delete" : "T5.delete",
-        "T5.complete",
-      )
+      content() +
+      (record || i === 2
+        ? sessionEnd(
+            record,
+            done > 6 ? "Увеличить отдых|Take longer breaks" : "",
+            done > 6 ? "TRAIN.result" : "T5.finish",
+            "T5.record.delete",
+            "T5.complete",
+          )
+        : actions(go("Далее|Next", at(key, i + 1))))
     );
   };
-  p("", title, () => session(6), "TRAIN.today", week);
+  // Stages are tabs. Next leads through them, Finish stands on the last one.
+  // A workout of one stage has no tabs.
+  const session = (key, done, options = {}, previous = "TRAIN.today", sub = place) =>
+    keys.forEach((_, i) =>
+      p(at(key, i).slice(3), title, () => stage(key, i, done, options), previous, {
+        sub,
+        stages: () => [
+          names.map((name, n) => [
+            t(name),
+            at(key, n),
+            (options.record ? n !== 1 : n === 0 && done > 0) ? art.Check : undefined,
+          ]),
+          i,
+        ],
+      }),
+    );
+  session("", 6);
+  session("start", 0);
+  // The description of an exercise. Its load is changed right here, for this and later workouts.
+  const about = (picture) =>
+    sheet(
+      "T5",
+      "Жим гантелей|Dumbbell press",
+      picture ? j("picture", t("Жим гантелей|Dumbbell press")) : "",
+      note(
+        "Лягте на скамью, поставьте стопы на пол и сведите лопатки. Опускайте гантели до груди, локти чуть в стороны. Выжимайте вверх без рывка.|Lie on the bench with your feet on the floor and pull your shoulder blades together. Lower the dumbbells to your chest, elbows slightly out. Press up without jerking.",
+      ),
+      row("Подход 1|Set 1", "12 × 8 кг|12 × 8 kg"),
+      row("Подход 2|Set 2", "10 × 10 кг|10 × 10 kg"),
+      row("Подход 3|Set 3", "8 × 12 кг|8 × 12 kg"),
+      alt("Изменить упражнение|Edit exercise", "PROG.edit.load"),
+      ghost("Закрыть|Close", "T5"),
+    );
+  p("exercise", title, () => about(false), "T5");
   p(
     "finish",
     "Завершение|Finish session",
     () =>
       ask(
-        "T5",
+        "T5.cool",
         "Завершить занятие?|Finish the session?",
-        "Сделано 6 из 10 подходов. Для зачёта нужен ещё один, иначе день A повторится.|6 of 10 sets done. One more counts the session, otherwise day A repeats.",
+        "Сделано 6 из 10 подходов. Для зачёта нужен ещё один, иначе «Верх» повторится.|6 of 10 sets done. One more counts the session, otherwise Upper body repeats.",
         go("Продолжить|Resume", "T5"),
         alt("Завершить сейчас|Finish now", "TRAIN.result.partial"),
       ),
-    "T5",
+    "T5.cool",
   );
-  p("delete", "Удаление|Delete record", () => removeSession("T5"), "T5");
-  p(
-    "offline",
-    title,
-    () =>
-      session(7, {
-        status: offline(
-          "2 изменения отправятся сами|2 changes will sync later",
-          "",
-        ),
-      }),
-    "TRAIN.today",
-    week,
+  session("complete", 7);
+  session("record", 7, { record: true }, "CAL.day", "Верх А · 14 июня|Upper body A · June 14");
+  p("record.delete", "Удаление|Delete record", () => removeSession("T5.record"), "T5.record");
+  const trouble = (key, status) =>
+    p(key, title, () => stage("complete", 1, 7, { status: status() }), "TRAIN.today", {
+      sub: place,
+      stages: journeys.find((s) => s.id === "T5.complete").stages,
+    });
+  trouble("offline", () =>
+    offline("2 изменения отправятся сами|2 changes will sync later", ""),
   );
-  p(
+  trouble(
     "error",
-    title,
     () =>
-      session(7, {
-        status:
-          notice(
-            "2 изменения не отправлены. Они сохранены на устройстве.|2 changes were not sent. They are saved on this device.",
-          ) + alt("Отправить ещё раз|Send again", "T5.complete"),
-      }),
-    "TRAIN.today",
-    week,
+      notice(
+        "2 изменения не отправлены. Они сохранены на устройстве.|2 changes were not sent. They are saved on this device.",
+      ) + alt("Отправить ещё раз|Send again", "T5.complete"),
   );
-  p("complete", title, () => session(7), "TRAIN.today", week);
-  p("record", title, () => session(7, { record: true }), "CAL.day", {
-    sub: "14 июня · Неделя 3|June 14 · Week 3",
-  });
+  // After Stage 11: a moving picture of an exercise. The website leaves it out until then.
+  p("exercise.picture", title, () => about(true), "T5");
 });
 groupOf(19, "TRAIN.timer", "T5", (p) => {
   const back = "T5.complete";
@@ -312,9 +460,38 @@ groupOf(19, "TRAIN.timer", "T5", (p) => {
 groupOf(19, "TRAIN.practice", "TRAIN.today", (p) => {
   const session = (short, record = 0) => {
     const total = short ? 4 : 8;
-    const start = (time) => (record ? time : timed(time));
-    const to = (id) => (record ? "" : id);
-    const all = record === 8;
+    const all = record === 8,
+      about = record ? "" : "TRAIN.practice.exercise";
+    const clock = (id) => (record ? "" : "TRAIN.timer." + id);
+    const times = (n, ...set) => Array(short ? 1 : n).fill(set);
+    const moves = () => [
+      { name: "Ходьба на месте|Marching in place", hint: "Колени выше|Knees up", about, sets: [["02:00", true]] },
+      {
+        name: "Наклоны в стороны|Side bends",
+        dose: "3 × 10",
+        side: true,
+        pause: "00:30",
+        hint: "Тянитесь вверх, а не вперёд|Reach up, not forward",
+        about,
+        sets: times(3, "10 повторов|10 reps", true).map((set, i) => (i === 2 && !record ? [set[0], false] : set)),
+      },
+      {
+        name: "Растяжка бёдер|Hip stretch",
+        dose: "2 × 01:00",
+        side: true,
+        pause: "00:15",
+        hint: "Без рывков|No jerking",
+        about,
+        sets: times(2, "01:00", all, "", clock("side")),
+      },
+      {
+        name: "Спокойное дыхание|Calm breathing",
+        dose: "2 × 01:30",
+        hint: "Вдох на 4 счёта, выдох на 6|In for 4, out for 6",
+        about,
+        sets: times(2, short ? "01:00" : "01:30", all, "", clock("exercise")),
+      },
+    ];
     return (
       progress(record || (short ? 2 : 3), en, total, !!record) +
       (record
@@ -327,53 +504,12 @@ groupOf(19, "TRAIN.practice", "TRAIN.today", (p) => {
             "TRAIN.practice",
             "TRAIN.practice.short",
           )) +
-      j(
-        "split",
-        exercise(
-          "Ходьба на месте|Marching in place",
-          "02:00",
-          [],
-          "Колени выше, руки работают в такт.|Lift your knees and swing your arms.",
-          setRow(1, "02:00", true),
-        ) +
-          exercise(
-            "Наклоны в стороны|Side bends",
-            short ? "1 × 10" : "3 × 10",
-            [eachSide, rest("00:30")],
-            "Тянитесь вверх, а не вперёд.|Reach up, not forward.",
-            setRow(1, "10 повторов|10 reps", true),
-            short ? "" : setRow(2, "10 повторов|10 reps", true),
-            short ? "" : setRow(3, "10 повторов|10 reps", !!record),
-          ),
-        exercise(
-          "Растяжка бёдер|Hip stretch",
-          short ? "1 × 01:00" : "2 × 01:00",
-          [eachSide, rest("00:15")],
-          "Без рывков, дышите ровно.|No jerking, keep breathing.",
-          setRow(1, start("01:00"), all, to("TRAIN.timer.side")),
-          short ? "" : setRow(2, start("01:00"), all, to("TRAIN.timer.side")),
-        ) +
-          exercise(
-            "Спокойное дыхание|Calm breathing",
-            short ? "01:00" : "2 × 01:30",
-            ["Лёжа|Lying down"],
-            "Вдох на 4 счёта, выдох на 6.|Breathe in for 4, out for 6.",
-            setRow(
-              1,
-              start(short ? "01:00" : "01:30"),
-              all,
-              to("TRAIN.timer.exercise"),
-            ),
-            short
-              ? ""
-              : setRow(2, start("01:30"), all, to("TRAIN.timer.exercise")),
-          ),
-      ) +
+      (short ? exercises(...moves()) : j("split", exercises(...moves().slice(0, 2)), exercises(...moves().slice(2)))) +
       sessionEnd(
         record,
         all ? "Легко, добавить подход|Easy, add a set" : "",
         "TRAIN.practice.finish",
-        "TRAIN.practice.delete",
+        "TRAIN.practice.record.delete",
         "TRAIN.practice",
       )
     );
@@ -392,6 +528,23 @@ groupOf(19, "TRAIN.practice", "TRAIN.today", (p) => {
     every,
   );
   p(
+    "exercise",
+    title,
+    () =>
+      sheet(
+        "TRAIN.practice",
+        "Наклоны в стороны|Side bends",
+        note(
+          "Встаньте прямо, ноги на ширине плеч. Поднимите руку и тянитесь вверх и в сторону, таз остаётся на месте.|Stand tall with your feet shoulder-width apart. Raise an arm and reach up and to the side, hips still.",
+        ),
+        row("Подходы|Sets", "3 × 10"),
+        row("Отдых|Rest", "00:30"),
+        alt("Изменить упражнение|Edit exercise", "PROG.practice.item"),
+        ghost("Закрыть|Close", "TRAIN.practice"),
+      ),
+    "TRAIN.practice",
+  );
+  p(
     "finish",
     "Завершение|Finish session",
     () =>
@@ -404,31 +557,31 @@ groupOf(19, "TRAIN.practice", "TRAIN.today", (p) => {
       ),
     "TRAIN.practice",
   );
-  p(
-    "delete",
-    "Удаление|Delete record",
-    () => removeSession("TRAIN.practice"),
-    "TRAIN.practice",
-  );
   p("record", title, () => session(false, 8), "CAL.day", {
     sub: "12 июня|June 12",
   });
   p("record.partial", title, () => session(false, 4), "CAL.day", {
     sub: "4 июня|June 4",
   });
+  p(
+    "record.delete",
+    "Удаление|Delete record",
+    () => removeSession("TRAIN.practice.record"),
+    "TRAIN.practice.record",
+  );
 });
 groupOf(19, "TRAIN.result", "TRAIN.today", (p) => {
   for (const [key, score, detail, image] of [
     [
       "",
       "Засчитано|Counted",
-      "7 из 10 подходов. Следующий день B.|7 of 10 sets. Day B is next.",
+      "7 из 10 подходов. Дальше «Низ».|7 of 10 sets. Lower body is next.",
       "Trophy",
     ],
     [
       "partial",
       "6 из 10|6 of 10",
-      "Для зачёта нужно 7 подходов. День A повторится.|7 sets are needed to count. Day A repeats.",
+      "Для зачёта нужно 7 подходов. «Верх» повторится.|7 sets are needed to count. Upper body repeats.",
       "Lift",
     ],
   ])
@@ -443,10 +596,24 @@ groupOf(19, "TRAIN.result", "TRAIN.today", (p) => {
           del("Удалить запись|Delete record", "TRAIN.result.delete"),
         ),
     );
+  // The last workout of the program.
+  p("last", "Итог занятия|Session summary", () =>
+    summary(
+      "12 из 12|12 of 12",
+      "Программа пройдена|Program finished",
+      "Нейросеть составит продолжение по вашим итогам.|An AI assistant can build the next one from your results.",
+      "Trophy",
+    ) +
+    actions(
+      go("Составить продолжение|Build the next one", "PROG.ai.fix"),
+      alt("Повторить программу|Repeat the program", "TRAIN.today.done"),
+      ghost("Решу позже|Decide later", "TRAIN.today.over"),
+    ),
+  );
   p(
     "delete",
     "Удаление|Delete record",
-    () => removeSession("TRAIN.result"),
+    () => removeSession("TRAIN.result", "TRAIN.today"),
     "TRAIN.result",
   );
 });

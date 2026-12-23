@@ -164,6 +164,11 @@ html:not(.dark) {
   font-style: normal;
   font-weight: 400;
 }
+.app-tabs i svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
 .app-pin,
 .app-bar .app-pin {
   position: sticky;
@@ -364,6 +369,7 @@ aside,
 .card i,
 .jr-set,
 .jr-set i,
+.jr-single i,
 .hm-avatar,
 .arrival-feature i {
   border-radius: var(--r-control);

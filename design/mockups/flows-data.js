@@ -367,12 +367,16 @@ section("Тренировки", "pulse");
 flow(
   "train",
   "Провести тренировку",
-  "TRAIN.today T5 T5.complete TRAIN.result TRAIN.today.done",
+  "TRAIN.today T5.start.warm T5.start T5 T5.complete T5.complete.cool TRAIN.result TRAIN.today.done",
   "TRAIN.today|Нет занятий|TRAIN.today.empty PROG.new",
-  "TRAIN.today|После перерыва|CAL.shift.break",
+  "TRAIN.today|Другая тренировка|TRAIN.today.choose T5.start.warm",
+  "TRAIN.today|После перерыва|TRAIN.today.break PROG.ai.fix",
+  "T5|Описание упражнения|T5.exercise PROG.edit.load",
   "TRAIN.today|День отдыха|TRAIN.today.rest T5",
   "T5|Закрыть и вернуться позже|TRAIN.today.open T5",
-  "T5|Удалить запись|T5.delete TRAIN.today",
+  "T5|Вернуться к разогреву|T5.warm",
+  "T5.start|Сразу к заминке|T5.start.cool",
+  "T5.complete|Вернуться к разогреву|T5.complete.warm",
 );
 flow(
   "timer",
@@ -389,33 +393,56 @@ flow(
 );
 flow(
   "practice",
-  "Выполнить чек-лист",
+  "Сделать зарядку",
   "TRAIN.today TRAIN.practice TRAIN.today.done",
   "TRAIN.practice|Короткая версия|TRAIN.practice.short",
+  "TRAIN.practice|Описание упражнения|TRAIN.practice.exercise",
   "TRAIN.practice|Завершить раньше|TRAIN.practice.finish",
-  "TRAIN.practice|Удалить запись|TRAIN.practice.delete",
 );
 flow(
   "result",
   "Итог занятия",
-  "T5.complete TRAIN.result TRAIN.result.delete",
-  "T5.complete|Завершить раньше|T5.finish TRAIN.result.partial",
+  "T5.complete.cool TRAIN.result TRAIN.result.delete",
+  "T5.complete.cool|Завершить раньше|T5.cool T5.finish TRAIN.result.partial",
 );
 flow(
   "program",
   "Добавить программу",
   "PROG.list.empty PROG.new PROG.new.samples PROG.new.preview PROG.card.days PROG.card",
-  "PROG.new|Ошибка в файле|PROG.new.invalid PROG.edit",
-  "PROG.new|С нуля|PROG.edit PROG.card.days",
+  "PROG.new|Ошибка в файле|PROG.new.invalid PROG.edit.load",
+  "PROG.new|С нуля|PROG.practice.empty PROG.card.days",
+);
+flow(
+  "assistant",
+  "Составить с нейросетью",
+  "PROG.new PROG.ai PROG.ai.copied PROG.new.preview PROG.card.days PROG.card",
+  "PROG.ai|Что в запросе|PROG.ai.text",
+  "PROG.ai.copied|Вставить JSON|PROG.ai.paste",
+  "PROG.ai.copied|Это не JSON|PROG.ai.invalid",
+  "PROG.ai.copied|JSON обрывается|PROG.ai.cut",
+  "PROG.ai.copied|Другой JSON|PROG.ai.foreign",
+  "PROG.ai.copied|Лишние поля|PROG.new.skipped",
+);
+flow(
+  "next-program",
+  "Обновить программу",
+  "PROG.card PROG.ai.fix PROG.ai.next PROG.card",
+  "PROG.ai.fix|Вставить JSON|PROG.ai.paste.fix",
+  "PROG.ai.fix|Что в запросе|PROG.ai.text.fix",
+);
+flow(
+  "finished",
+  "Программа пройдена",
+  "T5.complete.cool TRAIN.result.last PROG.ai.fix PROG.ai.next",
+  "TRAIN.result.last|Решу позже|TRAIN.today.over PROG.card.over",
 );
 flow(
   "routine",
-  "Настроить чек-лист",
+  "Изменить простое занятие",
   "PROG.list PROG.card.practice PROG.practice PROG.practice.item PROG.practice.saving",
-  "PROG.practice|Добавить пункт|PROG.practice.new",
+  "PROG.practice|Добавить упражнение|PROG.practice.new",
   "PROG.practice|Выйти без сохранения|PROG.practice.leave",
   "PROG.practice.saving|Ошибка|PROG.practice.error",
-  "PROG.list|Новый чек-лист|PROG.new PROG.practice PROG.card.days PROG.card.practice",
 );
 flow(
   "days",
@@ -426,31 +453,37 @@ flow(
   "look",
   "Посмотреть упражнения",
   "PROG.list PROG.card PROG.card.a PROG.card.a.next",
-  "PROG.card|День B|PROG.card.b PROG.card.b.next",
-  "PROG.list|Чек-лист|PROG.card.practice PROG.card.full",
+  "PROG.card|Низ|PROG.card.b PROG.card.b.next",
+  "PROG.list|Зарядка|PROG.card.practice PROG.card.full",
   "PROG.card.practice|Короткая версия|PROG.card.short",
 );
 flow(
   "editor",
   "Редактор программы",
   "PROG.card PROG.edit PROG.edit.day PROG.edit.load",
-  "PROG.edit|Сохранить|PROG.edit.warning PROG.edit.saving PROG.edit.error",
+  "PROG.edit.load|Одинаковые подходы|PROG.edit.load.same",
+  "PROG.edit.load|Упражнение на время|PROG.edit.load.time",
+  "PROG.edit.day|Новое упражнение|PROG.edit.load.new",
+  "PROG.edit.day|Переставить|PROG.edit.day.drag",
+  "PROG.edit.day|Изменить этап|PROG.edit.stage",
+  "PROG.edit|Сохранить|PROG.edit.saving PROG.edit.error",
   "PROG.edit|Выйти|PROG.confirm",
-  "PROG.edit|Изменить фазу|PROG.edit.phase",
 );
 flow(
   "archive",
   "Архив программ",
   "PROG.card PROG.card.menu PROG.archive.confirm PROG.archive PROG.archive.menu PROG.archive.delete",
-  "PROG.card|Меню чек-листа|PROG.card.practice.menu",
+  "PROG.card|Меню зарядки|PROG.card.practice.menu",
   "PROG.archive.menu|Восстановить или начать заново|PROG.card.days",
 );
 flow(
   "calendar",
   "День в календаре",
   "CAL.day TRAIN.today.miss",
-  "CAL.day|Открыть запись|T5.record T5.complete",
-  "CAL.day|Запись чек-листа|TRAIN.practice.record",
+  "CAL.day|Открыть запись|T5.record T5.record.cool T5.complete",
+  "T5.record|Разогрев|T5.record.warm",
+  "T5.record|Удалить запись|T5.record.delete",
+  "CAL.day|Запись зарядки|TRAIN.practice.record TRAIN.practice.record.delete",
   "CAL.day|Сделано не до конца|TRAIN.practice.record.partial",
   "CAL.day|Загрузка|CAL.day.loading CAL.day.error",
 );
@@ -460,17 +493,16 @@ flow(
   "CAL.day CAL.bulk CAL.day",
 );
 flow(
-  "shift",
-  "Сдвинуть план",
-  "PROG.card PROG.card.menu CAL.shift",
-  "PROG.card|После перерыва|CAL.shift.break",
-);
-flow(
   "stats",
   "Статистика",
   "CAL.stats CAL.stats.year",
   "CAL.stats|Нет данных|CAL.stats.empty",
   "CAL.stats|Загрузка|CAL.stats.loading CAL.stats.error",
+);
+flow(
+  "pictures",
+  "Движущиеся картинки (после этапа 11)",
+  "T5 T5.exercise.picture",
 );
 flow(
   "train-loading",

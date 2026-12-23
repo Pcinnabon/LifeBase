@@ -58,7 +58,7 @@ const graph = {
   "SHARE.invite": "A4 У получателя ссылки",
   "SHARE.leave": "W1 Подтвердить выход",
   "TRAIN.today":
-    "T5 Начать|TRAIN.practice Зарядка|Z.weight Перед занятием|PROG.list Вкладка «Программы»|CAL.day Вкладка «Календарь»|CAL.stats Вкладка «Статистика»|CAL.shift После перерыва",
+    "T5 Начать|TRAIN.practice Зарядка|Z.weight Перед занятием|PROG.list Вкладка «Программы»|CAL.day Вкладка «Календарь»|CAL.stats Вкладка «Статистика»|PROG.ai После перерыва",
   T5: "TRAIN.timer Запустить таймер|TRAIN.result Завершить|TRAIN.today Свернуть",
   "TRAIN.practice":
     "TRAIN.today Завершить",
@@ -66,11 +66,13 @@ const graph = {
   "PROG.list":
     "PROG.new Добавить|PROG.card Открыть|PROG.archive Развернуть архив|HOME.order Порядок на сегодня",
   "PROG.new":
-    "PROG.practice Чек-лист|PROG.edit С нуля|PROG.card Просмотр → дни",
+    "PROG.ai С нейросетью|PROG.practice С нуля|PROG.card Просмотр → дни",
+  "PROG.ai":
+    "PROG.new Просмотр новой программы|PROG.card Обновить программу",
   "PROG.practice":
     "PROG.card Сохранить",
   "PROG.card":
-    "PROG.edit Изменить|CAL.shift Сдвинуть план|PROG.archive Архивировать|CAL.stats Статистика",
+    "PROG.edit Изменить|PROG.ai Обновить с нейросетью|PROG.archive Архивировать|CAL.stats Статистика",
   "PROG.edit": "PROG.confirm Выйти с изменениями|PROG.card Сохранить",
   "PROG.confirm": "PROG.edit Остаться · сохранить ввод",
   "PROG.archive": "PROG.list Восстановить",
@@ -139,7 +141,7 @@ const parents = {
   "TITLE.add": "W2",
   "WL.filters": "W2",
   "CAL.bulk": "CAL.day",
-  "CAL.shift": "PROG.card",
+  "PROG.ai": "PROG.new",
   "PROG.confirm": "PROG.edit",
 };
 const hints = {
