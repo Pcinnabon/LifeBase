@@ -31,7 +31,11 @@ const go = (name, to, variant = "main") =>
   jump(
     variant === "danger"
       ? h("member.delete.ready", t(name))
-      : DS.button("b" + seq++, t(name), variant === "soft" ? "soft" : "primary"),
+      : DS.button(
+          "b" + seq++,
+          t(name),
+          variant === "soft" ? "soft" : "primary",
+        ),
     to,
   );
 const alt = (name, to) => go(name, to, "soft"),
@@ -225,7 +229,9 @@ if (timedRating && ((!q.has("pick") && q.has("advance")) || q.has("preview"))) {
   }, 500);
 }
 
+// A drawing fills the page: nothing here yet, a failure or a result. Search results
+// stay on their page, so the bar does not change colour while someone types.
 document.body.classList.toggle(
-  "first-use",
-  /^(TRAIN\.today\.empty|PROG\.list\.empty|Z\.weight\.(empty|pending|retry|invalid))$/.test(id),
+  "one-colour",
+  shown.base !== "TITLE.add" && !!document.querySelector(".app-moment"),
 );

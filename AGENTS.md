@@ -64,7 +64,7 @@ Read the named source **before** starting that kind of work, and only that one. 
 - Small steps, one feature at a time. A task is done when the code runs, tests pass, access rights are verified, the changes contain no secrets or personal data and are committed.
 - Every endpoint and every piece of business logic is covered by tests; tests are run before finishing.
 - Irreversible actions (deleting data, migrations that lose data, server changes, spending money) and anything that breaks the security principles above are agreed in advance.
-- Product decisions belong to the author: ask, never assume. Ask in a visible chat message with numbered questions, lettered options, consequences and a recommendation, not in a form.
+- Product decisions belong to the author: ask, never assume. Ask with a questionnaire the author answers by clicking, never with a list to answer by typing codes like "1A 2B". If at least one question is about something visual, make a browser questionnaire with screenshots or live animations of every option. Otherwise use the chat's own form with options. How: skill `session-and-roadmap`, "Questionnaires".
 - Knowledge lives in the repository, not in a chat: a decision that outlives the session goes to the matching document, skill or issue. When structure, stack or agreements change, that document is updated in the same PR.
 - A new idea or a found bug becomes a GitHub issue at once.
 

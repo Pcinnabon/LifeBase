@@ -403,30 +403,53 @@ dialog .soft {
   }
 }
 
-/* An empty day, an error, no network: one surface from the bar to the bottom navigation. */
+/* Empty, failed and final pages: one surface from the bar to the bottom navigation. */
 body:has(.hm-summary),
 body:has(.hm-summary) :is(.app-bar.plain, .hm-bottom),
-body.first-use,
-body.first-use .jr-layout {
+body.one-colour,
+body.one-colour .jr-layout {
   background: var(--calm);
 }
 body:has(.hm-summary) {
   --page: var(--calm);
 }
-body.first-use {
+body.one-colour {
   --background: var(--calm);
   --surface-container: var(--calm-card);
 }
-body.first-use svg[data-ds^="art."] {
+body.one-colour svg[data-ds^="art."] {
   --paper: var(--background);
 }
-/* A section with nothing in it yet. The coloured bar comes with the first list or activity. */
-body.first-use .app-bar {
+/* The bar of a section turns from the section's colour to the page colour and back. */
+.jr-layout {
+  --section: var(--tone);
+  --section-ink: var(--ink);
+}
+.app-bar {
+  transition:
+    background-color var(--motion-duration-base) var(--motion-ease-out),
+    color var(--motion-duration-base) var(--motion-ease-out);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Boards reload between states, so the change plays on entry. */
+  body.one-colour .app-bar:not(.plain) {
+    animation: bar-clear var(--motion-duration-sheet) var(--motion-ease-out)
+      var(--motion-duration-fast) backwards;
+  }
+}
+@keyframes bar-clear {
+  from {
+    background-color: var(--section);
+    color: var(--section-ink);
+  }
+}
+body.one-colour .app-bar {
   --tone: var(--calm);
   --ink: var(--on-surface);
   --soft: var(--on-surface-variant);
   --field: var(--calm-card);
 }
+body.one-colour .app-bar.plain,
 body:has(.hm-summary) .app-bar.plain {
   border-color: transparent;
 }
