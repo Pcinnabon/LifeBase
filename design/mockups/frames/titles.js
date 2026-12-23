@@ -76,7 +76,7 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
   const status = (n) =>
     heading("Статус|Status") +
     choice("Хотим/Смотрим/Пауза/Посмотрели|Want/Watching/Paused/Watched", n);
-  p("", "Изменить|Edit", () =>
+  const form = () =>
     [
       field("Название|Title", "Шарада|Charade"),
       status(3),
@@ -86,8 +86,17 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
         "Общая заметка|Shared note",
         "Саундтрек отдельный восторг|The soundtrack is a treat",
       ),
-      actions(go("Сохранить|Save", "W3"), alt("Отмена|Cancel", "W3")),
-    ].join(""),
+    ].join("");
+  const save = { save: "TITLE.edit.saving", leave: "TITLE.edit.leave" };
+  p("", "Изменить|Edit", form, "W3", save);
+  p("saving", "Изменить|Edit", form, "TITLE.edit", { saved: "W3" });
+  p("leave", "Изменить|Edit", () =>
+    leaving(
+      "TITLE.edit",
+      "Изменения в «Шараде» ещё не сохранены.|Your changes to Charade aren’t saved yet.",
+      "TITLE.edit.saving",
+      "W3",
+    ),
   );
   p(
     "error",
@@ -104,9 +113,9 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
         t(
           "Не сохранено. Проверьте подключение.|Not saved. Check your connection.",
         ),
-      ) +
-      go("Повторить|Retry", "W3.series"),
+      ),
     "W3.series",
+    { ...save, failed: true },
   );
 });
 groupOf(17, "TITLE.rate", "W2", (p) => {

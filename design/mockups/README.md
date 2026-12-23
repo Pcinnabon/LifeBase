@@ -30,7 +30,6 @@ under the architecture review rules.
 The web Prettier and oxlint checks exclude `design/mockups/**`. The browser
 check covers the mockups independently of the production web build.
 
-
 ### Shared look
 
 `frames/ds-app.js` and `frames/ds-app.css` hold what every screen shares: the top
@@ -39,6 +38,10 @@ moment with a drawing and the banner. Use them instead of a bar or a sheet of
 your own. The rules are in the "Direction after the full review" section of
 [design.md](../../docs/architecture/design.md). `variants.html` keeps the options
 the author chose from and is not updated.
+
+`frames/blocks.js` and `frames/blocks.css` group the parts of a rendered page into
+white blocks. A page still renders its parts in a row; the script decides where a
+block starts.
 
 A state number in the first canvases (sign-in, onboarding, Today, Sections) comes
 from the fourth column of its tab, so removing a state never renumbers the others.
@@ -57,6 +60,7 @@ checks coverage against the current frame tabs. Alternate states include
 failure cases and different starting conditions, not just button clicks.
 Copy a frame ID to identify its state, device (M/D), theme (L/D) and language.
 Searching for the whole ID restores the variant when a result is selected.
+Hold Shift and turn the mouse wheel to move any canvas sideways.
 
 Use the selection tool on the canvas or in the enlarged view to open the
 component and its parent in the catalogue. Keep one sample per visual state.

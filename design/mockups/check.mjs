@@ -177,7 +177,13 @@ try {
   await page.locator("#desktop").click();
   await page.locator("#theme").click();
   await page.locator("#lang").click();
-  if (await page.locator("article .restart:visible").count())
+  // Only the board where Save appears moves.
+  await page
+    .locator("article")
+    .filter({ hasText: "PROFILE.data.name-DD-EN" })
+    .locator(".restart")
+    .waitFor({ timeout: 5000 });
+  if ((await page.locator("article .restart:visible").count()) !== 1)
     throw Error("Static profile screens have a replay control");
   const variant = "PROFILE.data.name-DD-EN";
   const card = page.locator("article").filter({ hasText: variant });

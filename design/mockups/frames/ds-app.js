@@ -12,6 +12,9 @@
     ),
     Pause: icon('<path d="M8 5v14M16 5v14"/>'),
     Trash: icon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/>'),
+    Offline: icon(
+      '<path d="m3 3 18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7m4.5.2A10 10 0 0 1 19 13M2 9a15 15 0 0 1 4.3-2.7M10 5.1A15 15 0 0 1 22 9M12 20h.01"/>',
+    ),
     Undo: icon('<path d="M9 7H4V2M4 7a9 9 0 1 1-1 8"/>'),
     Download: icon('<path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/>'),
   });
@@ -86,6 +89,30 @@
           "</button>",
         to,
       ),
+  );
+  // A check mark that appears in the bar once something on the page has changed.
+  const saveButton = (label, attributes) =>
+    '<button class="app-save" aria-label="' +
+    label +
+    '"' +
+    attributes +
+    ">" +
+    art.Check +
+    "</button>";
+  add(
+    "save.ready",
+    "Сохранить в панели",
+    (label = "Сохранить", to = "", fresh = false) =>
+      go(saveButton(label, fresh ? ' data-fresh=""' : ""), to),
+  );
+  add("save.off", "Сохранить в панели · есть ошибка", (label = "Сохранить") =>
+    saveButton(label, " disabled"),
+  );
+  // A spinner covers the icon, so the bar keeps its layout.
+  add(
+    "save.busy",
+    "Сохранить в панели · сохраняем",
+    (status = "Сохраняем…") => saveButton(status, ' disabled aria-busy="true"'),
   );
   add(
     "fab",
@@ -179,6 +206,26 @@
       detail +
       "</p></section>",
     7,
+  );
+  // No colour of its own, so it never looks like a selected row or a button beside it.
+  add(
+    "offline",
+    "Нет сети",
+    (
+      title = "Нет сети",
+      detail = "Подключитесь, чтобы внести изменения",
+      action = "Обновить",
+    ) =>
+      '<aside class="app-offline" role="status">' +
+      art.Offline +
+      "<span><b>" +
+      title +
+      "</b><small>" +
+      detail +
+      "</small></span><button>" +
+      action +
+      "</button></aside>",
+    8,
   );
   add(
     "banner",

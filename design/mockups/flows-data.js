@@ -117,8 +117,9 @@ flow(
 flow(
   "order",
   "Порядок карточек",
-  "H1 HOME.order HOME.drag HOME.saved",
-  "HOME.drag|Ошибка|HOME.failed",
+  "H1 HOME.order HOME.drag HOME.saving",
+  "HOME.drag|Выйти без сохранения|HOME.leave",
+  "HOME.saving|Ошибка|HOME.failed",
 );
 flow(
   "loading",
@@ -182,7 +183,7 @@ section("Профиль", "user");
 flow(
   "name",
   "Изменить имя",
-  "PROFILE.root PROFILE.data PROFILE.data.name PROFILE.root.long",
+  "PROFILE.root PROFILE.data PROFILE.data.name PROFILE.data.saving PROFILE.root.long",
   "PROFILE.data.name|Ошибка ввода|PROFILE.data.invalid",
   "PROFILE.data.name|Выйти без сохранения|PROFILE.data.leave",
 );
@@ -197,15 +198,15 @@ flow(
 flow(
   "data-error",
   "Ошибки сохранения",
-  "PROFILE.data.name PROFILE.data.error",
+  "PROFILE.data.name PROFILE.data.saving PROFILE.data.error",
   "PROFILE.data.name|Нет сети|PROFILE.data.offline",
 );
 flow(
   "avatar",
   "Заменить аватар",
-  "PROFILE.avatar PROFILE.avatar.choose PROFILE.avatar.crop PROFILE.avatar.upload PROFILE.avatar.photo PROFILE.root.photo",
-  "PROFILE.avatar.crop|Отменить|PROFILE.avatar.discard",
-  "PROFILE.avatar.choose|Файл не подходит|PROFILE.avatar.invalid",
+  "PROFILE.avatar PROFILE.avatar.crop PROFILE.avatar.upload PROFILE.root.photo PROFILE.avatar.photo",
+  "PROFILE.avatar|Стандартный аватар|PROFILE.avatar.choose PROFILE.avatar.discard",
+  "PROFILE.avatar|Файл не подходит|PROFILE.avatar.invalid",
   "PROFILE.avatar.upload|Сбой|PROFILE.avatar.error",
   "PROFILE.avatar.upload|Нет сети|PROFILE.avatar.offline",
 );
@@ -314,8 +315,9 @@ flow(
 flow(
   "edit",
   "Изменить или удалить",
-  "W3 TITLE.edit W3",
-  "TITLE.edit|Ошибка|TITLE.edit.error",
+  "W3 TITLE.edit TITLE.edit.saving W3",
+  "TITLE.edit|Выйти без сохранения|TITLE.edit.leave",
+  "TITLE.edit.saving|Ошибка|TITLE.edit.error",
   "W3|Удалить|TITLE.delete W2",
 );
 flow(
@@ -327,7 +329,10 @@ flow(
 flow(
   "settings",
   "Управление списком",
-  "W2 SHARE.list SHARE.list.delete W1",
+  "W2 SHARE.list SHARE.list.edit SHARE.list.saving W2",
+  "SHARE.list.edit|Выйти без сохранения|SHARE.list.leave",
+  "SHARE.list.saving|Ошибка|SHARE.list.error",
+  "SHARE.list|Удалить|SHARE.list.delete W1",
   "W1|Лимит списков|SHARE.list.limit",
   "W2|Не владелец|SHARE.list.member",
 );
@@ -399,7 +404,9 @@ flow(
 flow(
   "routine",
   "Настроить чек-лист",
-  "PROG.list PROG.card.practice PROG.practice",
+  "PROG.list PROG.card.practice PROG.practice PROG.practice.saving",
+  "PROG.practice|Выйти без сохранения|PROG.practice.leave",
+  "PROG.practice.saving|Ошибка|PROG.practice.error",
   "PROG.list|Новый чек-лист|PROG.new PROG.practice",
 );
 flow(
@@ -411,7 +418,7 @@ flow(
   "editor",
   "Редактор программы",
   "PROG.card PROG.edit PROG.edit.day PROG.edit.load",
-  "PROG.edit|Сохранить|PROG.edit.warning",
+  "PROG.edit|Сохранить|PROG.edit.warning PROG.edit.saving PROG.edit.error",
   "PROG.edit|Выйти|PROG.confirm",
 );
 flow(

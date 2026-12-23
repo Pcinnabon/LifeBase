@@ -7,6 +7,12 @@
   padding: 24px 28px 48px;
   align-items: start;
 }
+.pf-layout > .app-offline {
+  grid-column: 1 / -1;
+}
+.pf-layout:has(> .app-offline) {
+  row-gap: 12px;
+}
 .pf-layout .stack {
   gap: 16px;
 }
@@ -37,6 +43,17 @@
   overflow-wrap: anywhere;
 }
 
+.pf-layout:has(.hm-summary) {
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+}
+.pf-layout:has(.hm-summary) > .stack:last-child {
+  display: none;
+}
+.pf-layout .primary:disabled:not([aria-busy="true"]) {
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+}
 @media (max-width: 1040px) {
   .pf-layout {
     gap: 20px;

@@ -13,8 +13,9 @@ const today = r("Сегодня", "Today"),
   watch = r("Киносписки", "Watchlists"),
   health = r("Здоровье", "Health"),
   cancel = r("Отмена", "Cancel"),
+  save = r("Сохранить", "Save"),
   open = r("Открыть", "Open"),
-  order = s >= 16 && s <= 19;
+  order = (s >= 16 && s <= 19) || s === 31;
 const menu = [
   [today, "House"],
   [watch, "Clapperboard"],
@@ -155,7 +156,6 @@ if (order) {
       "Drag rows or use the arrows. Of today’s sessions, the highest one on this list appears first.",
     ) +
     "</p>";
-  if (s === 18) cards += DS.toast(r("Порядок сохранён", "Order saved"), { tone: "workouts" });
   if (s === 19)
     cards +=
       '<p class="bad" role="alert">' +
@@ -183,17 +183,15 @@ if (order) {
       ).replaceAll('id="middleChevron', 'id="row' + i + "Chevron"),
     )
     .join("");
-  cards +=
-    '<div id="buttons">' +
-    DS.button(
-      "save",
-      s === 19 ? r("Повторить", "Retry") : r("Сохранить", "Save"),
-      "primary",
-      "",
-      "workouts",
-    ) +
-    DS.button("cancel", cancel, "soft", "", "workouts") +
-    "</div>";
+  if (s === 31)
+    dialog = h(
+      "member.save",
+      r("Сохранить изменения?", "Save changes?"),
+      r("Новый порядок ещё не сохранён.", "The new order isn’t saved yet."),
+      save,
+      r("Не сохранять", "Don’t save"),
+      cancel,
+    ).replace(/class="(primary|soft)"/g, 'class="$1 workouts"');
 } else
   switch (s) {
     case 2:
@@ -426,6 +424,12 @@ const bar = DS.bar(
         back: "PROG.list",
         close: "H1",
         words,
+        tools:
+          s === 16
+            ? ""
+            : s === 18
+              ? h("save.busy", r("Сохраняем…", "Saving…"))
+              : h("save.ready", save, "", s === 17),
       }
     : { tone, title: today, me: true, words },
 );

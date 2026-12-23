@@ -1,0 +1,168 @@
+/* White blocks (step 11.2). Fields and unselected buttons on white are white with a thin edge. */
+.app-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  padding: 20px 28px;
+  background: var(--surface-container);
+  border-radius: var(--r-card);
+}
+.has-blocks {
+  gap: 12px;
+}
+.app-block > * {
+  margin-block: 0;
+}
+.app-block > :is(.hm-item, .hm-line, .hm-sort, .sc-card, .card, .jr-label, .pf-row, .pf-card, .pf-accepted, .jr-panel, .jr-record, .cin-block),
+.app-block :is(.pf-group > .pf-row, .hm-event, .sc-card .hm-item),
+.pf-picker .pf-row:not(.pf-current) {
+  background: none;
+  border-radius: 0;
+}
+.app-block > .jr-panel,
+.app-block > .pf-accepted {
+  padding: 0;
+}
+.app-block > :is(.hm-item, .hm-line, .hm-sort, .sc-card, .jr-label, .pf-row, .pf-card),
+.app-block :is(.pf-group > .pf-row, .hm-event) {
+  padding: 12px 0;
+  min-height: 60px;
+}
+.app-block > .hm-watch .hm-poster {
+  width: 44px;
+  min-height: 66px;
+  border-radius: var(--r-control);
+}
+.app-block > .hm-watch .hm-poster + span {
+  padding: 0;
+}
+.app-block > .hm-watch {
+  gap: 16px;
+}
+.app-block .sc-card .hm-item {
+  gap: 16px;
+  min-height: 48px;
+  padding: 0;
+}
+.app-block .sc-card .bad {
+  padding-inline: 0;
+}
+.app-block .ds-skeleton {
+  padding-inline: 0;
+}
+/* Rows of one block share a hairline instead of a gap. */
+.app-block .pf-group,
+.app-block .events {
+  gap: 0;
+}
+.app-block > :is(.hm-item, .hm-line, .hm-sort, .sc-card, .card, .jr-label, .pf-row, .pf-group) + :is(.hm-item, .hm-line, .hm-sort, .sc-card, .card, .jr-label, .pf-row) {
+  margin-top: -14px;
+  border-top: 1px solid var(--outline-variant);
+}
+.app-block .pf-group > * + *,
+.app-block .events > * + * {
+  border-top: 1px solid var(--outline-variant);
+}
+.app-block > .hm-sort.drag {
+  background: var(--tint);
+  border-radius: var(--r-row);
+}
+/* A row brings its own padding. */
+.app-block:has(> :is(.hm-item, .hm-line, .hm-sort, .sc-card, .jr-label, .pf-row, .pf-card, .pf-group, .events):first-child) {
+  padding-top: 8px;
+}
+.app-block:has(> :is(.hm-item, .hm-line, .hm-sort, .sc-card, .jr-label, .pf-row, .pf-card, .pf-group, .events):last-child) {
+  padding-bottom: 8px;
+}
+:is(.app-block, dialog) .pf-copy {
+  padding-inline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px var(--outline-variant);
+}
+.app-block label.pf-read {
+  height: auto;
+}
+:is(.app-block, dialog, .cin-panel, .entry) :is(.group button, .cin-status button, .sc-days button, .ds-choice, .ds-chip:not([aria-label], span)):not([aria-pressed="true"]) {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+.entry .card[aria-checked="false"],
+.entry main > :not(header) button:not(.primary, .soft, .icon, .group button, .ds-choice, :disabled) {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+:is(.app-block, .entry) .icon:disabled {
+  background: none;
+  opacity: 0.35;
+}
+.blocks .app-bar.plain {
+  border-color: transparent;
+}
+
+@media (min-width: 760px) {
+  .app-block > .pf-row.pf-current,
+  .app-block .pf-group > .pf-row.pf-current {
+    width: calc(100% + 24px);
+    margin-inline: -12px;
+    padding-inline: 12px;
+    border-color: transparent;
+    border-radius: var(--r-control);
+    background: var(--primary-container);
+  }
+  .app-block .pf-group > .pf-current + * {
+    border-color: transparent;
+  }
+  .app-block > .jr-actions,
+  .app-block > .jr-panel > .jr-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .app-block > .jr-actions button,
+  .app-block > :is(.primary, .soft, .hm-action),
+  .app-block > .jr-panel > :is(.primary, .soft, .pf-delete),
+  .app-block > .jr-panel > .jr-actions button {
+    width: auto;
+    min-width: 176px;
+    padding-inline: 24px;
+    justify-self: start;
+  }
+}
+@media (max-width: 959px) {
+  .jr-content.has-blocks {
+    padding-inline: 0;
+    padding-top: 0;
+  }
+  .jr-content.has-blocks .app-block {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 759px) {
+  .pf-layout:has(.app-block) {
+    max-width: none;
+    padding: 0 0 32px;
+  }
+  #content:has(.app-block) {
+    padding: 0 0 32px;
+    gap: 12px;
+  }
+  .app-block {
+    padding-inline: 16px;
+  }
+  /* The first block continues the bar. */
+  .jr-content > .app-block:first-child,
+  .cin-panel > .app-block:first-child,
+  .pf-layout > .stack > .app-block:first-child,
+  #content > .stack:first-child > .app-block:first-child {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .pf-layout > .app-offline ~ .stack > .app-block:first-child {
+    border-radius: var(--r-card);
+  }
+  .blocks .plain + .pf-layout:not(:has(> .app-offline)) .app-block:first-child,
+  .blocks .plain + #content .stack:first-child > .app-block:first-child {
+    padding-top: 8px;
+  }
+}

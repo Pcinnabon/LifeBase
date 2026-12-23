@@ -72,9 +72,6 @@
   background: var(--surface-container);
   padding: 20px;
 }
-.jr-panel label {
-  background: var(--surface);
-}
 .jr-row,
 .jr-choices,
 .jr-plot div {

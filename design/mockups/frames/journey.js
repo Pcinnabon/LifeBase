@@ -111,6 +111,24 @@ const ask = (parent, question, detail, yes, no) =>
   over(parent, DS.dialog(t(question), t(detail), yes, no));
 const sheet = (parent, title, ...content) =>
   over(parent, h("sheet", t(title), content.join("")));
+// Leaving with changes always offers the same three answers.
+const leaving = (parent, detail, save, discard) =>
+  over(
+    parent,
+    links(
+      h(
+        "member.save",
+        t("Сохранить изменения?|Save changes?"),
+        t(detail),
+        t("Сохранить|Save"),
+        t("Не сохранять|Don’t save"),
+        t("Отмена|Cancel"),
+      ),
+      save,
+      discard,
+      parent,
+    ),
+  );
 const confirmAction = (
   question,
   detail,
@@ -155,14 +173,27 @@ const head = {
   sub: shown.sub ? t(shown.sub) : "",
   back: tab < 0 ? shown.previous : "",
   close:
-    shown.base === "PROG.edit"
-      ? "PROG.confirm"
-      : fullscreen && shown.base !== "TRAIN.result"
+      fullscreen && shown.base !== "TRAIN.result"
         ? "TRAIN.today"
         : "H1",
   words,
   tools: shown.tools?.() ?? "",
 };
+// A page with changes holds Save in the bar. Back and Close ask before leaving.
+if (shown.saved) {
+  head.tools = h("save.busy", t("Сохраняем…|Saving…"));
+  if (fullscreen) head.back = "";
+}
+if (shown.save) {
+  head.tools = h(
+    "save.ready",
+    t("Сохранить|Save"),
+    shown.save,
+    !below && !shown.failed,
+  );
+  if (head.back) head.back = shown.leave;
+  head.close = shown.leave;
+}
 if (tab >= 0)
   Object.assign(head, {
     tabs: workoutTabs.map(([name, to]) => [t(name), to]),
@@ -201,6 +232,7 @@ if (q.has("pick")) {
     if (!link) return;
     const to = link.dataset.jump;
     const index = journeys.findIndex((s) => s.id === to);
+    if (journeys[index]?.saved) q.set("saved", "1");
     if (index < 0) location.href = "../" + destination(to);
     else {
       q.set("state", index);
@@ -214,6 +246,16 @@ if (q.has("pick")) {
       location.search = q.toString();
     }
   });
+
+// After a click on Save the page closes by itself.
+if (current.saved && q.has("saved") && !q.has("pick"))
+  setTimeout(() => {
+    const index = journeys.findIndex((s) => s.id === current.saved);
+    q.delete("saved");
+    q.set("state", index);
+    location.href =
+      index < 0 ? "../" + destination(current.saved) : "?" + q;
+  }, 900);
 
 const timedRating = id === "TITLE.rate.chosen";
 if (timedRating) document.documentElement.dataset.autoStep = "rating";

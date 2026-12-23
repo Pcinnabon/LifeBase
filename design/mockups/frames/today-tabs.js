@@ -108,8 +108,8 @@ const tabs = [
     "D17Dark",
   ],
   [
-    "Сохранено",
-    "HOME.saved · Сохранено",
+    "Сохранение",
+    "HOME.saving · Сохранение",
     13,
     "M18",
     "D18Light",
@@ -210,6 +210,14 @@ const tabs = [
     "M30",
     "D30Light",
     "D30Dark",
+  ],
+  [
+    "Сохранить изменения?",
+    "HOME.leave · Сохранить изменения?",
+    13,
+    "M31",
+    "D31Light",
+    "D31Dark",
   ],
 ];
 document.documentElement.dataset.states = tabs.length;
