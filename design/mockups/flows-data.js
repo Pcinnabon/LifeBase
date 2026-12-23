@@ -367,9 +367,12 @@ section("Тренировки", "pulse");
 flow(
   "train",
   "Провести тренировку",
-  "TRAIN.today T5 T5.complete TRAIN.result",
+  "TRAIN.today T5 T5.complete TRAIN.result TRAIN.today.done",
   "TRAIN.today|Нет занятий|TRAIN.today.empty PROG.new",
   "TRAIN.today|После перерыва|CAL.shift.break",
+  "TRAIN.today|День отдыха|TRAIN.today.rest T5",
+  "T5|Закрыть и вернуться позже|TRAIN.today.open T5",
+  "T5|Удалить запись|T5.delete TRAIN.today",
 );
 flow(
   "timer",
@@ -381,14 +384,16 @@ flow(
 flow(
   "exercise",
   "Упражнение на время",
-  "T5 TRAIN.timer.exercise TRAIN.timer",
-  "T5|На каждую сторону|TRAIN.timer.side",
+  "T5 TRAIN.timer.prepare TRAIN.timer.exercise TRAIN.timer",
+  "TRAIN.timer.prepare|На каждую сторону|TRAIN.timer.side",
 );
 flow(
   "practice",
   "Выполнить чек-лист",
-  "TRAIN.today TRAIN.practice",
+  "TRAIN.today TRAIN.practice TRAIN.today.done",
   "TRAIN.practice|Короткая версия|TRAIN.practice.short",
+  "TRAIN.practice|Завершить раньше|TRAIN.practice.finish",
+  "TRAIN.practice|Удалить запись|TRAIN.practice.delete",
 );
 flow(
   "result",
@@ -401,14 +406,16 @@ flow(
   "Добавить программу",
   "PROG.list.empty PROG.new PROG.new.samples PROG.new.preview PROG.card.days PROG.card",
   "PROG.new|Ошибка в файле|PROG.new.invalid PROG.edit",
+  "PROG.new|С нуля|PROG.edit PROG.card.days",
 );
 flow(
   "routine",
   "Настроить чек-лист",
-  "PROG.list PROG.card.practice PROG.practice PROG.practice.saving",
+  "PROG.list PROG.card.practice PROG.practice PROG.practice.item PROG.practice.saving",
+  "PROG.practice|Добавить пункт|PROG.practice.new",
   "PROG.practice|Выйти без сохранения|PROG.practice.leave",
   "PROG.practice.saving|Ошибка|PROG.practice.error",
-  "PROG.list|Новый чек-лист|PROG.new PROG.practice",
+  "PROG.list|Новый чек-лист|PROG.new PROG.practice PROG.card.days PROG.card.practice",
 );
 flow(
   "days",
@@ -416,22 +423,35 @@ flow(
   "PROG.list PROG.card PROG.card.days",
 );
 flow(
+  "look",
+  "Посмотреть упражнения",
+  "PROG.list PROG.card PROG.card.a PROG.card.a.next",
+  "PROG.card|День B|PROG.card.b PROG.card.b.next",
+  "PROG.list|Чек-лист|PROG.card.practice PROG.card.full",
+  "PROG.card.practice|Короткая версия|PROG.card.short",
+);
+flow(
   "editor",
   "Редактор программы",
   "PROG.card PROG.edit PROG.edit.day PROG.edit.load",
   "PROG.edit|Сохранить|PROG.edit.warning PROG.edit.saving PROG.edit.error",
   "PROG.edit|Выйти|PROG.confirm",
+  "PROG.edit|Изменить фазу|PROG.edit.phase",
 );
 flow(
   "archive",
   "Архив программ",
-  "PROG.card PROG.archive.confirm PROG.archive PROG.archive.delete",
-  "PROG.archive|Восстановить|PROG.card.days",
+  "PROG.card PROG.card.menu PROG.archive.confirm PROG.archive PROG.archive.menu PROG.archive.delete",
+  "PROG.card|Меню чек-листа|PROG.card.practice.menu",
+  "PROG.archive.menu|Восстановить или начать заново|PROG.card.days",
 );
 flow(
   "calendar",
   "День в календаре",
   "CAL.day TRAIN.today.miss",
+  "CAL.day|Открыть запись|T5.record T5.complete",
+  "CAL.day|Запись чек-листа|TRAIN.practice.record",
+  "CAL.day|Сделано не до конца|TRAIN.practice.record.partial",
   "CAL.day|Загрузка|CAL.day.loading CAL.day.error",
 );
 flow(
@@ -442,7 +462,7 @@ flow(
 flow(
   "shift",
   "Сдвинуть план",
-  "PROG.card CAL.shift",
+  "PROG.card PROG.card.menu CAL.shift",
   "PROG.card|После перерыва|CAL.shift.break",
 );
 flow(
@@ -472,6 +492,7 @@ flow(
   "replace-weight",
   "Изменить вес за сегодня",
   "Z.weight Z.history.edit Z.weight",
+  "Z.weight|Сегодня ещё не записан|Z.weight.due Z.history.add",
 );
 flow(
   "before",

@@ -351,7 +351,6 @@ html:not(.dark) {
 .sc-card,
 .card,
 .jr-label,
-.jr-progress,
 .jr-record,
 .ds-skeleton div,
 .ds-skeleton > b,
@@ -623,6 +622,10 @@ body.one-colour {
 }
 body.one-colour svg[data-ds^="art."] {
   --paper: var(--background);
+}
+/* A dialog over such a page is as white as over any other. */
+html:not(.dark) body.one-colour dialog {
+  background: var(--calm);
 }
 /* The bar of a section turns from the section's colour to the page colour and back. */
 .jr-layout {

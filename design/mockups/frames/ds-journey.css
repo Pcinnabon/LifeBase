@@ -87,6 +87,19 @@
 .jr-row b {
   text-align: right;
 }
+.jr-row span {
+  flex: 0 0 auto;
+  max-width: 60%;
+}
+.jr-row + .jr-row {
+  margin-top: -12px;
+  padding-top: 6px;
+  min-height: 54px;
+  border-top: 1px solid var(--outline-variant);
+}
+.app-sheet > .jr-row + .jr-row {
+  margin-top: -14px;
+}
 .jr-row span,
 .jr-set span {
   color: var(--on-surface-variant);
@@ -179,9 +192,47 @@
   background: none;
   border-radius: 0;
 }
-.jr-panel .jr-set {
-  margin-top: -12px;
+.jr-set + .jr-set {
   border-top: 1px solid var(--outline-variant);
+}
+.jr-lines.ds-skeleton div {
+  grid-template-columns: 44px 1fr;
+  gap: 16px;
+  padding: 6px 0;
+  border-radius: 0;
+}
+.jr-lines.ds-skeleton i {
+  height: 44px;
+  border-radius: var(--r-control);
+}
+/* The shapes of a calendar and of a page with a chart. */
+.jr-wait.ds-skeleton {
+  gap: 14px;
+}
+.jr-wait :is(p, h2, i, .chart) {
+  display: block;
+  margin: 0;
+  height: 16px;
+  width: 55%;
+  border-radius: var(--r-control);
+  background: var(--surface-container-high);
+}
+.ds-skeleton.jr-wait h2 {
+  width: 70%;
+  height: 40px;
+}
+.jr-wait section {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.ds-skeleton.jr-wait section i {
+  width: auto;
+  height: 48px;
+}
+.ds-skeleton.jr-wait .chart {
+  width: auto;
+  height: 160px;
 }
 .jr-set b {
   flex: 1;
@@ -203,15 +254,20 @@
   color: var(--ink);
   box-shadow: none;
 }
-.jr-progress {
+/* The sets of a session stay in the bar while the exercises scroll. */
+.jr-progress.jr-progress.jr-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 0;
+  padding: 0 20px 14px;
+  border-radius: 0;
   background: var(--tone);
   color: var(--ink);
-  padding: 20px;
-  display: grid;
-  gap: 12px;
 }
 .jr-progress b {
-  font: 700 30px/1 Unbounded;
+  font: 700 22px/1 Unbounded;
 }
 .jr-progress div {
   height: 8px;
@@ -233,6 +289,20 @@
   top: -4px;
   width: 2px;
   background: var(--ink);
+}
+.jr-progress span {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (min-width: 960px) {
+  .jr-progress.jr-progress.jr-progress {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 0 32px 16px;
+  }
+  .jr-progress span {
+    grid-column: auto;
+  }
 }
 
 /* The timer: a bar at the bottom that expands to the whole screen, both in the section's colour. */
@@ -301,6 +371,10 @@
 }
 .jr-layout.timer .jr-content > * {
   width: 100%;
+}
+/* With a hint above it the ring gets smaller, so it never touches the buttons. */
+.jr-layout.timer aside ~ .jr-clock {
+  max-width: 256px;
 }
 .jr-layout.timer p {
   color: inherit;
@@ -446,6 +520,24 @@
 .jr-legend .miss:before {
   box-shadow: inset 0 0 0 2px var(--error);
 }
+/* Started but not enough to count: half a fill. */
+.jr-month .part,
+.jr-legend .part:before {
+  background: linear-gradient(to top, var(--tint) 50%, transparent 0);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--deep) 70%, transparent);
+}
+.jr-month .part {
+  color: var(--deep);
+  font-weight: 700;
+}
+/* No blame for a day the person could not train. */
+.jr-month .cant,
+.jr-legend .cant:before {
+  background: var(--surface-container-high);
+}
+.jr-month .cant {
+  color: var(--on-surface-variant);
+}
 .jr-month .plan:after {
   content: "";
   position: absolute;
@@ -511,10 +603,50 @@
 .jr-layout.health .jr-plot svg {
   color: var(--on-health-container);
 }
-.jr-goal b {
-  display: block;
-  text-align: right;
-  color: var(--deep);
+.jr-plot > div {
+  padding-right: 10%;
+}
+.jr-plot text {
+  fill: var(--on-surface-variant);
+  stroke: none;
+  font: 400 12px "Golos Text";
+}
+.jr-plot path.goal {
+  stroke-width: 1.5;
+}
+.jr-plot text.goal,
+.jr-plot text.now {
+  fill: currentColor;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface-container);
+  stroke-width: 4px;
+}
+.jr-plot text.now {
+  font-size: 14px;
+  font-weight: 700;
+}
+/* A record is its date and its value on one line. */
+.jr-dated {
+  width: 100%;
+  height: 56px;
+  padding: 0;
+  gap: 12px;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.jr-dated + .jr-dated {
+  margin-top: -14px;
+  border-top: 1px solid var(--outline-variant);
+}
+.jr-dated span {
+  flex: 1;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+}
+.jr-dated b {
+  font-weight: 600;
 }
 .jr-bars {
   display: grid;
@@ -604,6 +736,11 @@
     display: flex;
     flex-wrap: wrap;
   }
+  .app-moment ~ :is(label, .bad) {
+    width: 100%;
+    max-width: 360px;
+    justify-self: center;
+  }
   .app-moment ~ .jr-actions {
     justify-content: center;
   }
@@ -676,6 +813,7 @@
 .jr-exercise p {
   font-size: 15px;
 }
-.jr-panel.jr-exercise .jr-set {
-  margin-top: 0;
+/* The list of sets starts with a hairline under the name and the tip. */
+.jr-exercise > div {
+  border-top: 1px solid var(--outline-variant);
 }

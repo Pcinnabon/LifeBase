@@ -102,6 +102,7 @@ const links = (html, ...targets) => {
 let day = Number(q.get("day")) || 14;
 // A question or a form opens over the screen that asked for it.
 let strip = "",
+  meter = "",
   below = null,
   modal = "",
   after = "";
@@ -110,6 +111,11 @@ const over = (parent, dialog) => {
     typeof parent === "string" ? journeys.find((s) => s.id === parent) : parent;
   modal = dialog;
   return below.render();
+};
+// The sets of a session stand in the bar and stay in sight.
+const progress = (...args) => {
+  meter = j("progress", ...args);
+  return "";
 };
 const ask = (parent, question, detail, yes, no) =>
   over(parent, DS.dialog(t(question), t(detail), yes, no));
@@ -179,7 +185,7 @@ const head = {
         ? "TRAIN.today"
         : "H1",
   words,
-  offline: strip,
+  offline: meter + strip,
   tools: shown.tools?.() ?? "",
 };
 // A page with changes holds Save in the bar. Back and Close ask before leaving.
@@ -192,9 +198,9 @@ if (shown.save) {
     "save.ready",
     t("Сохранить|Save"),
     shown.save,
-    !below && !shown.failed,
+    !below && !shown.failed && !shown.part,
   );
-  if (head.back) head.back = shown.leave;
+  if (head.back && !shown.part) head.back = shown.leave;
   head.close = shown.leave;
 }
 if (tab >= 0)
@@ -203,7 +209,8 @@ if (tab >= 0)
     on: tab,
   });
 if (fullscreen && shown.previous === head.close) head.back = "";
-if (shown.base === "PROG.list" && shown.id !== "PROG.list.loading") {
+// Without a list the page has its own main button.
+if (shown.id === "PROG.list") {
   head.tools = h("bar.action", "Plus", t("Добавить|Add"), "PROG.new");
   after += h("fab", t("Добавить|Add"), "PROG.new");
 }

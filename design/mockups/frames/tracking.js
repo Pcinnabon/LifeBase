@@ -11,7 +11,7 @@ groupOf(21, "CAL.day", "", (p) => {
     if (day === 14)
       return (
         name +
-        strength("7 из 10 · Зачтено|7 of 10 · Counted", "TRAIN.result") +
+        strength("7 из 10 · Зачтено|7 of 10 · Counted", "T5.record") +
         routine("Ещё не отмечена|Not logged yet", "TRAIN.practice")
       );
     if (day > 14)
@@ -25,14 +25,21 @@ groupOf(21, "CAL.day", "", (p) => {
     return (
       name +
       (done
-        ? strength("10 из 10 · Зачтено|10 of 10 · Counted", "TRAIN.result")
+        ? strength("10 из 10 · Зачтено|10 of 10 · Counted", "T5.record")
         : "") +
       ([8, 10, 13].includes(day)
         ? routine(
-            "Пропуск · Указать причину|Missed · Add a reason",
+            day === 13
+              ? "Пропуск · Указать причину|Missed · Add a reason"
+              : "Пропуск · Не могу|Missed · Can’t",
             "TRAIN.today.miss",
           )
-        : routine("Зачтено|Counted", "TRAIN.practice"))
+        : day === 4
+          ? routine(
+              "4 из 8 · Не зачтено|4 of 8 · Not counted",
+              "TRAIN.practice.record.partial",
+            )
+          : routine("Зачтено|Counted", "TRAIN.practice.record"))
     );
   };
   const month = (range = []) =>
@@ -47,7 +54,9 @@ groupOf(21, "CAL.day", "", (p) => {
       j(
         "legend",
         t("Зачтено|Counted"),
+        t("Не до конца|Partly done"),
         t("Пропуск|Missed"),
+        t("Не могу|Can’t"),
         t("По плану|Planned"),
       ),
     );
@@ -58,7 +67,7 @@ groupOf(21, "CAL.day", "", (p) => {
       selected() + alt("Отметить период|Mark a period", "CAL.bulk"),
     ),
   );
-  p("loading", title, () => j("loading"));
+  p("loading", title, () => j("split", j("loading.month"), j("loading")));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "CAL.day"),
   );
@@ -79,7 +88,7 @@ groupOf(21, "CAL.day", "", (p) => {
         choice("Все/Силовая/Зарядка|All/Strength/Routine", 0),
         heading("Причина для 2 пропусков|Reason for 2 missed days"),
         choice(
-          "Нет возможности/Нет желания/Без причины|I can’t/I don’t feel like it/No reason",
+          "Не могу/Не хочу/Без причины|I can’t/I don’t feel like it/No reason",
           0,
         ),
         go("Отметить|Apply", "CAL.day"),
@@ -96,7 +105,7 @@ groupOf(21, "CAL.shift", "PROG.card", (p) => {
       note(
         "Сейчас неделя 3. Записи прошлых занятий останутся.|Now on week 3. Past records stay.",
       ),
-      go("На неделю назад|Back one week", "PROG.card"),
+      alt("На неделю назад|Back one week", "PROG.card"),
       alt("На неделю вперёд|Forward one week", "PROG.card"),
       heading("История|History"),
       row("12 июня|June 12", "−1 неделя|−1 week"),
@@ -115,8 +124,8 @@ groupOf(21, "CAL.shift", "PROG.card", (p) => {
           "Вернуть «Силовую» на две недели назад, чтобы начать легче?|Move Strength two weeks back for an easier start?",
         ),
         actions(
-          go("Вернуть|Move back", "TRAIN.today"),
-          alt("Оставить план|Keep plan", "TRAIN.today"),
+          alt("Вернуть|Move back", "TRAIN.today"),
+          ghost("Оставить план|Keep plan", "TRAIN.today"),
         ),
       ) + over("TRAIN.today", ""),
     "",
@@ -124,21 +133,22 @@ groupOf(21, "CAL.shift", "PROG.card", (p) => {
 });
 groupOf(21, "CAL.stats", "", (p) => {
   const title = "Статистика|Statistics";
-  const stats = (year) =>
+  const filters = (period) =>
     links(
-      choice("Месяц/Квартал/Год/Всё|Month/Quarter/Year/All", year ? 2 : 0),
+      choice("Месяц/Квартал/Год/Всё|Month/Quarter/Year/All", period),
       "CAL.stats",
       "CAL.stats",
       "CAL.stats.year",
       "CAL.stats.year",
-    ) +
-    choice("Все/Силовая/Зарядка|All/Strength/Routine", 0) +
+    ) + choice("Все/Силовая/Зарядка|All/Strength/Routine", 0);
+  const stats = (year) =>
+    filters(year ? 2 : 0) +
     summary(
-      year ? "84 %|84%" : "83 %|83%",
+      year ? "96 %|96%" : "88 %|88%",
       year ? "2027 год|2027" : "Июнь|June",
       year
-        ? "200 из 238 занятий. Дни без возможности не считаются.|200 of 238 sessions. Days you couldn’t train are excluded."
-        : "15 из 18 занятий. Дни без возможности не считаются.|15 of 18 sessions. Days you couldn’t train are excluded.",
+        ? "200 из 208 занятий. Ещё 30 не было возможности, они не считаются.|200 of 208 sessions. 30 more when you couldn’t train are left out."
+        : "14 из 16 занятий. Ещё 2 не было возможности, они не считаются.|14 of 16 sessions. 2 more when you couldn’t train are left out.",
     ) +
     j(
       "split",
@@ -154,13 +164,14 @@ groupOf(21, "CAL.stats", "", (p) => {
             )
           : j(
               "bars",
-              [1, 2, 1, 2, 1, 1, 2, 0, 2, 0, 2, 1, 0],
+              [1, 2, 1, 1, 1, 1, 2, 0, 2, 0, 2, 1, 0],
               t("1 июня/7 июня/13 июня|June 1/June 7/June 13").split("/"),
               t("2 занятия|2 sessions"),
               t("Занятия по дням|Sessions by day"),
             ),
-        row("Подходы|Sets", year ? "690 / 740" : "46 / 50"),
+        row("Подходы|Sets", year ? "1790 / 1830" : "126 / 130"),
         row("Разминки|Warm-ups", year ? "68 / 74" : "5 / 5"),
+        row("Не до конца|Partly done", year ? "2" : "1"),
       ),
       panel(
         heading("Серия и рекорд|Streak and best"),
@@ -169,9 +180,9 @@ groupOf(21, "CAL.stats", "", (p) => {
       ) +
         panel(
           heading("Причины пропусков|Missed days"),
-          row("Нет возможности|Can’t", year ? "30" : "2"),
-          row("Нет желания|Don’t feel like it", year ? "5" : "0"),
-          row("Без причины|No reason", year ? "3" : "1"),
+          row("Не могу|Can’t", year ? "30" : "2"),
+          row("Не хочу|Don’t feel like it", year ? "5" : "0"),
+          row("Без причины|No reason", "1"),
         ),
     ) +
     task(
@@ -188,6 +199,7 @@ groupOf(21, "CAL.stats", "", (p) => {
     "empty",
     title,
     () =>
+      filters(0) +
       summary(
         "Пока нет данных|No data yet",
         "",
@@ -195,7 +207,7 @@ groupOf(21, "CAL.stats", "", (p) => {
         "Inbox",
       ) + go("За всё время|All time", "CAL.stats.year"),
   );
-  p("loading", title, () => j("loading"));
+  p("loading", title, () => j("loading.chart"));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "CAL.stats"),
   );
@@ -203,26 +215,34 @@ groupOf(21, "CAL.stats", "", (p) => {
 groupOf(22, "Z.weight", "", (p) => {
   const title = "Здоровье|Health";
   // Today's weight, the chart and the records on one page.
-  const page = ({ goal = true, readonly = false } = {}) => {
+  // "due" is the same page before today's weight is logged.
+  const page = ({ goal = true, readonly = false, due = readonly } = {}) => {
     const records = [
       ["14 июня|June 14", "72,4 кг|72.4 kg"],
       ["12 июня|June 12", "72,6 кг|72.6 kg"],
       ["7 июня|June 7", "73,1 кг|73.1 kg"],
-    ].slice(+readonly);
-    const dates = t("1 июн/7 июн/14 июн|Jun 1/Jun 7/Jun 14").split("/");
-    const toGoal = readonly
+    ].slice(+due);
+    const dates = t(
+      due
+        ? "1 июн/7 июн/12 июн|Jun 1/Jun 7/Jun 12"
+        : "1 июн/7 июн/14 июн|Jun 1/Jun 7/Jun 14",
+    ).split("/");
+    const change = due ? "−1,0 кг|−1.0 kg" : "−1,2 кг|−1.2 kg";
+    const toGoal = due
       ? "До цели 2,6 кг|2.6 kg to goal"
       : "До цели 2,4 кг|2.4 kg to goal";
     return (
       summary(
-        readonly ? "72,6 кг|72.6 kg" : "72,4 кг|72.4 kg",
-        readonly ? "12 июня|June 12" : "Сегодня|Today",
+        due ? "72,6 кг|72.6 kg" : "72,4 кг|72.4 kg",
+        due ? "12 июня|June 12" : "Сегодня|Today",
         goal ? toGoal : "−1,2 кг за месяц|−1.2 kg this month",
       ) +
       (readonly
         ? ""
         : actions(
-            go("Изменить вес|Edit weight", "Z.history.edit"),
+            due
+              ? go("Записать за сегодня|Log today", "Z.history.add")
+              : go("Изменить вес|Edit weight", "Z.history.edit"),
             alt(
               goal ? "Цель · 70 кг|Goal · 70 kg" : "Задать цель|Set a goal",
               "Z.goal",
@@ -232,26 +252,43 @@ groupOf(22, "Z.weight", "", (p) => {
         "split",
         panel(
           choice("Месяц/Квартал/Год/Всё|Month/Quarter/Year/All", 0),
-          goal
-            ? j("goalTrend", dates, t("Цель · 70 кг|Goal · 70 kg"))
-            : j("trend", dates),
-          row("Изменение|Change", "−1,2 кг|−1.2 kg"),
-          row("Мин. / макс.|Low / high", "72,4 / 73,6|72.4 / 73.6"),
+          j(
+            "trend",
+            dates,
+            [
+              [1, 73.6],
+              [3, 73.3],
+              [5, 73.4],
+              [7, 73.1],
+              [9, 72.8],
+              [12, 72.6],
+              [14, 72.4],
+            ].slice(0, due ? -1 : undefined),
+            goal ? [t("Цель 70 кг|Goal 70 kg"), 70] : null,
+            t(due ? "72,6|72.6" : "72,4|72.4"),
+          ),
+          row("Изменение|Change", change),
+          row(
+            "Мин. / макс.|Low / high",
+            due ? "72,6 / 73,6|72.6 / 73.6" : "72,4 / 73,6|72.4 / 73.6",
+          ),
         ),
         heading("Записи|Records") +
           (readonly
             ? panel(...records.map(([date, value]) => row(date, value)))
             : records
                 .map(([date, value]) =>
-                  task(date, value, "Z.history.edit", "Scale"),
+                  jump(j("dated", t(date), t(value)), "Z.history.edit"),
                 )
                 .join("") +
-              alt("Добавить за другой день|Add another day", "Z.history.add")),
+              alt("Добавить за другой день|Add another day", "Z.history.add") +
+              ghost("Показать ещё|Show more", "Z.weight")),
       )
     );
   };
   p("", title, () => page());
-  p("loading", title, () => j("loading"));
+  p("due", title, () => page({ due: true }));
+  p("loading", title, () => j("loading.chart"));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "Z.weight"),
   );
@@ -261,27 +298,29 @@ groupOf(22, "Z.weight", "", (p) => {
     () =>
       offline("Показана сохранённая копия|This is a saved copy") + page({ readonly: true }),
   );
-  const first = (action, value = "", error = "") =>
+  const first = (action, value = "", error = "", failure = "") =>
     summary(
       "Первое измерение|First weigh-in",
       "",
       "Для графика понадобится две записи.|Two records unlock the chart.",
       "Balance",
     ) +
+    failure +
     field("Вес, кг|Weight, kg", value, error) +
     action;
   p("empty", title, () => first(go("Сохранить|Save", "Z.weight")));
-  p("pending", "Сохранение веса|Saving weight", () =>
+  p("pending", title, () =>
     first(
       DS.button("next", t("Сохраняем…|Saving…"), "primary", "", "health", true),
       "72,4|72.4",
     ),
   );
-  p("retry", "Ошибка сохранения веса|Could not save weight", () =>
+  p("retry", title, () =>
     first(
-      h("text.error", t("Не удалось сохранить вес.|Could not save weight.")) +
-        go("Повторить|Retry", "Z.weight"),
+      go("Повторить|Retry", "Z.weight"),
       "72,4|72.4",
+      "",
+      h("text.error", t("Не удалось сохранить вес.|Could not save weight.")),
     ),
   );
   p("invalid", title, () =>
@@ -303,7 +342,7 @@ groupOf(22, "Z.weight", "", (p) => {
       field("Вес, кг|Weight, kg", "72,4|72.4") +
       actions(
         go("Записать и начать|Log and start", "T5"),
-        alt("Пропустить|Skip", "T5"),
+        ghost("Пропустить|Skip", "T5"),
       ),
     "TRAIN.today",
   );
@@ -327,7 +366,7 @@ groupOf(22, "Z.weight", "", (p) => {
 groupOf(22, "Z.history", "Z.weight", (p) => {
   const form = (title, value, ...buttons) =>
     sheet(
-      "Z.weight",
+      value ? "Z.weight" : "Z.weight.due",
       title,
       field("Дата|Date", "14.06.2027|06/14/2027"),
       field("Вес, кг|Weight, kg", value),
