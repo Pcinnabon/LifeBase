@@ -19,7 +19,7 @@ function programs(open) {
   const archived = (name, detail, glyph) =>
     task(name, detail, "PROG.archive.menu", glyph);
   return (
-    task("Силовая|Strength", "Пн · Ср · Пт|Mon · Wed · Fri", "PROG.card") +
+    task("Силовая|Strength", "Пн · Ср · Пт · 8 из 12|Mon · Wed · Fri · 8 of 12", "PROG.card") +
     task(
       "Зарядка|Morning routine",
       "Каждый день|Every day",
@@ -55,29 +55,44 @@ groupOf(20, "PROG.list", "", (p) => {
     retry("Проверьте подключение.|Check your connection.", "PROG.list"),
   );
 });
+// What a program holds before it is saved: a sample, a file or a pasted answer.
+const rule =
+  "Когда легко во всех подходах, прибавьте 2 кг.|Once every set feels easy, add 2 kg.";
+const programView = (errors = [], skipped = "") =>
+  summary(
+    "Силовая|Strength",
+    "12 тренировок|12 workouts",
+    "3 раза в неделю · Гантели и коврик|3 days a week · Dumbbells and a mat",
+  ) +
+  (errors.length ? errors.map((x) => h("text.error", t(x))).join("") : note(rule)) +
+  (skipped ? note(skipped) : "") +
+  panel(
+    heading("Тренировки по очереди|Workouts in turn"),
+    line("Верх|Upper body", "Варианты А и Б · 9 упражнений|Variants A and B · 9 exercises", "PROG.new.preview"),
+    line("Низ|Lower body", "Варианты А и Б · 5 упражнений|Variants A and B · 5 exercises", "PROG.new.preview"),
+  );
 groupOf(20, "PROG.new", "PROG.list", (p) => {
   p("", "Новое занятие|New activity", () =>
     sheet(
       "PROG.list",
       "Новое занятие|New activity",
       task(
+        "С нейросетью|With an AI assistant",
+        "Составить или загрузить файл|Build one or load a file",
+        "PROG.ai",
+        "Spark",
+      ),
+      task(
         "Из примеров|Samples",
         "Готовые занятия|Ready activities",
         "PROG.new.samples",
         "Library",
       ),
-      task("Из файла|From a file", "JSON", "PROG.new.preview", "FileJson"),
       task(
-        "Программа с нуля|New program",
-        "Фазы и нагрузки|Phases and loads",
-        "PROG.edit",
+        "С нуля|From scratch",
+        "Свои упражнения|Your own exercises",
+        "PROG.practice.empty",
         "Pencil",
-      ),
-      task(
-        "Чек-лист с нуля|New checklist",
-        "Полный и короткий|Full and short",
-        "PROG.practice",
-        "ListChecks",
       ),
       ghost("Отмена|Cancel", "PROG.list"),
     ),
@@ -98,31 +113,11 @@ groupOf(20, "PROG.new", "PROG.list", (p) => {
         "ListChecks",
       ),
   );
-  // The same preview for a sample and a file. A mistake in the file is shown in its place.
-  const preview = (error) =>
-    summary(
-      "Силовая|Strength",
-      "3 раза в неделю|3 days a week",
-      "8 недель · Гантели|8 weeks · Dumbbells",
-    ) +
-    panel(
-      row("Фазы|Phases", "2 × 4 недели|2 × 4 weeks"),
-      row("День A|Day A", "Приседания, тяга, отжимания, планка|Squats, rows, push-ups, plank"),
-      error
-        ? h(
-            "text.error",
-            t(
-              "Приседания: укажите нагрузку второй фазы.|Squats: add a load for phase 2.",
-            ),
-          )
-        : "",
-      row("День B|Day B", "Выпады, жим, мостик|Lunges, press, bridge"),
-    );
   p(
     "preview",
     "Просмотр|Preview",
     () =>
-      preview(false) +
+      programView() +
       actions(
         go("Выбрать дни|Choose days", "PROG.card.days"),
         alt("Изменить перед стартом|Edit first", "PROG.edit"),
@@ -133,37 +128,224 @@ groupOf(20, "PROG.new", "PROG.list", (p) => {
     "invalid",
     "Просмотр|Preview",
     () =>
-      preview(true) +
+      programView([
+        "Верх, вариант А, «Жим гантелей»: нет повторений или времени.|Upper body, variant A, Dumbbell press: no repetitions or time.",
+        "Низ, вариант Б, «Стульчик у стены»: время «сорок», а нужно число секунд.|Lower body, variant B, Wall sit: the time is “forty”, a number of seconds is needed.",
+      ]) +
       actions(
-        go("Исправить в редакторе|Fix in the editor", "PROG.edit"),
-        alt("Выбрать другой файл|Pick another file", "PROG.new.preview"),
+        go("Скопировать ошибку для нейросети|Copy the error for the assistant", "PROG.new.invalid"),
+        alt("Исправить самому|Fix it myself", "PROG.edit.load"),
+        ghost("Загрузить другой файл|Load another file", "PROG.ai.copied"),
       ),
     "PROG.new",
   );
+  // Fields the app does not know do not stop a program: they are named and left out.
+  p(
+    "skipped",
+    "Просмотр|Preview",
+    () =>
+      programView(
+        [],
+        "Лишние поля пропущены: tempo, rpe.|Unknown fields left out: tempo, rpe.",
+      ) + go("Выбрать дни|Choose days", "PROG.card.days"),
+    "PROG.new",
+  );
 });
-// One set of fields for an exercise of a program and an item of a checklist.
-const loadFields = ({ sets, reps, time, weight, rest, tip, checks }) =>
-  '<div class="jr-pair">' +
-  field("Подходы|Sets", sets) +
-  field("Повторения|Reps", reps) +
-  field("Время, с|Duration, s", time) +
-  (weight === undefined ? "" : field("Вес, кг|Weight, kg", weight)) +
-  field("Отдых, с|Rest, s", rest) +
-  "</div>" +
-  field("Подсказка|Tip", tip) +
-  "<div>" +
-  checks
-    .map(([name, on]) => j(on ? "checked" : "set", t(name), ""))
-    .join("") +
-  "</div>";
+// The request goes to any assistant as text or as a file, the program comes back the same way.
+groupOf(20, "PROG.ai", "PROG.new", (p) => {
+  const steps = ({ fix = false, copied = false, failed = "" } = {}) => {
+    const here = fix ? "PROG.ai.fix" : "PROG.ai.copied",
+      ready = fix ? "PROG.ai.next" : "PROG.new.preview";
+    return panel(
+      j(
+        "step",
+        1,
+        t("Отправьте запрос нейросети|Send the request to an assistant"),
+        t(
+          fix
+            ? "В нём программа и итоги 8 тренировок. Имени и почты нет.|It holds the program and the results of 8 workouts. No name or email."
+            : "Подойдёт любая. В запросе только правила, ваших данных нет.|Any assistant will do. The request holds rules only, none of your data.",
+        ),
+        actions(
+          copied
+            ? alt("Скопировано|Copied", here)
+            : go("Скопировать текст|Copy the text", here),
+          alt("Скачать файлом|Download as a file", here),
+          ghost("Что в запросе|What’s inside", fix ? "PROG.ai.text.fix" : "PROG.ai.text"),
+        ),
+      ),
+      j(
+        "step",
+        2,
+        t("Ответьте на вопросы|Answer the questions"),
+        t(
+          fix
+            ? "Нейросеть спросит, что было легко, тяжело или больно, расскажет, что поменяет, и пришлёт программу в формате JSON.|The assistant asks what was easy, hard or painful, tells you what it will change and sends the program as JSON."
+            : "Нейросеть спросит про снаряды, цель и время, потом пришлёт программу в формате JSON.|The assistant asks about equipment, your goal and time, then sends the program as JSON.",
+        ),
+      ),
+      j(
+        "step",
+        3,
+        t("Загрузите программу|Load the program"),
+        failed
+          ? ""
+          : t("Файл JSON или блок кода с ним. Остальная переписка не нужна.|The JSON file or the code block with it. The rest of the chat is not needed."),
+        (failed ? h("text.error", t(failed)) : "") +
+          actions(
+            (copied ? go : alt)("Выбрать файл|Choose a file", ready),
+            alt("Вставить JSON|Paste JSON", fix ? "PROG.ai.paste.fix" : "PROG.ai.paste"),
+            failed ? ghost("Скопировать ошибку для нейросети|Copy the error for the assistant", here) : "",
+          ),
+      ),
+    );
+  };
+  const title = "С нейросетью|With an AI assistant";
+  p("", title, () => steps());
+  p("copied", title, () => steps({ copied: true }));
+  // Each refusal says what is wrong and what to do. Mistakes inside a program are PROG.new.invalid.
+  for (const [key, failed] of [
+    [
+      "invalid",
+      "Здесь нет JSON. Скопируйте блок кода целиком: от первой скобки { до последней }.|There is no JSON here. Copy the whole code block, from the first { to the last }.",
+    ],
+    [
+      "cut",
+      "JSON обрывается на упражнении «Тяга гантели». Попросите нейросеть прислать его целиком, лучше файлом.|The JSON breaks off at Dumbbell row. Ask the assistant to send all of it, best as a file.",
+    ],
+    [
+      "foreign",
+      "Это JSON, но не программа LifeBase. Отправьте нейросети запрос из шага 1.|This is JSON, but not a LifeBase program. Send the assistant the request from step 1.",
+    ],
+  ])
+    p(key, title, () => steps({ copied: true, failed }));
+  p("fix", "Обновить «Силовую»|Update Strength", () => steps({ fix: true }), "PROG.card");
+  const inside = (parent, ...rows) =>
+    sheet(
+      parent,
+      "Что в запросе|What’s inside",
+      ...rows,
+      ghost("Закрыть|Close", parent),
+    );
+  p(
+    "text",
+    title,
+    () =>
+      inside(
+        "PROG.ai",
+        row("Сначала спросит|Asks first", "Снаряды и тренажёры|Equipment"),
+        row("Потом|Then", "Цель, опыт, время, травмы|Goal, experience, time, injuries"),
+        row("Предложит|Suggests", "Самую простую программу|The simplest program"),
+        row("Пришлёт|Sends", "После вашего согласия|Once you agree"),
+      ),
+    "PROG.ai",
+  );
+  p(
+    "text.fix",
+    title,
+    () =>
+      inside(
+        "PROG.ai.fix",
+        row("Программа|Program", "Силовая|Strength"),
+        row("Итоги|Results", "8 тренировок|8 workouts"),
+        row("Пропуски|Missed", "2, с причинами|2, with reasons"),
+        row("Заметки|Notes", "1"),
+      ),
+    "PROG.ai.fix",
+  );
+  // A field, not the clipboard: every browser lets a person paste, few let a page read.
+  for (const [key, from, to] of [
+    ["paste", "PROG.ai.copied", "PROG.new.preview"],
+    ["paste.fix", "PROG.ai.fix", "PROG.ai.next"],
+  ])
+    p(
+      key,
+      title,
+      () =>
+        sheet(
+          from,
+          "Вставить JSON|Paste JSON",
+          note(
+            "Скопируйте в нейросети блок кода с программой: он начинается с { и кончается на }.|Copy the code block with the program: it starts with { and ends with }.",
+          ),
+          field("Программа в формате JSON|Program as JSON", '{ "format": "lifebase.program", …'.replaceAll('"', "&quot;")),
+          go("Проверить|Check", to),
+          ghost("Отмена|Cancel", from),
+        ),
+      from,
+    );
+  // The assistant has already explained what changes. The log, the streak and the statistics go on.
+  p(
+    "next",
+    "Новая версия|New version",
+    () =>
+      programView() +
+      panel(
+        row("Счёт тренировок|Workout count", "Начнётся заново|Starts over"),
+        row("Серия и статистика|Streak and statistics", "Продолжатся|Go on"),
+        actions(
+          go("Обновить программу|Update the program", "PROG.card"),
+          ghost("Не обновлять|Don’t update", "PROG.card"),
+        ),
+      ),
+    "PROG.ai.fix",
+  );
+});
+// The load is a table with a row for each set. A new exercise starts with one set of zeros,
+// a new set repeats the last one. Zero repetitions or seconds mean "to failure", zero kilograms "no weight".
+// Every set of an exercise has repetitions, or every set has a time.
+const loadTable = (rows, timed) => {
+  const load = t(timed ? "Время|Time" : "Повторения|Reps"),
+    weight = t("Вес, кг|Weight, kg");
+  return (
+    j("setHead", [t("Подход|Set"), load, weight]) +
+    rows
+      .map(([value, kilograms = "0"], i) =>
+        j(
+          "setEdit",
+          [
+            ["", i + 1],
+            [load, value],
+            [weight, kilograms],
+          ],
+          i + 1,
+          rows.length > 1 ? t("Удалить подход|Remove set") : "",
+        ),
+      )
+      .join("")
+  );
+};
+const exerciseFields = ({
+  rows = [["0"]],
+  timed = false,
+  rest = "00:00",
+  hint,
+  about,
+  each,
+  kinds = [],
+  here,
+}) =>
+  links(choice("Повторения/Время|Reps/Time", +timed), ...kinds) +
+  loadTable(rows, timed) +
+  alt("Добавить подход|Add set", here) +
+  note(
+    timed
+      ? "Время 00:00 — держать до отказа, 0 кг — без веса.|A time of 00:00 means to failure, 0 kg means no weight."
+      : "0 повторений — до отказа, 0 кг — без веса.|0 reps means to failure, 0 kg means no weight.",
+  ) +
+  field("Отдых|Rest", rest) +
+  j(each ? "checked" : "set", t("На каждую сторону|Each side"), "") +
+  field("Подсказка, видна в тренировке|Hint, shown in the workout", hint) +
+  field("Описание, открывается по нажатию|Description, opens on tap", about);
+// A workout without variants and stages: a list of exercises, for example a morning routine.
 groupOf(20, "PROG.practice", "PROG.list", (p) => {
-  const title = "Чек-лист|Checklist";
+  const title = "Редактор|Editor";
   const form = () =>
     [
       field("Название|Name", "Зарядка|Morning routine"),
-      field("Описание|Description"),
+      field("Тренировок в программе|Workouts in the program", "Без срока|No end"),
       panel(
-        heading("Пункты|Items"),
+        heading("Упражнения|Exercises"),
         editRow(
           "Ходьба на месте|Marching in place",
           "02:00 · И в короткой|02:00 · Also in short",
@@ -186,7 +368,7 @@ groupOf(20, "PROG.practice", "PROG.list", (p) => {
           "PROG.practice.item",
           "last",
         ),
-        alt("Добавить пункт|Add item", "PROG.practice.new"),
+        alt("Добавить упражнение|Add exercise", "PROG.practice.new"),
       ),
     ].join("");
   const save = { save: "PROG.practice.saving", leave: "PROG.practice.leave" };
@@ -204,68 +386,141 @@ groupOf(20, "PROG.practice", "PROG.list", (p) => {
     ...save,
     failed: true,
   });
-  // An item opens in the same kind of sheet as an exercise of a program.
+  // From scratch: a name and one exercise are enough.
+  p(
+    "empty",
+    "Новое занятие|New activity",
+    () =>
+      [
+        field("Название|Name", "Турник|Pull-up bar"),
+        field("Тренировок в программе|Workouts in the program", "Без срока|No end"),
+        panel(
+          heading("Упражнения|Exercises"),
+          editRow("Подтягивания|Pull-ups", "1 подход до отказа|1 set to failure", "PROG.edit.load", "only"),
+          alt("Добавить упражнение|Add exercise", "PROG.practice.new"),
+        ),
+        panel(
+          note(
+            "Для занятий по очереди, например «Верх» и «Низ».|For workouts in turn, such as Upper and Lower body.",
+          ),
+          alt("Добавить ещё тренировку|Add another workout", "PROG.edit"),
+        ),
+      ].join(""),
+    "PROG.list",
+    { save: "PROG.card.days", leave: "PROG.practice.leave" },
+  );
+  // The short version can have a load of its own.
   const item = (title, name, load) =>
     sheet(
       "PROG.practice",
       title,
-      field("Что сделать|What to do", name),
-      // The short version can have a load of its own, like a phase of a program.
+      field("Название|Name", name),
       choice("Полная/Короткая|Full/Short", 0),
-      loadFields(load),
+      exerciseFields(load),
+      j("checked", t("В короткой версии|In the short version"), ""),
       go("Готово|Done", "PROG.practice"),
       ghost("Отмена|Cancel", "PROG.practice"),
+      name ? del("Удалить упражнение|Delete exercise", "PROG.practice") : "",
     );
-  const checks = (each) => [
-    ["На каждую сторону|Each side", each],
-    ["В короткой версии|In the short version", true],
-  ];
   p(
     "item",
-    "Пункт|Item",
+    "Упражнение|Exercise",
     () =>
-      item("Пункт|Item", "Наклоны в стороны|Side bends", {
-        sets: "3",
-        reps: "10",
-        rest: "30",
-        tip: "Тянитесь вверх, а не вперёд|Reach up, not forward",
-        checks: checks(true),
+      item("Упражнение|Exercise", "Наклоны в стороны|Side bends", {
+        rows: [["10"], ["10"], ["10"]],
+        rest: "00:30",
+        hint: "Тянитесь вверх, а не вперёд|Reach up, not forward",
+        about: "Встаньте прямо, ноги на ширине плеч|Stand tall, feet shoulder-width apart",
+        each: true,
+        here: "PROG.practice.item",
       }),
     "PROG.practice",
   );
   p(
     "new",
-    "Новый пункт|New item",
-    () => item("Новый пункт|New item", "", { checks: checks(false) }),
+    "Новое упражнение|New exercise",
+    () => item("Новое упражнение|New exercise", "", {
+        here: "PROG.practice.new",
+      }),
     "PROG.practice",
   );
 });
-// What the card shows without opening the editor: exercises with the load of each phase.
-const planned = {
-  a: [
-    ["Приседания|Squats", "3 × 10 · 12 кг|3 × 10 · 12 kg", "4 × 6–8 · 14 кг|4 × 6–8 · 14 kg"],
-    ["Тяга гантели|Dumbbell row", "3 × 12 · 10 кг|3 × 12 · 10 kg", "4 × 8 · 12 кг|4 × 8 · 12 kg"],
-    ["Отжимания|Push-ups", "2 × 8", "3 × 10"],
-    ["Боковая планка|Side plank", "2 × 00:45", "2 × 01:00"],
+// What the card shows without opening the editor: the stages of each variant.
+const upperA = [
+    ["Разогрев|Warm-up", [["Ходьба|Walk", "02:00"], ["Отжимания от стены|Wall push-ups", "2 × 10"], ["Вращения плеч|Shoulder circles", "01:00"]]],
+    [
+      "Основная часть|Main part",
+      [
+        ["Жим гантелей|Dumbbell press", "3 × 8–12 · 8–12 кг|3 × 8–12 · 8–12 kg"],
+        ["Тяга гантели|Dumbbell row", "3 × 12 · 10 кг|3 × 12 · 10 kg"],
+        ["Отжимания|Push-ups", "2 × до отказа|2 × to failure"],
+        ["Боковая планка|Side plank", "2 × 00:45"],
+      ],
+    ],
+    ["Заминка|Cool-down", [["Растяжка груди|Chest stretch", "00:30"], ["Спокойное дыхание|Calm breathing", "01:00"]]],
   ],
-  b: [
-    ["Выпады|Lunges", "3 × 10 · 8 кг|3 × 10 · 8 kg", "4 × 8 · 10 кг|4 × 8 · 10 kg"],
-    ["Жим|Press", "3 × 10 · 12 кг|3 × 10 · 12 kg", "4 × 6 · 14 кг|4 × 6 · 14 kg"],
-    ["Мостик|Bridge", "2 × 12", "3 × 12"],
-  ],
-  full: [
-    ["Ходьба на месте|Marching in place", "02:00"],
-    ["Наклоны в стороны|Side bends", "3 × 10"],
-    ["Растяжка бёдер|Hip stretch", "2 × 01:00"],
-    ["Спокойное дыхание|Calm breathing", "2 × 01:30"],
-  ],
-  short: [
-    ["Ходьба на месте|Marching in place", "02:00"],
-    ["Наклоны в стороны|Side bends", "1 × 10"],
-    ["Растяжка бёдер|Hip stretch", "1 × 01:00"],
-    ["Спокойное дыхание|Calm breathing", "01:00"],
-  ],
-};
+  planned = {
+    a: upperA,
+    "a.next": [
+      upperA[0],
+      [
+        "Основная часть|Main part",
+        [
+          ["Жим над головой|Overhead press", "3 × 10 · 8 кг|3 × 10 · 8 kg"],
+          ["Подтягивания|Pull-ups", "3 × до отказа|3 × to failure"],
+          ["Разводка гантелей|Dumbbell fly", "3 × 12 · 6 кг|3 × 12 · 6 kg"],
+          ["Планка|Plank", "2 × 01:00"],
+        ],
+      ],
+      upperA[2],
+    ],
+    b: [
+      ["Разогрев|Warm-up", [["Ходьба|Walk", "02:00"]]],
+      [
+        "Основная часть|Main part",
+        [
+          ["Приседания|Squats", "3 × 10 · 12 кг|3 × 10 · 12 kg"],
+          ["Выпады|Lunges", "3 × 10 · 8 кг|3 × 10 · 8 kg"],
+          ["Мостик|Bridge", "2 × 12"],
+          ["Подъём на носки|Calf raises", "2 × 15"],
+        ],
+      ],
+    ],
+    "b.next": [
+      ["Разогрев|Warm-up", [["Ходьба|Walk", "02:00"]]],
+      [
+        "Основная часть|Main part",
+        [
+          ["Румынская тяга|Romanian deadlift", "3 × 10 · 14 кг|3 × 10 · 14 kg"],
+          ["Зашагивания|Step-ups", "3 × 10 · 8 кг|3 × 10 · 8 kg"],
+          ["Мостик на одной ноге|Single-leg bridge", "2 × 8"],
+          ["Стульчик у стены|Wall sit", "2 × 00:40"],
+        ],
+      ],
+    ],
+    full: [
+      [
+        "",
+        [
+          ["Ходьба на месте|Marching in place", "02:00"],
+          ["Наклоны в стороны|Side bends", "3 × 10"],
+          ["Растяжка бёдер|Hip stretch", "2 × 01:00"],
+          ["Спокойное дыхание|Calm breathing", "2 × 01:30"],
+        ],
+      ],
+    ],
+    short: [
+      [
+        "",
+        [
+          ["Ходьба на месте|Marching in place", "02:00"],
+          ["Наклоны в стороны|Side bends", "1 × 10"],
+          ["Растяжка бёдер|Hip stretch", "1 × 01:00"],
+          ["Спокойное дыхание|Calm breathing", "01:00"],
+        ],
+      ],
+    ],
+  };
 groupOf(20, "PROG.card", "PROG.list", (p) => {
   // Frequent actions are buttons, the rest waits under the dots in the bar.
   const manage = (edit) =>
@@ -277,18 +532,10 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
     tools: () =>
       jump(DS.button("more", art.Ellipsis, "icon", t("Ещё|More")), to),
   });
-  const menu = (card, name, shift) =>
+  const menu = (card, name) =>
     sheet(
       card,
       name,
-      shift
-        ? task(
-            "Сдвинуть план|Shift plan",
-            "Сейчас неделя 3|Now on week 3",
-            "CAL.shift",
-            "ArrowRight",
-          )
-        : "",
       task("Скачать|Download", "Файл JSON|JSON file", card, "Download"),
       task(
         "В архив|Archive",
@@ -298,27 +545,60 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
       ),
       ghost("Отмена|Cancel", card),
     );
+  const upcoming = () =>
+    panel(
+      heading("Тренировки по очереди|Workouts in turn"),
+      line("Верх|Upper body", "14 июня · Вариант А|June 14 · Variant A", "PROG.card.a"),
+      line("Низ|Lower body", "16 июня · Вариант А|June 16 · Variant A", "PROG.card.b"),
+    );
+  const update = () =>
+    task(
+      "Обновить с нейросетью|Update with an AI assistant",
+      "По итогам 8 тренировок|From the results of 8 workouts",
+      "PROG.ai.fix",
+      "Spark",
+    );
+  const streak = () =>
+    task(
+      "Статистика|Statistics",
+      "Серия 5 · рекорд 8|Streak 5 · best 8",
+      "CAL.stats",
+      "ChartColumn",
+    );
   p(
     "",
     "Силовая|Strength",
     () =>
       summary(
-        "Неделя 3|Week 3",
-        "Фаза 1 из 2|Phase 1 of 2",
+        "8 из 12|8 of 12",
+        "Тренировок пройдено|Workouts done",
         "Пн · Ср · Пт|Mon · Wed · Fri",
       ) +
-      panel(
-        heading("Дни по очереди|Days in turn"),
-        task("День A|Day A", "14 июня · 4 упражнения|June 14 · 4 exercises", "PROG.card.a"),
-        task("День B|Day B", "16 июня · 3 упражнения|June 16 · 3 exercises", "PROG.card.b"),
-      ) +
-      task(
-        "Статистика|Statistics",
-        "Серия 5 · рекорд 8|Streak 5 · best 8",
-        "CAL.stats",
-        "ChartColumn",
-      ) +
+      note(rule) +
+      upcoming() +
+      update() +
+      streak() +
       manage("PROG.edit"),
+    "PROG.list",
+    more("PROG.card.menu"),
+  );
+  // The program goes round again until its owner chooses what is next.
+  p(
+    "over",
+    "Силовая|Strength",
+    () =>
+      summary(
+        "12 из 12|12 of 12",
+        "Программа пройдена|Program finished",
+        "Пока идёт по второму кругу|Now going round again",
+      ) +
+      actions(
+        go("Составить продолжение|Build the next one", "PROG.ai.fix"),
+        alt("Повторить ещё раз|Repeat it", "PROG.card"),
+        ghost("В архив|Archive", "PROG.archive.confirm"),
+      ) +
+      upcoming() +
+      streak(),
     "PROG.list",
     more("PROG.card.menu"),
   );
@@ -328,13 +608,19 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
     () =>
       summary(
         "Каждый день|Every day",
-        "Чек-лист|Checklist",
+        "Без срока|No end",
         "Рекорд 12 дней подряд|Best streak: 12 days",
       ) +
       panel(
         heading("Что внутри|What’s inside"),
-        task("Полная · 12 мин|Full · 12 min", "4 пункта|4 items", "PROG.card.full", "ListChecks"),
-        task("Короткая · 5 мин|Short · 5 min", "4 пункта|4 items", "PROG.card.short", "ListChecks"),
+        line("Полная · 12 мин|Full · 12 min", "4 упражнения|4 exercises", "PROG.card.full"),
+        line("Короткая · 5 мин|Short · 5 min", "4 упражнения|4 exercises", "PROG.card.short"),
+      ) +
+      task(
+        "Обновить с нейросетью|Update with an AI assistant",
+        "По итогам 11 дней|From the results of 11 days",
+        "PROG.ai.fix",
+        "Spark",
       ) +
       task(
         "Статистика|Statistics",
@@ -349,39 +635,41 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
   p(
     "menu",
     "Ещё|More",
-    () => menu("PROG.card", "Силовая|Strength", true),
+    () => menu("PROG.card", "Силовая|Strength"),
     "PROG.card",
   );
   p(
     "practice.menu",
     "Ещё|More",
-    () => menu("PROG.card.practice", "Зарядка|Morning routine", false),
+    () => menu("PROG.card.practice", "Зарядка|Morning routine"),
     "PROG.card.practice",
   );
-  const look = (card, title, key, phase = 0, chips = "") =>
+  const look = (card, title, key, variants = "") =>
     sheet(
       card,
       title,
-      chips,
-      ...planned[key].map((x) => row(x[0], x[1 + phase])),
+      variants,
+      ...planned[key].map(
+        ([stage, items]) =>
+          (stage ? heading(stage) : "") + items.map(([name, load]) => row(name, load)).join(""),
+      ),
       ghost("Закрыть|Close", card),
     );
   for (const [key, title] of [
-    ["a", "День A|Day A"],
-    ["b", "День B|Day B"],
+    ["a", "Верх|Upper body"],
+    ["b", "Низ|Lower body"],
   ])
-    for (const phase of [0, 1])
+    for (const [i, id] of [key, key + ".next"].entries())
       p(
-        key + (phase ? ".next" : ""),
+        id,
         title,
         () =>
           look(
             "PROG.card",
             title,
-            key,
-            phase,
+            id,
             links(
-              choice("Разгон/Сила|Build-up/Strength", phase),
+              choice("Вариант А/Вариант Б|Variant A/Variant B", i),
               "PROG.card." + key,
               "PROG.card." + key + ".next",
             ),
@@ -403,7 +691,7 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
         field("Начало|Starts", "14.06.2027|06/14/2027"),
         h("week.days", t("Пн Вт Ср Чт Пт Сб Вс|Mo Tu We Th Fr Sa Su").split(" ")),
         note(
-          "Для этой программы нужно 3 дня.|This program needs 3 days a week.",
+          "12 тренировок займут около 4 недель.|12 workouts take about 4 weeks.",
         ),
         go("Сохранить|Save", "PROG.card"),
         ghost("Отмена|Cancel", "PROG.card"),
@@ -413,166 +701,159 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
 });
 groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
   const form = () =>
-      j(
-        "editor",
-        field("Название|Name", "Силовая|Strength") +
-          field("Описание|Description") +
-          field("Занятий в неделю|Sessions per week", "3") +
-          heading("Фазы|Phases") +
-          editRow(
-            "Разгон|Build-up",
-            "4 недели|4 weeks",
-            "PROG.edit.phase",
-            "first",
-          ) +
-          editRow(
-            "Сила|Strength",
-            "4 недели|4 weeks",
-            "PROG.edit.phase",
-            "last",
-          ) +
-          note("Последняя фаза повторяется.|The last phase repeats.") +
-          alt("Добавить фазу|Add phase", "PROG.edit.phase"),
-        heading("Дни по очереди|Days in turn") +
-          editRow(
-            "День A|Day A",
-            "2 варианта · 4 упражнения|2 variants · 4 exercises",
-            "PROG.edit.day",
-            "first",
-          ) +
-          editRow(
-            "День B|Day B",
-            "1 вариант · 3 упражнения|1 variant · 3 exercises",
-            "PROG.edit.day",
-            "last",
-          ) +
-          alt("Добавить день|Add day", "PROG.edit.day") +
-          note(
-            "Записи прошлых занятий не изменятся.|Logged sessions stay as they are.",
-          ),
-      );
-  const save = { save: "PROG.edit.warning", leave: "PROG.confirm" };
+    j(
+      "editor",
+      field("Название|Name", "Силовая|Strength") +
+        field("Описание|Description", rule) +
+        field("Тренировок в программе|Workouts in the program", "12"),
+      heading("Тренировки по очереди|Workouts in turn") +
+        editRow(
+          "Верх|Upper body",
+          "Варианты А и Б · 9 упражнений|Variants A and B · 9 exercises",
+          "PROG.edit.day",
+          "first",
+        ) +
+        editRow(
+          "Низ|Lower body",
+          "Варианты А и Б · 5 упражнений|Variants A and B · 5 exercises",
+          "PROG.edit.day",
+          "last",
+        ) +
+        alt("Добавить тренировку|Add workout", "PROG.edit.day") +
+        note(
+          "Записи прошлых тренировок не изменятся.|Logged workouts stay as they are.",
+        ),
+    );
+  const save = { save: "PROG.edit.saving", leave: "PROG.confirm" };
   p("", "Редактор|Editor", form, "PROG.confirm", save);
   p("saving", "Редактор|Editor", form, "PROG.confirm", { saved: "PROG.card" });
   p("error", "Редактор|Editor", () => notSaved() + form(), "PROG.confirm", {
     ...save,
     failed: true,
   });
-  p(
-    "warning",
-    "План изменится|Plan will move",
-    () =>
-      ask(
-        "PROG.edit",
-        "План изменится|Your plan will move",
-        "Следующим занятием станет день B вместо A. Прошлые записи не изменятся.|The next session becomes day B instead of A. Past records stay.",
-        go("Сохранить|Save", "PROG.edit.saving"),
-        ghost("Отмена|Cancel", "PROG.edit"),
-      ),
-    "PROG.edit",
-  );
-  p(
-    "phase",
-    "Фаза|Phase",
-    () =>
-      sheet(
-        "PROG.edit",
-        "Фаза|Phase",
-        field("Название|Name", "Разгон|Build-up"),
-        field("Недель|Weeks", "4"),
-        field("Цель фазы|Goal", "Освоить технику|Learn the technique"),
-        go("Готово|Done", "PROG.edit"),
-        ghost("Отмена|Cancel", "PROG.edit"),
-      ),
-    "PROG.edit",
-  );
-  // A day is a part of the program: Back returns to the editor with the changes,
+  // A workout is a part of the program: Back returns to the editor with the changes,
   // Save and Close work as in the editor.
-  p(
-    "day",
-    "День A|Day A",
-    () =>
+  const loads = {
+    "Жим гантелей": "PROG.edit.load",
+    "Боковая планка": "PROG.edit.load.time",
+  };
+  const stage = (name, counts, items, lifted) =>
+    panel(
       j(
-        "editor",
-        field("Название|Name", "День A|Day A") +
-          field("Что тренирует|Focus", "Ноги и корпус|Legs and core") +
-          heading("Варианты по неделям|Variants by week") +
-          editRow(
-            "Вариант 1|Variant 1",
-            "Открыт · 4 упражнения|Open · 4 exercises",
-            "PROG.edit.day",
-            "first",
-          ) +
-          editRow(
-            "Вариант 2|Variant 2",
-            "4 упражнения|4 exercises",
-            "PROG.edit.day",
-            "last",
-          ) +
-          alt("Добавить вариант|Add variant", "PROG.edit.day") +
-          heading("Разминка|Warm-up") +
-          editRow("Ходьба|Walk", "02:00", "PROG.edit.load", "first") +
-          editRow(
-            "Вращения плеч|Shoulder circles",
-            "01:00",
-            "PROG.edit.load",
-            "last",
-          ) +
-          alt("Добавить пункт|Add item", "PROG.edit.load"),
-        heading("Упражнения варианта 1|Variant 1 exercises") +
-          field("Название варианта|Variant name", "Вариант 1|Variant 1") +
-          editRow(
-            "Приседания|Squats",
-            "3 × 10 · 12 кг|3 × 10 · 12 kg",
-            "PROG.edit.load",
-            "first",
-          ) +
-          editRow(
-            "Тяга гантели|Dumbbell row",
-            "3 × 12 · 10 кг|3 × 12 · 10 kg",
-            "PROG.edit.load",
-          ) +
-          editRow("Отжимания|Push-ups", "2 × 8", "PROG.edit.load") +
-          editRow(
-            "Боковая планка|Side plank",
-            "2 × 00:45",
-            "PROG.edit.load",
-            "last",
-          ) +
-          alt("Добавить упражнение|Add exercise", "PROG.edit.load"),
+        "stageEdit",
+        t(name),
+        t(counts ? "Идёт в зачёт|Counts" : "Не влияет на зачёт|Does not count"),
+        "PROG.edit.stage",
       ),
-    "PROG.edit",
-    { save: "PROG.edit.warning", leave: "PROG.confirm", part: true },
-  );
+      ...items.map(([label, load], i) =>
+        editRow(
+          label,
+          load,
+          loads[label.split("|")[0]] ?? "PROG.edit.load.same",
+          items.length === 1 ? "only"
+            : i === lifted ? "drag"
+            : i ? (i === items.length - 1 ? "last" : "") : "first",
+        ),
+      ),
+      alt("Добавить упражнение|Add exercise", "PROG.edit.load.new"),
+    );
+  const workout = (lifted) =>
+    [
+      field("Название|Name", "Верх|Upper body"),
+      choice("Вариант А/Вариант Б|Variant A/Variant B", 0),
+      ...upperA.map(([name, items], i) => stage(name, i === 1, items, i === 1 ? lifted : -1)),
+      del("Удалить тренировку|Delete workout", "PROG.edit"),
+    ].join("");
+  // A row is dragged by its handle. The arrows do the same without dragging.
+  for (const [key, lifted] of [
+    ["day", -1],
+    ["day.drag", 1],
+  ])
+    p(key, "Верх|Upper body", () => workout(lifted), "PROG.edit", {
+      save: "PROG.edit.saving",
+      leave: "PROG.confirm",
+      part: true,
+    });
   p(
-    "load",
-    "Упражнение|Exercise",
+    "stage",
+    "Этап|Stage",
     () =>
       sheet(
         "PROG.edit.day",
-        "Упражнение|Exercise",
-        field("Название|Name", "Приседания|Squats"),
-        choice("Разгон/Сила|Build-up/Strength", 1),
-        loadFields({
-          sets: "4",
-          reps: "6–8",
-          weight: "14",
-          rest: "120",
-          tip: "Держите спину прямо|Keep your back straight",
-          checks: [["На каждую сторону|Each side", false]],
-        }),
+        "Этап|Stage",
+        field("Название|Name", "Разогрев|Warm-up"),
+        j("set", t("Идёт в зачёт 70 %|Counts towards the 70%"), ""),
         go("Готово|Done", "PROG.edit.day"),
         ghost("Отмена|Cancel", "PROG.edit.day"),
       ),
     "PROG.edit.day",
   );
+  for (const [key, name, load] of [
+    [
+      "load",
+      "Жим гантелей|Dumbbell press",
+      {
+        rows: [
+          ["12", "8"],
+          ["10", "10"],
+          ["0", "12"],
+        ],
+        rest: "01:30",
+        hint: "Лопатки прижаты к скамье|Shoulder blades on the bench",
+        about: "Лягте на скамью, поставьте стопы на пол|Lie on the bench, feet on the floor",
+      },
+    ],
+    [
+      "load.same",
+      "Тяга гантели|Dumbbell row",
+      {
+        rows: Array(3).fill(["12", "10"]),
+        rest: "01:30",
+        hint: "Локоть идёт вдоль корпуса|Keep the elbow close",
+        about: "Обопритесь рукой и коленом на скамью|Rest a hand and a knee on the bench",
+        each: true,
+      },
+    ],
+    [
+      "load.time",
+      "Боковая планка|Side plank",
+      {
+        rows: Array(2).fill(["00:45"]),
+        timed: true,
+        rest: "01:00",
+        hint: "Локоть под плечом|Elbow under the shoulder",
+        about: "Лягте на бок и поднимите таз|Lie on your side and lift your hips",
+        each: true,
+      },
+    ],
+    ["load.new", "", {}],
+  ])
+    p(
+      key,
+      name ? "Упражнение|Exercise" : "Новое упражнение|New exercise",
+      () =>
+        sheet(
+          "PROG.edit.day",
+          name ? "Упражнение|Exercise" : "Новое упражнение|New exercise",
+          field("Название|Name", name),
+          exerciseFields({
+            ...load,
+            here: "PROG.edit." + key,
+            kinds: ["PROG.edit.load.same", "PROG.edit.load.time"],
+          }),
+          go("Готово|Done", "PROG.edit.day"),
+          ghost("Отмена|Cancel", "PROG.edit.day"),
+          name ? del("Удалить упражнение|Delete exercise", "PROG.edit.day") : "",
+        ),
+      "PROG.edit.day",
+    );
 });
 groupOf(20, "PROG.confirm", "PROG.edit", (p) =>
   p("", "Редактор|Editor", () =>
     leaving(
       "PROG.edit",
       "Изменения в «Силовой» ещё не сохранены.|Your changes to Strength aren’t saved yet.",
-      "PROG.edit.warning",
+      "PROG.edit.saving",
       "PROG.card",
     ),
   ),
@@ -602,7 +883,7 @@ groupOf(20, "PROG.archive", "PROG.list", (p) => {
             "ChartColumn",
           ) +
             alt("Восстановить|Restore", "PROG.card.days") +
-            alt("Начать с первой недели|Start over", "PROG.card.days") +
+            alt("Начать сначала|Start over", "PROG.card.days") +
             alt("Скачать JSON|Download JSON") +
             del("Удалить навсегда|Delete permanently", "PROG.archive.delete") +
             ghost("Отмена|Cancel", "PROG.archive"),

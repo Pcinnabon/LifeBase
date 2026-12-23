@@ -57,9 +57,11 @@
       tip = "Держите спину прямо.",
       sets = view("checked", "Подход 1", "10 повторов") +
         view("set", "Подход 2", "10 повторов"),
+      to = "",
     ) =>
-      '<div class="jr-panel jr-exercise"><header><h2>' +
-      name +
+      '<div class="jr-panel jr-exercise"><header>' +
+      "<h2>" +
+      (to ? '<button data-jump="' + to + '">' + name + art.ChevronRight + "</button>" : name) +
       "</h2><b>" +
       dose +
       "</b></header>" +
@@ -71,6 +73,118 @@
       (tip ? "<p>" + tip + "</p>" : "") +
       "<div>" +
       sets +
+      "</div></div>",
+  );
+  // The way an exercise is done. The figure moves its arms once, then rests.
+  add(
+    "picture",
+    "Картинка упражнения",
+    (name = "Жим гантелей") =>
+      '<span class="jr-picture" role="img" aria-label="' +
+      name +
+      '"><svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path opacity=".35" d="M12 88h72"/><circle cx="48" cy="30" r="8"/><path d="M48 38v24m0 0-10 26m10-26 10 26"/>' +
+      '<g class="lift"><path d="M48 44 34 34V18m14 26 14-10V18"/><path class="load" d="M26 18h16m12 0h16M26 13v10m16-10v10m12-10v10m16-10v10"/></g></svg></span>',
+  );
+  // An exercise done in one go is a single row: the box marks it, the name opens
+  // its description, the time starts the timer.
+  for (const [key, title, done] of [
+    ["open", "Упражнение в один подход", false],
+    ["done", "Упражнение в один подход · сделано", true],
+  ])
+    add(
+      "single." + key,
+      title,
+      (name = "Ходьба", value = "02:00", detail = "", to = "", start = "", mark = "Отметить", next = "") =>
+        '<div class="jr-single"><button class="jr-tick" aria-pressed="' +
+        done +
+        '" aria-label="' +
+        mark +
+        " · " +
+        name +
+        '"' +
+        (next ? ' data-jump="' + next + '"' : "") +
+        "><i>" +
+        (done ? art.Check : "") +
+        "</i></button>" +
+        (to ? '<button class="jr-name" data-jump="' + to + '">' : '<div class="jr-name">') +
+        "<b>" +
+        name +
+        (to ? art.ChevronRight : "") +
+        "</b>" +
+        (detail ? "<small>" + detail + "</small>" : "") +
+        (to ? "</button>" : "</div>") +
+        (start
+          ? '<button class="jr-start" data-jump="' + start + '">' + value + "</button>"
+          : "<span>" + value + "</span>") +
+        "</div>",
+    );
+  // A plain line that opens something. Lines of one kind have no icons.
+  add("line", "Строка без значка", (name = "Верх", detail = "Варианты А и Б") =>
+    '<button class="hm-item jr-line"><span>' +
+    name +
+    "<small>" +
+    detail +
+    "</small></span>" +
+    art.ChevronRight +
+    "</button>",
+  );
+  // A stage in the editor: its name and whether it counts. A tap opens both.
+  add(
+    "stageEdit",
+    "Этап в редакторе",
+    (name = "Разогрев", detail = "Не влияет на зачёт", to = "") =>
+      '<button class="jr-stageedit"' +
+      (to ? ' data-jump="' + to + '"' : "") +
+      "><b>" +
+      name +
+      "<small>" +
+      detail +
+      "</small></b>" +
+      art.Pencil +
+      "</button>",
+  );
+  // The load of an exercise, a row for each set. The only set cannot be removed.
+  add(
+    "setEdit",
+    "Подходы и нагрузка",
+    (
+      cells = [
+        ["", 1],
+        ["Повторения", "12"],
+        ["Вес, кг", "10"],
+      ],
+      n = 1,
+      drop = "Удалить подход",
+    ) =>
+      '<div class="jr-setedit">' +
+      cells
+        .map(([label, value]) =>
+          label
+            ? '<input readonly aria-label="' + label + " · " + n + '" value="' + value + '">'
+            : "<b>" + value + "</b>",
+        )
+        .join("") +
+      (drop ? DS.button("drop" + n, art.Trash, "icon", drop + " " + n) : "<i></i>") +
+      "</div>",
+  );
+  add(
+    "setHead",
+    "Шапка подходов",
+    (words = ["Подход", "Повторения", "Вес, кг"]) =>
+      '<div class="jr-setedit head">' + words.map((x) => "<small>" + x + "</small>").join("") + "<i></i></div>",
+  );
+  add(
+    "step",
+    "Шаг",
+    (n = 1, title = "Скопируйте запрос", detail = "Он сам расспросит вас", content = "") =>
+      '<div class="jr-step"><i>' +
+      n +
+      "</i><div><h2>" +
+      title +
+      "</h2>" +
+      (detail ? "<p>" + detail + "</p>" : "") +
+      content +
       "</div></div>",
   );
   add(
@@ -356,20 +470,28 @@
       detail = "2 варианта",
       to = "",
       place = "middle",
-      words = ["Выше", "Ниже", "Удалить"],
+      words = ["Выше", "Ниже", "Перетащить"],
     ) =>
-      '<div class="jr-edit"><button' +
+      '<div class="jr-edit' +
+      (place === "drag" ? " drag" : "") +
+      '"><span role="img" aria-label="' +
+      words[2] +
+      '">' +
+      art.GripVertical +
+      "</span><button" +
       (to ? ' data-jump="' + to + '"' : "") +
       "><b>" +
       name +
       "<small>" +
       detail +
       "</small></b></button>" +
-      ["ChevronUp", "ChevronDown", "Trash"]
+      ["ChevronUp", "ChevronDown"]
         .map((key, i) =>
           DS.button("edit" + key, art[key], "icon", words[i] + " · " + name).replace(
             "<button",
-            place === ["first", "last"][i] ? "<button disabled" : "<button",
+            place === ["first", "last"][i] || place === "only"
+              ? "<button disabled"
+              : "<button",
           ),
         )
         .join("") +

@@ -31,6 +31,13 @@ under the architecture review rules.
 The web Prettier and oxlint checks exclude `design/mockups/**`. The browser
 check covers the mockups independently of the production web build.
 
+### Requests for an AI assistant
+
+`prompts/` holds the approved Russian text behind `PROG.ai`: the request that makes a
+program and the one that updates it from results. The second one repeats the format
+rules of the first at `{{format_rules}}`; its results table is an invented example.
+Step 11.5 moves them to the product together with an English version.
+
 ### Shared look
 
 `frames/ds-app.js` and `frames/ds-app.css` hold what every screen shares: the top

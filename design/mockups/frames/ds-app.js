@@ -20,6 +20,10 @@
     // A frame with a play mark: the film strip was too dense beside the other icons.
     Film: icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>'),
     Undo: icon('<path d="M9 7H4V2M4 7a9 9 0 1 1-1 8"/>'),
+    Spark: icon('<path d="M11 3 13 9l6 2-6 2-2 6-2-6-6-2 6-2zM19 3v4m-2-2h4M19 17v4m-2-2h4"/>'),
+    Copy: icon('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>'),
+    Paste: icon('<path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM9 12h6m-6 4h4"/>'),
+    Repeat: icon('<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>'),
     Download: icon('<path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/>'),
   });
   const add = (key, title, render, sheet = 6) =>

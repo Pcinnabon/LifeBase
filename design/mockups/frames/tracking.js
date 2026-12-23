@@ -11,14 +11,17 @@ groupOf(21, "CAL.day", "", (p) => {
     if (day === 14)
       return (
         name +
-        strength("7 из 10 · Зачтено|7 of 10 · Counted", "T5.record") +
+        strength("Верх А · 7 из 10 · Зачтено|Upper body A · 7 of 10 · Counted", "T5.record") +
         routine("Ещё не отмечена|Not logged yet", "TRAIN.practice")
       );
     if (day > 14)
       return (
         name +
         (planned
-          ? strength("По плану · 10 подходов|Planned · 10 sets", "PROG.card")
+          ? strength(
+              day % 4 ? "По плану · Верх|Planned · Upper body" : "По плану · Низ|Planned · Lower body",
+              "PROG.card",
+            )
           : "") +
         routine("По плану|Planned", "PROG.card.practice")
       );
@@ -97,40 +100,6 @@ groupOf(21, "CAL.day", "", (p) => {
     ),
   );
 });
-groupOf(21, "CAL.shift", "PROG.card", (p) => {
-  p("", "Сдвиг плана|Shift plan", () =>
-    sheet(
-      "PROG.card",
-      "Сдвинуть план|Shift plan",
-      note(
-        "Сейчас неделя 3. Записи прошлых занятий останутся.|Now on week 3. Past records stay.",
-      ),
-      alt("На неделю назад|Back one week", "PROG.card"),
-      alt("На неделю вперёд|Forward one week", "PROG.card"),
-      heading("История|History"),
-      row("12 июня|June 12", "−1 неделя|−1 week"),
-      row("5 мая|May 5", "+1 неделя|+1 week"),
-      alt("Отменить последний сдвиг|Undo the latest", "PROG.card"),
-      ghost("Закрыть|Close", "PROG.card"),
-    ),
-  );
-  p(
-    "break",
-    "После перерыва|After a break",
-    () =>
-      panel(
-        heading("Перерыв 18 дней|18 days off"),
-        note(
-          "Вернуть «Силовую» на две недели назад, чтобы начать легче?|Move Strength two weeks back for an easier start?",
-        ),
-        actions(
-          alt("Вернуть|Move back", "TRAIN.today"),
-          ghost("Оставить план|Keep plan", "TRAIN.today"),
-        ),
-      ) + over("TRAIN.today", ""),
-    "",
-  );
-});
 groupOf(21, "CAL.stats", "", (p) => {
   const title = "Статистика|Statistics";
   const filters = (period) =>
@@ -170,7 +139,6 @@ groupOf(21, "CAL.stats", "", (p) => {
               t("Занятия по дням|Sessions by day"),
             ),
         row("Подходы|Sets", year ? "1790 / 1830" : "126 / 130"),
-        row("Разминки|Warm-ups", year ? "68 / 74" : "5 / 5"),
         row("Не до конца|Partly done", year ? "2" : "1"),
       ),
       panel(

@@ -148,6 +148,7 @@ Each topic has its own document. Open only the one a task needs.
 | [stack.md](architecture/stack.md) | Every technology, its role and constraints |
 | [backend.md](architecture/backend.md) | Layers, configuration, database, how each part of the API works |
 | [data-model.md](architecture/data-model.md) | What the sections do, every table and its rules |
+| [workouts-next.md](architecture/workouts-next.md) | The agreed next version of Workouts: format 2, versions, stages (step 11.5) |
 | [api.md](architecture/api.md) | API principles, readiness for mobile apps, endpoints, the assistant |
 | [web.md](architecture/web.md) | Two languages, the website's pages, session, offline work, shell |
 | [design.md](architecture/design.md) | Web design review, screen map, visual style, tokens, components, showcase |

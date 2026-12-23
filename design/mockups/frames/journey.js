@@ -79,8 +79,9 @@ const editRow = (name, detail, to, place) =>
   j("editRow", t(name), t(detail), to, place, [
     t("Выше|Move up"),
     t("Ниже|Move down"),
-    t("Удалить|Remove"),
+    t("Перетащить|Drag"),
   ]);
+const line = (name, detail, to) => jump(j("line", t(name), t(detail)), to);
 const timerBar = (time, label, to = "TRAIN.timer", pct = 20) =>
   j(
     "timerBar",
@@ -185,7 +186,7 @@ const head = {
         ? "TRAIN.today"
         : "H1",
   words,
-  offline: meter + strip,
+  offline: meter + strip + (shown.stages ? h("bar.tabs", ...shown.stages()) : ""),
   tools: shown.tools?.() ?? "",
 };
 // A page with changes holds Save in the bar. Back and Close ask before leaving.
