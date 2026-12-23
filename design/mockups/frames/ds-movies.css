@@ -4,48 +4,72 @@
   color: var(--on-surface);
 }
 .cin-list {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 16px;
   width: 100%;
   height: auto;
+  padding: 16px 20px;
   text-align: left;
   white-space: normal;
-  display: grid;
-  gap: 4px;
-  justify-content: stretch;
-  grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
-  padding: 20px;
   border-radius: 6px;
 }
-.cin-list > b {
-  font-size: 19px;
+.cin-list > span:not(.cin-fan) {
+  flex: 1;
+  min-width: 0;
+}
+.cin-list > span > b {
+  display: block;
+  font: 700 18px/24px Unbounded, sans-serif;
+  letter-spacing: -0.03em;
 }
 .cin-list small {
+  display: block;
+  margin: 2px 0 6px;
   color: var(--on-surface-variant);
   font: 400 15px/20px "Golos Text";
 }
-.cin-faces {
-  display: flex;
-  padding-left: 9px;
-  margin-bottom: 12px;
+.cin-list > svg {
+  flex: none;
 }
-.cin-faces img {
-  width: 44px;
-  border-radius: 50%;
-  margin-left: -9px;
-  border: 2px solid var(--surface-container);
+/* The last three films added, the newest in front. */
+.cin-fan {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+.cin-fan img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 56px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--surface-container);
+  transform-origin: right bottom;
+}
+.cin-fan img:nth-last-child(2) {
+  left: 14px;
+  scale: 0.9;
+}
+.cin-fan img:nth-last-child(3) {
+  left: 28px;
+  scale: 0.8;
 }
 .cin-counts {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 16px;
-  font-size: 13px;
-  font-weight: 400;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
 }
 .cin-counts b {
-  display: block;
-  font-size: 20px;
-  color: var(--on-watchlist-container);
+  font-weight: 600;
+  color: var(--on-surface);
 }
 .movie-cards {
   display: grid;
@@ -53,7 +77,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
 
-/* Films are rows of one white block. The stripe on the poster takes the rating's colour. */
+/* Films are posters on one white block, found titles are rows. */
 .cin-films {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -91,9 +115,6 @@
 .cin-film.manual > svg {
   color: var(--deep);
 }
-.cin-film.open {
-  background: var(--tint);
-}
 .cin-film .shot {
   width: 56px;
   height: 76px;
@@ -102,7 +123,6 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  border-left: 5px solid var(--score, var(--outline-variant));
   background: var(--surface-container-high);
   color: var(--on-surface-variant);
 }
@@ -111,9 +131,6 @@
   width: 100%;
   height: 76px;
   object-fit: cover;
-}
-.cin-film:is(.found, .manual) .shot {
-  border-left: 0;
 }
 .cin-film.manual .shot {
   height: 56px;
@@ -143,11 +160,73 @@
   color: var(--deep);
   margin-top: 4px;
 }
-.cin-film > strong {
-  font-size: 20px;
-  color: var(--score-text, var(--on-surface-variant));
-  min-width: 40px;
-  text-align: right;
+.cin-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 12px;
+  padding: 16px 16px 20px;
+}
+.cin-grid > .cin-result {
+  grid-column: 1 / -1;
+}
+.cin-film.poster {
+  display: block;
+  align-self: start;
+  min-height: 0;
+  padding: 0;
+}
+.cin-film.poster::before {
+  display: none;
+}
+.cin-film.poster .shot {
+  position: relative;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+.cin-film.poster .shot img {
+  height: 100%;
+}
+.cin-film.poster.open .shot {
+  outline: 3px solid var(--tone);
+  outline-offset: 3px;
+}
+.cin-film.poster strong {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 5px 8px;
+  border-radius: 0 4px 0 0;
+  font: 700 13px/18px Unbounded, sans-serif;
+  background: var(--score);
+  color: var(--score-on);
+}
+.cin-film.poster b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 8px;
+  font: 600 14px/18px "Golos Text";
+  white-space: normal;
+}
+.cin-film.poster small {
+  font-size: 13px;
+  line-height: 18px;
+}
+.cin-film.poster .status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--on-surface-variant);
+}
+.cin-film.poster .ask {
+  color: var(--deep);
+  font-weight: 600;
+}
+.cin-film.poster .status svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
 }
 .cin-result {
   display: flex;
@@ -156,12 +235,8 @@
   gap: 12px;
   min-height: 40px;
 }
-.cin-films > .cin-result {
+.cin-films:not(.cin-grid) > .cin-result {
   padding: 12px 16px 8px;
-}
-.cin-films > .cin-result + .cin-result {
-  min-height: 0;
-  padding-top: 0;
 }
 /* Loading takes the shape of the rows. */
 .cin-films.cin-wait {
@@ -176,17 +251,35 @@
   height: 76px;
   border-radius: 4px;
 }
+.cin-wait.cin-grid {
+  gap: 20px 12px;
+}
+.cin-wait.cin-grid div {
+  display: block;
+  padding: 0;
+}
+.cin-wait.cin-grid i {
+  height: auto;
+  margin-bottom: 10px;
+  aspect-ratio: 2 / 3;
+}
+.cin-wait-lists.cin-wait-lists div {
+  grid-template-columns: 84px 1fr;
+  gap: 16px;
+}
+.cin-wait-lists.cin-wait-lists i {
+  height: 84px;
+  border-radius: 4px;
+}
 @media (max-width: 959px) {
   .cin-list {
     padding-inline: 16px;
   }
 }
-.cin-quick {
-  background: var(--tint);
-  color: var(--deep);
-  height: 44px;
-  min-height: 44px;
-  padding: 0 16px;
+@media (min-width: 960px) {
+  .cin-grid {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  }
 }
 
 /* The film card: a page on a phone, a panel on a computer */
@@ -202,18 +295,46 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .cin-cover {
-  display: grid;
-  place-items: center;
-  height: 220px;
-  border-radius: 4px;
+  position: relative;
+  height: min(470px, 62dvh);
   overflow: hidden;
-  background: var(--surface-container-high);
-  color: var(--on-surface-variant);
 }
-.cin-cover img {
+.cin-cover > img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 25%;
+}
+/* Enough of the surface stays under the text for any poster to be readable. */
+.cin-glass {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 12px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--surface-container) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+.cin-glass .cin-progress {
+  padding: 0 8px 4px;
+  color: var(--on-surface);
+}
+.has-blocks.has-blocks .app-block:has(> .cin-cover) {
+  padding: 0;
+}
+/* The poster continues the bar, so no grey strip parts them. */
+.jr-content.has-blocks.cin-page:has(> .cin-panel > .app-block > .cin-cover) {
+  padding-top: 0;
+}
+.cin-part {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cin-part p {
+  margin: 0;
 }
 .cin-about h2 {
   font-size: 24px;
@@ -224,13 +345,44 @@
 }
 .cin-status {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
 }
-.cin-status button {
-  background: var(--surface-container-high);
+.cin-status.cin-status button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  height: 64px;
+  padding: 0;
+  font: 600 13px/18px "Golos Text";
   color: var(--on-surface);
-  font-size: 15px;
+}
+.cin-status.cin-status button:not([aria-pressed="true"]) {
+  background: none;
+}
+.cin-status.cin-status button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.cin-progress {
+  display: flex;
+  justify-content: start;
+  gap: 32px;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  background: none;
+  text-align: left;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.cin-progress b {
+  display: block;
+  font: 700 24px/32px Unbounded, sans-serif;
+  color: var(--on-surface);
+}
+.cin-progress svg {
+  margin-left: auto;
 }
 .cin-labels {
   display: flex;
@@ -247,27 +399,35 @@
   display: grid;
   gap: 12px;
 }
-.cin-ratings > div:not(.jr-scale) {
+.cin-people {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
+  flex-wrap: wrap;
+  gap: 12px 24px;
 }
-.cin-ratings img {
-  width: 40px;
-  height: 40px;
+.cin-people span {
+  display: grid;
+  grid-template-columns: 36px auto;
+  column-gap: 10px;
+  align-items: center;
+}
+.cin-people span:last-child {
+  grid-template-columns: auto;
+  margin-left: auto;
+  text-align: right;
+}
+.cin-people img {
+  grid-row: 1 / 3;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
 }
-.cin-ratings > div > b {
-  margin-left: auto;
-  min-width: 44px;
-  text-align: center;
+.cin-people small {
+  font: 400 13px/18px "Golos Text";
+  color: var(--on-surface-variant);
 }
-.cin-ratings > div > b.score {
-  padding: 8px;
-  border-radius: 4px;
-  background: var(--score-soft);
-  color: var(--score-text);
+.cin-people b {
+  font: 700 16px/20px Unbounded, sans-serif;
+  color: var(--score-text, var(--on-surface));
 }
 .cin-block {
   margin: 0;
@@ -298,6 +458,11 @@
     padding: 20px;
   }
   .cin-cover {
-    height: 190px;
+    height: 340px;
+    margin: -20px -20px 0;
+    border-radius: 6px 6px 0 0;
+  }
+  .cin-glass {
+    padding-inline: 12px;
   }
 }

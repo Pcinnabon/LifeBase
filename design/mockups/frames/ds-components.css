@@ -357,7 +357,7 @@ button.ghost.bad {
   color: var(--error);
 }
 /* Bare text brings its own air below. */
-dialog:not(:has(.cin-apply)):has(button.ghost:last-child) {
+dialog:not(:has(.cin-apply, .app-pair)):has(button.ghost:last-child) {
   padding-bottom: 12px;
 }
 button.icon {

@@ -18,7 +18,7 @@ function expose(url) {
   routes.set(url, resolve(root, "." + url));
   if (url.endsWith(".html")) pages.push(url.slice(base.length));
 }
-for (const dir of ["", "frames/"]) {
+for (const dir of ["", "frames/", "posters/"]) {
   for (const file of readdirSync(import.meta.dirname + "/" + dir)) {
     if (types[extname(file)]) expose(base + dir + file);
   }

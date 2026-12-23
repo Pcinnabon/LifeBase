@@ -268,11 +268,13 @@ if (order) {
       if (s === 12)
         dialog = h(
           "sheet",
-          r("Быстрая оценка · 1 из 3", "Quick rating · 1 of 3"),
+          r("Быстрая оценка<small>1 из 3</small>", "Quick rating<small>1 of 3</small>"),
           h("journey.record", r("Шарада", "Charade"), "1963", r("Комедия · Детектив", "Comedy · Mystery")) +
             h("journey.scale") +
+            '<div class="app-pair">' +
+            DS.button("finish", r("Закончить", "Finish"), "ghost") +
             DS.button("skipFilm", r("Пропустить", "Skip"), "soft") +
-            DS.button("finish", r("Закончить", "Finish"), "ghost"),
+            "</div>",
         ).replace('class="app-sheet"', 'class="app-sheet watchlist"');
       break;
     case 13:

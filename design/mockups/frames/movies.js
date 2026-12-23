@@ -45,16 +45,17 @@
     empty = is("empty") && base === "W2",
     browsing = !lists && !empty && !is("loading", "error");
   const statuses = DS.watchStatuses(en, personal);
-  // Title, year and genre, status, average, colour of the stripe
-  const film = (ru, eng, about, aboutEn, status, average = 0) => ({
+  // Title, year and genre, status, average
+  const film = (ru, eng, about, aboutEn, status, average = 0, place = "") => ({
     name: r(ru, eng),
-    about: r("Фильм · ", "Film · ") + r(about, aboutEn),
+    about: r(about, aboutEn),
     comedy: aboutEn.includes("comedy"),
     status,
     average,
+    [place]: true,
   });
   const films = [
-    film("Шарада", "Charade", "1963 · детектив", "1963 · mystery", 3, 8),
+    film("Шарада", "Charade", "1963 · детектив", "1963 · mystery", 3, 8, "first"),
     film(
       "Призрак оперы",
       "The Phantom of the Opera",
@@ -87,6 +88,7 @@
       "1957 · science fiction",
       3,
       5,
+      "last",
     ),
   ];
   if (is("added"))
@@ -98,11 +100,19 @@
       "Невероятные приключения путешественников на краю Вселенной",
       "The Extraordinary Adventures of Travellers at the Edge of the Universe",
     );
-  if (personal) films[0].average = 9;
+  // Watched, but without my rating yet. The other members have rated both.
+  const unrated =
+    base === "W2" && !is("rated", "offline")
+      ? personal
+        ? films.filter((f) => f.last)
+        : films.filter((f) => f.first || f.last)
+      : [];
+  if (personal) Object.assign(films[0], { average: 9 });
+  if (personal) films[6].average = 0;
   if (is("series"))
     Object.assign(films[0], {
       name: r("Северный экспресс", "Northern Express"),
-      about: r("Сериал · 2024 · Сезон 2, серия 4", "Series · 2024 · S2 E4"),
+      about: r("Сезон 2, серия 4 · 2024", "S2 E4 · 2024"),
       status: 1,
     });
   const row = (f, open = false) =>
@@ -111,8 +121,10 @@
       f.name,
       f.about,
       statuses[f.status],
-      f.average ? f.average.toFixed(1).replace(".", en ? "." : ",") : "—",
+      f.status,
+      f.average.toFixed(1).replace(".", en ? "." : ","),
       Math.round(f.average),
+      unrated.includes(f) ? r("Оценить", "Rate") : "",
       is("missing") && f === films[0],
     );
   const bar = {
@@ -125,6 +137,15 @@
     : is("none")
       ? r("Океан", "Ocean")
       : "";
+  const icon = (key, glyph, label, to, cls = "") =>
+    DS.barIcon(key, glyph, label, to).replace(
+      'class="icon"',
+      'class="icon ' + cls + '"',
+    );
+  const more =
+    detail && browsing && !saved
+      ? icon("more", "Ellipsis", remove, "TITLE.delete")
+      : "";
   const watchlist = () => {
     const shown = is("search")
       ? [films[4]]
@@ -136,24 +157,11 @@
     const result = (left, right = "") =>
       '<div class="cin-result"><span>' + left + "</span>" + right + "</div>";
     const found = r("Найдено: ", "Results: ") + shown.length;
-    // On a phone this button opens the filters, the bar keeps its room for the name.
-    // It stays in every state of the list, so a chosen filter can always be changed.
-    const sort = r("Сначала новые", "Newest first");
-    const filterButton = (label) =>
-      phone ? btn(art.Filters + label, "WL.filters", "soft") : "";
     const comedy = link(DS.chip(r("Комедия ×", "Comedy ×"), true), "W2");
-    const line = is("filtered")
-      ? phone
-        ? result(filterButton(filterName + " · 1"), comedy) + result(found)
-        : result(found, comedy)
-      : is("search", "none")
-        ? result(found, filterButton(filterName))
-        : result(
-            filterButton(sort) || sort,
-            is("rated", "offline")
-              ? ""
-              : h("quick", r("Оценить · 2", "Rate · 2")),
-          );
+    // The order and the filters are in one sheet behind the button in the bar.
+    const line = is("search", "none", "filtered")
+      ? result(found, is("filtered") ? comedy : "")
+      : "";
     if (!shown.length)
       return (
         line +
@@ -173,12 +181,12 @@
     const rows =
       line + shown.map((f, i) => row(f, panel && !i)).join("");
     return panel
-      ? '<div class="cin-split"><div class="cin-films">' +
+      ? '<div class="cin-split"><div class="cin-films cin-grid">' +
           rows +
           "</div>" +
-          DS.film(en, s, is("offline")) +
+          DS.film(en, s, is("offline"), false, more, !unrated.includes(films[0])) +
           "</div>"
-      : '<div class="cin-films">' + rows + "</div>";
+      : '<div class="cin-films cin-grid">' + rows + "</div>";
   };
   let content = "",
     over = "",
@@ -186,6 +194,17 @@
   if (lists) {
     bar.title = r("Киносписки", "Watchlists");
     const create = r("Создать список", "Create watchlist");
+    if (is("lost"))
+      bar.offline = DS.home(
+        "lost",
+        r("Список «Вечер кино» недоступен", "Movie night is unavailable"),
+        r(
+          "Его удалили или закрыли вам доступ",
+          "It was deleted or your access ended",
+        ),
+        r("Закрыть", "Close"),
+        "W1",
+      );
     content = is("loading")
       ? h("loadingLists")
       : is("error")
@@ -201,15 +220,7 @@
               "SHARE.list.new",
               "MovieNight",
             )
-          : (is("lost")
-              ? DS.notice(
-                  r(
-                    "Список «Вечер кино» больше недоступен: его удалили или закрыли вам доступ.",
-                    "Movie night is no longer available: it was deleted or your access ended.",
-                  ),
-                )
-              : "") +
-            DS.watchlists(en) +
+          : DS.watchlists(en) +
             (saved
               ? ""
               : phone
@@ -229,11 +240,6 @@
       : r("3 участника", "3 members");
     if (is("multiple", "scrolled")) bar.back = "W1";
     bar.large = true;
-    const icon = (key, glyph, label, to, cls = "") =>
-      DS.barIcon(key, glyph, label, to).replace(
-        'class="icon"',
-        'class="icon ' + cls + '"',
-      );
     const search = (cls) =>
       DS.home("bar.search", find, query, "W2.search").replace(
         'class="app-search"',
@@ -247,7 +253,7 @@
     );
     bar.tools = settings;
     content = is("loading")
-      ? h("loading")
+      ? h("loadingGrid")
       : is("error")
         ? failed(base)
         : empty
@@ -268,6 +274,13 @@
         [all, "W2", films.length],
         ...statuses.map((label, i) => [label, "W2", count(i)]),
       ];
+      if (phone)
+        bar.pinned = DS.home(
+          "bar.filter",
+          filterName,
+          "WL.filters",
+          is("filtered", "selected") ? 1 : 0,
+        );
       bar.tools =
         icon("search", "Search", find, "W2.search", "phone") +
         search("desk") +
@@ -282,30 +295,16 @@
         });
       if (!saved && !query && !detail) after = DS.home("fab", add, "TITLE.add.start");
     }
-    const more =
-      detail && browsing && !saved
-        ? icon("more", "Ellipsis", remove, "TITLE.delete")
-        : "";
-    const kind = is("series") ? r("Сериал", "Series") : r("Фильм", "Movie");
     if (detail && phone) {
       Object.assign(bar, {
-        title: kind,
-        sub: "",
+        title: DS.filmName(en, is("series"))[0],
+        sub: DS.filmName(en, is("series"))[1],
         back: "W2",
         tools: more,
-        large: false,
       });
       delete bar.tabs;
-      if (browsing) content = DS.film(en, s, !!saved);
-    } else if (more)
-      content = content.replace(
-        '<div class="cin-panel">',
-        '<div class="cin-panel"><div class="cin-result"><b>' +
-          kind +
-          "</b>" +
-          more +
-          "</div>",
-      );
+      if (browsing) content = DS.film(en, s, !!saved, true);
+    }
   }
   if (is("added"))
     over = DS.toast(
@@ -386,9 +385,11 @@
       next = second ? "W2.rated" : "W2.rating.next";
     over = DS.home(
       "sheet",
-      r("Быстрая оценка · ", "Quick rating · ") +
+      r("Быстрая оценка", "Quick rating") +
+        "<small>" +
         (second ? 2 : 1) +
-        r(" из 2", " of 2"),
+        r(" из 2", " of 2") +
+        "</small>",
       (second
         ? DS.home(
             "journey.record",
@@ -418,8 +419,10 @@
               ),
             )
           : "") +
+        '<div class="app-pair">' +
+        btn(r("Закончить", "Finish"), "W2", "ghost") +
         btn(r("Пропустить", "Skip"), next, "soft") +
-        btn(r("Закончить", "Finish"), "W2", "ghost"),
+        "</div>",
     );
   }
   if (deleting)
@@ -437,7 +440,7 @@
     "journey.layout",
     content + over,
     DS.home("journey.rail", "watchlist", en),
-    DS.bar({ ...bar, offline: saved }),
+    DS.bar({ ...bar, offline: bar.offline ?? saved }),
     "watchlist",
     after,
   );

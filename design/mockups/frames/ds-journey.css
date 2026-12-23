@@ -124,8 +124,9 @@
   overflow-wrap: anywhere;
 }
 .jr-record img {
-  width: 112px;
-  height: 150px;
+  width: 88px;
+  height: 132px;
+  border-radius: var(--r-control);
   object-fit: cover;
   flex: none;
 }
@@ -139,22 +140,30 @@
 }
 .jr-scale {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  border-radius: var(--r-control);
+  overflow: hidden;
 }
-.jr-scale button {
+.jr-scale.jr-scale button {
+  width: auto;
+  min-width: 0;
   height: 48px;
   min-height: 48px;
   padding: 0;
+  border-radius: 0;
+  font: 600 17px/20px "Golos Text";
   background: var(--soft-score);
   color: var(--soft-contrast);
+  opacity: 1;
 }
-.jr-scale button[aria-pressed="true"] {
+.jr-scale.jr-scale button[aria-pressed="true"] {
+  border-radius: var(--r-control);
+  font: 700 17px/20px Unbounded, sans-serif;
   background: var(--score);
   color: var(--contrast);
-  opacity: 1;
-  outline: 2px solid var(--on-surface);
-  outline-offset: 2px;
+}
+.jr-scale button:focus-visible {
+  outline-offset: -3px;
 }
 
 /* Sets: rows divided by hairlines. An unchecked box needs a visible edge. */
@@ -607,13 +616,6 @@
   }
   .jr-layout.timer .jr-actions {
     display: grid;
-  }
-  .jr-scale {
-    grid-template-columns: repeat(10, 1fr);
-  }
-  .cin-panel .jr-scale,
-  dialog .jr-scale {
-    grid-template-columns: repeat(5, 1fr);
   }
 }
 @media (max-width: 959px) {

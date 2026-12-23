@@ -34,7 +34,7 @@ groupOf(17, "TITLE.add", "W2", (p) => {
     heading("Статус|Status") +
     choice("Хотим/Смотрим/Пауза/Посмотрели|Want/Watching/Paused/Watched", 0);
   const title = "Добавить|Add a title",
-    form = "Новый фильм|New title";
+    form = "Новая запись|New entry";
   const manual = "TITLE.add.invalid";
   p(
     "",
@@ -100,7 +100,7 @@ groupOf(17, "TITLE.add", "W2", (p) => {
       summary(
         "Ничего не найдено|No matches",
         "",
-        "Проверьте название или введите фильм вручную.|Check the title or add it manually.",
+        "Проверьте название или введите его вручную.|Check the title or add it manually.",
         "Inbox",
       ) + go("Ввести вручную|Add manually", manual),
     "W2",
@@ -136,7 +136,7 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
       field("Дата просмотра|Watched on", "14.06.2027|06/14/2027"),
       labels(),
       field(
-        "Общая заметка|Shared note",
+        "Заметка|Note",
         "Саундтрек отдельный восторг|The soundtrack is a treat",
       ),
     ].join("");
@@ -166,7 +166,7 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
       field("Сезон|Season", "2") +
       field("Серия|Episode", "4") +
       labels() +
-      field("Общая заметка|Shared note", "На выходные|For the weekend"),
+      field("Заметка|Note", "На выходные|For the weekend"),
     "W3.series",
     { ...save, failed: true },
   );

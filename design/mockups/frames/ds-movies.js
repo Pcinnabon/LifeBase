@@ -9,22 +9,14 @@
   const h = (key, ...args) => DS.home("cinema." + key, ...args);
   const person = (n) =>
     '<img alt="" src="../../../web/public/avatars/avatar_0' + n + '.svg">';
-  const poster = (missing) =>
-    missing ? art.Film : '<img alt="" src="../poster.svg">';
+  const image = (name) => '<img alt="" src="' + DS.poster(name) + '">';
   const score = (n) =>
     n
-      ? `--score:var(--rating-${n});--score-soft:var(--rating-${n}-container);--score-text:var(--on-rating-${n}-container)`
+      ? `--score:var(--rating-${n});--score-on:var(--on-rating-${n});--score-soft:var(--rating-${n}-container);--score-text:var(--on-rating-${n}-container)`
       : "";
 
-  add(
-    "quick",
-    "Быстрая оценка",
-    (text = "Оценить") =>
-      '<button class="cin-quick" data-jump="W2.rating">' +
-      art.Star +
-      text +
-      "</button>",
-  );
+  // A bookmark, play, pause and a tick stand for the four statuses everywhere.
+  const marks = ["Bookmark", "Play", "Pause", "Check"];
   add(
     "list",
     "Киносписок",
@@ -33,9 +25,15 @@
       members = "3 участника",
       counts = ["Хотим", "Смотрим", "Пауза", "Посмотрели"],
       nums = [2, 1, 1, 3],
-      n = 3,
+      films = ["Шарада", "Объезд", "Генерал"],
     ) =>
-      `<button class="cin-list" data-jump="W2.multiple"><span class="cin-faces">${Array.from({ length: n }, (_, i) => person(3 + i)).join("")}</span><b>${name}</b><small>${members}</small><span class="cin-counts">${counts.map((c, i) => "<span><b>" + nums[i] + "</b>" + c + "</span>").join("")}</span></button>`,
+      `<button class="cin-list" data-jump="W2.multiple"><span class="cin-fan">${[...films].reverse().map(image).join("")}</span><span><b>${name}</b><small>${members}</small><span class="cin-counts">${counts.map((c, i) => (nums[i] ? "<span><b>" + nums[i] + "</b> " + c.toLowerCase() + "</span>" : "")).join("")}</span></span>${art.ChevronRight}</button>`,
+  );
+  // A part of the film card: a white block of its own on a phone.
+  add(
+    "part",
+    "Часть карточки",
+    (content = h("note")) => '<section class="cin-part">' + content + "</section>",
   );
   add(
     "block",
@@ -52,10 +50,18 @@
       "</div>",
   );
   add(
+    "loadingGrid",
+    "Загрузка постеров",
+    () =>
+      '<div class="cin-films cin-grid cin-wait ds-skeleton" aria-busy="true">' +
+      "<div><i></i><b></b></div>".repeat(9) +
+      "</div>",
+  );
+  add(
     "loadingLists",
     "Загрузка списков",
     () =>
-      '<div class="movie-cards ds-skeleton" aria-busy="true">' +
+      '<div class="movie-cards cin-wait-lists ds-skeleton" aria-busy="true">' +
       "<div><i></i><b></b></div>".repeat(3) +
       "</div>",
   );
@@ -65,13 +71,15 @@
       open ? "Фильм открыт" : "Фильм в списке",
       (
         name = "Шарада",
-        detail = "Фильм · 1963 · детектив",
-        status = "Смотрим",
-        rating = "8,5",
-        color = 9,
+        detail = "1963 · детектив",
+        status = "Посмотрели",
+        mark = 3,
+        rating = "8,0",
+        color = 8,
+        ask = "",
         missing = false,
       ) =>
-        `<button data-jump="W3" class="cin-film${open ? " open" : ""}" style="${score(color)}"><span class="shot">${poster(missing)}</span><span><b>${name}</b><small>${detail}</small><small class="status">${status}</small></span><strong>${rating}</strong></button>`,
+        `<button data-jump="W3" class="cin-film poster${open ? " open" : ""}" style="${score(color)}"><span class="shot">${missing ? art.Film : image(name)}${color ? `<strong>${rating}</strong>` : ""}</span><span><b>${name}</b><small>${detail}</small>${ask ? `<small class="status ask" data-jump="W2.rating">${art.Star}${ask}</small>` : `<small class="status">${art[marks[mark]]}${status}</small>`}</span></button>`,
     );
   // A search result: the title is added with one tap or opens if the list has it already.
   add(
@@ -83,7 +91,7 @@
       to = "TITLE.add.preview",
       known = "",
     ) =>
-      `<button data-jump="${to}" class="cin-film found"><span class="shot">${poster()}</span><span><b>${name}</b><small>${detail}</small>${known ? '<small class="status">' + known + "</small>" : ""}</span>${known ? art.ChevronRight : art.Plus}</button>`,
+      `<button data-jump="${to}" class="cin-film found"><span class="shot">${image(name)}</span><span><b>${name}</b><small>${detail}</small>${known ? '<small class="status">' + known + "</small>" : ""}</span>${known ? art.ChevronRight : art.Plus}</button>`,
   );
   add(
     "manual",
@@ -91,10 +99,16 @@
     (name = "Ввести вручную", detail = "Если в поиске нет нужного") =>
       `<button data-jump="TITLE.add.invalid" class="cin-film manual"><span class="shot">${art.Pencil}</span><span><b>${name}</b><small>${detail}</small></span>${art.ChevronRight}</button>`,
   );
+  // The poster touches the bar, what matters most lies on frosted glass over its lower edge.
   add(
     "cover",
-    "Кадр фильма",
-    (missing = false) => '<div class="cin-cover">' + poster(missing) + "</div>",
+    "Постер со статусом",
+    (name = "Шарада", content = h("status")) =>
+      '<div class="cin-cover">' +
+      image(name) +
+      '<div class="cin-glass">' +
+      content +
+      "</div></div>",
   );
   add(
     "about",
@@ -102,15 +116,32 @@
     (name = "Шарада", detail = "Фильм · 1963 · детектив, комедия") =>
       '<div class="cin-about"><h2>' + name + "</h2><p>" + detail + "</p></div>",
   );
+  // Where the members stopped. A tap opens the form with both numbers.
+  add(
+    "progress",
+    "Сезон и серия",
+    (season = 2, episode = 4, words = ["Сезон", "Серия"]) =>
+      '<button class="cin-progress" data-jump="TITLE.edit.error"><span>' +
+      words[0] +
+      "<b>" +
+      season +
+      "</b></span><span>" +
+      words[1] +
+      "<b>" +
+      episode +
+      "</b></span>" +
+      art.Pencil +
+      "</button>",
+  );
   add(
     "status",
     "Статус",
-    (names = ["Хотим", "Смотрим", "Пауза", "Посмотрели"], on = 1) =>
+    (names = ["Хотим", "Смотрим", "Пауза", "Посмотрели"], on = 3) =>
       '<div class="cin-status">' +
       names
         .map(
           (name, i) =>
-            '<button aria-pressed="' + (i === on) + '">' + name + "</button>",
+            '<button aria-pressed="' + (i === on) + '">' + art[marks[i]] + name + "</button>",
         )
         .join("") +
       "</div>",
@@ -141,13 +172,16 @@
       title +
       "</b>" +
       DS.home("journey.correct", mine, "") +
-      others
-        .map(
-          ([n, name, value]) =>
-            `<div style="${score(value)}">${person(n)}${name}<b class="score">${value}</b></div>`,
-        )
-        .join("") +
-      (average ? `<div>${average[0]}<b>${average[1]}</b></div>` : "") +
+      (average
+        ? '<div class="cin-people">' +
+          others
+            .map(
+              ([n, name, value]) =>
+                `<span style="${score(value)}">${person(n)}<small>${name}</small><b>${value}</b></span>`,
+            )
+            .join("") +
+          `<span><small>${average[0]}</small><b>${average[1]}</b></span></div>`
+        : "") +
       "</div>",
   );
   add(
@@ -179,7 +213,7 @@
       en ? "2 members" : "2 участника",
       statuses(en),
       [8, 2, 0, 12],
-      2,
+      ["Леди-призрак", "Северный экспресс", "Призрак оперы"],
     ) +
     h(
       "list",
@@ -187,75 +221,96 @@
       en ? "Only me" : "Только я",
       statuses(en, true),
       [5, 1, 0, 6],
-      1,
+      ["План 9", "Магазинчик ужасов", "Его девушка Пятница"],
     ) +
     "</div>";
   // The film card. The labels follow the status and the watched date closes the card.
-  DS.film = (en, state = "main", readonly = false) => {
+  DS.filmName = (en, series) =>
+    series
+      ? en
+        ? ["Northern Express", "Series · 2024 · mystery"]
+        : ["Северный экспресс", "Сериал · 2024 · детектив"]
+      : en
+        ? ["Charade", "Film · 1963 · mystery, comedy"]
+        : ["Шарада", "Фильм · 1963 · детектив, комедия"];
+  // On a phone the bar already holds the name. Without a poster the statuses come first.
+  DS.film = (
+    en,
+    state = "main",
+    readonly = false,
+    inBar = false,
+    more = "",
+    rated = true,
+  ) => {
     const r = (ru, eng) => (en ? eng : ru);
     const series = state === "series",
       personal = state === "personal";
+    const [name] = DS.filmName(en, series);
+    const main =
+      h("status", statuses(en, personal), series ? 1 : 3) +
+      (series
+        ? h("progress", 2, 4, [r("Сезон", "Season"), r("Серия", "Episode")])
+        : "");
     const html =
-      h("cover", state === "missing") +
+      (state === "missing" ? h("part", main) : h("cover", name, main)) +
+      (inBar
+        ? ""
+        : '<div class="cin-result">' +
+          h("about", ...DS.filmName(en, series)) +
+          more +
+          "</div>") +
       h(
-        "about",
-        series
-          ? r("Северный экспресс", "Northern Express")
-          : r("Шарада", "Charade"),
-        series
-          ? r("Сериал · 2024 · Сезон 2, серия 4", "Series · 2024 · S2 E4")
-          : r(
-              "Фильм · 1963 · детектив, комедия",
-              "Film · 1963 · mystery, comedy",
+        "part",
+        personal
+          ? h("ratings", r("Моя оценка", "My rating"), rated ? 9 : 0, [], null)
+          : h(
+              "ratings",
+              r("Моя оценка", "My rating"),
+              rated ? 8 : 0,
+              [
+                [4, "@lena_k", 9],
+                [5, "@dima_s", 7],
+              ],
+              [r("Средняя", "Average"), "8"],
             ),
       ) +
-      h("status", statuses(en, personal), series ? 1 : 3) +
       h(
-        "labels",
-        personal
-          ? [[r("Пересмотреть", "Rewatch"), "purple"]]
-          : [
-              [r("На вечер", "Movie night"), "red"],
-              [r("С семьёй", "Family"), "teal"],
-            ],
-      ) +
-      (personal
-        ? h("ratings", r("Моя оценка", "My rating"), 9, [], null)
-        : h(
-            "ratings",
-            r("Моя оценка", "My rating"),
-            8,
-            [
-              [4, "@lena_k", 9],
-              [5, "@dima_s", 7],
-            ],
-            [r("Средняя", "Average"), "8"],
-          )) +
-      h(
-        "note",
-        r("Заметка", "Note"),
-        r(
-          "Смотреть с хорошим звуком, саундтрек отдельный восторг.",
-          "Watch with good speakers. The soundtrack is a treat.",
-        ),
-      ) +
-      (readonly
-        ? ""
-        : DS.button(
-            "editFilm",
-            art.Pencil + r("Изменить", "Edit"),
-            "soft",
-          ).replace(
-            "<button",
-            '<button data-jump="' +
-              (series ? "TITLE.edit.error" : "TITLE.edit") +
-              '"',
-          )) +
-      (series
-        ? ""
-        : "<p>" +
-          r("Посмотрели 14 июня 2027", "Watched on June 14, 2027") +
-          "</p>");
+        "part",
+        h(
+          "labels",
+          personal
+            ? [[r("Пересмотреть", "Rewatch"), "purple"]]
+            : [
+                [r("На вечер", "Movie night"), "red"],
+                [r("С семьёй", "Family"), "teal"],
+              ],
+        ) +
+          h(
+            "note",
+            r("Заметка", "Note"),
+            r(
+              "Смотреть с хорошим звуком, саундтрек отдельный восторг.",
+              "Watch with good speakers. The soundtrack is a treat.",
+            ),
+          ) +
+          (series
+            ? ""
+            : "<p>" +
+              r("Посмотрели 14 июня 2027", "Watched on June 14, 2027") +
+              "</p>") +
+          (readonly
+            ? ""
+            : DS.button(
+                "editFilm",
+                art.Pencil + r("Изменить", "Edit"),
+                "soft",
+              ).replace(
+                "<button",
+                '<button data-jump="' +
+                  (series ? "TITLE.edit.error" : "TITLE.edit") +
+                  '"',
+              )),
+      );
     return '<div class="cin-panel">' + html + "</div>";
   };
 })();

@@ -97,6 +97,25 @@
         "</span></button>",
     );
   }
+  // Made-up posters by title. Any other film gets the generic one.
+  const posters = {
+    charade: "Шарада|Charade|Невероятные|The Extraordinary",
+    "phantom-opera": "Призрак оперы|The Phantom of the Opera",
+    detour: "Объезд|Detour",
+    "little-shop": "Магазинчик|The Little Shop",
+    general: "Генерал|The General",
+    "girl-friday": "Его девушка|His Girl",
+    "plan-9": "План 9|Plan 9",
+    "phantom-lady": "Леди-призрак|Phantom Lady",
+    "northern-express": "Северный|Northern",
+  };
+  DS.poster = (name) => {
+    const own = Object.keys(posters).find((key) =>
+      posters[key].split("|").some((start) => name.startsWith(start)),
+    );
+    return own ? "../posters/" + own + ".svg" : "../poster.svg";
+  };
+  // Ten numbers on one ribbon. The chosen one is filled.
   for (const mode of ["scale", "locked", "correct"]) {
     add(
       mode,
@@ -179,7 +198,9 @@
     "record",
     "Карточка фильма",
     (name = "Шарада", detail = "1963 · 1 / 2", text = "Комедия") =>
-      '<div class="jr-record"><img alt="" src="../poster.svg"><div><h2>' +
+      '<div class="jr-record"><img alt="" src="' +
+      DS.poster(name) +
+      '"><div><h2>' +
       name +
       "</h2><p>" +
       detail +
