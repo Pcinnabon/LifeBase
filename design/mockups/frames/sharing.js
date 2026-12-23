@@ -25,18 +25,40 @@ groupOf(18, "SHARE.list", "W2", (p) => {
       j("member", t("Дима|Dima"), "@dima_s", 5, "", menu, more),
     );
   };
-  p(
-    "",
-    settings,
-    () =>
-      field("Название|Name", name) +
+  const form = (value) =>
+      field("Название|Name", value) +
       members(true) +
       task("Пригласить|Invite", "По ссылке|By link", "SHARE.invite", "Link") +
       task("Метки|Labels", "2", "SHARE.labels", "Tag") +
       actions(
         alt("Выйти из списка|Leave watchlist", "SHARE.leave"),
         del("Удалить список|Delete watchlist", "SHARE.list.delete"),
-      ),
+      );
+  const renamed = "Кино по субботам|Saturday movie night";
+  const save = { save: "SHARE.list.saving", leave: "SHARE.list.leave" };
+  p("", settings, () => form(name));
+  p("edit", settings, () => form(renamed), "W2", save);
+  p("saving", settings, () => form(renamed), "SHARE.list", { saved: "W2" });
+  p("leave", settings, () =>
+    leaving(
+      "SHARE.list.edit",
+      "Новое название — «Кино по субботам».|The new name is Saturday movie night.",
+      "SHARE.list.saving",
+      "W2",
+    ),
+  );
+  p(
+    "error",
+    settings,
+    () =>
+      h(
+        "text.error",
+        t(
+          "Не сохранено. Проверьте подключение.|Not saved. Check your connection.",
+        ),
+      ) + form(renamed),
+    "W2",
+    { ...save, failed: true },
   );
   p(
     "member",

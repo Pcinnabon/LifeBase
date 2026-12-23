@@ -9,6 +9,12 @@ function archiveToggle(open) {
     open ? "PROG.list" : "PROG.archive",
   );
 }
+// Long forms show a failed save right under the bar.
+const notSaved = () =>
+  h(
+    "text.error",
+    t("Не сохранено. Проверьте подключение.|Not saved. Check your connection."),
+  );
 function programs(open) {
   const archived = (name, detail) =>
     panel(
@@ -142,7 +148,8 @@ groupOf(20, "PROG.new", "PROG.list", (p) => {
   );
 });
 groupOf(20, "PROG.practice", "PROG.list", (p) => {
-  p("", "Чек-лист|Checklist", () =>
+  const title = "Чек-лист|Checklist";
+  const form = () =>
     [
       field("Название|Name", "Зарядка|Morning routine"),
       panel(
@@ -167,9 +174,22 @@ groupOf(20, "PROG.practice", "PROG.list", (p) => {
         j("checked", t("В короткой версии|In the short version"), ""),
         alt("Добавить пункт|Add item", "PROG.practice"),
       ),
-      go("Сохранить|Save", "PROG.card.practice"),
-    ].join(""),
+    ].join("");
+  const save = { save: "PROG.practice.saving", leave: "PROG.practice.leave" };
+  p("", title, form, "PROG.list", save);
+  p("saving", title, form, "PROG.list", { saved: "PROG.card.practice" });
+  p("leave", title, () =>
+    leaving(
+      "PROG.practice",
+      "Изменения в «Зарядке» ещё не сохранены.|Your changes to Morning routine aren’t saved yet.",
+      "PROG.practice.saving",
+      "PROG.card.practice",
+    ),
   );
+  p("error", title, () => notSaved() + form(), "PROG.list", {
+    ...save,
+    failed: true,
+  });
 });
 groupOf(20, "PROG.card", "PROG.list", (p) => {
   const manage = (edit) =>
@@ -243,10 +263,7 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
   );
 });
 groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
-  p(
-    "",
-    "Редактор|Editor",
-    () =>
+  const form = () =>
       j(
         "editor",
         field("Название|Name", "Силовая|Strength") +
@@ -273,9 +290,14 @@ groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
       ) +
       note(
         "Записи прошлых занятий не изменятся.|Logged sessions stay as they are.",
-      ) +
-      go("Сохранить|Save", "PROG.edit.warning"),
-  );
+      );
+  const save = { save: "PROG.edit.warning", leave: "PROG.confirm" };
+  p("", "Редактор|Editor", form, "PROG.confirm", save);
+  p("saving", "Редактор|Editor", form, "PROG.confirm", { saved: "PROG.card" });
+  p("error", "Редактор|Editor", () => notSaved() + form(), "PROG.confirm", {
+    ...save,
+    failed: true,
+  });
   p(
     "warning",
     "План изменится|Plan will move",
@@ -284,7 +306,7 @@ groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
         "PROG.edit",
         "Сохранить изменения?|Save changes?",
         "Следующим занятием станет день B вместо A. Прошлые записи не изменятся.|The next session becomes day B instead of A. Past records stay.",
-        go("Сохранить|Save", "PROG.card"),
+        go("Сохранить|Save", "PROG.edit.saving"),
         alt("Вернуться|Go back", "PROG.edit"),
       ),
     "PROG.edit",
@@ -342,12 +364,11 @@ groupOf(20, "PROG.edit", "PROG.confirm", (p) => {
 });
 groupOf(20, "PROG.confirm", "PROG.edit", (p) =>
   p("", "Редактор|Editor", () =>
-    ask(
+    leaving(
       "PROG.edit",
-      "Сбросить изменения?|Discard changes?",
-      "Несохранённые изменения будут потеряны.|Your changes haven’t been saved.",
-      del("Сбросить|Discard", "PROG.card"),
-      alt("Продолжить|Keep editing", "PROG.edit"),
+      "Изменения в «Силовой» ещё не сохранены.|Your changes to Strength aren’t saved yet.",
+      "PROG.edit.warning",
+      "PROG.card",
     ),
   ),
 );

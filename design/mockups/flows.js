@@ -379,8 +379,10 @@ main.onwheel = (e) => {
       e.clientY - main.offsetTop,
     );
   else {
-    x -= e.deltaX;
-    y -= e.deltaY;
+    // Some browsers already report Shift and the wheel as a horizontal move.
+    const sideways = e.shiftKey && !e.deltaX;
+    x -= sideways ? e.deltaY : e.deltaX;
+    y -= sideways ? 0 : e.deltaY;
     matrix();
   }
 };

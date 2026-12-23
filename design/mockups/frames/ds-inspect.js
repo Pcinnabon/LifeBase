@@ -2,7 +2,7 @@ function componentFor(node) {
   const host = node.closest("[data-ds]");
   if (host?.dataset.ds === "sort.disabled") return "sort.disabled";
   if (host?.matches(".pf-delete")) return host.dataset.ds;
-  if (host?.dataset.ds.startsWith("journey.")) return host.dataset.ds;
+  if (/^(journey|save)\./.test(host?.dataset.ds)) return host.dataset.ds;
   if (host?.matches("button:disabled"))
     return host.getAttribute("aria-busy") === "true"
       ? "button.pending"

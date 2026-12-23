@@ -46,6 +46,15 @@
     row = (l, i, v = "", k = "row") => m(k, l, i, v);
   const dialog = (title, msg, yes, no = cancel) =>
     DS.dialog(title, msg, btn(yes), soft(no));
+  const leaving = (msg) =>
+    m(
+      "save",
+      r("Сохранить изменения?", "Save changes?"),
+      msg,
+      save,
+      r("Не сохранять", "Don’t save"),
+      cancel,
+    );
   const field = (key, title, value, invalid = false) =>
     '<div class="pf-field">' +
     DS.field(key, title, key === "nickname" ? 30 : 100)
@@ -93,7 +102,7 @@
         ? "mira_sky"
         : "mira_demo";
   const person = m(
-    details ? "identityActive" : "identity",
+    "identity",
     displayName,
     username,
     avatar,
@@ -101,13 +110,12 @@
   );
   const item = (key, i, v = "") =>
     row(titles[key], i, v, g === key ? "current" : "row");
-  const warning =
-    DS.notice(
-      r(
-        "Нет сети. Подключитесь к интернету и обновите страницу, чтобы внести изменения.",
-        "Offline. Reconnect and refresh to make changes.",
-      ),
-    ) + soft(r("Обновить", "Refresh"));
+  const warning = h(
+    "offline",
+    r("Нет сети", "You’re offline"),
+    r("Подключитесь, чтобы внести изменения", "Reconnect to make changes"),
+    r("Обновить", "Refresh"),
+  );
   let menu =
     person +
     m(
@@ -123,7 +131,6 @@
     m("group", item("account", "UserRound") + item("about", "CircleAlert")) +
     row(leave, "LogOut", "", "exit");
   if (root) {
-    if (offline) menu = warning + menu;
     if (is("loading")) menu = m("skeleton");
     if (is("error"))
       menu =
@@ -172,7 +179,7 @@
         ) + menu;
   }
   if (details) {
-    const edit = !root && is("name", "invalid", "error", "leave"),
+    const edit = !root && is("name", "saving", "invalid", "error", "leave"),
       nick =
         !root && is("nick", "format", "taken", "free", "reserved", "confirm"),
       invalid = nick && is("format", "taken", "reserved");
@@ -231,22 +238,19 @@
           )) +
       m("readonly", mail, email) +
       p(r("Эту почту видите только вы.", "Only you can see this email."));
-    if (is("confirm", "leave"))
-      modal = m(
-        "save",
-        r("Сохранить изменения?", "Save changes?"),
-        is("confirm")
-          ? r(
-              "Новый никнейм — @mira_sky. Повторно изменить его можно через 30 дней, с ",
-              "Your new username will be @mira_sky. You can change it again in 30 days, on ",
-            ) +
-              date +
-              "."
-          : r("Новое имя — Мира.", "Your new name will be Mira."),
+    if (is("confirm"))
+      modal = dialog(
+        r("Сменить никнейм?", "Change username?"),
+        r(
+          "Новый никнейм — @mira_sky. Повторно изменить его можно через 30 дней, с ",
+          "Your new username will be @mira_sky. You can change it again in 30 days, on ",
+        ) +
+          date +
+          ".",
         save,
-        r("Не сохранять", "Don’t save"),
-        cancel,
       );
+    if (is("leave"))
+      modal = leaving(r("Новое имя — Мира.", "Your new name will be Mira."));
     if (edit && is("error"))
       body += bad(
         r(
@@ -265,7 +269,7 @@
       m("preview", n) +
       btn(
         r("Загрузить фото", "Upload photo"),
-        "primary",
+        pick ? "soft" : "primary",
         offline ? "off" : "",
       ) +
       (is("photo") ? soft(r("Удалить фото", "Remove photo")) : "");
@@ -288,7 +292,6 @@
         m(i + 1 === n ? "selected" : "choice", i + 1),
       ).join("") +
       "</div>";
-    if (pick) body += btn(save);
     if (is("crop", "upload"))
       body =
         m("crop", r("Масштаб", "Zoom")) +
@@ -297,20 +300,11 @@
             "Перемещайте фото внутри круга. Ползунок меняет масштаб.",
             "Move the photo inside the circle. Use the slider to zoom.",
           ),
-        ) +
-        (is("crop")
-          ? btn(save) + soft(cancel)
-          : pending(r("Загружаем…", "Uploading…")));
+        );
   }
   if (is("discard"))
-    modal = dialog(
-      r("Сбросить изменения?", "Discard changes?"),
-      r(
-        "Несохранённые изменения будут потеряны.",
-        "Your changes haven’t been saved.",
-      ),
-      r("Сбросить", "Discard"),
-      r("Продолжить", "Keep editing"),
+    modal = leaving(
+      r("Новый аватар ещё не сохранён.", "Your new avatar isn’t saved yet."),
     );
   if (g === "ui") {
     const opts = (labels, selected) =>
@@ -578,16 +572,32 @@
         "",
       );
   }
-  if (!root && offline && g !== "about") body = warning + body;
   const title = root ? titles.data : titles[g];
+  // Save sits in the bar and appears with the first change.
+  let tools = "";
+  if (is("saving") || (g === "avatar" && is("upload")))
+    tools = h("save.busy", r("Сохраняем…", "Saving…"));
+  else if (
+    g === "data" &&
+    is("invalid", "nick", "format", "taken", "reserved")
+  )
+    tools = h("save.off", save);
+  else if (
+    (g === "data" && is("name", "free", "confirm", "leave", "error")) ||
+    (g === "avatar" && is("choose", "crop", "discard"))
+  )
+    tools = h("save.ready", save, "", is("name", "choose"));
   main.innerHTML =
     DS.bar({
+      tools,
       title: matchMedia("(max-width: 759px)").matches ? titles[g] : titles.root,
       back: root ? "H1" : "PROFILE.root",
       words: [r("Назад", "Back")],
       me: false,
     }) +
-    '<div class="pf-layout"><div class="stack ' +
+    '<div class="pf-layout">' +
+    (offline && g !== "about" ? warning : "") +
+    '<div class="stack ' +
     (root ? "" : "desktop") +
     '">' +
     menu +

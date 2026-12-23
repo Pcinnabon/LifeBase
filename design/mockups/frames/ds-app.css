@@ -7,6 +7,11 @@
 html {
   scrollbar-width: none;
 }
+/* Lighter than the token of the website, which follows in step 11.3. */
+html:not(.dark) {
+  --background: #f7f8f9;
+  --surface: #f7f8f9;
+}
 .health,
 .jr-layout.health {
   --tone: var(--health-strong);
@@ -138,6 +143,68 @@ html {
 }
 .app-do {
   display: none;
+}
+/* The button fades in from the right as soon as something has changed. */
+.app-save,
+.app-bar .app-save {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--ink, var(--on-primary-container));
+}
+.app-save svg {
+  width: 26px;
+  height: 26px;
+}
+.app-bar.plain .app-save {
+  color: var(--on-primary-container);
+}
+/* While saving, the bar keeps its own colour under the spinner. */
+.app-bar .app-save:disabled {
+  background: none;
+  color: var(--ink);
+}
+.app-bar.plain .app-save:disabled {
+  color: var(--on-primary-container);
+}
+.app-save:disabled:not([aria-busy="true"]) {
+  opacity: 0.4;
+}
+.app-save[aria-busy="true"] > svg {
+  opacity: 0;
+}
+.app-save[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-save[aria-busy="true"]::after {
+    animation: save-turn 0.9s linear infinite;
+  }
+  .app-save[data-fresh] {
+    animation: save-in var(--motion-duration-base) var(--motion-ease-out)
+      var(--motion-duration-sheet) backwards;
+  }
+}
+@keyframes save-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes save-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
 }
 .app-fab {
   position: fixed;
@@ -295,9 +362,6 @@ dialog .soft {
 .app-sheet button {
   margin: 0;
 }
-.app-sheet label {
-  background: var(--surface);
-}
 .app-sheet .ds-chip,
 .app-sheet .icon,
 .app-sheet .jr-scale button {
@@ -316,6 +380,45 @@ dialog .soft {
     margin: auto 0 0;
     padding: 24px 16px 20px;
     border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+}
+.app-offline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 28px;
+  border-radius: var(--r-card);
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+.app-offline svg {
+  flex: none;
+  color: var(--on-surface-variant);
+}
+.app-offline span {
+  flex: 1;
+  min-width: 0;
+}
+.app-offline b,
+.app-offline small {
+  display: block;
+  font: 600 16px/22px "Golos Text";
+}
+.app-offline small {
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.app-offline button {
+  flex: none;
+  padding: 0 16px;
+  background: none;
+  color: var(--deep, var(--on-primary-container));
+}
+@media (max-width: 759px) {
+  .app-offline {
+    padding: 8px 4px 12px 16px;
+    margin-bottom: 12px;
+    border-radius: 0 0 var(--r-card) var(--r-card);
   }
 }
 .app-banner {

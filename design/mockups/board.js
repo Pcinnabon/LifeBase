@@ -230,6 +230,11 @@ stage.onpointermove = (e) => {
 stage.onpointerup = stage.onpointercancel = () => (start = null);
 stage.onwheel = (e) => {
   e.preventDefault();
+  // Some browsers already report Shift and the wheel as a horizontal move.
+  if (e.shiftKey) {
+    x -= e.deltaX || e.deltaY;
+    return paint();
+  }
   zoom(
     z * Math.exp(-e.deltaY * 0.0015),
     e.clientX,

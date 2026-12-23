@@ -90,7 +90,8 @@
 }
 button.pf-delete,
 button.pf-delete:disabled[aria-busy] {
-  background: var(--surface-container-high);
+  background: none;
+  box-shadow: inset 0 0 0 1px;
   color: var(--error);
   width: 100%;
 }
@@ -182,9 +183,6 @@ button.pf-delete:disabled[aria-busy] {
 .pf-picker label {
   margin: 0;
 }
-.pf-picker label {
-  background: var(--background);
-}
 .pf-picker .pf-row {
   padding: 12px;
 }
@@ -236,16 +234,6 @@ button.pf-delete:disabled[aria-busy] {
   overflow: auto;
   scrollbar-gutter: stable;
 }
-@media (min-width: 760px) {
-  .pf-active {
-    background: var(--primary-container);
-    color: var(--on-primary-container);
-  }
-  .pf-active small {
-    color: inherit;
-  }
-}
-
 button.pf-delete:disabled[aria-busy="false"] {
   opacity: 0.55;
 }
