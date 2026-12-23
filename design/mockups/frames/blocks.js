@@ -6,7 +6,7 @@
   const row =
     ".hm-item, .hm-line, .hm-sort, .sc-card, .card, .jr-label, .pf-row, .events";
   const own =
-    ".jr-panel, .jr-record, .jr-progress, .pf-card, .pf-group, .pf-read, .cin-block, .cin-part, .pf-grid";
+    ".jr-panel, .jr-record, .pf-card, .pf-group, .pf-read, .cin-block, .cin-part, .pf-grid";
   const apart = "dialog, .ds-toast, .hm-summary, .stack > .pf-exit, .pf-versions";
   const wraps = ".jr-split, .jr-editor";
   // Loose text and buttons join the block above them.

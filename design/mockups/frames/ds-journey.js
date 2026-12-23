@@ -179,14 +179,62 @@
       art.ChevronRight +
       "</button>",
   );
+  // The line has the values it needs: a scale on the right, the latest weight at its point
+  // and the goal as a dashed line at its own height. The scale always includes the goal.
   add(
     "trend",
-    "Вес по дням",
-    (labels = ["1 июн", "7 июн", "14 июн"]) =>
-      '<div class="jr-plot"><svg viewBox="0 0 320 132" fill="none" stroke="currentColor"><path opacity=".24" d="M8 20h304M8 66h304M8 112h304"/><path d="M8 20L60 44L112 38L164 72L216 60L268 92L312 110V128H8Z" fill="currentColor" opacity=".12"/><path d="M8 20L60 44L112 38L164 72L216 60L268 92L312 110" stroke-width="3"/><circle cx="312" cy="110" r="5" fill="currentColor"/></svg><div>' +
-      labels.map((x) => "<small>" + x + "</small>").join("") +
-      "</div></div>",
+    "Вес и цель",
+    (
+      labels = ["1 июн", "7 июн", "14 июн"],
+      points = [[1, 73.6], [3, 73.3], [5, 73.4], [7, 73.1], [9, 72.8], [12, 72.6], [14, 72.4]],
+      goal = ["Цель 70 кг", 70],
+      latest = "72,4",
+    ) => {
+      const top = 74,
+        low = goal ? goal[1] : 72,
+        first = points[0],
+        last = points[points.length - 1];
+      const x = (day) => 4 + ((day - first[0]) / (last[0] - first[0])) * 280,
+        y = (value) => 12 + ((top - value) / (top - low)) * 138;
+      const line = points
+        .map(([day, value], i) => (i ? "L" : "M") + x(day) + " " + y(value).toFixed(1))
+        .join("");
+      const scale = (goal ? [74, 72] : [74, 73, 72])
+        .map(
+          (value) =>
+            '<path opacity=".2" d="M4 ' + y(value) + 'H288"/><text x="318" y="' +
+            (y(value) + 4) + '" text-anchor="end">' + value + "</text>",
+        )
+        .join("");
+      return (
+        '<div class="jr-plot"><svg viewBox="0 0 320 158" fill="none" stroke="currentColor"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
+        scale +
+        '<path d="' + line + "V150H4Z" + '" fill="url(#fade)" stroke="none"/>' +
+        (goal
+          ? '<path class="goal" stroke-dasharray="6 5" d="M4 ' + y(goal[1]) + 'H316"/><text class="goal" x="4" y="' +
+            (y(goal[1]) - 8) + '">' + goal[0] + "</text>"
+          : "") +
+        '<path d="' + line + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="' +
+        x(last[0]) + '" cy="' + y(last[1]) + '" r="5" fill="currentColor"/><text class="now" x="' +
+        (x(last[0]) + 4) + '" y="' + (y(last[1]) + 21) + '" text-anchor="end">' + latest +
+        "</text></svg><div>" +
+        labels.map((x) => "<small>" + x + "</small>").join("") +
+        "</div></div>"
+      );
+    },
     11,
+  );
+  add(
+    "dated",
+    "Запись с датой",
+    (date = "14 июня", value = "72,4 кг") =>
+      '<button class="jr-dated"><span>' +
+      date +
+      "</span><b>" +
+      value +
+      "</b>" +
+      art.ChevronRight +
+      "</button>",
   );
   add(
     "actions",
@@ -212,14 +260,28 @@
     "loading",
     "Загрузка раздела",
     () =>
-      '<div class="ds-skeleton" aria-busy="true">' +
-      "<div><i></i><b></b></div>".repeat(5) +
+      '<div class="jr-lines ds-skeleton" aria-busy="true">' +
+      "<div><i></i><b></b></div>".repeat(4) +
       "</div>",
+  );
+  add(
+    "loading.month",
+    "Загрузка календаря",
+    () =>
+      '<div class="jr-wait ds-skeleton" aria-busy="true"><p></p><section>' +
+      "<i></i>".repeat(35) +
+      "</section></div>",
+  );
+  add(
+    "loading.chart",
+    "Загрузка графика",
+    () =>
+      '<div class="jr-wait ds-skeleton" aria-busy="true"><p></p><h2></h2><p></p><section class="chart"></section><p></p><p></p></div>',
   );
   add(
     "progress",
     "Порог зачёта",
-    (count = 6, en = false, total = 10) =>
+    (count = 6, en = false, total = 10, finished = false) =>
       '<div class="jr-progress"><b>' +
       count +
       " / " +
@@ -227,11 +289,23 @@
       '</b><div><i style="width:' +
       (count / total) * 100 +
       '%"></i></div><span>' +
-      (en
-        ? Math.ceil(total * 0.7) + " sets to count"
-        : "Для зачёта нужно " +
-          Math.ceil(total * 0.7) +
-          (Math.ceil(total * 0.7) < 5 ? " подхода" : " подходов")) +
+      (finished
+        ? count >= total * 0.7
+          ? en
+            ? "Counted"
+            : "Зачтено"
+          : en
+            ? "Not counted"
+            : "Не зачтено"
+        : count >= total * 0.7
+          ? en
+            ? "Enough to count"
+            : "Уже достаточно для зачёта"
+          : en
+            ? Math.ceil(total * 0.7) + " sets to count"
+            : "Для зачёта нужно " +
+              Math.ceil(total * 0.7) +
+              (Math.ceil(total * 0.7) < 5 ? " подхода" : " подходов")) +
       "</span></div>",
   );
   add(
@@ -344,20 +418,6 @@
       '<div class="jr-split"><div>' + main + "</div><div>" + side + "</div></div>",
   );
   add(
-    "goalTrend",
-    "Вес и цель",
-    (labels, goal = "70 кг") =>
-      '<div class="jr-goal">' +
-      view("trend", labels).replace(
-        "</svg>",
-        '<path stroke-dasharray="5 4" d="M8 126h304"/></svg>',
-      ) +
-      "<b>" +
-      goal +
-      "</b></div>",
-    11,
-  );
-  add(
     "calendar",
     "Месяц",
     // June 2027 starts on a Tuesday. A range is a pair of days for a bulk mark.
@@ -370,13 +430,9 @@
       Array.from({ length: 30 }, (_, i) => {
         const day = i + 1,
           picked = range.length && day >= range[0] && day <= range[1];
-        const kind = [8, 10, 13].includes(day)
-          ? "miss"
-          : day < 14
-            ? "done"
-            : day > 14
-              ? "plan"
-              : "";
+        const kind =
+          { 4: "part", 8: "cant", 10: "cant", 13: "miss", 14: "" }[day] ??
+          (day < 14 ? "done" : "plan");
         return (
           '<button data-day="' +
           day +
@@ -395,14 +451,18 @@
   add(
     "legend",
     "Обозначения календаря",
-    (done = "Зачтено", miss = "Пропуск", plan = "По плану") =>
-      '<div class="jr-legend"><span class="done">' +
-      done +
-      '</span><span class="miss">' +
-      miss +
-      '</span><span class="plan">' +
-      plan +
-      "</span></div>",
+    (
+      done = "Зачтено",
+      part = "Не до конца",
+      miss = "Пропуск",
+      cant = "Не могу",
+      plan = "По плану",
+    ) =>
+      '<div class="jr-legend">' +
+      Object.entries({ done, part, miss, cant, plan })
+        .map(([kind, name]) => '<span class="' + kind + '">' + name + "</span>")
+        .join("") +
+      "</div>",
   );
   add(
     "bars",
