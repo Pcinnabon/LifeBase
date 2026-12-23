@@ -20,9 +20,18 @@
   flex: none;
   background: transparent;
 }
-.sc-card button.primary {
+.sc-card button.soft {
   width: auto;
   padding-inline: 16px;
+}
+.sc-card:has(.bad) {
+  flex-wrap: wrap;
+}
+.sc-card .bad {
+  margin: 0;
+  flex-basis: 100%;
+  order: 1;
+  padding: 0 0 14px 14px;
 }
 .sc-note {
   background: var(--tint);
@@ -38,12 +47,16 @@
   flex: 1;
 }
 @media (max-width: 480px) {
-  .sc-card:has(button.primary) {
+  .sc-card:has(button.soft) {
     flex-wrap: wrap;
     padding: 0 12px 12px;
   }
-  .sc-card button.primary {
+  .sc-card button.soft {
     width: 100%;
+  }
+  .sc-card .bad {
+    order: 0;
+    padding: 0 4px 10px;
   }
   .sc-card div.hm-item {
     padding-left: 4px;

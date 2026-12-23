@@ -123,9 +123,20 @@
           resume ? r("Продолжить настройку", "Continue setup") : desc,
           r("Включить", "Enable"),
           off,
+          resume || on ? "" : failure,
         );
       })
       .join("");
+  // The reason sits in the card of the section, its button tries again.
+  const failure =
+    s === 15
+      ? r("Не удалось включить «Здоровье».", "Could not enable Health.")
+      : s === 16
+        ? r(
+            "Нет сети. Подключитесь, чтобы включить раздел.",
+            "You’re offline. Reconnect to enable this section.",
+          )
+        : "";
   let body = "",
     modal = "";
   if (cat) {
@@ -138,17 +149,6 @@
         ? title(r("Доступные", "Available")) + cards(rest, false)
         : "");
     if (s === 17) body = h("task.loading").repeat(3);
-    if (s === 15 || s === 16)
-      body +=
-        info(
-          s === 15
-            ? r("Не удалось включить «Здоровье».", "Could not enable Health.")
-            : r(
-                "Нет сети. Подключитесь, чтобы включить раздел.",
-                "You’re offline. Reconnect to enable this section.",
-              ),
-          true,
-        ) + btn(retry, "retry");
     if ([12, 18, 19, 25].includes(s)) {
       const i = s === 18 ? 1 : s === 19 ? 2 : 0;
       const explanation = [

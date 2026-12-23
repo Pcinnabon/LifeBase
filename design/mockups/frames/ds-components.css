@@ -289,6 +289,16 @@ dialog p {
   }
 }
 
+.mark {
+  flex: none;
+}
+.mark > path {
+  stroke: #6fb024;
+}
+.dark .mark > path {
+  stroke: #a1e645;
+}
+
 button.soft,
 button:disabled[aria-busy="true"] {
   background: var(--tint, var(--primary-container));

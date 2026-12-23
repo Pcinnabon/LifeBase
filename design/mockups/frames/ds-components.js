@@ -95,14 +95,15 @@ const DS = {
     `<div data-ds="card.${on ? "selected" : "default"}" role="checkbox" tabindex="${busy ? -1 : 0}" class="card" id="${id}" aria-checked="${on}" style="--accent:var(--${k});--tone:var(--${k});--ink:var(--on-${k});--tint:var(--${k}-container);--deep:var(--on-${k}-container)"><i>${icon}</i><div><b>${title}</b><p>${detail}</p></div><span class="box">${on ? art.Check : ""}</span></div>`,
   dialog: (title, description, primary, secondary) =>
     `<dialog data-ds="dialog" aria-labelledby="question"><h1 id="question" tabindex="-1" autofocus>${title}</h1><p>${description}</p>${primary}${secondary}</dialog>`,
+  // Drawn inline so that the letters and the outline follow the theme of the board.
   brand: () =>
-    '<strong data-ds="brand"><img src="../../../web/public/favicon.svg" width="28" height="28" alt="">LifeBase</strong>',
-  // The lights in the doorway come up in a new order on every visit.
+    '<strong data-ds="brand"><svg class="mark" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.85 1.93A18.9 18.9 0 0 1 22.3 18.3A1.7 1.7 0 0 1 21.45 19.77A18.9 18.9 0 0 1 2.55 19.77A1.7 1.7 0 0 1 1.7 18.3A18.9 18.9 0 0 1 11.15 1.93A1.7 1.7 0 0 1 12.85 1.93z" stroke-width="2.2"/><g transform="translate(5.96 7.46) scale(0.5)"><path d="M5 3.5V20h11a4.25 4.25 0 0 0 0-8.5h-5V3.5h4a4 4 0 0 1 0 8" stroke-width="3.4"/></g></svg>LifeBase</strong>',
+  // The lights in the doorway come up in a new, uneven order on every visit.
   illustration: (theme) => {
-    const order = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+    const order = [0.2, 0.45, 0.55, 0.85, 1, 1.2].sort(() => Math.random() - 0.5);
     return (
       '<figure data-ds="illustration">' +
-      data[theme][0].replace(/--i:\d/g, () => "--i:" + order.pop()) +
+      data[theme][0].replace(/--i:[\d.]+/g, () => "--i:" + order.pop()) +
       "</figure>"
     );
   },

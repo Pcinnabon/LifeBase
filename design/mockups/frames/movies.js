@@ -147,10 +147,7 @@
       : is("search", "none")
         ? result(found)
         : is("main", "multiple", "personal") && base === "W2"
-          ? result(
-              order,
-              h("quick", r("Оценить · 2", "Rate · 2")),
-            )
+          ? result(order, h("quick", r("Оценить · 2", "Rate · 2")))
           : "";
     if (!shown.length)
       return (
@@ -219,7 +216,9 @@
             "Classic movie nights with the whole neighbourhood",
           )
         : r("Кино по пятницам", "Friday movie night");
-    bar.sub = personal ? r("Только я", "Only me") : r("3 участника", "3 members");
+    bar.sub = personal
+      ? r("Только я", "Only me")
+      : r("3 участника", "3 members");
     if (is("multiple")) bar.back = "W1";
     const icon = (key, glyph, label, to, cls = "") =>
       DS.barIcon(key, glyph, label, to).replace(
@@ -382,7 +381,10 @@
     .forEach(
       (el, i) => (el.dataset.element = id + "." + el.dataset.ds + "." + i),
     );
-  document.body.classList.toggle("first-use", id === "W1.empty");
+  document.body.classList.toggle(
+    "one-colour",
+    id !== "W2.none" && !!main.querySelector(".app-moment"),
+  );
   if (q.has("pick")) {
     const script = document.createElement("script");
     script.src = "../select.js";

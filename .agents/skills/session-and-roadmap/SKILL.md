@@ -42,9 +42,22 @@ Record each round in `private/product-notes.md` (excluded from Git). Summarize c
 
 - As part of every roadmap review, read it, add the questions the active stage raises, and ask the author the ones due by the coming stage.
 - Ask early and generously: before a stage or step, every question whose answer could change a technical decision, the plan or cause rework later. For each, state what changes under each likely answer.
-- Show every question of the round directly in one visible chat message. Number questions and letter the choices. Include the effect of each choice, a recommendation and Other. A form may supplement the message. Never rely on a form alone. Accept one reply for the round.
+- Ask every question of the round as one questionnaire (see "Questionnaires" below). Give the effect of each choice, a recommendation and room for an own answer.
 - Never silently assume a product decision. When a technical choice depends on an unrecorded answer, ask first.
 - The resulting decisions (impersonal, without personal details) go into the matching topic document or the roadmap.
+
+## Questionnaires
+
+The author answers by clicking. Never send a plain list of questions that has to be answered by typing codes like "1A 2B", not even for a single round or as a supplement.
+
+- **At least one question about something visual** (look, layout, colour, wording on a screen, motion): the whole round is one page in the browser.
+  - Show every option of a visual question as it would look: screenshots side by side, "before and after" for a change, a live frame with a replay button for motion. Cover both themes, and the desktop where it differs.
+  - Each question has a plain-language description of the situation, options with their effect, the recommended one marked and a field for an own answer. Do not make the author look up screen codes to understand it.
+  - Answers save themselves to a file, and a "Done" button ends the round. Approval of a group is a question on the same page.
+  - Start from the newest `private/decisions/<stage>/round-N/` in the primary checkout (`form.html`, `questions.js`, `server.mjs`). A new round gets its own folder, earlier answers are never overwritten. Without a previous round, build the same small page.
+  - Render the page once and look at it, then open it for the author in the built-in browser.
+- **Everything is clear from text:** use the chat's own questionnaire with clickable options (in Claude Code the `AskUserQuestion` tool). More questions than one form holds are asked in consecutive forms.
+- An agent without such a form uses the browser page for text questions too.
 
 ## Step and stage handoff
 
@@ -60,4 +73,4 @@ Only when a step's last PR is merged, suggest starting a new session for the nex
 
 - **One agent session per roadmap step**, not per stage and not per PR: a step done in several parts (PRs) stays in one session until its last part is merged. Every request sends the whole context again, so a long session makes each step more expensive; knowledge lives in the repository, so a fresh session loses nothing. Only when a step's last PR is merged does the agent suggest starting a new session for the next step (with a first message that names the stage, the step and its issue). Reviewing the roadmap before a stage gets its own session.
 - **Current work:** read `ROADMAP.md` from freshly fetched `origin/main` before starting new work. Use a separate worktree when another session owns the checkout. It contains only the active stage, with one current step. Follow its linked issue. GitHub milestones hold later work and closed issues preserve history.
-- **Product questions:** show the complete questionnaire directly in the chat message, even if a form is available. Number questions, letter the options, explain each consequence, mark the recommendation and include Other. Ask in rounds and record answers in the primary checkout's `private/product-notes.md`. Keep it as a short index to current decisions by topic in `private/decisions/<stage>/`. Preserve superseded material in `private/archive/`. Never rely on a form alone or assume a product decision.
+- **Product questions:** ask them as a questionnaire (see "Questionnaires"), in rounds, and record answers in the primary checkout's `private/product-notes.md`. Keep it as a short index to current decisions by topic in `private/decisions/<stage>/`. Preserve superseded material in `private/archive/`. Never assume a product decision.

@@ -42,7 +42,7 @@ svg[data-ds="art.Balance"] {
   --art-detail: var(--on-health-container);
 }
 
-/* No drawing moves for longer than 5 seconds (checked by check.mjs).
+/* A drawing moves for about 2 seconds and never over 3 (checked by check.mjs).
    Keep the approved drawing as both the resting pose and the reduced-motion version. */
 @media (prefers-reduced-motion: no-preference) {
   svg[viewBox="0 0 240 180"] {
@@ -51,21 +51,21 @@ svg[data-ds="art.Balance"] {
     --gesture: var(--scene) var(--motion-ease-draw) backwards;
   }
   /* Welcome: the leaves stir and the lights inside the doorway appear. */
-  svg[viewBox="0 0 240 180"][width="300"] > g > path:nth-child(2) {
+  svg[viewBox="0 0 240 180"][width="300"] > g > path:nth-child(2):not(.star) {
     transform-origin: 57px 130px;
     animation: sway var(--gesture);
   }
   svg[viewBox="0 0 240 180"] .star {
     transform-box: fill-box;
     transform-origin: center;
-    animation: twinkle calc(var(--scene) * 0.5) var(--motion-ease-out)
-      calc(var(--scene) * (0.35 + var(--i, 0) * 0.3)) backwards;
+    animation: twinkle calc(var(--scene) * 0.6) var(--motion-ease-out)
+      calc(var(--scene) * var(--i, 0)) backwards;
   }
-  /* The setup is finished: the lights appear one by one, then the tick is drawn. */
+  /* The setup is finished: the lights appear in uneven, overlapping order, then the tick is drawn. */
   [data-ds="art.Ready"] .trace {
     stroke-dasharray: 42;
     animation: trace-check calc(var(--scene) * 0.6) var(--motion-ease-draw)
-      calc(var(--scene) * 2.1) backwards;
+      calc(var(--scene) * 1.6) backwards;
   }
   svg[data-ds^="art."] > path:nth-child(2) {
     transform-box: fill-box;
@@ -86,14 +86,14 @@ svg[data-ds="art.Balance"] {
     animation: drop-in var(--gesture);
   }
   [data-ds="art.CircleCheck"] .sun {
-    animation: sunrise calc(var(--scene) * 1.6) var(--motion-ease-out) backwards;
+    animation: sunrise calc(var(--scene) * 1.1) var(--motion-ease-out) backwards;
   }
   [data-ds="art.CircleCheck"] .rays {
-    animation: signal calc(var(--scene) * 1.5) var(--motion-ease-draw)
-      var(--scene) 2 backwards;
+    animation: signal calc(var(--scene) * 0.8) var(--motion-ease-draw)
+      calc(var(--scene) * 0.7) 2 backwards;
   }
   [data-ds="art.CircleCheck"] .cloud {
-    animation: drift calc(var(--scene) * 5) ease-in-out backwards;
+    animation: drift calc(var(--scene) * 2.3) ease-in-out backwards;
   }
   [data-ds="art.Balance"] > path:last-child {
     stroke-dasharray: 42;
@@ -116,10 +116,10 @@ svg[data-ds="art.Balance"] {
   [data-ds="art.Inbox"] > g:nth-of-type(2) {
     animation-delay: var(--beat);
   }
-  /* The plugs try three times, meet pin to pin, spark and bounce back. */
+  /* The plugs try twice, meet pin to pin, spark and bounce back. */
   [data-ds="art.WifiOff"] :is(.plug, .spark, .arc) {
-    animation: plug calc(var(--scene) * 1.7) var(--motion-ease-draw) var(--beat)
-      3 backwards;
+    animation: plug calc(var(--scene) * 1.2) var(--motion-ease-draw) var(--beat)
+      2 backwards;
   }
   [data-ds="art.WifiOff"] .plug.left {
     --way: 1;

@@ -174,9 +174,9 @@ flow(
   "SEC.loading C1",
   "C1|Включить здоровье|Z.weight.empty",
   "C1|Ошибка включения|SEC.error",
-  "SEC.error|Повторить|Z.weight.empty",
+  "SEC.error|Включить снова|Z.weight.empty",
   "C1|Нет сети|SEC.offline",
-  "SEC.offline|Повторить после подключения|Z.weight.empty",
+  "SEC.offline|Включить после подключения|Z.weight.empty",
 );
 section("Профиль", "user");
 flow(

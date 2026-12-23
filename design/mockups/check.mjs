@@ -94,11 +94,11 @@ try {
         .filter(
           (motion) =>
             motion.effect.target?.closest("svg") &&
-            motion.effect.getComputedTiming().endTime > 5000,
+            motion.effect.getComputedTiming().endTime > 3000,
         )
         .map((motion) => motion.effect.target.closest("svg").dataset.ds),
     );
-    if (long.length) throw Error("A drawing moves for over 5 s: " + long);
+    if (long.length) throw Error("A drawing moves for over 3 s: " + long);
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(base + "flows.html#first-list/mobile/dark/ru");
@@ -312,16 +312,18 @@ try {
   }
   if (errors.size) throw Error([...errors].join("\n"));
   await Promise.all(
-    [390, 1280].map(async (width) => {
-      const view = await browser.newPage({
-        viewport: { width, height: width === 390 ? 844 : 800 },
-      });
-      view.on("pageerror", (e) => errors.add(view.url() + " " + e.message));
-      view.on("response", (r) => {
-        if (!r.ok()) errors.add(r.status() + " " + r.url());
-      });
-      for (const [screen, count] of counts) {
-        for (const lang of ["ru", "en"])
+    // Four independent pages: every width and language.
+    [390, 1280]
+      .flatMap((width) => ["ru", "en"].map((lang) => [width, lang]))
+      .map(async ([width, lang]) => {
+        const view = await browser.newPage({
+          viewport: { width, height: width === 390 ? 844 : 800 },
+        });
+        view.on("pageerror", (e) => errors.add(view.url() + " " + e.message));
+        view.on("response", (r) => {
+          if (!r.ok()) errors.add(r.status() + " " + r.url());
+        });
+        for (const [screen, count] of counts) {
           for (const theme of ["light", "dark"]) {
             for (let state = 0; state < count; state++) {
               const path =
@@ -451,8 +453,8 @@ try {
               if (issue) errors.add(width + " " + path + " " + issue);
             }
           }
-      }
-    }),
+        }
+      }),
   );
   if (errors.size) throw Error([...errors].join("\n"));
   console.log([...counts.entries()], "states per variant");

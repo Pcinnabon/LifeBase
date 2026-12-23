@@ -27,6 +27,7 @@
           detail = "Открыть раздел",
           action = "Включить",
           more = "Отключить",
+          error = "",
         ) => {
           const available = mode === "available";
           const tag = available ? "div" : "button";
@@ -47,7 +48,8 @@
             tag +
             ">" +
             (available
-              ? DS.button("enable" + tone, action, "primary", "", tone)
+              ? (error ? DS.home("text.error", error) : "") +
+                DS.button("enable" + tone, action, "soft", "", tone)
               : DS.button(
                   "off" + tone,
                   art.Ellipsis,
