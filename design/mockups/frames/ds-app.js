@@ -142,11 +142,13 @@
         tabs,
         on,
         offline = "",
+        large = false,
         words = ["Назад", "Закрыть", "Профиль"],
       } = {}) =>
         '<header class="app-bar ' +
         tone +
         (back ? " nested" : "") +
+        (large ? " large" : "") +
         '"><div>' +
         (back ? barIcon("back", "ArrowLeft", words[0], back) : "") +
         "<hgroup><h1>" +
@@ -161,12 +163,64 @@
             ? barIcon("close", "X", words[1], close)
             : "") +
         "</div>" +
+        (large
+          ? '<div class="app-big" aria-hidden="true"><b>' +
+            title +
+            "</b><small>" +
+            sub +
+            "</small></div>"
+          : "") +
         (tabs ? DS.home("bar.tabs", tabs, on) : "") +
         offline +
         "</header>",
     );
   DS.bar = ({ tone = "plain", ...options }) =>
     DS.home("bar." + (library["bar." + tone] ? tone : "plain"), options);
+  // On a phone a long name stands on its own line under the buttons. As the page scrolls,
+  // that line folds away and the name appears between the buttons.
+  add("bar.large", "Верхняя панель · название на своей строке", () =>
+    library["bar.watchlist"][2]({
+      title: "Кино по пятницам",
+      sub: "3 участника",
+      back: "W1",
+      close: "H1",
+      large: true,
+    }),
+  );
+  DS.foldBar = (bar) => {
+    const big = bar?.querySelector(".app-big");
+    if (!big?.offsetHeight) return;
+    const full = big.offsetHeight,
+      // The row of buttons grows by 16 px meanwhile.
+      way = full - 16;
+    const fold = () => {
+      const part = Math.min(1, Math.max(0, scrollY / way));
+      bar.style.setProperty("--fold", part);
+      big.style.height = full * (1 - part) + "px";
+      // The page keeps its height, so the content follows the finger.
+      bar.style.marginBottom = way * part + "px";
+    };
+    let touching = false,
+      timer;
+    // Never rests halfway: it opens or folds to the nearer end.
+    const settle = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!touching && scrollY > 0 && scrollY < way)
+          scrollTo({
+            top: scrollY < way / 2 ? 0 : way,
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "auto"
+              : "smooth",
+          });
+      }, 120);
+    };
+    addEventListener("scroll", () => (fold(), settle()), { passive: true });
+    addEventListener("touchstart", () => (touching = true), { passive: true });
+    addEventListener("touchend", () => ((touching = false), settle()));
+    fold();
+    return way;
+  };
   DS.barIcon = barIcon;
   add(
     "sheet",

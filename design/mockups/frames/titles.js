@@ -1,7 +1,28 @@
 groupOf(17, "TITLE.add", "W2", (p) => {
-  const search = (text = "Шарада|Charade") =>
-    field("Поиск в TMDB|Search TMDB", text);
-  const found = (name, detail, to) => task(name, detail, to, "Film");
+  // The search is the page: it stands in the bar, the results are rows like in the list.
+  const search = (text = "", to = "") => ({
+    tools: () =>
+      h(
+        "bar.search",
+        t("Фильм или сериал|Film or series"),
+        t(text),
+        to,
+      ).replace('class="app-search"', 'class="app-search page"'),
+  });
+  const rows = (caption, ...items) =>
+      '<div class="cin-films"><div class="cin-result">' +
+      t(caption) +
+      "</div>" +
+      items.join("") +
+      "</div>",
+    found = (name, detail, to, known = "") =>
+      h("cinema.found", t(name), t(detail), to, t(known)),
+    byHand = () =>
+      h(
+        "cinema.manual",
+        t("Ввести вручную|Add manually"),
+        t("Если в поиске нет нужного|If the search doesn’t have it"),
+      );
   const types =
     "Фильм/Сериал/Мультфильм/Мультсериал/Аниме|Film/Series/Cartoon/Animated series/Anime";
   // One form for both ways to add: filled from TMDB or empty.
@@ -9,7 +30,7 @@ groupOf(17, "TITLE.add", "W2", (p) => {
     heading("Тип|Type") +
     choice(types, 0) +
     heading("Жанры|Genres") +
-    choice("Комедия/Детектив/Драма|Comedy/Mystery/Drama", 0, 1) +
+    choice("Нуар/Детектив/Драма|Film noir/Mystery/Drama", 0, 1) +
     heading("Статус|Status") +
     choice("Хотим/Смотрим/Пауза/Посмотрели|Want/Watching/Paused/Watched", 0);
   const title = "Добавить|Add a title",
@@ -19,20 +40,45 @@ groupOf(17, "TITLE.add", "W2", (p) => {
     "",
     title,
     () =>
-      search() +
-      found("Шарада|Charade", "Фильм · 1963|Film · 1963", "TITLE.add.preview") +
-      found(
-        "Шарада 2|Charade 2",
-        "Фильм · 1965 · Уже в списке|Film · 1965 · Already in the list",
-        "W3",
-      ) +
-      alt("Ввести вручную|Add manually", manual),
+      rows(
+        "Найдено в TMDB: 3|Found on TMDB: 3",
+        found(
+          "Призрак оперы|The Phantom of the Opera",
+          "Фильм · 1925 · ужасы|Film · 1925 · horror",
+          "W3",
+          "Уже в списке|Already in the list",
+        ),
+        found(
+          "Леди-призрак|Phantom Lady",
+          "Фильм · 1944 · нуар|Film · 1944 · noir",
+          "TITLE.add.preview",
+        ),
+        found(
+          "Империя призраков|The Phantom Empire",
+          "Сериал · 1935 · фантастика|Series · 1935 · science fiction",
+          "TITLE.add.preview",
+        ),
+        byHand(),
+      ),
+    "W2",
+    search("Призрак|Phantom"),
+  );
+  p(
+    "start",
+    title,
+    () =>
+      rows(
+        "Начните вводить название, и здесь появятся фильмы и сериалы из TMDB.|Start typing a title to see films and series from TMDB.",
+        byHand(),
+      ),
+    "W2",
+    search("", "TITLE.add"),
   );
   p(
     "preview",
     form,
     () =>
-      film(undefined, "1963", "TMDB") +
+      film("Леди-призрак|Phantom Lady", "1944", "TMDB") +
       details() +
       go("В киносписок|Add to watchlist", "W2.added"),
     "TITLE.add",
@@ -51,23 +97,30 @@ groupOf(17, "TITLE.add", "W2", (p) => {
     "empty",
     title,
     () =>
-      search("Океан|Ocean") +
       summary(
-        "Ничего не нашли|No results",
+        "Ничего не найдено|No matches",
         "",
-        "Уточните год или введите название вручную.|Try adding a year or enter the title manually.",
+        "Проверьте название или введите фильм вручную.|Check the title or add it manually.",
         "Inbox",
-      ) +
-      go("Ввести вручную|Add manually", manual),
+      ) + go("Ввести вручную|Add manually", manual),
+    "W2",
+    search("Океан|Ocean", "TITLE.add"),
   );
-  p("loading", title, () => search() + h("cinema.loading"));
+  p(
+    "loading",
+    title,
+    () => h("cinema.loading"),
+    "W2",
+    search("Призрак|Phantom"),
+  );
   p(
     "error",
     title,
     () =>
-      search() +
       retry("Поиск TMDB недоступен.|TMDB search is unavailable.", "TITLE.add") +
       alt("Ввести вручную|Add manually", manual),
+    "W2",
+    search("Призрак|Phantom"),
   );
 });
 groupOf(17, "TITLE.edit", "W3", (p) => {
@@ -102,91 +155,19 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
     "error",
     "Изменить|Edit",
     () =>
-      field("Название|Title", "Северный экспресс|Northern Express") +
-      status(1) +
-      field("Сезон|Season", "2") +
-      field("Серия|Episode", "4") +
-      labels() +
-      field("Общая заметка|Shared note", "На выходные|For the weekend") +
       h(
         "text.error",
         t(
           "Не сохранено. Проверьте подключение.|Not saved. Check your connection.",
         ),
-      ),
+      ) +
+      field("Название|Title", "Северный экспресс|Northern Express") +
+      status(1) +
+      field("Сезон|Season", "2") +
+      field("Серия|Episode", "4") +
+      labels() +
+      field("Общая заметка|Shared note", "На выходные|For the weekend"),
     "W3.series",
     { ...save, failed: true },
   );
 });
-groupOf(17, "TITLE.rate", "W2", (p) => {
-  const scale = (next, mode = "scale", rating = 0) =>
-    panel(
-      heading("Ваша оценка|Your rating"),
-      j(mode, pickedRating ?? rating, next),
-    );
-  const title = "Быстрая оценка|Quick rating";
-  const count = (n) => ({ sub: n + " из 2|" + n + " of 2" });
-  const later = (next) =>
-    actions(alt("Пропустить|Skip", next), ghost("Закончить|Finish", "W2"));
-  p(
-    "",
-    title,
-    () =>
-      film(undefined, "1963") +
-      scale("TITLE.rate.chosen") +
-      later("TITLE.rate.next"),
-    "W2",
-    count(1),
-  );
-  p(
-    "chosen",
-    title,
-    () => film(undefined, "1963") + scale("", "locked", 8),
-    "W2",
-    count(1),
-  );
-  p(
-    "next",
-    title,
-    () =>
-      film("Объезд|Detour", "1945", "Нуар|Film noir") +
-      scale("W2.rated") +
-      later("W2"),
-    "TITLE.rate",
-    count(2),
-  );
-  p(
-    "error",
-    title,
-    () =>
-      film(undefined, "1963") +
-      scale("TITLE.rate.chosen") +
-      h(
-        "text.error",
-        t(
-          "Оценка не сохранена. Выберите её ещё раз.|Rating not saved. Choose it again.",
-        ),
-      ) +
-      later("TITLE.rate.next"),
-    "W2",
-    count(1),
-  );
-});
-groupOf(17, "TITLE.delete", "W3", (p) =>
-  p("", "Удаление|Remove title", () =>
-    confirmAction(
-      "Удалить «Шараду»?|Remove Charade?",
-      "Заметка и оценки исчезнут у всех участников.|Everyone will lose the note and ratings.",
-      "Удалить|Remove",
-      "W2",
-      "W3",
-      "danger",
-      {
-        base: "W3",
-        title: "Фильм|Movie",
-        previous: "W2",
-        render: () => DS.film(en),
-      },
-    ),
-  ),
-);

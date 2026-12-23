@@ -188,6 +188,14 @@
       "</p></div></div>",
   );
   add(
+    "loading",
+    "Загрузка раздела",
+    () =>
+      '<div class="ds-skeleton" aria-busy="true">' +
+      "<div><i></i><b></b></div>".repeat(5) +
+      "</div>",
+  );
+  add(
     "progress",
     "Порог зачёта",
     (count = 6, en = false, total = 10) =>
@@ -446,7 +454,9 @@ library["journey.palette"] = [
           color +
           '" aria-pressed="' +
           (i === 1) +
-          '" style="width:32px;background:var(--label-' +
+          '" style="--strong:var(--on-label-' +
+          color +
+          '-container);background:var(--label-' +
           color +
           "-container);color:var(--on-label-" +
           color +

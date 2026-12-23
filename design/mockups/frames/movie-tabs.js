@@ -46,6 +46,12 @@ const movieStates = [
     state: "selected",
     title: "Выбранные фильтры",
   },
+  { base: "W2", id: "W2.scrolled", state: "scrolled", title: "Шапка при прокрутке" },
+  { base: "W2", id: "W2.rating", state: "rating", title: "Быстрая оценка" },
+  { base: "W2", id: "W2.rating.chosen", state: "ratingChosen", title: "Оценка выбрана" },
+  { base: "W2", id: "W2.rating.next", state: "ratingNext", title: "Следующий фильм" },
+  { base: "W2", id: "W2.rating.error", state: "ratingError", title: "Оценка не сохранена" },
+  { base: "TITLE.delete", id: "TITLE.delete", state: "main", title: "Удаление" },
 ];
 const tabs = movieStates.map(({ title, id }, i) => [
   title,

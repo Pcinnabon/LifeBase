@@ -47,7 +47,7 @@ function group(el, list, active, fn) {
 let ratingTimer, selectedScore;
 function openTab(i) {
   clearTimeout(ratingTimer);
-  if (journeyBoard && journeys[i].id !== "TITLE.rate.chosen")
+  if (moviesBoard && movieStates[i].id !== "W2.rating.chosen")
     selectedScore = null;
   page = i;
   $("#jump").value = i;
@@ -180,7 +180,7 @@ function render() {
         lang +
         "&theme=" +
         (f.file.endsWith("Dark") ? "dark" : "light");
-      if (journeyBoard && selectedScore) frame.src += "&score=" + selectedScore;
+      if (moviesBoard && selectedScore) frame.src += "&score=" + selectedScore;
       frame.width = f.width;
       frame.height = f.height;
       frame.title = f.title;
@@ -203,28 +203,19 @@ function render() {
               )
               ?.closest("[data-jump]");
             if (target) {
-              if (
-                journeyBoard &&
-                ["W2", "W2.rated"].includes(target.dataset.jump) &&
-                journeys[page].base === "TITLE.rate" &&
-                new URLSearchParams(location.search).get("from") === "today"
-              ) {
-                location.href = "today.html#H1";
-                return;
-              }
               const next = (journeyBoard ? journeys : movieStates).findIndex(
                 (item) => item.id === target.dataset.jump,
               );
               if (next >= 0) {
                 const dest = target.dataset.jump;
-                if (journeyBoard && target.closest(".jr-scale"))
+                if (moviesBoard && target.closest(".jr-scale"))
                   selectedScore = Number(target.textContent);
                 openTab(next);
                 if (target.dataset.day)
                   world
                     .querySelectorAll("iframe")
                     .forEach((f) => (f.src += "&day=" + target.dataset.day));
-                if (dest === "TITLE.rate.chosen") {
+                if (dest === "W2.rating.chosen") {
                   const ready = world.querySelector("iframe");
                   ready.addEventListener(
                     "load",
@@ -233,8 +224,8 @@ function render() {
                         ratingTimer = setTimeout(
                           () =>
                             openTab(
-                              journeys.findIndex(
-                                (s) => s.id === "TITLE.rate.next",
+                              movieStates.findIndex(
+                                (s) => s.id === "W2.rating.next",
                               ),
                             ),
                           500,

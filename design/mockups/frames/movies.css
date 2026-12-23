@@ -9,9 +9,6 @@ main {
   padding: 0;
   overflow: visible;
 }
-.app-bar:has(.app-search.phone) hgroup {
-  display: none;
-}
 .cin-apply {
   display: grid;
   grid-template-columns: 1.4fr 1fr;

@@ -37,7 +37,9 @@
       )
     : "";
   const personal = is("personal"),
-    detail = base === "W3",
+    deleting = base === "TITLE.delete",
+    detail = base === "W3" || deleting,
+    rating = s.startsWith("rating"),
     lists = base === "W1",
     filters = base === "WL.filters",
     empty = is("empty") && base === "W2",
@@ -89,7 +91,7 @@
   ];
   if (is("added"))
     films.unshift(
-      film("Дальний берег", "Distant Shore", "2025 · драма", "2025 · drama", 0),
+      film("Леди-призрак", "Phantom Lady", "1944 · нуар", "1944 · noir", 0),
     );
   if (is("long"))
     films[0].name = r(
@@ -134,21 +136,24 @@
     const result = (left, right = "") =>
       '<div class="cin-result"><span>' + left + "</span>" + right + "</div>";
     const found = r("Найдено: ", "Results: ") + shown.length;
-    // On a phone the order of the list opens the filters, the bar keeps its room for the name.
-    const order = phone
-      ? btn(
-          art.Filters + r("Сначала новые", "Newest first"),
-          "WL.filters",
-          "soft",
-        )
-      : r("Сначала новые", "Newest first");
+    // On a phone this button opens the filters, the bar keeps its room for the name.
+    // It stays in every state of the list, so a chosen filter can always be changed.
+    const sort = r("Сначала новые", "Newest first");
+    const filterButton = (label) =>
+      phone ? btn(art.Filters + label, "WL.filters", "soft") : "";
+    const comedy = link(DS.chip(r("Комедия ×", "Comedy ×"), true), "W2");
     const line = is("filtered")
-      ? result(found, link(DS.chip(r("Комедия ×", "Comedy ×"), true), "W2"))
+      ? phone
+        ? result(filterButton(filterName + " · 1"), comedy) + result(found)
+        : result(found, comedy)
       : is("search", "none")
-        ? result(found)
-        : is("main", "multiple", "personal") && base === "W2"
-          ? result(order, h("quick", r("Оценить · 2", "Rate · 2")))
-          : "";
+        ? result(found, filterButton(filterName))
+        : result(
+            filterButton(sort) || sort,
+            is("rated", "offline")
+              ? ""
+              : h("quick", r("Оценить · 2", "Rate · 2")),
+          );
     if (!shown.length)
       return (
         line +
@@ -205,7 +210,11 @@
                 )
               : "") +
             DS.watchlists(en) +
-            (saved ? "" : btn(create, "SHARE.list.new"));
+            (saved
+              ? ""
+              : phone
+                ? '<div class="app-block">' + btn(create, "SHARE.list.new") + "</div>"
+                : btn(create, "SHARE.list.new"));
   } else {
     bar.title = personal
       ? r("Мои фильмы", "My movies")
@@ -218,7 +227,8 @@
     bar.sub = personal
       ? r("Только я", "Only me")
       : r("3 участника", "3 members");
-    if (is("multiple")) bar.back = "W1";
+    if (is("multiple", "scrolled")) bar.back = "W1";
+    bar.large = true;
     const icon = (key, glyph, label, to, cls = "") =>
       DS.barIcon(key, glyph, label, to).replace(
         'class="icon"',
@@ -248,7 +258,7 @@
                 "Start with a film or series you want to watch.",
               ),
               r("Добавить фильм", "Add a title"),
-              "TITLE.add",
+              "TITLE.add.start",
               "Tickets",
             )
           : watchlist();
@@ -262,11 +272,15 @@
         icon("search", "Search", find, "W2.search", "phone") +
         search("desk") +
         DS.home("bar.action", "Filters", filterName, "WL.filters", false) +
-        (saved ? "" : DS.home("bar.action", "Plus", add, "TITLE.add")) +
+        (saved ? "" : DS.home("bar.action", "Plus", add, "TITLE.add.start")) +
         settings;
       if (phone && query)
-        Object.assign(bar, { back: "W2", tools: search("phone") });
-      if (!saved && !query && !detail) after = DS.home("fab", add, "TITLE.add");
+        Object.assign(bar, {
+          back: "W2",
+          tools: search("phone"),
+          large: false,
+        });
+      if (!saved && !query && !detail) after = DS.home("fab", add, "TITLE.add.start");
     }
     const more =
       detail && browsing && !saved
@@ -274,7 +288,13 @@
         : "";
     const kind = is("series") ? r("Сериал", "Series") : r("Фильм", "Movie");
     if (detail && phone) {
-      Object.assign(bar, { title: kind, sub: "", back: "W2", tools: more });
+      Object.assign(bar, {
+        title: kind,
+        sub: "",
+        back: "W2",
+        tools: more,
+        large: false,
+      });
       delete bar.tabs;
       if (browsing) content = DS.film(en, s, !!saved);
     } else if (more)
@@ -289,7 +309,7 @@
   }
   if (is("added"))
     over = DS.toast(
-      r("«Дальний берег» добавлен в список", "Distant Shore added to the list"),
+      r("«Леди-призрак» добавлен в список", "Phantom Lady added to the list"),
     );
   if (is("rated"))
     over = DS.toast(
@@ -360,6 +380,58 @@
         "</div>",
     );
   }
+  // One tap rates a film, then the next one comes. The same sheet opens from Today.
+  if (rating) {
+    const second = is("ratingNext"),
+      next = second ? "W2.rated" : "W2.rating.next";
+    over = DS.home(
+      "sheet",
+      r("Быстрая оценка · ", "Quick rating · ") +
+        (second ? 2 : 1) +
+        r(" из 2", " of 2"),
+      (second
+        ? DS.home(
+            "journey.record",
+            r("План 9 из открытого космоса", "Plan 9 from Outer Space"),
+            "1957",
+            r("Фантастика", "Science fiction"),
+          )
+        : DS.home(
+            "journey.record",
+            r("Шарада", "Charade"),
+            "1963",
+            r("Комедия · Детектив", "Comedy · Mystery"),
+          )) +
+        (is("ratingChosen")
+          ? DS.home("journey.locked", Number(q.get("score")) || 8)
+          : DS.home(
+              "journey.scale",
+              0,
+              second ? "W2.rated" : "W2.rating.chosen",
+            )) +
+        (is("ratingError")
+          ? DS.home(
+              "text.error",
+              r(
+                "Оценка не сохранена. Выберите её ещё раз.",
+                "Rating not saved. Choose it again.",
+              ),
+            )
+          : "") +
+        btn(r("Пропустить", "Skip"), next, "soft") +
+        btn(r("Закончить", "Finish"), "W2", "ghost"),
+    );
+  }
+  if (deleting)
+    over = DS.dialog(
+      r("Удалить «Шараду»?", "Remove Charade?"),
+      r(
+        "Заметка и оценки исчезнут у всех участников.",
+        "Everyone will lose the note and ratings.",
+      ),
+      link(DS.home("member.delete.ready", remove), "W2"),
+      btn(r("Отмена", "Cancel"), "W3", "ghost"),
+    );
   const main = document.querySelector("main");
   main.innerHTML = DS.home(
     "journey.layout",
@@ -382,8 +454,11 @@
     );
   document.body.classList.toggle(
     "one-colour",
-    id !== "W2.none" && !!main.querySelector(".app-moment"),
+    !!main.querySelector(".app-moment"),
   );
+  const way = DS.foldBar(main.querySelector(".app-bar"));
+  // Everything is drawn after this script, so the static board scrolls once it is ready.
+  if (is("scrolled") && way) addEventListener("load", () => scrollTo(0, way));
   if (q.has("pick")) {
     const script = document.createElement("script");
     script.src = "../select.js";
@@ -396,10 +471,27 @@
       const state = movieStates.findIndex(
         (item) => item.id === target.dataset.jump,
       );
+      if (target.dataset.jump === "W2.rating.chosen") {
+        q.set("score", target.textContent);
+        q.set("advance", "1");
+      }
       if (state < 0) location.href = "../" + destination(target.dataset.jump);
       else {
         q.set("state", state);
         location.search = q.toString();
       }
     });
+  if (is("ratingChosen")) {
+    document.documentElement.dataset.autoStep = "rating";
+    if ((!q.has("pick") && q.has("advance")) || q.has("preview"))
+      setTimeout(() => {
+        q.delete("score");
+        q.delete("advance");
+        q.set(
+          "state",
+          movieStates.findIndex((item) => item.id === "W2.rating.next"),
+        );
+        location.replace("?" + q);
+      }, 500);
+  }
 })();

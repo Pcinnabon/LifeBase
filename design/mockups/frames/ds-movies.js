@@ -20,7 +20,7 @@
     "quick",
     "Быстрая оценка",
     (text = "Оценить") =>
-      '<button class="cin-quick" data-jump="TITLE.rate">' +
+      '<button class="cin-quick" data-jump="W2.rating">' +
       art.Star +
       text +
       "</button>",
@@ -47,7 +47,7 @@
     "loading",
     "Загрузка фильмов",
     () =>
-      '<div class="ds-skeleton" aria-busy="true">' +
+      '<div class="cin-films cin-wait ds-skeleton" aria-busy="true">' +
       "<div><i></i><b></b></div>".repeat(5) +
       "</div>",
   );
@@ -73,6 +73,24 @@
       ) =>
         `<button data-jump="W3" class="cin-film${open ? " open" : ""}" style="${score(color)}"><span class="shot">${poster(missing)}</span><span><b>${name}</b><small>${detail}</small><small class="status">${status}</small></span><strong>${rating}</strong></button>`,
     );
+  // A search result: the title is added with one tap or opens if the list has it already.
+  add(
+    "found",
+    "Фильм в поиске",
+    (
+      name = "Леди-призрак",
+      detail = "Фильм · 1944 · нуар",
+      to = "TITLE.add.preview",
+      known = "",
+    ) =>
+      `<button data-jump="${to}" class="cin-film found"><span class="shot">${poster()}</span><span><b>${name}</b><small>${detail}</small>${known ? '<small class="status">' + known + "</small>" : ""}</span>${known ? art.ChevronRight : art.Plus}</button>`,
+  );
+  add(
+    "manual",
+    "Ввести вручную",
+    (name = "Ввести вручную", detail = "Если в поиске нет нужного") =>
+      `<button data-jump="TITLE.add.invalid" class="cin-film manual"><span class="shot">${art.Pencil}</span><span><b>${name}</b><small>${detail}</small></span>${art.ChevronRight}</button>`,
+  );
   add(
     "cover",
     "Кадр фильма",

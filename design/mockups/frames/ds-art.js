@@ -63,7 +63,7 @@ const homeArt = {
   Inbox: [
     "Выберите разделы",
     "Choose sections",
-    `<g transform="rotate(-12 92 70)"><rect x="62" y="35" width="62" height="73" rx="7" fill="var(--paper)"/><path d="M76 51h32M76 61h18"/><path fill="var(--leaf)" d="m86 72 17 9-17 9z"/></g><g transform="rotate(12 151 75)"><rect x="119" y="43" width="58" height="62" rx="6" fill="var(--leaf)"/><path d="M148 55v26m-13-13h26" stroke="var(--line)"/></g><path fill="var(--paper)" d="M43 108 60 80h9M171 80h9l17 28"/><path fill="var(--leaf)" d="M43 106h47l11 13h38l11-13h47v32q0 6-6 6H49q-6 0-6-6z"/>`,
+    `<path fill="var(--paper)" d="M43 108 60 80h120l17 28"/><g transform="rotate(-12 92 70)"><rect x="62" y="35" width="62" height="73" rx="7" fill="var(--paper)"/><path d="M76 51h32M76 61h18"/><path fill="var(--leaf)" d="m86 72 17 9-17 9z"/></g><g transform="rotate(12 151 75)"><rect x="119" y="43" width="58" height="62" rx="6" fill="var(--leaf)"/><path d="M148 55v26m-13-13h26" stroke="var(--line)"/></g><path fill="var(--leaf)" d="M43 106h47l11 13h38l11-13h47v32q0 6-6 6H49q-6 0-6-6z"/>`,
   ],
   CircleCheck: [
     "На сегодня всё",
