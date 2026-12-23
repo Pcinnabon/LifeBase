@@ -56,7 +56,7 @@ groupOf(20, "PROG.list", "", (p) => {
       go("Добавить|Add", "PROG.new") +
       archiveToggle(false),
   );
-  p("loading", title, () => h("cinema.loading"));
+  p("loading", title, () => j("loading"));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "PROG.list"),
   );

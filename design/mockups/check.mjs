@@ -30,7 +30,7 @@ try {
     ["journey", "[data-ds='journey.record']"],
   ]) {
     await page.goto(
-      base + board + ".html" + (board === "journey" ? "#TITLE.rate" : ""),
+      base + board + ".html" + (board === "journey" ? "#TITLE.add.preview" : ""),
     );
     await page.locator("#pick").click();
     await page
@@ -54,7 +54,7 @@ try {
       { timeout: 4000 },
     );
   }
-  await page.goto(base + "journey.html#TITLE.rate");
+  await page.goto(base + "movies.html#W2.rating");
   const rating = page
     .frameLocator("iframe")
     .first()
@@ -65,14 +65,14 @@ try {
     bounds.x + bounds.width / 2,
     bounds.y + bounds.height / 2,
   );
-  await page.waitForURL("**/journey.html#TITLE.rate.chosen", { timeout: 3000 });
+  await page.waitForURL("**/movies.html#W2.rating.chosen", { timeout: 3000 });
   await page
     .frameLocator("iframe")
     .first()
     .locator(".jr-scale button[aria-pressed=true]:disabled")
     .filter({ hasText: "7" })
     .waitFor({ timeout: 2000 });
-  await page.waitForURL("**/journey.html#TITLE.rate.next", { timeout: 3000 });
+  await page.waitForURL("**/movies.html#W2.rating.next", { timeout: 3000 });
   // Each illustration moves once, then settles on the reviewed drawing.
   for (const reducedMotion of ["no-preference", "reduce"]) {
     await page.emulateMedia({ reducedMotion });
@@ -422,12 +422,11 @@ try {
                   ].find((input) => input.offsetWidth);
                   if (search && search.offsetWidth < 135)
                     return "Search field squeezed by actions";
-                  for (const row of document.querySelectorAll(".cin-film"))
-                    if (
-                      row.querySelector(".shot").offsetHeight !==
-                      row.clientHeight
-                    )
+                  for (const row of document.querySelectorAll(".cin-film")) {
+                    const poster = row.querySelector(".shot");
+                    if (poster.offsetHeight + 24 > row.clientHeight)
                       return "Poster outside row";
+                  }
                   const actions = document.querySelector(".cin-apply");
                   if (
                     actions &&

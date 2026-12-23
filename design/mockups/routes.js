@@ -36,7 +36,7 @@ const graph = {
   "ON.name": "ON.theme Продолжить",
   "ON.theme": "ON.sections Продолжить",
   "ON.sections": "H1 Готово или пропустить|A4 Вернуться к приглашению",
-  H1: "C1 Разделы|PROFILE.root Аватар|W2 Подборка «Смотрим»|TITLE.rate Оценить|SEC.setup Настроить занятия|SEC.movies Настроить киносписки|SEC.health Настроить здоровье|T5 Начать тренировку|TRAIN.practice Начать практику|Z.weight Записать вес|A4 Приглашение|H2 События",
+  H1: "C1 Разделы|PROFILE.root Аватар|W2 Подборка «Смотрим»|SEC.setup Настроить занятия|SEC.movies Настроить киносписки|SEC.health Настроить здоровье|T5 Начать тренировку|TRAIN.practice Начать практику|Z.weight Записать вес|A4 Приглашение|H2 События",
   C1: "H1 Главная|PROFILE.root Аватар|SEC.setup Включить тренировки|SEC.disable Отключить|W1 Нет списков или несколько|W2 Единственный список|TRAIN.today Тренировки|Z.weight Здоровье",
 
   "PROFILE.root":
@@ -46,7 +46,7 @@ const graph = {
 
   W1:
     "W2 Выбрать список|SHARE.list Создать",
-  W2: "W3 Открыть фильм|TITLE.add Добавить|WL.filters Настроить выдачу|TITLE.rate Быстрая оценка|SHARE.list Настройки",
+  W2: "W3 Открыть фильм|TITLE.add Добавить|WL.filters Настроить выдачу|SHARE.list Настройки",
   W3:
     "TITLE.edit Изменить|TITLE.delete Удалить",
   "TITLE.add":
@@ -157,7 +157,6 @@ const hints = {
     "Полный экран. При несохранённых изменениях выход требует подтверждения.",
   "PROG.confirm":
     "Остаться — сохранить ввод. Выйти — сбросить изменения. Авточерновика нет.",
-  "TITLE.rate": "После оценки подсветка на полсекунды, затем следующий фильм.",
 };
 const tone = (id) =>
   ({
@@ -176,6 +175,7 @@ const current = {
   W2: 6,
   W3: 19,
   "WL.filters": 25,
+  "TITLE.delete": 32,
   "PROFILE.root": 0,
   "PROFILE.data": 10,
   "PROFILE.avatar": 23,
@@ -409,9 +409,7 @@ function draw() {
   const back =
     (id === "PROFILE.avatar" && prev === "PROFILE.root"
       ? prev
-      : prev === "H1" && id === "TITLE.rate"
-        ? "H1"
-        : parents[id]) || (id === "W2" && prev !== "W1" ? null : prev);
+      : parents[id]) || (id === "W2" && prev !== "W1" ? null : prev);
   const returnPath = (k) =>
     path.includes(k) ? forward(k) : [...path.slice(0, -1), k];
   const entryIndex = path

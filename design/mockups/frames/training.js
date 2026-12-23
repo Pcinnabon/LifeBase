@@ -59,7 +59,7 @@ groupOf(19, "TRAIN.today", "", (p) => {
         "Lift",
       ) + go("Добавить занятие|Add activity", "PROG.new"),
   );
-  p("loading", title, () => h("cinema.loading"));
+  p("loading", title, () => j("loading"));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "TRAIN.today"),
   );

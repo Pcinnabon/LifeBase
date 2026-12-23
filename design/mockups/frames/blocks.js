@@ -60,8 +60,12 @@
   for (const box of document.querySelectorAll(
     ".jr-content, .pf-layout > .stack, #content > .stack",
   )) {
-    if (box.querySelector(":scope > :is(.hm-summary, .movie-cards, .cin-films, .cin-split)"))
+    if (box.querySelector(":scope > .hm-summary")) continue;
+    // Watchlists and films are white blocks already.
+    if (box.querySelector(":scope > :is(.movie-cards, .cin-films, .cin-split)")) {
+      box.classList.add("has-blocks");
       continue;
+    }
     const film = box.querySelector(":scope > .cin-panel");
     if (film && matchMedia("(min-width: 960px)").matches) continue;
     group(film ?? box);

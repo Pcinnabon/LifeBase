@@ -5,9 +5,6 @@ document.documentElement.className =
   q.get("theme") === "dark" ? "dark" : "light";
 const current = journeys[+q.get("state") || 0];
 const { step, id, base, render } = current;
-const score = Number(q.get("score"));
-const pickedRating =
-  Number.isInteger(score) && score >= 1 && score <= 10 ? score : null;
 const tone =
   step <= 18
     ? "watchlist"
@@ -242,13 +239,8 @@ if (q.has("pick")) {
     if (index < 0) location.href = "../" + destination(to);
     else {
       q.set("state", index);
-      q.delete("score");
       q.delete("day");
       if (link.dataset.day) q.set("day", link.dataset.day);
-      if (to === "TITLE.rate.chosen") {
-        q.set("score", event.target.textContent);
-        q.set("advance", "1");
-      }
       location.search = q.toString();
     }
   });
@@ -263,23 +255,8 @@ if (current.saved && q.has("saved") && !q.has("pick"))
       index < 0 ? "../" + destination(current.saved) : "?" + q;
   }, 900);
 
-const timedRating = id === "TITLE.rate.chosen";
-if (timedRating) document.documentElement.dataset.autoStep = "rating";
-if (timedRating && ((!q.has("pick") && q.has("advance")) || q.has("preview"))) {
-  setTimeout(() => {
-    q.delete("score");
-    q.delete("advance");
-    q.set(
-      "state",
-      journeys.findIndex((s) => s.id === "TITLE.rate.next"),
-    );
-    location.replace("?" + q);
-  }, 500);
-}
-
-// A drawing fills the page: nothing here yet, a failure or a result. Search results
-// stay on their page, so the bar does not change colour while someone types.
+// A drawing fills the page: nothing here yet, nothing found, a failure or a result.
 document.body.classList.toggle(
   "one-colour",
-  shown.base !== "TITLE.add" && !!document.querySelector(".app-moment"),
+  !!document.querySelector(".app-moment"),
 );

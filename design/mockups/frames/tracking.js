@@ -58,7 +58,7 @@ groupOf(21, "CAL.day", "", (p) => {
       selected() + alt("Отметить период|Mark a period", "CAL.bulk"),
     ),
   );
-  p("loading", title, () => h("cinema.loading"));
+  p("loading", title, () => j("loading"));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "CAL.day"),
   );
@@ -195,7 +195,7 @@ groupOf(21, "CAL.stats", "", (p) => {
         "Inbox",
       ) + go("За всё время|All time", "CAL.stats.year"),
   );
-  p("loading", title, () => h("cinema.loading"));
+  p("loading", title, () => j("loading"));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "CAL.stats"),
   );
@@ -251,7 +251,7 @@ groupOf(22, "Z.weight", "", (p) => {
     );
   };
   p("", title, () => page());
-  p("loading", title, () => h("cinema.loading"));
+  p("loading", title, () => j("loading"));
   p("error", title, () =>
     retry("Проверьте подключение.|Check your connection.", "Z.weight"),
   );

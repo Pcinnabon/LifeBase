@@ -6,7 +6,7 @@ function destination(id) {
     [/^(C1|SEC)(\.|$)/, "sections"],
     [/^(A1|A4|AUTH)(\.|$)/, "welcome"],
     [/^ON\./, "onboarding"],
-    [/^(W1|W2|W3|WL)(\.|$)/, "movies"],
+    [/^(W1|W2|W3|WL|TITLE\.delete)(\.|$)/, "movies"],
   ];
   const board = boards.find(([pattern]) => pattern.test(id))?.[1] ?? "journey";
   return board + ".html#" + id;

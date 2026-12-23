@@ -285,6 +285,7 @@ flow(
   "W2.loading W2 W3",
   "W2|Личный|W2.personal W3.personal",
   "W2|Длинные названия|W2.long",
+  "W2|Прокрутка вниз|W2.scrolled",
   "W2.loading|Сбой|W2.error",
   "W2.loading|Нет сети|W2.offline",
 );
@@ -306,9 +307,9 @@ flow(
 flow(
   "add",
   "Добавить фильм",
-  "W2.empty TITLE.add TITLE.add.preview W2.added",
-  "TITLE.add|Вручную|TITLE.add.invalid",
-  "TITLE.add|Поиск|TITLE.add.loading",
+  "W2.empty TITLE.add.start TITLE.add TITLE.add.preview W2.added",
+  "TITLE.add.start|Вручную|TITLE.add.invalid",
+  "TITLE.add.start|Поиск|TITLE.add.loading",
   "TITLE.add.loading|Нет результатов|TITLE.add.empty",
   "TITLE.add.loading|Сбой|TITLE.add.error",
 );
@@ -323,8 +324,8 @@ flow(
 flow(
   "rate",
   "Быстрая оценка",
-  "W2 TITLE.rate TITLE.rate.chosen TITLE.rate.next W2.rated",
-  "TITLE.rate|Ошибка|TITLE.rate.error",
+  "W2 W2.rating W2.rating.chosen W2.rating.next W2.rated",
+  "W2.rating|Ошибка|W2.rating.error",
 );
 flow(
   "settings",
