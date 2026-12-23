@@ -127,7 +127,7 @@ groupOf(17, "TITLE.rate", "W2", (p) => {
   const title = "Быстрая оценка|Quick rating";
   const count = (n) => ({ sub: n + " из 2|" + n + " of 2" });
   const later = (next) =>
-    actions(alt("Пропустить|Skip", next), alt("Закончить|Finish", "W2"));
+    actions(alt("Пропустить|Skip", next), ghost("Закончить|Finish", "W2"));
   p(
     "",
     title,

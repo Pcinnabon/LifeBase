@@ -216,7 +216,7 @@ dialog.innerHTML =
     )
     .join("") +
   "</div>" +
-  DS.button("cancel", cancel, "soft");
+  DS.button("cancel", cancel, "ghost");
 document.body.append(dialog);
 for (const node of document.querySelectorAll(
   "button,aside,li,small,a,h2,dialog",
@@ -225,7 +225,7 @@ for (const node of document.querySelectorAll(
   node.dataset.ds = node.matches("button")
     ? node.classList.contains("primary")
       ? "button.primary"
-      : "button.soft"
+      : "button.ghost"
     : node.matches("dialog")
       ? "dialog"
       : node.matches("aside")

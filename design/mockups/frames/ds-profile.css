@@ -227,12 +227,15 @@ button.pf-delete:disabled[aria-busy] {
   align-self: end;
 }
 .pf-picker {
-  margin-top: 20px;
+  margin-top: 12px;
+}
+.pf-picker > p {
+  margin: 0;
 }
 .pf-picker .pf-group {
   max-height: min(196px, 30dvh);
   overflow: auto;
-  scrollbar-gutter: stable;
+  margin-inline: -12px;
 }
 button.pf-delete:disabled[aria-busy="false"] {
   opacity: 0.55;

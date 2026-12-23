@@ -83,7 +83,7 @@ groupOf(21, "CAL.day", "", (p) => {
           0,
         ),
         go("Отметить|Apply", "CAL.day"),
-        alt("Отмена|Cancel", "CAL.day"),
+        ghost("Отмена|Cancel", "CAL.day"),
       ),
     ),
   );
@@ -102,7 +102,7 @@ groupOf(21, "CAL.shift", "PROG.card", (p) => {
       row("12 июня|June 12", "−1 неделя|−1 week"),
       row("5 мая|May 5", "+1 неделя|+1 week"),
       alt("Отменить последний сдвиг|Undo the latest", "PROG.card"),
-      alt("Закрыть|Close", "PROG.card"),
+      ghost("Закрыть|Close", "PROG.card"),
     ),
   );
   p(
@@ -259,9 +259,7 @@ groupOf(22, "Z.weight", "", (p) => {
     "offline",
     title,
     () =>
-      notice(
-        "Нет сети. Это сохранённая копия, записать вес можно после подключения.|Offline. This is a saved copy. Reconnect to log weight.",
-      ) + page({ readonly: true }),
+      offline("Показана сохранённая копия|This is a saved copy") + page({ readonly: true }),
   );
   const first = (action, value = "", error = "") =>
     summary(
@@ -320,7 +318,7 @@ groupOf(22, "Z.weight", "", (p) => {
         ),
         go("Сохранить|Save", "Z.weight"),
         del("Убрать цель|Remove goal", "Z.goal.none"),
-        alt("Отмена|Cancel", "Z.weight"),
+        ghost("Отмена|Cancel", "Z.weight"),
       ),
     );
     goal("none", title, () => page({ goal: false }), "");
@@ -334,7 +332,7 @@ groupOf(22, "Z.history", "Z.weight", (p) => {
       field("Дата|Date", "14.06.2027|06/14/2027"),
       field("Вес, кг|Weight, kg", value),
       ...buttons,
-      alt("Отмена|Cancel", "Z.weight"),
+      ghost("Отмена|Cancel", "Z.weight"),
     );
   const save = () => go("Сохранить|Save", "Z.weight");
   p("add", "Записать вес|Log weight", () =>

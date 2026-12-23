@@ -76,4 +76,5 @@ timed sign-in, name checks, saving and rating feedback. In a source board
 it replays the displayed variants together. The scenario canvas also has a
 per-frame control in the enlarged view. Selection previews never write an
 onboarding draft. Illustration gestures use the shared motion tokens and
-settle back to the unmodified SVG. Reduced motion leaves the drawing still.
+settle back to the unmodified SVG. The flag of a finished day waves in an
+endless loop. Reduced motion leaves the drawing still.

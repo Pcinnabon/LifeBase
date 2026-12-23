@@ -114,7 +114,7 @@ DS.home = (key, ...args) => library[key][2](...args);
       who = "Мира приглашает вас в киносписок",
       detail = "Участники увидят ваше имя, никнейм, аватар и оценки.",
       buttons = DS.button("join", "Присоединиться", "primary") +
-        DS.button("later", "Не сейчас", "soft"),
+        DS.button("later", "Не сейчас", "ghost"),
       avatar = 4,
     ) =>
       '<dialog class="hm-invite watchlist" aria-labelledby="question"' +

@@ -7,14 +7,13 @@
     ".hm-item, .hm-line, .hm-sort, .sc-card, .card, .jr-label, .pf-row, .events";
   const own =
     ".jr-panel, .jr-record, .jr-progress, .pf-card, .pf-group, .pf-read, .cin-block, .pf-grid";
-  const apart = "dialog, .ds-toast, .hm-summary";
+  const apart = "dialog, .ds-toast, .hm-summary, .stack > .pf-exit, .pf-versions";
   const wraps = ".jr-split, .jr-editor";
   // Loose text and buttons join the block above them.
   const starts = (el, last) => {
     if (!last) return true;
     if (last.matches(heading + ", h1, aside, .bad")) return false;
     if (el.matches(heading)) return true;
-    if (el.matches(".pf-exit")) return false;
     if (el.matches(row))
       return !last.matches(row) && !(last.matches("p") && last.closest("#content"));
     if (el.matches(".app-lead")) return last.matches(".jr-panel");

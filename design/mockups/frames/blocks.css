@@ -1,4 +1,4 @@
-/* White blocks (step 11.2). Fields and unselected buttons on white are white with a thin edge. */
+/* White blocks (step 11.2). An unselected option is plain text without an edge or a fill. */
 .app-block {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -65,8 +65,26 @@
   border-top: 1px solid var(--outline-variant);
 }
 .app-block > .hm-sort.drag {
-  background: var(--tint);
-  border-radius: var(--r-row);
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-color: transparent;
+  border-radius: var(--r-card);
+  background: var(--sheet);
+}
+.app-block > .hm-sort.drag + .hm-sort {
+  border-color: transparent;
+}
+/* Sections are told apart by their colour, so they need no hairlines. */
+.app-block > .sc-card + .sc-card {
+  border: 0;
+}
+/* Quiet lines on the grey itself: signing out and the versions. */
+.has-blocks > .pf-exit {
+  padding-inline: 28px;
+}
+.has-blocks > .pf-versions {
+  padding-inline: 28px;
 }
 /* A row brings its own padding. */
 .app-block:has(> :is(.hm-item, .hm-line, .hm-sort, .sc-card, .jr-label, .pf-row, .pf-card, .pf-group, .events):first-child) {
@@ -86,12 +104,19 @@
 }
 :is(.app-block, dialog, .cin-panel, .entry) :is(.group button, .cin-status button, .sc-days button, .ds-choice, .ds-chip:not([aria-label], span)):not([aria-pressed="true"]) {
   background: none;
-  box-shadow: inset 0 0 0 1px var(--outline);
 }
 .entry .card[aria-checked="false"],
 .entry main > :not(header) button:not(.primary, .soft, .icon, .group button, .ds-choice, :disabled) {
   background: none;
-  box-shadow: inset 0 0 0 1px var(--outline);
+}
+/* The icon lines up with the text above, the fill of a chosen card reaches further out. */
+.entry .card {
+  width: calc(100% + 24px);
+  margin-inline: -12px;
+  padding-inline: 12px;
+}
+.entry .card + .card {
+  margin-top: 8px;
 }
 :is(.app-block, .entry) .icon:disabled {
   background: none;
@@ -120,7 +145,7 @@
     flex-wrap: wrap;
   }
   .app-block > .jr-actions button,
-  .app-block > :is(.primary, .soft, .hm-action),
+  .app-block > :is(.primary, .soft, .ghost, .hm-action),
   .app-block > .jr-panel > :is(.primary, .soft, .pf-delete),
   .app-block > .jr-panel > .jr-actions button {
     width: auto;
@@ -132,7 +157,7 @@
 @media (max-width: 959px) {
   .jr-content.has-blocks {
     padding-inline: 0;
-    padding-top: 0;
+    padding-top: 12px;
   }
   .jr-content.has-blocks .app-block {
     padding-inline: 16px;
@@ -141,28 +166,14 @@
 @media (max-width: 759px) {
   .pf-layout:has(.app-block) {
     max-width: none;
-    padding: 0 0 32px;
+    padding: 12px 0 32px;
   }
   #content:has(.app-block) {
-    padding: 0 0 32px;
+    padding: 12px 0 32px;
     gap: 12px;
   }
-  .app-block {
+  .app-block,
+  .has-blocks > :is(.pf-exit, .pf-versions) {
     padding-inline: 16px;
-  }
-  /* The first block continues the bar. */
-  .jr-content > .app-block:first-child,
-  .cin-panel > .app-block:first-child,
-  .pf-layout > .stack > .app-block:first-child,
-  #content > .stack:first-child > .app-block:first-child {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-  .pf-layout > .app-offline ~ .stack > .app-block:first-child {
-    border-radius: var(--r-card);
-  }
-  .blocks .plain + .pf-layout:not(:has(> .app-offline)) .app-block:first-child,
-  .blocks .plain + #content .stack:first-child > .app-block:first-child {
-    padding-top: 8px;
   }
 }

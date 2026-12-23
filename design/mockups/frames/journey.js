@@ -34,11 +34,12 @@ const go = (name, to, variant = "main") =>
       : DS.button(
           "b" + seq++,
           t(name),
-          variant === "soft" ? "soft" : "primary",
+          variant === "main" ? "primary" : variant,
         ),
     to,
   );
 const alt = (name, to) => go(name, to, "soft"),
+  ghost = (name, to) => go(name, to, "ghost"),
   del = (name, to) => go(name, to, "danger");
 const actions = (...items) => j("actions", items.join("")),
   panel = (...items) => j("panel", items.join("")),
@@ -57,6 +58,11 @@ const field = (name, value = "", error = "") =>
 const row = (name, value) => j("row", t(name), t(value)),
   note = (msg) => h("text.body", t(msg)),
   notice = (msg) => DS.notice(t(msg)),
+  // The bar is drawn after the page, so a page only says what being offline means here.
+  offline = (msg, action = "Обновить|Refresh") => {
+    strip = h("offline", t("Нет сети|You’re offline"), t(msg), t(action));
+    return "";
+  },
   toast = (msg) => DS.toast(t(msg));
 const choice = (items, ...selected) =>
   j("choices", t(items).split("/"), selected);
@@ -98,7 +104,8 @@ const links = (html, ...targets) => {
 // The day opened under the month. A click on another day puts it in the address.
 let day = Number(q.get("day")) || 14;
 // A question or a form opens over the screen that asked for it.
-let below = null,
+let strip = "",
+  below = null,
   modal = "",
   after = "";
 const over = (parent, dialog) => {
@@ -111,7 +118,7 @@ const ask = (parent, question, detail, yes, no) =>
   over(parent, DS.dialog(t(question), t(detail), yes, no));
 const sheet = (parent, title, ...content) =>
   over(parent, h("sheet", t(title), content.join("")));
-// Leaving with changes always offers the same three answers.
+// Leaving with changes always offers the same two answers. A tap outside or Back stays on the page.
 const leaving = (parent, detail, save, discard) =>
   over(
     parent,
@@ -122,11 +129,9 @@ const leaving = (parent, detail, save, discard) =>
         t(detail),
         t("Сохранить|Save"),
         t("Не сохранять|Don’t save"),
-        t("Отмена|Cancel"),
       ),
       save,
       discard,
-      parent,
     ),
   );
 const confirmAction = (
@@ -143,7 +148,7 @@ const confirmAction = (
     question,
     detail,
     go(action, to, variant),
-    alt("Отмена|Cancel", back),
+    ghost("Отмена|Cancel", back),
   );
 const retry = (reason, to) =>
   summary("Не получилось|Something went wrong", "", reason, "CircleAlert") +
@@ -177,6 +182,7 @@ const head = {
         ? "TRAIN.today"
         : "H1",
   words,
+  offline: strip,
   tools: shown.tools?.() ?? "",
 };
 // A page with changes holds Save in the bar. Back and Close ask before leaving.

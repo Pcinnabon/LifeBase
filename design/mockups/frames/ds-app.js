@@ -15,6 +15,9 @@
     Offline: icon(
       '<path d="m3 3 18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7m4.5.2A10 10 0 0 1 19 13M2 9a15 15 0 0 1 4.3-2.7M10 5.1A15 15 0 0 1 22 9M12 20h.01"/>',
     ),
+    External: icon('<path d="M7 17 17 7M9 7h8v8"/>'),
+    // A frame with a play mark: the film strip was too dense beside the other icons.
+    Film: icon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>'),
     Undo: icon('<path d="M9 7H4V2M4 7a9 9 0 1 1-1 8"/>'),
     Download: icon('<path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/>'),
   });
@@ -138,6 +141,7 @@
         tools = "",
         tabs,
         on,
+        offline = "",
         words = ["Назад", "Закрыть", "Профиль"],
       } = {}) =>
         '<header class="app-bar ' +
@@ -158,6 +162,7 @@
             : "") +
         "</div>" +
         (tabs ? DS.home("bar.tabs", tabs, on) : "") +
+        offline +
         "</header>",
     );
   DS.bar = ({ tone = "plain", ...options }) =>
@@ -207,7 +212,7 @@
       "</p></section>",
     7,
   );
-  // No colour of its own, so it never looks like a selected row or a button beside it.
+  // Lives in the top bar and takes its colour.
   add(
     "offline",
     "Нет сети",
@@ -222,9 +227,9 @@
       title +
       "</b><small>" +
       detail +
-      "</small></span><button>" +
-      action +
-      "</button></aside>",
+      "</small></span>" +
+      (action ? "<button>" + action + "</button>" : "") +
+      "</aside>",
     8,
   );
   add(

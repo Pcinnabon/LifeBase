@@ -39,13 +39,14 @@
         : "<button",
     );
   const soft = (t) => btn(t, "soft"),
+    ghost = (t) => btn(t, "ghost"),
     pending = (t) => btn(t, "primary", "busy"),
     p = (t, c = "") => '<p class="' + c + '">' + t + "</p>",
     bad = (t) => p(t, "bad"),
     head = (t) => m("heading", t),
     row = (l, i, v = "", k = "row") => m(k, l, i, v);
   const dialog = (title, msg, yes, no = cancel) =>
-    DS.dialog(title, msg, btn(yes), soft(no));
+    DS.dialog(title, msg, btn(yes), ghost(no));
   const leaving = (msg) =>
     m(
       "save",
@@ -53,7 +54,6 @@
       msg,
       save,
       r("Не сохранять", "Don’t save"),
-      cancel,
     );
   const field = (key, title, value, invalid = false) =>
     '<div class="pf-field">' +
@@ -113,7 +113,9 @@
   const warning = h(
     "offline",
     r("Нет сети", "You’re offline"),
-    r("Подключитесь, чтобы внести изменения", "Reconnect to make changes"),
+    g === "about"
+      ? ""
+      : r("Подключитесь, чтобы внести изменения", "Reconnect to make changes"),
     r("Обновить", "Refresh"),
   );
   let menu =
@@ -380,7 +382,7 @@
             is("empty") ? "zzz" : is("search") ? r("Лон", "Lon") : "",
           ) +
           results,
-        soft(cancel),
+        ghost(cancel),
       );
     }
     if (is("device"))
@@ -428,7 +430,7 @@
           r("Копировать ссылку", "Copy link"),
         ) +
         btn(r("Поделиться", "Share")) +
-        soft(r("Готово", "Done"));
+        ghost(r("Готово", "Done"));
     else {
       if (is("error"))
         body += bad(
@@ -530,8 +532,7 @@
   }
   if (g === "about") {
     const news = r("Что нового", "What’s new"),
-      privacy = r("Конфиденциальность", "Privacy"),
-      tech = r("Техническая информация", "Technical details");
+      privacy = r("Конфиденциальность", "Privacy");
     body =
       "<header>" +
       DS.brand() +
@@ -540,21 +541,13 @@
         "group",
         m("release", news) + row(privacy, "UserRound") + row("TMDB", "Film"),
       ) +
-      row(
-        tech,
-        "Settings",
-        "",
-        is("versions", "offline") ? "collapse" : "expand",
-      ) +
       m(
         "versions",
-        is("versions", "offline")
-          ? r("Сайт", "Website") +
-              " · 1.2.0<br>" +
-              r("Сервер", "Server") +
-              " · " +
-              (offline ? r("недоступен", "unavailable") : "1.2.1")
-          : "v1.2.0",
+        r("Сайт", "Website") +
+          " 1.2.0<br>" +
+          r("Сервер", "Server") +
+          " " +
+          (offline ? r("недоступен", "unavailable") : "1.2.1"),
       );
     if (is("privacy", "tmdb"))
       modal = DS.dialog(
@@ -594,9 +587,9 @@
       back: root ? "H1" : "PROFILE.root",
       words: [r("Назад", "Back")],
       me: false,
+      offline: offline ? warning : "",
     }) +
     '<div class="pf-layout">' +
-    (offline && g !== "about" ? warning : "") +
     '<div class="stack ' +
     (root ? "" : "desktop") +
     '">' +

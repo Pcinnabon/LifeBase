@@ -38,7 +38,7 @@
     (
       title = "Часовой пояс",
       content = DS.field("city", "Город", 100),
-      close = DS.button("cancel", "Отмена", "soft"),
+      close = DS.button("cancel", "Отмена", "ghost"),
     ) =>
       DS.dialog(
         title,
@@ -198,7 +198,9 @@
       art.Star +
       "<span>" +
       t +
-      "</span>↗</a>",
+      "</span>" +
+      art.External +
+      "</a>",
   );
   add(
     "skeleton",
@@ -214,14 +216,12 @@
       msg = "Имя изменено.",
       save = "Сохранить",
       discard = "Не сохранять",
-      cancel = "Отмена",
     ) =>
       DS.dialog(
         title,
         msg,
         DS.button("save", save, "primary"),
-        DS.button("discard", discard, "soft") +
-          DS.button("stay", cancel, "soft"),
+        DS.button("discard", discard, "ghost", "", "bad"),
       )
         .replace(' data-ds="dialog"', "")
         .replace(
