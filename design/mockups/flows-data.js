@@ -245,7 +245,7 @@ flow(
 flow(
   "about",
   "О приложении",
-  "PROFILE.root PROFILE.about PROFILE.about.versions",
+  "PROFILE.root PROFILE.about",
   "PROFILE.about|Политика|PROFILE.about.privacy",
   "PROFILE.about|Источник данных|PROFILE.about.tmdb",
   "PROFILE.about|Нет сети|PROFILE.about.offline",

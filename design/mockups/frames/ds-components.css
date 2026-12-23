@@ -257,11 +257,19 @@ aside {
   color: var(--ink);
   border-radius: 6px;
 }
+.card > div {
+  flex: 1;
+}
 .box {
-  margin-left: auto;
-  width: 20px;
-  height: 20px;
+  margin-left: 12px;
+  width: 24px;
+  height: 24px;
   border-radius: 4px;
+}
+/* The tick stands as far from its edge as the icon does from the other one,
+   and the empty square stands exactly where the tick appears. */
+[role="checkbox"] .box {
+  translate: -6px 0;
 }
 [aria-checked="false"] .box {
   background: none;
@@ -341,6 +349,17 @@ button.primary.health:not(:disabled) {
   background: var(--health-strong);
   color: var(--on-health-strong);
 }
+button.ghost {
+  background: none;
+  color: var(--on-surface);
+}
+button.ghost.bad {
+  color: var(--error);
+}
+/* Bare text brings its own air below. */
+dialog:not(:has(.cin-apply)):has(button.ghost:last-child) {
+  padding-bottom: 12px;
+}
 button.icon {
   background: transparent;
   width: 48px;
@@ -384,7 +403,7 @@ a.primary:active {
   inset: max(16px, env(safe-area-inset-top)) auto auto 50%;
   transform: translateX(-50%);
   width: max-content;
-  min-width: min(320px, calc(100vw - 32px));
+  min-width: min(400px, calc(100vw - 32px));
   max-width: min(480px, calc(100vw - 32px));
   z-index: 10;
   display: flex;
@@ -394,9 +413,7 @@ a.primary:active {
   padding: 8px 16px 8px 10px;
   background: var(--sheet);
   color: var(--on-surface);
-  box-shadow:
-    0 0 0 1px var(--outline-variant),
-    0 8px 28px #0003;
+  box-shadow: 0 2px 14px #0000001f;
   font: 500 15px/20px "Golos Text";
   pointer-events: auto;
 }
@@ -425,8 +442,56 @@ section[id^="DS.toast"] .ds-toast {
 }
 
 .ds-skeleton {
+  position: relative;
+  overflow: hidden;
   display: grid;
   gap: 16px;
+  --shine: color-mix(in srgb, var(--surface-container) 75%, transparent);
+}
+.dark .ds-skeleton {
+  --shine: color-mix(in srgb, var(--on-surface) 9%, transparent);
+}
+/* One light runs over all the shapes of a page at once. */
+.ds-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 25%, var(--shine) 50%, transparent 75%);
+  translate: -100% 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-skeleton::after {
+    animation: shimmer 1.6s linear infinite;
+  }
+  /* On the website a message comes and goes once. Here it repeats to show both moves. */
+  .ds-toast {
+    --away: -24px;
+    animation: toast 5s infinite both;
+  }
+}
+@keyframes shimmer {
+  75%,
+  100% {
+    translate: 100% 0;
+  }
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+    translate: 0 var(--away);
+    animation-timing-function: var(--motion-ease-sheet);
+  }
+  8%,
+  78% {
+    opacity: 1;
+    translate: 0 0;
+    animation-timing-function: var(--motion-ease-draw);
+  }
+  83%,
+  100% {
+    opacity: 0;
+    translate: 0 var(--away);
+  }
 }
 .ds-skeleton div,
 .ds-skeleton > b {
@@ -504,9 +569,12 @@ button.primary {
   gap: 8px;
   margin: 16px 0;
 }
-/* Beside a list of options the way out stays quiet. */
-:is(.ds-choices, .pf-picker) ~ button.soft {
-  background: none;
+/* In a dialog the text of an option lines up with the title, its fill reaches further out. */
+dialog .ds-choices {
+  margin-inline: -12px;
+}
+dialog .ds-choice {
+  padding-inline: 12px;
 }
 .ds-choice {
   width: 100%;
@@ -544,9 +612,6 @@ button.primary {
 .ds-choice[aria-pressed="true"] small,
 .card[aria-checked="true"] p {
   color: inherit;
-}
-.card[aria-checked="true"] .box {
-  outline: 2px solid currentColor;
 }
 /* The colour spreads from the point of the tap over its own pale tint. */
 @media (prefers-reduced-motion: no-preference) {

@@ -29,11 +29,11 @@
       "CircleAlert",
     );
   const saved = is("offline")
-    ? DS.notice(
-        r(
-          "Нет сети. Это сохранённая копия, изменить её можно после подключения.",
-          "Offline. This is a saved copy. Reconnect to make changes.",
-        ),
+    ? DS.home(
+        "offline",
+        r("Нет сети", "You’re offline"),
+        r("Показана сохранённая копия", "This is a saved copy"),
+        r("Обновить", "Refresh"),
       )
     : "";
   const personal = is("personal"),
@@ -166,7 +166,7 @@
     // A computer keeps a film open beside the list.
     const panel = !phone && !is("added", "search", "filtered", "long");
     const rows =
-      saved + line + shown.map((f, i) => row(f, panel && !i)).join("");
+      line + shown.map((f, i) => row(f, panel && !i)).join("");
     return panel
       ? '<div class="cin-split"><div class="cin-films">' +
           rows +
@@ -196,8 +196,7 @@
               "SHARE.list.new",
               "MovieNight",
             )
-          : saved +
-            (is("lost")
+          : (is("lost")
               ? DS.notice(
                   r(
                     "Список «Вечер кино» больше недоступен: его удалили или закрыли вам доступ.",
@@ -277,7 +276,7 @@
     if (detail && phone) {
       Object.assign(bar, { title: kind, sub: "", back: "W2", tools: more });
       delete bar.tabs;
-      if (browsing) content = saved + DS.film(en, s, !!saved);
+      if (browsing) content = DS.film(en, s, !!saved);
     } else if (more)
       content = content.replace(
         '<div class="cin-panel">',
@@ -357,7 +356,7 @@
           r("Показать · ", "Show · ") + (active ? 3 : 7),
           active ? "W2.filtered" : "W2",
         ) +
-        btn(r("Сбросить", "Clear"), "W2", "soft") +
+        btn(r("Сбросить", "Clear"), "W2", "ghost") +
         "</div>",
     );
   }
@@ -366,7 +365,7 @@
     "journey.layout",
     content + over,
     DS.home("journey.rail", "watchlist", en),
-    DS.bar(bar),
+    DS.bar({ ...bar, offline: saved }),
     "watchlist",
     after,
   );

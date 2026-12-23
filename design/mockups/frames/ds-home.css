@@ -227,10 +227,54 @@ button.hm-item.primary {
   margin-right: 6px;
   cursor: grab;
 }
+/* The row is lifted: a little larger, with a soft shadow. No fill and no edge. */
 .hm-sort.drag {
-  outline: 2px solid var(--focus);
-  background: var(--primary-container);
-  color: var(--on-primary-container);
+  position: relative;
+  z-index: 1;
+  scale: 1.03;
+  box-shadow: 0 6px 20px #00000026;
+}
+.dark .hm-sort.drag {
+  box-shadow: 0 6px 20px #0008;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hm-sort.drag {
+    animation: sort-lift calc(var(--motion-duration-scene) * 1.4) var(--motion-ease-draw) backwards;
+  }
+  .hm-sort.drag + .hm-sort {
+    animation: sort-give calc(var(--motion-duration-scene) * 1.4) var(--motion-ease-draw) backwards;
+  }
+  .hm-sort.dropped {
+    position: relative;
+    animation: sort-drop var(--motion-duration-base) var(--motion-ease-out) backwards;
+  }
+}
+/* It leaves the second place, passes over its neighbour and is still held at the end. */
+@keyframes sort-lift {
+  0% {
+    translate: 0 100%;
+    scale: 1;
+    box-shadow: 0 0 0 #0000;
+  }
+  28% {
+    translate: 0 100%;
+    scale: 1.03;
+  }
+}
+@keyframes sort-give {
+  0%,
+  45% {
+    translate: 0 -100%;
+  }
+  85% {
+    translate: 0 0;
+  }
+}
+@keyframes sort-drop {
+  from {
+    scale: 1.03;
+    box-shadow: 0 6px 20px #00000026;
+  }
 }
 .hm-summary {
   padding: 28px 20px;
@@ -328,14 +372,6 @@ button.hm-item.primary {
 .hm-action.softTone {
   background: var(--tint);
   color: var(--deep);
-}
-.hm-sort.drag {
-  background: var(--tint);
-  color: var(--deep);
-  outline-color: var(--deep);
-}
-.hm-sort.drag small {
-  color: inherit;
 }
 .hm-hero button:focus-visible {
   outline-color: var(--ink);

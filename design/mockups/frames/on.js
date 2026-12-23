@@ -281,7 +281,7 @@ function render() {
         "Your setup draft will be removed from this device.",
       ),
       button("cancel", r("Остаться", "Stay"), "primary"),
-      button("logout", r("Выйти", "Sign out"), "soft"),
+      button("logout", r("Выйти", "Sign out"), "ghost", "", "bad"),
     );
   if (step) get("back").ariaLabel = r("Назад", "Back");
   if (!step) {

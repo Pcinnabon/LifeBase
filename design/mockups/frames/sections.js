@@ -131,12 +131,19 @@
   const failure =
     s === 15
       ? r("Не удалось включить «Здоровье».", "Could not enable Health.")
-      : s === 16
-        ? r(
-            "Нет сети. Подключитесь, чтобы включить раздел.",
-            "You’re offline. Reconnect to enable this section.",
-          )
-        : "";
+      : "";
+  const offline =
+    s === 16
+      ? h(
+          "offline",
+          r("Нет сети", "You’re offline"),
+          r(
+            "Подключитесь, чтобы включить раздел",
+            "Reconnect to enable this section",
+          ),
+          r("Обновить", "Refresh"),
+        )
+      : "";
   let body = "",
     modal = "";
   if (cat) {
@@ -181,7 +188,7 @@
               )
             : "") +
           DS.button("disableSection", s === 25 ? retry : off, "primary") +
-          btn(cancel, "cancel"),
+          DS.button("cancel", cancel, "ghost"),
       );
     }
   } else
@@ -211,7 +218,7 @@
             tennis,
             r("45 минут · 8 упражнений", "45 min · 8 exercises"),
           ) +
-          btn(skip);
+          DS.button("skip", skip, "ghost");
         break;
       case 4:
         body =
@@ -228,7 +235,7 @@
             r("21.12.2026", "Dec 21, 2026"),
           ) +
           start(save) +
-          btn(skip);
+          DS.button("skip", skip, "ghost");
         break;
       case 5:
         body =
@@ -242,7 +249,7 @@
           ) +
           field("list", r("Название списка", "List name"), club) +
           start(r("Создать список", "Create list")) +
-          btn(skip);
+          DS.button("skip", skip, "ghost");
         break;
       case 7:
       case 20:
@@ -287,7 +294,7 @@
                 true,
               )
             : start(s === 21 ? retry : save)) +
-          btn(skip);
+          DS.button("skip", skip, "ghost");
         break;
       case 9:
         body =
@@ -305,6 +312,7 @@
       title: cat ? catalog : data[section][1],
       me: cat,
       close: cat ? "" : "C1",
+      offline,
       words: [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")],
     }) +
     '<div id="content"><div class="stack">' +

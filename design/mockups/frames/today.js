@@ -180,7 +180,9 @@ if (order) {
         r("Выше", "Move up"),
         r("Ниже", "Move down"),
         r("Перетащить", "Drag"),
-      ).replaceAll('id="middleChevron', 'id="row' + i + "Chevron"),
+      )
+        .replace(s === 18 && !i ? "workouts first" : /$^/, "workouts first dropped")
+        .replaceAll('id="middleChevron', 'id="row' + i + "Chevron"),
     )
     .join("");
   if (s === 31)
@@ -190,7 +192,6 @@ if (order) {
       r("Новый порядок ещё не сохранён.", "The new order isn’t saved yet."),
       save,
       r("Не сохранять", "Don’t save"),
-      cancel,
     ).replace(/class="(primary|soft)"/g, 'class="$1 workouts"');
 } else
   switch (s) {
@@ -252,6 +253,7 @@ if (order) {
       cards = cinema + rating;
       break;
     case 11:
+    case 12:
     case 25:
       hero = go(
         "film",
@@ -262,16 +264,16 @@ if (order) {
       );
       cards = rating;
       events = list();
-      break;
-    case 12:
-      hero = go(
-        "watchlist",
-        watch,
-        unrated,
-        ratings,
-        r("Оценить", "Rate"),
-        "Star",
-      );
+      // Rating is one tap per film, so it opens over Today instead of a page.
+      if (s === 12)
+        dialog = h(
+          "sheet",
+          r("Быстрая оценка · 1 из 3", "Quick rating · 1 of 3"),
+          h("journey.record", r("Шарада", "Charade"), "1963", r("Комедия · Детектив", "Comedy · Mystery")) +
+            h("journey.scale") +
+            DS.button("skipFilm", r("Пропустить", "Skip"), "soft") +
+            DS.button("finish", r("Закончить", "Finish"), "ghost"),
+        ).replace('class="app-sheet"', 'class="app-sheet watchlist"');
       break;
     case 13:
     case 29:
@@ -376,7 +378,7 @@ if (order) {
           (s === 9 ? h("reasons", en) : "") +
             opts
               .map((v, i) => DS.button("opt" + i, v, "soft", "", "workouts"))
-              .join("") + DS.button("cancel", cancel, "soft", "", "workouts"),
+              .join("") + DS.button("cancel", cancel, "ghost"),
         );
       }
   }
@@ -391,7 +393,7 @@ if (s === 29)
       "Members will see your name, username, avatar and ratings.",
     ),
     DS.button("join", r("Присоединиться", "Join"), "primary") +
-      DS.button("later", r("Не сейчас", "Not now"), "soft"),
+      DS.button("later", r("Не сейчас", "Not now"), "ghost"),
   );
 if (s === 30)
   dialog = h(
@@ -459,7 +461,7 @@ if (hero)
   });
 for (const el of main.querySelectorAll(".hm-item,.hm-hero")) {
   const dest = el.textContent.includes(unrated)
-    ? "journey.html?from=today#TITLE.rate"
+    ? "today.html#H1.rating"
     : el.textContent.includes(body)
       ? "journey.html?from=today#Z.history.add"
       : el.textContent.includes(invite)

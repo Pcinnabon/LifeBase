@@ -78,7 +78,7 @@ groupOf(18, "SHARE.list", "W2", (p) => {
         "Новый список|New watchlist",
         field("Название|Name", name),
         go("Создать|Create", "W2.empty"),
-        alt("Отмена|Cancel", "W1"),
+        ghost("Отмена|Cancel", "W1"),
       ),
     "W1",
   );
@@ -94,7 +94,7 @@ groupOf(18, "SHARE.list", "W2", (p) => {
           name,
           "Достигнут лимит списков. Удалите ненужный, чтобы создать новый.|List limit reached. Delete one to create another.",
         ),
-        alt("Закрыть|Close", "W1"),
+        ghost("Закрыть|Close", "W1"),
       ),
     "W1",
   );
@@ -115,7 +115,7 @@ groupOf(18, "SHARE.people", "SHARE.list", (p) => {
       "Лена · @lena_k|Lena · @lena_k",
       alt("Передать права|Transfer ownership", "SHARE.people.owner"),
       del("Исключить из списка|Remove from watchlist", "SHARE.people.remove"),
-      alt("Отмена|Cancel", "SHARE.list"),
+      ghost("Отмена|Cancel", "SHARE.list"),
     ),
   );
   p("owner", "Передача прав|Transfer ownership", () =>
@@ -174,7 +174,7 @@ groupOf(18, "SHARE.invite", "SHARE.list", (p) => {
         "Сохраните ссылку: позже её нельзя будет открыть.|Save the link: you can’t open it later.",
       ),
       go("Поделиться|Share", "SHARE.invite"),
-      alt("Готово|Done", "SHARE.invite"),
+      ghost("Готово|Done", "SHARE.invite"),
     ),
   );
   p("revoke", "Отзыв ссылки|Revoke link", () =>
@@ -209,7 +209,7 @@ groupOf(18, "SHARE.labels", "SHARE.list", (p) => {
         go("Сохранить|Save", "SHARE.labels"),
         edit
           ? del("Удалить|Delete", "SHARE.labels.delete")
-          : alt("Отмена|Cancel", "SHARE.labels"),
+          : ghost("Отмена|Cancel", "SHARE.labels"),
       ),
     );
   }

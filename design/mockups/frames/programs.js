@@ -85,7 +85,7 @@ groupOf(20, "PROG.new", "PROG.list", (p) => {
         "PROG.practice",
         "ListChecks",
       ),
-      alt("Отмена|Cancel", "PROG.list"),
+      ghost("Отмена|Cancel", "PROG.list"),
     ),
   );
   p(
@@ -257,7 +257,7 @@ groupOf(20, "PROG.card", "PROG.list", (p) => {
           "Для этой программы нужно 3 дня.|This program needs 3 days a week.",
         ),
         go("Сохранить|Save", "PROG.card"),
-        alt("Отмена|Cancel", "PROG.card"),
+        ghost("Отмена|Cancel", "PROG.card"),
       ),
     "PROG.card",
   );

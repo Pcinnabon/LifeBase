@@ -1,20 +1,55 @@
 // Review drafts. Shared 240 x 180 illustration grid, round line caps and flat section accents.
-// The flag flies for a few seconds and then rests on the reviewed drawing.
+// The flag flies all the time: one wave runs along the cloth every 2 seconds.
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const flag = [
-  "M67 60V28q22-9 43 1v30q-22-9-43 1Z",
-  "M67 60V28q15 9 41-2v30q-26 11-41 4Z",
-  "M67 60V28q26-12 42 5v30q-18-16-42-3Z",
-];
-const tick = [
-  "m78 43 7 6 13-14",
-  "m77 45 7 6 13-15",
-  "m78 41 7 6 13-12",
-];
-const wave = (name, [rest, up, down]) =>
+// The cloth is fixed at the pole and swings wider towards the free edge.
+const PHASES = 16;
+const sway = (x, phase) => {
+  const u = (x - 67) / 43;
+  return 5 * Math.sin((u * Math.PI) / 2) * Math.sin(2 * Math.PI * (u * 0.85 - phase));
+};
+const edge = (from, to, y, phase) => {
+  // Cubic pieces follow the wave, so the edge has no corners.
+  const step = (to - from) / 4;
+  const slope = (x) => (sway(x + 0.1, phase) - sway(x - 0.1, phase)) / 0.2;
+  let path = "";
+  for (let i = 0; i < 4; i++) {
+    const a = from + step * i,
+      b = a + step;
+    path +=
+      "C" +
+      [
+        a + step / 3,
+        y + sway(a, phase) + (slope(a) * step) / 3,
+        b - step / 3,
+        y + sway(b, phase) - (slope(b) * step) / 3,
+        b,
+        y + sway(b, phase),
+      ]
+        .map((n) => n.toFixed(1))
+        .join(" ");
+  }
+  return path;
+};
+const cloth = (phase) =>
+  "M67 60V28" +
+  edge(67, 110, 28, phase) +
+  "V" +
+  (60 + sway(110, phase)).toFixed(1) +
+  edge(110, 67, 60, phase) +
+  "Z";
+const mark = (phase) =>
+  "M" +
+  [
+    [78, 43],
+    [85, 49],
+    [98, 36],
+  ]
+    .map(([x, y]) => x + " " + (y + sway(x, phase)).toFixed(1))
+    .join("L");
+const wave = (shape) =>
   still
     ? ""
-    : `<animate attributeName="${name}" dur="1.2s" repeatCount="4" calcMode="spline" keyTimes="0;.3;.7;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" values="${[rest, up, down, rest].join(";")}"/>`;
+    : `<animate attributeName="d" dur="2s" repeatCount="indefinite" values="${Array.from({ length: PHASES + 1 }, (_, i) => shape(i / PHASES)).join(";")}"/>`;
 const homeArt = {
   Balance: ["Вес и цель","Weight and goal",'<rect x="50" y="30" width="140" height="120" rx="28" fill="var(--paper)"/><path d="M79 56Q120 32 161 56L149 82Q120 68 91 82Z" fill="var(--leaf)"/><path d="M120 76l14-22M88 103v25m64-25v25" stroke-width="5"/><circle cx="182" cy="129" r="23" fill="var(--paper)"/><path d="m171 128 8 8 14-16" stroke-width="4"/>'],
   Lift: ["Занятия","Activities",'<g transform="rotate(-24 120 90)" fill="var(--paper)"><rect x="28" y="81" width="184" height="18" rx="8"/><g fill="var(--leaf)"><rect x="45" y="54" width="21" height="72" rx="6"/><rect x="66" y="39" width="24" height="102" rx="8"/><rect x="150" y="39" width="24" height="102" rx="8"/><rect x="174" y="54" width="21" height="72" rx="6"/></g></g><path d="M35 154h158m-91-104 6-20m-17 26-8-14" stroke-width="3"/>'],
@@ -33,7 +68,7 @@ const homeArt = {
   CircleCheck: [
     "На сегодня всё",
     "All done",
-    `<g class="sun"><circle cx="151" cy="55" r="28" fill="var(--leaf)"/><path class="rays" d="M151 15v-7m31 17 6-6m3 36h9"/></g><path class="cloud" d="M110 76q9-12 18-5 11-18 24 0h10"/><path d="M22 133q41-32 110-41 40-5 69 13" fill="var(--paper)"/><path d="M43 143 68 59l26 84M60 101l9-7 11 6" fill="var(--paper)"/><path fill="var(--leaf)" d="${flag[0]}">${wave("d", flag)}</path><path class="tick-line" d="${tick[0]}" stroke-width="3">${wave("d", tick)}</path><path d="M120 143q-26-12 15-21 42-9 8-30M167 119l39 10M40 143h149"/>`,
+    `<g class="sun"><circle cx="151" cy="55" r="28" fill="var(--leaf)"/><path class="rays" d="M151 15v-7m31 17 6-6m3 36h9"/></g><path class="cloud" d="M110 76q9-12 18-5 11-18 24 0h10"/><path d="M22 133q41-32 110-41 40-5 69 13" fill="var(--paper)"/><path d="M43 143 68 59l26 84M60 101l9-7 11 6" fill="var(--paper)"/><path fill="var(--leaf)" d="${cloth(0)}">${wave(cloth)}</path><path class="tick-line" d="${mark(0)}" stroke-width="3">${wave(mark)}</path><path d="M120 143q-26-12 15-21 42-9 8-30M167 119l39 10M40 143h149"/>`,
   ],
   WifiOff: [
     "Без сети",

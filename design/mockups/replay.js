@@ -8,7 +8,7 @@ async function hasMotion(frame) {
   if (!doc?.documentElement) return false;
   if (doc.documentElement.hasAttribute("data-auto-step")) return true;
   // Computed names survive even after a short entrance has already finished.
-  return [...doc.querySelectorAll('article,.app-save,svg[viewBox="0 0 240 180"] *')].some(
+  return [...doc.querySelectorAll('article,.app-save,.hm-sort,svg[viewBox="0 0 240 180"] *')].some(
     (el) => view.getComputedStyle(el).animationName !== "none",
   );
 }

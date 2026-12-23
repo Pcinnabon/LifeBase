@@ -133,8 +133,9 @@ groupOf(19, "T5", "TRAIN.today", (p) => {
     () =>
       session(
         7,
-        notice(
-          "Нет сети. 2 изменения сохранены на устройстве и отправятся сами.|Offline. 2 changes are saved on this device and will sync later.",
+        offline(
+          "2 изменения отправятся сами|2 changes will sync later",
+          "",
         ),
       ),
     "TRAIN.today",

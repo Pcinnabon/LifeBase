@@ -338,8 +338,7 @@ aside,
 }
 .jr-content .primary,
 .jr-content .soft,
-dialog .primary,
-dialog .soft {
+dialog :is(.primary, .soft, .ghost) {
   height: 52px;
 }
 .sc-card {
@@ -357,6 +356,7 @@ dialog .soft {
   gap: 14px;
   align-content: start;
 }
+dialog .jr-record p,
 .app-sheet > *,
 .app-sheet label,
 .app-sheet button {
@@ -382,18 +382,18 @@ dialog .soft {
     border-radius: var(--r-card) var(--r-card) 0 0;
   }
 }
+/* Being offline is part of the bar, so it stays in sight while the page scrolls. */
 .app-offline {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 12px 12px 28px;
-  border-radius: var(--r-card);
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 0;
   background: var(--surface-container);
   color: var(--on-surface);
 }
 .app-offline svg {
   flex: none;
-  color: var(--on-surface-variant);
 }
 .app-offline span {
   flex: 1;
@@ -402,23 +402,35 @@ dialog .soft {
 .app-offline b,
 .app-offline small {
   display: block;
-  font: 600 16px/22px "Golos Text";
+  margin: 0;
+  font: 600 15px/20px "Golos Text";
 }
 .app-offline small {
   font: 400 14px/20px "Golos Text";
-  color: var(--on-surface-variant);
+  color: var(--soft, var(--on-surface-variant));
 }
 .app-offline button {
   flex: none;
-  padding: 0 16px;
+  padding: 0 12px;
   background: none;
   color: var(--deep, var(--on-primary-container));
 }
-@media (max-width: 759px) {
-  .app-offline {
-    padding: 8px 4px 12px 16px;
-    margin-bottom: 12px;
-    border-radius: 0 0 var(--r-card) var(--r-card);
+.app-bar .app-offline {
+  padding: 8px 8px 10px 20px;
+  background: var(--field);
+  color: inherit;
+}
+.app-bar.plain .app-offline {
+  padding-top: 0;
+  background: none;
+}
+.app-bar .app-offline button {
+  padding: 0 12px;
+  color: inherit;
+}
+@media (min-width: 960px) {
+  .app-bar .app-offline {
+    padding-inline: 32px 20px;
   }
 }
 .app-banner {
@@ -502,7 +514,9 @@ dialog .soft {
 /* The message sits above the bottom navigation, so it never covers the bar. */
 @media (max-width: 759px) {
   .ds-toast {
-    inset: auto auto calc(88px + env(safe-area-inset-bottom)) 50%;
+    --away: 24px;
+    inset: auto auto calc(84px + env(safe-area-inset-bottom)) 50%;
+    width: calc(100vw - 32px);
   }
 }
 

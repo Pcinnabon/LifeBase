@@ -9,7 +9,7 @@ const groups = {
   account:
     "Аккаунт|expand Удаление|invalid Неверная почта|ready Почта совпадает|pending Обработка|error Ошибка удаления|offline Аккаунт без сети",
   about:
-    "О приложении|versions Версии|privacy Конфиденциальность|tmdb TMDB|offline Версия без сети",
+    "О приложении|privacy Конфиденциальность|tmdb TMDB|offline Версия без сети",
 };
 const profileStates = Object.entries(groups).flatMap(([group, list]) =>
   list.split("|").map((item, i) => {

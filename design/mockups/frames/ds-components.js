@@ -135,6 +135,8 @@ const library = {
     "Вторичная",
     () => DS.button("secondary", "Выйти", "soft"),
   ],
+  // The quiet way out of a dialog: text only, red when it throws changes away.
+  "button.ghost": [2, "Отмена", () => DS.button("ghost", "Отмена", "ghost")],
   "button.icon": [
     6,
     "Действие без фона",
