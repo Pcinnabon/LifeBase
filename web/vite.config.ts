@@ -45,6 +45,11 @@ export default defineConfig({
     // "@/components/..." instead of long relative paths (also in tsconfig.app.json).
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  build: {
+    // Small files go into the CSS as data: addresses, but never a font: the
+    // Content-Security-Policy allows fonts from the website's own files only (#336).
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   server: {
     // Fixed port: PUBLIC_URL and the Google client's redirect URL point to it.
     port: 5173,

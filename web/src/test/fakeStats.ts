@@ -6,11 +6,6 @@ export function demoProgramStats(
   changes: Partial<ProgramStats> = {},
 ): ProgramStats {
   return {
-    // Fields of the old pages.
-    kind: 'program',
-    parts: [],
-    warmups_planned: 0,
-    warmups_done: 0,
     program_id: '7d1c2a40-0000-4000-8000-000000000001',
     status: 'active',
     name: 'Home strength',
@@ -81,7 +76,6 @@ export function fakeStats(programs: ProgramStats[]): FakeRoutes {
     const body: WorkoutStats = {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a known period
       period: period as WorkoutStats['period'],
-      bucket: 'month',
       first: '2026-02-25',
       last: '2026-03-04',
       total: totalOf(chosen, period === 'month' ? 'day' : 'month'),

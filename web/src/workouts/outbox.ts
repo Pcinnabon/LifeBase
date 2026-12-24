@@ -294,7 +294,7 @@ export function startedHere(
   day: string,
 ): WorkoutSessionResponse {
   const now = new Date().toISOString()
-  const started: NewFields = {
+  return {
     id,
     program_id: program.program_id,
     program_name: program.name,
@@ -322,15 +322,7 @@ export function startedHere(
     created_at: now,
     updated_at: now,
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the rest are fields of the old pages, which nothing here reads
-  return started as WorkoutSessionResponse
 }
-
-/** What this website reads of a workout: not the fields kept for its old pages. */
-type NewFields = Omit<
-  WorkoutSessionResponse,
-  'kind' | 'planned' | 'warmup_done' | 'sets'
->
 
 /**
  * Shows a workout in the cached answers: its own and the day's screen. `asToday`

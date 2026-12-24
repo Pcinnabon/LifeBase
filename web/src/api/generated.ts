@@ -161,13 +161,6 @@ export const CalendarStatus = {
   planned: 'planned',
 } as const
 
-export type ProgramKind = (typeof ProgramKind)[keyof typeof ProgramKind]
-
-export const ProgramKind = {
-  program: 'program',
-  practice: 'practice',
-} as const
-
 export interface CalendarEntry {
   day: string
   program_id: string
@@ -184,14 +177,6 @@ export interface CalendarEntry {
   /** Of the required stages; 0 for a day without a workout. */
   done_sets: number
   total_sets: number
-  /** Old pages only. */
-  kind: ProgramKind
-  /** Old pages only. */
-  day_type_name: string | null
-  /** Old pages only. */
-  variant_name: string | null
-  /** Old pages only. */
-  variant_index: number | null
 }
 
 export interface CalendarResponse {
@@ -364,98 +349,6 @@ export const DefaultAvatar = {
   avatar_12: 'avatar_12',
 } as const
 
-export interface Phase {
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  name: string
-  /**
-   * @minLength 0
-   * @maxLength 500
-   */
-  note?: string
-  /**
-   * How many program weeks the phase lasts.
-   * @minimum 1
-   * @maximum 52
-   */
-  weeks: number
-}
-
-/**
- * A workout program, without the member's schedule. See the module description.
- */
-export interface ProgramDefinition {
-  format: 'lifebase.program'
-  version: 1
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  name: string
-  /**
-   * @minLength 0
-   * @maxLength 4000
-   */
-  description?: string
-  /**
-   * @minimum 1
-   * @maximum 7
-   */
-  workouts_per_week: number
-  /**
-   * @minItems 1
-   * @maxItems 12
-   */
-  phases: Phase[]
-  /**
-   * @minItems 1
-   * @maxItems 7
-   */
-  day_types: DayType[]
-}
-
-/**
- * A practice: a checklist (morning exercises, stretching) with an optional short
- * version, without the member's schedule. Each item is done once; an item with a
- * duration gets a timer.
- */
-export interface PracticeDefinition {
-  format: 'lifebase.practice'
-  version: 1
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  name: string
-  /**
-   * @minLength 0
-   * @maxLength 4000
-   */
-  description?: string
-  /**
-   * The full version.
-   * @minItems 1
-   * @maxItems 40
-   */
-  items: WarmupItem[]
-  /**
-   * The short version, for days with less time; empty for none.
-   * @maxItems 40
-   */
-  short_items?: WarmupItem[]
-}
-
-/**
- * Old pages only: a new document of format 1 for an active program.
- */
-export interface DefinitionReplace {
-  /** A program (`lifebase.program`) or a practice (`lifebase.practice`). */
-  definition: ProgramDefinition | PracticeDefinition
-  weekdays?: number[] | null
-}
-
 /**
  * Confirms the deletion: the user types the email of their account.
  */
@@ -520,7 +413,6 @@ export const ErrorCode = {
   active_program_limit_reached: 'active_program_limit_reached',
   program_archived: 'program_archived',
   program_active: 'program_active',
-  program_sample_not_found: 'program_sample_not_found',
   body_weight_future_date: 'body_weight_future_date',
   program_schedule_mismatch: 'program_schedule_mismatch',
   program_start_in_past: 'program_start_in_past',
@@ -800,6 +692,25 @@ export interface OwnerTransfer {
   user_id: string
 }
 
+export interface Phase {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  note?: string
+  /**
+   * How many program weeks the phase lasts.
+   * @minimum 1
+   * @maximum 52
+   */
+  weeks: number
+}
+
 /**
  * One set: repetitions, a time, or to failure.
  */
@@ -822,18 +733,6 @@ export interface PlanExercise {
   sets: PlanSet[]
 }
 
-/**
- * The member's position in a program.
- */
-export interface PlanPosition {
-  completed_workouts: number
-  sequence: number
-  week: number
-  workout_in_week: number
-  phase_index: number
-  phase_name: string
-}
-
 export interface PlanStage {
   name?: string
   /** Its sets decide whether the workout counts. */
@@ -841,42 +740,36 @@ export interface PlanStage {
   exercises: PlanExercise[]
 }
 
-export interface PlannedExercise {
-  name: string
-  tip: string
-  load: Load
-}
-
 /**
- * A workout as the program plans it: the stages that do not count as a warmup
- * checklist, the others as exercises with one load.
+ * A practice: a checklist (morning exercises, stretching) with an optional short
+ * version, without the member's schedule. Each item is done once; an item with a
+ * duration gets a timer.
  */
-export interface PlannedWorkout {
-  /** Which workout of the program it is, from 0. */
-  sequence: number
-  /** The program week, from 1. */
-  week: number
-  /** The workout's place in its week, from 1. */
-  workout_in_week: number
-  phase_index: number
-  phase_name: string
-  day_type_index: number
-  day_type_name: string
-  variant_index: number
-  variant_name: string
-  phase_note: string
-  focus: string
-  warmup: WarmupItem[]
-  exercises: PlannedExercise[]
+export interface PracticeDefinition {
+  format: 'lifebase.practice'
+  version: 1
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  description?: string
+  /**
+   * The full version.
+   * @minItems 1
+   * @maxItems 40
+   */
+  items: WarmupItem[]
+  /**
+   * The short version, for days with less time; empty for none.
+   * @maxItems 40
+   */
+  short_items?: WarmupItem[]
 }
-
-export type PracticeVersion =
-  (typeof PracticeVersion)[keyof typeof PracticeVersion]
-
-export const PracticeVersion = {
-  full: 'full',
-  short: 'short',
-} as const
 
 export type Theme = (typeof Theme)[keyof typeof Theme]
 
@@ -1115,6 +1008,39 @@ export interface ProgramCheck {
   converted?: boolean
 }
 
+/**
+ * A workout program, without the member's schedule. See the module description.
+ */
+export interface ProgramDefinition {
+  format: 'lifebase.program'
+  version: 1
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  description?: string
+  /**
+   * @minimum 1
+   * @maximum 7
+   */
+  workouts_per_week: number
+  /**
+   * @minItems 1
+   * @maxItems 12
+   */
+  phases: Phase[]
+  /**
+   * @minItems 1
+   * @maxItems 7
+   */
+  day_types: DayType[]
+}
+
 export type ProgramStatus = (typeof ProgramStatus)[keyof typeof ProgramStatus]
 
 export const ProgramStatus = {
@@ -1161,10 +1087,6 @@ export interface ProgramSummary {
   created_at: string
   progress: ProgramProgress
   streak: Streak
-  /** Old pages only. */
-  kind: ProgramKind
-  /** Old pages only. */
-  position: PlanPosition | null
 }
 
 export interface ProgramPage {
@@ -1173,25 +1095,6 @@ export interface ProgramPage {
   limit: number
   offset: number
   items: ProgramSummary[]
-}
-
-/**
- * A coming workout of an active program on its next scheduled day.
- */
-export interface UpcomingWorkout {
-  /** Which workout of the program it is, from 0. */
-  sequence: number
-  /** The program week, from 1. */
-  week: number
-  /** The workout's place in its week, from 1. */
-  workout_in_week: number
-  phase_index: number
-  phase_name: string
-  day_type_index: number
-  day_type_name: string
-  variant_index: number
-  variant_name: string
-  date: string
 }
 
 export interface ProgramResponse {
@@ -1214,14 +1117,6 @@ export interface ProgramResponse {
   streak: Streak
   /** It was converted from a program of format 1 with several phases, which can be downloaded: `GET /programs/{id}/former-definition`. */
   has_former_phases: boolean
-  /** Old pages only. */
-  kind: ProgramKind
-  /** Old pages only. */
-  definition: ProgramDefinition | PracticeDefinition
-  /** Old pages only. */
-  position: PlanPosition | null
-  /** Old pages only. */
-  upcoming: UpcomingWorkout[]
 }
 
 /**
@@ -1241,14 +1136,8 @@ export interface ProgramRestore {
 export interface ProgramSampleSummary {
   code: string
   document: ProgramDocument
-  /** Old pages only. */
-  kind: ProgramKind
   name: string
   description: string
-  /** Old pages only. */
-  workouts_per_week: number | null
-  /** Old pages only. */
-  weeks: number | null
 }
 
 /**
@@ -1256,9 +1145,7 @@ export interface ProgramSampleSummary {
  */
 export interface ProgramStart {
   /** The program: from the editor, a sample or `/programs/check`. */
-  document?: ProgramDocument | null
-  /** Old pages only: a document of format 1 instead. */
-  definition?: ProgramDefinition | PracticeDefinition | null
+  document: ProgramDocument
   /**
    * ISO weekdays (1 = Monday ... 7 = Sunday), each once.
    * @minItems 1
@@ -1272,36 +1159,19 @@ export interface ProgramStart {
 }
 
 /**
- * One week or month of the period, cut to the period's days.
- */
-export interface StatsPeriodPart {
-  first: string
-  last: string
-  /** The program's scheduled days in this part while it was active: the target to compare with. */
-  scheduled: number
-  /** Workouts that counted (at least 70% of the sets). */
-  done: number
-  /** Finished workouts that did not count. */
-  partial: number
-  /** Missed scheduled days, with or without a reason. */
-  missed: number
-}
-
-/**
  * A program's statistics in the period.
  */
 export interface ProgramStats {
   program_id: string
-  kind: ProgramKind
   status: ProgramStatus
   name: string
   /** The program's days per week. */
   target_per_week: number
-  /** The period's weeks or months, oldest first. */
-  parts: StatsPeriodPart[]
   /** Scheduled days in the period while the program was active. */
   scheduled: number
+  /** Workouts that counted (at least 70% of the sets). */
   done: number
+  /** Finished workouts that did not count. */
   partial: number
   missed: MissedCounts
   /** Counted workouts divided by the finished, partial and missed ones (without the days marked "I can't"), from 0 to 1; null when there is nothing to divide. */
@@ -1310,10 +1180,6 @@ export interface ProgramStats {
   sets_done: number
   /** Sets planned in the period's workouts. */
   sets_total: number
-  /** Old pages only. */
-  warmups_planned: number
-  /** Old pages only. */
-  warmups_done: number
   /** The streak up to today and the best one, not cut to the period. */
   streak: Streak
 }
@@ -1386,8 +1252,12 @@ export interface SessionResponse {
 }
 
 export interface SetMark {
-  /** The stage's position. Omitted (old pages only): `exercise` counts the exercises of the required stages. */
-  stage?: number | null
+  /**
+   * The stage's position in `workout.stages`.
+   * @minimum 0
+   * @maximum 1000
+   */
+  stage: number
   /**
    * The exercise's position in its stage.
    * @minimum 0
@@ -1404,13 +1274,12 @@ export interface SetMark {
 
 /**
  * How a period is split for a chart: days for a month or a quarter, calendar months
- * for a year or all time. Old pages only: ISO weeks (Monday to Sunday) instead of days.
+ * for a year or all time.
  */
 export type StatsBucket = (typeof StatsBucket)[keyof typeof StatsBucket]
 
 export const StatsBucket = {
   day: 'day',
-  week: 'week',
   month: 'month',
 } as const
 
@@ -1626,14 +1495,6 @@ export const WorkoutStatus = {
   skipped_unwilling: 'skipped_unwilling',
 } as const
 
-export interface WorkoutSetResponse {
-  /** The exercise's position in `planned.exercises`. */
-  exercise: number
-  /** The set's position, from 0. */
-  set: number
-  done: boolean
-}
-
 export interface WorkoutSessionResponse {
   id: string
   program_id: string
@@ -1654,14 +1515,6 @@ export interface WorkoutSessionResponse {
   finished_at: string | null
   created_at: string
   updated_at: string
-  /** Old pages only. */
-  kind: ProgramKind
-  /** Old pages only. */
-  planned: PlannedWorkout
-  /** Old pages only. */
-  warmup_done: number[]
-  /** Old pages only. */
-  sets: WorkoutSetResponse[]
 }
 
 /**
@@ -1684,14 +1537,6 @@ export interface TodayProgram {
   /** Days since the last counted workout, when there were more than 14 and the member can be offered to make the program easier; null otherwise and once the member kept it as it is (`POST /programs/{id}/keep`). */
   break_days: number | null
   streak: Streak
-  /** Old pages only. */
-  kind: ProgramKind
-  /** Old pages only. */
-  next_workout: PlannedWorkout
-  /** Old pages only. */
-  has_short_version: boolean
-  /** Old pages only. */
-  short_workout: PlannedWorkout | null
 }
 
 export interface TodayResponse {
@@ -1817,8 +1662,6 @@ export interface WorkoutStart {
   workout_index?: number | null
   /** A variant of that workout, also the short one; omitted: whose turn it is. */
   variant_index?: number | null
-  /** Old pages only: `short` picks the short version. */
-  version?: PracticeVersion
   /** When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now. */
   made_at?: string | null
 }
@@ -1828,8 +1671,6 @@ export interface WorkoutStart {
  */
 export interface WorkoutStats {
   period: StatsPeriod
-  /** Old pages only: how `programs[].parts` are split. */
-  bucket: StatsBucket
   /** The first day of the period. */
   first: string
   /** The last day of the period: the member's today. */
@@ -1846,8 +1687,6 @@ export interface WorkoutStats {
 export interface WorkoutUpdate {
   /** Plan the open workout again, by this variant of the program as it is now: the short version instead of the full one, or the same variant after an exercise was edited. The ticks of the exercises that stay are kept. */
   variant_index?: number | null
-  /** Old pages only. */
-  warmup_done?: number[] | null
   note?: string | null
   finished?: boolean | null
   /** When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now. */
@@ -1982,8 +1821,6 @@ export type SearchMediaParams = {
 export type ListProgramsParams = {
   /** Only active or only archived programs. */
   status?: ProgramStatus | null
-  /** Old pages only. */
-  kind?: ProgramKind | null
   /**
    * How many items to return.
    * @minimum 1
@@ -9280,111 +9117,6 @@ export function useGetFormerDefinition<
   return withQueryKey(query, queryOptions.queryKey)
 }
 
-export const getReplaceProgramDefinitionUrl = (programId: string) => {
-  return `/api/v1/programs/${programId}/definition`
-}
-
-/**
- * Old pages only: `PATCH /programs/{id}` with a document of format 1.
- * @summary Replace My Definition
- */
-export const replaceProgramDefinition = async (
-  programId: string,
-  definitionReplace: DefinitionReplace,
-  options?: Parameters<typeof http>[1],
-): Promise<ProgramResponse> => {
-  return http<ProgramResponse>(getReplaceProgramDefinitionUrl(programId), {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders(
-      { 'Content-Type': 'application/json' },
-      options?.headers,
-    ),
-    body: JSON.stringify(definitionReplace),
-  })
-}
-
-export const getReplaceProgramDefinitionMutationKey = () =>
-  ['replaceProgramDefinition'] as const
-
-export const getReplaceProgramDefinitionMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof replaceProgramDefinition>>,
-    TError,
-    ReplaceProgramDefinitionMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof replaceProgramDefinition>>,
-  TError,
-  ReplaceProgramDefinitionMutationVariables,
-  TContext
-> => {
-  const mutationKey = getReplaceProgramDefinitionMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof replaceProgramDefinition>>,
-    ReplaceProgramDefinitionMutationVariables
-  > = (props) => {
-    const { programId, data } = props ?? {}
-
-    return replaceProgramDefinition(programId, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type ReplaceProgramDefinitionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof replaceProgramDefinition>>
->
-export type ReplaceProgramDefinitionMutationBody = DefinitionReplace
-export type ReplaceProgramDefinitionMutationError = ErrorType<ErrorResponse>
-export type ReplaceProgramDefinitionMutationVariables = {
-  programId: string
-  data: DefinitionReplace
-}
-
-/**
- * Old pages only: `PATCH /programs/{id}` with a document of format 1.
- * @summary Replace My Definition
- */
-export const useReplaceProgramDefinition = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof replaceProgramDefinition>>,
-      TError,
-      ReplaceProgramDefinitionMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof replaceProgramDefinition>>,
-  TError,
-  ReplaceProgramDefinitionMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getReplaceProgramDefinitionMutationOptions(options),
-    queryClient,
-  )
-}
-
 export const getKeepProgramUrl = (programId: string) => {
   return `/api/v1/programs/${programId}/keep`
 }
@@ -9875,223 +9607,6 @@ export function useListProgramSamples<
     queryKey: DataTag<
       QueryKey,
       Awaited<ReturnType<typeof listProgramSamples>>,
-      TError
-    >
-  }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getGetProgramSampleUrl = (code: string) => {
-  return `/api/v1/program-samples/${code}`
-}
-
-/**
- * Old pages only: a sample in format 1. The list holds the whole documents.
- * @summary Get Sample
- */
-export const getProgramSample = async (
-  code: string,
-  options?: Parameters<typeof http>[1],
-): Promise<ProgramDefinition | PracticeDefinition> => {
-  return http<ProgramDefinition | PracticeDefinition>(
-    getGetProgramSampleUrl(code),
-    {
-      ...options,
-      method: 'GET',
-    },
-  )
-}
-
-export const getGetProgramSampleQueryKey = (code: string) => {
-  const queryKey = [`/api/v1/program-samples/${code}`] as const
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof getProgramSample>>,
-    ErrorType<ErrorResponse>
-  >
-}
-
-export const getGetProgramSampleQueryOptions = <
-  TData = Awaited<ReturnType<typeof getProgramSample>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  code: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getProgramSample>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey = queryOptions?.queryKey ?? getGetProgramSampleQueryKey(code)
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getProgramSample>>
-  > = ({ signal }) => getProgramSample(code, { signal, ...requestOptions })
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: code !== null && code !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof getProgramSample>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof getProgramSample>>,
-      TError
-    >
-  }
-}
-
-export type GetProgramSampleQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getProgramSample>>
->
-export type GetProgramSampleQueryError = ErrorType<ErrorResponse>
-
-/**
- * Old pages only: a sample in format 1. The list holds the whole documents.
- * @summary Get Sample
- */
-export function useGetProgramSample<
-  TData = Awaited<ReturnType<typeof getProgramSample>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  code: string,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getProgramSample>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProgramSample>>,
-          TError,
-          Awaited<ReturnType<typeof getProgramSample>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof getProgramSample>>,
-    TError
-  >
-}
-/**
- * Old pages only: a sample in format 1. The list holds the whole documents.
- * @summary Get Sample
- */
-export function useGetProgramSample<
-  TData = Awaited<ReturnType<typeof getProgramSample>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  code: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getProgramSample>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getProgramSample>>,
-          TError,
-          Awaited<ReturnType<typeof getProgramSample>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof getProgramSample>>,
-    TError
-  >
-}
-/**
- * Old pages only: a sample in format 1. The list holds the whole documents.
- * @summary Get Sample
- */
-export function useGetProgramSample<
-  TData = Awaited<ReturnType<typeof getProgramSample>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  code: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getProgramSample>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof getProgramSample>>,
-    TError
-  >
-}
-/**
- * Old pages only: a sample in format 1. The list holds the whole documents.
- * @summary Get Sample
- */
-export function useGetProgramSample<
-  TData = Awaited<ReturnType<typeof getProgramSample>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  code: string,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof getProgramSample>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof getProgramSample>>,
-    TError
-  >
-} {
-  const queryOptions = getGetProgramSampleQueryOptions(code, options)
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof getProgramSample>>,
       TError
     >
   }
@@ -12581,9 +12096,9 @@ export const getGetWorkoutStatsUrl = (params?: GetWorkoutStatsParams) => {
 }
 
 /**
- * The member's workout statistics over a period, per program: each week (month, for a
- * year or all time) with its scheduled, counted, partial and missed days; the missed
- * days by reason; the completion, the sets and the streak.
+ * The member's workout statistics over a period: the counted workouts of every day
+ * (month, for a year or all time), and per program its scheduled, counted and partial
+ * days, the missed days by reason, the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export const getWorkoutStats = async (
@@ -12651,9 +12166,9 @@ export type GetWorkoutStatsQueryResult = NonNullable<
 export type GetWorkoutStatsQueryError = ErrorType<ErrorResponse>
 
 /**
- * The member's workout statistics over a period, per program: each week (month, for a
- * year or all time) with its scheduled, counted, partial and missed days; the missed
- * days by reason; the completion, the sets and the streak.
+ * The member's workout statistics over a period: the counted workouts of every day
+ * (month, for a year or all time), and per program its scheduled, counted and partial
+ * days, the missed days by reason, the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<
@@ -12688,9 +12203,9 @@ export function useGetWorkoutStats<
   >
 }
 /**
- * The member's workout statistics over a period, per program: each week (month, for a
- * year or all time) with its scheduled, counted, partial and missed days; the missed
- * days by reason; the completion, the sets and the streak.
+ * The member's workout statistics over a period: the counted workouts of every day
+ * (month, for a year or all time), and per program its scheduled, counted and partial
+ * days, the missed days by reason, the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<
@@ -12725,9 +12240,9 @@ export function useGetWorkoutStats<
   >
 }
 /**
- * The member's workout statistics over a period, per program: each week (month, for a
- * year or all time) with its scheduled, counted, partial and missed days; the missed
- * days by reason; the completion, the sets and the streak.
+ * The member's workout statistics over a period: the counted workouts of every day
+ * (month, for a year or all time), and per program its scheduled, counted and partial
+ * days, the missed days by reason, the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<
@@ -12754,9 +12269,9 @@ export function useGetWorkoutStats<
   >
 }
 /**
- * The member's workout statistics over a period, per program: each week (month, for a
- * year or all time) with its scheduled, counted, partial and missed days; the missed
- * days by reason; the completion, the sets and the streak.
+ * The member's workout statistics over a period: the counted workouts of every day
+ * (month, for a year or all time), and per program its scheduled, counted and partial
+ * days, the missed days by reason, the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<

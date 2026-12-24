@@ -1,5 +1,5 @@
 """Made-up documents of format 1: a program with phases and a practice. Members keep such
-files, the migration converts them, and the old pages still send them."""
+files, and the migration converts the stored ones."""
 
 from typing import Any
 

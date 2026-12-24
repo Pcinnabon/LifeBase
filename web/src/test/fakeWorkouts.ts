@@ -11,7 +11,6 @@ import type {
 } from '@/api/generated'
 import { json, type FakeRoutes } from './fakeApi'
 import { demoDocument, demoRoutine } from './fakePrograms'
-import { OLD_SESSION, OLD_TODAY } from './oldFields'
 
 export const TODAY = '2026-03-04'
 
@@ -75,7 +74,6 @@ export function demoToday(
 ): TodayProgram {
   const total = document.total_workouts ?? null
   return {
-    ...OLD_TODAY,
     program_id: '00000000-0000-4000-9000-000000000001',
     name: document.name,
     weekdays: [1, 3, 5],
@@ -113,7 +111,6 @@ export function newSession(
   changes: Partial<WorkoutSessionResponse> = {},
 ): WorkoutSessionResponse {
   return counted({
-    ...OLD_SESSION,
     id,
     program_id,
     program_name: name,

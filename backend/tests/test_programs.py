@@ -525,7 +525,7 @@ def test_members_reach_only_their_own_programs(
         response = client.request(method, f"{path}{suffix}", json={}, headers=user_b.headers)
         assert (response.status_code, response.json()) == (404, NOT_FOUND)
     assert get_program(client, user_a, program["id"]) == archived
-    for params in ({}, {"kind": "program"}, {"status": "archived"}):
+    for params in ({}, {"status": "active"}, {"status": "archived"}):
         listed = client.get(PROGRAMS, params=params, headers=user_b.headers).json()["items"]
         assert program["id"] not in [item["id"] for item in listed]
     assert client.get(PROGRAMS, headers=user_b.headers).json()["total"] == 1

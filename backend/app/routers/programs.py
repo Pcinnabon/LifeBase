@@ -20,11 +20,9 @@ from app.routers.workouts import Today
 from app.schemas.assistant_requests import AssistantRequest
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.former_programs import AnyDefinition, PracticeDefinition, ProgramDefinition
-from app.schemas.old_pages import ProgramKind
 from app.schemas.pagination import Pagination
 from app.schemas.program_check import ProgramCheck, ProgramText
 from app.schemas.programs import (
-    DefinitionReplace,
     ProgramChange,
     ProgramPage,
     ProgramResponse,
@@ -33,14 +31,7 @@ from app.schemas.programs import (
     ProgramSummary,
 )
 from app.services.assistant_requests import create_request, update_request
-from app.services.former_programs import ANY_DEFINITION, convert
-from app.services.old_pages import (
-    kind_of,
-    new_document,
-    old_definition,
-    old_position,
-    old_upcoming,
-)
+from app.services.former_programs import ANY_DEFINITION
 from app.services.program_check import check_program
 from app.services.program_log import coming_workouts, load_logs, place_in, progress, streak
 from app.services.program_plan import minutes
@@ -110,9 +101,6 @@ def program_response(db: Session, program: Program, today: date) -> ProgramRespo
     current = program.current
     document = document_of(current)
     place = place_in(program, log, current)
-    done = progress(document, place)
-    coming = coming_workouts(program, document, place, log, today)
-    kind = kind_of(document)
     former = program.former_definition or {}
     return ProgramResponse(
         id=program.id,
@@ -128,16 +116,10 @@ def program_response(db: Session, program: Program, today: date) -> ProgramRespo
         archived_at=program.archived_at,
         created_at=program.created_at,
         updated_at=program.updated_at,
-        progress=done,
-        coming=coming,
+        progress=progress(document, place),
+        coming=coming_workouts(program, document, place, log, today),
         streak=streak(program, log, today),
         has_former_phases=len(former.get("phases", [])) > 1,
-        kind=kind,
-        definition=old_definition(document, program.weekdays),
-        position=None
-        if kind == ProgramKind.PRACTICE
-        else old_position(done, place.sequence, program.weekdays),
-        upcoming=old_upcoming(coming, done, place.sequence, program.weekdays),
     )
 
 
@@ -150,29 +132,16 @@ def list_my_programs(
     status: Annotated[
         ProgramStatus | None, Query(description="Only active or only archived programs.")
     ] = None,
-    kind: Annotated[ProgramKind | None, Query(description="Old pages only.")] = None,
 ) -> ProgramPage:
     """The member's programs, newest first: `status=active` gives the ones the member
     trains by, `status=archived` the archive."""
-    if kind is None:
-        programs, total = list_programs(
-            db, user, status=status, limit=page.limit, offset=page.offset
-        )
-        load_documents(db, programs)
-    else:
-        # The kind follows from the document, so it is told apart here, not in the query.
-        # A member keeps at most `max_programs_per_user` programs.
-        every, _ = list_programs(db, user, status=status, limit=None, offset=0)
-        load_documents(db, every)
-        of_kind = [item for item in every if kind_of(document_of(item.current)) == kind]
-        programs, total = of_kind[page.offset : page.offset + page.limit], len(of_kind)
+    programs, total = list_programs(db, user, status=status, limit=page.limit, offset=page.offset)
+    load_documents(db, programs)
     logs = load_logs(db, programs)
     items = []
     for program in programs:
         document = document_of(program.current)
         place = place_in(program, logs[program.id], program.current)
-        done = progress(document, place)
-        old_kind = kind_of(document)
         items.append(
             ProgramSummary(
                 id=program.id,
@@ -183,12 +152,8 @@ def list_my_programs(
                 start_date=program.start_date,
                 archived_at=program.archived_at,
                 created_at=program.created_at,
-                progress=done,
+                progress=progress(document, place),
                 streak=streak(program, logs[program.id], today),
-                kind=old_kind,
-                position=None
-                if old_kind == ProgramKind.PRACTICE
-                else old_position(done, place.sequence, program.weekdays),
             )
         )
     db.commit()
@@ -240,15 +205,11 @@ def start_my_program(
 ) -> ProgramResponse:
     """Start training by a program (from an assistant, the editor, a file or a sample),
     next to the member's other active ones. To replace one, archive the old one."""
-    document = body.document
-    if document is None:
-        assert body.definition is not None  # ProgramStart holds exactly one of them
-        document = convert(body.definition, user.locale)
     try:
         program = start_program(
             db,
             user,
-            document,
+            body.document,
             body.weekdays,
             body.start_date or today,
             max_programs=settings.max_programs_per_user,
@@ -328,20 +289,15 @@ def update_my_program(
     neither the streak nor the statistics change backwards. Logged workouts keep what
     was planned for them, and an open one is planned again only when asked
     (`PATCH /sessions/{id}`). `starts_over` counts the workouts from the first again."""
-    _change(db, program, today, body)
-    return program_response(db, program, today)
-
-
-def _change(db: Session, program: Program, today: date, change: ProgramChange) -> None:
     try:
         change_program(
             db,
             program,
             today,
-            document=change.document,
-            weekdays=change.weekdays,
-            start_date=change.start_date,
-            starts_over=change.starts_over,
+            document=body.document,
+            weekdays=body.weekdays,
+            start_date=body.start_date,
+            starts_over=body.starts_over,
         )
     except ProgramArchivedError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
@@ -350,30 +306,6 @@ def _change(db: Session, program: Program, today: date, change: ProgramChange) -
     except StartDateError:
         raise ApiError(422, ErrorCode.PROGRAM_START_IN_PAST) from None
     db.commit()
-
-
-@router.put(
-    "/{program_id}/definition",
-    response_model=ProgramResponse,
-    operation_id="replace_program_definition",
-    responses={**NOT_FOUND, **ARCHIVED, **INVALID},
-)
-def replace_my_definition(
-    body: DefinitionReplace,
-    program: OwnProgram,
-    user: CurrentUser,
-    today: Today,
-    db: Annotated[Session, Depends(get_db)],
-) -> ProgramResponse:
-    """Old pages only: `PATCH /programs/{id}` with a document of format 1."""
-    current = document_of(program.current)
-    document = new_document(body.definition, current, program.weekdays, user.locale)
-    change = (
-        ProgramChange(document=document)
-        if body.weekdays is None
-        else ProgramChange(document=document, weekdays=body.weekdays)
-    )
-    _change(db, program, today, change)
     return program_response(db, program, today)
 
 

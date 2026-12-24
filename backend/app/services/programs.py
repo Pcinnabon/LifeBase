@@ -278,7 +278,7 @@ def delete_program(session: Session, program: Program) -> None:
 
 
 def list_programs(
-    session: Session, user: User, *, status: ProgramStatus | None, limit: int | None, offset: int
+    session: Session, user: User, *, status: ProgramStatus | None, limit: int, offset: int
 ) -> tuple[list[Program], int]:
     """The member's programs, newest first."""
     where = [Program.user_id == user.id]
