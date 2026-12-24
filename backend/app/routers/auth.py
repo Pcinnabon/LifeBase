@@ -150,7 +150,7 @@ def request_my_deletion(
     """Schedule the deletion of the account and all its data.
 
     The user confirms by typing their email (`email_mismatch` otherwise). Every session
-    ends at once. Until the returned time the user can sign in again and cancel; after
+    ends at once. Signing in again before the returned time cancels the deletion; after
     it the account and its data are deleted for good.
     """
     try:
@@ -167,9 +167,14 @@ def request_my_deletion(
     return DeletionScheduled(deletion_scheduled_at=scheduled_at)
 
 
-@router.delete("/me/deletion", response_model=UserResponse, operation_id="cancel_account_deletion")
+@router.delete(
+    "/me/deletion",
+    response_model=UserResponse,
+    operation_id="cancel_account_deletion",
+    deprecated=True,
+)
 def cancel_my_deletion(user: CurrentUser, db: Annotated[Session, Depends(get_db)]) -> UserResponse:
-    """Cancel a requested deletion; the account works as before. Does nothing if none."""
+    """Not needed any more: signing in cancels a requested deletion. Kept for older clients."""
     cancel_deletion(db, user)
     db.commit()
     return UserResponse.model_validate(user)

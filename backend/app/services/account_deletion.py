@@ -2,8 +2,8 @@
 
 1. The user asks to delete their account, confirming with their email. The deletion is
    scheduled `account_deletion_grace_days` ahead and every session is ended.
-2. Until then they may sign in again; the API then lets them only read their profile
-   and cancel the deletion (`core/security.py`).
+2. Signing in again before that moment cancels the deletion (`services/sign_in.py`).
+   Only a new sign-in does: a refresh or an old session never brings the account back.
 3. `purge_due_accounts` deletes due accounts with all their data. It runs daily on the
    server (`scripts/manage_users.py purge-deleted`).
 Functions do not commit: the caller does.
@@ -11,7 +11,7 @@ Functions do not commit: the caller does.
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.storage import FileStorage
@@ -25,6 +25,10 @@ from app.services.watchlists import hand_over_watchlists
 
 class EmailMismatchError(Exception):
     """The confirmation email is not the account's email."""
+
+
+class DeletionDueError(Exception):
+    """Too late to cancel: the account only waits for the daily purge."""
 
 
 def request_deletion(
@@ -48,6 +52,31 @@ def cancel_deletion(session: Session, user: User) -> None:
     session.flush()
 
 
+def cancel_on_sign_in(session: Session, user: User, now: datetime | None = None) -> bool:
+    """Keep the account of a user who has just signed in again. Returns whether a deletion
+    was cancelled, so the website can say so; raises DeletionDueError after the deadline.
+
+    One conditional statement: whatever the purge does at the same moment, the account is
+    either kept whole or deleted whole.
+    """
+    if user.deletion_scheduled_at is None:
+        return False
+    kept = session.execute(
+        update(User)
+        .where(
+            User.id == user.id,
+            User.is_active.is_(True),
+            User.deletion_scheduled_at > (now or utc_now()),
+        )
+        .values(deletion_scheduled_at=None)
+        .execution_options(synchronize_session=False)
+    )
+    if kept.rowcount == 0:  # type: ignore[attr-defined]  # CursorResult
+        raise DeletionDueError
+    session.refresh(user)
+    return True
+
+
 def purge_due_accounts(
     session: Session, storage: FileStorage, now: datetime | None = None
 ) -> list[str]:
@@ -59,13 +88,16 @@ def purge_due_accounts(
     no table and no file keeps any of the user's data.
     """
     moment = now or utc_now()
-    due = list(
-        session.scalars(
-            select(User)
-            .where(User.deletion_scheduled_at.is_not(None), User.deletion_scheduled_at <= moment)
-            .order_by(User.email)
-        )
+    is_due = User.deletion_scheduled_at <= moment
+    # Writing first locks the due accounts (SQLite: the database), so a sign-in cannot
+    # cancel a deletion between the list below and the removal.
+    session.execute(
+        update(User)
+        .where(is_due)
+        .values(deletion_scheduled_at=User.deletion_scheduled_at)
+        .execution_options(synchronize_session=False)
     )
+    due = list(session.scalars(select(User).where(is_due).order_by(User.email)))
     emails = [user.email for user in due]
     for user in due:
         remove_uploaded_avatar(storage, user)

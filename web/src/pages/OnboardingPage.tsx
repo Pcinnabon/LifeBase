@@ -1,248 +1,389 @@
-import { markFirstVisit } from './HomeVisit'
-import { useState } from 'react'
+import { ArrowLeft, ArrowRight, LogOut } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useNavigate } from 'react-router'
-import { SECTIONS } from '@/sections'
+import { Link, Navigate, useLocation } from 'react-router'
 import {
   DefaultAvatar,
-  type Section,
+  ErrorCode,
   type Locale,
   type ProfileUpdate,
+  type Section,
   type UserResponse,
 } from '@/api/generated'
-import { Logo } from '@/components/Logo'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { useCurrentUserQuery, useSaveProfile } from '@/auth/session'
-
+import { ApiError } from '@/api/http'
+import { Entry, Opening } from '@/auth/Entry'
+import {
+  useCurrentUserQuery,
+  useSaveProfile,
+  useSignOutAndLeave,
+} from '@/auth/session'
+import { Door } from '@/auth/WelcomeDoor'
+import { Field } from '@/components/Field'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { errorMessage } from '@/i18n/errors'
 import { isSupportedLocale } from '@/i18n/locale'
-
 import { DISPLAY_NAME_MAX_LENGTH, normalizeUsername } from '@/profile/limits'
+import {
+  clearSetupDraft,
+  loadSetupDraft,
+  saveSetupDraft,
+} from '@/profile/setupDraft'
 import { UsernameField } from '@/profile/UsernameField'
 import { useUsernameStatus } from '@/profile/usernameStatus'
-import { OnboardingAppearance } from './OnboardingAppearance'
+import { SECTIONS } from '@/sections'
 import { useTheme } from '@/theme/useTheme'
+import { markFirstVisit } from './HomeVisit'
+import { OnboardingAppearance } from './OnboardingAppearance'
 
-const titles = ['welcome', 'lookTitle', 'sectionsTitle'] as const
+const TITLES = ['welcome', 'lookTitle', 'sectionsTitle'] as const
+const LAST = TITLES.length - 1
 
-/** Who may see onboarding: signed-in users who have not finished it yet. */
+/** Who may see the first run: signed-in users who have not finished it yet. */
 export function OnboardingRoute() {
   const { data: user, isPending } = useCurrentUserQuery()
-  if (isPending) {
-    return null
+  const state: unknown = useLocation().state
+  // The profile says "finished" as soon as it is saved; the last page still follows.
+  const [finishing, setFinishing] = useState(false)
+  if (isPending) return <Opening />
+  // The gate decides: the welcome screen, a page that did not load or the portal.
+  if (!user || user.deletion_scheduled_at) {
+    return <Navigate to="/" state={state} replace />
   }
-  if (!user) {
-    return <Navigate to="/welcome" replace />
+  if (user.onboarding_completed_at) {
+    return finishing ? <Ready /> : <Navigate to="/" state={state} replace />
   }
-  if (user.onboarding_completed_at || user.deletion_scheduled_at) {
-    return <Navigate to="/" replace />
-  }
-  return <OnboardingPage user={user} />
+  return <OnboardingPage user={user} onFinish={() => setFinishing(true)} />
+}
+
+/** The end of the first run. */
+function Ready() {
+  const { t } = useTranslation()
+  const state: unknown = useLocation().state
+  return (
+    <Entry start={null}>
+      <article className="screen-in my-auto grid w-full grid-cols-[minmax(0,1fr)] justify-items-center gap-4 pb-10 text-center md:mx-auto md:max-w-220 md:grid-cols-[1.15fr_1fr] md:items-center md:justify-items-start md:gap-14 md:text-left">
+        <div className="w-85 max-w-full md:w-full">
+          <Door ready />
+        </div>
+        <div className="grid w-full gap-4">
+          <h1 className="text-xl/6.5 font-bold text-balance md:text-[1.75rem]/8.5">
+            {t('onboarding.done')}
+          </h1>
+          <p className="text-sm/5 text-muted-foreground">
+            {t('onboarding.doneText')}
+          </p>
+          <Button asChild className="mt-4">
+            {/* The state may hold an invitation to show over Today. */}
+            <Link to="/" state={state} replace>
+              {t('nav.today')}
+              <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      </article>
+    </Entry>
+  )
+}
+
+/** Signing out in the middle: the answers go with it, so it asks first. */
+function Leave({ disabled }: { disabled: boolean }) {
+  const { t } = useTranslation()
+  const signOut = useSignOutAndLeave()
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-mr-3"
+          aria-label={t('auth.signOut')}
+          disabled={disabled}
+        >
+          <LogOut />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('onboarding.leaveTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t('onboarding.leaveText')}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel variant="default">
+            {t('onboarding.stay')}
+          </AlertDialogCancel>
+          <Button
+            variant="destructive"
+            pending={signOut.isPending}
+            onClick={() => signOut.mutate({ data: null })}
+          >
+            {t('auth.signOut')}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
 }
 
 /**
- * The first-visit setup in three short steps: name and nickname, language and theme,
- * sections. Every step can be skipped; everything can be changed later in the profile.
- * Language and theme apply at once; the profile is saved when the user finishes.
+ * The first run in three short steps: name and nickname, language and theme, sections.
+ * Everything can be changed later in the profile. Language and theme apply at once; the
+ * profile is saved at the end, and until then the answers are kept on the device.
  */
-export function OnboardingPage({ user }: { user: UserResponse }) {
+function OnboardingPage({
+  user,
+  onFinish,
+}: {
+  user: UserResponse
+  onFinish: () => void
+}) {
   const { t, i18n } = useTranslation()
-  const navigate = useNavigate()
   const { mode } = useTheme()
-  const [step, setStep] = useState(0)
-  const [name, setName] = useState(user.display_name)
-  const [username, setUsername] = useState(user.username)
-  const usernameStatus = useUsernameStatus(username, user.username)
-  const { t: s } = useTranslation('arrival')
+  const [draft] = useState(() => loadSetupDraft(user.id))
+  const [resumed, setResumed] = useState(draft !== null)
+  const [step, setStep] = useState(draft?.step ?? 0)
+  const [name, setName] = useState(draft?.name ?? user.display_name)
+  const [username, setUsername] = useState(draft?.username ?? user.username)
+  const [sections, setSections] = useState<Section[]>(
+    draft?.sections ?? user.enabled_sections,
+  )
+  // A nickname that someone took while the first run was going on.
+  const [lost, setLost] = useState<string | null>(null)
   const [avatar] = useState(() => {
     if (user.default_avatar || user.avatar_url) return null
     const choices = Object.values(DefaultAvatar)
     return choices[Math.floor(Math.random() * choices.length)]
   })
-  const [sections, setSections] = useState<Section[]>(user.enabled_sections)
+  const { status, recheck } = useUsernameStatus(username, user.username)
   const save = useSaveProfile()
+  const busy = save.isPending
+  const heading = useRef<HTMLHeadingElement>(null)
+  const nickname = normalizeUsername(username)
+  const taken = lost === nickname
+  const unchecked = status === 'offline' || status === 'failed'
+
+  const touched = useRef(false)
+  useEffect(() => {
+    if (touched.current) {
+      saveSetupDraft(user.id, { step, name, username, sections })
+    }
+  }, [user.id, step, name, username, sections])
+  /** An answer or a step has changed: from now on there is a draft. */
+  const touch = () => {
+    touched.current = true
+    setResumed(false)
+    save.reset()
+  }
+
+  const go = (next: number) => {
+    touch()
+    setStep(next)
+    if (!name.trim()) setName(user.display_name)
+    window.scrollTo(0, 0)
+    // The new step is read out from its heading.
+    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
+  }
 
   const finish = () => {
     const locale: Locale = isSupportedLocale(i18n.language)
       ? i18n.language
       : user.locale
     const changes: ProfileUpdate = {
+      display_name: name.trim() || user.display_name,
       locale,
       theme: mode,
       enabled_sections: sections,
       onboarding_completed: true,
     }
-    if (name.trim()) {
-      changes.display_name = name.trim()
-    }
-    if (usernameStatus === 'available') {
-      // Only a nickname known to be free, so skipping never fails on a typo.
-      changes.username = normalizeUsername(username)
-    }
-    if (avatar) {
-      changes.default_avatar = avatar
-    }
+    if (nickname !== user.username) changes.username = nickname
+    if (avatar) changes.default_avatar = avatar
+    onFinish()
     save.mutate(
       { data: changes },
       {
         onSuccess: () => {
           markFirstVisit(user.id)
-          void navigate('/', { replace: true })
+          clearSetupDraft()
+        },
+        onError: (error) => {
+          if (
+            error instanceof ApiError &&
+            error.code === ErrorCode.username_taken
+          ) {
+            setLost(nickname)
+            go(0)
+          }
         },
       },
     )
   }
 
-  const toggleSection = (section: Section, on: boolean) => {
-    setSections((current) =>
-      on ? [...current, section] : current.filter((item) => item !== section),
-    )
+  const next = () => {
+    if (step === 0 && unchecked) recheck()
+    else if (step === LAST) finish()
+    else go(step + 1)
   }
+  const problem = !save.error
+    ? null
+    : save.error instanceof ApiError
+      ? save.error.status < 500
+        ? errorMessage(t, save.error)
+        : t('onboarding.failed')
+      : t('onboarding.offline')
 
-  const busy = save.isPending
-  const valid = usernameStatus === 'available' || usernameStatus === 'current'
   return (
-    <main
-      data-onboarding=""
-      className="@container flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]"
-    >
-      <header className="flex h-16 shrink-0 items-center gap-2 px-3">
-        <Logo size={28} />
-        <span className="mr-auto font-heading font-bold">LifeBase</span>
-        <Button variant="ghost" disabled={busy} onClick={finish}>
-          {t('onboarding.skip')}
-        </Button>
-      </header>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pt-6 @2xl:px-8 @2xl:pt-9">
-        <div className="mb-4 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          {t('onboarding.step', { current: step + 1, total: 3 })}
-        </div>
-        <div className="mb-8 flex gap-2" aria-hidden>
-          {titles.map((key, i) => (
+    <Entry end={<Leave disabled={busy} />}>
+      <div className="mx-auto mt-4 flex w-full max-w-112 flex-1 flex-col md:mt-9">
+        <p className="text-sm/5 text-muted-foreground">
+          {t('onboarding.step', { current: step + 1, total: TITLES.length })}
+          {resumed ? ` · ${t('onboarding.resumed')}` : null}
+        </p>
+        <div className="mt-4 mb-8 flex gap-2" aria-hidden="true">
+          {TITLES.map((key, index) => (
             <span
               key={key}
-              className={
-                i <= step
-                  ? 'h-1 flex-1 rounded-full bg-tone'
-                  : 'h-1 flex-1 rounded-full bg-muted-foreground/25'
-              }
+              className={`h-1 flex-1 rounded-full transition-colors duration-(--duration-base) ${
+                index <= step ? 'bg-tone' : 'bg-(--outline-variant)'
+              }`}
             />
           ))}
         </div>
         <fieldset
           key={step}
           disabled={busy}
-          className="screen-in min-w-0 space-y-7 @2xl:space-y-8"
+          className="screen-in grid min-w-0 gap-7"
         >
           <h1
-            aria-live="polite"
-            className="font-heading text-xl font-bold text-balance"
+            ref={heading}
+            tabIndex={-1}
+            className="text-xl/6.5 font-bold text-balance outline-none md:text-[1.375rem]/7"
           >
-            {t(`onboarding.${titles[step]}`)}
+            {t(`onboarding.${TITLES[step] ?? 'welcome'}`)}
           </h1>
           {step === 0 ? (
             <>
-              <div className="relative space-y-2.5">
-                <Label htmlFor="display-name">{t('profile.displayName')}</Label>
-                <Input
-                  id="display-name"
-                  value={name}
-                  maxLength={DISPLAY_NAME_MAX_LENGTH}
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <p className="text-sm text-muted-foreground">
-                  {t('onboarding.nameHint')}
-                </p>
-              </div>
-              <div className="relative [&_.space-y-2]:space-y-2.5">
-                <UsernameField
-                  id="username"
-                  value={username}
-                  status={usernameStatus}
-                  onChange={setUsername}
-                  hint={t('username.onboardingHint')}
-                />
-              </div>
+              <Field
+                id="display-name"
+                label={t('profile.displayName')}
+                hint={t('onboarding.nameHint')}
+                value={name}
+                maxLength={DISPLAY_NAME_MAX_LENGTH}
+                autoComplete="off"
+                onChange={(event) => {
+                  touch()
+                  setName(event.target.value)
+                }}
+              />
+              <UsernameField
+                id="username"
+                value={username}
+                status={status}
+                hint={t('username.onboardingHint')}
+                problem={taken ? t('username.conflict') : undefined}
+                onChange={(value) => {
+                  touch()
+                  setUsername(value)
+                }}
+              />
             </>
           ) : step === 1 ? (
             <OnboardingAppearance />
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">{s('hint')}</p>
-              <div className="space-y-4">
-                {SECTIONS.map(({ id: key, icon: Icon, title, summary }) => (
+              <p className="text-sm/5 text-muted-foreground">
+                {t('onboarding.choose')}
+              </p>
+              <div className="-mx-3 grid gap-2">
+                {SECTIONS.map(({ id, icon: Icon, title, summary }) => (
                   <label
-                    key={key}
-                    data-section={key}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border bg-card p-4 pr-5 has-[[aria-checked=true]]:border-tone"
+                    key={id}
+                    data-section={id}
+                    className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-4 transition-colors duration-(--duration-fast) has-[[aria-checked=true]]:bg-card"
                   >
-                    <span className="rounded-md bg-tone p-2 text-on-tone">
-                      <Icon />
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tone text-on-tone">
+                      <Icon aria-hidden="true" />
                     </span>
-                    <span className="flex-1">
-                      <strong className="text-sm">{t(title)}</strong>
-                      <span className="block text-sm text-muted-foreground">
+                    <span className="min-w-0 flex-1">
+                      <strong className="block text-sm/5">{t(title)}</strong>
+                      <span className="block text-sm/5 text-muted-foreground">
                         {t(summary)}
                       </span>
                     </span>
                     <Checkbox
-                      checked={sections.includes(key)}
-                      onCheckedChange={(value) =>
-                        toggleSection(key, value === true)
-                      }
+                      className="mr-1.5"
+                      checked={sections.includes(id)}
+                      onCheckedChange={(on) => {
+                        touch()
+                        setSections((current) =>
+                          on === true
+                            ? [...current, id]
+                            : current.filter((item) => item !== id),
+                        )
+                      }}
                     />
                   </label>
                 ))}
               </div>
-
-              <p className="text-sm text-muted-foreground">{s('later')}</p>
+              <p className="text-sm/5 text-muted-foreground">
+                {t('onboarding.later')}
+              </p>
             </>
           )}
+          {problem && step === LAST ? (
+            <p role="alert" className="text-sm/5 text-destructive">
+              {problem}
+            </p>
+          ) : null}
         </fieldset>
-
-        {save.error && (
-          <p role="alert" className="mt-4 text-sm text-destructive">
-            {errorMessage(t, save.error)}
-          </p>
-        )}
-        <div className="sticky bottom-0 mt-auto flex items-center gap-2 bg-background pt-7 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-          {step > 0 && (
+        <footer className="sticky bottom-0 -mb-7 mt-auto flex gap-2 bg-background pt-7 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          {step > 0 ? (
             <Button
               variant="ghost"
-              className="h-11 min-w-11 px-2 hover:bg-transparent"
+              size="icon"
               aria-label={t('common.back')}
               disabled={busy}
-              onClick={() => {
-                save.reset()
-                setStep(step - 1)
-              }}
+              onClick={() => go(step - 1)}
             >
-              <ArrowLeft className="size-5" />
+              <ArrowLeft />
             </Button>
-          )}
+          ) : null}
           <Button
-            className="h-11 flex-1"
-            disabled={busy || (step === 0 && !valid && !save.error)}
-            onClick={() => {
-              if (step === 2 || save.error) finish()
-              else setStep(step + 1)
-            }}
+            className="flex-1"
+            pending={busy}
+            disabled={
+              step === 0 &&
+              (taken ||
+                !['current', 'available', 'offline', 'failed'].includes(status))
+            }
+            onClick={next}
           >
-            {busy
-              ? s('saving')
-              : save.error
-                ? s('retry')
-                : step === 2
-                  ? t('onboarding.finish')
-                  : t('common.next')}
-            <ArrowRight />
+            {busy ? (
+              t('common.saving')
+            ) : step === 0 && unchecked ? (
+              t('network.refresh')
+            ) : problem && step === LAST ? (
+              t('common.retry')
+            ) : (
+              <>
+                {step === LAST ? t('onboarding.finish') : t('common.next')}
+                <ArrowRight />
+              </>
+            )}
           </Button>
-        </div>
+        </footer>
       </div>
-    </main>
+    </Entry>
   )
 }

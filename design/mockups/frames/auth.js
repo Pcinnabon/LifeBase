@@ -49,7 +49,7 @@ if (doc) {
     text.updated.replace(
       "{{date}}",
       state === 2
-        ? r("12 декабря 2026 г.", "December 12, 2026")
+        ? r("24 декабря 2026 г.", "December 24, 2026")
         : r("24 декабря 2026 г.", "December 24, 2026"),
     ) +
     "</p><p>" +
@@ -81,6 +81,11 @@ if (doc) {
       "Your session expired. Sign in again to continue.",
     ),
     10: t.invited,
+    // Right after the request. Signing in before the date is all it takes to cancel.
+    17: r(
+      "Аккаунт удалится 23 января 2027 г. Если войти до этого дня, удаление отменится.",
+      "Your account will be deleted on January 23, 2027. Sign in before then and the deletion is cancelled.",
+    ),
   };
   const link = (n, s) =>
     '<a href="' + url(n, { src: state }) + '">' + s + "</a>";
@@ -126,8 +131,8 @@ if (doc) {
         link(2, "Privacy Policy") +
         ".") +
     "</small>";
-  if (state === 12 || state >= 17) {
-    const [title, msg, actions, error] = {
+  if (state === 12) {
+    const [title, msg, actions] = {
       12: [
         r("В LifeBase", "Join LifeBase"),
         inv,
@@ -141,35 +146,13 @@ if (doc) {
             '" data-go',
         ) + b(cancel, 0),
       ],
-      17: [
-        r("Аккаунт удаляется", "Your account is being deleted"),
-        r(
-          "Он и все данные исчезнут 23 января 2027 г. До этого дня удаление можно отменить, всё останется как было.",
-          "It will be gone with all its data on January 23, 2027. Until then you can cancel, and everything stays as it was.",
-        ),
-        b(r("Отменить удаление", "Keep my account"), "", true).replace(
-          "data-go",
-          'data-to="today.html?state=0&lang=' +
-            lang +
-            "&theme=" +
-            theme +
-            '" data-go',
-        ) + b(r("Выйти", "Sign out"), 0),
-        state === 18
-          ? r(
-              "Не удалось отменить удаление. Повторите попытку.",
-              "Couldn’t cancel the deletion. Try again.",
-            )
-          : "",
-      ],
-    }[state === 18 ? 17 : state];
+    }[state];
     panel =
       "<h1>" +
       title +
       "</h1><p>" +
       msg +
       "</p>" +
-      (error ? '<aside class="bad" role="alert">' + error + "</aside>" : "") +
       '<div class="row">' +
       actions +
       "</div>";

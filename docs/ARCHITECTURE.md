@@ -126,7 +126,7 @@ LifeBase/
 │       ├── workouts/           Programs and practices, today's workout and timers, calendar, body weight, statistics; editor/ holds the program and practice editors
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop
-│       ├── pages/              Pages: home summary, onboarding, profile, privacy policy, placeholders
+│       ├── pages/              Pages: home summary, onboarding, profile, privacy policy and terms, placeholders
 │       ├── test/               Test helpers: rendering with providers, an in-memory fake API
 │       ├── theme/              Light / dark / system theme
 │       ├── sections.ts         Section registry for navigation, home, onboarding, profile, empty states and setup (see docs/adding-a-section.md)

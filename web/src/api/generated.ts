@@ -2205,7 +2205,9 @@ export const getFinishGoogleSignInUrl = (params?: FinishGoogleSignInParams) => {
  * Google sends the browser back here. Signs the user in and returns them to the site.
  *
  * Every failure redirects to the site with `?sign_in_error=<code>`. With an invite
- * that the person has not joined by yet, the browser goes to the invite page.
+ * that the person has not joined by yet, the browser goes to the invite page. A person
+ * who asked to delete the account keeps it by signing in before the deletion is due; the
+ * site then gets `?deletion_cancelled=1`.
  * @summary Callback
  */
 export const finishGoogleSignIn = async (
@@ -2279,7 +2281,9 @@ export type FinishGoogleSignInQueryError = ErrorType<void | ErrorResponse>
  * Google sends the browser back here. Signs the user in and returns them to the site.
  *
  * Every failure redirects to the site with `?sign_in_error=<code>`. With an invite
- * that the person has not joined by yet, the browser goes to the invite page.
+ * that the person has not joined by yet, the browser goes to the invite page. A person
+ * who asked to delete the account keeps it by signing in before the deletion is due; the
+ * site then gets `?deletion_cancelled=1`.
  * @summary Callback
  */
 export function useFinishGoogleSignIn<
@@ -2317,7 +2321,9 @@ export function useFinishGoogleSignIn<
  * Google sends the browser back here. Signs the user in and returns them to the site.
  *
  * Every failure redirects to the site with `?sign_in_error=<code>`. With an invite
- * that the person has not joined by yet, the browser goes to the invite page.
+ * that the person has not joined by yet, the browser goes to the invite page. A person
+ * who asked to delete the account keeps it by signing in before the deletion is due; the
+ * site then gets `?deletion_cancelled=1`.
  * @summary Callback
  */
 export function useFinishGoogleSignIn<
@@ -2355,7 +2361,9 @@ export function useFinishGoogleSignIn<
  * Google sends the browser back here. Signs the user in and returns them to the site.
  *
  * Every failure redirects to the site with `?sign_in_error=<code>`. With an invite
- * that the person has not joined by yet, the browser goes to the invite page.
+ * that the person has not joined by yet, the browser goes to the invite page. A person
+ * who asked to delete the account keeps it by signing in before the deletion is due; the
+ * site then gets `?deletion_cancelled=1`.
  * @summary Callback
  */
 export function useFinishGoogleSignIn<
@@ -2385,7 +2393,9 @@ export function useFinishGoogleSignIn<
  * Google sends the browser back here. Signs the user in and returns them to the site.
  *
  * Every failure redirects to the site with `?sign_in_error=<code>`. With an invite
- * that the person has not joined by yet, the browser goes to the invite page.
+ * that the person has not joined by yet, the browser goes to the invite page. A person
+ * who asked to delete the account keeps it by signing in before the deletion is due; the
+ * site then gets `?deletion_cancelled=1`.
  * @summary Callback
  */
 export function useFinishGoogleSignIn<
@@ -3308,7 +3318,7 @@ export const getRequestAccountDeletionUrl = () => {
  * Schedule the deletion of the account and all its data.
  *
  * The user confirms by typing their email (`email_mismatch` otherwise). Every session
- * ends at once. Until the returned time the user can sign in again and cancel; after
+ * ends at once. Signing in again before the returned time cancels the deletion; after
  * it the account and its data are deleted for good.
  * @summary Request My Deletion
  */
@@ -3379,7 +3389,7 @@ export type RequestAccountDeletionMutationVariables = { data: DeletionRequest }
  * Schedule the deletion of the account and all its data.
  *
  * The user confirms by typing their email (`email_mismatch` otherwise). Every session
- * ends at once. Until the returned time the user can sign in again and cancel; after
+ * ends at once. Signing in again before the returned time cancels the deletion; after
  * it the account and its data are deleted for good.
  * @summary Request My Deletion
  */
@@ -3414,7 +3424,8 @@ export const getCancelAccountDeletionUrl = () => {
 }
 
 /**
- * Cancel a requested deletion; the account works as before. Does nothing if none.
+ * Not needed any more: signing in cancels a requested deletion. Kept for older clients.
+ * @deprecated
  * @summary Cancel My Deletion
  */
 export const cancelAccountDeletion = async (
@@ -3472,7 +3483,8 @@ export type CancelAccountDeletionMutationResult = NonNullable<
 export type CancelAccountDeletionMutationError = ErrorType<ErrorResponse>
 
 /**
- * Cancel a requested deletion; the account works as before. Does nothing if none.
+ * Not needed any more: signing in cancels a requested deletion. Kept for older clients.
+ * @deprecated
  * @summary Cancel My Deletion
  */
 export const useCancelAccountDeletion = <

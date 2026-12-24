@@ -79,15 +79,14 @@ describe('the offline strip', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('says there is no connection when nothing is saved', async () => {
+  it('opens a page of its own when nothing is saved', async () => {
     fakeApi(demoUser())
     onlineManager.setOnline(false)
     renderRoute('/')
-    expect(
-      await screen.findByText(
-        'No connection to the server. Check your internet connection.',
-      ),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You’re offlineNothing is saved on this device yet.',
+    )
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
   })
 })
 

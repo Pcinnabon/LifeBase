@@ -2,15 +2,18 @@
 
 import re
 from collections.abc import Callable
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cli.dev_sign_in import main
 from app.core.config import get_settings
 from app.models import User
+from app.models.common import utc_now
 from app.services.users import get_user_by_email, set_active
 
 ME = "/api/v1/auth/me"
@@ -83,6 +86,24 @@ def test_a_disabled_user_is_refused(
 
     assert main([], session_factory=factory) == 1
     assert "disabled" in capsys.readouterr().err
+
+
+def test_signing_in_cancels_a_requested_deletion(
+    factory: sessionmaker[Session], db_session: Session, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main([], session_factory=factory) == 0
+    user = db_session.scalars(select(User)).one()
+    user.deletion_scheduled_at = utc_now() + timedelta(days=1)
+    db_session.commit()
+
+    assert main([], session_factory=factory) == 0
+    db_session.expire_all()
+    assert user.deletion_scheduled_at is None
+
+    user.deletion_scheduled_at = utc_now() - timedelta(days=1)
+    db_session.commit()
+    assert main([], session_factory=factory) == 1
+    assert "due for deletion" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

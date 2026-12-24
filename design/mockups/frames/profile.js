@@ -389,8 +389,8 @@
       modal = dialog(
         r("Сменить часовой пояс?", "Change time zone?"),
         r(
-          "Пояс устройства — Лондон, 14:30. Сейчас выбран Берлин, 15:30.",
-          "Your device uses London time, 14:30. Berlin is selected, 15:30.",
+          "На устройстве: Лондон, 14:30. В профиле: Берлин, 15:30.",
+          "On this device: London, 14:30. In your profile: Berlin, 15:30.",
         ),
         r("Применить", "Apply"),
       );
@@ -487,8 +487,8 @@
       body +=
         p(
           r(
-            "Вы сразу выйдете из LifeBase. В течение 30 дней удаление можно отменить: войдите снова и нажмите «Отменить удаление».",
-            "You’ll be signed out immediately. To cancel within 30 days, sign back in and choose “Keep my account”.",
+            "Вы сразу выйдете из LifeBase. Если войти снова в течение 30 дней, удаление отменится само.",
+            "You’ll be signed out immediately. If you sign in again within 30 days, the deletion is cancelled automatically.",
           ),
         ) +
         p(

@@ -51,8 +51,8 @@ class ErrorCode(StrEnum):
     CSRF_FAILED = "csrf_failed"
 
     # Account deletion.
-    # The account is scheduled for deletion: only the profile can be read and the
-    # deletion cancelled until then.
+    # The account is scheduled for deletion. At sign-in: too late to cancel, the account
+    # is about to be deleted.
     ACCOUNT_PENDING_DELETION = "account_pending_deletion"
     # The email typed to confirm the deletion is not the account's email.
     EMAIL_MISMATCH = "email_mismatch"

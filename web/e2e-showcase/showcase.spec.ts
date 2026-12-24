@@ -182,7 +182,7 @@ test('welcome demo: privacy, retry and both invitations', async ({ page }) => {
   for (const mode of ['app', 'list']) {
     await main.locator('select').selectOption(mode)
     await signIn()
-    await click(mode === 'app' ? /Join LifeBase/ : /Join the watchlist/)
+    await click(mode === 'app' ? /Join LifeBase/ : /Join$/)
     await expect(main.getByText('Invitation accepted')).toBeVisible()
   }
 })
@@ -194,18 +194,14 @@ test('tall phone welcome: spacing and illustration motion', async ({
   test.skip(!isMobile, 'Phone layout')
   await page.setViewportSize({ width: 448, height: 948 })
   await page.goto('/#/welcome?lang=ru&theme=dark&full=1&scale=0')
-  const scene = page.locator('[data-part="scene"]')
-  await expect(scene).toBeVisible()
+  const light = page.locator('[data-scene="door"] [data-part="light"]').first()
+  await expect(light).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await expect(page).toHaveScreenshot('welcome-tall.png')
-  await expect(scene).toHaveCSS('animation-duration', '0s')
+  await expect(light).toHaveCSS('animation-duration', '0s')
   await page.goto('/#/welcome?lang=ru&theme=dark&full=1&scale=1')
-  await expect(scene).toHaveCSS('animation-name', 'scene-push')
-  await expect(scene).not.toHaveCSS('animation-duration', '0s')
-  await expect(page.locator('[data-part="detail"]').last()).toHaveCSS(
-    'animation-name',
-    'part-fade',
-  )
+  await expect(light).toHaveCSS('animation-name', 'twinkle')
+  await expect(light).not.toHaveCSS('animation-duration', '0s')
 })
 
 test('setup keeps choices on back and opens first section setup', async ({
@@ -646,15 +642,17 @@ test('profile saves details, recovers from errors and confirms nickname changes'
   await expect(main.getByText(/Could not save/)).toBeVisible()
   await button(/Save name/).click()
   await expect(main.getByText('Saved', { exact: true })).toBeVisible()
-  const nick = main.getByLabel('Nickname', { exact: true })
+  const nick = main.getByLabel('Username', { exact: true })
   await nick.fill('alex_demo')
-  await expect(main.getByText('This nickname is taken.')).toBeVisible()
+  await expect(
+    main.getByText('This username is taken. Try another.'),
+  ).toBeVisible()
   await nick.fill('robin_17')
-  await button(/Save nickname/).click()
+  await button(/Save username/).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByText('Cancel').click()
-  await button(/Save nickname/).click()
-  await dialog.getByRole('button', { name: 'Change nickname' }).click()
+  await button(/Save username/).click()
+  await dialog.getByRole('button', { name: 'Change username' }).click()
   await expect(nick).toBeDisabled()
   await button(/^Back$/).click()
   await expect(button(/Robin.*robin_17/)).toBeVisible()

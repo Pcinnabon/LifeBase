@@ -324,3 +324,19 @@
     translate: 100% 0;
   }
 }
+
+/* Sign-in, the first run and the documents: one colour, controls lie right on it. */
+[data-entry] {
+  --background: var(--calm);
+  --card: var(--calm-card);
+  --surface-container: var(--calm-card);
+}
+.opening {
+  animation: opening calc(1.6s * var(--motion-scale)) ease-in-out infinite
+    alternate;
+}
+@keyframes opening {
+  to {
+    opacity: 0.45;
+  }
+}

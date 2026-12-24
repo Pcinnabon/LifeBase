@@ -7,9 +7,11 @@
    "allowlist" needs the email in allowed_emails, "open" lets anyone in, "invite"
    needs an open watchlist invite: the new person joins that watchlist at once, which
    uses the invite up, so one link signs up one person.
-Disabled users are refused in every case. Functions do not commit.
+Disabled users are refused in every case. A user who asked to delete their account keeps
+it by signing in before the deletion is due. Functions do not commit.
 """
 
+from dataclasses import dataclass
 from typing import Literal
 
 from sqlalchemy import select
@@ -18,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.models import AllowedEmail, Provider, User, UserIdentity
 from app.models.user import normalize_email
 from app.schemas.errors import ErrorCode
+from app.services.account_deletion import DeletionDueError, cancel_on_sign_in
 from app.services.google_oidc import SignInError
 from app.services.invites import (
     InviteNotFoundError,
@@ -29,6 +32,13 @@ from app.services.usernames import suggest_username
 from app.services.users import DISPLAY_NAME_MAX_LENGTH, get_user_by_email
 
 RegistrationMode = Literal["allowlist", "invite", "open"]
+
+
+@dataclass(frozen=True)
+class SignedIn:
+    user: User
+    # The user had asked to delete the account; this sign-in cancelled it.
+    deletion_cancelled: bool = False
 
 
 def _has_open_invite(session: Session, invite_token: str | None) -> bool:
@@ -69,8 +79,8 @@ def resolve_user(
     mode: RegistrationMode,
     invite_token: str | None = None,
     max_members: int = 50,
-) -> User:
-    """Return the user for a confirmed identity, creating or linking as allowed.
+) -> SignedIn:
+    """Sign in the user of a confirmed identity, creating or linking as allowed.
 
     `invite_token` is the watchlist invite the person arrived with, if any. In the
     "invite" mode a new person is signed up only with an open invite and joins its
@@ -88,7 +98,7 @@ def resolve_user(
         user = identity.user
         if not user.is_active:
             raise SignInError(ErrorCode.ACCOUNT_DISABLED)
-        return user
+        return _signed_in(session, user)
 
     created = False
     user_or_none = get_user_by_email(session, email)
@@ -115,7 +125,14 @@ def resolve_user(
     session.flush()
     if created and mode == "invite" and invite_token is not None:
         _join_by_invite(session, user, invite_token, max_members)
-    return user
+    return _signed_in(session, user)
+
+
+def _signed_in(session: Session, user: User) -> SignedIn:
+    try:
+        return SignedIn(user, deletion_cancelled=cancel_on_sign_in(session, user))
+    except DeletionDueError:
+        raise SignInError(ErrorCode.ACCOUNT_PENDING_DELETION) from None
 
 
 def _join_by_invite(session: Session, user: User, invite_token: str, max_members: int) -> None:

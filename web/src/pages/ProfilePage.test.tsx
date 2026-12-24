@@ -80,42 +80,44 @@ describe('ProfilePage', () => {
 
   it('saves a free nickname and then waits 30 days', async () => {
     const { calls, events } = await openProfile()
-    const field = screen.getByLabelText('Nickname')
+    const field = screen.getByLabelText('Username')
     expect(field).toHaveValue('demo_user')
-    expect(screen.queryByLabelText('Save nickname')).toBeNull()
+    expect(screen.queryByLabelText('Save username')).toBeNull()
 
     await events.clear(field)
     await events.type(field, ' New_Nick ')
-    expect(await screen.findByText('This nickname is free.')).toBeVisible()
-    await events.click(screen.getByLabelText('Save nickname'))
+    expect(await screen.findByText('This username is available.')).toBeVisible()
+    await events.click(screen.getByLabelText('Save username'))
     expect(changes(calls)).toEqual([])
-    await events.click(screen.getByRole('button', { name: 'Change nickname' }))
+    await events.click(screen.getByRole('button', { name: 'Change username' }))
     await waitFor(() => {
       expect(changes(calls)).toEqual([{ username: 'new_nick' }])
     })
     expect(
       await screen.findByText(
-        'You can change your nickname again on February 1, 2026.',
+        'You can change your username again on February 1, 2026.',
       ),
     ).toBeVisible()
-    expect(screen.getByLabelText('Nickname')).toBeDisabled()
+    expect(screen.getByLabelText('Username')).toBeDisabled()
   })
 
   it('does not save a nickname that is taken or badly formed', async () => {
     const { calls, events } = await openProfile()
-    const field = screen.getByLabelText('Nickname')
+    const field = screen.getByLabelText('Username')
 
     await events.clear(field)
     await events.type(field, 'no-dashes')
     expect(
-      screen.getByText('3–30 Latin letters, digits or underscores.'),
+      screen.getByText('Use 3–30 letters A–Z, numbers or underscores.'),
     ).toBeVisible()
     expect(field).toHaveAttribute('aria-invalid', 'true')
 
     await events.clear(field)
     await events.type(field, TAKEN_USERNAME)
-    expect(await screen.findByText('This nickname is taken.')).toBeVisible()
-    expect(screen.getByLabelText('Save nickname')).toBeDisabled()
+    expect(
+      await screen.findByText('This username is taken. Try another.'),
+    ).toBeVisible()
+    expect(screen.getByLabelText('Save username')).toBeDisabled()
     expect(changes(calls)).toEqual([])
   })
 
@@ -124,9 +126,9 @@ describe('ProfilePage', () => {
       demoUser({ username_change_available_at: '2026-03-05T00:00:00Z' }),
     )
 
-    expect(screen.getByLabelText('Nickname')).toBeDisabled()
+    expect(screen.getByLabelText('Username')).toBeDisabled()
     expect(
-      screen.getByText('You can change your nickname again on March 5, 2026.'),
+      screen.getByText('You can change your username again on March 5, 2026.'),
     ).toBeVisible()
   })
 

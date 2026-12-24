@@ -1,13 +1,11 @@
-/* The first run and the profile keep the name of a field inside its row until their
-   pages move to Field.tsx (step 11.3). */
+/* The profile keeps the name of a field inside its row until its pages move to Field.tsx
+   (step 11.3). */
 [data-onboarding]
   label:is(
     [for='email'],
     [for='display-name'],
-    [for='username'],
     [for='demo-email'],
-    [for='demo-name'],
-    [for='demo-nick']
+    [for='demo-name']
   ) {
   position: absolute;
   z-index: 1;
@@ -17,16 +15,6 @@
 [data-onboarding] input[data-slot='input'] {
   height: 4rem;
   padding-block: 1.75rem 0.75rem;
-}
-[data-onboarding] input:is(#demo-nick, #username) {
-  padding-inline-start: 1.25rem;
-}
-[data-onboarding] span:has(+ :is(#demo-nick, #username)) {
-  left: 0;
-  top: calc(50% + 0.5rem);
-}
-[data-onboarding] :is(#demo-nick-status, #username-status) {
-  font-size: 0.875rem;
 }
 /* Neutral outlines disappear in both themes, including portalled dialogs.
    Keep the semantic stroke colours for focus, errors and section selection. */

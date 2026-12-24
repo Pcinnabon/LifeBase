@@ -29,7 +29,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Uses the same API as the apps, with confirmation for bulk actions and an operation log.
 
 **Accounts**
-- Sign-in with Google; no passwords are stored. A privacy policy in both languages.
+- Sign-in with Google; no passwords are stored. A privacy policy and terms of use in both languages.
 - A short first-visit setup (name, avatar, language, theme, sections) that can be skipped.
 - Profile: display name, a unique nickname others see, avatar (a default picture or your own photo), language, light or dark theme, and the sections you use; changes save at once.
 - Each user turns on the sections they need; the menu and the home page show only those.

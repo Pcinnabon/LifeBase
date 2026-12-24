@@ -1,31 +1,35 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, Outlet, useSearchParams } from 'react-router'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { reportConnection } from '@/api/connection'
-import { getGetCurrentUserQueryKey } from '@/api/generated'
+import { getGetCurrentUserQueryKey, useSignOut } from '@/api/generated'
 import { forgetSavedData } from '@/api/persist'
-import { Button } from '@/components/ui/button'
-import { errorMessage } from '@/i18n/errors'
+import { showToast } from '@/components/toastStore'
 import { useOnline } from '@/pwa/online'
 import { ThemeSync } from '@/theme/ThemeSync'
-import { FullScreen } from './FullScreen'
-import { PendingDeletionPage } from './PendingDeletionPage'
+import { Opening, StartFailed } from './Entry'
 import {
   CurrentUserContext,
+  DELETION_CANCELLED_PARAM,
   isNotSignedIn,
   SIGN_IN_ERROR_PARAM,
   useCurrentUserQuery,
+  useLeavePortal,
+  type WelcomeState,
 } from './session'
 
 /**
  * When the session has ended (the server no longer knows it), the data kept for the
  * member is erased: on the device and in memory. A profile still in memory (restored
  * from the device, or loaded before the session ended) is dropped and asked again, so
- * the gate sends the visitor to the welcome screen.
+ * the gate sends the visitor to the welcome screen. Returns whether that has happened:
+ * the visitor was a member a moment ago.
  */
-function useForgetEndedSession(ended: boolean, hasCachedUser: boolean): void {
+function useForgetEndedSession(ended: boolean, hasCachedUser: boolean) {
   const queryClient = useQueryClient()
+  const [expired, setExpired] = useState(false)
+  if (ended && hasCachedUser && !expired) setExpired(true)
   useEffect(() => {
     if (!ended) return
     void forgetSavedData()
@@ -37,35 +41,59 @@ function useForgetEndedSession(ended: boolean, hasCachedUser: boolean): void {
       void queryClient.resetQueries({ queryKey: profileKey })
     }
   }, [ended, hasCachedUser, queryClient])
+  return expired
 }
 
-function Loading() {
+/**
+ * Asking to delete the account ends its sessions, and signing in cancels it. A session
+ * that is left all the same (a sign-in at the very moment of the request) ends here, and
+ * the welcome screen says how to keep the account.
+ */
+function EndPendingSession({ scheduledAt }: { scheduledAt: string }) {
+  const leave = useLeavePortal()
+  const { mutate } = useSignOut({
+    mutation: {
+      onSettled: () => leave({ deletionScheduledAt: scheduledAt }),
+    },
+  })
+  useEffect(() => mutate({ data: null }), [mutate])
+  return <Opening />
+}
+
+/** Says once that signing in has kept an account that was going to be deleted. */
+function DeletionCancelled() {
   const { t } = useTranslation()
-  const online = useOnline()
-  return (
-    <FullScreen>
-      <p className="text-center text-muted-foreground">
-        {/* Without a network and nothing saved on the device, nothing can load. */}
-        {online ? t('common.loading') : t('errors.network')}
-      </p>
-    </FullScreen>
-  )
+  const state: unknown = useLocation().state
+  const [params, setParams] = useSearchParams()
+  const cancelled = params.has(DELETION_CANCELLED_PARAM)
+  useEffect(() => {
+    if (!cancelled) return
+    showToast({ text: t('deletion.cancelled') })
+    setParams(
+      (current) => {
+        current.delete(DELETION_CANCELLED_PARAM)
+        return current
+      },
+      { replace: true, state },
+    )
+  }, [cancelled, setParams, state, t])
+  return null
 }
 
 /**
  * Pages of the portal are for signed-in users who finished the first-visit setup.
- * Visitors go to the welcome screen, new users to onboarding, and a user whose
- * account is scheduled for deletion sees only the page that lets them cancel it.
+ * Visitors go to the welcome screen and new users to onboarding.
  */
 export function SessionGate() {
-  const { t } = useTranslation()
   const { data: user, error, isPending, refetch } = useCurrentUserQuery()
   const [searchParams] = useSearchParams()
+  const state: unknown = useLocation().state
+  const online = useOnline()
   const ended = isNotSignedIn(error)
-  useForgetEndedSession(ended, user !== undefined)
+  const expired = useForgetEndedSession(ended, user !== undefined)
 
-  if (isPending || (ended && user)) {
-    return <Loading />
+  if ((isPending && online) || (ended && user)) {
+    return <Opening />
   }
   if (!user) {
     if (ended) {
@@ -74,34 +102,31 @@ export function SessionGate() {
       const search = signInError
         ? `?${new URLSearchParams({ [SIGN_IN_ERROR_PARAM]: signInError }).toString()}`
         : ''
-      return <Navigate to={`/welcome${search}`} replace />
+      const why: WelcomeState = { expired }
+      return <Navigate to={`/welcome${search}`} state={why} replace />
     }
+    // Without a network and nothing saved on the device, nothing can load.
     return (
-      <FullScreen>
-        <div className="space-y-4 text-center">
-          <p role="alert">{errorMessage(t, error)}</p>
-          <Button
-            onClick={() => {
-              // Try now, also when the app thinks it is offline.
-              reportConnection()
-              void refetch()
-            }}
-          >
-            {t('common.retry')}
-          </Button>
-        </div>
-      </FullScreen>
+      <StartFailed
+        onRetry={() => {
+          // Try now, also when the app thinks it is offline.
+          reportConnection()
+          void refetch()
+        }}
+      />
     )
   }
   if (user.deletion_scheduled_at) {
-    return <PendingDeletionPage scheduledAt={user.deletion_scheduled_at} />
+    return <EndPendingSession scheduledAt={user.deletion_scheduled_at} />
   }
   if (!user.onboarding_completed_at) {
-    return <Navigate to="/onboarding" replace />
+    // The state may hold an invitation: it opens after the first run.
+    return <Navigate to="/onboarding" state={state} replace />
   }
   return (
     <>
       <ThemeSync theme={user.theme} />
+      <DeletionCancelled />
       <CurrentUserContext value={user}>
         <Outlet />
       </CurrentUserContext>

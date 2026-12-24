@@ -22,6 +22,7 @@ from app.core.db import get_session_factory
 from app.core.security import REFRESH_TOKEN_COOKIE, cookie_name, is_https
 from app.models import ClientType, User
 from app.models.common import utc_now
+from app.services.account_deletion import DeletionDueError, cancel_on_sign_in
 from app.services.auth_sessions import create_session
 from app.services.usernames import suggest_username
 from app.services.users import get_user_by_email
@@ -45,8 +46,13 @@ def get_or_create_test_user(session: Session, email: str, name: str, *, onboarde
         session.flush()
     elif not user.is_active:
         raise DevSignInError(f"{email} is disabled; enable it with manage_users.py first.")
-    elif user.deletion_scheduled_at is not None:
-        raise DevSignInError(f"{email} is scheduled for deletion; cancel it on the website.")
+    else:
+        try:
+            cancel_on_sign_in(session, user)  # like a real sign-in
+        except DeletionDueError:
+            raise DevSignInError(
+                f"{email} is due for deletion; run manage_users.py purge-deleted first."
+            ) from None
     return user
 
 

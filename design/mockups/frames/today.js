@@ -362,11 +362,12 @@ if (order) {
           r("Вышла новая версия", "A new version is ready"),
           r("Обновить", "Reload"),
         ],
-        // Asked once per time zone of the device. The change is confirmed by a toast.
+        // Asked once per time zone of the device. The change is confirmed by a toast. Cities
+        // follow a colon: the site cannot decline a name.
         32: [
           r(
-            "Устройство в поясе Лондона, а дни считаются по Берлину",
-            "Your device is on London time, but your days follow Berlin",
+            "Пояс устройства: Лондон. Дни считаются по поясу профиля: Берлин.",
+            "Device time zone: London. Your days follow the one in your profile: Berlin.",
           ),
           r("Сменить", "Switch"),
         ],
@@ -378,6 +379,12 @@ if (order) {
           r("Проверить", "Check"),
         ],
       }[s];
+      // Signing in within 30 days cancels the deletion of the account by itself.
+      if (s === 36)
+        cards =
+          DS.toast(
+            r("Удаление аккаунта отменено", "Account deletion cancelled"),
+          ) + cards;
       if (news) cards = h("banner", ...news, r("Закрыть", "Close")) + cards;
       if (s === 8 || s === 9) {
         const opts =

@@ -3,13 +3,14 @@
 import io
 import uuid
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cli.manage_users import main as manage_users
@@ -25,7 +26,11 @@ from app.models import (
     UserIdentity,
 )
 from app.models.common import utc_now
-from app.services.account_deletion import purge_due_accounts
+from app.services.account_deletion import (
+    DeletionDueError,
+    cancel_on_sign_in,
+    purge_due_accounts,
+)
 from tests.conftest import SignedInUser
 from tests.test_programs import definition as program_definition
 
@@ -149,14 +154,15 @@ def test_wrong_email_changes_nothing(
     assert client.get(ME, headers=user_a.headers).status_code == 200
 
 
-def test_signing_in_again_allows_only_the_profile_and_cancelling(
+def test_a_session_of_a_pending_account_allows_only_the_profile_and_cancelling(
     client: TestClient,
     db_session: Session,
     user_a: SignedInUser,
     sign_in: Callable[..., SignedInUser],
 ) -> None:
     request_deletion(client, user_a)
-    # A new session, as after signing in with Google again.
+    # Signing in cancels the deletion, so such a session should not exist. Were there one
+    # after all, it could not use the data.
     from pydantic import SecretStr
 
     from app.models import ClientType
@@ -182,6 +188,94 @@ def test_signing_in_again_allows_only_the_profile_and_cancelling(
     assert cancelled.status_code == 200
     assert cancelled.json()["deletion_scheduled_at"] is None
     assert client.patch(ME, json={"theme": "dark"}, headers=again.headers).status_code == 200
+
+
+def test_refreshing_an_old_session_does_not_cancel(
+    client: TestClient, db_session: Session, user_a: SignedInUser
+) -> None:
+    request_deletion(client, user_a)
+    client.cookies.set("refresh_token", user_a.tokens.refresh_token)
+
+    assert client.post("/api/v1/auth/refresh", headers=WEB_ORIGIN).status_code == 401
+    assert client.delete(DELETION, headers=user_a.headers).status_code == 401
+    user = reload(db_session, user_a.user.id)
+    assert user is not None and user.deletion_scheduled_at is not None
+
+
+def test_a_cancelled_deletion_is_not_purged(
+    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    request_deletion(client, user_a)
+    request_deletion(client, user_b)
+    a = reload(db_session, user_a.user.id)
+    assert a is not None
+
+    assert cancel_on_sign_in(db_session, a) is True
+    assert cancel_on_sign_in(db_session, a) is False  # nothing left to cancel
+    later = utc_now() + timedelta(days=31)
+
+    # Only the other account, whose owner did not come back, is deleted.
+    assert purge_due_accounts(db_session, get_storage(), now=later) == ["user-b@example.test"]
+    assert reload(db_session, user_a.user.id) is not None
+
+
+def test_after_the_deadline_it_is_too_late_to_cancel(
+    client: TestClient, db_session: Session, user_a: SignedInUser
+) -> None:
+    request_deletion(client, user_a)
+    user = reload(db_session, user_a.user.id)
+    assert user is not None and user.deletion_scheduled_at is not None
+    due = user.deletion_scheduled_at
+
+    with pytest.raises(DeletionDueError):
+        cancel_on_sign_in(db_session, user, now=due)
+    # The same moment belongs to the purge, never to both.
+    assert purge_due_accounts(db_session, get_storage(), now=due) == ["user-a@example.test"]
+
+
+def test_a_sign_in_cannot_cancel_once_the_purge_has_started(
+    client: TestClient, db_session: Session, user_a: SignedInUser
+) -> None:
+    client.put(f"{ME}/avatar", files={"file": ("a.png", png())}, headers=user_a.headers)
+    due = datetime.fromisoformat(request_deletion(client, user_a)["deletion_scheduled_at"])
+    engine = db_session.get_bind()
+    refused: list[bool] = []
+
+    class StorageWithASignIn(LocalFileStorage):
+        """While the purge removes the first file, the owner signs in with an older clock."""
+
+        def delete(self, key: str) -> None:
+            with Session(engine) as other:
+                other.execute(text("PRAGMA busy_timeout = 0"))
+                user = other.get(User, user_a.user.id)
+                assert user is not None
+                # The database is locked; the sign-in ends with an error, not with a
+                # promise that is broken a moment later.
+                with pytest.raises(OperationalError):
+                    cancel_on_sign_in(other, user, now=due - timedelta(milliseconds=1))
+                refused.append(True)
+            super().delete(key)
+
+    storage = get_storage()
+    assert isinstance(storage, LocalFileStorage)
+    purged = purge_due_accounts(db_session, StorageWithASignIn(storage.root), now=due)
+
+    assert purged == ["user-a@example.test"] and refused
+
+
+def test_an_account_purged_in_the_meantime_is_not_brought_back(
+    client: TestClient, db_session: Session, user_a: SignedInUser
+) -> None:
+    request_deletion(client, user_a)
+    user = reload(db_session, user_a.user.id)
+    assert user is not None and user.deletion_scheduled_at is not None
+    # The purge has removed the row after the sign-in had read it.
+    db_session.execute(
+        delete(User).where(User.id == user.id).execution_options(synchronize_session=False)
+    )
+
+    with pytest.raises(DeletionDueError):
+        cancel_on_sign_in(db_session, user)
 
 
 def test_asking_again_keeps_the_first_date(

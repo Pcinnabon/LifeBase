@@ -34,8 +34,43 @@ describe('SessionGate', () => {
     expect(
       await screen.findByRole('link', { name: 'Sign in with Google' }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Your session expired')
     expect(client.getQueryData(getGetCurrentUserQueryKey())).toBeUndefined()
     expect(client.getQueryData(getGetWorkoutsTodayQueryKey())).toBeUndefined()
     expect(localStorage.getItem(draft)).toBeNull()
+  })
+
+  it('does not speak of a session to a new visitor', async () => {
+    fakeApi(null)
+    renderRoute('/')
+    await screen.findByRole('link', { name: 'Sign in with Google' })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('says once that signing in has cancelled the deletion', async () => {
+    fakeApi(demoUser())
+    const { router } = renderRoute('/?deletion_cancelled=1')
+    expect(
+      await screen.findByText('Account deletion cancelled'),
+    ).toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('ends a session of an account that is being deleted', async () => {
+    const calls = fakeApi(
+      demoUser({ deletion_scheduled_at: '2026-02-01T12:00:00Z' }),
+    )
+    renderRoute('/workouts')
+    expect(
+      await screen.findByText(
+        'Your account will be deleted on February 1, 2026. Sign in before then and the deletion is cancelled.',
+      ),
+    ).toBeVisible()
+    expect(
+      screen.getByRole('link', { name: 'Sign in with Google' }),
+    ).toBeInTheDocument()
+    expect(calls).toContainEqual(
+      expect.objectContaining({ method: 'POST', path: '/api/v1/auth/logout' }),
+    )
   })
 })
