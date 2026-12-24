@@ -19,6 +19,11 @@ class BodyWeightPut(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     weight_kg: WeightKg
+    moved_from: date | None = Field(
+        default=None,
+        description="When the day of a record is corrected: the day it stood on before. "
+        "That record goes in the same change.",
+    )
 
 
 class BodyWeightResponse(BaseModel):

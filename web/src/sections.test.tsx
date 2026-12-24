@@ -1,11 +1,13 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Section } from '@/api/generated'
 import { resources } from '@/i18n'
 import { demoUser, fakeApi } from '@/test/fakeApi'
+import { fakeWeights } from '@/test/fakeWeights'
 import { renderRoute } from '@/test/render'
 import tokens from '../../design/tokens.json'
-import { SECTIONS, watchlist, workouts } from './sections'
+import { health, SECTIONS, watchlist, workouts } from './sections'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -43,6 +45,50 @@ it('offers disabled sections without loading their personal data', async () => {
     screen.queryByText(resources.en.translation.sections.workouts.summary),
   ).toBeInTheDocument()
   expect(calls.some(({ path }) => path.includes('/workouts/today'))).toBe(false)
+})
+
+it('enables Health, opens the first weight and keeps the records when it is disabled', async () => {
+  const calls = fakeApi(
+    demoUser({ enabled_sections: [], completed_section_setups: [] }),
+    fakeWeights(),
+  )
+  const events = userEvent.setup()
+  const { router } = renderRoute('/sections')
+  await events.click(
+    await screen.findByRole('button', { name: 'Enable: Health' }),
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'First weigh-in' }),
+  ).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe(health.path)
+
+  await router.navigate('/sections')
+  await events.click(
+    await screen.findByRole('button', {
+      name: 'Disable Health',
+    }),
+  )
+  const dialog = within(await screen.findByRole('dialog'))
+  expect(
+    dialog.getByText(
+      new RegExp(resources.en.translation.sections.health.disabled),
+    ),
+  ).toBeInTheDocument()
+  await events.click(dialog.getByRole('button', { name: 'Disable' }))
+  expect(
+    await screen.findByRole('button', { name: 'Enable: Health' }),
+  ).toBeInTheDocument()
+  expect(
+    calls
+      .filter(({ method }) => method !== 'GET')
+      .map(({ method, path, body }) => ({ method, path, body })),
+  ).toEqual(
+    [[health.id], []].map((enabled_sections) => ({
+      method: 'PATCH',
+      path: '/api/v1/auth/me',
+      body: { enabled_sections },
+    })),
+  )
 })
 
 it('opens setup on the first visit to workouts', async () => {

@@ -1,13 +1,11 @@
-import { Scale } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import {
-  useGetBodyWeightStats,
   useGetWorkoutStats,
   useListPrograms,
   type WorkoutStats,
 } from '@/api/generated'
-import { Block, Row, RowLink } from '@/components/Block'
+import { Block, Row } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { Lead } from '@/components/Lead'
 import { LoadFailed } from '@/components/LoadFailed'
@@ -15,9 +13,6 @@ import { PageLoading } from '@/components/PageLoading'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
 import { LiftArt } from '@/illustrations/LiftArt'
-import { openedFrom } from '@/layout/goBack'
-import { WEIGHT } from '../addresses'
-import { kgNumber } from '../bodyWeight'
 import { ProgramChoice } from '../ProgramChoice'
 import { SectionPage } from '../SectionPage'
 import {
@@ -84,7 +79,6 @@ export function StatsPage() {
       ) : (
         <PageLoading shape="chart" />
       )}
-      {programId ? null : <Weight period={period} />}
     </SectionPage>
   )
 }
@@ -172,30 +166,5 @@ function Results({
         </div>
       </div>
     </>
-  )
-}
-
-/** The way to the body weight, until the Health section has a page of its own. */
-function Weight({ period }: { period: Period }) {
-  const { t, i18n } = useTranslation('workouts')
-  const location = useLocation()
-  const { data } = useGetBodyWeightStats({ period })
-  return (
-    <Block rows>
-      <RowLink
-        section="health"
-        icon={Scale}
-        title={t('stats.weight')}
-        detail={
-          data?.latest
-            ? t('load.kg', {
-                weight: kgNumber(data.latest.weight_kg, i18n.language),
-              })
-            : t('stats.noWeight')
-        }
-        to={WEIGHT}
-        state={openedFrom(location)}
-      />
-    </Block>
   )
 }

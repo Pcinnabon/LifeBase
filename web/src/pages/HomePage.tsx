@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button'
 import { ChooseArt } from '@/illustrations/ChooseArt'
 import { DoneArt } from '@/illustrations/DoneArt'
 import { OfflineArt } from '@/illustrations/OfflineArt'
+import { HomeWeight } from '@/health/HomeWeight'
+import { isDue, RECENT } from '@/health/weight'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { Page } from '@/layout/Page'
 import type { PageTone } from '@/layout/PageBar'
@@ -31,7 +33,6 @@ import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { isMissed } from '@/workouts/calendarStatus'
 import { isInTurn } from '@/workouts/plan'
 import { nextDay } from '@/workouts/format'
-import { HomeWeight } from '@/workouts/HomeWeight'
 import { HomeWorkout } from '@/workouts/HomeWorkout'
 import { useInOrder } from '@/workouts/programOrder'
 import { RefusedChanges } from '@/workouts/RefusedChanges'
@@ -135,6 +136,7 @@ function TodayTasks() {
   const inOrder = useInOrder()
   const workouts = enabled.includes('workouts')
   const watch = enabled.includes('watchlist')
+  const health = enabled.includes('health')
 
   const today = useGetWorkoutsToday({ query: { enabled: workouts } })
   // Today's plan does not know about skipped days: the calendar does.
@@ -143,10 +145,7 @@ function TodayTasks() {
     { from: date, to: date },
     { query: { enabled: workouts && !!date } },
   )
-  const weights = useGetBodyWeightStats(
-    { period: 'month' },
-    { query: { enabled: workouts } },
-  )
+  const weights = useGetBodyWeightStats(RECENT, { query: { enabled: health } })
   const lists = useListWatchlists(WATCHLISTS_PAGE, {
     query: { enabled: watch },
   })
@@ -154,7 +153,8 @@ function TodayTasks() {
   const films = useWatchTiles(available)
 
   const queries = [
-    ...(workouts ? [today, weights] : []),
+    ...(workouts ? [today] : []),
+    ...(health ? [weights] : []),
     ...(watch ? [lists] : []),
     ...films.queries,
   ]
@@ -181,13 +181,8 @@ function TodayTasks() {
     .sort((a, b) => Number(!!b.session) - Number(!!a.session))
   const [workout] = planned
 
-  const stats = workouts ? weights.data : undefined
   const weigh =
-    stats &&
-    (stats.latest || stats.goal_kg !== null) &&
-    stats.latest?.date !== stats.last
-      ? stats
-      : undefined
+    health && weights.data && isDue(weights.data) ? weights.data : undefined
   const film = films.entry
 
   let hero: Hero | undefined

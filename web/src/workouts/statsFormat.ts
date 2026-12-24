@@ -1,6 +1,6 @@
 import type { StatsBucket } from '@/api/generated'
 
-/** The periods of the weight and workout statistics, ending on the member's today. */
+/** The periods of the statistics of workouts and weights, ending on the member's today. */
 export const PERIODS = ['month', 'quarter', 'year', 'all'] as const
 
 export type Period = (typeof PERIODS)[number]

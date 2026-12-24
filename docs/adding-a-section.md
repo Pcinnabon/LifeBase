@@ -36,6 +36,8 @@ which sections a member has enabled and which setups they have completed.
    the route. Redirect from the landing page until completed_section_setups
    contains the ID. On finish or skip preserve other IDs, update the profile
    and replace the setup history entry. Re-enabling must preserve completion.
+   A section whose first use is one field needs no setup page: Health shows it on
+   its landing page, and the API ends the setup with the first record.
 7. Run `npm --prefix web test -- sections.test.tsx navigation.test.ts`.
    Add tests for the landing page, empty data, summary and any setup.
    Verify enabled and disabled states, both languages, themes and screen sizes.

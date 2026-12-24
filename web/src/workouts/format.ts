@@ -96,24 +96,39 @@ export function nextDay(isoDate: string): string {
   return date.toISOString().slice(0, 10)
 }
 
-/** A past day in a sentence: "yesterday", "12 June", "12 June 2025". */
-export function agoText(
+/** The day before a local date. */
+export function previousDay(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - 1)
+  return date.toISOString().slice(0, 10)
+}
+
+/** A past day: "12 June", with its year when that is not this one. */
+export function pastDayText(
   isoDate: string,
   today: string,
   language: string,
 ): string {
-  if (nextDay(isoDate) === today) {
-    return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(
-      -1,
-      'day',
-    )
-  }
   return new Intl.DateTimeFormat(language, {
     day: 'numeric',
     month: 'long',
     year: isoDate.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${isoDate}T00:00:00Z`))
+}
+
+/** A past day in a sentence: "yesterday", "12 June", "12 June 2025". */
+export function agoText(
+  isoDate: string,
+  today: string,
+  language: string,
+): string {
+  return nextDay(isoDate) === today
+    ? new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(
+        -1,
+        'day',
+      )
+    : pastDayText(isoDate, today, language)
 }
 
 /** A file name for a downloaded program: its name in safe characters. */

@@ -1,0 +1,51 @@
+{
+  "offline": "This is a saved copy",
+  "today": "Today",
+  "edit": "Edit weight",
+  "log": "Log today",
+  "toGoal": "{{weight}} kg to goal",
+  "goalReached": "Goal reached",
+  "change": {
+    "month": "{{weight}} kg this month",
+    "quarter": "{{weight}} kg this quarter",
+    "year": "{{weight}} kg this year",
+    "all": "{{weight}} kg overall"
+  },
+  "period": "Period",
+  "periods": {
+    "month": "Month",
+    "quarter": "Quarter",
+    "year": "Year",
+    "all": "All"
+  },
+  "chart": "Weight chart",
+  "goalLine": "Goal {{weight}} kg",
+  "difference": "Change",
+  "range": "Low / high",
+  "one": "Two records unlock the chart.",
+  "empty": "No records in this period.",
+  "records": "Records",
+  "another": "Add another day",
+  "more": "Show more",
+  "first": {
+    "title": "First weigh-in",
+    "text": "Two records unlock the chart."
+  },
+  "goal": {
+    "title": "Goal",
+    "button": "Goal · {{weight}} kg",
+    "set": "Set a goal",
+    "label": "Goal weight, kg",
+    "text": "No deadline. Change it anytime.",
+    "remove": "Remove goal",
+    "unsaved": "The goal isn’t saved yet."
+  },
+  "before": {
+    "title": "Before training",
+    "caption": "Before {{name}}",
+    "question": "Log weight?",
+    "text": "No record yet today.",
+    "start": "Log and start",
+    "skip": "Skip"
+  }
+}

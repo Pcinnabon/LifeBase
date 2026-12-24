@@ -5,7 +5,6 @@ import type { ProgramStats } from '@/api/generated'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { combine, demoProgram, fakePrograms } from '@/test/fakePrograms'
 import { demoProgramStats, fakeStats } from '@/test/fakeStats'
-import { fakeWeights } from '@/test/fakeWeights'
 import { fakeWorkouts } from '@/test/fakeWorkouts'
 import { renderRoute } from '@/test/render'
 import { partText, rangeText } from '../statsFormat'
@@ -33,12 +32,7 @@ function open(
 ) {
   const calls = fakeApi(
     demoUser(),
-    combine(
-      fakeStats(stats),
-      fakePrograms([program, other]),
-      fakeWeights([{ date: '2026-03-01', weight_kg: 72.4 }]),
-      fakeWorkouts([]),
-    ),
+    combine(fakeStats(stats), fakePrograms([program, other]), fakeWorkouts([])),
   )
   return { calls, events: userEvent.setup(), ...renderRoute(path) }
 }
@@ -67,9 +61,6 @@ describe('statistics', () => {
     expect(valueOf('Partly done')).toHaveTextContent('1')
     expect(valueOf('Home strength')).toHaveTextContent('2 / 5')
     expect(valueOf('No reason')).toHaveTextContent('1')
-    expect(
-      await screen.findByRole('link', { name: /^Weight/ }),
-    ).toHaveTextContent('72.4 kg')
   })
 
   it('are chosen by period and activity, kept in the address', async () => {
@@ -91,10 +82,6 @@ describe('statistics', () => {
     expect(
       await screen.findByRole('heading', { name: '80%' }),
     ).toBeInTheDocument()
-    // The weight is not about one activity.
-    expect(
-      screen.queryByRole('link', { name: /^Weight/ }),
-    ).not.toBeInTheDocument()
   })
 
   it('offer all time when the period is empty', async () => {

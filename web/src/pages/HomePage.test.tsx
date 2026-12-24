@@ -34,6 +34,9 @@ afterEach(() => {
 const both: Partial<UserResponse> = {
   enabled_sections: ['workouts', 'watchlist'],
 }
+const everything: Partial<UserResponse> = {
+  enabled_sections: ['workouts', 'watchlist', 'health'],
+}
 const onlyWorkouts: Partial<UserResponse> = { enabled_sections: ['workouts'] }
 
 function open(user: Partial<UserResponse>, ...routes: FakeRoutes[]) {
@@ -62,7 +65,7 @@ describe('the main task', () => {
   it('is the first workout in the member’s order, then come the other tasks', async () => {
     const priority = demoToday({ name: 'Priority', program_id: 'priority' })
     open(
-      { ...both, workout_program_order: ['priority'] },
+      { ...everything, workout_program_order: ['priority'] },
       cinema(),
       fakeWeights([yesterday]),
       fakeWorkouts([
@@ -124,7 +127,7 @@ describe('the main task', () => {
 
   it('is the weight when nothing is trained today', async () => {
     const { calls } = open(
-      both,
+      everything,
       cinema(),
       fakeWeights([yesterday]),
       fakeWorkouts([demoToday({ scheduled: false })]),
@@ -136,8 +139,10 @@ describe('the main task', () => {
     expect(screen.getByText('Yesterday · 72.4 kg')).toBeInTheDocument()
     await events.click(screen.getByRole('button', { name: 'Log weight' }))
     const field = await screen.findByLabelText('Weight, kg')
-    await events.type(field, '700')
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await events.type(field, '700{Enter}')
+    expect(
+      await screen.findByText('Enter a weight from 20 to 500 kg.'),
+    ).toBeInTheDocument()
     await events.clear(field)
     await events.type(field, '71,2{Enter}')
     expect(await screen.findByText('Weight saved')).toBeInTheDocument()
@@ -149,6 +154,26 @@ describe('the main task', () => {
     expect(
       await screen.findByRole('heading', { name: 'Rivers' }),
     ).toBeInTheDocument()
+  })
+
+  it('is the weight also before the first record', async () => {
+    open({ enabled_sections: ['health'] }, fakeWeights())
+    expect(
+      await screen.findByRole('heading', { name: 'Log weight' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('No weight recorded yet')).toBeInTheDocument()
+  })
+
+  it('is never the weight without the Health section', async () => {
+    const { calls } = open(
+      onlyWorkouts,
+      fakeWeights([yesterday]),
+      fakeWorkouts([demoToday({ scheduled: false })]),
+    )
+    expect(
+      await screen.findByText('Nothing planned for tomorrow yet.'),
+    ).toBeInTheDocument()
+    expect(calls.some(({ path }) => path.includes('body-weight'))).toBe(false)
   })
 
   it('is what the member is watching when there is nothing else', async () => {
@@ -285,7 +310,7 @@ describe('a day without tasks', () => {
 
 it('offers to set up the chosen sections after the first run', async () => {
   const user = demoUser({
-    ...both,
+    ...everything,
     completed_section_setups: ['watchlist'],
   })
   markFirstVisit(user.id)
@@ -296,6 +321,10 @@ it('offers to set up the chosen sections after the first run', async () => {
   expect(screen.getByRole('link', { name: /Set up workouts/ })).toHaveAttribute(
     'href',
     '/workouts',
+  )
+  expect(screen.getByRole('link', { name: /Set up health/ })).toHaveAttribute(
+    'href',
+    '/health',
   )
   expect(screen.queryByText('Set up watchlists')).not.toBeInTheDocument()
 })

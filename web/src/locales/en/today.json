@@ -26,7 +26,6 @@
   "weigh": "Log weight",
   "weighNow": "Log weight",
   "lastWeight": "Last recorded {{day}}",
-  "weighed": "Weight saved",
   "watching": "Keep watching?",
   "openWatching": "Open Watching",
   "now": "Watching",
@@ -38,7 +37,9 @@
     "workouts": "Set up workouts",
     "workoutsText": "Use a sample or build a plan",
     "watchlist": "Set up watchlists",
-    "watchlistText": "Create a list or accept an invitation"
+    "watchlistText": "Create a list or accept an invitation",
+    "health": "Set up health",
+    "healthText": "Log your first weight"
   },
   "choose": "Choose your sections",
   "chooseText": "Tasks from your enabled sections will appear here.",

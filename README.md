@@ -21,7 +21,11 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Several programs at once, each on its own days of the week, from a morning routine to a strength plan: workouts and their variants take turns, stages such as a warm-up are optional. Programs come from a sample, from an editor on the website or from any AI assistant: the website writes the request, checks the answer and names every mistake. They can be changed while they run without rewriting past statistics.
 - Today's workout: sets ticked off, rest and exercise timers, the 70% rule for a counted workout, the next workout computed from the log.
 - A short version for a busy day, streaks, missed days with reasons and a calendar.
-- Body weight with an optional goal, charts and statistics by day or month.
+- Statistics by day or month.
+
+**Health** (personal data)
+- Body weight with an optional goal, a chart for a month, a quarter, a year or all time, and the history of records.
+- A reminder on the home page and before a workout, only while today's weight is missing.
 
 **Assistant**
 - Manage data with plain-language commands, e.g. "mark the last 5 days as sick".

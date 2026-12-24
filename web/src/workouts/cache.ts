@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useRefresh } from '@/api/refresh'
 
 const WORKOUT_PATHS = [
   '/api/v1/programs',
@@ -6,16 +6,6 @@ const WORKOUT_PATHS = [
   '/api/v1/sessions',
   '/api/v1/stats/workouts',
 ]
-
-function useRefresh(prefixes: string[]) {
-  const queryClient = useQueryClient()
-  return () =>
-    queryClient.invalidateQueries({
-      predicate: ({ queryKey }) =>
-        typeof queryKey[0] === 'string' &&
-        prefixes.some((prefix) => String(queryKey[0]).startsWith(prefix)),
-    })
-}
 
 /** Refetches everything cached about programs (lists and single programs). */
 export function useRefreshPrograms() {
@@ -28,13 +18,4 @@ export function useRefreshPrograms() {
  */
 export function useRefreshWorkouts() {
   return useRefresh(WORKOUT_PATHS)
-}
-
-/** Refetches body weights, their summary and the goal after a change. */
-export function useRefreshWeights() {
-  return useRefresh([
-    '/api/v1/body-weights',
-    '/api/v1/body-weight-goal',
-    '/api/v1/stats/body-weight',
-  ])
 }

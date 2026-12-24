@@ -1,4 +1,5 @@
-"""Body weight: one value per member and local calendar day. Personal."""
+"""The section Health: body weight, one value per member and local calendar day, and the
+goal. Personal."""
 
 import uuid
 from datetime import date

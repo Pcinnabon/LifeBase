@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Role, User, UserSection
+from app.models import Role, Section, User, UserSection
 from tests.conftest import SignedInUser
 from tests.training import program_of
 
@@ -275,7 +275,7 @@ def test_onboarding_completion_keeps_the_first_moment(
         ({"enabled_sections": ["notes"]}, "enabled_sections"),
         ({"enabled_sections": None}, "enabled_sections"),
         ({"enabled_sections": "workouts"}, "enabled_sections"),
-        ({"enabled_sections": ["workouts"] * 3}, "enabled_sections"),
+        ({"enabled_sections": ["workouts"] * (len(Section) + 1)}, "enabled_sections"),
         ({"onboarding_completed": None}, "onboarding_completed"),
         ({"completed_section_setups": None}, "completed_section_setups"),
         ({"completed_section_setups": ["notes"]}, "completed_section_setups"),

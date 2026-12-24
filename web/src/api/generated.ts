@@ -90,6 +90,8 @@ export interface BodyWeightPut {
    * @maximum 500
    */
   weight_kg: number
+  /** When the day of a record is corrected: the day it stood on before. That record goes in the same change. */
+  moved_from?: string | null
 }
 
 /**
@@ -892,6 +894,7 @@ export type Section = (typeof Section)[keyof typeof Section]
 export const Section = {
   watchlist: 'watchlist',
   workouts: 'workouts',
+  health: 'health',
 } as const
 
 /**
@@ -10326,7 +10329,8 @@ export const getPutBodyWeightUrl = (day: string) => {
 
 /**
  * Record the member's weight for a day (an ISO date, today or earlier in the member's
- * time zone); a second value for the same day replaces the first.
+ * time zone); a second value for the same day replaces the first. With `moved_from` the
+ * record moves here from another day. The section Health turns on by itself.
  * @summary Put My Weight
  */
 export const putBodyWeight = async (
@@ -10397,7 +10401,8 @@ export type PutBodyWeightMutationVariables = {
 
 /**
  * Record the member's weight for a day (an ISO date, today or earlier in the member's
- * time zone); a second value for the same day replaces the first.
+ * time zone); a second value for the same day replaces the first. With `moved_from` the
+ * record moves here from another day. The section Health turns on by itself.
  * @summary Put My Weight
  */
 export const usePutBodyWeight = <
@@ -10719,6 +10724,7 @@ export const getPutBodyWeightGoalUrl = () => {
 
 /**
  * Set or replace the member's goal weight. The goal is optional and has no deadline.
+ * The section Health turns on by itself.
  * @summary Put My Goal
  */
 export const putBodyWeightGoal = async (
@@ -10786,6 +10792,7 @@ export type PutBodyWeightGoalMutationVariables = { data: BodyWeightGoalPut }
 
 /**
  * Set or replace the member's goal weight. The goal is optional and has no deadline.
+ * The section Health turns on by itself.
  * @summary Put My Goal
  */
 export const usePutBodyWeightGoal = <

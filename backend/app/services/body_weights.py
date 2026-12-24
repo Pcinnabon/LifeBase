@@ -1,4 +1,5 @@
-"""Body weight per local day. Functions do not commit; every query filters by the member."""
+"""Body weight per local day and the goal: the section Health. Functions do not commit;
+every query filters by the member."""
 
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -6,20 +7,41 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import BodyWeight, BodyWeightGoal, User
+from app.models import BodyWeight, BodyWeightGoal, Section, User
 from app.models.common import utc_now
 from app.schemas.body_weights import BodyWeightPeriod
 from app.services.local_dates import user_today
+from app.services.profile import set_completed_section_setups, set_enabled_sections
 
 
 class FutureDateError(Exception):
     """The day has not come yet in the member's time zone."""
 
 
-def put_weight(session: Session, user: User, day: date, weight_kg: float) -> BodyWeight:
-    """Record or replace the member's weight for a day (today or earlier)."""
+def _open_health(session: Session, user: User) -> None:
+    """Turn the section on and end its first use: whoever records a weight or a goal has
+    to find it again, whatever client it came from."""
+    if Section.HEALTH not in user.enabled_sections:
+        set_enabled_sections(session, user, [*user.enabled_sections, Section.HEALTH])
+    if Section.HEALTH not in user.completed_section_setups:
+        set_completed_section_setups(
+            session, user, [*user.completed_section_setups, Section.HEALTH]
+        )
+
+
+def put_weight(
+    session: Session, user: User, day: date, weight_kg: float, *, moved_from: date | None = None
+) -> BodyWeight:
+    """Record or replace the member's weight for a day (today or earlier). A record that
+    was made for a wrong day leaves it (`moved_from`)."""
     if day > user_today(user):
         raise FutureDateError
+    if moved_from is not None and moved_from != day:
+        # Nothing there: the same request came twice.
+        former = get_weight(session, user, moved_from)
+        if former is not None:
+            session.delete(former)
+    _open_health(session, user)
     row = get_weight(session, user, day)
     if row is None:
         row = BodyWeight(user_id=user.id, date=day, weight_kg=weight_kg)
@@ -57,6 +79,7 @@ def get_goal(session: Session, user: User) -> BodyWeightGoal | None:
 
 def put_goal(session: Session, user: User, weight_kg: float) -> BodyWeightGoal:
     """Set or replace the member's goal weight."""
+    _open_health(session, user)
     goal = get_goal(session, user)
     if goal is None:
         goal = BodyWeightGoal(user_id=user.id, weight_kg=weight_kg)
