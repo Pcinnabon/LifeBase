@@ -1,6 +1,6 @@
 import {
   createLucideIcon,
-  Download,
+  ArrowDownToLine,
   EllipsisVertical,
   MonitorDown,
   Share,
@@ -36,7 +36,7 @@ export function InstallRow() {
     <>
       <RowButton
         plain
-        icon={Download}
+        icon={ArrowDownToLine}
         title={t('install.title')}
         onClick={() =>
           void openInstallWindow().then((opened) => setGuide(!opened))
