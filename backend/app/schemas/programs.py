@@ -1,20 +1,14 @@
 """Programs through the API: starting, changing, listing. The document itself is in
 `schemas/program_document.py`.
-
-Until the website's new Workouts pages replace the old ones (roadmap step 11.5, part 2),
-answers also carry the fields those pages read, in the shape of format 1. Each is marked
-"Old pages only" and goes away with them; `services/old_pages.py` fills them in.
 """
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated, Self
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models import ProgramStatus
-from app.schemas.former_programs import AnyDefinition
-from app.schemas.old_pages import PlanPosition, ProgramKind, UpcomingWorkout
 from app.schemas.pagination import PageInfo
 from app.schemas.program_document import ProgramDocument
 
@@ -51,22 +45,13 @@ class _Schedule(_Strict):
 class ProgramStart(_Strict):
     """Start training by a program, next to the member's others."""
 
-    document: ProgramDocument | None = Field(
-        default=None, description="The program: from the editor, a sample or `/programs/check`."
-    )
-    definition: AnyDefinition | None = Field(
-        default=None, description="Old pages only: a document of format 1 instead."
+    document: ProgramDocument = Field(
+        description="The program: from the editor, a sample or `/programs/check`."
     )
     weekdays: Weekdays
     start_date: date | None = Field(
         default=None, description="The member's local date; null for today."
     )
-
-    @model_validator(mode="after")
-    def _one_document(self) -> Self:
-        if (self.document is None) == (self.definition is None):
-            raise ValueError("send one document")
-        return self
 
 
 class ProgramChange(_Schedule):
@@ -86,13 +71,6 @@ class ProgramChange(_Schedule):
         description="Count the workouts from the first one again: for a new program from "
         "an assistant, or to repeat this one. The streak and the statistics go on.",
     )
-
-
-class DefinitionReplace(_Strict):
-    """Old pages only: a new document of format 1 for an active program."""
-
-    definition: AnyDefinition
-    weekdays: Weekdays | None = None
 
 
 class ProgramRestore(_Schedule):
@@ -166,11 +144,6 @@ class ProgramResponse(BaseModel):
         "which can be downloaded: `GET /programs/{id}/former-definition`."
     )
 
-    kind: ProgramKind = Field(description="Old pages only.")
-    definition: AnyDefinition = Field(description="Old pages only.")
-    position: PlanPosition | None = Field(description="Old pages only.")
-    upcoming: list[UpcomingWorkout] = Field(description="Old pages only.")
-
 
 class ProgramSummary(BaseModel):
     """A program in a list: its name and schedule, without the document."""
@@ -186,9 +159,6 @@ class ProgramSummary(BaseModel):
     progress: ProgramProgress
     streak: Streak
 
-    kind: ProgramKind = Field(description="Old pages only.")
-    position: PlanPosition | None = Field(description="Old pages only.")
-
 
 class ProgramPage(PageInfo):
     items: list[ProgramSummary]
@@ -199,9 +169,5 @@ class ProgramSampleSummary(BaseModel):
 
     code: str
     document: ProgramDocument
-
-    kind: ProgramKind = Field(description="Old pages only.")
     name: str
     description: str
-    workouts_per_week: int | None = Field(description="Old pages only.")
-    weeks: int | None = Field(description="Old pages only.")

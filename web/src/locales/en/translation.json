@@ -318,7 +318,6 @@
     "program_archived": "This program is in the archive.",
     "program_active": "This program is active. Archive it first.",
     "program_start_in_past": "A program that already has workouts can change from today on, not earlier.",
-    "program_sample_not_found": "This sample program is no longer available.",
     "body_weight_future_date": "You can record your weight for today or earlier days only.",
     "workout_not_found": "This workout was not found.",
     "workout_exists": "This program already has a workout today.",

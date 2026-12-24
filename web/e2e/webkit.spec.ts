@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import { fakeApi } from './fakeApi.ts'
 
@@ -47,6 +50,17 @@ test('a signed-out visitor sees the welcome screen without errors', async ({
     page.getByRole('link', { name: 'Sign in with Google' }),
   ).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test('fonts are files of the website, never a part of its CSS', () => {
+  // The Content-Security-Policy (deploy/caddy/) refuses a font from a data: address.
+  const assets = fileURLToPath(new URL('../dist/assets/', import.meta.url))
+  const css = readdirSync(assets)
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => readFileSync(join(assets, name), 'utf8'))
+    .join('')
+  expect(css).toContain('.woff2')
+  expect(css).not.toMatch(/data:(font|application\/(x-)?font)/)
 })
 
 test('is installable: manifest, home screen icon and service worker', async ({

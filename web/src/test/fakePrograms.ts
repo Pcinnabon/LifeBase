@@ -9,7 +9,6 @@ import type {
   ProgramSummary,
 } from '@/api/generated'
 import { json, type FakeRoutes } from './fakeApi'
-import { OLD_PROGRAM } from './oldFields'
 
 function exercise(
   name: string,
@@ -160,7 +159,6 @@ export function demoProgram(
   const document = changes.document ?? demoDocument()
   const total = document.total_workouts ?? null
   return {
-    ...OLD_PROGRAM,
     id: `00000000-0000-4000-9000-${String(nextId++).padStart(12, '0')}`,
     status: 'active',
     document,
@@ -184,7 +182,6 @@ export function demoProgram(
 function summary(program: ProgramResponse): ProgramSummary {
   return {
     id: program.id,
-    kind: program.kind,
     name: program.document.name,
     status: program.status,
     workouts: program.document.workouts.length,
@@ -192,7 +189,6 @@ function summary(program: ProgramResponse): ProgramSummary {
     start_date: program.start_date,
     archived_at: program.archived_at,
     created_at: program.created_at,
-    position: null,
     progress: program.progress,
     streak: program.streak,
   }
@@ -316,11 +312,8 @@ export function fakeSamples(): FakeRoutes {
           ].map((document) => ({
             code: document.name,
             document,
-            kind: 'program',
             name: document.name,
             description: document.description,
-            workouts_per_week: null,
-            weeks: null,
           })),
         )
       : undefined

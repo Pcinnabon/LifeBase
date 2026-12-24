@@ -38,7 +38,6 @@ from app.models import (
     WorkoutStatus,
 )
 from app.models.common import utc_now
-from app.schemas.old_pages import ProgramKind
 from app.schemas.workouts import (
     CalendarEntry,
     CalendarStatus,
@@ -46,7 +45,6 @@ from app.schemas.workouts import (
     WorkoutPlan,
 )
 from app.services.local_dates import local_date
-from app.services.old_pages import kind_of, old_variant_name
 from app.services.program_log import (
     LogRow,
     Place,
@@ -58,11 +56,9 @@ from app.services.program_log import (
     version_on,
 )
 from app.services.program_plan import (
-    NoSuchWorkoutError,
     letter,
     next_turn,
     plan_workout,
-    short_variant,
     slot,
     takes_turns,
     turns,
@@ -84,9 +80,8 @@ REAL_WORKOUT: ColumnElement[bool] = or_(
     WorkoutSession.status.in_((WorkoutStatus.DONE, WorkoutStatus.PARTIAL)),
 )
 
-# A set to tick off: the stage, the exercise in it, the set, done or not. Without a
-# stage (old pages) the exercise counts those of the required stages.
-Mark = tuple[int | None, int, int, bool]
+# A set to tick off: the stage, the exercise in it, the set, done or not.
+Mark = tuple[int, int, int, bool]
 
 
 class WorkoutExistsError(Exception):
@@ -256,7 +251,6 @@ def start_workout(
     *,
     workout_index: int | None = None,
     variant_index: int | None = None,
-    short: bool = False,
     started_at: datetime | None = None,
 ) -> tuple[WorkoutSession, bool]:
     """Starts today's workout of an active program, on any day (also outside the
@@ -288,10 +282,6 @@ def start_workout(
     document = document_of(version)
     place = place_in(program, load_logs(session, [program])[program.id], version)
     sequence, variant = place.sequence, variant_index
-    if short:
-        variant = short_variant(document.workouts[slot(document, sequence)[0]])
-        if variant is None:
-            raise NoSuchWorkoutError
     if workout_index is not None or variant is not None:
         index = slot(document, sequence)[0] if workout_index is None else workout_index
         sequence, variant = next_turn(document, sequence, index, variant)
@@ -372,11 +362,11 @@ def mark_sets(workout: WorkoutSession, marks: Sequence[Mark], *, late: bool = Fa
     open (`was_open_at`); its status follows them."""
     if workout.open_on is None and not late:
         raise WorkoutFinishedError
-    planned = plan_of(workout)
-    rows = {(row.exercise_index, row.set_index): row for row in workout.sets}
+    places = places_of(plan_of(workout))
+    rows = {(*places[row.exercise_index], row.set_index): row for row in workout.sets}
     found: list[tuple[WorkoutSet, bool]] = []
     for stage, exercise, index, done in marks:
-        row = rows.get((_position(planned, stage, exercise), index))
+        row = rows.get((stage, exercise, index))
         if row is None:
             raise SetNotFoundError
         found.append((row, done))
@@ -384,35 +374,6 @@ def mark_sets(workout: WorkoutSession, marks: Sequence[Mark], *, late: bool = Fa
         row.done = done
     if workout.open_on is None:
         workout.status = _status_for(workout)
-    workout.updated_at = utc_now()
-
-
-def _position(planned: WorkoutPlan, stage: int | None, exercise: int) -> int:
-    """An exercise's place among those of all stages."""
-    position = 0
-    for index, item in enumerate(planned.stages):
-        count = len(item.exercises)
-        if stage is None and item.required:
-            if exercise < count:
-                return position + exercise
-            exercise -= count
-        elif stage == index and exercise < count:
-            return position + exercise
-        position += count
-    raise SetNotFoundError
-
-
-def mark_warmup(workout: WorkoutSession, done: Sequence[int], *, late: bool = False) -> None:
-    """Old pages: the exercises of the stages that do not count, as a checklist."""
-    if workout.open_on is None and not late:
-        raise WorkoutFinishedError
-    positions = sorted({row.exercise_index for row in workout.sets if not row.counts})
-    if any(index >= len(positions) for index in done):
-        raise SetNotFoundError
-    ticked = {positions[index] for index in done}
-    for row in workout.sets:
-        if not row.counts:
-            row.done = row.exercise_index in ticked
     workout.updated_at = utc_now()
 
 
@@ -465,7 +426,6 @@ def update_workout(
     note: str | None,
     finished: bool | None,
     variant_index: int | None = None,
-    warmup_done: Sequence[int] | None = None,
     late: bool = False,
     made_at: datetime | None = None,
 ) -> None:
@@ -483,8 +443,6 @@ def update_workout(
         workout.open_on = today
     if variant_index is not None:
         plan_again(session, workout, variant_index, late=late)
-    if warmup_done is not None:
-        mark_warmup(workout, warmup_done, late=late)
     if note is not None:
         workout.note = note.strip()
     if finished and workout.open_on is not None:
@@ -628,7 +586,6 @@ def calendar(
     )
     load_documents(session, programs)
     by_id = {program.id: program for program in programs}
-    kinds = {program.id: kind_of(document_of(program.current)) for program in programs}
     order = {program.id: index for index, program in enumerate(programs)}
     in_period = (
         WorkoutSession.user_id == user.id,
@@ -657,26 +614,17 @@ def calendar(
                 short=bool(plan.get("short")),
                 done_sets=done,
                 total_sets=total,
-                kind=kinds[row.program_id],
-                day_type_name=row.planned["workout_name"],
-                variant_name=old_variant_name(
-                    row.planned["workout_name"], row.planned.get("letter_index")
-                ),
-                variant_index=row.planned["variant_index"],
             )
         )
     logs = load_logs(session, programs)
     for program in programs:
-        entries += _days_without_workout(
-            program, kinds[program.id], logs[program.id], logged, first, last, today
-        )
+        entries += _days_without_workout(program, logs[program.id], logged, first, last, today)
     entries.sort(key=lambda entry: (entry.day, order[entry.program_id]))
     return entries
 
 
 def _days_without_workout(
     program: Program,
-    kind: ProgramKind,
     log: Sequence[LogRow],
     logged: set[tuple[uuid.UUID, date]],
     first: date,
@@ -699,10 +647,6 @@ def _days_without_workout(
             short=False,
             done_sets=0,
             total_sets=0,
-            kind=kind,
-            day_type_name=None,
-            variant_name=None,
-            variant_index=None,
         )
 
     yesterday = today - timedelta(days=1)

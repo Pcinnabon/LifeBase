@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from app.schemas.program_document import ProgramDocument
 from tests.conftest import SignedInUser
 from tests.former import former_practice, former_program
-from tests.training import PROGRAMS, document, exercise, routine
+from tests.training import PROGRAMS, document, exercise, program_of, routine
 
 CHECK = f"{PROGRAMS}/check"
 
@@ -294,6 +294,22 @@ def test_a_file_of_format_1(client: TestClient, user_a: SignedInUser) -> None:
     broken = former_program()
     broken["phases"] = []
     assert check(client, user_a, broken)["problem"] == "foreign"
+
+
+@pytest.mark.parametrize("file", [former_program(), former_practice()], ids=["program", "practice"])
+def test_a_file_of_format_1_can_be_started(
+    client: TestClient, user_a: SignedInUser, file: dict[str, Any]
+) -> None:
+    converted = check(client, user_a, file)["document"]
+
+    program = program_of(client, user_a, converted)
+
+    assert program["document"] == converted
+    # Programs are started from a converted document only, never from the file itself.
+    direct = client.post(
+        PROGRAMS, json={"definition": file, "weekdays": [1]}, headers=user_a.headers
+    )
+    assert direct.status_code == 422
 
 
 def test_what_format_2_has_no_place_for(client: TestClient, user_a: SignedInUser) -> None:

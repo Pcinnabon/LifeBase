@@ -353,6 +353,19 @@ def test_wrong_marks_change_nothing(
     assert client.get(url, headers=user_a.headers).json()["done_sets"] == 0
 
 
+def test_a_mark_names_its_stage(client: TestClient, user_a: SignedInUser) -> None:
+    workout = start(client, user_a, program_of(client, user_a)["id"])
+
+    response = client.put(
+        f"{SESSIONS}/{workout['id']}/sets",
+        json={"sets": [{"exercise": 0, "set": 0, "done": True}]},
+        headers=user_a.headers,
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
+
+
 def test_the_warm_up_does_not_count(client: TestClient, user_a: SignedInUser) -> None:
     program = program_of(client, user_a)
     workout = start(client, user_a, program["id"])

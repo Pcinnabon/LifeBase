@@ -4,9 +4,6 @@ A workout of a program is started on a day (the member's "today"), its sets are 
 off, and it is finished: it counts when at least 70% of the sets of its required stages
 are done (status `done`), otherwise it is repeated next time (status `partial`). An open
 workout is finished on its own once its day is over.
-
-Fields described as "Old pages only" serve the website's old Workouts pages until part 2
-of roadmap step 11.5 (`schemas/old_pages.py`).
 """
 
 import uuid
@@ -18,12 +15,6 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 
 from app.models import WorkoutStatus
 from app.models.workout import NOTE_MAX_LENGTH
-from app.schemas.old_pages import (
-    PlannedWorkout,
-    PracticeVersion,
-    ProgramKind,
-    WorkoutSetResponse,
-)
 from app.schemas.pagination import PageInfo
 from app.schemas.programs import ProgramProgress, Streak
 
@@ -114,11 +105,6 @@ class WorkoutSessionResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    kind: ProgramKind = Field(description="Old pages only.")
-    planned: PlannedWorkout = Field(description="Old pages only.")
-    warmup_done: list[int] = Field(description="Old pages only.")
-    sets: list[WorkoutSetResponse] = Field(description="Old pages only.")
-
 
 class WorkoutSessionPage(PageInfo):
     items: list[WorkoutSessionResponse]
@@ -148,10 +134,6 @@ class WorkoutStart(BaseModel):
         default=None,
         description="A variant of that workout, also the short one; omitted: whose turn it is.",
     )
-    version: PracticeVersion = Field(
-        default=PracticeVersion.FULL,
-        description="Old pages only: `short` picks the short version.",
-    )
     made_at: MadeAt = None
 
     @model_validator(mode="after")
@@ -164,11 +146,7 @@ class WorkoutStart(BaseModel):
 class SetMark(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    stage: Index | None = Field(
-        default=None,
-        description="The stage's position. Omitted (old pages only): `exercise` counts "
-        "the exercises of the required stages.",
-    )
+    stage: Index = Field(description="The stage's position in `workout.stages`.")
     exercise: Index = Field(description="The exercise's position in its stage.")
     set: Index
     done: bool
@@ -195,9 +173,6 @@ class WorkoutUpdate(BaseModel):
         description="Plan the open workout again, by this variant of the program as it is "
         "now: the short version instead of the full one, or the same variant after an "
         "exercise was edited. The ticks of the exercises that stay are kept.",
-    )
-    warmup_done: list[Index] | None = Field(
-        default=None, max_length=100, description="Old pages only."
     )
     note: str | None = Field(default=None, max_length=NOTE_MAX_LENGTH)
     finished: bool | None = None
@@ -226,11 +201,6 @@ class TodayProgram(BaseModel):
         "the member kept it as it is (`POST /programs/{id}/keep`)."
     )
     streak: Streak
-
-    kind: ProgramKind = Field(description="Old pages only.")
-    next_workout: PlannedWorkout = Field(description="Old pages only.")
-    has_short_version: bool = Field(description="Old pages only.")
-    short_workout: PlannedWorkout | None = Field(description="Old pages only.")
 
 
 class TodayResponse(BaseModel):
@@ -291,11 +261,6 @@ class CalendarEntry(BaseModel):
     short: bool = Field(description="The short version was done.")
     done_sets: int = Field(description="Of the required stages; 0 for a day without a workout.")
     total_sets: int
-
-    kind: ProgramKind = Field(description="Old pages only.")
-    day_type_name: str | None = Field(description="Old pages only.")
-    variant_name: str | None = Field(description="Old pages only.")
-    variant_index: int | None = Field(description="Old pages only.")
 
 
 class CalendarResponse(BaseModel):

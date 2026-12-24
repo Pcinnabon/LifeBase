@@ -16,11 +16,6 @@ export function demoEntry(
 ): CalendarEntry {
   const logged = !['missed', 'planned'].includes(status)
   return {
-    // Fields of the old pages.
-    kind: 'program',
-    day_type_name: null,
-    variant_name: null,
-    variant_index: null,
     day,
     program_id: '00000000-0000-4000-9000-000000000001',
     program_name: 'Home basics',

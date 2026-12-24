@@ -114,8 +114,6 @@ class ErrorCode(StrEnum):
     PROGRAM_ARCHIVED = "program_archived"
     # The program is active; archive it first.
     PROGRAM_ACTIVE = "program_active"
-    # No such sample program.
-    PROGRAM_SAMPLE_NOT_FOUND = "program_sample_not_found"
     # A body weight for a day that has not come yet in the member's time zone.
     BODY_WEIGHT_FUTURE_DATE = "body_weight_future_date"
     # The days of the week repeat.

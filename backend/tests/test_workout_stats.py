@@ -59,7 +59,7 @@ def test_a_programs_period(client: TestClient, user_a: SignedInUser) -> None:
 
     data = stats(client, user_a, period="month")
 
-    assert (data["period"], data["bucket"]) == ("month", "week")
+    assert data["period"] == "month"
     assert data["first"] == (today - timedelta(days=29)).isoformat()
     assert data["last"] == today.isoformat()
     [item] = data["programs"]
@@ -77,18 +77,10 @@ def test_a_programs_period(client: TestClient, user_a: SignedInUser) -> None:
     assert item["sets_done"] == logged["total_sets"] + 1
     assert item["sets_total"] == logged["total_sets"] + current["total_sets"]
     assert item["streak"]["best"] == 1
-    # The weeks add up to the totals and cover the period without gaps.
-    parts = item["parts"]
-    assert sum(part["scheduled"] for part in parts) == 7
+    # The days of the chart add up to the total and cover the period without gaps.
+    parts = data["total"]["parts"]
     assert sum(part["done"] for part in parts) == 1
-    assert sum(part["missed"] for part in parts) == 5
-    assert parts[0]["first"] == data["first"]
-    assert parts[-1]["last"] == data["last"]
-    for earlier, later in zip(parts, parts[1:], strict=False):
-        assert date.fromisoformat(later["first"]) == date.fromisoformat(earlier["last"]) + (
-            timedelta(days=1)
-        )
-        assert date.fromisoformat(later["first"]).isoweekday() == 1
+    assert [part["first"] for part in parts] == [ago(29 - index).isoformat() for index in range(30)]
 
 
 def test_partial_workouts_and_periods(client: TestClient, user_a: SignedInUser) -> None:
@@ -99,10 +91,9 @@ def test_partial_workouts_and_periods(client: TestClient, user_a: SignedInUser) 
     [item] = stats(client, user_a, period="quarter")["programs"]
     assert (item["done"], item["partial"]) == (0, 1)
 
-    year = stats(client, user_a, period="year")
+    year = stats(client, user_a, period="year")["total"]
     assert year["bucket"] == "month"
-    months = year["programs"][0]["parts"][1:]
-    assert all(date.fromisoformat(part["first"]).day == 1 for part in months)
+    assert all(date.fromisoformat(part["first"]).day == 1 for part in year["parts"][1:])
     everything = stats(client, user_a, period="all")
     assert everything["first"] == (local_today() - timedelta(days=400)).isoformat()
     assert everything["programs"][0]["missed"]["none"] == 400
@@ -208,12 +199,6 @@ def test_stats_are_personal(client: TestClient, user_a: SignedInUser, user_b: Si
 
 
 def test_period_parts() -> None:
-    weeks = list(period_parts(date(2026, 12, 2), date(2026, 12, 15), StatsBucket.WEEK))
-    assert weeks == [
-        (date(2026, 12, 2), date(2026, 12, 6)),
-        (date(2026, 12, 7), date(2026, 12, 13)),
-        (date(2026, 12, 14), date(2026, 12, 15)),
-    ]
     days = list(period_parts(date(2026, 12, 30), date(2027, 1, 1), StatsBucket.DAY))
     assert [first for first, _ in days] == [
         date(2026, 12, 30),

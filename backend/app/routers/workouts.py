@@ -17,7 +17,6 @@ from app.core.errors import ApiError
 from app.core.security import CurrentUser
 from app.models import Program, ProgramStatus, WorkoutSession, WorkoutStatus
 from app.schemas.errors import ErrorCode, ErrorResponse
-from app.schemas.old_pages import PracticeVersion
 from app.schemas.pagination import Pagination
 from app.schemas.stats import StatsPeriod, WorkoutStats
 from app.schemas.workouts import (
@@ -27,7 +26,6 @@ from app.schemas.workouts import (
     TodayProgram,
     TodayResponse,
     WorkoutMark,
-    WorkoutPlan,
     WorkoutSessionPage,
     WorkoutSessionResponse,
     WorkoutSetsUpdate,
@@ -35,7 +33,6 @@ from app.schemas.workouts import (
     WorkoutUpdate,
 )
 from app.services.local_dates import user_today
-from app.services.old_pages import kind_of, old_marks, old_planned
 from app.services.program_log import (
     LogRow,
     break_days,
@@ -139,9 +136,6 @@ def session_response(db: Session, workout: WorkoutSession) -> WorkoutSessionResp
     program = db.get_one(Program, workout.program_id)
     plan = plan_of(workout)
     places = places_of(plan)
-    warmup, old_sets = old_marks(
-        [(row.exercise_index, row.set_index, row.counts, row.done) for row in workout.sets]
-    )
     return WorkoutSessionResponse(
         id=workout.id,
         program_id=workout.program_id,
@@ -168,10 +162,6 @@ def session_response(db: Session, workout: WorkoutSession) -> WorkoutSessionResp
         finished_at=workout.finished_at,
         created_at=workout.created_at,
         updated_at=workout.updated_at,
-        kind=kind_of(document_of(program.current)),
-        planned=old_planned(plan, program.weekdays),
-        warmup_done=warmup,
-        sets=old_sets,
     )
 
 
@@ -195,26 +185,17 @@ def _today_program(db: Session, program: Program, log: list[LogRow], today: date
     workout = current_workout(db, program, today)
     document = document_of(program.current)
     place = place_in(program, log, program.current)
-    options: list[WorkoutPlan] = choices(document, place.sequence, place.done)
-    # Old pages know the short version of a one-workout program only.
-    short = next((item for item in options if item.short), None)
-    if short is not None and short.workout_index != options[0].workout_index:
-        short = None
     return TodayProgram(
         program_id=program.id,
         name=document.name,
         weekdays=program.weekdays,
         scheduled=is_scheduled(program, today),
         session=session_response(db, workout) if workout else None,
-        choices=options,
+        choices=choices(document, place.sequence, place.done),
         next_date=next_scheduled_day(program, today + timedelta(days=1)),
         progress=progress(document, place),
         break_days=break_days(program, document, log, today),
         streak=streak(program, log, today),
-        kind=kind_of(document),
-        next_workout=old_planned(options[0], program.weekdays),
-        has_short_version=short is not None,
-        short_workout=None if short is None else old_planned(short, program.weekdays),
     )
 
 
@@ -302,7 +283,6 @@ def start_my_workout(
             body.day,
             workout_index=body.workout_index,
             variant_index=body.variant_index,
-            short=body.version is PracticeVersion.SHORT,
             started_at=started_at,
         )
     except WorkoutExistsError:
@@ -392,7 +372,6 @@ def update_my_workout(
             workout,
             today,
             variant_index=body.variant_index,
-            warmup_done=body.warmup_done,
             note=body.note,
             finished=body.finished,
             late=was_open_at(user, workout, made_at),
@@ -406,8 +385,6 @@ def update_my_workout(
         raise ApiError(409, ErrorCode.WORKOUT_SKIPPED) from None
     except NoSuchWorkoutError:
         raise ApiError(422, ErrorCode.WORKOUT_CHOICE_INVALID) from None
-    except SetNotFoundError:
-        raise ApiError(422, ErrorCode.WORKOUT_ITEM_NOT_FOUND) from None
     db.commit()
     return session_response(db, workout)
 
@@ -526,9 +503,9 @@ def get_my_workout_stats(
         uuid.UUID | None, Query(description="Only this program, also an archived one.")
     ] = None,
 ) -> WorkoutStats:
-    """The member's workout statistics over a period, per program: each week (month, for a
-    year or all time) with its scheduled, counted, partial and missed days; the missed
-    days by reason; the completion, the sets and the streak."""
+    """The member's workout statistics over a period: the counted workouts of every day
+    (month, for a year or all time), and per program its scheduled, counted and partial
+    days, the missed days by reason, the completion, the sets and the streak."""
     program = None
     if program_id is not None:
         program = get_program(db, user, program_id)

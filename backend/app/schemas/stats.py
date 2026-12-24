@@ -7,7 +7,6 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from app.models import ProgramStatus
-from app.schemas.old_pages import ProgramKind
 from app.schemas.programs import Streak
 
 
@@ -23,10 +22,9 @@ class StatsPeriod(StrEnum):
 
 class StatsBucket(StrEnum):
     """How a period is split for a chart: days for a month or a quarter, calendar months
-    for a year or all time. Old pages only: ISO weeks (Monday to Sunday) instead of days."""
+    for a year or all time."""
 
     DAY = "day"
-    WEEK = "week"
     MONTH = "month"
 
 
@@ -38,32 +36,16 @@ class MissedCounts(BaseModel):
     none: int = Field(default=0, description="A past day with no workout and no reason.")
 
 
-class StatsPeriodPart(BaseModel):
-    """One week or month of the period, cut to the period's days."""
-
-    first: date
-    last: date
-    scheduled: int = Field(
-        description="The program's scheduled days in this part while it was active: the "
-        "target to compare with."
-    )
-    done: int = Field(description="Workouts that counted (at least 70% of the sets).")
-    partial: int = Field(description="Finished workouts that did not count.")
-    missed: int = Field(description="Missed scheduled days, with or without a reason.")
-
-
 class ProgramStats(BaseModel):
     """A program's statistics in the period."""
 
     program_id: uuid.UUID
-    kind: ProgramKind
     status: ProgramStatus
     name: str
     target_per_week: int = Field(description="The program's days per week.")
-    parts: list[StatsPeriodPart] = Field(description="The period's weeks or months, oldest first.")
     scheduled: int = Field(description="Scheduled days in the period while the program was active.")
-    done: int
-    partial: int
+    done: int = Field(description="Workouts that counted (at least 70% of the sets).")
+    partial: int = Field(description="Finished workouts that did not count.")
     missed: MissedCounts
     completion: float | None = Field(
         description="Counted workouts divided by the finished, partial and missed ones "
@@ -72,8 +54,6 @@ class ProgramStats(BaseModel):
     )
     sets_done: int = Field(description="Sets ticked off in the period's workouts.")
     sets_total: int = Field(description="Sets planned in the period's workouts.")
-    warmups_planned: int = Field(description="Old pages only.")
-    warmups_done: int = Field(description="Old pages only.")
     streak: Streak = Field(
         description="The streak up to today and the best one, not cut to the period."
     )
@@ -104,7 +84,6 @@ class WorkoutStats(BaseModel):
     """The member's workout statistics over a period."""
 
     period: StatsPeriod
-    bucket: StatsBucket = Field(description="Old pages only: how `programs[].parts` are split.")
     first: date = Field(description="The first day of the period.")
     last: date = Field(description="The last day of the period: the member's today.")
     total: StatsTotal
