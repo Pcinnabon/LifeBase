@@ -338,6 +338,14 @@
     "popcorn": {
       "title": "The empty watchlist",
       "note": "A slow push-in while the small details fade in."
+    },
+    "pages": {
+      "title": "Pages filled with a drawing",
+      "note": "The drawing moves once for about two seconds and rests; only the flag keeps waving. The colour is the section's, on shared pages a calmer lime.",
+      "done": "All done for today",
+      "choose": "No sections yet",
+      "offline": "No network",
+      "failed": "Could not load"
     }
   },
   "buttons": {
@@ -491,6 +499,20 @@
   "cards": {
     "title": "Cards",
     "intro": "A card groups one thing: a header with an optional action, content and buttons.",
+    "rows": {
+      "title": "White blocks and rows",
+      "note": "A page puts its content into white blocks; on a phone they run from edge to edge. Rows are parted by hairlines and lead further.",
+      "heading": "Today",
+      "rate": "Rate watched titles",
+      "rateText": "3 unrated",
+      "weight": "Log weight",
+      "weightText": "Last recorded yesterday"
+    },
+    "order": {
+      "title": "A list in order",
+      "note": "A row is pulled by its handle or moved with the arrows, which also work from a keyboard.",
+      "items": ["Strength training", "Coordination", "Stretching"]
+    },
     "parts": {
       "title": "Parts of a card",
       "note": "On the left in the Workouts tone, on the right in the brand."
@@ -741,6 +763,22 @@
       "offline": "You’re offline",
       "reconnect": "Reconnect to make changes",
       "refresh": "Refresh"
+    },
+    "hero": {
+      "title": "The main task",
+      "note": "One task a day stands in the bar and takes its section's colour. The bar turns white when it scrolls away.",
+      "workouts": {
+        "category": "Strength · Week 3",
+        "name": "Back and shoulders",
+        "detail": "5 exercises · 15 sets",
+        "action": "Start"
+      },
+      "health": {
+        "category": "Health",
+        "name": "Log weight",
+        "detail": "Yesterday · 72.4 kg",
+        "action": "Log weight"
+      }
     },
     "messages": {
       "title": "Messages and notices",

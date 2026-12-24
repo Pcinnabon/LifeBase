@@ -22,7 +22,7 @@ export function BreakOfferNotice({
     <div
       role="group"
       aria-label={t('workouts.breakOffer.label')}
-      className="space-y-3 rounded-lg border border-dashed p-3 text-sm"
+      className="grid gap-3 text-[0.9375rem]/5.5"
     >
       <p>
         {t('workouts.breakOffer.text', {

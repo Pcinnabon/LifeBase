@@ -1,113 +1,351 @@
-import { screen, within, waitFor } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
-import { demoUser, fakeApi } from '@/test/fakeApi'
-import { demoWatchlist, fakeWatchlists } from '@/test/fakeWatchlists'
-import { demoTitle } from '@/test/fakeTitles'
-import { demoPractice, demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
-import { renderRoute } from '@/test/render'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  getGetCurrentUserQueryKey,
+  getGetWorkoutsTodayQueryKey,
+  type UserResponse,
+} from '@/api/generated'
+import { hideToast } from '@/components/toastStore'
+import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
+import { CALENDAR_TODAY, demoEntry, fakeCalendar } from '@/test/fakeCalendar'
 import { combine } from '@/test/fakePrograms'
+import { demoTitle } from '@/test/fakeTitles'
+import { demoWatchlist, fakeWatchlists } from '@/test/fakeWatchlists'
 import { fakeWeights } from '@/test/fakeWeights'
-import { fakeCalendar, demoEntry, CALENDAR_TODAY } from '@/test/fakeCalendar'
+import {
+  demoPractice,
+  demoToday,
+  fakeWorkouts,
+  newSession,
+} from '@/test/fakeWorkouts'
+import { renderRoute, testQueryClient } from '@/test/render'
+import { markFirstVisit } from './HomeVisit'
 
 afterEach(() => {
+  onlineManager.setOnline(true)
+  markFirstVisit(undefined)
+  for (let id = 0; id < 50; id += 1) hideToast(id)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-it('hides a skipped workout and removes a weight reminder after saving', async () => {
-  const workout = demoToday()
-  fakeApi(
-    demoUser({ enabled_sections: ['workouts'] }),
-    combine(
-      fakeWorkouts([workout]),
-      fakeCalendar([
-        demoEntry(CALENDAR_TODAY, 'rest', { program_id: workout.program_id }),
-      ]),
-      fakeWeights([], 70),
-    ),
-  )
-  const events = userEvent.setup()
-  renderRoute('/')
-  await events.type(await screen.findByLabelText('Weight today'), '71.2')
-  await events.click(screen.getByRole('button', { name: 'Save weight' }))
-  expect(await screen.findByText('All done for today')).toBeInTheDocument()
-  expect(screen.queryByLabelText('Weight today')).not.toBeInTheDocument()
-})
+const both: Partial<UserResponse> = {
+  enabled_sections: ['workouts', 'watchlist'],
+}
+const onlyWorkouts: Partial<UserResponse> = { enabled_sections: ['workouts'] }
 
-it('shows only the first scheduled workout in the saved order', async () => {
-  const first = demoToday({ name: 'Priority', program_id: 'priority' })
-  fakeApi(
-    demoUser({
-      enabled_sections: ['workouts'],
-      workout_program_order: [first.program_id],
-    }),
-    fakeWorkouts([demoToday({ name: 'Other' }), first]),
-  )
-  renderRoute('/')
-  expect(
-    await screen.findByRole('heading', { name: /Priority/ }),
-  ).toBeInTheDocument()
-  expect(
-    screen.queryByRole('heading', { name: /Other/ }),
-  ).not.toBeInTheDocument()
-})
+function open(user: Partial<UserResponse>, ...routes: FakeRoutes[]) {
+  const calls = fakeApi(demoUser(user), combine(...routes))
+  return { calls, ...renderRoute('/') }
+}
 
-it('prefers a series and opens every watching list together', async () => {
-  const counts = { total: 1, now: 1, pause: 0, done: 0, want: 0 }
-  const a = demoWatchlist('Series', { title_counts: counts })
-  const b = demoWatchlist('Movies', { title_counts: counts })
-  const calls = fakeApi(
-    demoUser({ enabled_sections: ['watchlist'] }),
-    fakeWatchlists([a, b], {
-      titles: [
-        demoTitle(a.id, 'Rivers', {
-          status: 'now',
-          kind: 'series',
-          season: 1,
-          episode: 3,
-        }),
-        demoTitle(b.id, 'Seas', {
-          status: 'now',
-          updated_at: '2026-02-01T00:00:00Z',
-        }),
-      ],
-    }),
+const counts = { total: 1, now: 1, pause: 0, done: 0, want: 0 }
+const weekend = demoWatchlist('Weekend', { title_counts: counts })
+const rivers = demoTitle(weekend.id, 'Rivers', {
+  status: 'now',
+  kind: 'series',
+  season: 1,
+  episode: 3,
+})
+const cinema = () => fakeWatchlists([weekend], { titles: [rivers] })
+const yesterday = { date: '2026-03-03', weight_kg: 72.4 }
+
+/** The titles of the rows under the main task. */
+const rows = () =>
+  [...document.querySelectorAll('[data-slot="block"] :is(button, a)')].map(
+    (row) => row.textContent,
   )
-  const events = userEvent.setup()
-  renderRoute('/')
-  await events.click(await screen.findByRole('button', { name: /Rivers/ }))
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Watching now' }),
-  )
-  expect(await dialog.findByText('Seas')).toBeInTheDocument()
-  await events.click(await dialog.findByText('Rivers'))
-  await events.click(await screen.findByRole('button', { name: '+1 episode' }))
-  const undo = await screen.findByRole('button', { name: 'Undo' })
-  await waitFor(() => expect(undo).toBeEnabled())
-  await events.click(undo)
-  await waitFor(() =>
+
+describe('the main task', () => {
+  it('is the first workout in the member’s order, then come the other tasks', async () => {
+    const priority = demoToday({ name: 'Priority', program_id: 'priority' })
+    open(
+      { ...both, workout_program_order: ['priority'] },
+      cinema(),
+      fakeWeights([yesterday]),
+      fakeWorkouts([demoToday({ name: 'Other' }), priority, demoPractice()]),
+    )
     expect(
-      calls.filter((call) => call.method === 'PATCH').map((call) => call.body),
-    ).toEqual([{ episode: 4 }, { episode: 3 }]),
-  )
+      await screen.findByRole('heading', { name: 'Day A · Push-ups' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Priority · Week 1')).toBeInTheDocument()
+    expect(screen.getByText('2 exercises · 5 sets')).toBeInTheDocument()
+    await waitFor(() =>
+      // At most two more, the practice first.
+      expect(rows()).toEqual([
+        'Morning routine3 items',
+        'Keep watching?Rivers · Season 1 · Episode 3',
+      ]),
+    )
+    expect(screen.queryByText(/Other/)).not.toBeInTheDocument()
+  })
+
+  it('is a started workout, also when it is a practice', async () => {
+    const practice = demoPractice()
+    const session = newSession(
+      '00000000-0000-4000-9000-0000000000aa',
+      practice.program_id,
+      practice.next_workout,
+      'practice',
+    )
+    open(
+      onlyWorkouts,
+      fakeWorkouts([demoToday(), { ...practice, session }]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Morning routine' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('0 of 3 items')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
+      'href',
+      `/workouts/sessions/${session.id}`,
+    )
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
+    await waitFor(() => expect(rows()).toEqual(['Home basicsDay A · Push-ups']))
+    // A row asks before it starts.
+    await userEvent.click(screen.getByRole('button', { name: /Home basics/ }))
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Home basics' }),
+    )
+    expect(dialog.getByText('2 exercises · 5 sets')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Start' }))
+    expect(await screen.findByText('0 of 5 sets')).toBeInTheDocument()
+  })
+
+  it('is the weight when nothing is trained today', async () => {
+    const { calls } = open(
+      both,
+      cinema(),
+      fakeWeights([yesterday]),
+      fakeWorkouts([demoToday({ scheduled: false })]),
+    )
+    const events = userEvent.setup()
+    expect(
+      await screen.findByRole('heading', { name: 'Log weight' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Yesterday · 72.4 kg')).toBeInTheDocument()
+    await events.click(screen.getByRole('button', { name: 'Log weight' }))
+    const field = await screen.findByLabelText('Weight, kg')
+    await events.type(field, '700')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await events.clear(field)
+    await events.type(field, '71,2{Enter}')
+    expect(await screen.findByText('Weight saved')).toBeInTheDocument()
+    expect(calls.find((call) => call.method === 'PUT')).toMatchObject({
+      path: '/api/v1/body-weights/2026-03-04',
+      body: { weight_kg: 71.2 },
+    })
+    // The film takes its place.
+    expect(
+      await screen.findByRole('heading', { name: 'Rivers' }),
+    ).toBeInTheDocument()
+  })
+
+  it('is what the member is watching when there is nothing else', async () => {
+    const movies = demoWatchlist('Movies', { title_counts: counts })
+    const { calls } = open(
+      { enabled_sections: ['watchlist'] },
+      fakeWatchlists([weekend, movies], {
+        titles: [
+          rivers,
+          demoTitle(movies.id, 'Seas', {
+            status: 'now',
+            updated_at: '2026-02-01T00:00:00Z',
+          }),
+        ],
+      }),
+    )
+    const events = userEvent.setup()
+    // A series goes before a movie, whatever was changed last.
+    expect(
+      await screen.findByRole('heading', { name: 'Rivers' }),
+    ).toBeInTheDocument()
+    await events.click(screen.getByRole('button', { name: 'Open Watching' }))
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Watching' }),
+    )
+    expect(await dialog.findByText('Seas')).toBeInTheDocument()
+    await events.click(await dialog.findByText('Rivers'))
+    await events.click(
+      await screen.findByRole('button', { name: '+1 episode' }),
+    )
+    const undo = await screen.findByRole('button', { name: 'Undo' })
+    await waitFor(() => expect(undo).toBeEnabled())
+    await events.click(undo)
+    await waitFor(() =>
+      expect(
+        calls
+          .filter((call) => call.method === 'PATCH')
+          .map((call) => call.body),
+      ).toEqual([{ episode: 4 }, { episode: 3 }]),
+    )
+  })
 })
 
-it('asks for the practice version before starting a session from home', async () => {
-  const calls = fakeApi(
-    demoUser({ enabled_sections: ['workouts'] }),
-    fakeWorkouts([demoPractice()]),
-  )
+it('asks for the version of a practice before starting it', async () => {
+  const { calls } = open(onlyWorkouts, fakeWorkouts([demoPractice()]))
   const events = userEvent.setup()
-  renderRoute('/')
-  await events.click(await screen.findByRole('button', { name: 'Start' }))
+  expect(await screen.findByText('Every day')).toBeInTheDocument()
+  expect(screen.getByText('Short or full version')).toBeInTheDocument()
+  await events.click(screen.getByRole('button', { name: 'Start' }))
   const dialog = within(
-    await screen.findByRole('dialog', { name: 'Morning routine' }),
+    await screen.findByRole('dialog', { name: 'Choose a version' }),
   )
   expect(calls.some((call) => call.method === 'POST')).toBe(false)
-  await events.click(dialog.getByRole('button', { name: 'Short version' }))
+  await events.click(dialog.getByRole('button', { name: 'Short · 1 item' }))
   expect(await screen.findByText('0 of 1 items')).toBeInTheDocument()
   expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
     version: 'short',
+  })
+})
+
+it('skips a workout with a reason and takes it back', async () => {
+  const workout = demoToday()
+  const { calls } = open(
+    onlyWorkouts,
+    fakeCalendar([
+      demoEntry(CALENDAR_TODAY, 'planned', { program_id: workout.program_id }),
+    ]),
+    fakeWorkouts([workout]),
+    fakeWeights(),
+  )
+  const events = userEvent.setup()
+  const [skip] = await screen.findAllByRole('button', { name: 'Skip' })
+  await events.click(skip)
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Why skip it?' }),
+  )
+  await events.click(dialog.getByRole('button', { name: 'Sick' }))
+  expect(await screen.findByText('All done for today')).toBeInTheDocument()
+  expect(screen.getByText('Workout skipped')).toBeInTheDocument()
+  await events.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() =>
+    expect(
+      calls
+        .filter((call) => call.path === '/api/v1/sessions/bulk-status')
+        .map((call) => call.body),
+    ).toEqual(
+      ['skipped_sick', null].map((status) => ({
+        from: CALENDAR_TODAY,
+        to: CALENDAR_TODAY,
+        program_id: workout.program_id,
+        status,
+      })),
+    ),
+  )
+  expect(
+    await screen.findByRole('heading', { name: 'Day A · Push-ups' }),
+  ).toBeInTheDocument()
+})
+
+describe('a day without tasks', () => {
+  it('says what comes tomorrow, in the member’s order', async () => {
+    const rest = { scheduled: false, next_date: '2026-03-05' }
+    open(
+      { ...onlyWorkouts, workout_program_order: ['balance'] },
+      fakeWorkouts([
+        demoToday(rest),
+        demoToday({ ...rest, name: 'Balance', program_id: 'balance' }),
+        demoToday({ scheduled: false, name: 'Later', program_id: 'later' }),
+      ]),
+      fakeWeights(),
+    )
+    expect(await screen.findByText('Time to relax.')).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('listitem').map((row) => row.textContent),
+    ).toEqual(['1Balance', '2Home basics'])
+  })
+
+  it('says that tomorrow is free', async () => {
+    open(
+      onlyWorkouts,
+      fakeWorkouts([demoToday({ scheduled: false })]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByText('Nothing planned for tomorrow yet.'),
+    ).toBeInTheDocument()
+  })
+})
+
+it('offers to set up the chosen sections after the first run', async () => {
+  const user = demoUser({
+    ...both,
+    completed_section_setups: ['watchlist'],
+  })
+  markFirstVisit(user.id)
+  open(user, fakeWorkouts([demoToday()]))
+  expect(
+    await screen.findByRole('heading', { name: 'Where shall we start?' }),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Set up workouts/ })).toHaveAttribute(
+    'href',
+    '/workouts',
+  )
+  expect(screen.queryByText('Set up watchlists')).not.toBeInTheDocument()
+})
+
+it('leads to the saved workouts when the rest needs a network', async () => {
+  fakeApi(demoUser(both))
+  onlineManager.setOnline(false)
+  const saved = testQueryClient()
+  saved.setQueryData(getGetCurrentUserQueryKey(), demoUser(both))
+  saved.setQueryData(getGetWorkoutsTodayQueryKey(), {
+    date: CALENDAR_TODAY,
+    programs: [demoToday({ scheduled: false })],
+  })
+  renderRoute('/', saved)
+  expect(
+    await screen.findByText('Saved sessions are available in Workouts.'),
+  ).toBeInTheDocument()
+  const page = within(screen.getByRole('main'))
+  expect(page.getByRole('link', { name: 'Workouts' })).toHaveAttribute(
+    'href',
+    '/workouts',
+  )
+})
+
+describe('when something does not load', () => {
+  const broken =
+    (path: string, state: { ok: boolean }): FakeRoutes =>
+    (request) =>
+      !state.ok && request.path.startsWith(path)
+        ? json(503, { error: { code: 'internal_error' } })
+        : undefined
+
+  it('offers to try again', async () => {
+    const state = { ok: false }
+    open(
+      { enabled_sections: ['watchlist'] },
+      broken('/api/v1/watchlists', state),
+      cinema(),
+    )
+    const events = userEvent.setup()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load tasks',
+    )
+    state.ok = true
+    await events.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Rivers' }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the tasks that did load', async () => {
+    open(
+      both,
+      broken('/api/v1/watchlists', { ok: false }),
+      fakeWorkouts([demoToday()]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Day A · Push-ups' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Some tasks did not load.',
+    )
   })
 })

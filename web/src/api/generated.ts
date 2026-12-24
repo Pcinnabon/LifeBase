@@ -1350,6 +1350,8 @@ export interface TodayProgram {
   program_id: string
   kind: ProgramKind
   name: string
+  /** The program's days: ISO weekdays, 1 = Monday ... 7 = Sunday. */
+  weekdays: number[]
   /** Today is one of the program's days. */
   scheduled: boolean
   /** Today's workout, if started. */

@@ -10621,6 +10621,14 @@
             "type": "string",
             "title": "Name"
           },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Weekdays",
+            "description": "The program's days: ISO weekdays, 1 = Monday ... 7 = Sunday."
+          },
           "scheduled": {
             "type": "boolean",
             "title": "Scheduled",
@@ -10683,6 +10691,7 @@
           "program_id",
           "kind",
           "name",
+          "weekdays",
           "scheduled",
           "session",
           "next_workout",

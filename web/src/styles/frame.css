@@ -173,6 +173,37 @@
   background: var(--tone);
   color: var(--on-tone);
 }
+[data-hero] :is(a, button):focus-visible {
+  outline-color: var(--on-tone);
+}
+
+/* A list the member puts in order. The held row is a little larger and has a soft shadow;
+   the others make room. */
+.sortable-row {
+  position: relative;
+}
+.sortable-row + .sortable-row {
+  border-top: 1px solid var(--outline-variant);
+}
+.sortable[data-dragging] {
+  user-select: none;
+}
+.sortable[data-dragging] .sortable-row:not([data-held]) {
+  transition: translate var(--duration-base) var(--motion-ease-out);
+}
+.sortable-row[data-held] {
+  z-index: 1;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-color: transparent;
+  border-radius: var(--shape-card);
+  background: var(--sheet);
+  box-shadow: 0 6px 20px #00000026;
+  scale: 1.03;
+}
+.dark .sortable-row[data-held] {
+  box-shadow: 0 6px 20px #0008;
+}
 
 /* A page that a drawing fills has one colour for the bar, the content and the menu. */
 [data-app]:has([data-summary]) {

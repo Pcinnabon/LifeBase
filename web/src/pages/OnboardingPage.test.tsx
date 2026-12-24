@@ -121,7 +121,7 @@ describe('OnboardingPage', () => {
     })
     await user.click(await screen.findByRole('link', { name: 'Today' }))
     // No sections chosen: the home page suggests turning some on.
-    expect(await screen.findByText('No sections yet')).toBeInTheDocument()
+    expect(await screen.findByText('Choose your sections')).toBeInTheDocument()
   })
 
   it('saves a free nickname chosen on the first step', async () => {

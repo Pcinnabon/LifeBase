@@ -9,11 +9,6 @@
   "system": "System",
   "invited": "Sign in to view your invitation",
   "settings": "Workout settings",
-  "order": "Program order",
-  "drag": "Drag a row or use the arrows. This order applies every day.",
-  "up": "Move up",
-  "down": "Move down",
-  "hintOrder": "Start any workout to bring it to the top.",
   "leaving": "Opening Google…",
   "offline": "You’re offline. Connect to sign in.",
   "expired": "Your session expired. Sign in again to continue."

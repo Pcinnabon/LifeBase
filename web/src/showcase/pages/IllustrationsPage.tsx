@@ -1,5 +1,9 @@
 import { useTranslation } from 'react-i18next'
+import { ChooseArt } from '@/illustrations/ChooseArt'
+import { DoneArt } from '@/illustrations/DoneArt'
+import { OfflineArt } from '@/illustrations/OfflineArt'
 import { PopcornIllustration } from '@/illustrations/Popcorn'
+import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { Block, Page, PageHeader, Replayable, Specimen } from '../parts'
 
 export function IllustrationsPage() {
@@ -21,6 +25,35 @@ export function IllustrationsPage() {
             )}
           </Replayable>
         </Specimen>
+      </Block>
+      <Block
+        title={t('illustrations.pages.title')}
+        note={t('illustrations.pages.note')}
+      >
+        <Replayable>
+          {(round) => (
+            <div key={round} className="grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ['done', DoneArt],
+                  ['choose', ChooseArt],
+                  ['offline', OfflineArt],
+                  ['failed', UnavailableArt],
+                ] as const
+              ).map(([key, Art]) => (
+                <Specimen
+                  key={key}
+                  label={t(`illustrations.pages.${key}`)}
+                  className="items-center"
+                >
+                  <div className="w-full max-w-66">
+                    <Art />
+                  </div>
+                </Specimen>
+              ))}
+            </div>
+          )}
+        </Replayable>
       </Block>
     </Page>
   )

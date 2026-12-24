@@ -71,6 +71,9 @@ function pairs(theme: Theme): Pair[] {
   )
   for (const [s, v] of Object.entries(theme.section)) {
     add(`${s}.onColor on ${s}.color`, v.onColor, v.color, TEXT)
+    if (v.strong) {
+      add(`${s}.strong`, v.strong.onColor, v.strong.color, TEXT)
+    }
     add(
       `${s}.onContainer on ${s}.container`,
       v.onContainer,

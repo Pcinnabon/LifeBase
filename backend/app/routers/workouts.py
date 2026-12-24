@@ -186,6 +186,7 @@ def get_my_today(
                 program_id=program.id,
                 kind=program.kind,
                 name=definition.name,
+                weekdays=program.weekdays,
                 scheduled=is_scheduled(program, today),
                 session=session_response(db, workout) if workout else None,
                 next_workout=planned_practice(definition, PracticeVersion.FULL)

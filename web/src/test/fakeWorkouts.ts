@@ -52,6 +52,7 @@ export function demoToday(changes: Partial<TodayProgram> = {}): TodayProgram {
     program_id: '00000000-0000-4000-9000-000000000001',
     kind: 'program',
     name: 'Home basics',
+    weekdays: [1, 3, 5],
     scheduled: true,
     session: null,
     next_workout: demoPlanned(),
@@ -91,6 +92,7 @@ export function demoPractice(
     program_id: '00000000-0000-4000-9000-000000000099',
     kind: 'practice',
     name: 'Morning routine',
+    weekdays: [1, 2, 3, 4, 5, 6, 7],
     has_short_version: true,
     next_workout: full,
     short_workout: shortVersion(full),
@@ -108,7 +110,8 @@ function shortVersion(planned: PlannedWorkout): PlannedWorkout {
   }
 }
 
-function newSession(
+/** A started workout. */
+export function newSession(
   id: string,
   programId: string,
   planned: PlannedWorkout,

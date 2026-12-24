@@ -49,7 +49,6 @@ export const routes: RouteObject[] = [
               { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
               { path: workouts.path, element: <WorkoutsPage /> },
               { path: workouts.setupPath, element: <WorkoutsSetupRoute /> },
-              { path: 'workouts/order', element: <WorkoutOrderPage /> },
               { path: 'workouts/new', element: <AddProgramPage /> },
               { path: 'workouts/practices/new', element: <AddPracticePage /> },
               { path: 'workouts/archive', element: <ArchivePage /> },
@@ -70,6 +69,7 @@ export const routes: RouteObject[] = [
               },
             ],
           },
+          { path: 'workouts/order', element: <WorkoutOrderPage /> },
           {
             path: 'sections',
             element: <SectionsPage />,

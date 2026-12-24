@@ -1,148 +1,142 @@
-import { ArrowDown, ArrowUp, GripVertical, Play } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useGetWorkoutsToday, type TodayProgram } from '@/api/generated'
-import { useCurrentUser, useSaveProfile } from '@/auth/session'
-import { Button } from '@/components/ui/button'
-import { errorMessage } from '@/i18n/errors'
-import { PageLoading } from '@/components/PageLoading'
+import { useSaveProfile } from '@/auth/session'
+import { Block } from '@/components/Block'
+import { LeaveGuard } from '@/components/LeaveGuard'
 import { LoadFailed } from '@/components/LoadFailed'
-import { useBegin } from './useBegin'
-import { workoutTitle } from './place'
+import { PageLoading } from '@/components/PageLoading'
+import { moved } from '@/components/sortable'
+import { SortableList } from '@/components/SortableList'
+import { BarSave } from '@/layout/BarSave'
+import { useCloseTarget } from '@/layout/closeTarget'
+import { Page } from '@/layout/Page'
+import { scheduleText } from './format'
+import { useInOrder } from './programOrder'
 
+const BACK = '/workouts'
+
+/** Which of today's workouts comes first on Today. */
 export function WorkoutOrderPage() {
-  const { t } = useTranslation()
-  const { t: s } = useTranslation('arrival')
-  // A cached profile may predate this preference.
-  const profile: { workout_program_order?: string[] } = useCurrentUser()
-  const order = profile.workout_program_order ?? []
   const today = useGetWorkoutsToday()
-  const save = useSaveProfile()
-  if (today.isPending) return <PageLoading />
-  if (today.isError) {
+  const inOrder = useInOrder()
+  if (today.data) {
     return (
-      <LoadFailed error={today.error} onRetry={() => void today.refetch()} />
+      <Order
+        saved={inOrder(
+          today.data.programs.filter((item) => item.kind === 'program'),
+        )}
+      />
     )
-  }
-  const rank = new Map(order.map((id, index) => [id, index]))
-  const programs = today.data.programs
-    .filter((item) => item.kind === 'program')
-    .sort(
-      (a, b) =>
-        (rank.get(a.program_id) ?? order.length) -
-        (rank.get(b.program_id) ?? order.length),
-    )
-  const pending = programs.filter((item) => !item.session || item.session.open)
-  function move(from: number, to: number) {
-    if (save.isPending || to < 0 || from === to) return
-    const ids = programs.map((item) => item.program_id)
-    const [moved] = ids.splice(from, 1)
-    ids.splice(to, 0, moved)
-    save.mutate({ data: { workout_program_order: ids } })
   }
   return (
-    <section className="grid gap-4 py-6" data-section="workouts">
-      <h1 className="font-heading text-lg font-bold">{s('settings')}</h1>
-      {pending.length > 1 && (
-        <p className="text-sm text-muted-foreground">{s('hintOrder')}</p>
+    <Frame>
+      {today.isError ? (
+        <LoadFailed error={today.error} onRetry={() => void today.refetch()} />
+      ) : (
+        <PageLoading />
       )}
-      {pending.map((item) => (
-        <StartRow key={item.program_id} item={item} />
-      ))}
-      <h2 className="font-bold">{s('order')}</h2>
-      {programs.length === 0 && <p>{t('workouts.emptyTitle')}</p>}
-      {programs.length > 1 && <p>{s('drag')}</p>}
-      {programs.map(({ program_id: id, name }, index) => (
-        <div
-          key={id}
-          data-program={id}
-          className="flex items-center gap-2 rounded-lg bg-card p-3"
-        >
-          {programs.length > 1 && (
-            <span
-              aria-hidden
-              className="touch-none cursor-grab p-2 active:cursor-grabbing active:bg-tone-container"
-              onPointerDown={(event) =>
-                event.currentTarget.setPointerCapture(event.pointerId)
-              }
-              onPointerUp={(event) => {
-                if (!event.currentTarget.hasPointerCapture(event.pointerId))
-                  return
-                const target = document
-                  .elementFromPoint(event.clientX, event.clientY)
-                  ?.closest('[data-program]')
-                  ?.getAttribute('data-program')
-                move(
-                  index,
-                  programs.findIndex((item) => item.program_id === target),
-                )
-              }}
-            >
-              <GripVertical />
-            </span>
-          )}
-          <strong className="min-w-0 flex-1 break-words">{name}</strong>
-          {index > 0 && (
-            <Button
-              variant="secondary"
-              className="size-11"
-              pending={save.isPending}
-              aria-label={s('up') + ' · ' + name}
-              onClick={() => move(index, index - 1)}
-            >
-              <ArrowUp />
-            </Button>
-          )}
-          {index < programs.length - 1 && (
-            <Button
-              variant="secondary"
-              className="size-11"
-              pending={save.isPending}
-              aria-label={s('down') + ' · ' + name}
-              onClick={() => move(index, index + 1)}
-            >
-              <ArrowDown />
-            </Button>
-          )}
-        </div>
-      ))}
-      {save.error && <p role="alert">{errorMessage(t, save.error)}</p>}
-    </section>
+    </Frame>
   )
 }
-function StartRow({ item }: { item: TodayProgram }) {
-  const { t } = useTranslation()
-  const { start, begin } = useBegin(item)
+
+function Frame({
+  tools,
+  children,
+}: {
+  tools?: React.ReactNode
+  children: React.ReactNode
+}) {
+  const { t } = useTranslation('today')
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-card p-4">
-      <div className="min-w-28 flex-1 break-words">
-        <strong>{item.name}</strong>
-        <p className="text-sm text-muted-foreground">
-          {workoutTitle(item.session?.planned ?? item.next_workout)}
+    <Page
+      title={t('order')}
+      section="workouts"
+      back={BACK}
+      close={useCloseTarget()}
+      tools={tools}
+    >
+      {children}
+    </Page>
+  )
+}
+
+function Order({ saved }: { saved: TodayProgram[] }) {
+  const { t, i18n } = useTranslation()
+  const { t: day } = useTranslation('today')
+  const navigate = useNavigate()
+  const save = useSaveProfile()
+  // Only the moved order is kept here: what is on the server may still change.
+  const [ids, setIds] = useState<string[]>()
+  const [done, setDone] = useState(false)
+  const items = ids
+    ? ids
+        .map((id) => saved.find((item) => item.program_id === id))
+        .filter((item) => item !== undefined)
+    : saved
+  const changed = !done && items.some((item, index) => item !== saved[index])
+  const store = () =>
+    save.mutateAsync({
+      data: { workout_program_order: items.map((item) => item.program_id) },
+    })
+  const saveAndLeave = () =>
+    void store().then(
+      () => setDone(true),
+      // The reason stands above the list.
+      () => undefined,
+    )
+  // The guard has to see that nothing is unsaved before the page is left.
+  useEffect(() => {
+    if (done) void navigate(BACK)
+  }, [done, navigate])
+  return (
+    <Frame
+      tools={
+        <BarSave
+          changed={changed}
+          pending={save.isPending}
+          onSave={saveAndLeave}
+        />
+      }
+    >
+      <Block>
+        <p className="text-sm/5 text-muted-foreground">
+          {items.length > 0 ? day('orderText') : day('orderEmpty')}
         </p>
-      </div>
-      {item.session ? (
-        <Button asChild variant="secondary">
-          <Link to={`/workouts/sessions/${item.session.id}`}>
-            <Play />
-            {t('workouts.today.continue')}
-          </Link>
-        </Button>
-      ) : (
-        <Button
-          variant="secondary"
-          pending={start.isPending}
-          onClick={() => begin()}
+        {save.error ? (
+          <p role="alert" className="text-sm/5 text-destructive">
+            {day('orderFailed')}
+          </p>
+        ) : null}
+        <SortableList
+          items={items}
+          itemKey={(item) => item.program_id}
+          name={(item) => item.name}
+          disabled={save.isPending}
+          onMove={(from, to) =>
+            setIds(
+              moved(
+                items.map((item) => item.program_id),
+                from,
+                to,
+              ),
+            )
+          }
         >
-          <Play />
-          {t(
-            item.scheduled
-              ? 'workouts.today.start'
-              : 'workouts.today.trainAnyway',
+          {(item) => (
+            <>
+              <strong className="block text-base/5.5 font-semibold">
+                {item.name}
+              </strong>
+              <small className="mt-0.75 block text-sm/5 text-muted-foreground">
+                {scheduleText(t, i18n.language, item.weekdays)}
+              </small>
+            </>
           )}
-        </Button>
-      )}
-      {start.error && <p role="alert">{errorMessage(t, start.error)}</p>}
-    </div>
+        </SortableList>
+      </Block>
+      <LeaveGuard changed={changed} text={day('orderUnsaved')} onSave={store} />
+    </Frame>
   )
 }

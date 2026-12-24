@@ -133,6 +133,8 @@
   --on-health: #002021;
   --health-container: #CEFAFC;
   --on-health-container: #00686C;
+  --health-strong: #00686C;
+  --on-health-strong: #FFFFFF;
   --rating-1: #6B6F78;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #ECEDF0;
@@ -233,6 +235,8 @@
   --on-health: #001B1C;
   --health-container: #023538;
   --on-health-container: #5CE9F0;
+  --health-strong: #00686C;
+  --on-health-strong: #FFFFFF;
   --rating-1: #70747E;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #2A2D33;
@@ -319,8 +323,8 @@
 }
 
 [data-section='health'] {
-  --tone: var(--health);
-  --on-tone: var(--on-health);
+  --tone: var(--health-strong);
+  --on-tone: var(--on-health-strong);
   --tone-container: var(--health-container);
   --on-tone-container: var(--on-health-container);
 }

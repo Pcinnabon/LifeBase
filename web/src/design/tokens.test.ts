@@ -132,7 +132,7 @@ describe('renderCss', () => {
     expect(css).toContain('  --color-rating-10: var(--rating-10);')
     expect(css).toContain('  --color-tone: var(--tone);')
     expect(css).toContain(
-      "[data-section='health'] {\n  --tone: var(--health);\n  --on-tone: var(--on-health);",
+      "[data-section='health'] {\n  --tone: var(--health-strong);\n  --on-tone: var(--on-health-strong);",
     )
     expect(css).toContain(':root {\n  --tone: var(--primary);')
     expect(css).toContain(

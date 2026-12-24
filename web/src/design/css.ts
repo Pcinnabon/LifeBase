@@ -39,6 +39,12 @@ function themeBlock(name: string, theme: Theme): string {
       `  --${s}-container: ${c.container};`,
       `  --on-${s}-container: ${c.onContainer};`,
     )
+    if (c.strong) {
+      lines.push(
+        `  --${s}-strong: ${c.strong.color};`,
+        `  --on-${s}-strong: ${c.strong.onColor};`,
+      )
+    }
   }
   theme.rating.forEach((r, i) => {
     lines.push(
@@ -116,12 +122,13 @@ function toneBlock(tokens: Tokens): string {
       'on-primary-container',
     ]),
   ]
-  for (const section of Object.keys(tokens.themes.light.section)) {
+  for (const [section, c] of Object.entries(tokens.themes.light.section)) {
     const s = kebab(section)
+    const fill = c.strong ? `${s}-strong` : s
     blocks.push(
       block(`[data-section='${s}']`, [
-        s,
-        `on-${s}`,
+        fill,
+        `on-${fill}`,
         `${s}-container`,
         `on-${s}-container`,
       ]),

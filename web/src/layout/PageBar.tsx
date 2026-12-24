@@ -6,12 +6,15 @@ import type { Section } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { syncStatusBar } from './statusBar'
 
+/** Whose colour a page takes. Health is not a section of its own yet, only a task. */
+export type PageTone = Section | 'health'
+
 export interface PageBarProps {
   title: string
   /** A second, smaller line under the title. */
   sub?: ReactNode
   /** The section whose colour the bar takes; without one the bar is white. */
-  section?: Section
+  section?: PageTone
   /** Keeps the bar white inside a section (the main task of Today has scrolled away). */
   plain?: boolean
   /** One level up. */

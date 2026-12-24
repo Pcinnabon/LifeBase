@@ -40,7 +40,7 @@ describe('pages and navigation of a signed-in user', () => {
   it('suggests enabling sections when none are on', async () => {
     fakeApi(demoUser({ enabled_sections: [] }))
     renderRoute('/')
-    expect(await screen.findByText('No sections yet')).toBeInTheDocument()
+    expect(await screen.findByText('Choose your sections')).toBeInTheDocument()
     expect(
       within(screen.getByRole('main')).getByRole('link', { name: /sections/i }),
     ).toHaveAttribute('href', '/sections')

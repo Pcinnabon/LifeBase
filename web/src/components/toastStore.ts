@@ -5,6 +5,8 @@ export interface ToastMessage {
   text: string
   /** The section whose colour the glyph takes. */
   section?: string
+  /** Something did not work: another glyph, read out at once. */
+  failed?: boolean
   action?: { label: string; onSelect: () => void }
 }
 

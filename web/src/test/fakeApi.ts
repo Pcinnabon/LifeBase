@@ -100,6 +100,8 @@ export function fakeApi(
         return json(200, { username, available: username !== TAKEN_USERNAME })
       }
       if (path === '/api/v1/auth/me' && method === 'PATCH') {
+        const answer = routes?.({ method, path, body })
+        if (answer) return answer
         if (
           body !== null &&
           typeof body === 'object' &&
