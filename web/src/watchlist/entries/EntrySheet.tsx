@@ -54,10 +54,7 @@ interface Props {
 export function EntrySheet({ entry, onClose }: Props) {
   return (
     <Dialog open={entry !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="max-h-[92svh] gap-0 overflow-y-auto p-0 sm:max-w-lg max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none"
-        showCloseButton
-      >
+      <DialogContent sheet showCloseButton className="gap-0 p-0 max-md:px-0">
         {entry ? (
           <EntryForm key={entry.id} entry={entry} onDone={onClose} />
         ) : null}
@@ -233,7 +230,7 @@ function EntryForm({
                 <div className="col-span-2 flex flex-wrap justify-end gap-2">
                   <Button
                     type="button"
-                    disabled={saving}
+                    pending={saving}
                     variant="secondary"
                     className="h-11"
                     onClick={() => void stepEpisode((episode ?? 0) + 1)}
@@ -410,7 +407,7 @@ function EntryForm({
         >
           {t('entries.sheet.delete')}
         </Button>
-        <Button type="submit" className="flex-1" disabled={saving}>
+        <Button type="submit" className="flex-1" pending={saving}>
           {t('common.save')}
         </Button>
       </div>

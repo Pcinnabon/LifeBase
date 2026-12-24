@@ -34,15 +34,15 @@ export function BreakOfferNotice({
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
-          disabled={answer.isPending}
+          pending={answer.isPending}
           onClick={() => reply('accept_break')}
         >
           {t('workouts.breakOffer.accept')}
         </Button>
         <Button
           size="sm"
-          variant="outline"
-          disabled={answer.isPending}
+          variant="secondary"
+          pending={answer.isPending}
           onClick={() => reply('decline_break')}
         >
           {t('workouts.breakOffer.decline')}

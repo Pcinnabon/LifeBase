@@ -91,7 +91,7 @@ export function AddPracticePage() {
       )}
       <div className="flex justify-between gap-2">
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={step === 0}
           onClick={() => setStep(0)}
         >

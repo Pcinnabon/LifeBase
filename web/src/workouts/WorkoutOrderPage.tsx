@@ -80,7 +80,7 @@ export function WorkoutOrderPage() {
             <Button
               variant="secondary"
               className="size-11"
-              disabled={save.isPending}
+              pending={save.isPending}
               aria-label={s('up') + ' · ' + name}
               onClick={() => move(index, index - 1)}
             >
@@ -91,7 +91,7 @@ export function WorkoutOrderPage() {
             <Button
               variant="secondary"
               className="size-11"
-              disabled={save.isPending}
+              pending={save.isPending}
               aria-label={s('down') + ' · ' + name}
               onClick={() => move(index, index + 1)}
             >
@@ -125,7 +125,7 @@ function StartRow({ item }: { item: TodayProgram }) {
       ) : (
         <Button
           variant="secondary"
-          disabled={start.isPending}
+          pending={start.isPending}
           onClick={() => begin()}
         >
           <Play />

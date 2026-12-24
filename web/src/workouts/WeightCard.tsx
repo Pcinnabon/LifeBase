@@ -45,7 +45,7 @@ export function WeightCard() {
             }
           />
         ) : null}
-        <Button asChild variant="outline">
+        <Button asChild variant="secondary">
           <Link to="/workouts/weight">{t('workouts.weight.open')}</Link>
         </Button>
       </CardContent>

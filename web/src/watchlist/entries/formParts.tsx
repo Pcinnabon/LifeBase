@@ -84,7 +84,7 @@ export function StatusPicker({
         <Button
           key={status}
           type="button"
-          variant={value === status ? 'default' : 'outline'}
+          variant={value === status ? 'default' : 'secondary'}
           aria-pressed={value === status}
           onClick={() => onChange(status)}
           className="h-auto min-h-9 py-1.5 leading-tight whitespace-normal"

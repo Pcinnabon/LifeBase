@@ -205,7 +205,7 @@ function Controls({ settings }: { settings: Settings }) {
         </span>
       </label>
       <Button
-        variant="outline"
+        variant="secondary"
         onClick={() => {
           set('full', '1')
           if (document.fullscreenEnabled)
@@ -357,7 +357,7 @@ function Shell() {
       {full && (
         <Button
           className="fixed right-[calc(0.5rem+env(safe-area-inset-right))] top-[calc(0.5rem+env(safe-area-inset-top))] z-30 size-10 bg-background/90"
-          variant="outline"
+          variant="secondary"
           aria-label={t('controls.collapse')}
           title={t('controls.collapse')}
           onClick={() => {

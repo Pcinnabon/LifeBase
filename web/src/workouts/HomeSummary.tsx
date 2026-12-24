@@ -154,7 +154,11 @@ export function HomeWorkout({
         </>
       )}
       <Dialog open={dialog} onOpenChange={show}>
-        <DialogContent data-section="workouts" aria-describedby={undefined}>
+        <DialogContent
+          showCloseButton
+          data-section="workouts"
+          aria-describedby={undefined}
+        >
           <DialogTitle>{practice ? item.name : day('reason')}</DialogTitle>
           {practice
             ? (['short', 'full'] as const).map((version) => (
@@ -245,7 +249,8 @@ export function HomeWeight({ stats }: { stats: BodyWeightStats }) {
         <Button
           className="size-12"
           aria-label={day('save')}
-          disabled={typeof weight !== 'number' || put.isPending}
+          disabled={typeof weight !== 'number'}
+          pending={put.isPending}
         >
           <Check />
         </Button>

@@ -49,7 +49,7 @@ export function WatchlistPage() {
         <p role="alert" className="text-destructive">
           {errorMessage(t, query.error)}
         </p>
-        <Button asChild variant="outline">
+        <Button asChild variant="secondary">
           <Link to="/watchlist">{t('watchlist.allWatchlists')}</Link>
         </Button>
       </div>
@@ -84,7 +84,7 @@ export function WatchlistPage() {
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setDialog('people')}
           >

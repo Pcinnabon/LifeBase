@@ -1,48 +1,32 @@
-/* One inset stroke follows the bottom corners without a border seam. */
-input[data-slot='input'] {
-  min-height: 3rem;
-  padding: 0.625rem 0.9375rem;
-  font-size: 1.0625rem;
-  line-height: 1.5rem;
-  border-color: transparent;
-  box-shadow: inset 0 -1px var(--input);
-}
-input[data-slot='input']#username,
-input[data-slot='input']#demo-nick,
-input[data-slot='input'][type='search'] {
-  padding-inline-start: 2.5rem;
-}
-/* Keep the field name visible even when the demo starts with a value. */
-[data-onboarding] label[for='email'],
-[data-onboarding] label[for='display-name'],
-[data-onboarding] label[for='username'],
-[data-onboarding] label[for='demo-email'],
-[data-onboarding] label[for='demo-name'],
-[data-onboarding] label[for='demo-nick'] {
+/* The first run and the profile keep the name of a field inside its row until their
+   pages move to Field.tsx (step 11.3). */
+[data-onboarding]
+  label:is(
+    [for='email'],
+    [for='display-name'],
+    [for='username'],
+    [for='demo-email'],
+    [for='demo-name'],
+    [for='demo-nick']
+  ) {
   position: absolute;
   z-index: 1;
-  top: 0.45rem;
-  left: 1rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--muted-foreground);
+  top: 0.5rem;
+  left: 0;
 }
 [data-onboarding] input[data-slot='input'] {
-  min-height: 3.5rem;
-  padding-block: 1.375rem 0.375rem;
+  height: 4rem;
+  padding-block: 1.75rem 0.75rem;
+}
+[data-onboarding] input:is(#demo-nick, #username) {
+  padding-inline-start: 1.25rem;
 }
 [data-onboarding] span:has(+ :is(#demo-nick, #username)) {
-  left: 1rem;
+  left: 0;
   top: calc(50% + 0.5rem);
 }
 [data-onboarding] :is(#demo-nick-status, #username-status) {
   font-size: 0.875rem;
-}
-input[data-slot='input']:focus-visible {
-  box-shadow: inset 0 -2px var(--primary);
-}
-input[data-slot='input'][aria-invalid='true'] {
-  box-shadow: inset 0 -2px var(--error);
 }
 /* Neutral outlines disappear in both themes, including portalled dialogs.
    Keep the semantic stroke colours for focus, errors and section selection. */
@@ -53,12 +37,6 @@ input[data-slot='input'][aria-invalid='true'] {
 :root,
 .dark {
   --border: transparent;
-}
-[data-variant='outline']:not(:focus-visible):not([aria-invalid='true']),
-:where(button, input, textarea, select).border-input:not(:focus-visible):not(
-    [aria-invalid='true']
-  ):not([data-done='true']):not([data-checked]):not([aria-pressed='true']) {
-  border-color: transparent;
 }
 .ring-foreground\/10:not(:focus-visible) {
   --tw-ring-color: transparent;
@@ -114,26 +92,4 @@ input[data-slot='input'][aria-invalid='true'] {
       right;
   background-size: var(--corner) 100%;
   background-repeat: no-repeat;
-}
-
-:root:not(.dark) input[data-slot='input'] {
-  background-color: var(--background);
-}
-[data-slot='dialog-content'] {
-  padding: 1.5rem clamp(1.25rem, 5vw, 1.5rem);
-  gap: 1.25rem;
-  max-height: min(90dvh, 100% - 2rem);
-  overflow-y: auto;
-}
-[data-slot='dialog-title'] {
-  padding-inline-end: 2rem;
-  line-height: 1.45;
-}
-[data-slot='dialog-content'] > [data-slot='dialog-close'] {
-  top: 1.25rem;
-  right: 1rem;
-}
-[data-slot='dialog-footer'] {
-  margin-inline: 0;
-  margin-bottom: 0;
 }

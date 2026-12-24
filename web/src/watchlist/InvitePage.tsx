@@ -71,7 +71,7 @@ function Preview({ token }: { token: string }) {
       <FullScreen>
         <div className="space-y-6 text-center">
           <p role="alert">{errorMessage(t, preview.error)}</p>
-          <Button asChild variant="outline">
+          <Button asChild variant="secondary">
             <Link to="/">{t('invite.home')}</Link>
           </Button>
         </div>
@@ -140,7 +140,7 @@ function Invitation({
         {invite.already_member ? (
           <div className="space-y-3">
             <p role="status">{t('invite.alreadyMember')}</p>
-            <Button size="lg" className="w-full" onClick={open}>
+            <Button className="w-full" onClick={open}>
               {t('invite.open')}
             </Button>
           </div>
@@ -152,9 +152,8 @@ function Invitation({
               </p>
             ) : null}
             <Button
-              size="lg"
               className="w-full"
-              disabled={accept.isPending}
+              pending={accept.isPending}
               onClick={() => accept.mutate({ token })}
             >
               {t('invite.accept')}

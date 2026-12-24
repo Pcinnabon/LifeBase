@@ -74,7 +74,7 @@ export function EntryFiltersBar({ watchlist, filters, onChange }: Props) {
           return (
             <Button
               key={key}
-              variant={pressed ? 'default' : 'outline'}
+              variant={pressed ? 'default' : 'secondary'}
               size="sm"
               className="rounded-full"
               aria-pressed={pressed}
@@ -118,7 +118,7 @@ export function EntryFiltersBar({ watchlist, filters, onChange }: Props) {
           ))}
         </NativeSelect>
         <Button
-          variant="outline"
+          variant="secondary"
           aria-expanded={showMore}
           onClick={() => setShowMore(!showMore)}
         >

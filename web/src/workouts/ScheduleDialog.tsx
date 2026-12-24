@@ -39,7 +39,7 @@ export function ScheduleDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent sheet>
         {/* Mounted only while open, so it starts from the program's current days. */}
         {open ? (
           <ScheduleForm
@@ -108,11 +108,11 @@ function ScheduleForm({
         </p>
       ) : null}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" disabled={!ready || pending}>
+        <Button type="submit" disabled={!ready} pending={pending}>
           {submit}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {t('common.cancel')}
         </Button>
       </DialogFooter>
     </form>

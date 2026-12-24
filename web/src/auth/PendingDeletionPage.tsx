@@ -26,12 +26,12 @@ export function PendingDeletionPage({ scheduledAt }: { scheduledAt: string }) {
         </p>
         {error ? <p role="alert">{errorMessage(t, error)}</p> : null}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+          <Button pending={cancel.isPending} onClick={() => cancel.mutate()}>
             {t('deletion.cancel')}
           </Button>
           <Button
-            variant="outline"
-            disabled={signOut.isPending}
+            variant="secondary"
+            pending={signOut.isPending}
             onClick={() => signOut.mutate({ data: null })}
           >
             {t('auth.signOut')}

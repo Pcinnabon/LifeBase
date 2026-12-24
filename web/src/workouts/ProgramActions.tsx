@@ -69,7 +69,7 @@ export function ProgramActions({ program }: { program: ProgramResponse }) {
             {t('workouts.actions.restore')}
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             onClick={() => {
               setAgainFrom(deviceToday())
               setOpen('again')
@@ -80,28 +80,28 @@ export function ProgramActions({ program }: { program: ProgramResponse }) {
         </>
       ) : (
         <>
-          <Button variant="outline" asChild>
+          <Button variant="secondary" asChild>
             <Link to={`/workouts/programs/${program.id}/edit`}>
               {t('workouts.editor.edit')}
             </Link>
           </Button>
-          <Button variant="outline" onClick={() => setOpen('schedule')}>
+          <Button variant="secondary" onClick={() => setOpen('schedule')}>
             {t('workouts.actions.schedule')}
           </Button>
         </>
       )}
       <Button
-        variant="outline"
+        variant="secondary"
         onClick={() => downloadProgram(program.definition)}
       >
         {t('workouts.actions.download')}
       </Button>
       {archived ? (
-        <Button variant="outline" onClick={() => setOpen('delete')}>
+        <Button variant="destructive" onClick={() => setOpen('delete')}>
           {t('workouts.actions.delete')}
         </Button>
       ) : (
-        <Button variant="outline" onClick={() => setOpen('archive')}>
+        <Button variant="secondary" onClick={() => setOpen('archive')}>
           {t('workouts.actions.archive')}
         </Button>
       )}

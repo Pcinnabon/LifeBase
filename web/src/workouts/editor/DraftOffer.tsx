@@ -30,7 +30,7 @@ export function DraftOffer({
         <Button onClick={onContinue}>
           {t('workouts.editor.draftContinue')}
         </Button>
-        <Button variant="outline" onClick={onDiscard}>
+        <Button variant="secondary" onClick={onDiscard}>
           {t('workouts.editor.draftDiscard')}
         </Button>
       </div>

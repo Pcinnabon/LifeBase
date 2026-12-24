@@ -71,11 +71,11 @@ export function TimerBar({
           </Button>
         ) : null}
         {timer.kind === 'rest' ? (
-          <Button variant="outline" size="sm" onClick={onAddRest}>
+          <Button variant="secondary" size="sm" onClick={onAddRest}>
             {t('workouts.timer.more', { count: REST_STEP_SECONDS })}
           </Button>
         ) : null}
-        <Button variant="outline" size="sm" onClick={onStop}>
+        <Button variant="secondary" size="sm" onClick={onStop}>
           {t('workouts.timer.stop')}
         </Button>
       </div>
@@ -123,7 +123,7 @@ export function TimerEndedNote({
           aria-hidden="true"
         />
         <p className="min-w-0 flex-1 font-medium">{text}</p>
-        <Button variant="outline" size="sm" onClick={onDismiss}>
+        <Button variant="secondary" size="sm" onClick={onDismiss}>
           {t('workouts.timer.dismiss')}
         </Button>
       </div>

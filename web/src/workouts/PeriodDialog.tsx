@@ -31,7 +31,7 @@ export function PeriodDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent sheet>
         {open ? (
           <PeriodForm
             today={today}
@@ -120,6 +120,7 @@ function PeriodForm({
         </Label>
         <NativeSelect
           id="period-reason"
+          className="w-full"
           value={reason}
           onChange={(event) => {
             const value = REASONS.find((item) => item === event.target.value)
@@ -141,6 +142,7 @@ function PeriodForm({
           </Label>
           <NativeSelect
             id="period-program"
+            className="w-full"
             value={programId}
             onChange={(event) => setProgramId(event.target.value)}
           >
@@ -161,11 +163,11 @@ function PeriodForm({
         </p>
       ) : null}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" disabled={!ready || mark.isPending}>
+        <Button type="submit" disabled={!ready} pending={mark.isPending}>
           {t('workouts.calendar.period.submit')}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          {t('common.cancel')}
         </Button>
       </DialogFooter>
     </form>

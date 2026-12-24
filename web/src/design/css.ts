@@ -21,6 +21,11 @@ export function webFontStack(family: string): string {
   return `'${family} Variable', system-ui, sans-serif`
 }
 
+/** The pencil at the end of a text field: a background image cannot read a variable. */
+function pencil(color: string): string {
+  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23${color.slice(1)}' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z'/%3E%3C/svg%3E")`
+}
+
 function themeBlock(name: string, theme: Theme): string {
   const lines = [`  color-scheme: ${theme.mode};`]
   for (const role of COLOR_ROLES) {
@@ -43,6 +48,10 @@ function themeBlock(name: string, theme: Theme): string {
       `  --on-rating-${i + 1}-container: ${r.onContainer};`,
     )
   })
+  for (const [art, color] of Object.entries(theme.art)) {
+    lines.push(`  --art-${kebab(art)}: ${color};`)
+  }
+  lines.push(`  --pencil: ${pencil(theme.color.outline)};`)
   for (const [label, c] of Object.entries(theme.label)) {
     const l = `label-${kebab(label)}`
     lines.push(

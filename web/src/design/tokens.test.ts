@@ -48,7 +48,7 @@ describe('parseTokens', () => {
     [
       'a missing section',
       (t: any) => delete t.themes.dark.section.health,
-      'same sections',
+      'the same names in "section"',
     ],
     [
       'a rating without its fill',
@@ -58,12 +58,17 @@ describe('parseTokens', () => {
     [
       'a missing label colour',
       (t: any) => delete t.themes.dark.label.pink,
-      'same labels',
+      'the same names in "label"',
     ],
     [
       'a kebab-case section',
       (t: any) => (t.themes.light.section['my-section'] = {}),
       'camelCase',
+    ],
+    [
+      'a missing colour of the drawings',
+      (t: any) => delete t.themes.dark.art.leaf,
+      'the same names in "art"',
     ],
     ['no dark theme', (t: any) => delete t.themes.dark, 'themes.dark'],
     [
@@ -105,8 +110,12 @@ describe('renderCss', () => {
     )
     expect(css).toContain('.dark {\n  color-scheme: dark;')
     expect(css).toContain('--on-workouts-container: #1A43D9;')
-    expect(css).toContain('--on-rating-10-container: #106E20;')
-    expect(css).toContain('--rating-1: #E15955;')
+    expect(css).toContain('--on-rating-10-container: #8A0C16;')
+    expect(css).toContain('--rating-1: #6B6F78;')
+    expect(css).toContain('--art-leaf: #6FB024;')
+    // The pencil of a field takes the outline colour of its theme.
+    expect(css).toContain("stroke='%23787D87'")
+    expect(css).toContain("stroke='%236E737D'")
     expect(css).toContain('--on-label-teal-container: #006969;')
     expect(css).toContain(
       "--font-family-heading: 'Unbounded Variable', system-ui, sans-serif;",
@@ -166,15 +175,16 @@ describe('renderKotlin', () => {
     expect(kt).toContain('    val workouts: ColorSet,')
     expect(kt).toContain('    val purple: ToneColors,')
     expect(kt).toContain('    label = LabelColors(')
+    expect(kt).toContain('        leaf = Color(0xFF6FB024),')
     expect(kt).toContain(
       'val DarkLifeBaseColors: LifeBaseColors = LifeBaseColors(',
     )
     expect(kt).toContain(
-      'ColorSet(color = Color(0xFF37A643), onColor = Color(0xFF011D04), container = Color(0xFFD1F5D1), onContainer = Color(0xFF106E20)),',
+      'ColorSet(color = Color(0xFFB71520), onColor = Color(0xFFFFFFFF), container = Color(0xFFFFC3BE), onContainer = Color(0xFF8A0C16)),',
     )
     expect(kt).toContain('    val Card = 6.dp')
     expect(kt).toContain('    const val HEADING_FAMILY = "Unbounded"')
-    expect(kt).toContain('    const val PRESS_MILLIS = 160')
+    expect(kt).toContain('    const val PRESS_MILLIS = 120')
     expect(kt).toContain(
       '    val EaseOut = CubicBezierEasing(0.33f, 1.0f, 0.68f, 1.0f)',
     )

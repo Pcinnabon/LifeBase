@@ -247,10 +247,7 @@ export function Preferences() {
             query('')
           }}
         >
-          <DialogContent
-            className="max-h-[85dvh] grid-rows-[auto_auto_auto_minmax(0,1fr)]"
-            aria-describedby={undefined}
-          >
+          <DialogContent sheet showCloseButton aria-describedby={undefined}>
             <DialogTitle>{t('choose')}</DialogTitle>
             {device && (
               <Button

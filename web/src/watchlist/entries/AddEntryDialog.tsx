@@ -58,7 +58,7 @@ export function AddEntryDialog({ watchlistId, open, onOpenChange }: Props) {
   }
   return (
     <Dialog open={open} onOpenChange={change}>
-      <DialogContent className="max-h-[92svh] gap-0 overflow-y-auto p-0 sm:max-w-lg max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none">
+      <DialogContent sheet showCloseButton className="gap-0 p-0 max-md:px-0">
         {pick ? (
           <AddForm
             watchlistId={watchlistId}
@@ -164,7 +164,7 @@ function SearchStep({
       <div className="sticky bottom-0 border-t bg-popover p-4">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           className="w-full"
           onClick={() => onPick({ result: null, title: query.trim() })}
         >
@@ -420,7 +420,8 @@ function AddForm({
         <Button
           type="submit"
           className="w-full"
-          disabled={create.isPending || !title.trim()}
+          disabled={!title.trim()}
+          pending={create.isPending}
         >
           {t('entries.add.submit')}
         </Button>

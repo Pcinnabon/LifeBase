@@ -143,7 +143,8 @@ export function HomeCollection({
       )}
       <Dialog open={open} onOpenChange={show}>
         <DialogContent
-          className="max-h-[90dvh] overflow-y-auto"
+          sheet
+          showCloseButton
           data-section="watchlist"
           aria-describedby={undefined}
         >

@@ -46,10 +46,7 @@ export function MembersDialog({ open, onOpenChange, watchlist }: Props) {
   const { t } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        aria-describedby={undefined}
-        className="max-h-[90svh] overflow-y-auto"
-      >
+      <DialogContent sheet showCloseButton aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{t('watchlist.people')}</DialogTitle>
         </DialogHeader>
@@ -221,7 +218,7 @@ function Invites({ watchlistId }: { watchlistId: string }) {
         <InviteLink invite={create.data} />
       ) : (
         <Button
-          disabled={create.isPending}
+          pending={create.isPending}
           onClick={() => create.mutate({ watchlistId })}
         >
           {t('watchlist.createInvite')}

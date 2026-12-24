@@ -30,7 +30,7 @@ export const LABEL_CLASSES: Record<LabelColor, string> = {
   pink: 'bg-label-pink-container text-on-label-pink-container',
 }
 
-/** Ratings 1-10 from red through yellow to green: the strong fill with its text. */
+/** Ratings 1-10 from grey to the section's red: the strong fill with its text. */
 const RATING_CLASSES = [
   'bg-rating-1 text-on-rating-1',
   'bg-rating-2 text-on-rating-2',

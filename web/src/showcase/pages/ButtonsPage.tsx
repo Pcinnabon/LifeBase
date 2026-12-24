@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { TONES } from '../tones'
 import { Block, Page, PageHeader, Specimen } from '../parts'
 
-const SIZES = ['xs', 'sm', 'default', 'lg'] as const
+const SIZES = ['sm', 'default'] as const
 
 export function ButtonsPage() {
   const { t } = useTranslation('showcase')
@@ -26,7 +26,6 @@ export function ButtonsPage() {
               <div className="flex flex-wrap gap-2">
                 <Button>{t('buttons.main')}</Button>
                 <Button variant="secondary">{t('buttons.soft')}</Button>
-                <Button variant="outline">{t('buttons.outline')}</Button>
                 <Button variant="ghost">{t('buttons.ghost')}</Button>
                 <Button variant="link">{t('buttons.link')}</Button>
               </div>
@@ -46,6 +45,7 @@ export function ButtonsPage() {
             <Button variant="secondary" disabled>
               {t('buttons.disabled')}
             </Button>
+            <Button pending>{t('buttons.pending')}</Button>
           </div>
         </Specimen>
       </Block>

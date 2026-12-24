@@ -7,11 +7,6 @@
 html {
   scrollbar-width: none;
 }
-/* Lighter than the token of the website, which follows in step 11.3. */
-html:not(.dark) {
-  --background: #f7f8f9;
-  --surface: #f7f8f9;
-}
 .health,
 .jr-layout.health {
   --tone: var(--health-strong);

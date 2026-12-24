@@ -169,7 +169,7 @@ export function PracticeEditor({
       </ol>
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         disabled={draft.items.length >= MAX_ITEMS}
         onClick={() =>
           update({ ...draft, items: [...draft.items, EMPTY_ITEM] })

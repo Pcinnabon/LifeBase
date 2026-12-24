@@ -136,7 +136,11 @@ export function CalendarPage() {
             ))}
           </div>
           {active.length > 0 ? (
-            <Button size="sm" variant="outline" onClick={() => setPeriod(true)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setPeriod(true)}
+            >
               {t('workouts.calendar.markPeriod')}
             </Button>
           ) : null}

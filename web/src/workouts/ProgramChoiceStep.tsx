@@ -152,7 +152,7 @@ export function Option({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="secondary"
       aria-pressed={selected}
       onClick={onClick}
       className={cn(

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useCurrentUser } from '@/auth/session'
 import { Logo } from '@/components/Logo'
+import { Tone } from '@/components/Tone'
 import { OfflineNotice } from '@/pwa/OfflineNotice'
 import { OutboxStatus } from '@/workouts/OutboxStatus'
 import { TimeZonePrompt } from '@/timezone/TimeZonePrompt'
@@ -93,7 +94,7 @@ export function AppLayout() {
   const tabs = home || catalog || pathname === '/profile'
   return (
     <div
-      className={`flex bg-muted/30 pt-[env(safe-area-inset-top)] text-foreground ${home ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}
+      className={`flex bg-background pt-[env(safe-area-inset-top)] text-foreground ${home ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}
     >
       {!fullscreen && (
         <aside className="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] w-48 shrink-0 flex-col overflow-auto bg-card p-3 md:flex">
@@ -118,6 +119,7 @@ export function AppLayout() {
           />
         )}
         <main
+          data-section={section?.id}
           className={
             home
               ? 'flex min-h-0 flex-1 flex-col'
@@ -129,7 +131,9 @@ export function AppLayout() {
           <OfflineNotice />
           <OutboxStatus />
           <TimeZonePrompt />
-          <Outlet />
+          <Tone section={section?.id}>
+            <Outlet />
+          </Tone>
         </main>
         {tabs && (
           <nav

@@ -37,7 +37,7 @@ export function WatchlistNameDialog({
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} aria-describedby={undefined}>
+      <DialogContent sheet aria-describedby={undefined}>
         {/* Mounted only while open, so the field starts fresh every time. */}
         {open ? (
           <NameForm
@@ -119,11 +119,11 @@ function NameForm({
         </p>
       ) : null}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" disabled={!trimmed || pending}>
+        <Button type="submit" disabled={!trimmed} pending={pending}>
           {watchlist ? t('common.save') : t('watchlist.createButton')}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          {t('common.cancel')}
         </Button>
       </DialogFooter>
     </form>

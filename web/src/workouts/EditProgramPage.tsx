@@ -311,10 +311,10 @@ function EditFrame({
         </p>
       ) : null}
       <div className="flex justify-between gap-2">
-        <Button variant="outline" asChild>
+        <Button variant="secondary" asChild>
           <Link to={back}>{t('common.cancel')}</Link>
         </Button>
-        <Button disabled={saveDisabled || pending} onClick={onSave}>
+        <Button disabled={saveDisabled} pending={pending} onClick={onSave}>
           {t('common.save')}
         </Button>
       </div>

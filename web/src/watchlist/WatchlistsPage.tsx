@@ -52,7 +52,7 @@ export function WatchlistsPage() {
         <p role="alert" className="text-destructive">
           {errorMessage(t, query.error)}
         </p>
-        <Button variant="outline" onClick={() => void query.refetch()}>
+        <Button variant="secondary" onClick={() => void query.refetch()}>
           {t('common.retry')}
         </Button>
       </div>

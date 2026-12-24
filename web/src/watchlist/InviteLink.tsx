@@ -62,17 +62,17 @@ export function InviteLink({ invite }: { invite: CreatedInviteResponse }) {
         })}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => void copy()}>
+        <Button variant="secondary" size="sm" onClick={() => void copy()}>
           {copied === 'yes' ? <Check /> : <Copy />}
           {copied === 'yes' ? t('watchlist.copied') : t('watchlist.copy')}
         </Button>
         {canShare ? (
-          <Button variant="outline" size="sm" onClick={() => void share()}>
+          <Button variant="secondary" size="sm" onClick={() => void share()}>
             <Share2 />
             {t('watchlist.share')}
           </Button>
         ) : null}
-        <Button variant="outline" size="sm" onClick={() => void saveQr()}>
+        <Button variant="secondary" size="sm" onClick={() => void saveQr()}>
           <Download />
           {t('watchlist.saveQr')}
         </Button>

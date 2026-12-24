@@ -449,7 +449,7 @@ function AddButton({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="secondary"
       disabled={disabled}
       onClick={onClick}
     >

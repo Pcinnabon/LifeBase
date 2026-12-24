@@ -48,7 +48,7 @@ export function ExerciseDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none">
+      <DialogContent sheet className="md:w-[min(42rem,92vw)]">
         <DialogHeader>
           <DialogTitle>
             {isNew
@@ -141,11 +141,11 @@ export function ExerciseDialog({
           </form>
         </IssuesContext>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
           <Button type="submit" form="exercise-form">
             {t('workouts.editor.saveExercise')}
+          </Button>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
           </Button>
         </DialogFooter>
       </DialogContent>
