@@ -24,6 +24,7 @@ from app.core.http import get_http_client
 from app.main import create_app
 from app.models import (
     AllowedEmail,
+    AppInvite,
     AuthSession,
     Provider,
     Role,
@@ -35,8 +36,10 @@ from app.models import (
 )
 from app.models.common import utc_now
 from app.services import google_oidc
+from app.services.app_invites import create_app_invite
 from app.services.google_oidc import TOKEN_ENDPOINT
 from app.services.invites import create_invite
+from app.services.one_time_links import find_open, find_open_link, use
 from app.services.watchlists import create_watchlist
 
 CLIENT_ID = "made-up-client-id.apps.googleusercontent.com"
@@ -646,6 +649,8 @@ def test_invite_mode_signs_up_a_new_person_who_joins_the_watchlist(
     assert [row.section for row in user.sections] == [Section.WATCHLIST]
     invite = db_session.get(WatchlistInvite, owner_invite.invite_id)
     assert invite is not None and invite.used_by == user.id
+    # Whose link it was is remembered: the two know each other.
+    assert user.invited_by == invite.created_by
     # The pending invite does not stay in the browser.
     cookies = response.headers.get_list("set-cookie")
     assert any(c.startswith("pending_invite=") and "Max-Age=0" in c for c in cookies)
@@ -692,6 +697,107 @@ def test_invite_mode_refuses_sign_up_into_a_full_watchlist(
     # Nothing is left half-done: no account, the invite stays open.
     assert new_user(db_session) is None
     invite = db_session.get(WatchlistInvite, owner_invite.invite_id)
+    assert invite is not None and invite.used_at is None
+
+
+@pytest.fixture
+def app_link(db_session: Session) -> Invite:
+    """An open link to LifeBase from another member."""
+    member = User(email="member@example.test", display_name="Member", username="a_member")
+    db_session.add(member)
+    db_session.flush()
+    created = create_app_invite(db_session, member, lifetime=timedelta(days=7), max_open=5)
+    db_session.commit()
+    return Invite(None, created.invite.id, created.token)
+
+
+@pytest.mark.parametrize("mode", ["invite", "open"])
+def test_a_link_to_lifebase_signs_up_one_new_person(
+    client: TestClient,
+    google: FakeGoogle,
+    db_session: Session,
+    app_link: Invite,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: str,
+) -> None:
+    set_setting(monkeypatch, "REGISTRATION_MODE", mode)
+
+    response = sign_in_with_invite(client, google, app_link.token)
+
+    assert landing(response) == "/"
+    user = new_user(db_session)
+    invite = db_session.get(AppInvite, app_link.invite_id)
+    assert user is not None and invite is not None
+    assert (invite.used_by, user.invited_by) == (user.id, invite.created_by)
+    # No watchlist and no section: the person chooses in onboarding.
+    assert list(db_session.scalars(select(WatchlistMember))) == []
+    assert user.sections == []
+
+
+def test_a_used_link_to_lifebase_lets_nobody_else_in(
+    client: TestClient,
+    google: FakeGoogle,
+    db_session: Session,
+    app_link: Invite,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_setting(monkeypatch, "REGISTRATION_MODE", "invite")
+    member = db_session.scalars(select(User)).one()
+    use(db_session, find_open(db_session, AppInvite, app_link.token), member.id, utc_now())
+    db_session.commit()
+
+    response = sign_in_with_invite(client, google, app_link.token)
+
+    assert_refused(response, "registration_closed", db_session)
+    assert new_user(db_session) is None
+
+
+def test_of_two_people_signing_up_with_one_link_the_second_is_refused(
+    client: TestClient,
+    google: FakeGoogle,
+    db_session: Session,
+    app_link: Invite,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_setting(monkeypatch, "REGISTRATION_MODE", "invite")
+    other = db_session.scalars(select(User)).one()
+
+    def used_right_after_reading(session: Session, token: str) -> Any:
+        link = find_open_link(session, token)
+        use(session, link, other.id, utc_now())
+        return link
+
+    monkeypatch.setattr("app.services.sign_in.find_open_link", used_right_after_reading)
+
+    response = sign_in_with_invite(client, google, app_link.token)
+
+    assert_refused(response, "invite_not_found", db_session)
+    assert new_user(db_session) is None
+
+
+def test_a_link_to_lifebase_does_not_open_the_allow_list(
+    client: TestClient, google: FakeGoogle, db_session: Session, app_link: Invite
+) -> None:
+    assert_refused(
+        sign_in_with_invite(client, google, app_link.token), "registration_closed", db_session
+    )
+    invite = db_session.get(AppInvite, app_link.invite_id)
+    assert invite is not None and invite.used_at is None
+
+
+def test_a_member_does_not_use_up_a_link_to_lifebase(
+    client: TestClient, google: FakeGoogle, db_session: Session, app_link: Invite
+) -> None:
+    db_session.add(User(email=EMAIL, display_name="Demo"))
+    db_session.commit()
+
+    response = sign_in_with_invite(client, google, app_link.token)
+
+    # The page says that they are in LifeBase already.
+    assert landing(response) == f"/invite/{app_link.token}"
+    user = new_user(db_session)
+    invite = db_session.get(AppInvite, app_link.invite_id)
+    assert user is not None and user.invited_by is None
     assert invite is not None and invite.used_at is None
 
 

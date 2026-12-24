@@ -1,49 +1,37 @@
-"""Watchlist invites: one-time links that let a person join a watchlist.
+"""Links to a watchlist: one-time links that let a person join it.
 
-The token is a random secret shown once, to the owner who creates the invite; only its
-SHA-256 hash is stored, so a copy of the database cannot be turned into working links.
-An invite is open while it is unused and not expired; revoking deletes it. Functions do
-not commit: the caller does.
+A person who has no account yet signs up with the link and joins at once. What such links
+share with the links to LifeBase is in services/one_time_links.py. An invitation addressed
+to a member, without a link, is in services/invitations.py. Functions do not commit: the
+caller does.
 """
 
-import hashlib
-import re
-import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, delete, func, or_, select, update
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import (
-    Section,
-    User,
-    Watchlist,
-    WatchlistInvite,
-    WatchlistMember,
-    WatchlistRole,
-)
+from app.models import User, Watchlist, WatchlistInvitation, WatchlistInvite, WatchlistMember
 from app.models.common import utc_now
-from app.services.profile import open_section
-from app.services.watchlists import get_membership, member_count
-
-# The website page that opens an invite link (web/src: route /invite/:token).
-INVITE_PAGE_PATH = "/invite/"
-# Shape of a token as create_invite makes it; anything else is not looked up.
-TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{20,100}$")
-
-
-class InviteNotFoundError(Exception):
-    """No open invite with this token: unknown, used, revoked or expired."""
-
-
-class InviteLimitError(Exception):
-    """The watchlist already has as many open invites as the settings allow."""
-
-
-class MemberLimitError(Exception):
-    """The watchlist already has as many members as the settings allow."""
+from app.services.one_time_links import (
+    InviteLimitError,
+    InviteNotFoundError,
+    find_open,
+    hash_token,
+    is_open,
+    new_token,
+    use,
+)
+from app.services.people import is_reachable
+from app.services.watchlists import (
+    MemberLimitError,
+    get_membership,
+    is_waiting,
+    join_watchlist,
+    member_count,
+)
 
 
 @dataclass(frozen=True)
@@ -53,23 +41,39 @@ class CreatedInvite:
     token: str
 
 
-def hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
-def _is_open(moment: datetime) -> list[ColumnElement[bool]]:
-    return [WatchlistInvite.used_at.is_(None), WatchlistInvite.expires_at > moment]
-
-
-def _open_count(session: Session, watchlist_id: uuid.UUID, moment: datetime) -> int:
+def _open_links(session: Session, watchlist_id: uuid.UUID, moment: datetime) -> int:
     return (
         session.scalar(
             select(func.count())
             .select_from(WatchlistInvite)
-            .where(WatchlistInvite.watchlist_id == watchlist_id, *_is_open(moment))
+            .where(WatchlistInvite.watchlist_id == watchlist_id, *is_open(WatchlistInvite, moment))
         )
         or 0
     )
+
+
+def check_room(
+    session: Session, watchlist_id: uuid.UUID, moment: datetime, *, max_open: int, max_members: int
+) -> None:
+    """One more person may be invited, by a link or by an invitation: both count together."""
+    if member_count(session, watchlist_id) >= max_members:
+        raise MemberLimitError
+    waiting = (
+        session.scalar(
+            select(func.count())
+            .select_from(WatchlistInvitation)
+            .join(User, User.id == WatchlistInvitation.user_id)
+            # The owner does not see the invitation of a closed account and cannot revoke it.
+            .where(
+                WatchlistInvitation.watchlist_id == watchlist_id,
+                *is_waiting(moment),
+                is_reachable(),
+            )
+        )
+        or 0
+    )
+    if _open_links(session, watchlist_id, moment) + waiting >= max_open:
+        raise InviteLimitError
 
 
 def create_invite(
@@ -82,13 +86,10 @@ def create_invite(
     max_members: int,
     now: datetime | None = None,
 ) -> CreatedInvite:
-    """A new invite to the watchlist, open for `lifetime`."""
+    """A new link to the watchlist, open for `lifetime`."""
     moment = now or utc_now()
-    if member_count(session, watchlist.id) >= max_members:
-        raise MemberLimitError
-    if _open_count(session, watchlist.id, moment) >= max_open:
-        raise InviteLimitError
-    token = secrets.token_urlsafe(32)
+    check_room(session, watchlist.id, moment, max_open=max_open, max_members=max_members)
+    token = new_token()
     invite = WatchlistInvite(
         watchlist_id=watchlist.id,
         token_hash=hash_token(token),
@@ -108,45 +109,33 @@ def list_open_invites(
     offset: int,
     now: datetime | None = None,
 ) -> tuple[list[WatchlistInvite], int]:
-    """The watchlist's open invites, newest first, and how many there are."""
+    """The watchlist's open links, newest first, and how many there are."""
     moment = now or utc_now()
     invites = session.scalars(
         select(WatchlistInvite)
-        .where(WatchlistInvite.watchlist_id == watchlist_id, *_is_open(moment))
+        .where(WatchlistInvite.watchlist_id == watchlist_id, *is_open(WatchlistInvite, moment))
         .order_by(WatchlistInvite.created_at.desc(), WatchlistInvite.id)
         .limit(limit)
         .offset(offset)
     ).all()
-    return list(invites), _open_count(session, watchlist_id, moment)
+    return list(invites), _open_links(session, watchlist_id, moment)
 
 
 def revoke_invite(
     session: Session, watchlist_id: uuid.UUID, invite_id: uuid.UUID, now: datetime | None = None
 ) -> None:
-    """Delete an open invite of this watchlist."""
-    invite = session.get(WatchlistInvite, invite_id)
-    moment = now or utc_now()
-    if (
-        invite is None
-        or invite.watchlist_id != watchlist_id
-        or invite.used_at is not None
-        or invite.expires_at <= moment
-    ):
-        raise InviteNotFoundError
-    session.delete(invite)
-    session.flush()
-
-
-def find_open_invite(session: Session, token: str, now: datetime | None = None) -> WatchlistInvite:
-    moment = now or utc_now()
+    """Delete an open link of this watchlist."""
     invite = session.scalars(
         select(WatchlistInvite).where(
-            WatchlistInvite.token_hash == hash_token(token), *_is_open(moment)
+            WatchlistInvite.id == invite_id,
+            WatchlistInvite.watchlist_id == watchlist_id,
+            *is_open(WatchlistInvite, now or utc_now()),
         )
     ).first()
     if invite is None:
         raise InviteNotFoundError
-    return invite
+    session.delete(invite)
+    session.flush()
 
 
 def accept_invite(
@@ -157,55 +146,17 @@ def accept_invite(
     max_members: int,
     now: datetime | None = None,
 ) -> WatchlistMember:
-    """Join the watchlist by an open invite and enable the watchlist section.
+    """Join the watchlist by an open link and enable the watchlist section.
 
-    A person who is already a member stays one and the invite stays open for someone
-    else. The invite is marked used with one conditional UPDATE, so two people accepting
-    the same link at once cannot both get in.
+    A person who is already a member stays one and the link stays open for someone else.
     """
     moment = now or utc_now()
-    invite = find_open_invite(session, token, moment)
+    invite = find_open(session, WatchlistInvite, token, moment)
     existing = get_membership(session, invite.watchlist_id, user.id)
     if existing is not None:
         return existing
-    if member_count(session, invite.watchlist_id) >= max_members:
-        raise MemberLimitError
-    result = session.execute(
-        update(WatchlistInvite)
-        .where(WatchlistInvite.id == invite.id, *_is_open(moment))
-        .values(used_by=user.id, used_at=moment)
-        .execution_options(synchronize_session=False)
-    )
-    if getattr(result, "rowcount", 0) != 1:
-        raise InviteNotFoundError
-    membership = WatchlistMember(
-        watchlist_id=invite.watchlist_id, user_id=user.id, role=WatchlistRole.MEMBER
-    )
-    session.add(membership)
-    open_section(session, user, Section.WATCHLIST)
-    session.flush()
-    session.refresh(invite)
-    return membership
-
-
-def purge_closed(session: Session, now: datetime | None = None) -> int:
-    """Delete used and expired invites; they can no longer let anyone in."""
-    moment = now or utc_now()
-    result = session.execute(
-        delete(WatchlistInvite).where(
-            or_(WatchlistInvite.used_at.is_not(None), WatchlistInvite.expires_at <= moment)
-        )
-    )
-    return int(getattr(result, "rowcount", 0) or 0)
-
-
-def used_by(session: Session, token: str, user_id: uuid.UUID) -> bool:
-    """Whether this person has already joined by this invite."""
-    return (
-        session.scalar(
-            select(WatchlistInvite.id).where(
-                WatchlistInvite.token_hash == hash_token(token), WatchlistInvite.used_by == user_id
-            )
-        )
-        is not None
+    # Used first: of two requests at the same moment the second finds no open link.
+    use(session, invite, user.id, moment)
+    return join_watchlist(
+        session, invite.watchlist_id, user, max_members=max_members, moment=moment
     )

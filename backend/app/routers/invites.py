@@ -1,4 +1,4 @@
-"""Opening and accepting an invite link. Signed-in users only: a signed-out visitor signs
+"""Opening and accepting a link to a watchlist. Signed-in users only: a signed-out visitor signs
 in first and the website keeps the link through the sign-in."""
 
 from typing import Annotated, Any
@@ -10,17 +10,13 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
-from app.models import User
+from app.models import User, WatchlistInvite
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.invites import InvitePreview, Inviter
 from app.schemas.watchlists import WatchlistResponse
-from app.services.invites import (
-    InviteNotFoundError,
-    MemberLimitError,
-    accept_invite,
-    find_open_invite,
-)
-from app.services.watchlists import get_membership, member_count, view_of
+from app.services.invites import accept_invite
+from app.services.one_time_links import InviteNotFoundError, find_open
+from app.services.watchlists import MemberLimitError, get_membership, member_count, view_of
 
 router = APIRouter(prefix="/invites", tags=["invites"])
 
@@ -44,7 +40,7 @@ def preview_invite(
 ) -> InvitePreview:
     """Where the invite leads and who sent it, before accepting."""
     try:
-        invite = find_open_invite(db, token)
+        invite = find_open(db, WatchlistInvite, token)
     except InviteNotFoundError:
         raise ApiError(404, ErrorCode.INVITE_NOT_FOUND) from None
     inviter = db.get(User, invite.created_by)

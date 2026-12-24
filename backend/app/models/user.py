@@ -109,6 +109,12 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     # Signing in before that cancels it (services/account_deletion.py).
     deletion_scheduled_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
 
+    # Whose link this person signed up with: they know each other. Null if nobody's, or that
+    # account is gone.
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+
     identities: Mapped[list["UserIdentity"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )

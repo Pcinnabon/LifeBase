@@ -74,9 +74,13 @@ class Settings(BaseSettings):
     max_programs_per_user: int = Field(default=100, ge=1)
     # Programs one person trains by at the same time, short routines included.
     max_active_programs_per_user: int = Field(default=15, ge=1)
-    # Unused, unexpired invites of one watchlist at a time.
+    # Unused, unexpired links and waiting invitations of one watchlist at a time.
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
-    # How long an invite link works.
+    # Unused, unexpired links to LifeBase of one member at a time.
+    max_open_app_invites: int = Field(default=5, ge=1)
+    # How often one member may invite the same person to watchlists within 7 days.
+    max_invitations_per_person: int = Field(default=3, ge=1)
+    # How long an invite link works and an invitation waits for an answer.
     invite_lifetime_days: int = Field(default=7, ge=1, le=90)
     # Rate limits ("<count>/<number><s|m|h|d>"); a request over one answers 429.
     # Google sign-in per client address; one attempt makes two requests (start, callback).
@@ -87,6 +91,10 @@ class Settings(BaseSettings):
     rate_limit_username_checks: RateLimit = Limit(60, timedelta(minutes=1))
     # Invites created per user.
     rate_limit_invites: RateLimit = Limit(30, timedelta(hours=1))
+    # Searches for a member by nickname, per user: nicknames cannot be tried one by one.
+    rate_limit_people_search: RateLimit = Limit(20, timedelta(hours=1))
+    # Who sent an invite link, asked before sign-in; per client address.
+    rate_limit_invite_views: RateLimit = Limit(60, timedelta(minutes=1))
     # Title searches per user (the site searches while the user types, with a pause).
     rate_limit_media_search: RateLimit = Limit(60, timedelta(minutes=1))
 

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.cli.manage_users import main as manage_users
 from app.core.storage import LocalFileStorage, get_storage
 from app.models import (
+    AppInvite,
     AuthSession,
     Base,
     ProgramVersion,
@@ -33,6 +34,7 @@ from app.services.account_deletion import (
     cancel_on_sign_in,
     purge_due_accounts,
 )
+from app.services.one_time_links import find_open, use
 from tests.conftest import SignedInUser
 from tests.training import document, program_of, start
 
@@ -322,7 +324,11 @@ def test_anonymous_requests_are_rejected(client: TestClient) -> None:
 
 
 def test_purge_removes_all_of_the_users_data(
-    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+    client: TestClient,
+    db_session: Session,
+    user_a: SignedInUser,
+    user_b: SignedInUser,
+    sign_in: Callable[..., SignedInUser],
 ) -> None:
     # Give user A data in every kind of table that exists so far.
     client.patch(ME, json={"enabled_sections": ["workouts", "watchlist"]}, headers=user_a.headers)
@@ -334,6 +340,21 @@ def test_purge_removes_all_of_the_users_data(
     theirs = client.post("/api/v1/watchlists", json={"name": "B list"}, headers=user_b.headers)
     link = client.post(f"/api/v1/watchlists/{theirs.json()['id']}/invites", headers=user_b.headers)
     client.post(f"/api/v1/invites/{link.json()['token']}/accept", headers=user_a.headers)
+    # User A and a third person invited each other to watchlists. User A made a link to
+    # LifeBase, came by one of user B's and brought user B in.
+    third = sign_in("user-c@example.test", "User C")
+    for user, person in ((user_a, third), (third, user_a)):
+        extra = client.post("/api/v1/watchlists", json={"name": "Extra"}, headers=user.headers)
+        client.post(
+            f"/api/v1/watchlists/{extra.json()['id']}/invitations",
+            json={"user_id": str(person.user.id)},
+            headers=user.headers,
+        )
+    client.post("/api/v1/app-invites", headers=user_a.headers)
+    used = client.post("/api/v1/app-invites", headers=user_b.headers).json()["token"]
+    use(db_session, find_open(db_session, AppInvite, used), user_a.user.id, utc_now())
+    user_b.user.invited_by = user_a.user.id
+    db_session.commit()
     # User A rates an entry in user B's watchlist (the entry stays after the purge).
     entry = Title(watchlist_id=uuid.UUID(theirs.json()["id"]), title="Demo", kind=TitleKind.MOVIE)
     entry.ratings = [TitleRating(user_id=user_a.user.id, rating=7)]
