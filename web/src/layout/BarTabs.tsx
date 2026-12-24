@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 export interface BarTab {
@@ -14,6 +14,10 @@ export interface BarTab {
   onSelect?: () => void
 }
 
+/** What stays free beside the open tab: the edge of the bar, or the pinned button. */
+const ROOM = 20
+const PINNED_ROOM = 60
+
 /** Tabs in the top bar. They scroll sideways; `pinned` stays at the right edge. */
 export function BarTabs({
   label,
@@ -26,8 +30,26 @@ export function BarTabs({
   current: string
   pinned?: ReactNode
 }) {
+  const nav = useRef<HTMLElement>(null)
+  const room = pinned ? PINNED_ROOM : ROOM
+  const open = tabs.findIndex((tab) => tab.id === current)
+  // A page can open at a tab that lies beyond the edge or under the pinned button.
+  useEffect(() => {
+    const row = nav.current
+    const tab = row?.children[open]
+    if (!row || !tab) return
+    const [edge, box] = [
+      row.getBoundingClientRect(),
+      tab.getBoundingClientRect(),
+    ]
+    const right = edge.right - room
+    if (box.right > right) row.scrollLeft += box.right - right
+    else if (box.left < edge.left + ROOM) {
+      row.scrollLeft -= edge.left + ROOM - box.left
+    }
+  }, [open, room])
   return (
-    <nav aria-label={label} className="page-bar-tabs">
+    <nav ref={nav} aria-label={label} className="page-bar-tabs">
       {tabs.map((tab) => {
         const content = (
           <>

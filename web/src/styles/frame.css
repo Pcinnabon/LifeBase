@@ -65,6 +65,12 @@
     opacity: calc((var(--fold) - 0.55) / 0.45);
     transform: translateY(calc(10px * (1 - var(--fold))));
   }
+  /* The large line has room for all of it, the folded row for one line. */
+  .page-bar[data-large] .page-bar-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .page-bar-big {
     display: grid;
     align-content: end;
