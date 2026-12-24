@@ -37,11 +37,13 @@ function Picker({
   device,
   onPick,
   onDevice,
+  onCancel,
 }: {
   zone: string
   device: string | undefined
   onPick: (zone: string) => void
   onDevice: () => void
+  onCancel: () => void
 }) {
   const { t, i18n } = useTranslation()
   const { t: s } = useTranslation('member')
@@ -102,7 +104,7 @@ function Picker({
         <p className="text-sm/5 text-muted-foreground">{s('none')}</p>
       )}
       <DialogFooter>
-        <Button variant="ghost" onClick={() => onPick(zone)}>
+        <Button variant="ghost" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
       </DialogFooter>
@@ -166,6 +168,7 @@ export function TimeZoneBlock({
           device={device}
           onPick={apply}
           onDevice={() => setStep('device')}
+          onCancel={() => setStep(undefined)}
         />
       </Dialog>
       {device ? (

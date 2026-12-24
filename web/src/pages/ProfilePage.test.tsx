@@ -346,6 +346,22 @@ describe('interface settings', () => {
     expect(changes(calls)).toEqual([{ timezone: 'Asia/Karachi' }])
   })
 
+  it('saves nothing when the list of time zones is cancelled', async () => {
+    vi.spyOn(timeZones, 'browserTimeZone').mockReturnValue('Asia/Tokyo')
+    // The server refuses the zone the website saves by itself, so there is none.
+    const { calls, events } = await openProfile(
+      '/interface',
+      demoUser({ timezone: null }),
+      refuse,
+    )
+    await events.click(screen.getByRole('button', { name: /^Tokyo/ }))
+    const dialog = await screen.findByRole('dialog')
+    const before = changes(calls).length
+    await events.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    expect(changes(calls)).toHaveLength(before)
+  })
+
   it("compares the clocks before taking the device's zone", async () => {
     vi.spyOn(timeZones, 'browserTimeZone').mockReturnValue('Asia/Tokyo')
     const { calls, events } = await openProfile(
