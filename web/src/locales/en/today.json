@@ -1,6 +1,4 @@
 {
-  "next": "+1 episode",
-  "undo": "Undo",
   "start": "Start",
   "resume": "Continue",
   "skip": "Skip",
@@ -50,5 +48,7 @@
   "orderText": "Drag rows or use the arrows. Of today’s sessions, the highest one on this list appears first.",
   "orderEmpty": "Add a program to put your workouts in order.",
   "orderUnsaved": "The new order isn’t saved yet.",
-  "orderFailed": "Could not save. Check your connection and try again."
+  "orderFailed": "Could not save. Check your connection and try again.",
+  "more": "Show more",
+  "undo": "Undo"
 }

@@ -16,8 +16,6 @@ function defineSection<T extends SectionId>(id: T, options: SectionOptions) {
     summary: `sections.${id}.summary` as const,
     /** What stays after the section is disabled. */
     disabled: `sections.${id}.disabled` as const,
-    emptyTitle: `${id}.emptyTitle` as const,
-    emptyText: `${id}.emptyText` as const,
   }
 }
 
@@ -27,6 +25,8 @@ export const workouts = {
     icon: Dumbbell,
   }),
   setupPath: '/workouts/setup',
+  emptyTitle: 'workouts.emptyTitle' as const,
+  emptyText: 'workouts.emptyText' as const,
 }
 
 export const SECTIONS = [watchlist, workouts] as const

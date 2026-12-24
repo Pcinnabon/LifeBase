@@ -1,12 +1,18 @@
-import type { ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { TitleStatus } from '@/api/generated'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { TitleKind, TitleStatus, useListWatchlistLabels } from '@/api/generated'
+import { ChoiceChip } from '@/components/Choices'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import type { Voice } from '../voice'
+import { ALL_LABELS } from '../limits'
+import { LABEL_CLASSES } from './colors'
+import { useGenres } from './useGenres'
 
-/** Building blocks shared by the entry sheet and the add form. */
+/** Parts shared by the filters, the form of a new title and the form of an old one. */
 
-export function Field({
+/** A heading with options under it. */
+export function ChoiceGroup({
   label,
   children,
 }: {
@@ -14,84 +20,137 @@ export function Field({
   children: ReactNode
 }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <div role="group" aria-label={label} className="grid gap-2">
+      <h2 className="font-sans text-[0.9375rem]/5 font-bold tracking-normal">
         {label}
-      </span>
-      {children}
-    </label>
-  )
-}
-
-export function Group({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <div role="group" aria-label={label} className="space-y-1.5">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </p>
-      {children}
+      </h2>
+      <div className="-mr-2 flex flex-wrap gap-x-1 gap-y-2">{children}</div>
     </div>
   )
 }
 
-export function ToggleChip({
-  pressed,
-  className,
-  onClick,
+export function KindChips({
+  value,
+  onChange,
   children,
 }: {
-  pressed: boolean
-  className: string
-  onClick: () => void
-  children: ReactNode
+  value: TitleKind | undefined
+  onChange: (kind: TitleKind) => void
+  /** Before them. */
+  children?: ReactNode
 }) {
+  const { t } = useTranslation()
+  const { t: s } = useTranslation('watchlist')
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        'min-h-8 rounded-full px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-        pressed
-          ? className
-          : 'border border-border text-foreground hover:bg-muted',
-      )}
-    >
+    <ChoiceGroup label={s('edit.kind')}>
       {children}
-    </button>
+      {Object.values(TitleKind).map((kind) => (
+        <ChoiceChip
+          key={kind}
+          selected={kind === value}
+          onSelect={() => onChange(kind)}
+        >
+          {t(`entries.kind.${kind}`)}
+        </ChoiceChip>
+      ))}
+    </ChoiceGroup>
   )
 }
 
-/** The four statuses as buttons. Short labels keep them on one row on wider screens; a
- * long label in another language wraps instead of running out of its button. */
-export function StatusPicker({
+export function GenreChips({
+  chosen,
+  onToggle,
+}: {
+  chosen: readonly string[]
+  onToggle: (genreId: string) => void
+}) {
+  const { t } = useTranslation('watchlist')
+  const genres = useGenres()
+  if (genres.length === 0) return null
+  return (
+    <ChoiceGroup label={t('edit.genres')}>
+      {genres.map(({ id, name }) => (
+        <ChoiceChip
+          key={id}
+          selected={chosen.includes(id)}
+          onSelect={() => onToggle(id)}
+        >
+          {name}
+        </ChoiceChip>
+      ))}
+    </ChoiceGroup>
+  )
+}
+
+/** A chosen label takes its own colour. Nothing while the list has no labels. */
+export function LabelChips({
+  watchlistId,
+  chosen,
+  onToggle,
+}: {
+  watchlistId: string
+  chosen: readonly string[]
+  onToggle: (labelId: string) => void
+}) {
+  const { t } = useTranslation('watchlist')
+  const labels = useListWatchlistLabels(watchlistId, ALL_LABELS)
+  if (!labels.data?.items.length) return null
+  return (
+    <ChoiceGroup label={t('edit.labels')}>
+      {labels.data.items.map((label) => (
+        <ChoiceChip
+          key={label.id}
+          selected={chosen.includes(label.id)}
+          chosen={LABEL_CLASSES[label.color]}
+          onSelect={() => onToggle(label.id)}
+        >
+          {label.name}
+        </ChoiceChip>
+      ))}
+    </ChoiceGroup>
+  )
+}
+
+export function StatusChoice({
   value,
+  voice,
   onChange,
 }: {
   value: TitleStatus
+  voice: Voice
   onChange: (status: TitleStatus) => void
 }) {
-  const { t } = useTranslation()
+  const { t } = useTranslation('watchlist')
   return (
-    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+    <ChoiceGroup label={t('status.name')}>
       {Object.values(TitleStatus).map((status) => (
-        <Button
+        <ChoiceChip
           key={status}
-          type="button"
-          variant={value === status ? 'default' : 'secondary'}
-          aria-pressed={value === status}
-          onClick={() => onChange(status)}
-          className="h-auto min-h-9 py-1.5 leading-tight whitespace-normal"
+          selected={status === value}
+          onSelect={() => onChange(status)}
         >
-          {t(`entries.statusFilter.${status}`)}
-        </Button>
+          {t(`status.${voice}.${status}`)}
+        </ChoiceChip>
       ))}
+    </ChoiceGroup>
+  )
+}
+
+/** A text of several lines as a row of a form (Field for one line). */
+export function NoteField({
+  label,
+  ...props
+}: ComponentProps<'textarea'> & { label: string }) {
+  const id = useId()
+  return (
+    <div data-slot="field" className="relative">
+      <Label
+        htmlFor={id}
+        className="pointer-events-none absolute top-2 left-0 z-1"
+      >
+        {label}
+      </Label>
+      <Textarea id={id} className="min-h-16 pt-7 pb-3" {...props} />
     </div>
   )
 }

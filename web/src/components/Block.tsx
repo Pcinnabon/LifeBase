@@ -159,7 +159,7 @@ export function RowLink({
   end,
   className,
   ...props
-}: RowProps & Omit<LinkProps, 'title'>) {
+}: RowProps & Omit<LinkProps, 'title' | 'media'>) {
   return (
     <Link data-section={section} className={cn(ROW, className)} {...props}>
       <RowContent {...{ icon, plain, media, title, detail, value, end }} />

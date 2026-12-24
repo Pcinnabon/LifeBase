@@ -1,21 +1,11 @@
-import type { LabelColor, TitleStatus } from '@/api/generated'
+import type { CSSProperties } from 'react'
+import type { LabelColor } from '@/api/generated'
 
 /*
- * Colours of statuses, genres, labels and ratings, as Tailwind classes named after the
- * design tokens (design/tokens.json), so both themes come from the tokens. Class names
- * are written out in full so Tailwind finds them.
+ * Colours of labels and ratings, named after the design tokens (design/tokens.json), so
+ * both themes come from the tokens. Class names are written out in full so Tailwind
+ * finds them.
  */
-
-/** "Watching" stands out in the Watchlist's colour; the other statuses take its soft tone. */
-export const STATUS_CLASSES: Record<TitleStatus, string> = {
-  want: 'bg-watchlist-container text-on-watchlist-container',
-  now: 'bg-watchlist text-on-watchlist',
-  pause: 'bg-watchlist-container text-on-watchlist-container',
-  done: 'bg-watchlist-container text-on-watchlist-container',
-}
-
-/** Genres are all neutral: colour is left to the labels and the rating. */
-export const GENRE_CLASSES = 'bg-muted text-muted-foreground'
 
 /** A label's soft background with its coloured text. */
 export const LABEL_CLASSES: Record<LabelColor, string> = {
@@ -30,21 +20,27 @@ export const LABEL_CLASSES: Record<LabelColor, string> = {
   pink: 'bg-label-pink-container text-on-label-pink-container',
 }
 
-/** Ratings 1-10 from grey to the section's red: the strong fill with its text. */
-const RATING_CLASSES = [
-  'bg-rating-1 text-on-rating-1',
-  'bg-rating-2 text-on-rating-2',
-  'bg-rating-3 text-on-rating-3',
-  'bg-rating-4 text-on-rating-4',
-  'bg-rating-5 text-on-rating-5',
-  'bg-rating-6 text-on-rating-6',
-  'bg-rating-7 text-on-rating-7',
-  'bg-rating-8 text-on-rating-8',
-  'bg-rating-9 text-on-rating-9',
-  'bg-rating-10 text-on-rating-10',
-]
+/** The same colour the other way round, for the one that is chosen. */
+export const LABEL_CHOSEN_CLASSES: Record<LabelColor, string> = {
+  gray: 'bg-on-label-gray-container text-label-gray-container',
+  red: 'bg-on-label-red-container text-label-red-container',
+  orange: 'bg-on-label-orange-container text-label-orange-container',
+  yellow: 'bg-on-label-yellow-container text-label-yellow-container',
+  green: 'bg-on-label-green-container text-label-green-container',
+  teal: 'bg-on-label-teal-container text-label-teal-container',
+  blue: 'bg-on-label-blue-container text-label-blue-container',
+  purple: 'bg-on-label-purple-container text-label-purple-container',
+  pink: 'bg-on-label-pink-container text-label-pink-container',
+}
 
-export function ratingClasses(rating: number): string {
-  const index = Math.min(Math.max(Math.round(rating), 1), 10) - 1
-  return RATING_CLASSES[index]
+/** The colours of a rating 1-10, from grey to the section's red, for watchlist.css: the
+ * strong fill and the soft one, each with its text. An average takes the nearest one. */
+export function scoreStyle(rating: number): CSSProperties {
+  const score = Math.min(Math.max(Math.round(rating), 1), 10)
+  return Object.fromEntries([
+    ['--score', `var(--rating-${score})`],
+    ['--on-score', `var(--on-rating-${score})`],
+    ['--soft-score', `var(--rating-${score}-container)`],
+    ['--on-soft-score', `var(--on-rating-${score}-container)`],
+  ])
 }

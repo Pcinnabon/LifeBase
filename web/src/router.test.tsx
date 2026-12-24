@@ -59,7 +59,7 @@ describe('pages and navigation of a signed-in user', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Enable: Watchlists' }),
     )
-    expect(await screen.findByText('No watchlists yet')).toBeVisible()
+    expect(await screen.findByText('Create your first watchlist')).toBeVisible()
     expect(
       calls.filter((c) => c.method === 'PATCH').map((c) => c.body),
     ).toEqual([

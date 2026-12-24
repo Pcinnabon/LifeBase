@@ -105,6 +105,20 @@
   }
 }
 
+/* The button of the film strip is pressed once. */
+[data-scene='movie-night'] [data-part='play'] {
+  transform-origin: 120px 90px;
+  animation: play-pulse var(--gesture);
+}
+@keyframes play-pulse {
+  35% {
+    scale: 0.82;
+  }
+  68% {
+    scale: 1.09;
+  }
+}
+
 [data-scene='unavailable'] [data-part='mark'] {
   animation: attention var(--gesture);
 }

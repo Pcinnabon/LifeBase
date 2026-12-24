@@ -180,7 +180,10 @@ describe('the main task', () => {
         calls
           .filter((call) => call.method === 'PATCH')
           .map((call) => call.body),
-      ).toEqual([{ episode: 4 }, { episode: 3 }]),
+      ).toEqual([
+        { season: 1, episode: 4 },
+        { season: 1, episode: 3 },
+      ]),
     )
   })
 })

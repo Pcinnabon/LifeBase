@@ -1,12 +1,16 @@
 """A watchlist's labels and members' ratings through the API. Made-up data only."""
 
+import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.models import Title
 from tests.conftest import SignedInUser
 
 WATCHLISTS = "/api/v1/watchlists"
@@ -210,6 +214,32 @@ def test_a_label_of_another_watchlist_cannot_be_put_on_an_entry(
         assert response.json() == {"error": {"code": "label_not_found"}}
 
 
+def test_labels_count_their_entries(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, watchlist_id: str
+) -> None:
+    weekend = add_label(client, user_a, watchlist_id, "Weekend")
+    add_label(client, user_a, watchlist_id, "Family", "green")
+    assert weekend["title_count"] == 0
+    add_title(client, user_a, watchlist_id, "One", label_ids=[weekend["id"]])
+    add_title(client, user_a, watchlist_id, "Two", label_ids=[weekend["id"]])
+    add_title(client, user_a, watchlist_id, "Plain")
+    # Somebody else's label with the same name has a count of its own.
+    theirs = create_watchlist(client, user_b, "Their list")
+    same_name = add_label(client, user_b, theirs, "Weekend")
+    add_title(client, user_b, theirs, "Elsewhere", label_ids=[same_name["id"]])
+
+    def counts(user: SignedInUser, watchlist: str) -> dict[str, int]:
+        page = client.get(f"{WATCHLISTS}/{watchlist}/labels", headers=user.headers).json()
+        return {label["name"]: label["title_count"] for label in page["items"]}
+
+    assert counts(user_a, watchlist_id) == {"Family": 0, "Weekend": 2}
+    assert counts(user_b, theirs) == {"Weekend": 1}
+    renamed = client.patch(
+        f"{LABELS}/{weekend['id']}", json={"name": "Saturday"}, headers=user_a.headers
+    )
+    assert renamed.json()["title_count"] == 2
+
+
 def test_people_outside_the_watchlist_cannot_reach_its_labels(
     client: TestClient, user_a: SignedInUser, user_b: SignedInUser, watchlist_id: str
 ) -> None:
@@ -406,3 +436,36 @@ def test_watchlists_count_their_entries_by_status(
         "Demo list": counts,
         "Other list": {"total": 1, "want": 0, "now": 1, "pause": 0, "done": 0},
     }
+
+
+def test_watchlists_show_the_posters_of_their_newest_entries(
+    client: TestClient,
+    db_session: Session,
+    user_a: SignedInUser,
+    user_b: SignedInUser,
+    watchlist_id: str,
+) -> None:
+    def posters(user: SignedInUser) -> dict[str, list[str]]:
+        page = client.get(WATCHLISTS, headers=user.headers).json()["items"]
+        return {item["name"]: item["recent_posters"] for item in page}
+
+    assert posters(user_a) == {"Demo list": []}
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    # Somebody else's list never lends its posters.
+    theirs = create_watchlist(client, user_b, "Their list")
+    add_title(client, user_b, theirs, "Elsewhere", poster_path="/secret.jpg")
+    added = [
+        add_title(client, user_a, watchlist_id, f"Film {day}", poster_path=poster)["id"]
+        for day, poster in enumerate(["/one.jpg", "/two.jpg", None, "/three.jpg", "/four.jpg"])
+    ]
+    for day, title_id in enumerate(added):
+        title = db_session.get(Title, uuid.UUID(title_id))
+        assert title is not None
+        title.created_at = start + timedelta(days=day)
+    db_session.commit()
+
+    newest = ["/four.jpg", "/three.jpg", "/two.jpg"]
+    assert posters(user_a) == {"Demo list": newest}
+    assert posters(user_b) == {"Their list": ["/secret.jpg"]}
+    one = client.get(f"{WATCHLISTS}/{watchlist_id}", headers=user_a.headers).json()
+    assert one["recent_posters"] == newest

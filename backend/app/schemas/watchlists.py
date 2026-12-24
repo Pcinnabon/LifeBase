@@ -47,6 +47,9 @@ class WatchlistResponse(BaseModel):
     my_role: WatchlistRole = Field(description="The signed-in user's role in this watchlist.")
     member_count: int = Field(description="How many people are in the watchlist, owner included.")
     title_counts: TitleCounts
+    recent_posters: list[str] = Field(
+        description="TMDB image paths of up to three newest entries with a poster, newest first."
+    )
     created_at: datetime
     updated_at: datetime
 
@@ -59,6 +62,7 @@ class WatchlistResponse(BaseModel):
             my_role=view.my_role,
             member_count=view.member_count,
             title_counts=TitleCounts.of(view.status_counts),
+            recent_posters=view.recent_posters,
             created_at=watchlist.created_at,
             updated_at=watchlist.updated_at,
         )

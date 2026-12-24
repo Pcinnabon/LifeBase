@@ -8063,6 +8063,11 @@
           "color": {
             "$ref": "#/components/schemas/LabelColor"
           },
+          "title_count": {
+            "type": "integer",
+            "title": "Title Count",
+            "description": "How many entries of the watchlist carry this label."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -8080,6 +8085,7 @@
           "watchlist_id",
           "name",
           "color",
+          "title_count",
           "created_at",
           "updated_at"
         ],
@@ -11101,6 +11107,14 @@
           "title_counts": {
             "$ref": "#/components/schemas/TitleCounts"
           },
+          "recent_posters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recent Posters",
+            "description": "TMDB image paths of up to three newest entries with a poster, newest first."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -11119,6 +11133,7 @@
           "my_role",
           "member_count",
           "title_counts",
+          "recent_posters",
           "created_at",
           "updated_at"
         ],

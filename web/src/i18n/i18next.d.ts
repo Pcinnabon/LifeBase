@@ -2,10 +2,15 @@
 import type { resources } from './index'
 // The design system showcase's own texts (src/showcase/), a separate namespace.
 import type showcase from '../showcase/locales/en/showcase.json'
+// The texts of the Watchlists section, loaded with its pages (src/watchlist/texts.ts).
+import type watchlist from '../locales/en/watchlist.json'
 
 declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'translation'
-    resources: (typeof resources)['en'] & { showcase: typeof showcase }
+    resources: (typeof resources)['en'] & {
+      showcase: typeof showcase
+      watchlist: typeof watchlist
+    }
   }
 }

@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { ErrorCode } from '../api/generated'
 import { baseKeys, leaves, type Tree } from '../test/translationKeys'
+import { watchlistTexts } from '../watchlist/texts'
 import { resources } from '.'
 
-const languages = Object.entries(resources).map(
+// The texts of Watchlists are loaded with its pages.
+const all = {
+  en: { ...resources.en, watchlist: watchlistTexts.en },
+  ru: { ...resources.ru, watchlist: watchlistTexts.ru },
+}
+const languages = Object.entries(all).map(
   ([language, bundles]) => [language, leaves(bundles as Tree)] as const,
 )
 

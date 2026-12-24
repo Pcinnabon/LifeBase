@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import LabelColor, WatchlistLabel, WatchlistMember
+from app.models import LabelColor, TitleLabel, WatchlistLabel, WatchlistMember
 
 
 class LabelNotFoundError(Exception):
@@ -36,6 +36,19 @@ def list_labels(
     ).all()
     total = session.scalar(select(func.count()).select_from(WatchlistLabel).where(condition))
     return list(labels), total or 0
+
+
+def title_counts(session: Session, label_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """How many entries carry each of the labels, in one query."""
+    counts = dict.fromkeys(label_ids, 0)
+    if counts:
+        for label_id, count in session.execute(
+            select(TitleLabel.label_id, func.count())
+            .where(TitleLabel.label_id.in_(label_ids))
+            .group_by(TitleLabel.label_id)
+        ):
+            counts[label_id] = count
+    return counts
 
 
 def get_label_for_member(

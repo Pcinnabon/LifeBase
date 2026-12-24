@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import {
   getListTitlesQueryKey,
   listTitles,
@@ -19,6 +19,8 @@ export function useEntries(params: ListTitlesParams) {
         { signal },
       ),
     initialPageParam: 0,
+    // Another tab or another letter of the search changes the posters in place.
+    placeholderData: keepPreviousData,
     getNextPageParam: (last) => {
       const next = last.offset + last.items.length
       return next < last.total ? next : undefined

@@ -1,0 +1,226 @@
+/* The Watchlists section: posters, the card of a title, the ribbon of ratings. The sizes
+   are those of design/mockups/frames/ds-movies.css. */
+
+/* The last three posters of a watchlist, the newest in front. */
+.poster-fan {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+.poster-fan > * {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 56px;
+  height: 84px;
+  border-radius: var(--shape-element);
+  background: var(--tone-container);
+  box-shadow: 0 0 0 2px var(--card);
+  color: var(--on-tone-container);
+  transform-origin: right bottom;
+}
+.poster-fan > :nth-last-child(2) {
+  left: 14px;
+  scale: 0.9;
+}
+.poster-fan > :nth-last-child(3) {
+  left: 28px;
+  scale: 0.8;
+}
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 20px 12px;
+  min-width: 0;
+  padding: 16px 16px 20px;
+  border-radius: var(--shape-card);
+  background: var(--card);
+}
+.poster-grid > [data-wide] {
+  grid-column: 1 / -1;
+}
+/* The longest status fits under a poster on the narrowest phones too. */
+@media (width < 22.5rem) {
+  .poster-grid {
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
+}
+@media (width >= 60rem) {
+  .poster-grid {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  }
+}
+.poster-shot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--shape-element);
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+}
+.poster-fan img,
+.poster-shot > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.poster-shot > strong {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 5px 8px;
+  border-radius: 0 var(--shape-element) 0 0;
+  background: var(--score);
+  color: var(--on-score);
+  font: 700 0.8125rem/1.125rem var(--font-heading);
+}
+/* The whole tile opens the title; what lies above the link stays a button of its own. */
+.film-tile {
+  position: relative;
+  min-width: 0;
+}
+.film-tile > a::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.film-tile > a {
+  outline: none;
+}
+.film-tile:has(> a:focus-visible) .poster-shot,
+.film-tile[data-open] .poster-shot {
+  outline: 3px solid var(--tone);
+  outline-offset: 3px;
+}
+.film-tile > button {
+  position: relative;
+  z-index: 1;
+}
+
+/* The card of a title: the poster touches the bar, what matters most lies on frosted
+   glass over its lower edge. Enough of the surface stays under the text for any poster
+   to be readable. */
+.title-cover {
+  position: relative;
+  height: min(470px, 62dvh);
+  overflow: hidden;
+}
+.title-cover > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+.title-glass {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 12px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+.title-glass .title-progress {
+  padding: 0 8px 4px;
+}
+.title-panel {
+  position: sticky;
+  /* The bar of a computer with tabs, and the gap of the page under it. */
+  top: calc(126px + 24px + env(safe-area-inset-top));
+  max-height: calc(100dvh - 126px - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--shape-card);
+  background: var(--card);
+  scrollbar-width: thin;
+}
+.title-panel .title-cover {
+  height: 340px;
+}
+.title-status {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.title-status button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  height: 64px;
+  border-radius: var(--shape-element);
+  /* Four words in one row, also on a phone of 320 px. */
+  font-size: clamp(0.6875rem, 3.6vw, 0.8125rem);
+  font-weight: 600;
+  line-height: 1.125rem;
+  outline: none;
+}
+.title-status button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+.title-status button[aria-pressed='true'] {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.title-status button[aria-pressed='true']:focus-visible {
+  outline-color: var(--on-tone);
+}
+.title-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.title-progress b {
+  display: block;
+  color: var(--on-surface);
+  font: 700 1.5rem/2rem var(--font-heading);
+}
+
+/* Ten numbers on one ribbon. The chosen one is filled with its own colour. */
+.rating-ribbon {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: var(--shape-element);
+}
+.rating-ribbon button {
+  height: 48px;
+  background: var(--soft-score);
+  color: var(--on-soft-score);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  outline: none;
+  transition:
+    background-color var(--duration-fast) var(--motion-ease-out),
+    color var(--duration-fast) var(--motion-ease-out);
+}
+.rating-ribbon button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+.rating-ribbon button[aria-pressed='true'] {
+  border-radius: var(--shape-element);
+  background: var(--score);
+  color: var(--on-score);
+  font: 700 1.0625rem/1.25rem var(--font-heading);
+}
+.rating-mark {
+  padding: 4px 10px;
+  border-radius: var(--shape-element);
+  background: var(--score);
+  color: var(--on-score);
+  font: 700 0.875rem/1.25rem var(--font-heading);
+}

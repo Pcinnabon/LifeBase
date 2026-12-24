@@ -116,12 +116,18 @@
     (name = "Шарада", detail = "Фильм · 1963 · детектив, комедия") =>
       '<div class="cin-about"><h2>' + name + "</h2><p>" + detail + "</p></div>",
   );
-  // Where the members stopped. A tap opens the form with both numbers.
+  // Where the members stopped. A tap opens the form with both numbers, the button at the
+  // end marks the next episode at once.
   add(
     "progress",
     "Сезон и серия",
-    (season = 2, episode = 4, words = ["Сезон", "Серия"]) =>
-      '<button class="cin-progress" data-jump="TITLE.edit.error"><span>' +
+    (
+      season = 2,
+      episode = 4,
+      words = ["Сезон", "Серия", "+1 серия"],
+      readonly = false,
+    ) =>
+      '<div class="cin-progress"><button data-jump="TITLE.edit.series"><span>' +
       words[0] +
       "<b>" +
       season +
@@ -130,8 +136,43 @@
       "<b>" +
       episode +
       "</b></span>" +
-      art.Pencil +
-      "</button>",
+      (readonly ? "" : art.Pencil) +
+      "</button>" +
+      (readonly
+        ? ""
+        : DS.button("nextEpisode", words[2], "soft").replace(
+            "<button",
+            '<button data-jump="W3.episode"',
+          )) +
+      "</div>",
+  );
+  // The end of a page of posters: how many are shown and the way to the rest.
+  add(
+    "more",
+    "Показать ещё",
+    (shown = "Показано 50 из 120", label = "Показать ещё") =>
+      '<div class="cin-more"><span>' +
+      shown +
+      "</span>" +
+      DS.button("showMore", label, "soft") +
+      "</div>",
+  );
+  // The film rated a moment ago: a tap goes back to fix its rating.
+  add(
+    "before",
+    "Прошлая оценка",
+    (name = "Шарада", value = 8, label = "Исправить") =>
+      '<button class="cin-before" style="' +
+      score(value) +
+      '" data-jump="W2.rating.back">' +
+      art.Undo +
+      "<span>" +
+      label +
+      ": " +
+      name +
+      "</span><b>" +
+      value +
+      "</b></button>",
   );
   add(
     "status",
@@ -167,10 +208,13 @@
       mine = 8,
       others = [[4, "@lena_k", 9]],
       average = ["Средняя", "8,5"],
+      clear = "Сбросить",
     ) =>
-      '<div class="cin-ratings"><b>' +
+      '<div class="cin-ratings"><div class="cin-mine"><b>' +
       title +
       "</b>" +
+      (mine && clear ? DS.button("clearRating", clear, "ghost") : "") +
+      "</div>" +
       DS.home("journey.correct", mine, "") +
       (average
         ? '<div class="cin-people">' +
@@ -243,13 +287,20 @@
     rated = true,
   ) => {
     const r = (ru, eng) => (en ? eng : ru);
-    const series = state === "series",
+    const series = state === "series" || state === "episode",
+      clear = readonly ? "" : r("Сбросить", "Clear"),
       personal = state === "personal";
     const [name] = DS.filmName(en, series);
     const main =
       h("status", statuses(en, personal), series ? 1 : 3) +
       (series
-        ? h("progress", 2, 4, [r("Сезон", "Season"), r("Серия", "Episode")])
+        ? h(
+            "progress",
+            2,
+            state === "episode" ? 5 : 4,
+            [r("Сезон", "Season"), r("Серия", "Episode"), r("+1 серия", "+1 episode")],
+            readonly,
+          )
         : "");
     const html =
       (state === "missing" ? h("part", main) : h("cover", name, main)) +
@@ -262,7 +313,7 @@
       h(
         "part",
         personal
-          ? h("ratings", r("Моя оценка", "My rating"), rated ? 9 : 0, [], null)
+          ? h("ratings", r("Моя оценка", "My rating"), rated ? 9 : 0, [], null, clear)
           : h(
               "ratings",
               r("Моя оценка", "My rating"),
@@ -272,6 +323,7 @@
                 [5, "@dima_s", 7],
               ],
               [r("Средняя", "Average"), "8"],
+              clear,
             ),
       ) +
       h(
@@ -293,11 +345,14 @@
               "Watch with good speakers. The soundtrack is a treat.",
             ),
           ) +
+          "<p>" +
+          r("Оригинальное название: ", "Original title: ") +
+          (series ? "Northern Express" : "Charade") +
           (series
             ? ""
-            : "<p>" +
-              r("Посмотрели 14 июня 2027", "Watched on June 14, 2027") +
-              "</p>") +
+            : "<br>" +
+              r("Посмотрели 14 июня 2027", "Watched on June 14, 2027")) +
+          "</p>" +
           (readonly
             ? ""
             : DS.button(
@@ -307,7 +362,7 @@
               ).replace(
                 "<button",
                 '<button data-jump="' +
-                  (series ? "TITLE.edit.error" : "TITLE.edit") +
+                  (series ? "TITLE.edit.series" : "TITLE.edit") +
                   '"',
               )),
       );

@@ -20,13 +20,7 @@ it('registers each API section exactly once with a colour and translated copy', 
       expect(theme.section).toHaveProperty(section.id)
     }
     for (const { translation } of Object.values(resources)) {
-      for (const key of [
-        section.title,
-        section.summary,
-        section.disabled,
-        section.emptyTitle,
-        section.emptyText,
-      ]) {
+      for (const key of [section.title, section.summary, section.disabled]) {
         expect(translation).toHaveProperty(key, expect.stringMatching(/\S/))
       }
     }

@@ -4,7 +4,6 @@ import type {
   LabelResponse,
   MediaSearchResult,
   MemberResponse,
-  RatingResponse,
   TitleResponse,
   WatchlistResponse,
 } from '@/api/generated'
@@ -29,6 +28,7 @@ export function demoWatchlist(
     my_role: 'owner',
     member_count: 1,
     title_counts: { total: 0, want: 0, now: 0, pause: 0, done: 0 },
+    recent_posters: [],
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...changes,
@@ -63,8 +63,6 @@ export interface FakeWatchlistData {
   /** Entries and labels of the watchlists. */
   titles?: TitleResponse[]
   labels?: LabelResponse[]
-  /** Everyone's ratings by entry ID, for the entry sheet. */
-  ratings?: Record<string, RatingResponse[]>
   /** What the TMDB search finds. */
   media?: MediaSearchResult[]
 }
@@ -85,7 +83,6 @@ export function fakeWatchlists(
   const titles = fakeTitles(
     [...(data.titles ?? [])],
     [...(data.labels ?? [])],
-    data.ratings,
     data.media,
   )
 

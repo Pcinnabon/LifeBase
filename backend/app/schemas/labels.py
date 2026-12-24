@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.models import LabelColor, WatchlistLabel
 from app.models.title import LABEL_NAME_MAX_LENGTH
@@ -21,16 +21,18 @@ class LabelResponse(BaseModel):
     watchlist_id: uuid.UUID
     name: str
     color: LabelColor
+    title_count: int = Field(description="How many entries of the watchlist carry this label.")
     created_at: datetime
     updated_at: datetime
 
     @classmethod
-    def of(cls, label: WatchlistLabel) -> "LabelResponse":
+    def of(cls, label: WatchlistLabel, title_count: int) -> "LabelResponse":
         return cls(
             id=label.id,
             watchlist_id=label.watchlist_id,
             name=label.name,
             color=LabelColor(label.color),
+            title_count=title_count,
             created_at=label.created_at,
             updated_at=label.updated_at,
         )

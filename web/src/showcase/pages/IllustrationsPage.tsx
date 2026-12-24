@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Door } from '@/auth/WelcomeDoor'
 import { ChooseArt } from '@/illustrations/ChooseArt'
 import { DoneArt } from '@/illustrations/DoneArt'
+import { MovieNightArt } from '@/illustrations/MovieNightArt'
 import { OfflineArt } from '@/illustrations/OfflineArt'
 import { PopcornIllustration } from '@/illustrations/Popcorn'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
@@ -39,6 +40,7 @@ export function IllustrationsPage() {
                   ['welcome', Door],
                   ['done', DoneArt],
                   ['choose', ChooseArt],
+                  ['lists', MovieNightArt],
                   ['offline', OfflineArt],
                   ['failed', UnavailableArt],
                 ] as const

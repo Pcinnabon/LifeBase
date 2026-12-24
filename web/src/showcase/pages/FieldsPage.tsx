@@ -12,6 +12,7 @@ const KINDS = ['movie', 'series', 'anime'] as const
 export function FieldsPage() {
   const { t } = useTranslation('showcase')
   const { t: tApp } = useTranslation()
+  const { t: tList } = useTranslation('watchlist')
   // Red only once something wrong was typed, never before.
   const [weight, setWeight] = React.useState('0')
   const invalid =
@@ -47,10 +48,7 @@ export function FieldsPage() {
         </Block>
         <Block title={t('fields.other.title')} note={t('fields.other.note')}>
           <Specimen>
-            <NativeSelect
-              aria-label={tApp('entries.sheet.kind')}
-              defaultValue="movie"
-            >
+            <NativeSelect aria-label={tList('edit.kind')} defaultValue="movie">
               {KINDS.map((kind) => (
                 <NativeSelectOption key={kind} value={kind}>
                   {tApp(`entries.kind.${kind}`)}

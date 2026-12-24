@@ -72,6 +72,18 @@ function DialogContent({
         data-slot="dialog-content"
         data-section={section}
         data-sheet={sheet || undefined}
+        // The window itself takes the focus, not its first field: that would open the
+        // keyboard of a phone. A field with autoFocus keeps it.
+        onOpenAutoFocus={
+          sheet
+            ? (event) => {
+                event.preventDefault()
+                if (event.currentTarget instanceof HTMLElement) {
+                  event.currentTarget.focus()
+                }
+              }
+            : undefined
+        }
         className={cn(
           'fixed top-1/2 left-1/2 z-50 grid max-h-[94dvh] -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-6 text-base text-popover-foreground duration-(--duration-base) ease-standard outline-none data-closed:duration-(--duration-fast) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
           // The last button is only text: it brings its own air.

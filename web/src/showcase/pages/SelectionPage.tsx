@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TickIcon } from '@/components/TickIcon'
-import { RatingPicker } from '@/watchlist/entries/RatingPicker'
+import { RatingRibbon } from '@/watchlist/entries/RatingRibbon'
 import { THEME_MODES, type ThemeMode } from '@/theme/theme'
 import { Block, Page, PageHeader, Specimen } from '../parts'
 
@@ -150,7 +150,7 @@ export function SelectionPage() {
           note={t('selection.rating.note')}
         >
           <Specimen data-section="watchlist">
-            <RatingPicker
+            <RatingRibbon
               value={rating}
               onChange={setRating}
               label={t('selection.rating.label')}

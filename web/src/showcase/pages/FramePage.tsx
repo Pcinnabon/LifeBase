@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Dumbbell, Plus, Scale } from 'lucide-react'
+import { Dumbbell, Plus, Scale, Settings, Settings2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Banner } from '@/components/Banner'
 import { Skeleton } from '@/components/Skeleton'
@@ -9,7 +9,9 @@ import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { OfflineArt } from '@/illustrations/OfflineArt'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
+import { BarAction } from '@/layout/BarAction'
 import { BarSave } from '@/layout/BarSave'
+import { BarSearch } from '@/layout/BarSearch'
 import { BarStrip } from '@/layout/BarStrip'
 import { BarTabs } from '@/layout/BarTabs'
 import { PageBar, type PageTone } from '@/layout/PageBar'
@@ -67,8 +69,33 @@ function Bars() {
           section="watchlist"
           title={t('frame.bar.list')}
           sub={t('frame.bar.members')}
+          large
           back={HERE}
           close={HERE}
+          tools={
+            <>
+              <BarSearch label={t('frame.bar.search')} />
+              <BarAction
+                icon={Settings2}
+                label={t('frame.bar.filters')}
+                count={2}
+                onSelect={none}
+              />
+              <BarAction
+                main
+                icon={Plus}
+                label={t('frame.bar.add')}
+                onSelect={none}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('frame.bar.settings')}
+              >
+                <Settings />
+              </Button>
+            </>
+          }
           tabs={
             <BarTabs
               label={t('frame.bar.list')}
@@ -83,13 +110,25 @@ function Bars() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={t('frame.bar.add')}
+                  className="lg:hidden"
+                  aria-label={t('frame.bar.filters')}
                 >
-                  <Plus />
+                  <Settings2 />
+                  <b aria-hidden="true">2</b>
                 </Button>
               }
             />
           }
+        />
+      </Bar>
+      <Bar section="watchlist">
+        <PageBar
+          heading={false}
+          section="watchlist"
+          title={t('frame.bar.add')}
+          back={HERE}
+          close={HERE}
+          search={<BarSearch cover label={t('frame.bar.search')} />}
         />
       </Bar>
       <Bar section="workouts">

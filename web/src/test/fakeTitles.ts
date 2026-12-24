@@ -4,12 +4,11 @@ import type {
   LabelResponse,
   LabelUpdate,
   MediaSearchResult,
-  RatingResponse,
   TitleCreate,
   TitleResponse,
   TitleUpdate,
 } from '@/api/generated'
-import { json, type FakeRoutes } from './fakeApi'
+import { demoUser, json, type FakeRoutes } from './fakeApi'
 
 /** A few genres of the fixed TMDB list, with made-up IDs. */
 export const DEMO_GENRES: GenreResponse[] = [
@@ -81,6 +80,7 @@ export function demoLabel(
     watchlist_id: watchlistId,
     name,
     color: 'blue',
+    title_count: 0,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...changes,
@@ -94,7 +94,6 @@ export function demoLabel(
 export function fakeTitles(
   titles: TitleResponse[],
   labels: LabelResponse[],
-  ratings: Record<string, RatingResponse[]> = {},
   media: MediaSearchResult[] = [],
 ): FakeRoutes {
   const replaceLabel = (id: string, next: LabelResponse | null) => {
@@ -184,17 +183,27 @@ export function fakeTitles(
       return json(404, { error: { code: 'title_not_found' } })
     }
     const title = titles[index]
-    if (part === 'ratings') {
-      const items = ratings[id] ?? []
-      return json(200, { total: items.length, limit: 100, offset: 0, items })
-    }
     if (part === 'rating') {
       const rating =
         method === 'PUT'
           ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a RatingSet
             (body as { rating: number }).rating
           : null
-      titles[index] = { ...title, my_rating: rating }
+      const me = demoUser().id
+      const ratings = [
+        ...title.ratings.filter((given) => given.user_id !== me),
+        ...(rating === null ? [] : [{ user_id: me, rating }]),
+      ]
+      titles[index] = {
+        ...title,
+        my_rating: rating,
+        ratings,
+        rating_count: ratings.length,
+        average_rating: ratings.length
+          ? ratings.reduce((sum, given) => sum + given.rating, 0) /
+            ratings.length
+          : null,
+      }
       return method === 'PUT'
         ? json(200, titles[index])
         : new Response(null, { status: 204 })
@@ -230,9 +239,7 @@ export function fakeTitles(
   }
   return ({ method, path, body }) => {
     const url = new URL(path, 'http://site')
-    const one = /^\/api\/v1\/titles\/([^/]+)(?:\/(rating|ratings))?$/.exec(
-      url.pathname,
-    )
+    const one = /^\/api\/v1\/titles\/([^/]+)(?:\/(rating))?$/.exec(url.pathname)
     if (one) {
       return entry(one[1], one[2], method, body)
     }
@@ -281,7 +288,14 @@ export function fakeTitles(
       return json(201, created)
     }
     if (labelsOf) {
-      const items = labels.filter((label) => label.watchlist_id === labelsOf[1])
+      const items = labels
+        .filter((label) => label.watchlist_id === labelsOf[1])
+        .map((label) => ({
+          ...label,
+          title_count: titles.filter((title) =>
+            title.labels.some((own) => own.id === label.id),
+          ).length,
+        }))
       return json(200, { total: items.length, limit: 100, offset: 0, items })
     }
     if (url.pathname !== '/api/v1/titles') {

@@ -631,6 +631,8 @@ export interface LabelResponse {
   watchlist_id: string
   name: string
   color: LabelColor
+  /** How many entries of the watchlist carry this label. */
+  title_count: number
   created_at: string
   updated_at: string
 }
@@ -1434,6 +1436,8 @@ export interface WatchlistResponse {
   /** How many people are in the watchlist, owner included. */
   member_count: number
   title_counts: TitleCounts
+  /** TMDB image paths of up to three newest entries with a poster, newest first. */
+  recent_posters: string[]
   created_at: string
   updated_at: string
 }
