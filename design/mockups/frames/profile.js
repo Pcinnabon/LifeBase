@@ -525,7 +525,14 @@
           link,
           r("Копировать ссылку", "Copy link"),
         ) +
+        p(
+          r(
+            "Сохраните ссылку: позже её нельзя будет открыть.",
+            "Save the link: you can’t open it later.",
+          ),
+        ) +
         btn(r("Поделиться", "Share")) +
+        btn(r("Сохранить QR-код", "Save QR code"), "soft") +
         ghost(r("Готово", "Done"));
     else {
       if (is("error"))
@@ -538,8 +545,8 @@
       if (is("limit"))
         body += DS.notice(
           r(
-            "Достигнут лимит. Отзовите активную ссылку, чтобы создать новую.",
-            "Limit reached. Revoke an active link to create another.",
+            "Открыто 5 ссылок, больше нельзя. Отзовите одну, чтобы создать новую.",
+            "5 links are open, the most allowed. Revoke one to create another.",
           ),
         );
       if (is("revoked"))
@@ -550,12 +557,13 @@
           ? p(r("Нет активных ссылок", "No active links"))
           : m(
               "group",
-              row(until, "Clock", r("Открыть", "Open")) +
-                row(revoke, "X", "", "exit"),
+              // The link itself is shown once, so an open one can only be revoked.
+              row(revoke, "X", until, "exit") +
+                row(revoke, "X", r("До 21 мая, 9:30", "Until May 21, 9:30"), "exit"),
             )) +
-        head(r("Принятые", "Accepted")) +
+        head(r("Пришли по вашему приглашению", "Joined by your invitation")) +
         (is("empty", "pending")
-          ? p(r("Пока никто не зарегистрировался", "No sign-ups yet"))
+          ? p(r("Пока никого", "Nobody yet"))
           : m(
               "accepted",
               r("Лев Орлов", "Leo Marsh"),

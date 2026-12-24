@@ -29,7 +29,6 @@ const terms = r("Условия использования", "Terms of use"),
   back = r("Назад", "Back"),
   cancel = r("Отмена", "Cancel"),
   enter = r("Войти через Google", "Sign in with Google"),
-  inv = r("Вас приглашает @alex", "Invitation from @alex"),
   doc = state === 2 || state === 3,
   src = Number(q.get("src") || 0),
   origin = Number(q.get("origin") || 0);
@@ -80,7 +79,6 @@ if (doc) {
       "Сессия истекла. Войдите снова, чтобы продолжить.",
       "Your session expired. Sign in again to continue.",
     ),
-    10: t.invited,
     // Right after the request. Signing in before the date is all it takes to cancel.
     17: r(
       "Аккаунт удалится 23 января 2027 г. Если войти до этого дня, удаление отменится.",
@@ -90,6 +88,8 @@ if (doc) {
   const link = (n, s) =>
     '<a href="' + url(n, { src: state }) + '">' + s + "</a>";
   let panel =
+    // Whose link brought the visitor, the same for a link to a list and to LifeBase.
+    (state === 10 ? '<p class="by">' + t.invited + "</p>" : "") +
     "<h1>" +
     t.headline +
     "</h1><ul>" +
@@ -131,32 +131,6 @@ if (doc) {
         link(2, "Privacy Policy") +
         ".") +
     "</small>";
-  if (state === 12) {
-    const [title, msg, actions] = {
-      12: [
-        r("В LifeBase", "Join LifeBase"),
-        inv,
-        // Accepting opens the setup at once.
-        b(r("Принять приглашение", "Accept invitation"), "", true).replace(
-          "data-go",
-          'data-to="on.html?state=0&lang=' +
-            lang +
-            "&theme=" +
-            theme +
-            '" data-go',
-        ) + b(cancel, 0),
-      ],
-    }[state];
-    panel =
-      "<h1>" +
-      title +
-      "</h1><p>" +
-      msg +
-      "</p>" +
-      '<div class="row">' +
-      actions +
-      "</div>";
-  }
   content =
     "<article>" + DS.illustration(theme) + "<div>" + panel + "</div></article>";
 }
@@ -272,7 +246,6 @@ if (q.has("pick")) {
     if (n === 1) return dialog.showModal();
     location.href = url(n, {
       origin: n === 4 && [0, 9, 10].includes(state) ? state : origin,
-      kind: state === 12 ? "app" : q.get("kind") || "list",
     });
   };
 }
@@ -283,9 +256,7 @@ if (state === 4) {
       () =>
         location.replace(
           origin === 10
-            ? q.get("kind") === "app"
-              ? url(12)
-              : "../today.html#H1.join"
+            ? "../today.html#H1.join"
             : "today.html?state=0&lang=" + lang + "&theme=" + theme,
         ),
       2200,

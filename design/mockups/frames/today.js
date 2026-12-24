@@ -293,13 +293,13 @@ if (order) {
         r("Посмотреть", "Review"),
         "Mail",
       );
-      cards =
-        h(
-          "task.watchlist",
-          r("Приглашение в раздел", "Section invitation"),
-          r("Лев · Киносписки", "Leo · Watchlists"),
-          "Mail",
-        ) + cinema;
+      cards = cinema + weight;
+      break;
+    // With a workout planned an invitation is the first row under it.
+    case 38:
+    case 39:
+      hero = plan();
+      cards = inv + cinema;
       break;
     case 15:
       cards = list(5);
@@ -362,11 +362,15 @@ if (order) {
       events = list();
       break;
     case 26:
+    case 41:
       hero = plan();
       cards =
-        DS.toast(r("Вы в списке «Вечер кино»", "You joined Movie night"), {
-          tone: "watchlist",
-        }) +
+        DS.toast(
+          s === 26
+            ? r("Вы в списке «Вечер кино»", "You joined Movie night")
+            : r("Приглашение отклонено", "Invitation declined"),
+          { tone: "watchlist" },
+        ) +
         cinema +
         weight;
       break;
@@ -424,7 +428,9 @@ if (order) {
       }
   }
 // An invitation opens over Today. The sign-in screens are only for people without an account.
-if (s === 29)
+// Not now keeps a link for later. An invitation addressed to a member is answered: join or
+// decline, and closing the window leaves it on Today.
+if (s === 29 || s === 39)
   dialog = h(
     "dialog.invite",
     r("«Вечер кино»", "Movie night"),
@@ -434,7 +440,11 @@ if (s === 29)
       "Members will see your name, username, avatar and ratings.",
     ),
     DS.button("join", r("Присоединиться", "Join"), "primary") +
-      DS.button("later", r("Не сейчас", "Not now"), "ghost"),
+      DS.button(
+        "later",
+        s === 29 ? r("Не сейчас", "Not now") : r("Отклонить", "Decline"),
+        "ghost",
+      ),
   );
 if (s === 30)
   dialog = h(
@@ -457,6 +467,18 @@ if (s === 35)
     DS.button("openList", r("Открыть список", "Open the list"), "primary") +
       DS.button("close", r("Закрыть", "Close"), "ghost"),
   );
+// A link to LifeBase brings in new people only.
+if (s === 40)
+  dialog = h(
+    "dialog.invite",
+    r("Вы уже в LifeBase", "You’re already in LifeBase"),
+    r("Вас приглашает @mira_demo", "@mira_demo invites you"),
+    r(
+      "Ссылка осталась рабочей: её можно отправить тому, кого ещё нет в LifeBase.",
+      "The link still works: send it to someone who isn’t in LifeBase yet.",
+    ),
+    DS.button("ok", r("Понятно", "Got it"), "primary"),
+  ).replace(" watchlist", "");
 // The bar is white. With a main task it takes the section's colour and collapses back.
 const tone = order
   ? "workouts"
@@ -529,7 +551,7 @@ for (const el of main.querySelectorAll(".hm-item,.hm-hero")) {
     : el.textContent.includes(body)
       ? "journey.html?from=today#Z.history.add"
       : el.textContent.includes(invite)
-        ? "today.html#H1.join"
+        ? "today.html#H1.answer"
         : null;
   if (dest) el.dataset.preview = dest;
 }

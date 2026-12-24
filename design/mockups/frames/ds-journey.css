@@ -507,6 +507,15 @@
   color: var(--on-surface-variant);
   font-size: 15px;
 }
+/* The button of a row is lower than a button of a page. */
+.jr-member .soft {
+  width: auto;
+  flex: none;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 15px;
+}
 .jr-split,
 .jr-editor {
   display: grid;

@@ -539,6 +539,35 @@
         : "") +
       "</div>",
   );
+  // A person to invite: the owner either invites them or waits and may take it back.
+  const person = (name, detail, image, right) =>
+    view("member", name, detail, image).replace(/<\/div>$/, right + "</div>");
+  add(
+    "memberInvite",
+    "Кого пригласить",
+    (name = "Лена", detail = "@lena_k", image = 4, action = "Пригласить") =>
+      person(name, detail, image, DS.button("invite" + image, action, "soft")),
+  );
+  add(
+    "memberWaiting",
+    "Ждёт ответа",
+    (
+      name = "Лена",
+      detail = "@lena_k",
+      image = 4,
+      status = "Ждёт ответа",
+      revoke = "Отозвать",
+    ) =>
+      person(
+        name,
+        detail,
+        image,
+        "<span>" +
+          status +
+          "</span>" +
+          DS.button("revoke" + image, art.X, "icon", revoke + " · " + name),
+      ),
+  );
   add(
     "editor",
     "Редактор программы",

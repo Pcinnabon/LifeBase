@@ -73,7 +73,6 @@ const tabs = [
     "D10Light",
     "D10Dark",
   ],
-  ["LifeBase", "A4.app · LifeBase", 11, "M12", "D12Light", "D12Dark"],
   [
     "Открываем сайт",
     "A1.opening · Открываем сайт",
