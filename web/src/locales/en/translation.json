@@ -34,7 +34,6 @@
     }
   },
   "watchlist": {
-    "listTitle": "Watchlists",
     "create": "New watchlist",
     "emptyTitle": "No watchlists yet",
     "emptyText": "Create a watchlist for the movies and shows you want to watch. To join someone else's, ask them for an invite link: it opens their watchlist here.",
@@ -156,7 +155,6 @@
       "myRating": "Me",
       "average": "Average",
       "noRating": "no rating",
-      "ratingOf": "{{name}}: {{rating}}",
       "progress": "S{{season}} · E{{episode}}"
     },
     "sheet": {
@@ -180,8 +178,7 @@
       "delete": "Delete",
       "deleteTitle": "Delete “{{title}}”?",
       "deleteText": "The entry and everyone's ratings of it are deleted for all members. This cannot be undone.",
-      "deleteConfirm": "Delete",
-      "close": "Close"
+      "deleteConfirm": "Delete"
     },
     "quickRate": {
       "button_one": "Rate {{count}} watched",
@@ -284,24 +281,11 @@
     "displayName": "Display name",
     "avatar": "Avatar",
     "avatarOption": "Avatar {{number}}",
-    "uploadAvatar": "Upload a picture",
-    "removeAvatar": "Remove picture",
     "accountTitle": "Account",
-    "signedInAs": "Signed in as {{email}}",
-    "deleteTitle": "Delete account",
-    "deleteText": "You’ll be signed out immediately. If you sign in again within 30 days, the deletion is cancelled automatically. After that the account and all its data are deleted.",
-    "deleteConfirm": "Type your email to confirm",
     "deleteAccount": "Delete account",
-    "signOutWaitingTitle": "Sign out with unsent marks?",
-    "signOutWaitingText_one": "{{count}} workout change has not been sent yet. If you sign out now, it is lost.",
-    "signOutWaitingText_other": "{{count}} workout changes have not been sent yet. If you sign out now, they are lost.",
-    "signOutAnyway": "Sign out anyway",
     "about": {
       "title": "About the app",
-      "website": "Website",
-      "server": "Server",
-      "whatsNew": "What's new",
-      "privacy": "Privacy policy"
+      "whatsNew": "What's new"
     }
   },
   "username": {
@@ -311,8 +295,6 @@
     "available": "This username is available.",
     "taken": "This username is taken. Try another.",
     "onboardingHint": "Others can identify you by your username. You can change it in your profile.",
-    "changeLimit": "Unique, so people can tell who is who. It can be changed once every 30 days.",
-    "changeAvailableAt": "You can change your username again on {{date}}.",
     "offline": "Offline. Could not check your username.",
     "failed": "Could not check your username.",
     "conflict": "Someone just took this username. Choose another. Your other choices are still in the draft."
@@ -617,13 +599,6 @@
     "completed_one": "{{count}} workout counted so far.",
     "completed_other": "{{count}} workouts counted so far.",
     "upcoming": "Coming workouts",
-    "home": {
-      "inProgress": "{{title}}: {{done}} of {{total}} sets",
-      "counted": "{{title}}: done",
-      "partial": "{{title}}: partly done, comes again",
-      "planned": "Today: {{title}}",
-      "rest": "Rest day, next workout {{date}}"
-    },
     "session": {
       "progress": "{{done}} of {{total}} sets",
       "progressLabel": "Sets done",
@@ -796,13 +771,6 @@
       "finishEarlyText": "The day will not count, and a scheduled day that does not count ends the streak.",
       "discardTitle": "Discard this day?",
       "discardText": "The day and its ticked items are deleted.",
-      "home": {
-        "inProgress": "{{title}}: {{done}} of {{total}} items",
-        "counted": "{{title}}: done",
-        "partial": "{{title}}: not counted",
-        "planned": "Today: {{title}}",
-        "rest": "{{title}}: next time {{date}}"
-      },
       "daysHint": "Choose any days.",
       "noStreak": "No streak yet.",
       "best_one": "Best: {{count}} day in a row",

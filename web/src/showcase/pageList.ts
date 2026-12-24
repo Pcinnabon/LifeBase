@@ -32,14 +32,7 @@ export const PAGE_GROUPS = [
   },
   {
     key: 'sections',
-    pages: [
-      { key: 'journey', path: 'navigation' },
-      { key: 'arrival', path: 'welcome' },
-      { key: 'setup', path: 'onboarding' },
-      { key: 'today', path: 'today' },
-      { key: 'member', path: 'profile' },
-      { key: 'sections', path: 'sections' },
-    ],
+    pages: [{ key: 'sections', path: 'sections' }],
   },
 ] as const
 

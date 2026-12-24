@@ -7,35 +7,7 @@
    every source file (the website's components and the showcase's pages). */
 @source '..';
 
-/* Some Android browsers draw system controls over fullscreen content but report zero inset. */
-:root {
-  --demo-bottom: env(safe-area-inset-bottom, 0px);
-}
+/* Full screen: nothing under the phone's status bar. */
 body {
   padding-top: env(safe-area-inset-top);
-}
-@media (pointer: coarse) {
-  :root:fullscreen {
-    --demo-bottom: max(3rem, env(safe-area-inset-bottom, 0px));
-  }
-}
-
-/* The journey's header. */
-.demo-toolbar {
-  height: 4rem;
-  flex-shrink: 0;
-}
-
-/* Both parts of the Today header follow a single expansion state. */
-.demo-toolbar[data-section='workouts'],
-.demo-toolbar + [data-tile='primary'] {
-  transition-property: background-color, color;
-  transition-duration: calc(var(--duration-base) * 1.3);
-  transition-timing-function: var(--ease-standard);
-}
-
-.demo-toolbar[data-expanded],
-.demo-toolbar[data-expanded] + [data-tile='primary'] {
-  background-color: var(--tone);
-  color: var(--on-tone);
 }

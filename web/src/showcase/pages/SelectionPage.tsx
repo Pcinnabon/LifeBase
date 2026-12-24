@@ -1,13 +1,18 @@
+import { Monitor, Moon, Sun } from 'lucide-react'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+import { Choices } from '@/components/Choices'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TickIcon } from '@/components/TickIcon'
 import { RatingPicker } from '@/watchlist/entries/RatingPicker'
+import { THEME_MODES, type ThemeMode } from '@/theme/theme'
 import { Block, Page, PageHeader, Specimen } from '../parts'
 
+const VERSIONS = ['short', 'full'] as const
+const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon }
 const TABS = ['today', 'programs', 'calendar', 'stats'] as const
 
 /** A workout set: its number gives way to a drawn tick once it is done. */
@@ -37,6 +42,8 @@ export function SelectionPage() {
   const id = React.useId()
   const [tab, setTab] = React.useState<string>('today')
   const [rating, setRating] = React.useState<number | null>(7)
+  const [version, setVersion] = React.useState<(typeof VERSIONS)[number]>()
+  const [theme, setTheme] = React.useState<ThemeMode>('light')
   return (
     <Page>
       <PageHeader title={t('selection.title')} intro={t('selection.intro')} />
@@ -73,6 +80,34 @@ export function SelectionPage() {
                 <Switch id={`${id}-${item}`} defaultChecked={i === 1} />
               </div>
             ))}
+          </Specimen>
+        </Block>
+
+        <Block
+          title={t('selection.choices.title')}
+          note={t('selection.choices.note')}
+          className="lg:col-span-2"
+        >
+          <Specimen>
+            <Choices
+              label={t('selection.choices.version')}
+              options={VERSIONS.map((option) => ({
+                value: option,
+                label: t(`selection.choices.${option}`),
+              }))}
+              value={version}
+              onChange={setVersion}
+            />
+            <Choices
+              label={t('controls.theme')}
+              options={THEME_MODES.map((option) => ({
+                value: option,
+                label: t(`controls.themes.${option}`),
+                icon: THEME_ICONS[option],
+              }))}
+              value={theme}
+              onChange={setTheme}
+            />
           </Specimen>
         </Block>
 
