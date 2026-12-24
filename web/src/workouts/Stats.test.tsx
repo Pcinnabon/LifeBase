@@ -31,10 +31,8 @@ const PRACTICE = demoProgramStats({
   done: 10,
   scheduled: 12,
   missed: {
-    skipped_lazy: 0,
-    skipped_sick: 0,
-    skipped_busy: 0,
-    rest: 0,
+    skipped_unable: 0,
+    skipped_unwilling: 0,
     none: 0,
   },
   completion: null,
@@ -85,7 +83,7 @@ describe('the statistics page', () => {
     expect(within(program).getByText('52 of 60')).toBeInTheDocument()
     expect(within(program).getByText('4 of 5')).toBeInTheDocument()
     expect(within(program).getByText('2, best 5')).toBeInTheDocument()
-    expect(within(program).getByText(/Sick/)).toHaveTextContent('Sick: 1')
+    expect(within(program).getByText(/I can’t/)).toHaveTextContent('I can’t: 1')
     expect(
       within(program).getByRole('link', { name: 'Home strength' }),
     ).toHaveAttribute(

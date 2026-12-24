@@ -29,13 +29,14 @@ export function useBegin(item: TodayProgram) {
       if (workout) {
         void refresh()
       } else {
-        const planned =
-          version === 'short' && item.short_workout
-            ? item.short_workout
-            : item.next_workout
+        const [next] = item.choices
+        const plan =
+          version === 'short'
+            ? (item.choices.find((choice) => choice.short) ?? next)
+            : next
         storeWorkout(
           queryClient,
-          startedHere(id, item, planned, todayIn(timezone)),
+          startedHere(id, item, plan, todayIn(timezone)),
           { asToday: true },
         )
       }

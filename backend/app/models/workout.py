@@ -1,15 +1,14 @@
 """Logged workouts and their sets. Personal: every query filters by `user_id`.
 
 A logged workout is one workout of a program on one of the member's local calendar
-days. It keeps its own copy of what was planned (the day type, the variant, the
-exercises with the load of the phase, the warmup), so editing or replacing the program
-never changes history. Its sets are rows of their own, ready for the actual reps,
-weight and time of a set (#109) and for statistics.
+days. It keeps its own copy of what was planned (the workout, the variant, the stages
+with their exercises and sets), so editing or replacing the program never changes
+history. Its sets are rows of their own, ready for the actual reps, weight and time of a
+set (#109) and for statistics.
 
-The member's position in a program (the plan pointer) is not stored: it is the number
-of counted workouts of the program plus its plan shifts, so it can never drift from the
-log. A day the member missed is a row too, with its reason and no sets; a scheduled day
-with no row at all is simply missed.
+The member's place in a program is not stored: it follows from the latest workout, so it
+can never drift from the log. A day the member missed is a row too, with its reason and
+no sets; a scheduled day with no row at all is simply missed.
 """
 
 import datetime as dt
@@ -38,33 +37,20 @@ NOTE_MAX_LENGTH = 1000
 
 
 class WorkoutStatus(StrEnum):
-    # At least 70% of the sets were done: the workout counts and the plan moves on.
+    # At least 70% of the sets of the required stages were done: the workout counts and
+    # the next one takes its turn.
     DONE = "done"
     # Fewer sets: the workout is repeated next time.
     PARTIAL = "partial"
-    # Missed workouts with their reasons and planned rest days (step 7.5).
-    SKIPPED_LAZY = "skipped_lazy"
-    SKIPPED_SICK = "skipped_sick"
-    SKIPPED_BUSY = "skipped_busy"
-    REST = "rest"
+    # A missed day. "I can't" (illness, travel, urgent matters): left out of the
+    # completion rate, the streak stays.
+    SKIPPED_UNABLE = "skipped_unable"
+    # "I don't feel like it": a missed day like one without a reason.
+    SKIPPED_UNWILLING = "skipped_unwilling"
 
 
 # Statuses of a missed day: no workout took place.
-SKIP_STATUSES = frozenset(
-    {
-        WorkoutStatus.SKIPPED_LAZY,
-        WorkoutStatus.SKIPPED_SICK,
-        WorkoutStatus.SKIPPED_BUSY,
-        WorkoutStatus.REST,
-    }
-)
-
-
-class PlanShiftKind(StrEnum):
-    # The member's answer to the offer to go back after a break (0 workouts: declined).
-    BREAK = "break"
-    # A week back or forward, chosen by the member.
-    MANUAL = "manual"
+SKIP_STATUSES = frozenset({WorkoutStatus.SKIPPED_UNABLE, WorkoutStatus.SKIPPED_UNWILLING})
 
 
 class WorkoutSession(UUIDPrimaryKey, Timestamps, Base):
@@ -79,15 +65,17 @@ class WorkoutSession(UUIDPrimaryKey, Timestamps, Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     # Deleting a program for good deletes its log.
     program_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("programs.id", ondelete="CASCADE"))
+    # The version of the program it was planned by.
+    version_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("program_versions.id", ondelete="CASCADE")
+    )
     # The member's local calendar date (services/local_dates.py).
     date: Mapped[date] = mapped_column(Date)
-    # Which workout of the program it is: 0 for the first one (the plan pointer when
-    # it started).
+    # Whose turn it was, from 0 (services/program_plan.py): the workout and its variant
+    # follow from it. It grows by more than one when the member chose another workout.
     sequence: Mapped[int] = mapped_column(Integer)
-    # What was planned (schemas/workouts.py PlannedWorkout), copied when it started.
+    # What was planned (schemas/workouts.py WorkoutPlan), copied when it started.
     planned: Mapped[dict[str, Any]] = mapped_column(JSON)
-    # Indexes of the planned warmup items that were done.
-    warmup_done: Mapped[list[int]] = mapped_column(JSON, default=list)
     # Null while the workout is open.
     status: Mapped[WorkoutStatus | None] = mapped_column(str_enum(WorkoutStatus, "workout_status"))
     note: Mapped[str] = mapped_column(String(NOTE_MAX_LENGTH), default="")
@@ -112,29 +100,14 @@ class WorkoutSet(UUIDPrimaryKey, Base):
     session_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("workout_sessions.id", ondelete="CASCADE")
     )
-    # Positions in the planned exercises and in the exercise's sets, from 0.
+    # Positions from 0: of the exercise among those of all stages in order, and of the
+    # set in the exercise.
     exercise_index: Mapped[int] = mapped_column(Integer)
     set_index: Mapped[int] = mapped_column(Integer)
+    # A set of a required stage: it decides whether the workout counts.
+    counts: Mapped[bool] = mapped_column(Boolean, default=True)
     done: Mapped[bool] = mapped_column(Boolean, default=False)
     # What was actually done, when the member records it (#109); null otherwise.
     reps: Mapped[int | None] = mapped_column(Integer)
     weight_kg: Mapped[float | None] = mapped_column(Float)
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
-
-
-class PlanShift(UUIDPrimaryKey, Timestamps, Base):
-    """A move of a program's plan pointer by whole weeks of workouts: its history."""
-
-    __tablename__ = "plan_shifts"
-    __table_args__ = (Index("ix_plan_shifts_program_id_date", "program_id", "date"),)
-
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    program_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("programs.id", ondelete="CASCADE"))
-    # The member's local date of the shift.
-    date: Mapped[date] = mapped_column(Date)
-    kind: Mapped[PlanShiftKind] = mapped_column(str_enum(PlanShiftKind, "plan_shift_kind"))
-    # Workouts added to the pointer: negative back, positive forward, 0 for a declined
-    # offer. Never takes the pointer below the first workout.
-    workouts: Mapped[int] = mapped_column(Integer)
-    # For a break: its length in days, from the last counted workout.
-    break_days: Mapped[int | None] = mapped_column(Integer)

@@ -16,6 +16,7 @@ export function demoEntry(
   return {
     day,
     program_id: '00000000-0000-4000-9000-000000000001',
+    program_name: 'Home basics',
     kind: 'program',
     status,
     session_id: status === 'missed' || status === 'planned' ? null : `s-${day}`,
@@ -23,6 +24,11 @@ export function demoEntry(
     variant_name:
       status === 'missed' || status === 'planned' ? null : 'Push-ups',
     variant_index: status === 'missed' || status === 'planned' ? null : 0,
+    workout_name: status === 'missed' || status === 'planned' ? null : 'Day A',
+    letter_index: null,
+    short: false,
+    done_sets: 0,
+    total_sets: 0,
     ...changes,
   }
 }

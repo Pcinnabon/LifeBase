@@ -1,16 +1,23 @@
-"""Workout statistics per program and practice over a period ending on the member's
-today. Read-only; every query filters by the member."""
+"""Workout statistics per program over a period ending on the member's today. Read-only;
+every query filters by the member."""
 
 import uuid
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, fields
 from datetime import date, timedelta
 
-from sqlalchemy import Integer, func, select
+from sqlalchemy import ColumnElement, Integer, func, select
 from sqlalchemy.orm import Session
 
-from app.models import Program, ProgramStatus, User, WorkoutSession, WorkoutSet, WorkoutStatus
-from app.schemas.programs import Streak
+from app.models import (
+    Program,
+    ProgramStatus,
+    ProgramVersion,
+    User,
+    WorkoutSession,
+    WorkoutSet,
+    WorkoutStatus,
+)
 from app.schemas.stats import (
     MissedCounts,
     ProgramStats,
@@ -19,8 +26,10 @@ from app.schemas.stats import (
     StatsPeriodPart,
     WorkoutStats,
 )
-from app.services.local_dates import local_date
-from app.services.workouts import is_scheduled, streaks
+from app.services.old_pages import kind_of
+from app.services.program_log import LogRow, is_scheduled, load_logs, streak
+from app.services.programs import document_of, load_documents
+from app.services.workouts import COUNTED_SHARE, counted_sets
 
 PERIOD_DAYS = {StatsPeriod.MONTH: 30, StatsPeriod.QUARTER: 91, StatsPeriod.YEAR: 365}
 BUCKETS = {
@@ -29,15 +38,7 @@ BUCKETS = {
     StatsPeriod.YEAR: StatsBucket.MONTH,
     StatsPeriod.ALL: StatsBucket.MONTH,
 }
-# A warmup counts, like a workout, when at least 70% of its items are done.
-WARMUP_SHARE = 0.7
 FINISHED = (WorkoutStatus.DONE, WorkoutStatus.PARTIAL)
-MISSED_FIELDS = {
-    WorkoutStatus.SKIPPED_LAZY: "skipped_lazy",
-    WorkoutStatus.SKIPPED_SICK: "skipped_sick",
-    WorkoutStatus.SKIPPED_BUSY: "skipped_busy",
-    WorkoutStatus.REST: "rest",
-}
 
 
 def period_first(session: Session, user: User, period: StatsPeriod, today: date) -> date:
@@ -45,7 +46,11 @@ def period_first(session: Session, user: User, period: StatsPeriod, today: date)
     or logged day."""
     if period is not StatsPeriod.ALL:
         return today - timedelta(days=PERIOD_DAYS[period] - 1)
-    starts = session.scalar(select(func.min(Program.start_date)).where(Program.user_id == user.id))
+    starts = session.scalar(
+        select(func.min(ProgramVersion.first_day))
+        .join(Program, Program.id == ProgramVersion.program_id)
+        .where(Program.user_id == user.id)
+    )
     logged = session.scalar(
         select(func.min(WorkoutSession.date)).where(WorkoutSession.user_id == user.id)
     )
@@ -68,109 +73,104 @@ def period_parts(first: date, last: date, bucket: StatsBucket) -> Iterator[tuple
         start = following
 
 
+@dataclass(frozen=True)
+class Period:
+    parts: list[tuple[date, date]]
+    today: date
+
+
 @dataclass
 class _Tally:
     scheduled: int = 0
     done: int = 0
     partial: int = 0
-    missed: int = 0
-    reasons: dict[str, int] = field(default_factory=dict)
+    unable: int = 0
+    unwilling: int = 0
+    none: int = 0
+
+    @property
+    def missed(self) -> int:
+        return self.unable + self.unwilling + self.none
+
+    def add(self, other: "_Tally") -> None:
+        for item in fields(self):
+            setattr(self, item.name, getattr(self, item.name) + getattr(other, item.name))
 
 
-def _active_until(user: User, program: Program, today: date) -> date:
-    """The last day the program was active: today, or the day it was archived."""
-    if program.status is ProgramStatus.ARCHIVED and program.archived_at is not None:
-        return min(today, local_date(user, program.archived_at))
-    return today
-
-
-def _warmup_done(row: WorkoutSession) -> tuple[bool, bool]:
-    """Whether a finished workout had a warmup, and whether 70% of it was done."""
-    items = len(row.planned.get("warmup") or [])
-    if items == 0 or row.status not in FINISHED:
-        return False, False
-    return True, len(row.warmup_done) >= WARMUP_SHARE * items
+def _tally(
+    program: Program,
+    statuses: dict[date, WorkoutStatus | None],
+    first: date,
+    last: date,
+    today: date,
+) -> _Tally:
+    """The days of a part of the period. Every day is judged by the version of the
+    program that was in force on it, so a change of days never rewrites the past."""
+    tally = _Tally()
+    day = first
+    while day <= last:
+        scheduled = is_scheduled(program, day)
+        tally.scheduled += scheduled
+        match statuses.get(day, "none"):
+            case WorkoutStatus.DONE:
+                tally.done += 1
+            case WorkoutStatus.PARTIAL:
+                tally.partial += 1
+            case WorkoutStatus.SKIPPED_UNABLE:
+                tally.unable += 1
+            case WorkoutStatus.SKIPPED_UNWILLING:
+                tally.unwilling += 1
+            case "none":
+                # No workout and no reason; today is not missed until it is over.
+                tally.none += scheduled and day < today
+        day += timedelta(days=1)
+    return tally
 
 
 def _program_stats(
-    user: User,
     program: Program,
-    rows: Sequence[WorkoutSession],
-    sets: dict[uuid.UUID, tuple[int, int]],
-    parts: Sequence[tuple[date, date]],
-    today: date,
-    streak: Streak,
+    log: Sequence[LogRow],
+    period: Period,
+    sets: tuple[int, int],
+    warmups: tuple[int, int],
 ) -> ProgramStats:
-    by_day = {row.date: row for row in rows}
-    until = _active_until(user, program, today)
+    statuses = {row.date: row.status for row in log}
     total = _Tally()
-    part_stats: list[StatsPeriodPart] = []
-    for part_first, part_last in parts:
-        tally = _Tally()
-        day = part_first
-        while day <= part_last:
-            row = by_day.get(day)
-            scheduled = is_scheduled(program, day) and day <= until
-            if scheduled:
-                tally.scheduled += 1
-            if row is not None and row.status is WorkoutStatus.DONE:
-                tally.done += 1
-            elif row is not None and row.status is WorkoutStatus.PARTIAL:
-                tally.partial += 1
-            elif row is not None and row.status in MISSED_FIELDS:
-                tally.missed += 1
-                reason = MISSED_FIELDS[row.status]
-                tally.reasons[reason] = tally.reasons.get(reason, 0) + 1
-            elif row is None and scheduled and day < until:
-                # A past scheduled day with no workout and no reason. Today, and the day
-                # a program was archived, are not missed yet.
-                tally.missed += 1
-                tally.reasons["none"] = tally.reasons.get("none", 0) + 1
-            day += timedelta(days=1)
-        part_stats.append(
+    parts: list[StatsPeriodPart] = []
+    for first, last in period.parts:
+        tally = _tally(program, statuses, first, last, period.today)
+        parts.append(
             StatsPeriodPart(
-                first=part_first,
-                last=part_last,
+                first=first,
+                last=last,
                 scheduled=tally.scheduled,
                 done=tally.done,
                 partial=tally.partial,
                 missed=tally.missed,
             )
         )
-        total.scheduled += tally.scheduled
-        total.done += tally.done
-        total.partial += tally.partial
-        total.missed += tally.missed
-        for reason, count in tally.reasons.items():
-            total.reasons[reason] = total.reasons.get(reason, 0) + count
-
-    missed = MissedCounts(**total.reasons)
-    counted_against = total.done + total.partial + total.missed - missed.rest
-    sets_done = sets_total = warmups_planned = warmups_done = 0
-    for row in rows:
-        done, planned = sets.get(row.id, (0, 0))
-        sets_done += done
-        sets_total += planned
-        had, warmed = _warmup_done(row)
-        warmups_planned += had
-        warmups_done += warmed
+        total.add(tally)
+    # "I can't" is left out: only what the member could have done is compared.
+    expected = total.done + total.partial + total.unwilling + total.none
     return ProgramStats(
         program_id=program.id,
-        kind=program.kind,
+        kind=kind_of(document_of(program.current)),
         status=program.status,
-        name=str(program.definition.get("name", "")),
+        name=program.name,
         target_per_week=len(program.weekdays),
-        parts=part_stats,
+        parts=parts,
         scheduled=total.scheduled,
         done=total.done,
         partial=total.partial,
-        missed=missed,
-        completion=round(total.done / counted_against, 4) if counted_against > 0 else None,
-        sets_done=sets_done,
-        sets_total=sets_total,
-        warmups_planned=warmups_planned,
-        warmups_done=warmups_done,
-        streak=streak,
+        missed=MissedCounts(
+            skipped_unable=total.unable, skipped_unwilling=total.unwilling, none=total.none
+        ),
+        completion=round(total.done / expected, 4) if expected else None,
+        sets_done=sets[0],
+        sets_total=sets[1],
+        warmups_planned=warmups[0],
+        warmups_done=warmups[1],
+        streak=streak(program, log, period.today),
     )
 
 
@@ -181,13 +181,12 @@ def workout_stats(
     today: date,
     program: Program | None = None,
 ) -> WorkoutStats:
-    """The member's programs and practices over a period ending today: per week or
-    month the scheduled, counted, partial and missed days, the missed days by reason,
-    the completion, sets and warmups, and the streak. Without `program`: the active
-    ones and the archived ones with workouts in the period."""
+    """The member's programs over a period ending today: per week or month the
+    scheduled, counted, partial and missed days, the missed days by reason, the
+    completion, the sets, and the streak. Without `program`: the active ones and the
+    archived ones with workouts in the period."""
     first = period_first(session, user, period, today)
     bucket = BUCKETS[period]
-    parts = list(period_parts(first, today, bucket))
     in_period = (
         WorkoutSession.user_id == user.id,
         WorkoutSession.date >= first,
@@ -207,30 +206,60 @@ def workout_stats(
                 .order_by(Program.created_at)
             ).all()
         )
-    ids = [item.id for item in programs]
-    rows: dict[uuid.UUID, list[WorkoutSession]] = {program_id: [] for program_id in ids}
-    sets: dict[uuid.UUID, tuple[int, int]] = {}
-    if ids:
-        for row in session.scalars(
-            select(WorkoutSession).where(*in_period, WorkoutSession.program_id.in_(ids))
-        ):
-            rows[row.program_id].append(row)
-        done_sets = func.sum(func.cast(WorkoutSet.done, Integer))
-        for session_id, done, planned in session.execute(
-            select(WorkoutSet.session_id, done_sets, func.count())
-            .join(WorkoutSession, WorkoutSession.id == WorkoutSet.session_id)
-            .where(*in_period, WorkoutSession.program_id.in_(ids))
-            .group_by(WorkoutSet.session_id)
-        ):
-            sets[session_id] = (int(done or 0), int(planned))
-    streak = streaks(session, programs, today)
+    load_documents(session, programs)
+    logs = load_logs(session, programs)
+    sets = _sets_by_program(session, *in_period)
+    warmups = _warmups_by_program(session, *in_period)
+    span = Period(parts=list(period_parts(first, today, bucket)), today=today)
     return WorkoutStats(
         period=period,
         bucket=bucket,
         first=first,
         last=today,
         programs=[
-            _program_stats(user, item, rows[item.id], sets, parts, today, streak[item.id])
+            _program_stats(
+                item,
+                logs[item.id],
+                span,
+                sets.get(item.id, (0, 0)),
+                warmups.get(item.id, (0, 0)),
+            )
             for item in programs
         ],
     )
+
+
+def _sets_by_program(
+    session: Session, *in_period: ColumnElement[bool]
+) -> dict[uuid.UUID, tuple[int, int]]:
+    """The sets of the required stages in the period: done and planned."""
+    result: dict[uuid.UUID, tuple[int, int]] = {}
+    sets = counted_sets(session, *in_period)
+    for workout_id, program_id in session.execute(
+        select(WorkoutSession.id, WorkoutSession.program_id).where(*in_period)
+    ):
+        done, total = result.get(program_id, (0, 0))
+        more_done, more = sets.get(workout_id, (0, 0))
+        result[program_id] = (done + more_done, total + more)
+    return result
+
+
+def _warmups_by_program(
+    session: Session, *in_period: ColumnElement[bool]
+) -> dict[uuid.UUID, tuple[int, int]]:
+    """Old pages: finished workouts with stages that do not count, and how many of them
+    had at least 70% of those done."""
+    result: dict[uuid.UUID, tuple[int, int]] = {}
+    for program_id, done, total in session.execute(
+        select(
+            WorkoutSession.program_id,
+            func.sum(func.cast(WorkoutSet.done, Integer)),
+            func.count(),
+        )
+        .join(WorkoutSession, WorkoutSession.id == WorkoutSet.session_id)
+        .where(*in_period, WorkoutSession.status.in_(FINISHED), WorkoutSet.counts.is_(False))
+        .group_by(WorkoutSession.program_id, WorkoutSet.session_id)
+    ):
+        planned, warm = result.get(program_id, (0, 0))
+        result[program_id] = (planned + 1, warm + (int(done or 0) >= COUNTED_SHARE * total))
+    return result

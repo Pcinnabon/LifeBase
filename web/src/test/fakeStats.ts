@@ -35,10 +35,8 @@ export function demoProgramStats(
     done: 4,
     partial: 1,
     missed: {
-      skipped_lazy: 0,
-      skipped_sick: 1,
-      skipped_busy: 0,
-      rest: 0,
+      skipped_unable: 1,
+      skipped_unwilling: 0,
       none: 0,
     },
     completion: 0.6667,

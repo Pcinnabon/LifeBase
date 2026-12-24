@@ -18,10 +18,9 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - An administrator can import a watchlist kept elsewhere from a JSON file.
 
 **Workouts** (personal data)
-- Several programs at once, each on its own days of the week: phases that raise the load, day types taking turns, variants changing by week, an optional warmup. Programs are built in an editor on the website or uploaded as a JSON file (for example written with an AI assistant), and can be changed while they run.
-- Today's workout: sets ticked off, rest and exercise timers, the 70% rule for a counted workout, the plan pointer computed from the log.
-- Practices: simple checklists on their own days (morning exercises, stretching) with a full and a short version and streaks.
-- Missed days with reasons, a calendar, a plan shift after a break (offered, not forced) and by hand.
+- Several programs at once, each on its own days of the week, from a morning routine to a strength plan: workouts and their variants take turns, stages such as a warm-up are optional. Programs are built in an editor on the website or uploaded as a JSON file (for example written with an AI assistant), and can be changed while they run without rewriting past statistics.
+- Today's workout: sets ticked off, rest and exercise timers, the 70% rule for a counted workout, the next workout computed from the log.
+- A short version for a busy day, streaks, missed days with reasons and a calendar.
 - Body weight with an optional goal, charts and statistics by week or month.
 
 **Assistant**

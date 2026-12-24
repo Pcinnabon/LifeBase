@@ -13,7 +13,7 @@ A deployment changes the production server, so it is never started on the agent'
 2. The `Release images` workflow for the commit has finished successfully:
    `gh run list --workflow release.yml --branch main --limit 3`
    If it is still running, wait for it; do not poll in a loop (see "Waiting for CI" in the `pr-flow` skill).
-3. Read the pull requests since the last release. If one adds a migration, say so to the author: a rollback across a migration needs the migration's downgrade first.
+3. Read the pull requests since the last release. If one adds a migration, say so to the author: a rollback across a migration needs the migration's downgrade first. A migration that converts data with no way back (its description says so) needs three things before the deploy: a fresh backup, a run on a copy of that backup, and the author's "yes" after seeing the result of that run.
 4. The server address is in `private/operations.md`, never in the repository, PR text or chat summaries committed anywhere.
 
 ## 2. Check SSH first

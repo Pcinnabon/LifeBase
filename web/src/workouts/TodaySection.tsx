@@ -16,7 +16,6 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
-import { BreakOfferNotice } from './BreakOfferNotice'
 import { dateText } from './format'
 import { placeText, versionText, workoutTitle } from './place'
 import { useBegin } from './useBegin'
@@ -82,12 +81,6 @@ function TodayCard({ item }: { item: TodayProgram }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {item.break_offer ? (
-          <BreakOfferNotice
-            programId={item.program_id}
-            offer={item.break_offer}
-          />
-        ) : null}
         {workout ? <WorkoutState workout={workout} /> : null}
         {workout ? (
           <Button asChild variant={workout.open ? 'default' : 'secondary'}>

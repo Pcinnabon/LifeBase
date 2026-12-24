@@ -110,24 +110,18 @@ class ErrorCode(StrEnum):
     PROGRAM_LIMIT_REACHED = "program_limit_reached"
     # The member already trains by the most programs allowed at the same time.
     ACTIVE_PROGRAM_LIMIT_REACHED = "active_program_limit_reached"
-    # The program is in the archive; only an active program's schedule changes.
+    # The program is in the archive; only an active program changes.
     PROGRAM_ARCHIVED = "program_archived"
     # The program is active; archive it first.
     PROGRAM_ACTIVE = "program_active"
     # No such sample program.
     PROGRAM_SAMPLE_NOT_FOUND = "program_sample_not_found"
-    # The member already does the most practices allowed at the same time.
-    ACTIVE_PRACTICE_LIMIT_REACHED = "active_practice_limit_reached"
-    # A practice has no plan to shift.
-    PRACTICE_HAS_NO_PLAN = "practice_has_no_plan"
-    # The practice has no short version.
-    PRACTICE_NO_SHORT_VERSION = "practice_no_short_version"
     # A body weight for a day that has not come yet in the member's time zone.
     BODY_WEIGHT_FUTURE_DATE = "body_weight_future_date"
-    # The days of the week do not match the program's workouts per week.
+    # The days of the week repeat.
     PROGRAM_SCHEDULE_MISMATCH = "program_schedule_mismatch"
-    # A program's document cannot replace a practice's, or the other way round.
-    PROGRAM_KIND_MISMATCH = "program_kind_mismatch"
+    # A program with logged workouts cannot change from a day in the past.
+    PROGRAM_START_IN_PAST = "program_start_in_past"
     # No such logged workout, or it belongs to someone else.
     WORKOUT_NOT_FOUND = "workout_not_found"
     # The program already has a workout for today (open or logged today).
@@ -137,7 +131,7 @@ class ErrorCode(StrEnum):
     # A later workout of the program exists, so this one can no longer be reopened or
     # deleted.
     WORKOUT_NOT_LATEST = "workout_not_latest"
-    # No such exercise, set or warmup item in the planned workout.
+    # No such stage, exercise or set in the planned workout.
     WORKOUT_ITEM_NOT_FOUND = "workout_item_not_found"
     # A day in the future or before the program's start.
     WORKOUT_DATE_INVALID = "workout_date_invalid"
@@ -149,14 +143,8 @@ class ErrorCode(StrEnum):
     DEVICE_TIME_INVALID = "device_time_invalid"
     # A workout of the program is open; finish it first.
     WORKOUT_OPEN = "workout_open"
-    # The plan is at the program's first workout and cannot go further back.
-    PLAN_AT_START = "plan_at_start"
-    # There is no break to answer: the plan waits for no decision.
-    NO_BREAK_OFFER = "no_break_offer"
-    # No such plan shift in the program.
-    PLAN_SHIFT_NOT_FOUND = "plan_shift_not_found"
-    # Only the program's latest shift, before any later workout, can be undone.
-    PLAN_SHIFT_NOT_LATEST = "plan_shift_not_latest"
+    # The program has no such workout or variant, or no short version.
+    WORKOUT_CHOICE_INVALID = "workout_choice_invalid"
 
 
 class ErrorDetail(BaseModel):

@@ -28,7 +28,6 @@ import { enabledSections } from '@/sections'
 import { TimeZoneBanner } from '@/timezone/TimeZoneBanner'
 import { InviteDialog } from '@/watchlist/InviteDialog'
 import { WATCHLISTS_PAGE } from '@/watchlist/limits'
-import { BreakOfferNotice } from '@/workouts/BreakOfferNotice'
 import { isMissed } from '@/workouts/calendarStatus'
 import { nextDay } from '@/workouts/format'
 import { HomeWeight } from '@/workouts/HomeWeight'
@@ -229,7 +228,6 @@ function TodayTasks() {
       ]
         .filter(Boolean)
         .slice(0, 2)
-  const offer = planned.find((item) => item.break_offer)
 
   if (!hero && rows.length === 0) {
     return (
@@ -249,14 +247,6 @@ function TodayTasks() {
   }
   return (
     <Today hero={hero}>
-      {offer?.break_offer ? (
-        <Block data-section="workouts">
-          <BreakOfferNotice
-            programId={offer.program_id}
-            offer={offer.break_offer}
-          />
-        </Block>
-      ) : null}
       {rows.length > 0 ? <Block rows>{rows}</Block> : null}
       {loading ? <Skeleton shape="cards" count={1} /> : null}
       {failed ? <PartFailed /> : null}

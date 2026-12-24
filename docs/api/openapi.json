@@ -3850,7 +3850,7 @@
           "workouts"
         ],
         "summary": "List My Programs",
-        "description": "The member's programs and practices, newest first: `status=active` gives the ones\nthe member does, `status=archived` the archive; `kind` keeps one kind.",
+        "description": "The member's programs, newest first: `status=active` gives the ones the member\ntrains by, `status=archived` the archive.",
         "operationId": "list_programs",
         "security": [
           {
@@ -3892,10 +3892,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only programs or only practices.",
+              "description": "Old pages only.",
               "title": "Kind"
             },
-            "description": "Only programs or only practices."
+            "description": "Old pages only."
           },
           {
             "name": "limit",
@@ -3983,7 +3983,7 @@
           "workouts"
         ],
         "summary": "Start My Program",
-        "description": "Start training by a program, or doing a practice (uploaded, from the editor or a\nsample), next to the member's other active ones. To replace one, archive the old one.",
+        "description": "Start training by a program (from an assistant, the editor, a file or a sample),\nnext to the member's other active ones. To replace one, archive the old one.",
         "operationId": "start_program",
         "security": [
           {
@@ -4015,7 +4015,7 @@
             }
           },
           "422": {
-            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program or practice document (code: validation_error, details name the place)",
+            "description": "The days of the week repeat (code: program_schedule_mismatch); a program with workouts would change from a day in the past (code: program_start_in_past); an invalid document (code: validation_error, details name every place)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4055,7 +4055,7 @@
             }
           },
           "409": {
-            "description": "The member keeps the most programs allowed (code: program_limit_reached) or already trains by the most programs (code: active_program_limit_reached) or does the most practices (code: active_practice_limit_reached) allowed at the same time",
+            "description": "The member keeps the most programs allowed (code: program_limit_reached) or already trains by the most programs allowed at the same time (code: active_program_limit_reached)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4067,13 +4067,93 @@
         }
       }
     },
+    "/api/v1/programs/check": {
+      "post": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Check My Program",
+        "description": "Look through a program brought from an assistant or a file, without storing it: the\nanswer as it was copied, with or without words around the JSON. Gives the document\nready to start, or what is wrong with it: every mistake at once, each with its place.\nA file of format 1 is converted.",
+        "operationId": "check_program",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/programs/{program_id}": {
       "get": {
         "tags": [
           "workouts"
         ],
         "summary": "Get One Program",
-        "description": "One of the member's programs, active or archived. Saving `definition` as a file\ngives the program's JSON file (format: docs/program-format.md).",
+        "description": "One of the member's programs, active or archived. Saving `document` as a file\ngives the program's JSON file (format: docs/program-format.md).",
         "operationId": "get_program",
         "security": [
           {
@@ -4162,9 +4242,9 @@
         "tags": [
           "workouts"
         ],
-        "summary": "Update My Schedule",
-        "description": "Change the days of the week or the start date of an active program.",
-        "operationId": "update_program_schedule",
+        "summary": "Update My Program",
+        "description": "Change an active program: its document, its days of the week, or both. The change\nis in force from today or from `start_date`; past days stay planned as they were, so\nneither the streak nor the statistics change backwards. Logged workouts keep what\nwas planned for them, and an open one is planned again only when asked\n(`PATCH /sessions/{id}`). `starts_over` counts the workouts from the first again.",
+        "operationId": "update_program",
         "security": [
           {
             "APIKeyCookie": []
@@ -4190,7 +4270,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ScheduleUpdate"
+                "$ref": "#/components/schemas/ProgramChange"
               }
             }
           }
@@ -4207,7 +4287,7 @@
             }
           },
           "422": {
-            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program or practice document (code: validation_error, details name the place)",
+            "description": "The days of the week repeat (code: program_schedule_mismatch); a program with workouts would change from a day in the past (code: program_start_in_past); an invalid document (code: validation_error, details name every place)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4362,13 +4442,121 @@
         }
       }
     },
+    "/api/v1/programs/{program_id}/former-definition": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get Former Definition",
+        "description": "The document of format 1 a program was converted from, with all its phases\n(`has_former_phases`), to keep as a file. 404 for a program without one.",
+        "operationId": "get_former_definition",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ProgramDefinition"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PracticeDefinition"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "format",
+                    "mapping": {
+                      "lifebase.program": "#/components/schemas/ProgramDefinition",
+                      "lifebase.practice": "#/components/schemas/PracticeDefinition"
+                    }
+                  },
+                  "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
+                  "title": "Response Get Former Definition"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/programs/{program_id}/definition": {
       "put": {
         "tags": [
           "workouts"
         ],
         "summary": "Replace My Definition",
-        "description": "Edit an active program or practice: its whole document is replaced. Logged\nworkouts keep what was planned for them; the coming ones follow the new document from\nthe member's current place in the plan (the counted workouts stay counted). Changing\nthe number of day types, variants or phases can therefore change which workout comes\nnext. A program whose workouts per week change needs new `weekdays` too.",
+        "description": "Old pages only: `PATCH /programs/{id}` with a document of format 1.",
         "operationId": "replace_program_definition",
         "security": [
           {
@@ -4412,7 +4600,109 @@
             }
           },
           "422": {
-            "description": "The days of the week repeat or do not match the new workouts per week (code: program_schedule_mismatch); a practice's document for a program or the other way round (code: program_kind_mismatch); an invalid document (code: validation_error, details name the place)",
+            "description": "The days of the week repeat (code: program_schedule_mismatch); a program with workouts would change from a day in the past (code: program_start_in_past); an invalid document (code: validation_error, details name every place)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The program is in the archive (code: program_archived)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/programs/{program_id}/keep": {
+      "post": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Keep My Program",
+        "description": "After a break, keep the program as it is: the offer to make it easier\n(`break_days` in the member's today) does not come back until the next break.",
+        "operationId": "keep_program",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4582,7 +4872,7 @@
           "workouts"
         ],
         "summary": "Restore My Program",
-        "description": "Bring an archived program back to the active ones, on the same or other days.\nTo go through it again from the first week, start its `definition` as a new program.",
+        "description": "Bring an archived program back to the active ones, from today or a later day, on\nthe same or other days of the week. The days in the archive are never missed ones.\nIt goes on from the same place, or from the first workout with `starts_over`.",
         "operationId": "restore_program",
         "security": [
           {
@@ -4626,7 +4916,7 @@
             }
           },
           "422": {
-            "description": "The days of the week repeat or do not match the program's workouts per week (code: program_schedule_mismatch); an invalid program or practice document (code: validation_error, details name the place)",
+            "description": "The days of the week repeat (code: program_schedule_mismatch); a program with workouts would change from a day in the past (code: program_start_in_past); an invalid document (code: validation_error, details name every place)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4676,341 +4966,7 @@
             }
           },
           "409": {
-            "description": "The program is already active (code: program_active), or the member already trains by the most programs (code: active_program_limit_reached) or does the most practices (code: active_practice_limit_reached) allowed at the same time",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/programs/{program_id}/shifts": {
-      "get": {
-        "tags": [
-          "workouts"
-        ],
-        "summary": "List My Plan Shifts",
-        "description": "The program's plan shifts, newest first: weeks moved by hand and the answers to\nthe offers made after breaks.",
-        "operationId": "list_plan_shifts",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "program_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Program Id"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "description": "How many items to return.",
-              "default": 50,
-              "title": "Limit"
-            },
-            "description": "How many items to return."
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "How many items to skip.",
-              "default": 0,
-              "title": "Offset"
-            },
-            "description": "How many items to skip."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanShiftPage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such program (code: program_not_found)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "workouts"
-        ],
-        "summary": "Shift My Plan",
-        "description": "Move the plan a week of workouts back (to repeat it) or forward (to skip it), or\nanswer the offer to go back after a break. Every shift goes into the history.",
-        "operationId": "shift_plan",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "program_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Program Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PlanShiftCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanShiftResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such program (code: program_not_found)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The program is in the archive (code: program_archived), a workout of it is open (code: workout_open), the plan is at the first workout (code: plan_at_start), there is no break offer to answer (code: no_break_offer) or it is a practice, which has no plan (code: practice_has_no_plan)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/programs/{program_id}/shifts/{shift_id}": {
-      "delete": {
-        "tags": [
-          "workouts"
-        ],
-        "summary": "Undo My Plan Shift",
-        "description": "Undo the program's latest shift, as long as no workout was logged after it. An\nundone answer to a break offer is asked again.",
-        "operationId": "undo_plan_shift",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "shift_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Shift Id"
-            }
-          },
-          {
-            "name": "program_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Program Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such program (code: program_not_found) or shift (code: plan_shift_not_found)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "A later shift or workout exists (code: plan_shift_not_latest)",
+            "description": "The program is already active (code: program_active), or the member already trains by the most programs allowed at the same time (code: active_program_limit_reached)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5028,7 +4984,7 @@
           "workouts"
         ],
         "summary": "List Samples",
-        "description": "The sample programs and practices, in the member's language. A short list, not\npaginated.",
+        "description": "The sample programs, in the member's language, ready to start with\n`POST /programs`. A short list, not paginated.",
         "operationId": "list_program_samples",
         "responses": {
           "200": {
@@ -5102,7 +5058,7 @@
           "workouts"
         ],
         "summary": "Get Sample",
-        "description": "A sample program or practice in the member's language, ready to start with\n`POST /programs`.",
+        "description": "Old pages only: a sample in format 1. The list holds the whole documents.",
         "operationId": "get_program_sample",
         "security": [
           {
@@ -5794,7 +5750,7 @@
           "workouts"
         ],
         "summary": "Get My Today",
-        "description": "The member's today: every active program and practice with today's workout\n(started or not), whether today is one of its days, its next day and its streak. A\nworkout can be started on any day; outside the program's days it is the same next\nworkout of the plan. A practice's next workout is its full version.",
+        "description": "The member's today: every active program with today's workout (started or not),\nwhat can be started, whether today is one of its days, its next day and its streak.\nA workout can be started on any day; outside the program's days it is the same next\nworkout.",
         "operationId": "get_workouts_today",
         "responses": {
           "200": {
@@ -6018,7 +5974,7 @@
           "workouts"
         ],
         "summary": "Start My Workout",
-        "description": "Start today's workout of an active program: the workout the plan waits for, on\nany day. With a past `day`, log a workout that took place but was not recorded: it\nis saved as done with every set (replacing a missed-day mark). A practice starts in\nthe `version` the member chose. With `made_at`, a workout started on a device\nwithout a network: it is open on the member's day of that moment, possibly an\nearlier day, if the program has no workout from that day on. The client chooses the\nid, so a repeated request returns the same workout (status 200) instead of a second\none.",
+        "description": "Start today's workout of an active program, on any day: the one whose turn it is,\nor another workout or variant the member chose (`choices` of the member's today); the\nprogram goes on from it. With a past `day`, log a workout that took place but was not\nrecorded: it is saved as done with every set (replacing a missed-day mark). With\n`made_at`, a workout started on a device\nwithout a network: it is open on the member's day of that moment, possibly an\nearlier day, if the program has no workout from that day on. The client chooses the\nid, so a repeated request returns the same workout (status 200) instead of a second\none.",
         "operationId": "start_workout",
         "security": [
           {
@@ -6050,7 +6006,7 @@
             }
           },
           "422": {
-            "description": "The day is in the future or before the program's start (code: workout_date_invalid); a short version of a practice without one (code: practice_no_short_version); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
+            "description": "The day is in the future or before the program's start (code: workout_date_invalid); the program has no such workout or variant (code: workout_choice_invalid); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6218,7 +6174,7 @@
           "workouts"
         ],
         "summary": "Update My Workout",
-        "description": "Change an open workout's warmup or note, or finish it: it counts when at least\n70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).\n`finished: false` reopens the program's latest workout for today. A change made on\na device while the workout was open (`made_at`) also applies after it was finished.",
+        "description": "Change an open workout's note or variant, or finish it: it counts when at least 70%\nof the sets of its required stages are done (`done`), otherwise it is repeated next\ntime (`partial`). `variant_index` plans it again by the program as it is now.\n`finished: false` reopens the program's latest workout for today. A change made on\na device while the workout was open (`made_at`) also applies after it was finished.",
         "operationId": "update_workout_session",
         "security": [
           {
@@ -6262,7 +6218,7 @@
             }
           },
           "422": {
-            "description": "No such exercise, set or warmup item (code: workout_item_not_found); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
+            "description": "No such stage, exercise or set (code: workout_item_not_found); the program has no such variant (code: workout_choice_invalid); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6467,7 +6423,7 @@
             }
           },
           "422": {
-            "description": "No such exercise, set or warmup item (code: workout_item_not_found); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
+            "description": "No such stage, exercise or set (code: workout_item_not_found); the program has no such variant (code: workout_choice_invalid); `made_at` in the future or more than 48 hours ago (code: device_time_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6535,7 +6491,7 @@
           "workouts"
         ],
         "summary": "Mark My Missed Days",
-        "description": "Mark the scheduled days of a period that have no workout with a reason (lazy,\nsick, busy, rest), or clear their reason, in one request: of one program or of every\nactive one. Days with a workout keep it; a missed day never moves the plan.",
+        "description": "Mark the scheduled days of a period that have no workout with a reason (\"I can't\" or\n\"I don't feel like it\"), or clear their reason, in one request: of one program or of\nevery active one. Days with a workout keep it; a missed day never moves the program.",
         "operationId": "mark_missed_days",
         "requestBody": {
           "content": {
@@ -6731,7 +6687,7 @@
           "workouts"
         ],
         "summary": "Get My Workout Stats",
-        "description": "The member's workout statistics over a period, per program and practice: each\nweek (month, for a year or all time) with its scheduled, counted, partial and missed\ndays; the missed days by reason; the completion, sets and warmups; the streak.",
+        "description": "The member's workout statistics over a period, per program: each week (month, for a\nyear or all time) with its scheduled, counted, partial and missed days; the missed\ndays by reason; the completion, the sets and the streak.",
         "operationId": "get_workout_stats",
         "security": [
           {
@@ -6767,10 +6723,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only this program or practice, also an archived one.",
+              "description": "Only this program, also an archived one.",
               "title": "Program Id"
             },
-            "description": "Only this program or practice, also an archived one."
+            "description": "Only this program, also an archived one."
           }
         ],
         "responses": {
@@ -7087,33 +7043,6 @@
         ],
         "title": "Body_upload_avatar"
       },
-      "BreakOffer": {
-        "properties": {
-          "days": {
-            "type": "integer",
-            "title": "Days",
-            "description": "Days since the last counted workout."
-          },
-          "weeks": {
-            "type": "integer",
-            "title": "Weeks",
-            "description": "Program weeks to go back: 1, 2 or 4."
-          },
-          "workouts": {
-            "type": "integer",
-            "title": "Workouts",
-            "description": "Workouts to go back (never past the first one)."
-          }
-        },
-        "type": "object",
-        "required": [
-          "days",
-          "weeks",
-          "workouts"
-        ],
-        "title": "BreakOffer",
-        "description": "The offer to go back in the plan after a break (8 days or more since the last\ncounted workout), until the member answers it."
-      },
       "BulkStatusResult": {
         "properties": {
           "changed": {
@@ -7187,8 +7116,9 @@
             "format": "uuid",
             "title": "Program Id"
           },
-          "kind": {
-            "$ref": "#/components/schemas/ProgramKind"
+          "program_name": {
+            "type": "string",
+            "title": "Program Name"
           },
           "status": {
             "$ref": "#/components/schemas/CalendarStatus"
@@ -7206,6 +7136,48 @@
             "title": "Session Id",
             "description": "The logged workout or missed day."
           },
+          "workout_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workout Name",
+            "description": "What was done, or what is planned if every workout before it counts; null for a missed day."
+          },
+          "letter_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letter Index",
+            "description": "The variant's place among those that take turns (0 is A)."
+          },
+          "short": {
+            "type": "boolean",
+            "title": "Short",
+            "description": "The short version was done."
+          },
+          "done_sets": {
+            "type": "integer",
+            "title": "Done Sets",
+            "description": "Of the required stages; 0 for a day without a workout."
+          },
+          "total_sets": {
+            "type": "integer",
+            "title": "Total Sets"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind",
+            "description": "Old pages only."
+          },
           "day_type_name": {
             "anyOf": [
               {
@@ -7216,7 +7188,7 @@
               }
             ],
             "title": "Day Type Name",
-            "description": "What was planned, for a logged day."
+            "description": "Old pages only."
           },
           "variant_name": {
             "anyOf": [
@@ -7227,7 +7199,8 @@
                 "type": "null"
               }
             ],
-            "title": "Variant Name"
+            "title": "Variant Name",
+            "description": "Old pages only."
           },
           "variant_index": {
             "anyOf": [
@@ -7239,16 +7212,22 @@
               }
             ],
             "title": "Variant Index",
-            "description": "For a logged day: the variant's place in its day type; for a practice 0 is the full version, 1 the short one."
+            "description": "Old pages only."
           }
         },
         "type": "object",
         "required": [
           "day",
           "program_id",
-          "kind",
+          "program_name",
           "status",
           "session_id",
+          "workout_name",
+          "letter_index",
+          "short",
+          "done_sets",
+          "total_sets",
+          "kind",
           "day_type_name",
           "variant_name",
           "variant_index"
@@ -7296,14 +7275,55 @@
           "done",
           "partial",
           "open",
-          "skipped_lazy",
-          "skipped_sick",
-          "skipped_busy",
-          "rest",
+          "skipped_unable",
+          "skipped_unwilling",
           "missed",
           "planned"
         ],
         "title": "CalendarStatus"
+      },
+      "ComingWorkout": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "workout_index": {
+            "type": "integer",
+            "title": "Workout Index"
+          },
+          "workout_name": {
+            "type": "string",
+            "title": "Workout Name"
+          },
+          "variant_index": {
+            "type": "integer",
+            "title": "Variant Index"
+          },
+          "letter_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letter Index",
+            "description": "The variant's place among those that take turns (0 is A); null when there is only one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "workout_index",
+          "workout_name",
+          "variant_index",
+          "letter_index"
+        ],
+        "title": "ComingWorkout",
+        "description": "A coming workout of an active program on its next scheduled day."
       },
       "CreatedInviteResponse": {
         "properties": {
@@ -7439,7 +7459,7 @@
                 "type": "array",
                 "maxItems": 7,
                 "minItems": 1,
-                "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
+                "description": "ISO weekdays (1 = Monday ... 7 = Sunday), each once.",
                 "examples": [
                   [
                     1,
@@ -7452,8 +7472,7 @@
                 "type": "null"
               }
             ],
-            "title": "Weekdays",
-            "description": "New days of the week; needed when the program's workouts per week change. Leave out to keep the days."
+            "title": "Weekdays"
           }
         },
         "additionalProperties": false,
@@ -7462,7 +7481,7 @@
           "definition"
         ],
         "title": "DefinitionReplace",
-        "description": "A new version of an active program's or practice's document, from the editor or\na file. The kind stays: a program stays a program, a practice a practice."
+        "description": "Old pages only: a new document of format 1 for an active program."
       },
       "DeletionRequest": {
         "properties": {
@@ -7645,12 +7664,9 @@
           "program_archived",
           "program_active",
           "program_sample_not_found",
-          "active_practice_limit_reached",
-          "practice_has_no_plan",
-          "practice_no_short_version",
           "body_weight_future_date",
           "program_schedule_mismatch",
-          "program_kind_mismatch",
+          "program_start_in_past",
           "workout_not_found",
           "workout_exists",
           "workout_finished",
@@ -7661,10 +7677,7 @@
           "workout_skipped",
           "device_time_invalid",
           "workout_open",
-          "plan_at_start",
-          "no_break_offer",
-          "plan_shift_not_found",
-          "plan_shift_not_latest"
+          "workout_choice_invalid"
         ],
         "title": "ErrorCode",
         "description": "All error codes the API can return. Clients keep a translation for each."
@@ -8458,45 +8471,57 @@
       },
       "MissedCounts": {
         "properties": {
-          "skipped_lazy": {
+          "skipped_unable": {
             "type": "integer",
-            "title": "Skipped Lazy",
+            "title": "Skipped Unable",
+            "description": "\"I can't\": left out of the completion.",
             "default": 0
           },
-          "skipped_sick": {
+          "skipped_unwilling": {
             "type": "integer",
-            "title": "Skipped Sick",
-            "default": 0
-          },
-          "skipped_busy": {
-            "type": "integer",
-            "title": "Skipped Busy",
-            "default": 0
-          },
-          "rest": {
-            "type": "integer",
-            "title": "Rest",
+            "title": "Skipped Unwilling",
+            "description": "\"I don't feel like it\".",
             "default": 0
           },
           "none": {
             "type": "integer",
             "title": "None",
+            "description": "A past day with no workout and no reason.",
             "default": 0
           }
         },
         "type": "object",
         "title": "MissedCounts",
-        "description": "Missed scheduled days by reason; `none` is a past scheduled day with no workout\nand no reason."
+        "description": "Missed scheduled days by reason."
       },
       "MissedReason": {
         "type": "string",
         "enum": [
-          "skipped_lazy",
-          "skipped_sick",
-          "skipped_busy",
-          "rest"
+          "skipped_unable",
+          "skipped_unwilling"
         ],
         "title": "MissedReason"
+      },
+      "MistakeCode": {
+        "type": "string",
+        "enum": [
+          "missing",
+          "wrong_value",
+          "too_long",
+          "too_small",
+          "too_big",
+          "too_many",
+          "too_few",
+          "no_full_variant",
+          "several_short_variants",
+          "no_required_stage",
+          "stage_name_missing",
+          "set_without_load",
+          "reps_range",
+          "reps_and_time",
+          "too_many_sets"
+        ],
+        "title": "MistakeCode"
       },
       "OwnerTransfer": {
         "properties": {
@@ -8545,27 +8570,70 @@
         ],
         "title": "Phase"
       },
+      "PlanExercise": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "hint": {
+            "type": "string",
+            "title": "Hint",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "per_side": {
+            "type": "boolean",
+            "title": "Per Side",
+            "default": false
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Seconds"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSet"
+            },
+            "type": "array",
+            "title": "Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sets"
+        ],
+        "title": "PlanExercise"
+      },
       "PlanPosition": {
         "properties": {
           "completed_workouts": {
             "type": "integer",
-            "title": "Completed Workouts",
-            "description": "Workouts that counted (70% of sets or more)."
+            "title": "Completed Workouts"
           },
           "sequence": {
             "type": "integer",
-            "title": "Sequence",
-            "description": "The next workout's number in the program, from 0: the counted workouts plus the plan shifts."
+            "title": "Sequence"
           },
           "week": {
             "type": "integer",
-            "title": "Week",
-            "description": "The program week of the next workout, from 1."
+            "title": "Week"
           },
           "workout_in_week": {
             "type": "integer",
-            "title": "Workout In Week",
-            "description": "The next workout's place in its week, from 1."
+            "title": "Workout In Week"
           },
           "phase_index": {
             "type": "integer",
@@ -8586,100 +8654,11 @@
           "phase_name"
         ],
         "title": "PlanPosition",
-        "description": "The member's position in a program: the plan pointer."
+        "description": "The member's position in a program."
       },
-      "PlanShiftAction": {
-        "type": "string",
-        "enum": [
-          "back",
-          "forward",
-          "accept_break",
-          "decline_break"
-        ],
-        "title": "PlanShiftAction"
-      },
-      "PlanShiftCreate": {
+      "PlanSet": {
         "properties": {
-          "action": {
-            "$ref": "#/components/schemas/PlanShiftAction",
-            "description": "`back` or `forward` by a week; `accept_break` goes back as the break offer says, `decline_break` keeps the plan (both answer the offer for good)."
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "action"
-        ],
-        "title": "PlanShiftCreate",
-        "description": "Move the plan by a week of workouts, or answer the offer made after a break."
-      },
-      "PlanShiftKind": {
-        "type": "string",
-        "enum": [
-          "break",
-          "manual"
-        ],
-        "title": "PlanShiftKind"
-      },
-      "PlanShiftPage": {
-        "properties": {
-          "total": {
-            "type": "integer",
-            "title": "Total",
-            "description": "How many items there are in all pages together."
-          },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
-          },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PlanShiftResponse"
-            },
-            "type": "array",
-            "title": "Items"
-          }
-        },
-        "type": "object",
-        "required": [
-          "total",
-          "limit",
-          "offset",
-          "items"
-        ],
-        "title": "PlanShiftPage"
-      },
-      "PlanShiftResponse": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "program_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Program Id"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date",
-            "description": "The member's local date of the shift."
-          },
-          "kind": {
-            "$ref": "#/components/schemas/PlanShiftKind"
-          },
-          "workouts": {
-            "type": "integer",
-            "title": "Workouts",
-            "description": "Workouts the plan moved: negative back, positive forward, 0 declined."
-          },
-          "break_days": {
+          "reps": {
             "anyOf": [
               {
                 "type": "integer"
@@ -8688,32 +8667,83 @@
                 "type": "null"
               }
             ],
-            "title": "Break Days",
-            "description": "A break's length in days."
+            "title": "Reps"
           },
-          "undoable": {
+          "reps_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps Max",
+            "description": "Upper end of a range."
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "to_failure": {
             "type": "boolean",
-            "title": "Undoable",
-            "description": "The latest shift, with no workout after it."
+            "title": "To Failure",
+            "default": false
           },
-          "created_at": {
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          },
+          "note": {
             "type": "string",
-            "format": "date-time",
-            "title": "Created At"
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "PlanSet",
+        "description": "One set: repetitions, a time, or to failure."
+      },
+      "PlanStage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "description": "Its sets decide whether the workout counts.",
+            "default": true
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/PlanExercise"
+            },
+            "type": "array",
+            "title": "Exercises"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "program_id",
-          "date",
-          "kind",
-          "workouts",
-          "break_days",
-          "undoable",
-          "created_at"
+          "exercises"
         ],
-        "title": "PlanShiftResponse"
+        "title": "PlanStage"
       },
       "PlannedExercise": {
         "properties": {
@@ -8726,8 +8756,7 @@
             "title": "Tip"
           },
           "load": {
-            "$ref": "#/components/schemas/Load",
-            "description": "The load of the workout's phase."
+            "$ref": "#/components/schemas/Load"
           }
         },
         "type": "object",
@@ -8819,7 +8848,7 @@
           "exercises"
         ],
         "title": "PlannedWorkout",
-        "description": "A workout as the program plans it: the day type's variant with the load of the\nphase, and the warmup (the day type's items, then the variant's)."
+        "description": "A workout as the program plans it: the stages that do not count as a warmup\nchecklist, the others as exercises with one load."
       },
       "PracticeDefinition": {
         "properties": {
@@ -9034,6 +9063,144 @@
         "title": "ProfileUpdate",
         "description": "Fields the user may change in their own profile. Send only what changes.\n\nEmail and role are not here on purpose: email comes from the sign-in provider,\nroles are changed only by administrators. Unknown fields are rejected."
       },
+      "ProgramChange": {
+        "properties": {
+          "weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer",
+                  "maximum": 7.0,
+                  "minimum": 1.0
+                },
+                "type": "array",
+                "maxItems": 7,
+                "minItems": 1,
+                "description": "ISO weekdays (1 = Monday ... 7 = Sunday), each once.",
+                "examples": [
+                  [
+                    1,
+                    3,
+                    5
+                  ]
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekdays"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date",
+            "description": "The day the change is in force from: today or later. Days before it are free. While the program has no workouts, its start: any day."
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The whole new document, from the editor or an assistant."
+          },
+          "starts_over": {
+            "type": "boolean",
+            "title": "Starts Over",
+            "description": "Count the workouts from the first one again: for a new program from an assistant, or to repeat this one. The streak and the statistics go on.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProgramChange",
+        "description": "Change an active program. Send only what changes. Past days stay planned as they\nwere: the change is in force from today, or from `start_date`."
+      },
+      "ProgramCheck": {
+        "properties": {
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgramProblem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "near": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Near",
+            "description": "The name last read before the problem."
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line",
+            "description": "The line of the problem, from 1."
+          },
+          "mistakes": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramMistake"
+            },
+            "type": "array",
+            "title": "Mistakes",
+            "default": []
+          },
+          "unknown_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown Fields",
+            "description": "Fields the format does not have: they are left out.",
+            "default": []
+          },
+          "converted": {
+            "type": "boolean",
+            "title": "Converted",
+            "description": "A file of format 1: only its first phase is taken over.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ProgramCheck",
+        "description": "Either a program ready to look through and to start, or what is wrong."
+      },
       "ProgramDefinition": {
         "properties": {
           "format": {
@@ -9097,6 +9264,140 @@
         "title": "ProgramDefinition",
         "description": "A workout program, without the member's schedule. See the module description."
       },
+      "ProgramDocument": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "lifebase.program",
+            "title": "Format"
+          },
+          "version": {
+            "type": "integer",
+            "const": 2,
+            "title": "Version"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Description",
+            "description": "When to raise the load.",
+            "default": ""
+          },
+          "days_per_week": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 7.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Per Week"
+          },
+          "total_workouts": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Workouts",
+            "description": "The length in workouts; null for no end."
+          },
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramWorkout"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "minItems": 1,
+            "title": "Workouts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "version",
+          "name",
+          "workouts"
+        ],
+        "title": "ProgramDocument",
+        "description": "A program, without the member's own schedule: a file can be passed to another\nperson. See the module description."
+      },
+      "ProgramExercise": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "hint": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "title": "Hint",
+            "description": "The main thing to keep in mind: always visible.",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0,
+            "title": "Description",
+            "description": "How to do it: opens on a tap.",
+            "default": ""
+          },
+          "per_side": {
+            "type": "boolean",
+            "title": "Per Side",
+            "description": "Reps or time are for each side.",
+            "default": false
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1800.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Seconds",
+            "description": "Rest after each set; null for none."
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramSets"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sets"
+        ],
+        "title": "ProgramExercise"
+      },
       "ProgramKind": {
         "type": "string",
         "enum": [
@@ -9104,6 +9405,143 @@
           "practice"
         ],
         "title": "ProgramKind"
+      },
+      "ProgramMistake": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/MistakeCode"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field",
+            "description": "The field of the document."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "What was found there, shortened."
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit",
+            "description": "The limit that was passed."
+          },
+          "workout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workout"
+          },
+          "workout_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workout Name"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "stage_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Name"
+          },
+          "exercise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exercise"
+          },
+          "exercise_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exercise Name"
+          },
+          "set": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "ProgramMistake",
+        "description": "One mistake and its place. Positions count from 0; the names are the member's own\ntext, so a client can say \"Upper body, variant A, Dumbbell press\"."
       },
       "ProgramPage": {
         "properties": {
@@ -9137,6 +9575,57 @@
         ],
         "title": "ProgramPage"
       },
+      "ProgramProblem": {
+        "type": "string",
+        "enum": [
+          "no_json",
+          "cut",
+          "broken",
+          "foreign",
+          "invalid"
+        ],
+        "title": "ProgramProblem"
+      },
+      "ProgramProgress": {
+        "properties": {
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "description": "Workouts that counted (70% of the sets or more)."
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "The program's length in workouts; null for no end."
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The next workout's number, from 1; it starts at 1 again once the program goes round again."
+          },
+          "over": {
+            "type": "boolean",
+            "title": "Over",
+            "description": "Every workout of the program is done: it goes round again until the member takes the next program, repeats this one or archives it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "done",
+          "total",
+          "number",
+          "over"
+        ],
+        "title": "ProgramProgress",
+        "description": "How far the member is in the program, counted since it last started over."
+      },
       "ProgramResponse": {
         "properties": {
           "id": {
@@ -9144,30 +9633,22 @@
             "format": "uuid",
             "title": "Id"
           },
-          "kind": {
-            "$ref": "#/components/schemas/ProgramKind"
-          },
           "status": {
             "$ref": "#/components/schemas/ProgramStatus"
           },
-          "definition": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ProgramDefinition"
+          "document": {
+            "$ref": "#/components/schemas/ProgramDocument"
+          },
+          "minutes": {
+            "items": {
+              "items": {
+                "type": "integer"
               },
-              {
-                "$ref": "#/components/schemas/PracticeDefinition"
-              }
-            ],
-            "title": "Definition",
-            "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
-            "discriminator": {
-              "propertyName": "format",
-              "mapping": {
-                "lifebase.practice": "#/components/schemas/PracticeDefinition",
-                "lifebase.program": "#/components/schemas/ProgramDefinition"
-              }
-            }
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Minutes",
+            "description": "About how long each variant of each workout takes, in minutes."
           },
           "weekdays": {
             "items": {
@@ -9179,7 +9660,14 @@
           "start_date": {
             "type": "string",
             "format": "date",
-            "title": "Start Date"
+            "title": "Start Date",
+            "description": "The day the program started."
+          },
+          "version_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Version From",
+            "description": "The day the current document and days are in force from."
           },
           "archived_at": {
             "anyOf": [
@@ -9203,6 +9691,48 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "progress": {
+            "$ref": "#/components/schemas/ProgramProgress"
+          },
+          "coming": {
+            "items": {
+              "$ref": "#/components/schemas/ComingWorkout"
+            },
+            "type": "array",
+            "title": "Coming",
+            "description": "The next turn of every workout of the program, on their scheduled days; empty for an archived program."
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
+          },
+          "has_former_phases": {
+            "type": "boolean",
+            "title": "Has Former Phases",
+            "description": "It was converted from a program of format 1 with several phases, which can be downloaded: `GET /programs/{id}/former-definition`."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind",
+            "description": "Old pages only."
+          },
+          "definition": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProgramDefinition"
+              },
+              {
+                "$ref": "#/components/schemas/PracticeDefinition"
+              }
+            ],
+            "title": "Definition",
+            "description": "Old pages only.",
+            "discriminator": {
+              "propertyName": "format",
+              "mapping": {
+                "lifebase.practice": "#/components/schemas/PracticeDefinition",
+                "lifebase.program": "#/components/schemas/ProgramDefinition"
+              }
+            }
+          },
           "position": {
             "anyOf": [
               {
@@ -9212,7 +9742,7 @@
                 "type": "null"
               }
             ],
-            "description": "The plan pointer; null for a practice."
+            "description": "Old pages only."
           },
           "upcoming": {
             "items": {
@@ -9220,26 +9750,29 @@
             },
             "type": "array",
             "title": "Upcoming",
-            "description": "The next workouts on their scheduled days; empty for an archived program."
-          },
-          "streak": {
-            "$ref": "#/components/schemas/Streak"
+            "description": "Old pages only."
           }
         },
         "type": "object",
         "required": [
           "id",
-          "kind",
           "status",
-          "definition",
+          "document",
+          "minutes",
           "weekdays",
           "start_date",
+          "version_from",
           "archived_at",
           "created_at",
           "updated_at",
+          "progress",
+          "coming",
+          "streak",
+          "has_former_phases",
+          "kind",
+          "definition",
           "position",
-          "upcoming",
-          "streak"
+          "upcoming"
         ],
         "title": "ProgramResponse"
       },
@@ -9256,7 +9789,7 @@
                 "type": "array",
                 "maxItems": 7,
                 "minItems": 1,
-                "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
+                "description": "ISO weekdays (1 = Monday ... 7 = Sunday), each once.",
                 "examples": [
                   [
                     1,
@@ -9282,22 +9815,31 @@
               }
             ],
             "title": "Start Date"
+          },
+          "starts_over": {
+            "type": "boolean",
+            "title": "Starts Over",
+            "description": "Count the workouts from the first one again.",
+            "default": false
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "ProgramRestore",
-        "description": "Bring an archived program back. Send only what changes: the days of the week and\nthe start date stay as they were otherwise."
+        "description": "Bring an archived program back. Send only what changes: the days of the week stay\nas they were, and it starts today otherwise."
       },
       "ProgramSampleSummary": {
         "properties": {
           "code": {
             "type": "string",
-            "title": "Code",
-            "description": "Identifies the sample: `GET /program-samples/{code}`."
+            "title": "Code"
+          },
+          "document": {
+            "$ref": "#/components/schemas/ProgramDocument"
           },
           "kind": {
-            "$ref": "#/components/schemas/ProgramKind"
+            "$ref": "#/components/schemas/ProgramKind",
+            "description": "Old pages only."
           },
           "name": {
             "type": "string",
@@ -9317,7 +9859,7 @@
               }
             ],
             "title": "Workouts Per Week",
-            "description": "Null for a practice."
+            "description": "Old pages only."
           },
           "weeks": {
             "anyOf": [
@@ -9329,12 +9871,13 @@
               }
             ],
             "title": "Weeks",
-            "description": "How many weeks the phases last together; null for a practice."
+            "description": "Old pages only."
           }
         },
         "type": "object",
         "required": [
           "code",
+          "document",
           "kind",
           "name",
           "description",
@@ -9342,28 +9885,161 @@
           "weeks"
         ],
         "title": "ProgramSampleSummary",
-        "description": "A sample program or practice in a list: enough to choose one."
+        "description": "A sample program: ready to look through and to start with `POST /programs`."
+      },
+      "ProgramSets": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "description": "Equal sets in a row.",
+            "default": 1
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "reps_max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps Max",
+            "description": "Upper end of a range; null for exact reps."
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 7200.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "to_failure": {
+            "type": "boolean",
+            "title": "To Failure",
+            "description": "As many or as long as possible.",
+            "default": false
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg",
+            "description": "One dumbbell of a pair."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ProgramSets",
+        "description": "One set, or several equal ones in a row."
+      },
+      "ProgramStage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 0,
+            "title": "Name",
+            "description": "May be empty when the stage is the only one.",
+            "default": ""
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "description": "Its sets decide whether a workout counts.",
+            "default": true
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramExercise"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exercises"
+        ],
+        "title": "ProgramStage"
       },
       "ProgramStart": {
         "properties": {
-          "definition": {
-            "oneOf": [
+          "document": {
+            "anyOf": [
               {
-                "$ref": "#/components/schemas/ProgramDefinition"
+                "$ref": "#/components/schemas/ProgramDocument"
               },
               {
-                "$ref": "#/components/schemas/PracticeDefinition"
+                "type": "null"
+              }
+            ],
+            "description": "The program: from the editor, a sample or `/programs/check`."
+          },
+          "definition": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ProgramDefinition"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PracticeDefinition"
+                  }
+                ],
+                "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
+                "discriminator": {
+                  "propertyName": "format",
+                  "mapping": {
+                    "lifebase.practice": "#/components/schemas/PracticeDefinition",
+                    "lifebase.program": "#/components/schemas/ProgramDefinition"
+                  }
+                }
+              },
+              {
+                "type": "null"
               }
             ],
             "title": "Definition",
-            "description": "A program (`lifebase.program`) or a practice (`lifebase.practice`).",
-            "discriminator": {
-              "propertyName": "format",
-              "mapping": {
-                "lifebase.practice": "#/components/schemas/PracticeDefinition",
-                "lifebase.program": "#/components/schemas/ProgramDefinition"
-              }
-            }
+            "description": "Old pages only: a document of format 1 instead."
           },
           "weekdays": {
             "items": {
@@ -9375,7 +10051,7 @@
             "maxItems": 7,
             "minItems": 1,
             "title": "Weekdays",
-            "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
+            "description": "ISO weekdays (1 = Monday ... 7 = Sunday), each once.",
             "examples": [
               [
                 1,
@@ -9401,11 +10077,10 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "definition",
           "weekdays"
         ],
         "title": "ProgramStart",
-        "description": "Start training by a program or doing a practice, next to the member's others."
+        "description": "Start training by a program, next to the member's others."
       },
       "ProgramStats": {
         "properties": {
@@ -9463,7 +10138,7 @@
               }
             ],
             "title": "Completion",
-            "description": "Counted workouts divided by the finished, partial and missed ones (rest days left out), from 0 to 1; null when there is nothing to divide."
+            "description": "Counted workouts divided by the finished, partial and missed ones (without the days marked \"I can't\"), from 0 to 1; null when there is nothing to divide."
           },
           "sets_done": {
             "type": "integer",
@@ -9478,12 +10153,12 @@
           "warmups_planned": {
             "type": "integer",
             "title": "Warmups Planned",
-            "description": "Finished workouts that had a warmup."
+            "description": "Old pages only."
           },
           "warmups_done": {
             "type": "integer",
             "title": "Warmups Done",
-            "description": "Of these, workouts with at least 70% of the warmup done."
+            "description": "Old pages only."
           },
           "streak": {
             "$ref": "#/components/schemas/Streak",
@@ -9510,7 +10185,7 @@
           "streak"
         ],
         "title": "ProgramStats",
-        "description": "A program's or practice's statistics in the period."
+        "description": "A program's statistics in the period."
       },
       "ProgramStatus": {
         "type": "string",
@@ -9527,15 +10202,17 @@
             "format": "uuid",
             "title": "Id"
           },
-          "kind": {
-            "$ref": "#/components/schemas/ProgramKind"
-          },
           "name": {
             "type": "string",
             "title": "Name"
           },
           "status": {
             "$ref": "#/components/schemas/ProgramStatus"
+          },
+          "workouts": {
+            "type": "integer",
+            "title": "Workouts",
+            "description": "How many workouts take turns."
           },
           "weekdays": {
             "items": {
@@ -9566,6 +10243,16 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "progress": {
+            "$ref": "#/components/schemas/ProgramProgress"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind",
+            "description": "Old pages only."
+          },
           "position": {
             "anyOf": [
               {
@@ -9575,27 +10262,91 @@
                 "type": "null"
               }
             ],
-            "description": "The plan pointer; null for a practice."
-          },
-          "streak": {
-            "$ref": "#/components/schemas/Streak"
+            "description": "Old pages only."
           }
         },
         "type": "object",
         "required": [
           "id",
-          "kind",
           "name",
           "status",
+          "workouts",
           "weekdays",
           "start_date",
           "archived_at",
           "created_at",
-          "position",
-          "streak"
+          "progress",
+          "streak",
+          "kind",
+          "position"
         ],
         "title": "ProgramSummary",
         "description": "A program in a list: its name and schedule, without the document."
+      },
+      "ProgramText": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300000,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ProgramText",
+        "description": "What the member pasted, or the content of a file, as it is."
+      },
+      "ProgramVariant": {
+        "properties": {
+          "short": {
+            "type": "boolean",
+            "title": "Short",
+            "description": "A short version the member picks on a busy day.",
+            "default": false
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramStage"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Stages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stages"
+        ],
+        "title": "ProgramVariant"
+      },
+      "ProgramWorkout": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/ProgramVariant"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Variants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "variants"
+        ],
+        "title": "ProgramWorkout"
       },
       "RatingPage": {
         "properties": {
@@ -9729,52 +10480,6 @@
         ],
         "title": "Role"
       },
-      "ScheduleUpdate": {
-        "properties": {
-          "weekdays": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer",
-                  "maximum": 7.0,
-                  "minimum": 1.0
-                },
-                "type": "array",
-                "maxItems": 7,
-                "minItems": 1,
-                "description": "ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.",
-                "examples": [
-                  [
-                    1,
-                    3,
-                    5
-                  ]
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Weekdays"
-          },
-          "start_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Date"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "ScheduleUpdate",
-        "description": "Change an active program's schedule. Send only what changes."
-      },
       "Section": {
         "type": "string",
         "enum": [
@@ -9829,11 +10534,26 @@
       },
       "SetMark": {
         "properties": {
+          "stage": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage",
+            "description": "The stage's position. Omitted (old pages only): `exercise` counts the exercises of the required stages."
+          },
           "exercise": {
             "type": "integer",
             "maximum": 1000.0,
             "minimum": 0.0,
-            "title": "Exercise"
+            "title": "Exercise",
+            "description": "The exercise's position in its stage."
           },
           "set": {
             "type": "integer",
@@ -9938,7 +10658,7 @@
           "best"
         ],
         "title": "Streak",
-        "description": "Scheduled days in a row that counted (70% done). A day off the schedule never\nbreaks a streak, and today does not until it is over."
+        "description": "Scheduled days in a row that counted (70% done). A day off the schedule or marked\n\"I can't\" never breaks a streak, and today does not until it is over."
       },
       "Theme": {
         "type": "string",
@@ -10620,9 +11340,6 @@
             "format": "uuid",
             "title": "Program Id"
           },
-          "kind": {
-            "$ref": "#/components/schemas/ProgramKind"
-          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -10651,9 +11368,13 @@
             ],
             "description": "Today's workout, if started."
           },
-          "next_workout": {
-            "$ref": "#/components/schemas/PlannedWorkout",
-            "description": "The workout the plan waits for: what starting a workout now gives."
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutPlan"
+            },
+            "type": "array",
+            "title": "Choices",
+            "description": "What can be started today: first the workout whose turn it is, then the program's other workouts and variants in turn, then the short versions."
           },
           "next_date": {
             "type": "string",
@@ -10661,21 +11382,36 @@
             "title": "Next Date",
             "description": "The program's next scheduled day after today."
           },
-          "break_offer": {
+          "progress": {
+            "$ref": "#/components/schemas/ProgramProgress"
+          },
+          "break_days": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/BreakOffer"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "After a break the plan offers to go back; null when there is nothing to decide, and always for a practice."
+            "title": "Break Days",
+            "description": "Days since the last counted workout, when there were more than 14 and the member can be offered to make the program easier; null otherwise and once the member kept it as it is (`POST /programs/{id}/keep`)."
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind",
+            "description": "Old pages only."
+          },
+          "next_workout": {
+            "$ref": "#/components/schemas/PlannedWorkout",
+            "description": "Old pages only."
           },
           "has_short_version": {
             "type": "boolean",
             "title": "Has Short Version",
-            "description": "A practice with a short version."
+            "description": "Old pages only."
           },
           "short_workout": {
             "anyOf": [
@@ -10686,26 +11422,25 @@
                 "type": "null"
               }
             ],
-            "description": "A practice's short version, what starting it in `short` gives; null without one and for a program."
-          },
-          "streak": {
-            "$ref": "#/components/schemas/Streak"
+            "description": "Old pages only."
           }
         },
         "type": "object",
         "required": [
           "program_id",
-          "kind",
           "name",
           "weekdays",
           "scheduled",
           "session",
-          "next_workout",
+          "choices",
           "next_date",
-          "break_offer",
+          "progress",
+          "break_days",
+          "streak",
+          "kind",
+          "next_workout",
           "has_short_version",
-          "short_workout",
-          "streak"
+          "short_workout"
         ],
         "title": "TodayProgram",
         "description": "One active program on the member's today."
@@ -11164,6 +11899,121 @@
         ],
         "title": "WatchlistUpdate"
       },
+      "WorkoutMark": {
+        "properties": {
+          "stage": {
+            "type": "integer",
+            "title": "Stage",
+            "description": "The stage's position in `workout.stages`."
+          },
+          "exercise": {
+            "type": "integer",
+            "title": "Exercise",
+            "description": "The exercise's position in its stage."
+          },
+          "set": {
+            "type": "integer",
+            "title": "Set",
+            "description": "The set's position in its exercise, from 0."
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "exercise",
+          "set",
+          "done"
+        ],
+        "title": "WorkoutMark",
+        "description": "One set of the workout, ticked off or not."
+      },
+      "WorkoutPlan": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence",
+            "description": "Whose turn it is in the program, from 0."
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "The workout's number in the program, from 1."
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "The program's length in workouts; null for no end."
+          },
+          "workout_index": {
+            "type": "integer",
+            "title": "Workout Index"
+          },
+          "workout_name": {
+            "type": "string",
+            "title": "Workout Name"
+          },
+          "variant_index": {
+            "type": "integer",
+            "title": "Variant Index",
+            "description": "The variant's place among all the workout's."
+          },
+          "letter_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letter Index",
+            "description": "The variant's place among those that take turns (0 is A); null when there is only one, and for the short version."
+          },
+          "short": {
+            "type": "boolean",
+            "title": "Short",
+            "description": "The short version."
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "description": "About how long it takes."
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStage"
+            },
+            "type": "array",
+            "title": "Stages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sequence",
+          "number",
+          "total",
+          "workout_index",
+          "workout_name",
+          "variant_index",
+          "letter_index",
+          "short",
+          "minutes",
+          "stages"
+        ],
+        "title": "WorkoutPlan",
+        "description": "A workout as the program plans it: a copy, so that later changes of the program\nnever change the log."
+      },
       "WorkoutSessionPage": {
         "properties": {
           "total": {
@@ -11208,40 +12058,34 @@
             "format": "uuid",
             "title": "Program Id"
           },
-          "kind": {
-            "$ref": "#/components/schemas/ProgramKind",
-            "description": "The kind of its program: a practice's day has one set per item."
+          "program_name": {
+            "type": "string",
+            "title": "Program Name"
           },
           "date": {
             "type": "string",
             "format": "date",
             "title": "Date"
           },
-          "planned": {
-            "$ref": "#/components/schemas/PlannedWorkout"
+          "workout": {
+            "$ref": "#/components/schemas/WorkoutPlan"
           },
-          "warmup_done": {
+          "marks": {
             "items": {
-              "type": "integer"
+              "$ref": "#/components/schemas/WorkoutMark"
             },
             "type": "array",
-            "title": "Warmup Done",
-            "description": "Positions of the warmup items done."
-          },
-          "sets": {
-            "items": {
-              "$ref": "#/components/schemas/WorkoutSetResponse"
-            },
-            "type": "array",
-            "title": "Sets"
+            "title": "Marks"
           },
           "done_sets": {
             "type": "integer",
-            "title": "Done Sets"
+            "title": "Done Sets",
+            "description": "Of the required stages."
           },
           "total_sets": {
             "type": "integer",
-            "title": "Total Sets"
+            "title": "Total Sets",
+            "description": "Of the required stages."
           },
           "status": {
             "anyOf": [
@@ -11288,17 +12132,40 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProgramKind",
+            "description": "Old pages only."
+          },
+          "planned": {
+            "$ref": "#/components/schemas/PlannedWorkout",
+            "description": "Old pages only."
+          },
+          "warmup_done": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Warmup Done",
+            "description": "Old pages only."
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutSetResponse"
+            },
+            "type": "array",
+            "title": "Sets",
+            "description": "Old pages only."
           }
         },
         "type": "object",
         "required": [
           "id",
           "program_id",
-          "kind",
+          "program_name",
           "date",
-          "planned",
-          "warmup_done",
-          "sets",
+          "workout",
+          "marks",
           "done_sets",
           "total_sets",
           "status",
@@ -11307,7 +12174,11 @@
           "note",
           "finished_at",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "kind",
+          "planned",
+          "warmup_done",
+          "sets"
         ],
         "title": "WorkoutSessionResponse"
       },
@@ -11393,11 +12264,39 @@
               }
             ],
             "title": "Day",
-            "description": "A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. A practice's past day can be logged whatever came after it."
+            "description": "A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. A program of one workout has no turns, so its past day can be logged whatever came after it."
+          },
+          "workout_index": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workout Index",
+            "description": "Another workout of the program; omitted: whose turn it is."
+          },
+          "variant_index": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Index",
+            "description": "A variant of that workout, also the short one; omitted: whose turn it is."
           },
           "version": {
             "$ref": "#/components/schemas/PracticeVersion",
-            "description": "A practice's version: `short` needs the practice to have one. Ignored for a program.",
+            "description": "Old pages only: `short` picks the short version.",
             "default": "full"
           },
           "made_at": {
@@ -11421,7 +12320,7 @@
           "program_id"
         ],
         "title": "WorkoutStart",
-        "description": "Start today's workout of a program (the next one the plan waits for), or today's\npractice in the version the member chose."
+        "description": "Start today's workout of a program: the one whose turn it is, or another one the\nmember chose. The program then goes on from it."
       },
       "WorkoutStats": {
         "properties": {
@@ -11449,7 +12348,7 @@
             },
             "type": "array",
             "title": "Programs",
-            "description": "Active programs and practices, and archived ones with workouts in the period (or just the one asked for), in the order they were created."
+            "description": "Active programs, and archived ones with workouts in the period (or just the one asked for), in the order they were created."
           }
         },
         "type": "object",
@@ -11468,15 +12367,27 @@
         "enum": [
           "done",
           "partial",
-          "skipped_lazy",
-          "skipped_sick",
-          "skipped_busy",
-          "rest"
+          "skipped_unable",
+          "skipped_unwilling"
         ],
         "title": "WorkoutStatus"
       },
       "WorkoutUpdate": {
         "properties": {
+          "variant_index": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Index",
+            "description": "Plan the open workout again, by this variant of the program as it is now: the short version instead of the full one, or the same variant after an exercise was edited. The ticks of the exercises that stay are kept."
+          },
           "warmup_done": {
             "anyOf": [
               {
@@ -11492,7 +12403,8 @@
                 "type": "null"
               }
             ],
-            "title": "Warmup Done"
+            "title": "Warmup Done",
+            "description": "Old pages only."
           },
           "note": {
             "anyOf": [
@@ -11534,7 +12446,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "WorkoutUpdate",
-        "description": "Change an open workout's warmup or note, finish it, or reopen the program's latest\nfinished workout. Send only what changes."
+        "description": "Change an open workout, finish it, or reopen the program's latest finished\nworkout. Send only what changes."
       }
     },
     "securitySchemes": {

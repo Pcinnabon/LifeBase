@@ -1,77 +1,116 @@
 {
-  "format": "lifebase.practice",
-  "version": 1,
+  "format": "lifebase.program",
+  "version": 2,
   "name": "Evening stretching",
   "description": "A made-up sample: gentle stretches before bed, about 8 minutes. Breathe out into each stretch, never bounce.",
-  "items": [
+  "days_per_week": 7,
+  "workouts": [
     {
-      "name": "Forward fold",
-      "tip": "Knees soft, let the head hang.",
-      "dose": {
-        "duration_seconds": 45
-      }
-    },
-    {
-      "name": "Hamstring stretch",
-      "tip": "Lying on the back, leg up, a towel around the foot.",
-      "dose": {
-        "duration_seconds": 30,
-        "per_side": true
-      }
-    },
-    {
-      "name": "Hip flexor stretch",
-      "tip": "Kneeling lunge, hips forward.",
-      "dose": {
-        "duration_seconds": 30,
-        "per_side": true
-      }
-    },
-    {
-      "name": "Chest opener",
-      "tip": "Hands clasped behind the back.",
-      "dose": {
-        "duration_seconds": 30
-      }
-    },
-    {
-      "name": "Child's pose",
-      "tip": "Arms long, forehead down.",
-      "dose": {
-        "duration_seconds": 60
-      }
-    },
-    {
-      "name": "Spinal twist",
-      "tip": "Lying on the back, knees to one side.",
-      "dose": {
-        "duration_seconds": 30,
-        "per_side": true
-      }
-    }
-  ],
-  "short_items": [
-    {
-      "name": "Forward fold",
-      "tip": "Knees soft, let the head hang.",
-      "dose": {
-        "duration_seconds": 45
-      }
-    },
-    {
-      "name": "Child's pose",
-      "tip": "Arms long, forehead down.",
-      "dose": {
-        "duration_seconds": 60
-      }
-    },
-    {
-      "name": "Spinal twist",
-      "tip": "Lying on the back, knees to one side.",
-      "dose": {
-        "duration_seconds": 30,
-        "per_side": true
-      }
+      "name": "Evening stretching",
+      "variants": [
+        {
+          "stages": [
+            {
+              "exercises": [
+                {
+                  "name": "Forward fold",
+                  "hint": "Knees soft, let the head hang",
+                  "sets": [
+                    {
+                      "duration_seconds": 45
+                    }
+                  ]
+                },
+                {
+                  "name": "Hamstring stretch",
+                  "hint": "Lying on the back, leg up, a towel around the foot",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "duration_seconds": 30
+                    }
+                  ]
+                },
+                {
+                  "name": "Hip flexor stretch",
+                  "hint": "Kneeling lunge, hips forward",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "duration_seconds": 30
+                    }
+                  ]
+                },
+                {
+                  "name": "Chest opener",
+                  "hint": "Hands clasped behind the back",
+                  "sets": [
+                    {
+                      "duration_seconds": 30
+                    }
+                  ]
+                },
+                {
+                  "name": "Child's pose",
+                  "hint": "Arms long, forehead down",
+                  "sets": [
+                    {
+                      "duration_seconds": 60
+                    }
+                  ]
+                },
+                {
+                  "name": "Spinal twist",
+                  "hint": "Lying on the back, knees to one side",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "duration_seconds": 30
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "short": true,
+          "stages": [
+            {
+              "exercises": [
+                {
+                  "name": "Forward fold",
+                  "hint": "Knees soft, let the head hang",
+                  "sets": [
+                    {
+                      "duration_seconds": 45
+                    }
+                  ]
+                },
+                {
+                  "name": "Child's pose",
+                  "hint": "Arms long, forehead down",
+                  "sets": [
+                    {
+                      "duration_seconds": 60
+                    }
+                  ]
+                },
+                {
+                  "name": "Spinal twist",
+                  "hint": "Lying on the back, knees to one side",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "duration_seconds": 30
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

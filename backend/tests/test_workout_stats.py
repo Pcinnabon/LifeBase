@@ -1,4 +1,4 @@
-"""Workout statistics per program and practice over a period; personal. Made-up data."""
+"""Workout statistics per program over a period; personal. Made-up data."""
 
 import uuid
 from collections.abc import Callable
@@ -7,15 +7,23 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
 
-from app.models import Program
 from app.schemas.stats import StatsBucket
 from app.services.workout_stats import period_parts
 from tests.conftest import SignedInUser
-from tests.test_missed_workouts import log_past, mark, started_days_ago
-from tests.test_practices import practice_of
-from tests.test_workouts import PROGRAMS, finish, local_today, program_of, start, tick
+from tests.training import (
+    PROGRAMS,
+    change,
+    finish,
+    live_in_zone,
+    local_today,
+    log_past,
+    mark,
+    program_of,
+    routine,
+    start,
+    tick,
+)
 
 STATS = "/api/v1/stats/workouts"
 
@@ -32,18 +40,21 @@ def stats(client: TestClient, user: SignedInUser, **params: str) -> dict[str, An
     return data
 
 
-def test_a_programs_period(client: TestClient, user_a: SignedInUser, db_session: Session) -> None:
-    program = program_of(client, user_a)
-    started_days_ago(db_session, program, 6)
+def test_a_programs_period(client: TestClient, user_a: SignedInUser) -> None:
+    program = program_of(client, user_a, days_ago=6)
     today = local_today()
-    # Done in full five days ago, then a sick day and a rest day; two days with no
-    # workout and no reason; today's workout is still open.
-    status, logged = log_past(client, user_a, program["id"], today - timedelta(days=5))
+
+    def ago(count: int) -> date:
+        return today - timedelta(days=count)
+
+    # Done in full five days ago, then a day the member could not and one they did not
+    # want to; three days with no workout and no reason; today's workout is still open.
+    status, logged = log_past(client, user_a, program["id"], ago(5))
     assert status == 201, logged
-    mark(client, user_a, today - timedelta(days=4), today - timedelta(days=4), "skipped_sick")
-    mark(client, user_a, today - timedelta(days=3), today - timedelta(days=3), "rest")
-    mark(client, user_a, today - timedelta(days=2), today - timedelta(days=2), "skipped_lazy")
-    mark(client, user_a, today - timedelta(days=2), today - timedelta(days=2), None)
+    mark(client, user_a, ago(4), ago(4), "skipped_unable")
+    mark(client, user_a, ago(3), ago(3), "skipped_unwilling")
+    mark(client, user_a, ago(2), ago(2), "skipped_unwilling")
+    mark(client, user_a, ago(2), ago(2), None)
     current = tick(client, user_a, start(client, user_a, program["id"]), 1)
 
     data = stats(client, user_a, period="month")
@@ -53,23 +64,18 @@ def test_a_programs_period(client: TestClient, user_a: SignedInUser, db_session:
     assert data["last"] == today.isoformat()
     [item] = data["programs"]
     assert item["program_id"] == program["id"]
-    assert (item["kind"], item["status"], item["target_per_week"]) == ("program", "active", 7)
+    assert (item["status"], item["target_per_week"]) == ("active", 7)
     assert item["name"]
     assert item["scheduled"] == 7
     assert (item["done"], item["partial"]) == (1, 0)
     # Six days before today, the start's included: one done, five missed.
-    assert item["missed"] == {
-        "skipped_lazy": 0,
-        "skipped_sick": 1,
-        "skipped_busy": 0,
-        "rest": 1,
-        "none": 3,
-    }
-    # Rest days are left out: 1 of 1 + 4.
+    assert item["missed"] == {"skipped_unable": 1, "skipped_unwilling": 1, "none": 3}
+    # The day the member could not is left out: 1 of 1 + 4.
     assert item["completion"] == 0.2
+    # Only the sets of the stages that count.
+    assert (logged["total_sets"], len(logged["marks"])) == (4, 6)
     assert item["sets_done"] == logged["total_sets"] + 1
     assert item["sets_total"] == logged["total_sets"] + current["total_sets"]
-    assert (item["warmups_planned"], item["warmups_done"]) == (1, 1)
     assert item["streak"]["best"] == 1
     # The weeks add up to the totals and cover the period without gaps.
     parts = item["parts"]
@@ -85,11 +91,8 @@ def test_a_programs_period(client: TestClient, user_a: SignedInUser, db_session:
         assert date.fromisoformat(later["first"]).isoweekday() == 1
 
 
-def test_partial_workouts_and_periods(
-    client: TestClient, user_a: SignedInUser, db_session: Session
-) -> None:
-    program = program_of(client, user_a)
-    started_days_ago(db_session, program, 400)
+def test_partial_workouts_and_periods(client: TestClient, user_a: SignedInUser) -> None:
+    program = program_of(client, user_a, days_ago=400)
     workout = tick(client, user_a, start(client, user_a, program["id"]), 1)
     finish(client, user_a, workout["id"])
 
@@ -108,56 +111,55 @@ def test_partial_workouts_and_periods(
     assert client.get(STATS, params={"period": "week"}, headers=user_a.headers).status_code == 422
 
 
-def test_archived_programs_and_practices(
-    client: TestClient, user_a: SignedInUser, db_session: Session
-) -> None:
-    old = program_of(client, user_a)
+def test_archived_programs(client: TestClient, user_a: SignedInUser) -> None:
+    old = program_of(client, user_a, days_ago=3)
     unused = program_of(client, user_a)
-    started_days_ago(db_session, old, 3)
     log_past(client, user_a, old["id"], local_today() - timedelta(days=1))
     for item in (old, unused):
         response = client.post(f"{PROGRAMS}/{item['id']}/archive", headers=user_a.headers)
         assert response.status_code == 200, response.text
-    practice = practice_of(client, user_a, weekdays=[1, 3, 5])
+    morning = program_of(client, user_a, routine(), weekdays=[1, 3, 5])
 
     # The archived program with a workout in the period is shown, the unused one is not.
     items = stats(client, user_a, period="month")["programs"]
     assert [(item["program_id"], item["status"]) for item in items] == [
         (old["id"], "archived"),
-        (practice["id"], "active"),
+        (morning["id"], "active"),
     ]
-    assert items[0]["done"] == 1
-    # Today it was archived: no longer scheduled after today, and today is not missed.
-    assert items[0]["missed"]["none"] == 2
+    # The day it was archived is neither scheduled nor missed.
+    assert (items[0]["scheduled"], items[0]["done"], items[0]["missed"]["none"]) == (3, 1, 2)
     assert items[0]["streak"]["current"] == 0
-    assert (items[1]["kind"], items[1]["target_per_week"]) == ("practice", 3)
+    assert items[1]["target_per_week"] == 3
 
     # One program, archived and unused too.
     [item] = stats(client, user_a, program_id=unused["id"])["programs"]
     assert (item["program_id"], item["done"], item["completion"]) == (unused["id"], 0, None)
 
 
-def test_archived_before_today(
-    client: TestClient, user_a: SignedInUser, db_session: Session
+def test_new_days_of_the_week_keep_past_statistics(
+    client: TestClient, user_a: SignedInUser
 ) -> None:
-    program = program_of(client, user_a)
-    started_days_ago(db_session, program, 10)
-    client.post(f"{PROGRAMS}/{program['id']}/archive", headers=user_a.headers)
-    row = db_session.get(Program, uuid.UUID(program["id"]))
-    assert row is not None and row.archived_at is not None
-    row.archived_at -= timedelta(days=5)
-    db_session.commit()
+    program = program_of(client, user_a, days_ago=10)
+    log_past(client, user_a, program["id"], local_today() - timedelta(days=10))
+    [before] = stats(client, user_a, period="month")["programs"]
 
-    [item] = stats(client, user_a, program_id=program["id"], period="month")["programs"]
-    # Scheduled from the start to the day it was archived; missed before that day.
-    assert item["scheduled"] == 6
-    assert item["missed"]["none"] == 5
+    tomorrow = local_today().isoweekday() % 7 + 1
+    change(client, user_a, program["id"], weekdays=[tomorrow])
+
+    [after] = stats(client, user_a, period="month")["programs"]
+    assert (after["missed"], after["completion"]) == (before["missed"], before["completion"])
+    # Only today, which is off the new schedule, is no longer a day of the program.
+    assert (before["scheduled"], after["scheduled"]) == (11, 10)
+    assert (before["target_per_week"], after["target_per_week"]) == (7, 1)
 
 
 def test_stats_are_personal(client: TestClient, user_a: SignedInUser, user_b: SignedInUser) -> None:
-    program = program_of(client, user_a)
+    program = program_of(client, user_a, days_ago=40)
+    live_in_zone(client, user_b)
 
     assert stats(client, user_b)["programs"] == []
+    everything = stats(client, user_b, period="all")
+    assert (everything["programs"], everything["first"]) == ([], local_today().isoformat())
     response = client.get(STATS, params={"program_id": program["id"]}, headers=user_b.headers)
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "program_not_found"

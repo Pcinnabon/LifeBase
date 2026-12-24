@@ -1,4 +1,4 @@
-"""Workout statistics: per program and practice, over a period ending on the member's today."""
+"""Workout statistics: per program, over a period ending on the member's today."""
 
 import uuid
 from datetime import date
@@ -6,7 +6,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-from app.models import ProgramKind, ProgramStatus
+from app.models import ProgramStatus
+from app.schemas.old_pages import ProgramKind
 from app.schemas.programs import Streak
 
 
@@ -29,14 +30,11 @@ class StatsBucket(StrEnum):
 
 
 class MissedCounts(BaseModel):
-    """Missed scheduled days by reason; `none` is a past scheduled day with no workout
-    and no reason."""
+    """Missed scheduled days by reason."""
 
-    skipped_lazy: int = 0
-    skipped_sick: int = 0
-    skipped_busy: int = 0
-    rest: int = 0
-    none: int = 0
+    skipped_unable: int = Field(default=0, description='"I can\'t": left out of the completion.')
+    skipped_unwilling: int = Field(default=0, description='"I don\'t feel like it".')
+    none: int = Field(default=0, description="A past day with no workout and no reason.")
 
 
 class StatsPeriodPart(BaseModel):
@@ -54,7 +52,7 @@ class StatsPeriodPart(BaseModel):
 
 
 class ProgramStats(BaseModel):
-    """A program's or practice's statistics in the period."""
+    """A program's statistics in the period."""
 
     program_id: uuid.UUID
     kind: ProgramKind
@@ -68,14 +66,13 @@ class ProgramStats(BaseModel):
     missed: MissedCounts
     completion: float | None = Field(
         description="Counted workouts divided by the finished, partial and missed ones "
-        "(rest days left out), from 0 to 1; null when there is nothing to divide."
+        '(without the days marked "I can\'t"), from 0 to 1; null when there is nothing to '
+        "divide."
     )
     sets_done: int = Field(description="Sets ticked off in the period's workouts.")
     sets_total: int = Field(description="Sets planned in the period's workouts.")
-    warmups_planned: int = Field(description="Finished workouts that had a warmup.")
-    warmups_done: int = Field(
-        description="Of these, workouts with at least 70% of the warmup done."
-    )
+    warmups_planned: int = Field(description="Old pages only.")
+    warmups_done: int = Field(description="Old pages only.")
     streak: Streak = Field(
         description="The streak up to today and the best one, not cut to the period."
     )
@@ -89,6 +86,6 @@ class WorkoutStats(BaseModel):
     first: date = Field(description="The first day of the period.")
     last: date = Field(description="The last day of the period: the member's today.")
     programs: list[ProgramStats] = Field(
-        description="Active programs and practices, and archived ones with workouts in the "
+        description="Active programs, and archived ones with workouts in the "
         "period (or just the one asked for), in the order they were created."
     )

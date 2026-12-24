@@ -1,98 +1,143 @@
 {
-  "format": "lifebase.practice",
-  "version": 1,
+  "format": "lifebase.program",
+  "version": 2,
   "name": "Morning exercises",
   "description": "A made-up sample: about 10 minutes to wake the body up, no equipment. The short version takes about 4 minutes.",
-  "items": [
+  "days_per_week": 7,
+  "workouts": [
     {
-      "name": "Neck rolls",
-      "tip": "Slowly, without throwing the head back.",
-      "dose": {
-        "reps_min": 5,
-        "per_side": true
-      }
-    },
-    {
-      "name": "Arm circles",
-      "tip": "Forwards, then backwards.",
-      "dose": {
-        "reps_min": 10
-      }
-    },
-    {
-      "name": "Hip circles",
-      "tip": "Hands on the hips, knees soft.",
-      "dose": {
-        "reps_min": 10,
-        "per_side": true
-      }
-    },
-    {
-      "name": "Cat and cow",
-      "tip": "On all fours, breathe with the movement.",
-      "dose": {
-        "reps_min": 8
-      }
-    },
-    {
-      "name": "Bodyweight squats",
-      "tip": "Heels on the floor.",
-      "dose": {
-        "reps_min": 12
-      }
-    },
-    {
-      "name": "Plank",
-      "tip": "Straight line from head to heels.",
-      "dose": {
-        "duration_seconds": 30
-      }
-    },
-    {
-      "name": "Side plank",
-      "tip": "Hips up.",
-      "dose": {
-        "duration_seconds": 20,
-        "per_side": true
-      }
-    },
-    {
-      "name": "Jumping jacks",
-      "tip": "Or step jacks for a quieter version.",
-      "dose": {
-        "duration_seconds": 45
-      }
-    }
-  ],
-  "short_items": [
-    {
-      "name": "Neck rolls",
-      "tip": "Slowly, without throwing the head back.",
-      "dose": {
-        "reps_min": 5,
-        "per_side": true
-      }
-    },
-    {
-      "name": "Arm circles",
-      "tip": "Forwards, then backwards.",
-      "dose": {
-        "reps_min": 10
-      }
-    },
-    {
-      "name": "Bodyweight squats",
-      "tip": "Heels on the floor.",
-      "dose": {
-        "reps_min": 10
-      }
-    },
-    {
-      "name": "Plank",
-      "tip": "Straight line from head to heels.",
-      "dose": {
-        "duration_seconds": 30
-      }
+      "name": "Morning exercises",
+      "variants": [
+        {
+          "stages": [
+            {
+              "exercises": [
+                {
+                  "name": "Neck rolls",
+                  "hint": "Slowly, without throwing the head back",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "reps": 5
+                    }
+                  ]
+                },
+                {
+                  "name": "Arm circles",
+                  "hint": "Forwards, then backwards",
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Hip circles",
+                  "hint": "Hands on the hips, knees soft",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Cat and cow",
+                  "hint": "On all fours, breathe with the movement",
+                  "sets": [
+                    {
+                      "reps": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "Bodyweight squats",
+                  "hint": "Heels on the floor",
+                  "sets": [
+                    {
+                      "reps": 12
+                    }
+                  ]
+                },
+                {
+                  "name": "Plank",
+                  "hint": "Straight line from head to heels",
+                  "sets": [
+                    {
+                      "duration_seconds": 30
+                    }
+                  ]
+                },
+                {
+                  "name": "Side plank",
+                  "hint": "Hips up",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "duration_seconds": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Jumping jacks",
+                  "hint": "Or step jacks for a quieter version",
+                  "sets": [
+                    {
+                      "duration_seconds": 45
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "short": true,
+          "stages": [
+            {
+              "exercises": [
+                {
+                  "name": "Neck rolls",
+                  "hint": "Slowly, without throwing the head back",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "reps": 5
+                    }
+                  ]
+                },
+                {
+                  "name": "Arm circles",
+                  "hint": "Forwards, then backwards",
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Bodyweight squats",
+                  "hint": "Heels on the floor",
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Plank",
+                  "hint": "Straight line from head to heels",
+                  "sets": [
+                    {
+                      "duration_seconds": 30
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
