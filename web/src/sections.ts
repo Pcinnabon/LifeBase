@@ -14,6 +14,8 @@ function defineSection<T extends SectionId>(id: T, options: SectionOptions) {
     icon: options.icon,
     title: `sections.${id}.title` as const,
     summary: `sections.${id}.summary` as const,
+    /** What stays after the section is disabled. */
+    disabled: `sections.${id}.disabled` as const,
     emptyTitle: `${id}.emptyTitle` as const,
     emptyText: `${id}.emptyText` as const,
   }

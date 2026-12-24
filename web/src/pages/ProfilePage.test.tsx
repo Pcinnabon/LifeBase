@@ -1,12 +1,23 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n, { resources } from '@/i18n'
 import { AVATAR_MAX_BYTES } from '@/profile/limits'
-import { demoUser, fakeApi, TAKEN_USERNAME, type ApiCall } from '@/test/fakeApi'
+import {
+  demoUser,
+  fakeApi,
+  TAKEN_USERNAME,
+  type ApiCall,
+  type FakeRoutes,
+} from '@/test/fakeApi'
 import { renderRoute } from '@/test/render'
+import * as timeZones from '@/timezone/timeZones'
+
+beforeEach(() => screenIs(false))
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -20,13 +31,16 @@ function changes(calls: ApiCall[], method = 'PATCH'): unknown[] {
     .map((call) => call.body)
 }
 
-async function openProfile(user = demoUser()) {
-  const calls = fakeApi(user)
+async function openProfile(path = '', user = demoUser(), routes?: FakeRoutes) {
+  const calls = fakeApi(user, routes)
   const events = userEvent.setup()
-  renderRoute('/profile')
-  await screen.findByRole('button', { name: 'Sign out' })
+  renderRoute(`/profile${path}`)
+  await screen.findByRole('main')
   return { calls, events }
 }
+
+const refuse: FakeRoutes = ({ method }) =>
+  method === 'PATCH' ? new Response(null, { status: 503 }) : undefined
 
 function picture(name: string, size: number): File {
   const file = new File(['x'], name, { type: 'image/png' })
@@ -34,76 +48,113 @@ function picture(name: string, size: number): File {
   return file
 }
 
-describe('ProfilePage', () => {
-  it('credits TMDB as the source of movie data', async () => {
+/** The tests see a phone's screen unless they say otherwise. */
+function screenIs(wide: boolean) {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: wide,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+const heading = (name: string) => screen.findByRole('heading', { name })
+
+describe('the profile', () => {
+  it('opens one panel at a time on a phone and leads back', async () => {
     const { events } = await openProfile()
-    await events.click(screen.getByRole('button', { name: 'About the app' }))
-    expect(screen.getByRole('img', { name: 'TMDB' })).toBeInTheDocument()
-    expect(
-      screen.getByText(/uses TMDB and the TMDB APIs but is not endorsed/),
-    ).toBeInTheDocument()
+    expect(await heading('Profile')).toBeVisible()
+    expect(screen.queryByLabelText('Display name')).toBeNull()
+
+    await events.click(screen.getByRole('link', { name: /@demo_user/ }))
+    expect(await heading('Personal details')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
+
+    await events.click(screen.getByRole('link', { name: 'Change avatar' }))
+    expect(await heading('Avatar')).toBeVisible()
+    await events.click(screen.getByRole('link', { name: 'Back' }))
+    expect(await heading('Personal details')).toBeVisible()
+    await events.click(screen.getByRole('link', { name: 'Back' }))
+    expect(await heading('Profile')).toBeVisible()
   })
 
-  it('saves a time zone chosen from the list', async () => {
-    const { calls, events } = await openProfile(
-      demoUser({ timezone: 'Asia/Calcutta' }),
+  it('shows the menu and the details side by side on a wide screen', async () => {
+    screenIs(true)
+    const { events } = await openProfile()
+    expect(await heading('Profile')).toBeVisible()
+    expect(screen.getByLabelText('Display name')).toBeVisible()
+    await events.click(screen.getByRole('link', { name: 'Account' }))
+    expect(await heading('Account')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute(
+      'aria-current',
+      'page',
     )
-    await events.click(
-      screen.getByRole('button', { name: /Interface settings/ }),
-    )
-    const field = screen.getByLabelText('Select time zone')
-    expect(field).toHaveTextContent('Asia/Calcutta')
-    await events.click(field)
-    await events.type(screen.getByLabelText('Search by city'), 'Karachi')
-    await events.click(screen.getByRole('button', { name: /Asia\/Karachi/ }))
-    await waitFor(() => expect(field).toHaveTextContent('Asia/Karachi'))
-    expect(changes(calls)).toEqual([{ timezone: 'Asia/Karachi' }])
   })
-  it('saves a new name with its button', async () => {
-    const { calls, events } = await openProfile()
-    expect(screen.queryByLabelText('Save name')).toBeNull()
+
+  it('leads from an unknown panel to the menu', async () => {
+    await openProfile('/no-such-panel')
+    expect(await heading('Profile')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  })
+
+  it('signs out after a question', async () => {
+    const { events } = await openProfile()
+    await events.click(screen.getByRole('button', { name: 'Sign out' }))
+    const dialog = within(screen.getByRole('alertdialog'))
+    expect(
+      dialog.getByText('Sign back in to access your data.'),
+    ).toBeInTheDocument()
+    await events.click(dialog.getByRole('button', { name: 'Sign out' }))
+    expect(
+      await screen.findByRole('link', { name: 'Sign in with Google' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('personal details', () => {
+  it('saves a new name with the check in the bar', async () => {
+    const { calls, events } = await openProfile('/details')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
 
     const name = screen.getByLabelText('Display name')
     await events.clear(name)
-    const save = screen.getByLabelText('Save name')
-    expect(save).toBeDisabled()
+    expect(screen.getByText('Enter a name.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     await events.type(name, ' New Name ')
-    await events.click(save)
+    await events.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => {
-      expect(changes(calls)).toEqual([{ display_name: 'New Name' }])
-    })
-    await waitFor(() => {
-      expect(save).not.toBeInTheDocument()
-    })
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull(),
+    )
+    expect(name).toHaveValue('New Name')
+    expect(changes(calls)).toEqual([{ display_name: 'New Name' }])
   })
 
-  it('saves a free nickname and then waits 30 days', async () => {
-    const { calls, events } = await openProfile()
+  it('confirms a free nickname, saves it with the name and then waits', async () => {
+    const { calls, events } = await openProfile('/details')
+    await events.type(screen.getByLabelText('Display name'), '!')
     const field = screen.getByLabelText('Username')
-    expect(field).toHaveValue('demo_user')
-    expect(screen.queryByLabelText('Save username')).toBeNull()
-
     await events.clear(field)
     await events.type(field, ' New_Nick ')
     expect(await screen.findByText('This username is available.')).toBeVisible()
-    await events.click(screen.getByLabelText('Save username'))
+    await events.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = within(await screen.findByRole('alertdialog'))
+    expect(dialog.getByText(/will be @new_nick/)).toBeInTheDocument()
     expect(changes(calls)).toEqual([])
-    await events.click(screen.getByRole('button', { name: 'Change username' }))
-    await waitFor(() => {
-      expect(changes(calls)).toEqual([{ username: 'new_nick' }])
-    })
+    await events.click(dialog.getByRole('button', { name: 'Save' }))
     expect(
-      await screen.findByText(
-        'You can change your username again on February 1, 2026.',
-      ),
+      await screen.findByText('You can change it again on February 1, 2026'),
     ).toBeVisible()
-    expect(screen.getByLabelText('Username')).toBeDisabled()
+    expect(screen.getByText('@new_nick', { selector: 'dd' })).toBeVisible()
+    expect(screen.queryByLabelText('Username')).toBeNull()
+    expect(changes(calls)).toEqual([
+      { display_name: `${demoUser().display_name}!`, username: 'new_nick' },
+    ])
   })
 
   it('does not save a nickname that is taken or badly formed', async () => {
-    const { calls, events } = await openProfile()
+    const { calls, events } = await openProfile('/details')
     const field = screen.getByLabelText('Username')
+    const save = () => screen.getByRole('button', { name: 'Save' })
 
     await events.clear(field)
     await events.type(field, 'no-dashes')
@@ -111,46 +162,86 @@ describe('ProfilePage', () => {
       screen.getByText('Use 3–30 letters A–Z, numbers or underscores.'),
     ).toBeVisible()
     expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(save()).toBeDisabled()
 
     await events.clear(field)
     await events.type(field, TAKEN_USERNAME)
     expect(
       await screen.findByText('This username is taken. Try another.'),
     ).toBeVisible()
-    expect(screen.getByLabelText('Save username')).toBeDisabled()
+    expect(save()).toBeDisabled()
     expect(changes(calls)).toEqual([])
   })
 
   it('shows when a recently changed nickname can change again', async () => {
     await openProfile(
+      '/details',
       demoUser({ username_change_available_at: '2026-03-05T00:00:00Z' }),
     )
-
-    expect(screen.getByLabelText('Username')).toBeDisabled()
+    expect(screen.queryByLabelText('Username')).toBeNull()
     expect(
-      screen.getByText('You can change your username again on March 5, 2026.'),
+      screen.getByText('You can change it again on March 5, 2026'),
     ).toBeVisible()
   })
 
+  it('asks before unsaved changes are left', async () => {
+    const { calls, events } = await openProfile('/details')
+    const name = screen.getByLabelText('Display name')
+    await events.clear(name)
+    await events.type(name, 'Mira')
+    await events.click(screen.getByRole('link', { name: 'Back' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('Your new name will be Mira.')).toBeVisible()
+    await events.click(dialog.getByRole('button', { name: 'Save' }))
+    expect(await heading('Profile')).toBeVisible()
+    expect(changes(calls)).toEqual([{ display_name: 'Mira' }])
+  })
+
+  it('keeps what was typed when saving fails', async () => {
+    const { events } = await openProfile('/details', demoUser(), refuse)
+    const name = screen.getByLabelText('Display name')
+    await events.clear(name)
+    await events.type(name, 'Mira')
+    await events.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(name).toHaveValue('Mira')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+
+  it('only shows the details without a network', async () => {
+    await openProfile('/details')
+    act(() => onlineManager.setOnline(false))
+    expect(screen.queryByLabelText('Display name')).toBeNull()
+    expect(
+      screen.getByText(demoUser().display_name, { selector: 'dd' }),
+    ).toBeVisible()
+  })
+})
+
+describe('the avatar', () => {
+  const save = () => screen.getByRole('button', { name: 'Save' })
+
   it('previews a default before replacing an uploaded picture', async () => {
     const { calls, events } = await openProfile(
-      demoUser({ avatar_url: '/api/v1/avatars/uploaded' }),
+      '/avatar',
+      demoUser({
+        avatar_url: '/api/v1/avatars/uploaded',
+        default_avatar: null,
+      }),
     )
-    await events.click(screen.getByLabelText('Change picture'))
-    await events.click(screen.getByRole('button', { name: 'Remove picture' }))
+    await events.click(screen.getByRole('button', { name: 'Remove photo' }))
     await events.click(screen.getByRole('button', { name: 'Avatar 5' }))
     expect(
       screen.getByRole('button', { name: 'Avatar 5', pressed: true }),
     ).toBeInTheDocument()
     expect(changes(calls)).toEqual([])
-    await events.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() =>
-      expect(changes(calls)).toEqual([{ default_avatar: 'avatar_05' }]),
-    )
+    await events.click(save())
+    expect(await heading('Profile')).toBeVisible()
+    expect(changes(calls)).toEqual([{ default_avatar: 'avatar_05' }])
   })
+
   it('uploads the cropped photo only after confirmation', async () => {
-    const { calls, events } = await openProfile()
-    await events.click(screen.getByLabelText('Change picture'))
+    const { calls, events } = await openProfile('/avatar')
     vi.stubGlobal(
       'Image',
       class {
@@ -178,8 +269,9 @@ describe('ProfilePage', () => {
       target: { value: '1.5' },
     })
     expect(changes(calls, 'PUT')).toEqual([])
-    await events.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(changes(calls, 'PUT')).toHaveLength(1))
+    await events.click(save())
+    expect(await heading('Profile')).toBeVisible()
+    expect(changes(calls, 'PUT')).toHaveLength(1)
     expect(drawImage).toHaveBeenCalledWith(
       expect.anything(),
       -384,
@@ -188,9 +280,9 @@ describe('ProfilePage', () => {
       768,
     )
   })
+
   it('refuses a picture over the size limit before sending it', async () => {
-    const { calls, events } = await openProfile()
-    await events.click(screen.getByLabelText('Change picture'))
+    const { calls } = await openProfile('/avatar')
     fireEvent.change(screen.getByTestId('avatar-file'), {
       target: { files: [picture('big.png', AVATAR_MAX_BYTES + 1)] },
     })
@@ -201,19 +293,18 @@ describe('ProfilePage', () => {
   })
 
   it('ignores an empty file choice', async () => {
-    const { calls, events } = await openProfile()
-    await events.click(screen.getByLabelText('Change picture'))
+    const { calls } = await openProfile('/avatar')
     fireEvent.change(screen.getByTestId('avatar-file'), {
       target: { files: [] },
     })
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(calls.some((call) => call.method === 'PUT')).toBe(false)
   })
+})
 
+describe('interface settings', () => {
   it('switches the language and theme and saves them', async () => {
-    const { calls, events } = await openProfile()
-    await events.click(
-      screen.getByRole('button', { name: /Interface settings/ }),
-    )
+    const { calls, events } = await openProfile('/interface')
     await events.click(screen.getByRole('button', { name: 'Dark' }))
     expect(document.documentElement).toHaveClass('dark')
     await events.click(
@@ -227,63 +318,70 @@ describe('ProfilePage', () => {
     })
   })
 
-  it('shows an error when saving fails', async () => {
-    const { events } = await openProfile()
-    const original = globalThis.fetch
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>((input, init) =>
-        init?.method === 'PATCH'
-          ? Promise.reject(new TypeError('offline'))
-          : original(input, init),
-      ),
-    )
-    await events.type(screen.getByLabelText('Display name'), 'x')
-    await events.click(screen.getByLabelText('Save name'))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      i18n.t('errors.network'),
-    )
-  })
-  it('restores the theme on a failed save', async () => {
-    const { events } = await openProfile()
-    await events.click(
-      screen.getByRole('button', { name: /Interface settings/ }),
-    )
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+  it('restores what the server did not save', async () => {
+    const { events } = await openProfile('/interface', demoUser(), refuse)
     await events.click(screen.getByRole('button', { name: 'Dark' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      i18n.t('errors.network'),
+      'Previous setting restored.',
     )
     expect(document.documentElement).not.toHaveClass('dark')
   })
-  it('signs out to the welcome screen', async () => {
-    const { events } = await openProfile()
-    await events.click(screen.getByRole('button', { name: 'Sign out' }))
-    const dialog = screen.getByRole('alertdialog')
-    expect(dialog).toHaveTextContent('demo@example.test')
-    await events.click(within(dialog).getByRole('button', { name: 'Sign out' }))
+
+  it('saves a time zone found by its city', async () => {
+    const { calls, events } = await openProfile(
+      '/interface',
+      demoUser({ timezone: 'Europe/London' }),
+    )
+    await events.click(screen.getByRole('button', { name: /^London/ }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await events.type(dialog.getByLabelText('Find a city'), 'zzz')
+    expect(dialog.getByText(/No cities found/)).toBeVisible()
+    await events.clear(dialog.getByLabelText('Find a city'))
+    await events.type(dialog.getByLabelText('Find a city'), 'karach')
+    await events.click(dialog.getByRole('button', { name: /^Karachi/ }))
+    expect(await screen.findByText('Time zone updated')).toBeInTheDocument()
     expect(
-      await screen.findByRole('link', { name: 'Sign in with Google' }),
-    ).toBeInTheDocument()
+      await screen.findByRole('button', { name: /^Karachi.*UTC\+5$/ }),
+    ).toBeVisible()
+    expect(changes(calls)).toEqual([{ timezone: 'Asia/Karachi' }])
   })
 
-  it('deletes the account only after the email is typed', async () => {
-    const { calls, events } = await openProfile()
-    await events.click(screen.getByRole('button', { name: 'Account' }))
-    await events.click(screen.getByRole('button', { name: 'Delete account' }))
+  it("compares the clocks before taking the device's zone", async () => {
+    vi.spyOn(timeZones, 'browserTimeZone').mockReturnValue('Asia/Tokyo')
+    const { calls, events } = await openProfile(
+      '/interface',
+      demoUser({ timezone: 'Europe/London' }),
+    )
+    await events.click(screen.getByRole('button', { name: /^London/ }))
+    await events.click(
+      await screen.findByRole('button', { name: 'Use device time zone' }),
+    )
+    const dialog = within(await screen.findByRole('alertdialog'))
+    expect(
+      dialog.getByText(/On this device: Tokyo, .* In your profile: London, /),
+    ).toBeInTheDocument()
+    await events.click(dialog.getByRole('button', { name: 'Apply' }))
+    await waitFor(() =>
+      expect(changes(calls)).toEqual([{ timezone: 'Asia/Tokyo' }]),
+    )
+  })
+})
 
+describe('deleting the account', () => {
+  it('needs the email and then signs out', async () => {
+    const { calls, events } = await openProfile('/account')
+    const [toggle] = screen.getAllByRole('button', { name: 'Delete account' })
+    await events.click(toggle)
     const confirm = screen.getAllByRole('button', { name: 'Delete account' })[1]
+    const email = screen.getByLabelText('Email')
     expect(confirm).toBeDisabled()
-    await events.type(
-      screen.getByLabelText('Type your email to confirm'),
-      'other@example.test',
-    )
+    await events.type(email, 'other@example.test')
+    expect(screen.queryByText('Email doesn’t match')).toBeNull()
+    await events.tab()
+    expect(screen.getByText('Email doesn’t match')).toBeVisible()
     expect(confirm).toBeDisabled()
-    await events.clear(screen.getByLabelText('Type your email to confirm'))
-    await events.type(
-      screen.getByLabelText('Type your email to confirm'),
-      ' Demo@Example.test ',
-    )
+    await events.clear(email)
+    await events.type(email, ' Demo@Example.test ')
     await events.click(confirm)
 
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -294,19 +392,14 @@ describe('ProfilePage', () => {
     ])
   })
 
-  it('can cancel the deletion form', async () => {
-    const { events } = await openProfile()
-    await events.click(screen.getByRole('button', { name: 'Account' }))
-    await events.click(screen.getByRole('button', { name: 'Delete account' }))
-    await events.type(
-      screen.getByLabelText('Type your email to confirm'),
-      'demo@example.test',
-    )
-    await events.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(
-      screen.queryByLabelText('Type your email to confirm'),
-    ).not.toBeInTheDocument()
-    await events.click(screen.getByRole('button', { name: 'Delete account' }))
-    expect(screen.getByLabelText('Type your email to confirm')).toHaveValue('')
+  it('forgets the typed email when it is closed', async () => {
+    const { events } = await openProfile('/account')
+    const [toggle] = screen.getAllByRole('button', { name: 'Delete account' })
+    await events.click(toggle)
+    await events.type(screen.getByLabelText('Email'), 'demo@example.test')
+    await events.click(toggle)
+    expect(screen.getByLabelText('Email')).not.toBeVisible()
+    await events.click(toggle)
+    expect(screen.getByLabelText('Email')).toHaveValue('')
   })
 })

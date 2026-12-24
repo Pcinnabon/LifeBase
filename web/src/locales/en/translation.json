@@ -1,7 +1,4 @@
 {
-  "app": {
-    "tagline": "Your personal portal: watchlists and workouts"
-  },
   "language": {
     "native": "English",
     "label": "Language"
@@ -14,19 +11,26 @@
     "close": "Close section",
     "enable": "Enable",
     "disable": "Disable",
-    "options": "{{name}} options",
+    "options": "Disable {{name}}",
     "confirm": "Disable {{name}}?",
-    "keep": "Your data will be kept. You can enable the section again at any time.",
-    "skip": "Skip"
+    "keep": "The section will disappear from the menu and Today. Your data will be kept.",
+    "skip": "Skip",
+    "mine": "My sections",
+    "available": "Available",
+    "enableFailed": "Could not enable {{name}}.",
+    "disableFailed": "Could not disable section.",
+    "reconnect": "Reconnect to enable a section"
   },
   "sections": {
     "watchlist": {
       "title": "Watchlists",
-      "summary": "Movies and shows for you and friends"
+      "summary": "Movies and shows for you and friends",
+      "disabled": "You will remain a member of shared lists."
     },
     "workouts": {
       "title": "Workouts",
-      "summary": "Sessions, schedule and progress"
+      "summary": "Sessions, schedule and progress",
+      "disabled": "Your schedule will stay active. Missed sessions will affect statistics and streaks."
     }
   },
   "watchlist": {
@@ -257,10 +261,7 @@
     "dark": "Dark"
   },
   "timezone": {
-    "label": "Time zone",
-    "notSet": "Not set",
-    "hint": "Workouts, practices and body weight are dated by this time zone. A new day starts at midnight.",
-    "prompt": "Time zone of this device: {{device}}. Your days follow the one in your profile: {{profile}}.",
+    "prompt": "Device time zone: {{device}}. Your days follow the one in your profile: {{profile}}.",
     "switch": "Switch",
     "changed": "Time zone updated"
   },
@@ -283,13 +284,8 @@
     "displayName": "Display name",
     "avatar": "Avatar",
     "avatarOption": "Avatar {{number}}",
-    "identityTitle": "Name, username and avatar",
     "uploadAvatar": "Upload a picture",
     "removeAvatar": "Remove picture",
-    "avatarHint": "JPEG, PNG or WebP up to 5 MB. It is cut to a square. Or choose one of the pictures below.",
-    "appearanceTitle": "Language, theme and time zone",
-    "sectionsTitle": "Sections",
-    "sectionsHint": "Turned-on sections appear in the menu and on the home page. Turning one off keeps its data.",
     "accountTitle": "Account",
     "signedInAs": "Signed in as {{email}}",
     "deleteTitle": "Delete account",
@@ -304,9 +300,6 @@
       "title": "About the app",
       "website": "Website",
       "server": "Server",
-      "release": "{{version}} (build {{build}})",
-      "unknown": "unknown",
-      "differs": "The website and the server are of different releases: reload the app to get the latest website.",
       "whatsNew": "What's new",
       "privacy": "Privacy policy"
     }

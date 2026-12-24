@@ -77,7 +77,13 @@ export function Choices<Value extends string>({
           ) : null}
           <span className="truncate">{text}</span>
           {option === value && options.length <= 3 ? (
-            <TickIcon className="size-4.5 shrink-0" />
+            <TickIcon
+              className={cn(
+                'size-4.5 shrink-0',
+                // Three words need the room of the tick in a narrow column.
+                options.length === 3 && 'hidden @min-[19rem]/choices:block',
+              )}
+            />
           ) : null}
         </button>
       ))}

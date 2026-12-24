@@ -4,7 +4,8 @@ import {
   dismissedTimeZone,
   dismissTimeZone,
   timeZoneChoices,
-  timeZoneLabel,
+  zoneOffset,
+  zoneTime,
 } from './timeZones'
 
 afterEach(() => {
@@ -41,22 +42,20 @@ describe('time zones', () => {
     expect([...zones].sort((a, b) => a.localeCompare(b))).toEqual(zones)
   })
 
-  it('labels a zone with its offset at the given moment', () => {
+  it('tells the offset and the time at the given moment', () => {
     const winter = new Date('2026-01-15T12:00:00Z')
     const summer = new Date('2026-07-15T12:00:00Z')
-    expect(timeZoneLabel('en', 'Asia/Karachi', winter)).toBe(
-      'Asia/Karachi (GMT+05:00)',
-    )
-    expect(timeZoneLabel('en', 'America/New_York', winter)).toBe(
-      'America/New York (GMT-05:00)',
-    )
-    expect(timeZoneLabel('en', 'America/New_York', summer)).toBe(
-      'America/New York (GMT-04:00)',
-    )
+    expect(zoneOffset('Asia/Karachi', winter)).toBe('UTC+5')
+    expect(zoneOffset('Asia/Kolkata', winter)).toBe('UTC+5:30')
+    expect(zoneOffset('UTC', winter)).toBe('UTC')
+    expect(zoneOffset('America/New_York', winter)).toBe('UTC-5')
+    expect(zoneOffset('America/New_York', summer)).toBe('UTC-4')
+    expect(zoneTime('ru', 'Asia/Karachi', winter)).toBe('17:00')
   })
 
-  it('shows an unknown zone as it is', () => {
-    expect(timeZoneLabel('en', 'Nowhere/Gone')).toBe('Nowhere/Gone')
+  it('says nothing about an unknown zone', () => {
+    expect(zoneOffset('Nowhere/Gone')).toBe('')
+    expect(zoneTime('en', 'Nowhere/Gone')).toBe('')
   })
 
   it('remembers the dismissed device zone', () => {

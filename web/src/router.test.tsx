@@ -50,14 +50,14 @@ describe('pages and navigation of a signed-in user', () => {
     const calls = fakeApi(demoUser(), fakeWatchlists([]))
     renderRoute('/sections')
     await user.click(
-      await screen.findByRole('button', { name: 'Watchlists options' }),
+      await screen.findByRole('button', { name: 'Disable Watchlists' }),
     )
-    await user.click(await screen.findByRole('menuitem', { name: 'Disable' }))
     const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('You will remain a member of shared lists')
     expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(0)
     await user.click(within(dialog).getByRole('button', { name: 'Disable' }))
     await user.click(
-      await screen.findByRole('button', { name: /Watchlists.*Enable/ }),
+      await screen.findByRole('button', { name: 'Enable: Watchlists' }),
     )
     expect(await screen.findByText('No watchlists yet')).toBeVisible()
     expect(
@@ -66,6 +66,26 @@ describe('pages and navigation of a signed-in user', () => {
       { enabled_sections: ['workouts'] },
       { enabled_sections: ['workouts', 'watchlist'] },
     ])
+  })
+  it('says which section could not be enabled or disabled', async () => {
+    const user = userEvent.setup()
+    fakeApi(demoUser({ enabled_sections: ['workouts'] }), ({ method }) =>
+      method === 'PATCH' ? new Response(null, { status: 503 }) : undefined,
+    )
+    renderRoute('/sections')
+    await user.click(
+      await screen.findByRole('button', { name: 'Enable: Watchlists' }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not enable Watchlists.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Disable Workouts' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: 'Disable' }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'Could not disable section.',
+    )
+    expect(dialog.getByRole('button', { name: 'Try again' })).toBeEnabled()
   })
   it('moves between pages and marks the current one', async () => {
     fakeApi(demoUser(), fakePrograms([]))

@@ -219,10 +219,10 @@ describe('a workout without a network', () => {
 
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent(
-      '1 workout change has not been sent yet. If you sign out now, it is lost.',
+      'Unsynced changes will be lost. Stay signed in until sync finishes',
     )
     expect(
-      within(dialog).getByRole('button', { name: 'Sign out anyway' }),
+      within(dialog).getByRole('button', { name: 'Stay signed in' }),
     ).toBeVisible()
     await backOnline(network)
     await events.click(

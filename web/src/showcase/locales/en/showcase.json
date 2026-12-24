@@ -501,12 +501,14 @@
     "intro": "A card groups one thing: a header with an optional action, content and buttons.",
     "rows": {
       "title": "White blocks and rows",
-      "note": "A page puts its content into white blocks; on a phone they run from edge to edge. Rows are parted by hairlines and lead further.",
+      "note": "A page puts its content into white blocks; on a phone they run from edge to edge. Rows are parted by hairlines and lead further. A menu has small glyphs and shows the current value.",
       "heading": "Today",
       "rate": "Rate watched titles",
       "rateText": "3 unrated",
       "weight": "Log weight",
-      "weightText": "Last recorded yesterday"
+      "weightText": "Last recorded yesterday",
+      "settings": "Interface settings",
+      "about": "About the app"
     },
     "order": {
       "title": "A list in order",

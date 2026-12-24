@@ -1,8 +1,9 @@
+import { Ellipsis } from 'lucide-react'
 import { useState } from 'react'
-import { ChevronRight, Ellipsis } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useCurrentUser, useSaveProfile } from '@/auth/session'
+import { Block, Row, RowLink } from '@/components/Block'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -11,152 +12,137 @@ import {
   DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { errorMessage } from '@/i18n/errors'
 import { Page } from '@/layout/Page'
 import { SECTIONS, type Section } from '@/sections'
 
+/** The catalogue: the member's sections and the ones that can be enabled. */
 export function SectionsPage() {
   const { t } = useTranslation()
   const { enabled_sections: enabled } = useCurrentUser()
-  const save = useSaveProfile()
   const navigate = useNavigate()
-  const [selected, select] = useState<Section>()
-  function name(section: Section) {
-    return t(section.title)
-  }
-  function update(section: Section, enable: boolean) {
-    const next = enable
-      ? [...enabled, section.id]
-      : enabled.filter((id) => id !== section.id)
-    save.mutate(
-      { data: { enabled_sections: next } },
-      {
-        onSuccess: () => {
-          select(undefined)
-          if (enable) void navigate(section.path)
-        },
-      },
-    )
-  }
-  const error = save.isError && (
-    <p role="alert" className="text-destructive">
-      {errorMessage(t, save.error)}
-    </p>
-  )
+  const enabling = useSaveProfile()
+  const disabling = useSaveProfile()
+  // The section whose button was pressed last: the error belongs to its row.
+  const [asked, setAsked] = useState<Section>()
+  const [leaving, setLeaving] = useState<Section>()
+  const mine = SECTIONS.filter(({ id }) => enabled.includes(id))
+  const available = SECTIONS.filter(({ id }) => !enabled.includes(id))
+
+  const content = (section: Section) => ({
+    icon: section.icon,
+    title: <strong className="font-semibold">{t(section.title)}</strong>,
+    detail: t(section.summary),
+    end: null,
+    className: 'min-w-0 flex-1 py-0',
+  })
   return (
-    <Page title={t('nav.sections')} profile className="px-3 md:px-6">
-      {[true, false].map((active) =>
-        SECTIONS.filter((s) => enabled.includes(s.id) === active).map(
-          (section) => {
-            const Icon = section.icon
-            const content = (
-              <>
-                <span className="rounded-md bg-tone p-3 text-on-tone">
-                  <Icon />
-                </span>
-                <span className="flex min-w-32 flex-1 flex-col gap-1">
-                  <strong className="font-heading text-sm">
-                    {name(section)}
-                  </strong>
-                  <span className="text-sm text-muted-foreground">
-                    {t(section.summary)}
-                  </span>
-                </span>
-                {active ? (
-                  <ChevronRight size={18} />
-                ) : (
-                  <span className="rounded-md bg-tone-container px-3 py-2 text-sm font-medium text-on-tone-container">
-                    {t('nav.enable')}
-                  </span>
-                )}
-              </>
-            )
-            const classes =
-              'flex min-w-0 flex-1 flex-wrap items-center gap-3 p-2 text-left'
-            return (
-              <div
-                key={section.id}
-                data-section={section.id}
-                className="flex items-center rounded-lg border bg-card p-2 text-card-foreground hover:border-tone"
+    <Page title={t('nav.sections')} profile offline={t('nav.reconnect')}>
+      {mine.length ? (
+        <Block title={t('nav.mine')}>
+          {mine.map((section) => (
+            <div
+              key={section.id}
+              data-section={section.id}
+              className="flex items-center gap-1"
+            >
+              <RowLink to={section.path} {...content(section)} />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="-mr-3"
+                aria-label={t('nav.options', { name: t(section.title) })}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  disabling.reset()
+                  setLeaving(section)
+                }}
               >
-                {active ? (
-                  <Link to={section.path} className={classes}>
-                    {content}
-                  </Link>
-                ) : (
-                  <button
-                    className={classes}
-                    disabled={save.isPending}
-                    onClick={() => update(section, true)}
-                  >
-                    {content}
-                  </button>
-                )}
-                {active && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={save.isPending}
-                        aria-label={t('nav.options', { name: name(section) })}
-                      >
-                        <Ellipsis />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          save.reset()
-                          select(section)
-                        }}
-                      >
-                        {t('nav.disable')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
+                <Ellipsis />
+              </Button>
+            </div>
+          ))}
+        </Block>
+      ) : null}
+      {available.length ? (
+        <Block title={t('nav.available')}>
+          {available.map((section) => (
+            <div key={section.id} data-section={section.id}>
+              <div className="flex items-center gap-2">
+                <Row {...content(section)} />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="px-4"
+                  aria-label={`${t('nav.enable')}: ${t(section.title)}`}
+                  pending={enabling.isPending && asked === section}
+                  disabled={enabling.isPending}
+                  onClick={() => {
+                    setAsked(section)
+                    enabling.mutate(
+                      { data: { enabled_sections: [...enabled, section.id] } },
+                      { onSuccess: () => void navigate(section.path) },
+                    )
+                  }}
+                >
+                  {t('nav.enable')}
+                </Button>
               </div>
-            )
-          },
-        ),
-      )}
-      {!selected && error}
+              {enabling.isError && asked === section ? (
+                <p role="alert" className="pt-1 text-sm/5 text-destructive">
+                  {t('nav.enableFailed', { name: t(section.title) })}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </Block>
+      ) : null}
       <Dialog
-        open={!!selected}
+        open={!!leaving}
         onOpenChange={(open) => {
-          if (!open) {
-            save.reset()
-            select(undefined)
-          }
+          if (!open && !disabling.isPending) setLeaving(undefined)
         }}
       >
-        {selected && (
+        {leaving ? (
           <DialogContent>
             <DialogTitle>
-              {t('nav.confirm', { name: name(selected) })}
+              {t('nav.confirm', { name: t(leaving.title) })}
             </DialogTitle>
-            <DialogDescription>{t('nav.keep')}</DialogDescription>
-            {error}
+            <DialogDescription>
+              {t('nav.keep')} {t(leaving.disabled)}
+            </DialogDescription>
+            {disabling.isError ? (
+              <p role="alert" className="text-sm/5 text-destructive">
+                {t('nav.disableFailed')}
+              </p>
+            ) : null}
             <DialogFooter>
               <Button
-                pending={save.isPending}
-                onClick={() => update(selected, false)}
+                pending={disabling.isPending}
+                onClick={() =>
+                  disabling.mutate(
+                    {
+                      data: {
+                        enabled_sections: enabled.filter(
+                          (id) => id !== leaving.id,
+                        ),
+                      },
+                    },
+                    { onSuccess: () => setLeaving(undefined) },
+                  )
+                }
               >
-                {t('nav.disable')}
+                {disabling.isError ? t('common.retry') : t('nav.disable')}
               </Button>
-              <Button variant="ghost" onClick={() => select(undefined)}>
+              <Button
+                variant="ghost"
+                disabled={disabling.isPending}
+                onClick={() => setLeaving(undefined)}
+              >
                 {t('common.cancel')}
               </Button>
             </DialogFooter>
           </DialogContent>
-        )}
+        ) : null}
       </Dialog>
     </Page>
   )

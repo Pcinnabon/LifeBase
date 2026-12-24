@@ -18,7 +18,8 @@ which sections a member has enabled and which setups they have completed.
    Run `npm --prefix web run tokens:generate` from the repository root.
    Use data-section with the ID and the tone utilities for section colours.
 3. In both web/src/locales/{en,ru}/translation.json files supply
-   sections.{id}.title, sections.{id}.summary, {id}.emptyTitle and {id}.emptyText.
+   sections.{id}.title, sections.{id}.summary, sections.{id}.disabled (what stays
+   when the member disables it), {id}.emptyTitle and {id}.emptyText.
    Keep the keys stable across languages.
 4. In [sections.ts](../web/src/sections.ts) call defineSection with the API ID
    and a Lucide icon. Add the result to SECTIONS in display order. The path

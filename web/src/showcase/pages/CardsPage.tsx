@@ -1,4 +1,4 @@
-import { Scale, Star } from 'lucide-react'
+import { CircleAlert, Scale, Settings, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Block as WhiteBlock, RowButton } from '@/components/Block'
@@ -20,20 +20,31 @@ import { Block, Page, PageHeader } from '../parts'
 function Rows() {
   const { t } = useTranslation('showcase')
   return (
-    <WhiteBlock rows title={t('cards.rows.heading')}>
-      <RowButton
-        section="watchlist"
-        icon={Star}
-        title={t('cards.rows.rate')}
-        detail={t('cards.rows.rateText')}
-      />
-      <RowButton
-        section="health"
-        icon={Scale}
-        title={t('cards.rows.weight')}
-        detail={t('cards.rows.weightText')}
-      />
-    </WhiteBlock>
+    <div className="grid gap-3">
+      <WhiteBlock rows title={t('cards.rows.heading')}>
+        <RowButton
+          section="watchlist"
+          icon={Star}
+          title={t('cards.rows.rate')}
+          detail={t('cards.rows.rateText')}
+        />
+        <RowButton
+          section="health"
+          icon={Scale}
+          title={t('cards.rows.weight')}
+          detail={t('cards.rows.weightText')}
+        />
+      </WhiteBlock>
+      <WhiteBlock rows>
+        <RowButton
+          plain
+          icon={Settings}
+          title={t('cards.rows.settings')}
+          value="EN"
+        />
+        <RowButton plain icon={CircleAlert} title={t('cards.rows.about')} />
+      </WhiteBlock>
+    </div>
   )
 }
 
