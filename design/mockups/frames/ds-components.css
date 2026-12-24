@@ -376,6 +376,12 @@ button:disabled {
   color: var(--on-surface-variant);
   opacity: 1;
 }
+/* Bare text stays bare. */
+button.ghost:disabled {
+  background: none;
+  color: inherit;
+  opacity: 0.35;
+}
 h1[tabindex="-1"]:focus {
   outline: none;
 }

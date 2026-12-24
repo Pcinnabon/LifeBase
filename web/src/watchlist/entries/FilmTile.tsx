@@ -88,7 +88,8 @@ export function FilmTile({
           {t('list.rate')}
         </button>
       ) : (
-        <p className="mt-0.5 flex items-center gap-1 text-[0.8125rem]/4.5 text-muted-foreground">
+        // The longest status fits under a poster on a phone of 320 px too.
+        <p className="mt-0.5 flex items-center gap-1 text-[clamp(0.6875rem,3.35vw,0.8125rem)]/4.5 text-muted-foreground">
           <Icon aria-hidden="true" className="size-3.75 shrink-0" />
           {t(`status.${voice}.${title.status}`)}
         </p>

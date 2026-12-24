@@ -345,7 +345,8 @@
 }
 .cin-status {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* A long word gets more room than a short one. */
+  grid-template-columns: repeat(4, auto);
   gap: 4px;
 }
 .cin-status.cin-status button {
@@ -371,7 +372,8 @@
 }
 .cin-progress > [data-ds] {
   flex: none;
-  width: auto;
+  width: 48px;
+  padding: 0;
 }
 .cin-progress > button:first-child {
   display: flex;
@@ -391,7 +393,7 @@
   font: 700 24px/32px Unbounded, sans-serif;
   color: var(--on-surface);
 }
-.cin-progress svg {
+.cin-progress > button:first-child svg {
   margin-left: auto;
 }
 .cin-mine {
@@ -415,32 +417,18 @@
   font: 400 14px/20px "Golos Text";
   color: var(--on-surface-variant);
 }
-.cin-before.cin-before {
+.cin-unfold.cin-unfold {
   display: flex;
   align-items: center;
   justify-content: start;
-  gap: 10px;
-  width: 100%;
-  height: 48px;
-  padding: 0;
+  gap: 6px;
+  width: auto;
+  height: 44px;
+  margin-top: 8px;
+  padding: 0 14px;
   background: none;
-  color: var(--on-surface);
-  font: 400 15px/20px "Golos Text";
-  text-align: left;
-}
-.cin-before span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cin-before b {
-  padding: 4px 10px;
-  border-radius: 4px;
-  background: var(--score);
-  color: var(--score-on);
-  font: 700 14px/20px Unbounded, sans-serif;
+  color: var(--deep);
+  font: 600 14px/20px "Golos Text";
 }
 .cin-labels {
   display: flex;

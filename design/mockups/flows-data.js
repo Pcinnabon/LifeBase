@@ -351,7 +351,7 @@ flow(
   "Быстрая оценка",
   "W2 W2.rating W2.rating.chosen W2.rating.next W2.rated",
   "W2.rating|Ошибка|W2.rating.error",
-  "W2.rating.next|Исправить прошлую|W2.rating.back W2.rating.chosen",
+  "W2.rating.next|Вернуться к прошлому|W2.rating.back W2.rating.chosen",
 );
 flow(
   "settings",

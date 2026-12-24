@@ -119,7 +119,7 @@ function Labels({ watchlist }: { watchlist: WatchlistResponse }) {
         </Block>
       ) : null}
       <Dialog open={editing !== null} onOpenChange={() => edit(null)}>
-        <DialogContent sheet aria-describedby={undefined}>
+        <DialogContent sheet showCloseButton aria-describedby={undefined}>
           {editing ? (
             <LabelForm
               watchlistId={watchlist.id}
@@ -237,9 +237,6 @@ function LabelForm({
             {s('labels.delete')}
           </Button>
         ) : null}
-        <Button type="button" variant="ghost" onClick={onClose}>
-          {t('common.cancel')}
-        </Button>
       </DialogFooter>
     </form>
   )

@@ -53,15 +53,43 @@ describe('quick rating', () => {
     )
   })
 
-  it('goes back to fix the last rating', async () => {
+  it('goes back to the previous title to rate it again or to leave it', async () => {
     const { calls, events, sheet } = await openSheet()
+    // The first title has nothing before it.
+    expect(sheet.getByRole('button', { name: 'Back' })).toBeDisabled()
     await events.click(sheet.getByRole('button', { name: 'Rating 2' }))
     await sheet.findByRole('heading', { name: 'First' })
-    await events.click(sheet.getByRole('button', { name: /Fix: Second/ }))
+    await events.click(sheet.getByRole('button', { name: 'Back' }))
     expect(sheet.getByRole('heading', { name: 'Second' })).toBeVisible()
+    expect(sheet.getByRole('button', { name: 'Rating 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // It is rated already, so there is nothing to skip.
+    expect(
+      sheet.queryByRole('button', { name: 'Skip' }),
+    ).not.toBeInTheDocument()
+    await events.click(sheet.getByRole('button', { name: 'Next' }))
+    expect(sheet.getByRole('heading', { name: 'First' })).toBeVisible()
+
+    await events.click(sheet.getByRole('button', { name: 'Back' }))
     await events.click(sheet.getByRole('button', { name: 'Rating 3' }))
     await sheet.findByRole('heading', { name: 'First' })
     expect(bodies(calls, 'PUT', RATING)).toEqual([{ rating: 2 }, { rating: 3 }])
+  })
+
+  it('goes back to a skipped title too', async () => {
+    const { events, sheet } = await openSheet()
+    await events.click(sheet.getByRole('button', { name: 'Skip' }))
+    await events.click(sheet.getByRole('button', { name: 'Back' }))
+    expect(sheet.getByRole('heading', { name: 'Second' })).toBeVisible()
+    expect(sheet.getByRole('button', { name: 'Skip' })).toBeVisible()
+  })
+
+  it('can be closed at any title', async () => {
+    const { events, dialog, sheet } = await openSheet()
+    await events.click(sheet.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
   })
 
   it('skips a title and finishes without rating it', async () => {

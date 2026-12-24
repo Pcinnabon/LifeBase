@@ -439,7 +439,45 @@ dialog .jr-record p,
 .app-sheet .icon {
   width: 44px;
 }
+/* The handle stays at the top edge while a long sheet is scrolled under it. */
+.app-handle {
+  position: sticky;
+  top: -24px;
+  z-index: 1;
+  display: none;
+  place-items: center;
+  height: 24px;
+}
+.app-sheet > .app-handle {
+  margin: -24px 0 -14px;
+  background: var(--surface-container);
+}
+.app-handle::before {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--outline);
+}
+.app-sheet > #closeSheet {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--on-surface-variant);
+}
+.app-sheet:has(> #closeSheet) h1 {
+  padding-right: 40px;
+}
 @media (max-width: 759px) {
+  .app-handle {
+    display: grid;
+  }
+  .app-sheet > #closeSheet {
+    display: none;
+  }
+  .app-sheet:has(> #closeSheet) h1 {
+    padding-right: 0;
+  }
   .app-sheet:modal {
     width: 100%;
     max-width: none;

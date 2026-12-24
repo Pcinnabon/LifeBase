@@ -27,8 +27,8 @@ import {
   wrongFields,
   type EntryDraft,
 } from './entries/draft'
+import { GenreChips } from './entries/GenreChips'
 import {
-  GenreChips,
   KindChips,
   LabelChips,
   NoteField,

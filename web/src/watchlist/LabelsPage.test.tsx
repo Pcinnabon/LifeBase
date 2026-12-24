@@ -60,6 +60,22 @@ describe('the labels of a watchlist', () => {
     ])
   })
 
+  it('closes without a change', async () => {
+    const { calls, events } = await openLabels()
+    await events.click(screen.getByRole('button', { name: /Cinema/ }))
+    const form = await openedWindow('Edit label')
+    await events.type(form.getByLabelText('Name'), ' and popcorn')
+    expect(
+      form.queryByRole('button', { name: 'Cancel' }),
+    ).not.toBeInTheDocument()
+    await events.click(form.getByRole('button', { name: 'Close' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('button', { name: /Cinema/ })).toBeVisible()
+    expect(bodies(calls, 'PATCH', LABELS)).toEqual([])
+  })
+
   it('refuses a name the list already has', async () => {
     const { events } = await openLabels()
     await events.click(screen.getByRole('button', { name: 'Add label' }))

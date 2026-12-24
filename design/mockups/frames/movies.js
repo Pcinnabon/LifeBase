@@ -146,7 +146,7 @@
     );
   const more =
     detail && browsing && !saved
-      ? icon("more", "Ellipsis", remove, "TITLE.delete")
+      ? icon("remove", "Trash", remove, "TITLE.delete")
       : "";
   const watchlist = () => {
     const shown = is("search")
@@ -331,7 +331,7 @@
     );
   if (filters) {
     const active = is("selected");
-    const group = (title, labels, on = []) =>
+    const group = (title, labels, on = [], after = "") =>
       h(
         "block",
         title,
@@ -340,7 +340,18 @@
             link(DS.chip(label, on.includes(i)), "WL.filters.selected"),
           )
           .join(""),
+        after,
       );
+    // Two rows of the twenty-seven. A chosen genre stands first, so it is always in sight.
+    const genres = [
+      r("Боевик", "Action"),
+      r("Боевик и приключения", "Action & Adventure"),
+      r("Вестерн", "Adventure"),
+      r("Военный", "Animation"),
+      r("Война и политика", "Crime"),
+      r("Детектив", "Documentary"),
+    ];
+    if (active) genres.splice(0, genres.length, r("Комедия", "Comedy"), ...genres.slice(0, 4));
     over = DS.home(
       "sheet",
       r("Фильтры и сортировка", "Filters and sorting"),
@@ -371,16 +382,6 @@
           [0],
         ) +
         group(
-          r("Жанры", "Genres"),
-          [
-            r("Детектив", "Mystery"),
-            r("Комедия", "Comedy"),
-            r("Ужасы", "Horror"),
-            r("Фантастика", "Science fiction"),
-          ],
-          active ? [1] : [],
-        ) +
-        group(
           r("Моя оценка", "My rating"),
           [all, r("Без моей оценки", "Not rated by me")],
           [0],
@@ -394,6 +395,12 @@
           r("На вечер", "Movie night"),
           r("С семьёй", "Family"),
         ]) +
+        group(
+          r("Жанры", "Genres"),
+          genres,
+          active ? [0] : [],
+          h("unfold", r("Ещё ", "") + (27 - genres.length) + r("", " more")),
+        ) +
         '<div class="cin-apply">' +
         btn(
           r("Показать · ", "Show · ") + (active ? 3 : 7),
@@ -401,6 +408,7 @@
         ) +
         btn(r("Сбросить", "Clear"), "W2", "ghost") +
         "</div>",
+      bar.words[1],
     );
   }
   // One tap rates a film, then the next one comes. The same sheet opens from Today.
@@ -436,14 +444,6 @@
               0,
               second ? "W2.rated" : "W2.rating.chosen",
             )) +
-        (second
-          ? h(
-              "before",
-              r("Шарада", "Charade"),
-              Number(q.get("score")) || 8,
-              r("Исправить", "Fix"),
-            )
-          : "") +
         (is("ratingError")
           ? DS.home(
               "text.error",
@@ -454,9 +454,14 @@
             )
           : "") +
         '<div class="app-pair">' +
-        btn(r("Закончить", "Finish"), "W2", "ghost") +
-        btn(r("Пропустить", "Skip"), next, "soft") +
+        // The first film has nothing before it.
+        btn(bar.words[0], "W2.rating.back", "ghost").replace(
+          "<button",
+          second ? "<button" : "<button disabled",
+        ) +
+        btn(is("ratingBack") ? r("Далее", "Next") : r("Пропустить", "Skip"), next, "soft") +
         "</div>",
+      bar.words[1],
     );
   }
   if (deleting)

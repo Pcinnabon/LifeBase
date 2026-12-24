@@ -249,13 +249,20 @@
   add(
     "sheet",
     "Шторка и диалог с формой",
-    (title = "Новая метка", content = DS.field("sheetName", "Название", 60)) =>
+    // On a phone the handle shows that the sheet closes with a swipe down. On a computer
+    // a sheet without a button that leaves it has a cross, named by `close`.
+    (
+      title = "Новая метка",
+      content = DS.field("sheetName", "Название", 60),
+      close = "",
+    ) =>
       '<dialog class="app-sheet" aria-labelledby="question"' +
       (location.pathname.endsWith("components.html") ? " open" : "") +
-      '><h1 id="question" tabindex="-1">' +
+      '><i class="app-handle"></i><h1 id="question" tabindex="-1">' +
       title +
       "</h1>" +
       content +
+      (close ? DS.button("closeSheet", art.X, "icon", close) : "") +
       "</dialog>",
     4,
   );

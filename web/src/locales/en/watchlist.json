@@ -111,14 +111,14 @@
     "kind": "Type",
     "year": "Year",
     "genres": "Genres",
+    "moreGenres": "{{count}} more",
+    "fewerGenres": "Show fewer",
     "leave": "Your changes to {{title}} aren’t saved yet."
   },
   "quick": {
     "title": "Quick rating",
     "progress": "{{current}} of {{total}}",
     "skip": "Skip",
-    "finish": "Finish",
-    "before": "Fix: {{title}}",
     "done": "Every watched title is rated",
     "failed": "Rating not saved. Choose it again."
   },
