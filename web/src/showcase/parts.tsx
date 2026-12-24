@@ -82,7 +82,7 @@ export function Replayable({
     <>
       {children(round)}
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         className="self-start"
         onClick={() => setRound(round + 1)}

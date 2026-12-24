@@ -13,7 +13,7 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        'peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors duration-(--duration-press) ease-standard outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-tone dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-tone data-checked:bg-tone data-checked:text-on-tone group-has-[:focus-visible]/field-label:data-checked:border-tone dark:data-checked:bg-tone',
+        'peer relative flex size-6 shrink-0 items-center justify-center rounded-md border-2 border-input transition-colors duration-(--duration-press) ease-standard outline-none after:absolute after:-inset-3 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive data-checked:border-tone data-checked:bg-tone data-checked:text-on-tone',
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ function Checkbox({
         forceMount
         className="grid place-content-center text-current transition-none"
       >
-        <TickIcon className="size-3.5" />
+        <TickIcon className="size-4.5" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

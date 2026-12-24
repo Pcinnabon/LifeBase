@@ -194,7 +194,7 @@ export function AddProgramPage() {
           <ScheduleStep state={state} />
           {rejected ? (
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setIssues(issuesFromDetails(rejected.details))
                 setStep('edit')
@@ -207,7 +207,7 @@ export function AddProgramPage() {
       ) : null}
       <div className="flex justify-between gap-2">
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={step === 'choose'}
           onClick={() =>
             setStep(

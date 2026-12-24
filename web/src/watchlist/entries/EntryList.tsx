@@ -61,7 +61,7 @@ export function EntryList({ watchlist }: { watchlist: WatchlistResponse }) {
           <p role="alert" className="text-destructive">
             {errorMessage(t, entries.error)}
           </p>
-          <Button variant="outline" onClick={() => void entries.refetch()}>
+          <Button variant="secondary" onClick={() => void entries.refetch()}>
             {t('common.retry')}
           </Button>
         </div>
@@ -90,7 +90,7 @@ export function EntryList({ watchlist }: { watchlist: WatchlistResponse }) {
                 {t('entries.list.shown', { shown: items.length, total })}
               </p>
               <Button
-                variant="outline"
+                variant="secondary"
                 disabled={entries.isFetchingNextPage}
                 onClick={() => void entries.fetchNextPage()}
               >
@@ -104,7 +104,7 @@ export function EntryList({ watchlist }: { watchlist: WatchlistResponse }) {
       {/* Above the bottom tabs on phones, in the corner on wider screens. */}
       <Button
         type="button"
-        size="lg"
+
         onClick={() => setAdding(true)}
         className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 h-12 rounded-full px-5 shadow-lg md:right-8 md:bottom-8"
       >

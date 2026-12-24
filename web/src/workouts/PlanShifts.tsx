@@ -34,14 +34,14 @@ export function PlanShifts({ program }: { program: TrainingProgram }) {
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={busy || program.position.sequence === 0}
           onClick={() => move('back')}
         >
           {t('workouts.shifts.back')}
         </Button>
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={busy}
           onClick={() => move('forward')}
         >

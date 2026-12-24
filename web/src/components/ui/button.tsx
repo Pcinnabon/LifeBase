@@ -3,36 +3,35 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from 'cn'
 import { Slot } from 'radix-ui'
 
+/*
+ * The buttons of the design system (design/mockups/frames/ds-components.css). Pressing
+ * one squeezes it a little from above and below. A button that cannot be used yet turns
+ * grey; one whose request is on its way (`pending`) takes the soft tone instead, so it
+ * does not look broken.
+ */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale,filter] duration-(--duration-press) ease-standard outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:scale-[0.95] active:not-aria-[haspopup]:brightness-[0.92] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg font-semibold whitespace-nowrap transition-[color,background-color,scale,filter] duration-(--duration-press) ease-standard outline-none select-none hover:brightness-[0.96] active:not-aria-[haspopup]:scale-y-[0.95833] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:pointer-events-none aria-disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5.5",
   {
     variants: {
       variant: {
         // The screen's main action, in the tone: the brand, or the section's colour.
-        default: 'bg-tone text-on-tone hover:bg-tone/85',
-        outline:
-          'border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',
-        // Every other button: the soft tone.
+        default:
+          'bg-tone text-on-tone disabled:bg-surface-variant disabled:text-muted-foreground disabled:aria-busy:bg-tone-container disabled:aria-busy:text-on-tone-container',
+        // Every other button with a fill: the soft tone.
         secondary:
-          'bg-tone-container text-on-tone-container hover:bg-[color-mix(in_oklch,var(--tone-container),var(--on-tone-container)_8%)] aria-expanded:bg-tone-container aria-expanded:text-on-tone-container',
-        ghost:
-          'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50',
-        destructive:
-          'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
-        link: 'text-on-tone-container underline-offset-4 hover:underline',
+          'bg-tone-container text-on-tone-container disabled:not-aria-busy:bg-surface-variant disabled:not-aria-busy:text-muted-foreground',
+        // Text only: the quiet way out of a dialog, and buttons with an icon.
+        ghost: 'disabled:not-aria-busy:opacity-35',
+        // Text only, for an action that throws something away.
+        destructive: 'text-destructive disabled:not-aria-busy:opacity-35',
+        // A link inside a text.
+        link: 'text-on-tone-container underline-offset-4 hover:underline disabled:opacity-35',
       },
       size: {
-        default:
-          'h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: 'h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-        icon: 'size-8',
-        'icon-xs':
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm':
-          'size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',
-        'icon-lg': 'size-9',
+        default: 'h-12 px-4 text-base',
+        // For the top bar and for a second action inside a row.
+        sm: 'h-11 px-3 text-[0.9375rem]',
+        icon: 'size-12',
       },
     },
     defaultVariants: {
@@ -47,10 +46,14 @@ function Button({
   variant = 'default',
   size = 'default',
   asChild = false,
+  pending = false,
+  disabled,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** Its request is on its way: the button waits and cannot be pressed again. */
+    pending?: boolean
   }) {
   const Comp = asChild ? Slot.Root : 'button'
 
@@ -59,6 +62,8 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
+      aria-busy={pending || undefined}
+      disabled={pending || disabled}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

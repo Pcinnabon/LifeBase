@@ -49,6 +49,8 @@ export interface Theme {
   section: Record<string, ColorSet>
   /** Ratings 1-10, index 0 is rating 1: a soft tone and a strong fill. */
   rating: ColorSet[]
+  /** Colours of the drawings: a calmer lime in the dark theme, leaves, stars. */
+  art: Record<string, string>
   /** Colours a member can give a watchlist label (the API's label colour codes). */
   label: Record<string, ToneColor>
 }
@@ -156,8 +158,9 @@ function parseTheme(value: unknown, path: string): Theme {
     fail(`${path}.rating`, 'expected 10 colours, for ratings 1-10')
   }
   const rating = theme.rating.map((r, i) => colorSet(r, `${path}.rating[${i}]`))
+  const art = named(theme.art, `${path}.art`, hex)
   const label = named(theme.label, `${path}.label`, tone)
-  return { mode: theme.mode, color, section, rating, label }
+  return { mode: theme.mode, color, section, rating, art, label }
 }
 
 /** Checks the raw content of design/tokens.json and returns it typed. */
@@ -214,15 +217,15 @@ export function parseTokens(raw: unknown): Tokens {
   if (!themes.dark || themes.dark.mode !== 'dark') {
     fail('themes.dark', 'a dark theme is required')
   }
-  // Every theme colours the same sections and labels, so a client can switch themes
-  // safely.
-  for (const group of ['section', 'label'] as const) {
+  // Every theme colours the same sections, drawings and labels, so a client can switch
+  // themes safely.
+  for (const group of ['section', 'art', 'label'] as const) {
     const names = Object.keys(themes.light[group]).sort().join()
     for (const [name, theme] of Object.entries(themes)) {
       if (Object.keys(theme[group]).sort().join() !== names) {
         fail(
           `themes.${name}.${group}`,
-          `every theme must define the same ${group}s`,
+          `every theme must define the same names in "${group}"`,
         )
       }
     }

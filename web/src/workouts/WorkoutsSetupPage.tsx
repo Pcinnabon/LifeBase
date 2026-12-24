@@ -140,7 +140,7 @@ export function WorkoutsSetupPage() {
 
       <div className="flex justify-between gap-2">
         <Button
-          variant="outline"
+          variant="secondary"
           // A started program is not started again: no way back to its steps.
           disabled={index === 0 || started}
           onClick={back}
@@ -171,7 +171,8 @@ export function WorkoutsSetupPage() {
         ) : null}
         {step === 'weight' ? (
           <Button
-            disabled={weight === null || finish.isPending}
+            disabled={weight === null}
+            pending={finish.isPending}
             onClick={() => finish.mutate(true)}
           >
             {t('onboarding.finish')}

@@ -54,7 +54,7 @@ function ProgramsOverview() {
         <p role="alert" className="text-destructive">
           {errorMessage(t, active.error)}
         </p>
-        <Button variant="outline" onClick={() => void active.refetch()}>
+        <Button variant="secondary" onClick={() => void active.refetch()}>
           {t('common.retry')}
         </Button>
       </div>
@@ -100,12 +100,12 @@ function ProgramsOverview() {
           <Link to="/workouts/new">{t('workouts.addProgram')}</Link>
         </Button>
         {programs.length > 0 ? (
-          <Button asChild variant="outline">
+          <Button asChild variant="secondary">
             <Link to="/workouts/calendar">{t('workouts.calendar.title')}</Link>
           </Button>
         ) : null}
         {programs.length > 0 || (practices.data?.items.length ?? 0) > 0 ? (
-          <Button asChild variant="outline">
+          <Button asChild variant="secondary">
             <Link to="/workouts/stats">{t('workouts.stats.title')}</Link>
           </Button>
         ) : null}
@@ -127,12 +127,12 @@ function ProgramsOverview() {
             {t('workouts.practice.emptyText')}
           </p>
         )}
-        <Button asChild variant="outline">
+        <Button asChild variant="secondary">
           <Link to="/workouts/practices/new">{t('workouts.practice.add')}</Link>
         </Button>
       </section>
       {archived > 0 ? (
-        <Button asChild variant="outline">
+        <Button asChild variant="secondary">
           <Link to="/workouts/archive">
             {t('workouts.archive.open', { count: archived })}
           </Link>

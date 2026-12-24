@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { SearchIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Field } from '@/components/Field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { Block, Page, PageHeader, Specimen } from '../parts'
@@ -12,7 +12,6 @@ const KINDS = ['movie', 'series', 'anime'] as const
 export function FieldsPage() {
   const { t } = useTranslation('showcase')
   const { t: tApp } = useTranslation()
-  const id = React.useId()
   // Red only once something wrong was typed, never before.
   const [weight, setWeight] = React.useState('0')
   const invalid =
@@ -23,20 +22,25 @@ export function FieldsPage() {
       <div className="grid gap-3 lg:grid-cols-2">
         <Block title={t('fields.text.title')} note={t('fields.text.note')}>
           <Specimen>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-name`}>{t('fields.name')}</Label>
-              <Input id={`${id}-name`} defaultValue={t('demo.name')} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-empty`}>{t('fields.watchlist')}</Label>
-              <Input id={`${id}-empty`} placeholder={t('demo.watchlist')} />
-            </div>
+            <Field label={t('fields.name')} defaultValue={t('demo.name')} />
+            <Field
+              label={t('fields.nickname')}
+              prefix="@"
+              defaultValue={t('demo.name').toLowerCase()}
+              hint={t('fields.nicknameHint')}
+            />
+            <Field
+              label={t('fields.email')}
+              defaultValue="alex@example.test"
+              disabled
+            />
             <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 aria-label={t('fields.search')}
                 placeholder={t('fields.search')}
                 type="search"
+                className="pl-10"
               />
             </div>
           </Specimen>
@@ -57,25 +61,13 @@ export function FieldsPage() {
               aria-label={t('fields.note')}
               placeholder={t('fields.note')}
             />
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-weight`}>{t('fields.weight')}</Label>
-              <Input
-                id={`${id}-weight`}
-                inputMode="decimal"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                aria-invalid={invalid}
-                aria-describedby={invalid ? `${id}-weight-error` : undefined}
-              />
-              {invalid && (
-                <p
-                  id={`${id}-weight-error`}
-                  className="text-xs text-destructive"
-                >
-                  {t('fields.weightError')}
-                </p>
-              )}
-            </div>
+            <Field
+              label={t('fields.weight')}
+              inputMode="decimal"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              error={invalid ? t('fields.weightError') : undefined}
+            />
           </Specimen>
         </Block>
       </div>

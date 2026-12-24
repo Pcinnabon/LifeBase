@@ -55,7 +55,7 @@ export function SaveEditDialog({
     workoutsPerWeek === null || schedule.weekdays.length === workoutsPerWeek
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onCancel())}>
-      <DialogContent>
+      <DialogContent sheet>
         <DialogHeader>
           <DialogTitle>{t('workouts.editor.saveTitle')}</DialogTitle>
           {change ? (
@@ -86,16 +86,17 @@ export function SaveEditDialog({
           </p>
         ) : null}
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>
-            {t('common.cancel')}
-          </Button>
           <Button
-            disabled={!fits || pending}
+            disabled={!fits}
+            pending={pending}
             onClick={() =>
               onSave(workoutsPerWeek === null ? undefined : schedule.weekdays)
             }
           >
             {t('workouts.editor.saveAnyway')}
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            {t('common.cancel')}
           </Button>
         </DialogFooter>
       </DialogContent>

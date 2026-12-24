@@ -554,50 +554,45 @@ test('Russian fullscreen Today restores the feed position after opening an entry
 
 for (const theme of ['light', 'dark'] as const) {
   test(
-    'Rounded underlines on setup and weight fields in ' + theme,
+    'Setup and weight fields are a line drawn from the left in ' + theme,
     async ({ page }) => {
       await open(page, 'onboarding', { theme })
       const main = page.locator('main')
       const fields = main.getByRole('textbox')
-      async function check(index: number, width: number) {
+      /** `drawn` is how much of the coloured line is there: all of it while typing or
+       * with a wrong value, none at rest. */
+      async function check(index: number, drawn: '0%' | '100%') {
         const field = fields.nth(index)
-        await expect(field).toHaveCSS(
-          'height',
-          (await field.getAttribute('id'))?.startsWith('demo-')
-            ? '56px'
-            : '48px',
-        )
         await expect(field).toHaveCSS('font-size', '17px')
-        await expect(field).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
-        await expect(field).toHaveCSS('border-left-color', 'rgba(0, 0, 0, 0)')
-        await expect(field).toHaveCSS('border-right-color', 'rgba(0, 0, 0, 0)')
+        await expect(field).toHaveCSS('border-top-width', '0px')
+        await expect(field).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
         await expect(field).toHaveCSS('outline-style', 'none')
         await expect(field).toHaveCSS(
-          'box-shadow',
-          new RegExp('-' + width + 'px'),
+          'background-size',
+          new RegExp('^' + drawn + ' 2px, 100% 1px'),
         )
-        await expect(field).not.toHaveCSS('border-bottom-left-radius', '0px')
       }
       for (const index of [0, 1]) {
         await fields.nth(index).blur()
-        await check(index, 1)
+        await check(index, '0%')
         await fields.nth(index).focus()
-        await check(index, 2)
+        await check(index, '100%')
       }
       await main.locator('select').selectOption('taken')
       await expect(fields.last()).toHaveAttribute('aria-invalid', 'true')
-      await check(1, 2)
+      await fields.last().blur()
+      await check(1, '100%')
       await open(page, 'today', { theme })
       await main.getByRole('button', { name: 'Sections', exact: true }).click()
       await main
         .getByRole('button', { name: /Programs, practices and calendar/ })
         .click()
-      await check(0, 1)
+      await check(0, '0%')
       await fields.first().fill('0')
-      await check(0, 2)
+      await check(0, '100%')
       await main.getByRole('button', { name: 'Save weight' }).click()
       await expect(fields.first()).toHaveAttribute('aria-invalid', 'true')
-      await check(0, 2)
+      await check(0, '100%')
     },
   )
 }
@@ -644,7 +639,7 @@ test('profile saves details, recovers from errors and confirms nickname changes'
   await button(/Personal details/).click()
   await expect(toolbar).toHaveCSS('height', '64px')
   await expect(main.getByLabel(/Email/i).first()).toBeDisabled()
-  await expect(main.locator('#demo-email')).toHaveCSS('height', '56px')
+  await expect(main.locator('#demo-email')).toHaveCSS('height', '64px')
   if (isMobile) await expect(main.getByRole('navigation')).toHaveCount(0)
   await main.getByLabel('Display name').fill('Robin')
   await button(/Save name/).click()

@@ -22,6 +22,14 @@ data class ColorSet(
 @Immutable
 data class ToneColors(val container: Color, val onContainer: Color)
 
+/** Colours of the drawings. */
+@Immutable
+data class ArtColors(
+    val primary: Color,
+    val leaf: Color,
+    val star: Color,
+)
+
 /** Colours a member can give a watchlist label, named by the API's colour codes. */
 @Immutable
 data class LabelColors(
@@ -44,6 +52,7 @@ data class LifeBaseColors(
     val workouts: ColorSet,
     val health: ColorSet,
     val rating: List<ColorSet>,
+    val art: ArtColors,
     val label: LabelColors,
 )
 
@@ -52,9 +61,9 @@ val LightColorScheme: ColorScheme = lightColorScheme(
     onPrimary = Color(0xFF112000),
     primaryContainer = Color(0xFFE6F7D7),
     onPrimaryContainer = Color(0xFF44670D),
-    background = Color(0xFFF1F2F4),
+    background = Color(0xFFF7F8F9),
     onBackground = Color(0xFF101114),
-    surface = Color(0xFFF1F2F4),
+    surface = Color(0xFFF7F8F9),
     onSurface = Color(0xFF101114),
     surfaceVariant = Color(0xFFE6E8EC),
     onSurfaceVariant = Color(0xFF4D525C),
@@ -78,9 +87,9 @@ val LightColorScheme: ColorScheme = lightColorScheme(
     tertiaryContainer = Color(0xFFE6F7D7),
     onTertiaryContainer = Color(0xFF44670D),
     inversePrimary = Color(0xFF44670D),
-    surfaceTint = Color(0xFFF1F2F4),
+    surfaceTint = Color(0xFFF7F8F9),
     surfaceBright = Color(0xFFFFFFFF),
-    surfaceDim = Color(0xFFF1F2F4),
+    surfaceDim = Color(0xFFF7F8F9),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
     surfaceContainerHighest = Color(0xFFE6E8EC),
@@ -88,20 +97,25 @@ val LightColorScheme: ColorScheme = lightColorScheme(
 
 val LightLifeBaseColors: LifeBaseColors = LifeBaseColors(
     focus = Color(0xFF44670D),
-    watchlist = ColorSet(color = Color(0xFFBB0916), onColor = Color(0xFFFFFFFF), container = Color(0xFFFFEBE8), onContainer = Color(0xFFB32322)),
+    watchlist = ColorSet(color = Color(0xFFB71520), onColor = Color(0xFFFFFFFF), container = Color(0xFFFFEBE8), onContainer = Color(0xFFB32322)),
     workouts = ColorSet(color = Color(0xFF1F4FFF), onColor = Color(0xFFFFFFFF), container = Color(0xFFE1E8FF), onContainer = Color(0xFF1A43D9)),
     health = ColorSet(color = Color(0xFF14BBC2), onColor = Color(0xFF002021), container = Color(0xFFCEFAFC), onContainer = Color(0xFF00686C)),
     rating = listOf(
-        ColorSet(color = Color(0xFFE15955), onColor = Color(0xFF2C0807), container = Color(0xFFFFE2DF), onContainer = Color(0xFF9A3130)),
-        ColorSet(color = Color(0xFFDF5F34), onColor = Color(0xFF2B0901), container = Color(0xFFFFE2D9), onContainer = Color(0xFF993612)),
-        ColorSet(color = Color(0xFFD86800), onColor = Color(0xFF280D00), container = Color(0xFFFFE3D3), onContainer = Color(0xFF8E4200)),
-        ColorSet(color = Color(0xFFC67700), onColor = Color(0xFF241100), container = Color(0xFFFFE4CB), onContainer = Color(0xFF824C00)),
-        ColorSet(color = Color(0xFFB78100), onColor = Color(0xFF201300), container = Color(0xFFFFE6BF), onContainer = Color(0xFF785300)),
-        ColorSet(color = Color(0xFFA98800), onColor = Color(0xFF1D1500), container = Color(0xFFF8E9BC), onContainer = Color(0xFF6E5800)),
-        ColorSet(color = Color(0xFF9A8F00), onColor = Color(0xFF191700), container = Color(0xFFEFECBE), onContainer = Color(0xFF645D00)),
-        ColorSet(color = Color(0xFF849700), onColor = Color(0xFF141900), container = Color(0xFFE5F0C3), onContainer = Color(0xFF556200)),
-        ColorSet(color = Color(0xFF64A016), onColor = Color(0xFF0C1B00), container = Color(0xFFDBF3C9), onContainer = Color(0xFF3E6900)),
-        ColorSet(color = Color(0xFF37A643), onColor = Color(0xFF011D04), container = Color(0xFFD1F5D1), onContainer = Color(0xFF106E20)),
+        ColorSet(color = Color(0xFF6B6F78), onColor = Color(0xFFFFFFFF), container = Color(0xFFECEDF0), onContainer = Color(0xFF565A63)),
+        ColorSet(color = Color(0xFF776970), onColor = Color(0xFFFFFFFF), container = Color(0xFFEFE8EA), onContainer = Color(0xFF5E555B)),
+        ColorSet(color = Color(0xFF816367), onColor = Color(0xFFFFFFFF), container = Color(0xFFF1E4E5), onContainer = Color(0xFF664F54)),
+        ColorSet(color = Color(0xFF8A5D5E), onColor = Color(0xFFFFFFFF), container = Color(0xFFF3DFDF), onContainer = Color(0xFF6C494C)),
+        ColorSet(color = Color(0xFF935655), onColor = Color(0xFFFFFFFF), container = Color(0xFFF6DBDA), onContainer = Color(0xFF724344)),
+        ColorSet(color = Color(0xFF9B4E4C), onColor = Color(0xFFFFFFFF), container = Color(0xFFF8D6D4), onContainer = Color(0xFF783C3C)),
+        ColorSet(color = Color(0xFFA34443), onColor = Color(0xFFFFFFFF), container = Color(0xFFFAD1CF), onContainer = Color(0xFF7D3434)),
+        ColorSet(color = Color(0xFFAA3938), onColor = Color(0xFFFFFFFF), container = Color(0xFFFCCDC9), onContainer = Color(0xFF822B2B)),
+        ColorSet(color = Color(0xFFB12B2D), onColor = Color(0xFFFFFFFF), container = Color(0xFFFDC8C4), onContainer = Color(0xFF861F21)),
+        ColorSet(color = Color(0xFFB71520), onColor = Color(0xFFFFFFFF), container = Color(0xFFFFC3BE), onContainer = Color(0xFF8A0C16)),
+    ),
+    art = ArtColors(
+        primary = Color(0xFFA1E645),
+        leaf = Color(0xFF6FB024),
+        star = Color(0xFFE09A00),
     ),
     label = LabelColors(
         gray = ToneColors(container = Color(0xFFEEF0F4), onContainer = Color(0xFF575B62)),
@@ -157,20 +171,25 @@ val DarkColorScheme: ColorScheme = darkColorScheme(
 
 val DarkLifeBaseColors: LifeBaseColors = LifeBaseColors(
     focus = Color(0xFFABF051),
-    watchlist = ColorSet(color = Color(0xFFBB0916), onColor = Color(0xFFFFFFFF), container = Color(0xFF4B1E1A), onContainer = Color(0xFFFF9A90)),
+    watchlist = ColorSet(color = Color(0xFFA3131C), onColor = Color(0xFFFFFFFF), container = Color(0xFF4B1E1A), onContainer = Color(0xFFFF9A90)),
     workouts = ColorSet(color = Color(0xFF5577FF), onColor = Color(0xFF050A24), container = Color(0xFF1A2147), onContainer = Color(0xFF93A9FF)),
     health = ColorSet(color = Color(0xFF4ECCD3), onColor = Color(0xFF001B1C), container = Color(0xFF023538), onContainer = Color(0xFF5CE9F0)),
     rating = listOf(
-        ColorSet(color = Color(0xFFFF8A82), onColor = Color(0xFF2C0807), container = Color(0xFF4E201E), onContainer = Color(0xFFFFB5AE)),
-        ColorSet(color = Color(0xFFFF8D69), onColor = Color(0xFF2B0901), container = Color(0xFF4D2214), onContainer = Color(0xFFFFB69F)),
-        ColorSet(color = Color(0xFFFF9046), onColor = Color(0xFF280D00), container = Color(0xFF4B2409), onContainer = Color(0xFFFFB88E)),
-        ColorSet(color = Color(0xFFF89700), onColor = Color(0xFF241100), container = Color(0xFF482700), onContainer = Color(0xFFFFBB76)),
-        ColorSet(color = Color(0xFFE7A200), onColor = Color(0xFF201300), container = Color(0xFF422B00), onContainer = Color(0xFFFCBE54)),
-        ColorSet(color = Color(0xFFD5AC00), onColor = Color(0xFF1D1500), container = Color(0xFF3C2F00), onContainer = Color(0xFFECC751)),
-        ColorSet(color = Color(0xFFC1B500), onColor = Color(0xFF191700), container = Color(0xFF363200), onContainer = Color(0xFFD8CF58)),
-        ColorSet(color = Color(0xFFA8BF1F), onColor = Color(0xFF141900), container = Color(0xFF2D3502), onContainer = Color(0xFFC2D767)),
-        ColorSet(color = Color(0xFF89C648), onColor = Color(0xFF0C1B00), container = Color(0xFF23370E), onContainer = Color(0xFFA9DD7A)),
-        ColorSet(color = Color(0xFF61CC69), onColor = Color(0xFF011D04), container = Color(0xFF163918), onContainer = Color(0xFF8DE390)),
+        ColorSet(color = Color(0xFF70747E), onColor = Color(0xFFFFFFFF), container = Color(0xFF2A2D33), onContainer = Color(0xFFC3C6CE)),
+        ColorSet(color = Color(0xFF7F7077), onColor = Color(0xFFFFFFFF), container = Color(0xFF312C31), onContainer = Color(0xFFCAC6CC)),
+        ColorSet(color = Color(0xFF8C6C71), onColor = Color(0xFFFFFFFF), container = Color(0xFF382B2F), onContainer = Color(0xFFD1C6CB)),
+        ColorSet(color = Color(0xFF98676A), onColor = Color(0xFFFFFFFF), container = Color(0xFF3E2A2D), onContainer = Color(0xFFD8C6C9)),
+        ColorSet(color = Color(0xFFA46162), onColor = Color(0xFFFFFFFF), container = Color(0xFF44282B), onContainer = Color(0xFFDFC6C8)),
+        ColorSet(color = Color(0xFFAF5A5B), onColor = Color(0xFFFFFFFF), container = Color(0xFF4A2628), onContainer = Color(0xFFE5C5C6)),
+        ColorSet(color = Color(0xFFBA5353), onColor = Color(0xFFFFFFFF), container = Color(0xFF502426), onContainer = Color(0xFFECC5C4)),
+        ColorSet(color = Color(0xFFC54A4B), onColor = Color(0xFFFFFFFF), container = Color(0xFF562124), onContainer = Color(0xFFF2C5C3)),
+        ColorSet(color = Color(0xFFCF3E42), onColor = Color(0xFFFFFFFF), container = Color(0xFF5B1E21), onContainer = Color(0xFFF9C4C1)),
+        ColorSet(color = Color(0xFFD92F38), onColor = Color(0xFFFFFFFF), container = Color(0xFF611A1E), onContainer = Color(0xFFFFC4BF)),
+    ),
+    art = ArtColors(
+        primary = Color(0xFF7DAE40),
+        leaf = Color(0xFFB4E079),
+        star = Color(0xFFEDC461),
     ),
     label = LabelColors(
         gray = ToneColors(container = Color(0xFF2B2E32), onContainer = Color(0xFFCCD1D9)),
@@ -200,7 +219,7 @@ object LifeBaseFonts {
 }
 
 object LifeBaseMotion {
-    const val PRESS_MILLIS = 160
+    const val PRESS_MILLIS = 120
     const val FAST_MILLIS = 180
     const val BASE_MILLIS = 280
     const val SHEET_MILLIS = 400

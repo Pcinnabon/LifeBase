@@ -1,7 +1,7 @@
 // Turns the design tokens into Kotlin for the Compose Multiplatform theme
 // (mobile/designsystem/.../Tokens.kt). Material 3 roles become a ColorScheme; the
-// focus colour, the sections' colours, the rating scale and the label colours become
-// LifeBaseColors.
+// focus colour, the sections' colours, the rating scale, the colours of the drawings and
+// the label colours become LifeBaseColors.
 
 import {
   type ColorRole,
@@ -86,6 +86,10 @@ function extraColors(name: string, theme: Theme): string {
   for (const r of theme.rating) {
     lines.push(`        ${colorSet(r)},`)
   }
+  lines.push('    ),', '    art = ArtColors(')
+  for (const [art, color] of Object.entries(theme.art)) {
+    lines.push(`        ${art} = ${kotlinColor(color)},`)
+  }
   lines.push('    ),', '    label = LabelColors(')
   for (const [label, c] of Object.entries(theme.label)) {
     lines.push(`        ${label} = ${toneColors(c)},`)
@@ -96,6 +100,7 @@ function extraColors(name: string, theme: Theme): string {
 
 export function renderKotlin(tokens: Tokens): string {
   const sections = Object.keys(tokens.themes.light.section)
+  const arts = Object.keys(tokens.themes.light.art)
   const labels = Object.keys(tokens.themes.light.label)
   const { font, radius, motion } = tokens
   const out = [
@@ -123,6 +128,12 @@ export function renderKotlin(tokens: Tokens): string {
     '@Immutable',
     'data class ToneColors(val container: Color, val onContainer: Color)',
     '',
+    '/** Colours of the drawings. */',
+    '@Immutable',
+    'data class ArtColors(',
+    ...arts.map((a) => `    val ${a}: Color,`),
+    ')',
+    '',
     "/** Colours a member can give a watchlist label, named by the API's colour codes. */",
     '@Immutable',
     'data class LabelColors(',
@@ -135,6 +146,7 @@ export function renderKotlin(tokens: Tokens): string {
     '    val focus: Color,',
     ...sections.map((s) => `    val ${s}: ColorSet,`),
     '    val rating: List<ColorSet>,',
+    '    val art: ArtColors,',
     '    val label: LabelColors,',
     ')',
     '',

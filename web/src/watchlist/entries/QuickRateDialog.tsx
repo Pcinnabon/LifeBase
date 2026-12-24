@@ -43,16 +43,13 @@ export function QuickRateButton({ watchlistId }: { watchlistId: string }) {
   return (
     <>
       {total > 0 ? (
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
           <Star />
           {t('entries.quickRate.button', { count: total })}
         </Button>
       ) : null}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          className="max-h-[92svh] overflow-y-auto sm:max-w-md max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none"
-          showCloseButton
-        >
+        <DialogContent sheet showCloseButton>
           {open ? (
             <QuickRate
               watchlistId={watchlistId}

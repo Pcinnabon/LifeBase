@@ -19,6 +19,10 @@
   --color-primary-container: var(--primary-container);
   --color-on-primary-container: var(--on-primary-container);
   --color-focus: var(--focus);
+  --color-surface-variant: var(--surface-variant);
+  /* A page of one colour (sign-in, the first run, an empty page) and the blocks on it. */
+  --color-calm: var(--calm);
+  --color-calm-card: var(--calm-card);
   /* Sections, ratings and labels get their names in tokens.css (generated). */
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -60,6 +64,9 @@
   --radius-2xl: var(--shape-card);
   --radius-3xl: var(--shape-card);
   --radius-4xl: var(--shape-card);
+  /* The boards change their layout at 760 px (the side menu) and 960 px (wide pages). */
+  --breakpoint-md: 47.5rem;
+  --breakpoint-lg: 60rem;
   /* Motion curves from the tokens: ease-standard for most movement, ease-sheet for
      sheets and large surfaces. Durations: duration-(--duration-press) and so on. */
   --ease-standard: var(--motion-ease-out);
@@ -86,16 +93,6 @@
   :root {
     --motion-scale: 0;
   }
-}
-
-/* A sheet (vaul) moves with the tokens' sheet duration instead of its own. */
-[data-vaul-drawer] {
-  animation-duration: var(--duration-sheet) !important;
-  transition-duration: var(--duration-sheet) !important;
-}
-[data-vaul-overlay] {
-  animation-duration: var(--duration-sheet) !important;
-  transition-duration: var(--duration-sheet) !important;
 }
 
 /* A tick (TickIcon: the checkbox, a done set) is drawn from its start and taken back
@@ -156,7 +153,7 @@
   --foreground: var(--on-background);
   --card: var(--surface-container);
   --card-foreground: var(--on-surface);
-  --popover: var(--surface-container);
+  --popover: var(--sheet);
   --popover-foreground: var(--on-surface);
   --primary-foreground: var(--on-primary);
   /* Every button but the screen's main action takes the soft tone. */
@@ -184,6 +181,17 @@
   --sidebar-border: var(--outline-variant);
   --sidebar-ring: var(--focus);
   --radius: var(--shape-element);
+  /* Page colours that differ by theme: a light page of one colour is white with grey
+     blocks, a dark one is black with lighter blocks. A window over a dark page is one
+     step lighter than the blocks under it. */
+  --calm: var(--surface-container);
+  --calm-card: var(--surface);
+  --sheet: var(--surface-container);
+}
+.dark {
+  --calm: var(--background);
+  --calm-card: var(--surface-container);
+  --sheet: var(--surface-container-high);
 }
 
 @layer base {
@@ -205,5 +213,110 @@
   h2,
   h3 {
     font-family: var(--font-heading);
+    letter-spacing: -0.035em;
   }
+}
+
+/* A field: a hairline under the text and a pencil at its end. The line of a focused
+   field is drawn from the left, a wrong value turns it red. */
+@utility field-line {
+  --line: var(--focus);
+  --line-width: 0%;
+  --field-icon: var(--pencil);
+  padding-inline: 0;
+  padding-right: 1.75rem;
+  background-color: transparent;
+  background-image:
+    linear-gradient(var(--line), var(--line)),
+    linear-gradient(var(--outline-variant), var(--outline-variant)),
+    var(--field-icon);
+  background-repeat: no-repeat;
+  background-position:
+    left bottom,
+    left bottom,
+    right center;
+  background-size:
+    var(--line-width) 2px,
+    100% 1px,
+    1.25rem;
+  transition: background-size calc(200ms * var(--motion-scale))
+    cubic-bezier(0.23, 1, 0.32, 1);
+  &:focus {
+    --line-width: 100%;
+  }
+  &[aria-invalid='true'] {
+    --line: var(--error);
+    --line-width: 100%;
+  }
+  /* The pencil of a long note stands at its last line. */
+  textarea& {
+    background-position:
+      left bottom,
+      left bottom,
+      right bottom 0.75rem;
+    resize: none;
+  }
+  /* No pencil while typing, in a field that cannot be changed, and where the browser
+     draws an icon of its own (a date, a list). */
+  &:is(
+    :focus,
+    :disabled,
+    :read-only,
+    select,
+    [type='date'],
+    [type='time'],
+    [type='number']
+  ) {
+    --field-icon: none;
+  }
+}
+/* The name of a field takes the colour of its line. */
+[data-slot='label']:has(+ .field-line:focus),
+[data-slot='label']:has(+ * > .field-line:focus) {
+  color: var(--focus);
+}
+[data-slot='label']:has(+ .field-line[aria-invalid='true']),
+[data-slot='label']:has(+ * > .field-line[aria-invalid='true']) {
+  color: var(--error);
+}
+
+/* A chosen option fills with its colour from the point of the tap (Choices.tsx). */
+@keyframes option-fill {
+  from {
+    background-color: var(--tone-container);
+    background-size: 0% 0%;
+    color: var(--on-tone-container);
+  }
+}
+[data-fill][aria-pressed='true'] {
+  background: radial-gradient(
+      circle at var(--at, 50%) 50%,
+      var(--tone) 70%,
+      transparent 71%
+    )
+    var(--at, 50%) 50% / 300% 900% no-repeat;
+  animation: option-fill var(--duration-base) var(--motion-ease-out) backwards;
+}
+
+/* A window over a dark page is as light as the grey of the page's controls, so the
+   controls inside it go one step lighter. */
+.dark
+  :is(
+    [data-slot='dialog-content'],
+    [data-slot='alert-dialog-content'],
+    [data-slot='dropdown-menu-content']
+  ) {
+  --surface-variant: color-mix(
+    in srgb,
+    var(--surface-container-high) 88%,
+    var(--on-surface)
+  );
+  --muted: var(--surface-variant);
+  --accent: var(--surface-variant);
+}
+
+/* Buttons of a window are a little taller than those of a page. */
+:is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer'])
+  > [data-slot='button'] {
+  height: 3.25rem;
 }

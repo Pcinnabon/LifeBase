@@ -75,7 +75,8 @@ export function WeightGoal({ goalKg }: { goalKg: number | null }) {
             </div>
             <Button
               type="submit"
-              disabled={typeof weight !== 'number' || put.isPending}
+              disabled={typeof weight !== 'number'}
+              pending={put.isPending}
             >
               {t('workouts.weight.save')}
             </Button>
@@ -101,7 +102,7 @@ export function WeightGoal({ goalKg }: { goalKg: number | null }) {
           <p className="text-sm text-muted-foreground">
             {t('workouts.weight.goalText')}
           </p>
-          <Button variant="outline" onClick={startEditing}>
+          <Button variant="secondary" onClick={startEditing}>
             {t('workouts.weight.setGoal')}
           </Button>
         </div>
@@ -112,7 +113,7 @@ export function WeightGoal({ goalKg }: { goalKg: number | null }) {
               weight: kgNumber(goalKg, i18n.language),
             })}
           </span>
-          <Button size="sm" variant="outline" onClick={startEditing}>
+          <Button size="sm" variant="secondary" onClick={startEditing}>
             {t('workouts.weight.changeGoal')}
           </Button>
           <Button

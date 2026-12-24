@@ -71,7 +71,7 @@ export function LabelsDialog({ watchlistId, open, onOpenChange }: Props) {
         onOpenChange(next)
       }}
     >
-      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
+      <DialogContent sheet showCloseButton>
         <DialogHeader>
           <DialogTitle>{t('entries.labels.title')}</DialogTitle>
           <DialogDescription>{t('entries.labels.text')}</DialogDescription>
@@ -248,7 +248,7 @@ function LabelEditor({
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending || !name.trim()}>
+        <Button type="submit" disabled={!name.trim()} pending={pending}>
           {submitText}
         </Button>
         {onCancel ? (

@@ -254,7 +254,7 @@ function HistoryPage({
         })}
       </ul>
       {last && list.data.total > offset + list.data.items.length ? (
-        <Button variant="outline" onClick={onMore}>
+        <Button variant="secondary" onClick={onMore}>
           {t('workouts.weight.more')}
         </Button>
       ) : null}

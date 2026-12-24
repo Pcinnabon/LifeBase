@@ -401,19 +401,19 @@ function WorkoutView({ workout }: { workout: WorkoutSessionResponse }) {
         {open ? (
           <>
             <Button
-              disabled={finish.isPending}
+              pending={finish.isPending}
               onClick={() => (counted ? finishNow() : setDialog('finish'))}
             >
               {t('workouts.session.finish')}
             </Button>
-            <Button variant="outline" onClick={() => setDialog('discard')}>
+            <Button variant="secondary" onClick={() => setDialog('discard')}>
               {t('workouts.session.discard')}
             </Button>
           </>
         ) : null}
         {workout.reopenable ? (
           <Button
-            variant="outline"
+            variant="secondary"
             disabled={reopen.isPending}
             onClick={() =>
               reopen.mutate({

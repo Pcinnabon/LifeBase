@@ -45,11 +45,11 @@ export function ConfirmDialog({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
           {/* Not AlertDialogAction: that closes the dialog before the request ends. */}
-          <Button variant="destructive" disabled={pending} onClick={onConfirm}>
+          <Button pending={pending} onClick={onConfirm}>
             {confirm}
           </Button>
+          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -144,14 +144,14 @@ export function SectionsPage() {
             <DialogDescription>{t('nav.keep')}</DialogDescription>
             {error}
             <DialogFooter>
-              <Button variant="secondary" onClick={() => select(undefined)}>
-                {t('common.cancel')}
-              </Button>
               <Button
-                disabled={save.isPending}
+                pending={save.isPending}
                 onClick={() => update(selected, false)}
               >
                 {t('nav.disable')}
+              </Button>
+              <Button variant="ghost" onClick={() => select(undefined)}>
+                {t('common.cancel')}
               </Button>
             </DialogFooter>
           </DialogContent>

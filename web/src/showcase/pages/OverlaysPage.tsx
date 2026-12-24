@@ -5,20 +5,14 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/components/ui/dialog'
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from '@/components/ui/drawer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,11 +39,11 @@ function DialogDemo() {
           <DialogTitle>{t('overlays.dialog.heading')}</DialogTitle>
           <DialogDescription>{t('overlays.dialog.text')}</DialogDescription>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
-              {t('overlays.dialog.cancel')}
-            </Button>
             <Button onClick={() => setOpen(false)}>
               {t('overlays.dialog.confirm')}
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              {t('overlays.dialog.cancel')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -89,27 +83,27 @@ function SheetDemo() {
   const { t } = useTranslation('showcase')
   const lines = t('overlays.sheet.lines', { returnObjects: true })
   return (
-    <Drawer>
-      <DrawerTrigger asChild>
+    <Dialog>
+      <DialogTrigger asChild>
         <Button variant="secondary" className="self-start">
           {t('overlays.sheet.open')}
         </Button>
-      </DrawerTrigger>
-      <DrawerContent data-section="watchlist">
-        <DrawerHeader>
-          <DrawerTitle>{t('overlays.sheet.heading')}</DrawerTitle>
-          <DrawerDescription>{t('overlays.sheet.meta')}</DrawerDescription>
-        </DrawerHeader>
-        <div className="flex flex-col gap-2 overflow-y-auto px-4 text-sm text-muted-foreground">
-          {lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-        <DrawerFooter>
-          <Button>{t('overlays.sheet.action')}</Button>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+      </DialogTrigger>
+      <DialogContent sheet data-section="watchlist">
+        <DialogHeader>
+          <DialogTitle>{t('overlays.sheet.heading')}</DialogTitle>
+          <DialogDescription>{t('overlays.sheet.meta')}</DialogDescription>
+        </DialogHeader>
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>{t('overlays.sheet.action')}</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -119,7 +113,7 @@ function MenuDemo() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="outline"
+          variant="secondary"
           size="icon"
           aria-label={t('overlays.menu.open')}
         >

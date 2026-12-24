@@ -78,7 +78,7 @@ export function TimeZonePrompt() {
         >
           {t('timezone.switch')}
         </Button>
-        <Button size="sm" variant="outline" onClick={notNow}>
+        <Button size="sm" variant="secondary" onClick={notNow}>
           {t('timezone.notNow')}
         </Button>
       </div>

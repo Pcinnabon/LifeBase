@@ -90,7 +90,7 @@ function TodayCard({ item }: { item: TodayProgram }) {
         ) : null}
         {workout ? <WorkoutState workout={workout} /> : null}
         {workout ? (
-          <Button asChild variant={workout.open ? 'default' : 'outline'}>
+          <Button asChild variant={workout.open ? 'default' : 'secondary'}>
             <Link to={`/workouts/sessions/${workout.id}`}>
               {workout.open
                 ? t('workouts.today.continue')
@@ -99,7 +99,7 @@ function TodayCard({ item }: { item: TodayProgram }) {
           </Button>
         ) : (
           <Button
-            variant={resting ? 'outline' : 'default'}
+            variant={resting ? 'secondary' : 'default'}
             disabled={start.isPending}
             onClick={() => begin()}
           >
@@ -150,7 +150,7 @@ function PracticeCard({ item }: { item: TodayProgram }) {
       <CardContent className="space-y-3">
         {day ? <WorkoutState workout={day} /> : null}
         {day ? (
-          <Button asChild variant={day.open ? 'default' : 'outline'}>
+          <Button asChild variant={day.open ? 'default' : 'secondary'}>
             <Link to={`/workouts/sessions/${day.id}`}>
               {day.open
                 ? t('workouts.today.continue')
@@ -160,7 +160,7 @@ function PracticeCard({ item }: { item: TodayProgram }) {
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button
-              variant={resting ? 'outline' : 'default'}
+              variant={resting ? 'secondary' : 'default'}
               disabled={start.isPending}
               onClick={() => begin('full')}
             >
@@ -172,8 +172,8 @@ function PracticeCard({ item }: { item: TodayProgram }) {
             </Button>
             {item.has_short_version ? (
               <Button
-                variant="outline"
-                disabled={start.isPending}
+                variant="secondary"
+                pending={start.isPending}
                 onClick={() => begin('short')}
               >
                 {t('workouts.practice.short')}

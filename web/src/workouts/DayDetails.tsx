@@ -111,7 +111,7 @@ function EntryDetails({
         </span>
       </div>
       {entry.session_id && !isMissed(entry.status) ? (
-        <Button asChild size="sm" variant="outline">
+        <Button asChild size="sm" variant="secondary">
           <Link to={`/workouts/sessions/${entry.session_id}`}>
             {t('workouts.today.open')}
           </Link>
@@ -128,7 +128,7 @@ function EntryDetails({
               <Button
                 key={reason}
                 size="sm"
-                variant={entry.status === reason ? 'default' : 'outline'}
+                variant={entry.status === reason ? 'default' : 'secondary'}
                 aria-pressed={entry.status === reason}
                 disabled={busy}
                 onClick={() =>

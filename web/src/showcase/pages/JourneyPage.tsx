@@ -515,7 +515,7 @@ export function JourneyPage({
           </label>
         )
       ) : again && !full ? (
-        <Button variant="outline" onClick={again}>
+        <Button variant="secondary" onClick={again}>
           {t('setup.reset')}
         </Button>
       ) : (
@@ -565,7 +565,7 @@ export function JourneyPage({
         !full &&
         screen === 'home' &&
         tasks.length > 0 && (
-          <Button variant="outline" onClick={() => returnLater(true)}>
+          <Button variant="secondary" onClick={() => returnLater(true)}>
             {t('day.again')}
           </Button>
         )}
@@ -830,7 +830,7 @@ export function JourneyPage({
                   {num('C2.1')}
                   {t(pins.includes(menu) ? 'journey.unpin' : 'journey.pin')}
                 </Button>
-                <Button variant="outline" onClick={() => ask(true)}>
+                <Button variant="secondary" onClick={() => ask(true)}>
                   {num(confirm ? 'C3.1' : 'C2.2')}
                   {t('journey.disable')}
                 </Button>

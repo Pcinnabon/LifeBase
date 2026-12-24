@@ -128,14 +128,26 @@
     "collapse": "Exit full screen",
     "language": "Language",
     "theme": "Theme",
-    "themes": { "system": "System", "light": "Light", "dark": "Dark" },
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
     "view": "View",
-    "views": { "single": "One", "side": "Side by side" },
+    "views": {
+      "single": "One",
+      "side": "Side by side"
+    },
     "width": "Width",
-    "widths": { "desktop": "Desktop", "phone": "Phone" },
+    "widths": {
+      "desktop": "Desktop",
+      "phone": "Phone"
+    },
     "motion": "Motion speed"
   },
-  "common": { "replay": "Play again" },
+  "common": {
+    "replay": "Play again"
+  },
   "tones": {
     "brand": "Brand",
     "watchlist": "Watchlist",
@@ -208,7 +220,7 @@
     },
     "ratings": {
       "title": "Ratings",
-      "note": "From red through yellow to green; the number is always written.",
+      "note": "From grey to the red of Watchlists; the number is always written.",
       "strong": "Strong fill: the chosen rating, the stripe beside a poster",
       "soft": "Soft tone"
     },
@@ -225,9 +237,18 @@
     "body": "Text: calm and readable at small sizes.",
     "styles": "Text styles",
     "samples": {
-      "page": { "label": "Page title", "text": "Today" },
-      "section": { "label": "Block heading", "text": "Your programs" },
-      "card": { "label": "Card heading", "text": "Full body strength" },
+      "page": {
+        "label": "Page title",
+        "text": "Today"
+      },
+      "section": {
+        "label": "Block heading",
+        "text": "Your programs"
+      },
+      "card": {
+        "label": "Card heading",
+        "text": "Full body strength"
+      },
       "body": {
         "label": "Body text",
         "text": "Three workouts a week, each about fifty minutes."
@@ -236,8 +257,14 @@
         "label": "Secondary text",
         "text": "Week 3 of 12 · Phase 2"
       },
-      "small": { "label": "Small print", "text": "Updated 2 hours ago" },
-      "numbers": { "label": "Numbers", "text": "72.4 kg · 3 × 12 · 01:30" }
+      "small": {
+        "label": "Small print",
+        "text": "Updated 2 hours ago"
+      },
+      "numbers": {
+        "label": "Numbers",
+        "text": "72.4 kg · 3 × 12 · 01:30"
+      }
     },
     "alphabets": {
       "title": "Alphabet",
@@ -253,15 +280,21 @@
       "title": "Elements",
       "text": "Buttons, fields, chips."
     },
-    "row": { "title": "Rows", "text": "List rows." },
-    "card": { "title": "Cards", "text": "Cards, dialogs and sheets." }
+    "row": {
+      "title": "Rows",
+      "text": "List rows."
+    },
+    "card": {
+      "title": "Cards",
+      "text": "Cards, dialogs and sheets."
+    }
   },
   "motion": {
     "title": "Motion",
     "intro": "Every duration and curve comes from the tokens. In CSS a duration is the token times one scale, so the system's \"reduce motion\" setting turns everything off at once.",
     "durations": {
       "title": "Durations",
-      "press": "A pressed button shrinks and darkens.",
+      "press": "A pressed button is squeezed a little.",
       "fast": "Small changes: colours, a hover, the rating lighting up.",
       "base": "Tabs and switches sliding, a dialog appearing.",
       "sheet": "A bottom sheet opening and closing.",
@@ -277,7 +310,7 @@
     },
     "press": {
       "title": "Pressing",
-      "note": "Hold a button: it shrinks to 95% and darkens a little."
+      "note": "Hold a button: it is squeezed from above and below."
     },
     "list": {
       "title": "A list appearing",
@@ -308,11 +341,10 @@
   },
   "buttons": {
     "title": "Buttons",
-    "intro": "A screen has at most one filled main action. Other buttons use the soft tone of the section.",
+    "intro": "A screen has at most one filled main action. A second action takes the soft tone of the section, the way out of a window is only text.",
     "main": "Main action",
     "soft": "Soft",
-    "outline": "Outline",
-    "ghost": "Ghost",
+    "ghost": "Text only",
     "link": "Link",
     "delete": "Delete",
     "disabled": "Unavailable",
@@ -323,31 +355,34 @@
       "note": "The same buttons take the brand or a section's colour from where they are."
     },
     "states": {
-      "title": "Delete and unavailable",
-      "note": "Deleting uses the error colour; an unavailable button fades."
+      "title": "Delete, unavailable and waiting",
+      "note": "Deleting is text in the error colour. An unavailable button is grey; one that waits for the server keeps the soft tone."
     },
     "sizes": {
       "title": "Sizes",
-      "note": "From the smallest to the largest, and square buttons with an icon only."
-    }
+      "note": "44 px for the top bar and rows, 48 px everywhere else, and square buttons with an icon only."
+    },
+    "pending": "Saving…"
   },
   "fields": {
     "title": "Fields",
-    "intro": "Filled fields with a line along the bottom. Hovering tints the fill, focus makes the line thicker, and only a wrong value turns it red.",
+    "intro": "A field is a line, not a box: its name, the value and a pencil that says it can be changed. The line is drawn from the left when the field is tapped, and only a wrong value turns it red.",
     "text": {
       "title": "Text",
-      "note": "A field with its label, an empty one with a hint, and a search."
+      "note": "A name, a nickname with a hint, a field that cannot be changed, and a search."
     },
     "other": {
       "title": "Choice, note and an error",
       "note": "A weight of 0 is wrong, so the field shows why."
     },
     "name": "Display name",
-    "watchlist": "Watchlist name",
     "search": "Search by title",
     "note": "A note for the members",
     "weight": "Body weight, kg",
-    "weightError": "Enter a weight above zero."
+    "weightError": "Enter a weight above zero.",
+    "nickname": "Nickname",
+    "nicknameHint": "It can be changed once every 30 days.",
+    "email": "Email"
   },
   "chips": {
     "title": "Chips and ratings",
@@ -415,7 +450,7 @@
     "intro": "What opens over a screen: a dialog, a confirmation, a bottom sheet and a menu.",
     "dialog": {
       "title": "Dialog",
-      "note": "Fades in and grows from 96%.",
+      "note": "A question. Its buttons stand one under another, the main one first.",
       "open": "Open a dialog",
       "heading": "Leave the watchlist?",
       "text": "Your ratings in \"Movie night\" are removed. The entries stay.",
@@ -431,8 +466,8 @@
       "action": "Delete"
     },
     "sheet": {
-      "title": "Bottom sheet",
-      "note": "Rises from the bottom; on a phone it closes with a swipe down.",
+      "title": "Sheet",
+      "note": "A form or a list: it rises from the bottom of a phone and stands in the middle of a computer's screen.",
       "open": "Open a sheet",
       "heading": "The Lighthouse Keeper",
       "meta": "Movie · 2019 · Drama",
@@ -494,7 +529,7 @@
   "day": {
     "settings": "Workout settings",
     "weight": "Weight today",
-    "yesterday": "Yesterday · {{kg}} kg",
+    "yesterday": "Yesterday",
     "kg": "kg",
     "save": "Save weight",
     "invalid": "Enter a weight between 20 and 500 kg",
@@ -570,7 +605,6 @@
     "orbitAdded": "Mia added Orbit",
     "afternoon": "4 hours ago",
     "morning": "This morning",
-    "yesterday": "Yesterday",
     "twoDays": "2 days ago",
     "lastWeek": "Last week",
     "recent": "12 min ago",

@@ -33,7 +33,7 @@ export function ChipsPage() {
               <div className="flex flex-wrap gap-2">
                 <Badge>{t('chips.badge')}</Badge>
                 <Badge variant="secondary">{t('chips.softBadge')}</Badge>
-                <Badge variant="outline">{t('chips.outlineBadge')}</Badge>
+                <Badge variant="secondary">{t('chips.outlineBadge')}</Badge>
               </div>
             </Specimen>
           ))}

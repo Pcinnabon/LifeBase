@@ -1,13 +1,22 @@
 import * as React from 'react'
 import { cn } from 'cn'
 
+/*
+ * A field is a line, not a box: the text, a hairline under it and a pencil at the end
+ * that leaves when the member types. The line of the focused field is drawn from the
+ * left. The look is the class `field-line` in index.css, shared with the text area and
+ * the list. A search is a filled box instead (`type="search"`).
+ */
 function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
   return (
     <input
       type={type}
       data-slot="input"
       className={cn(
-        'h-8 w-full min-w-0 rounded-md border border-transparent border-b-input bg-muted transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-standard outline-none hover:bg-[color-mix(in_oklch,var(--tone-container)_70%,var(--muted))] focus-visible:border-b-ring focus-visible:shadow-[inset_0_-1px_var(--focus)] aria-invalid:border-b-destructive aria-invalid:shadow-[inset_0_-1px_var(--error)] px-2.5 py-1 text-base file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+        'h-11 w-full min-w-0 text-[1.0625rem]/6 text-foreground outline-none file:inline-flex file:border-0 file:bg-transparent file:text-sm file:font-semibold file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed',
+        type === 'search'
+          ? 'appearance-none rounded-md bg-muted px-3 focus-visible:outline-2 focus-visible:outline-focus'
+          : 'field-line',
         className,
       )}
       {...props}

@@ -2,15 +2,7 @@ import * as React from 'react'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
 
-type NativeSelectProps = Omit<React.ComponentProps<'select'>, 'size'> & {
-  size?: 'sm' | 'default'
-}
-
-function NativeSelect({
-  className,
-  size = 'default',
-  ...props
-}: NativeSelectProps) {
+function NativeSelect({ className, ...props }: React.ComponentProps<'select'>) {
   return (
     <div
       className={cn(
@@ -18,16 +10,14 @@ function NativeSelect({
         className,
       )}
       data-slot="native-select-wrapper"
-      data-size={size}
     >
       <select
         data-slot="native-select"
-        data-size={size}
-        className="h-8 w-full min-w-0 appearance-none rounded-md border border-transparent border-b-input bg-muted transition-[background-color,border-color,box-shadow] duration-(--duration-fast) ease-standard outline-none hover:bg-[color-mix(in_oklch,var(--tone-container)_70%,var(--muted))] focus-visible:border-b-ring focus-visible:shadow-[inset_0_-1px_var(--focus)] aria-invalid:border-b-destructive aria-invalid:shadow-[inset_0_-1px_var(--error)] py-1 pr-8 pl-2.5 text-sm select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[size=sm]:h-7 data-[size=sm]:py-0.5"
+        className="field-line h-11 w-full min-w-0 appearance-none pr-7 text-[1.0625rem]/6 text-foreground outline-none select-none disabled:pointer-events-none disabled:cursor-not-allowed"
         {...props}
       />
       <ChevronDownIcon
-        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground select-none"
+        className="pointer-events-none absolute top-1/2 right-0 size-5 -translate-y-1/2 text-muted-foreground select-none"
         aria-hidden="true"
         data-slot="native-select-icon"
       />

@@ -59,7 +59,7 @@ export function HomePage() {
         <div className="mx-auto max-w-2xl space-y-3 rounded-lg bg-card p-5">
           <h2 className="font-heading font-bold">{t('home.emptyTitle')}</h2>
           <p>{t('home.emptyText')}</p>
-          <Button asChild variant="outline">
+          <Button asChild variant="secondary">
             <Link to="/sections">{t('home.openSections')}</Link>
           </Button>
         </div>
