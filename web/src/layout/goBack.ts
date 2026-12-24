@@ -1,0 +1,51 @@
+import { useLocation, useNavigate, type Location } from 'react-router'
+
+/** What a link to a page one level down passes on: the address it was opened from. */
+export interface OpenedFrom {
+  from: string
+}
+
+export function openedFrom({ pathname, search }: Location): OpenedFrom {
+  return { from: pathname + search }
+}
+
+function pathOf(address: string): string {
+  return address.split('?')[0]
+}
+
+/** Whether a page was opened from this address, whatever its filters were. */
+export function isOpenedFrom({ state }: Location, address: string): boolean {
+  const opener: unknown = state
+  return (
+    typeof opener === 'object' &&
+    opener !== null &&
+    'from' in opener &&
+    typeof opener.from === 'string' &&
+    pathOf(opener.from) === pathOf(address)
+  )
+}
+
+/**
+ * One level up. A page opened from there goes back in the history, so the list keeps its
+ * place and its filters. Returns false when the page was opened in another way: then the
+ * caller goes to the address.
+ */
+export function useGoBack() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  return (to: string): boolean => {
+    if (!isOpenedFrom(location, to)) return false
+    void navigate(-1)
+    return true
+  }
+}
+
+/** The same for a page that is done (saved, deleted): it always leaves, and Back does not
+ * return to it. */
+export function useLeaveTo() {
+  const goBack = useGoBack()
+  const navigate = useNavigate()
+  return (to: string) => {
+    if (!goBack(to)) void navigate(to, { replace: true })
+  }
+}

@@ -31,7 +31,7 @@ export function BarTabs({
       {tabs.map((tab) => {
         const content = (
           <>
-            {tab.label}
+            {tab.label}{' '}
             {tab.count === undefined ? null : (
               <span className="font-normal">{tab.count}</span>
             )}

@@ -1,17 +1,18 @@
 import { Film } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router'
 import type { TitleResponse, WatchlistResponse } from '@/api/generated'
-import { RowButton } from '@/components/Block'
+import { RowLink } from '@/components/Block'
 import { Skeleton } from '@/components/Skeleton'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
+import { openedFrom } from '@/layout/goBack'
 import { cn } from '@/lib/utils'
-import { EntrySheet } from '@/watchlist/entries/EntrySheet'
-import { posterUrl } from '@/watchlist/entries/posters'
+import { titleAddress } from '@/watchlist/addresses'
+import { PosterImage } from '@/watchlist/entries/Poster'
 import { useEntries } from '@/watchlist/entries/useEntries'
-import { candidates, params, usePlace, type Mode } from './useWatchTiles'
+import { candidates, params, usePlace } from './useWatchTiles'
 
 /** The poster of a title, or a glyph in its place. */
 export function Poster({
@@ -21,38 +22,30 @@ export function Poster({
   entry: TitleResponse
   className?: string
 }) {
-  const look = cn('w-11 shrink-0 rounded-md', className)
-  return entry.poster_path ? (
-    <img
-      className={cn(look, 'aspect-2/3 object-cover')}
-      alt=""
-      referrerPolicy="no-referrer"
-      src={posterUrl(entry.poster_path, 'w92')}
-    />
-  ) : (
+  return (
     <span
       className={cn(
-        look,
-        'grid aspect-2/3 place-items-center bg-tone-container text-on-tone-container',
+        'relative grid aspect-2/3 w-11 shrink-0 place-items-center overflow-hidden rounded-md bg-tone-container text-on-tone-container',
+        className,
       )}
     >
       <Film aria-hidden="true" className="size-6" />
+      <PosterImage
+        path={entry.poster_path}
+        size="w185"
+        eager
+        className="absolute inset-0 size-full object-cover"
+      />
     </span>
   )
 }
 
-function Group({
-  list,
-  mode,
-  onOpen,
-}: {
-  list: WatchlistResponse
-  mode: Mode
-  onOpen: (entry: TitleResponse) => void
-}) {
+function Group({ list }: { list: WatchlistResponse }) {
   const { t } = useTranslation()
+  const { t: day } = useTranslation('today')
+  const location = useLocation()
   const place = usePlace()
-  const query = useEntries(params(list, mode))
+  const query = useEntries(params(list, 'now'))
   if (query.error) {
     return (
       <p role="alert" className="text-sm text-destructive">
@@ -70,12 +63,13 @@ function Group({
         {query.data.pages
           .flatMap((page) => page.items)
           .map((entry) => (
-            <RowButton
+            <RowLink
               key={entry.id}
               media={<Poster entry={entry} />}
               title={entry.title}
               detail={place(entry)}
-              onClick={() => onOpen(entry)}
+              to={titleAddress(list.id, entry.id)}
+              state={openedFrom(location)}
             />
           ))}
       </div>
@@ -85,37 +79,33 @@ function Group({
           pending={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
-          {t('entries.list.showMore')}
+          {day('more')}
         </Button>
       ) : null}
     </section>
   )
 }
 
-/** What the member is watching, or has watched and not rated, in all lists together. */
+/** What the member is watching in all lists together; a title opens its card. */
 export function WatchDialog({
   lists,
-  mode,
   open,
   onOpenChange,
 }: {
   lists: WatchlistResponse[]
-  mode: Mode
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useTranslation('today')
-  const [selected, select] = useState<TitleResponse | null>(null)
-  const groups = candidates(lists, mode)
+  const groups = candidates(lists, 'now')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sheet showCloseButton aria-describedby={undefined}>
-        <DialogTitle>{t(mode === 'now' ? 'now' : 'rate')}</DialogTitle>
+        <DialogTitle>{t('now')}</DialogTitle>
         {groups.length === 0 ? <p>{t('done')}</p> : null}
         {groups.map((list) => (
-          <Group key={list.id} list={list} mode={mode} onOpen={select} />
+          <Group key={list.id} list={list} />
         ))}
-        <EntrySheet entry={selected} onClose={() => select(null)} />
       </DialogContent>
     </Dialog>
   )

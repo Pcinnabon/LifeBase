@@ -1,4 +1,5 @@
 import { watchlist, workouts } from '@/sections'
+import { lazy } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { SessionGate } from '@/auth/SessionGate'
 import { WelcomePage } from '@/auth/WelcomePage'
@@ -11,8 +12,7 @@ import { OnboardingRoute } from '@/pages/OnboardingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { InvitePage } from '@/watchlist/InvitePage'
-import { WatchlistPage } from '@/watchlist/WatchlistPage'
-import { WatchlistsPage } from '@/watchlist/WatchlistsPage'
+import { SectionFailed, SectionFrame } from '@/watchlist/SectionFrame'
 import { AddPracticePage } from '@/workouts/AddPracticePage'
 import { AddProgramPage } from '@/workouts/AddProgramPage'
 import { ArchivePage } from '@/workouts/ArchivePage'
@@ -25,6 +25,15 @@ import { WorkoutsPage } from '@/workouts/WorkoutsPage'
 import { StatsPage } from '@/workouts/StatsPage'
 import { WeightPage } from '@/workouts/WeightPage'
 import { WorkoutsSetupRoute } from '@/workouts/WorkoutsSetupPage'
+
+/** A page of Watchlists: they are one file of the build, loaded when the section opens. */
+function watchlistPage(name: keyof typeof import('@/watchlist/pages')) {
+  const Page = lazy(async () => {
+    const pages = await import('@/watchlist/pages')
+    return { default: pages[name] }
+  })
+  return <Page />
+}
 
 export const routes: RouteObject[] = [
   // Open to everyone.
@@ -43,10 +52,42 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <HomePage /> },
           {
+            path: watchlist.path,
+            element: <SectionFrame />,
+            errorElement: <SectionFailed />,
+            children: [
+              { index: true, element: watchlistPage('WatchlistsPage') },
+              {
+                path: ':watchlistId',
+                element: watchlistPage('WatchlistPage'),
+                // The card of a title is a part of the page of its watchlist.
+                children: [{ path: 'titles/:titleId', element: null }],
+              },
+              {
+                path: ':watchlistId/titles/:titleId/edit',
+                element: watchlistPage('EditTitlePage'),
+              },
+              {
+                path: ':watchlistId/add',
+                element: watchlistPage('AddTitlePage'),
+              },
+              {
+                path: ':watchlistId/settings',
+                element: watchlistPage('SettingsPage'),
+              },
+              {
+                path: ':watchlistId/invite',
+                element: watchlistPage('InvitationsPage'),
+              },
+              {
+                path: ':watchlistId/labels',
+                element: watchlistPage('LabelsPage'),
+              },
+            ],
+          },
+          {
             element: <SectionLayout />,
             children: [
-              { path: watchlist.path, element: <WatchlistsPage /> },
-              { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
               { path: workouts.path, element: <WorkoutsPage /> },
               { path: workouts.setupPath, element: <WorkoutsSetupRoute /> },
               { path: 'workouts/new', element: <AddProgramPage /> },

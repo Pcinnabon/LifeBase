@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   getGetWatchlistQueryKey,
   getListWatchlistsQueryKey,
+  type WatchlistPage,
   type WatchlistResponse,
 } from '@/api/generated'
 
@@ -16,7 +17,20 @@ export function useWatchlistCache() {
         queryKey: getListWatchlistsQueryKey(),
       })
     },
-    /** The user no longer sees a watchlist (deleted or left). */
+    /** Takes a watchlist that is gone out of the page of all lists at once. */
+    hide(watchlistId: string) {
+      queryClient.setQueriesData<WatchlistPage>(
+        { queryKey: getListWatchlistsQueryKey() },
+        (lists) => {
+          if (!lists) return lists
+          const items = lists.items.filter(({ id }) => id !== watchlistId)
+          const gone = lists.items.length - items.length
+          return { ...lists, items, total: lists.total - gone }
+        },
+      )
+    },
+    /** The user no longer sees a watchlist (deleted, left or closed for them). Called when
+     * its pages are closed: an open one would ask for it again. */
     forget(watchlistId: string) {
       queryClient.removeQueries({
         queryKey: getGetWatchlistQueryKey(watchlistId),

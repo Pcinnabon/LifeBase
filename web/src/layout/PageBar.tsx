@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Section } from '@/api/generated'
 import { Button } from '@/components/ui/button'
+import { useGoBack } from './goBack'
 import { syncStatusBar } from './statusBar'
+import { useFold } from './useFold'
 
 /** Whose colour a page takes. Health is not a section of its own yet, only a task. */
 export type PageTone = Section | 'health'
@@ -17,12 +19,17 @@ export interface PageBarProps {
   section?: PageTone
   /** Keeps the bar white inside a section (the main task of Today has scrolled away). */
   plain?: boolean
-  /** One level up. */
+  /** One level up; a page opened from there goes back in the history (goBack.ts). */
   back?: string
   /** Leaves the section. */
   close?: string
   /** False when the page has a heading of its own. */
   heading?: boolean
+  /** On a phone the title stands large on its own line and folds into the row while the
+   * page scrolls. */
+  large?: boolean
+  /** A field that takes the place of the title on a phone (BarSearch with `cover`). */
+  search?: ReactNode
   /** Actions at the right end: a save check, an icon, the member's picture. */
   tools?: ReactNode
   /** Tabs of the section (BarTabs). */
@@ -40,31 +47,45 @@ export function PageBar({
   back,
   close,
   heading = true,
+  large = false,
+  search,
   tools,
   tabs,
   strip,
 }: PageBarProps) {
   const { t } = useTranslation()
   useEffect(syncStatusBar, [section, plain])
+  const goBack = useGoBack()
+  const { bar, big } = useFold(large ? title : undefined)
   const Title = heading ? 'h1' : 'div'
   return (
     <header
+      ref={bar}
       className="page-bar"
       data-section={section}
       data-plain={plain ? '' : undefined}
+      data-large={large ? '' : undefined}
     >
       <div className="page-bar-row" data-nested={back ? '' : undefined}>
         {back ? (
           <Button asChild variant="ghost" size="icon">
-            <Link to={back} aria-label={t('common.back')}>
+            <Link
+              to={back}
+              aria-label={t('common.back')}
+              onClick={(event) => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey) return
+                if (goBack(back)) event.preventDefault()
+              }}
+            >
               <ArrowLeft />
             </Link>
           </Button>
         ) : null}
-        <div className="min-w-0 flex-1">
+        <div className="page-bar-name">
           <Title className="page-bar-title">{title}</Title>
           {sub ? <p className="page-bar-sub">{sub}</p> : null}
         </div>
+        {search}
         {tools}
         {close ? (
           <Button asChild variant="ghost" size="icon">
@@ -74,6 +95,13 @@ export function PageBar({
           </Button>
         ) : null}
       </div>
+      {large ? (
+        // The row above has the same name for a screen reader.
+        <div ref={big} aria-hidden="true" className="page-bar-big">
+          <b>{title}</b>
+          {sub ? <span>{sub}</span> : null}
+        </div>
+      ) : null}
       {tabs}
       {strip}
     </header>

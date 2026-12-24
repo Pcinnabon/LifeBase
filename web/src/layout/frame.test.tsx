@@ -104,11 +104,11 @@ describe('tabs of the bar', () => {
       />,
     )
     const tabs = within(screen.getByRole('navigation', { name: 'Status' }))
-    expect(tabs.getByRole('button', { name: 'All9' })).toHaveAttribute(
+    expect(tabs.getByRole('button', { name: 'All 9' })).toHaveAttribute(
       'aria-current',
       'page',
     )
-    await userEvent.click(tabs.getByRole('button', { name: 'Watched3' }))
+    await userEvent.click(tabs.getByRole('button', { name: 'Watched 3' }))
     expect(select).toHaveBeenCalledOnce()
   })
 })

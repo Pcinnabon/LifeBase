@@ -245,7 +245,8 @@
       "done": "All done for today",
       "choose": "No sections yet",
       "offline": "No network",
-      "failed": "Could not load"
+      "failed": "Could not load",
+      "lists": "The first watchlist"
     }
   },
   "buttons": {
@@ -305,11 +306,11 @@
     },
     "statuses": {
       "title": "Watchlist statuses",
-      "note": "\"Watching\" stands out in the watchlist's colour; the others take its soft tone."
+      "note": "A glyph and a word stand for each status everywhere: on the card of a title they are buttons, the chosen one takes the tone."
     },
     "genres": {
-      "title": "Genres",
-      "note": "All neutral: colour is left to the labels and the rating."
+      "title": "Chips to choose from",
+      "note": "Genres, types and orders in a filter or a form. Not chosen they are plain text; a label takes its own colour."
     },
     "labels": {
       "title": "Labels",
@@ -317,7 +318,7 @@
     },
     "ratings": {
       "title": "Ratings",
-      "note": "Each rating in its own colour, the number always written."
+      "note": "The strong colour marks a rating, the soft one waits on the ribbon to be chosen."
     }
   },
   "selection": {
@@ -357,7 +358,7 @@
     },
     "rating": {
       "title": "Rating an entry",
-      "note": "Neutral until chosen; then 1 up to the rating light up one after another.",
+      "note": "Ten soft colours on one ribbon; the chosen number is filled.",
       "label": "Your rating"
     }
   },
@@ -459,7 +460,7 @@
     "intro": "What every page shares: the top bar, short messages, notices, loading and pages filled with a drawing.",
     "bar": {
       "title": "The top bar",
-      "note": "White on shared pages, in the section’s colour inside a section. A tick saves a page that edits something; it appears with the first change.",
+      "note": "White on shared pages, in the section’s colour inside a section. The name of a watchlist is large on a phone and folds into the row while the page scrolls. A search can take the place of the name. A tick saves a page that edits something; it appears with the first change.",
       "today": "Today",
       "details": "Personal details",
       "list": "Movie night",
@@ -471,7 +472,10 @@
       "workouts": "Workouts",
       "offline": "You’re offline",
       "reconnect": "Reconnect to make changes",
-      "refresh": "Refresh"
+      "refresh": "Refresh",
+      "search": "Search watchlist",
+      "filters": "Filters",
+      "settings": "Watchlist settings"
     },
     "hero": {
       "title": "The main task",

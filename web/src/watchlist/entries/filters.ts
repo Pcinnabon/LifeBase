@@ -11,12 +11,18 @@ import {
  */
 export interface EntryFilters {
   status?: TitleStatus
-  q: string
+  /** The search. An empty one is a search that is open and has nothing typed yet. */
+  q?: string
   genre?: string
   kind?: TitleKind
   label?: string
   sort: TitleSort
   notRatedByMe: boolean
+}
+
+export const NO_FILTERS: EntryFilters = {
+  sort: TitleSort.newest,
+  notRatedByMe: false,
 }
 
 function oneOf<T extends string>(
@@ -29,7 +35,7 @@ function oneOf<T extends string>(
 export function readFilters(params: URLSearchParams): EntryFilters {
   return {
     status: oneOf(TitleStatus, params.get('status')),
-    q: params.get('q') ?? '',
+    q: params.get('q') ?? undefined,
     genre: params.get('genre') ?? undefined,
     kind: oneOf(TitleKind, params.get('kind')),
     label: params.get('label') ?? undefined,
@@ -42,7 +48,7 @@ export function readFilters(params: URLSearchParams): EntryFilters {
 export function writeFilters(filters: EntryFilters): URLSearchParams {
   const params = new URLSearchParams()
   if (filters.status) params.set('status', filters.status)
-  if (filters.q.trim()) params.set('q', filters.q.trim())
+  if (filters.q !== undefined) params.set('q', filters.q.trim())
   if (filters.genre) params.set('genre', filters.genre)
   if (filters.kind) params.set('kind', filters.kind)
   if (filters.label) params.set('label', filters.label)
@@ -51,12 +57,19 @@ export function writeFilters(filters: EntryFilters): URLSearchParams {
   return params
 }
 
-/** How many of the filters behind the "Filters" button are in use. */
+/** How many of the choices behind the "Filters" button are in use, the order included. */
 export function extraFilterCount(filters: EntryFilters): number {
+  return (
+    narrowingFilterCount(filters) + (filters.sort === TitleSort.newest ? 0 : 1)
+  )
+}
+
+/** The ones that leave titles out. */
+export function narrowingFilterCount(filters: EntryFilters): number {
   return [
     filters.kind,
+    filters.genre,
     filters.label,
-    filters.sort !== TitleSort.newest,
     filters.notRatedByMe,
   ].filter(Boolean).length
 }
@@ -66,7 +79,7 @@ export function listParams(
   watchlistId: string,
   filters: EntryFilters,
 ): ListTitlesParams {
-  const q = filters.q.trim()
+  const q = filters.q?.trim()
   return {
     watchlist_id: watchlistId,
     sort: filters.sort,

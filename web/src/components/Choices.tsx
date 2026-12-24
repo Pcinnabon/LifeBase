@@ -16,8 +16,9 @@ function fillFrom(event: MouseEvent<HTMLElement>) {
   option.dataset.fill = ''
 }
 
-const OPTION =
-  'items-center rounded-md font-semibold transition-[scale,filter] duration-(--duration-press) ease-standard outline-none select-none hover:brightness-[0.96] active:scale-y-[0.95833] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:pointer-events-none aria-pressed:bg-tone aria-pressed:text-on-tone'
+const CHIP =
+  'items-center rounded-md font-semibold transition-[scale,filter] duration-(--duration-press) ease-standard outline-none select-none hover:brightness-[0.96] active:scale-y-[0.95833] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:pointer-events-none'
+const OPTION = cn(CHIP, 'aria-pressed:bg-tone aria-pressed:text-on-tone')
 
 export interface Choice<Value extends string> {
   value: Value
@@ -88,6 +89,38 @@ export function Choices<Value extends string>({
         </button>
       ))}
     </div>
+  )
+}
+
+/** One of many options, side by side in as many rows as they need: a genre, a label, an
+ * order. Not chosen it is plain text; `chosen` replaces the tone with other colours. */
+export function ChoiceChip({
+  selected,
+  onSelect,
+  chosen = 'bg-tone text-on-tone',
+  disabled,
+  children,
+}: {
+  selected: boolean
+  onSelect: () => void
+  chosen?: string
+  disabled?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className={cn(
+        CHIP,
+        'min-h-10 max-w-full px-3.5 py-2 text-left text-sm/5 break-words',
+        selected && chosen,
+      )}
+    >
+      {children}
+    </button>
   )
 }
 

@@ -32,6 +32,10 @@
 .page-bar-row[data-nested] {
   padding-left: 8px;
 }
+.page-bar-name {
+  flex: 1;
+  min-width: 0;
+}
 .page-bar-title {
   overflow: hidden;
   font: 700 1.1875rem/1.5rem var(--font-heading);
@@ -45,6 +49,173 @@
   font-size: 0.875rem;
   line-height: 1.125rem;
 }
+/* The name of a watchlist: large on its own line on a phone. useFold.ts moves --fold from
+   0 to 1 while the page scrolls, and the name goes up into the row of buttons. */
+.page-bar-big {
+  display: none;
+}
+@media (width < 60rem) {
+  .page-bar[data-large] {
+    --fold: 0;
+  }
+  .page-bar[data-large] .page-bar-row {
+    min-height: calc(56px + 16px * var(--fold));
+  }
+  .page-bar[data-large] .page-bar-name {
+    opacity: calc((var(--fold) - 0.55) / 0.45);
+    transform: translateY(calc(10px * (1 - var(--fold))));
+  }
+  .page-bar-big {
+    display: grid;
+    align-content: end;
+    padding: 0 20px;
+    overflow: hidden;
+    opacity: calc(1 - var(--fold) * 2.2);
+  }
+  .page-bar-big b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font: 700 1.375rem/1.75rem var(--font-heading);
+    letter-spacing: -0.035em;
+  }
+  .page-bar-big span {
+    margin: 4px 0 6px;
+    color: var(--bar-soft);
+    font-size: 0.875rem;
+    line-height: 1.125rem;
+  }
+  /* Without tabs below the name needs air of its own. */
+  .page-bar-big:last-child span {
+    margin-bottom: 14px;
+  }
+}
+
+/* A search in the bar. With data-cover it is what the page is about and takes the place
+   of the title on a phone; a screen reader still hears the title. */
+.page-bar-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 48px;
+  margin: 0 4px;
+  padding: 0 12px;
+  border-radius: var(--shape-element);
+  background: var(--bar-field);
+  color: var(--bar-soft);
+}
+.page-bar-search:focus-within {
+  outline: 2px solid var(--bar-ink);
+  outline-offset: -2px;
+}
+.page-bar-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: none;
+  color: var(--bar-ink);
+  font-size: 1.0625rem;
+  outline: none;
+  appearance: none;
+}
+.page-bar-search input::placeholder {
+  color: inherit;
+  opacity: 0.86;
+}
+.page-bar-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.page-bar-action {
+  display: none;
+}
+@media (width < 60rem) {
+  .page-bar-search:not([data-cover]) {
+    display: none;
+  }
+  .page-bar-row:has(.page-bar-search[data-cover]) .page-bar-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (width >= 60rem) {
+  .page-bar-search {
+    flex: 0 1 280px;
+    height: 44px;
+  }
+  .page-bar-search[data-cover] {
+    flex-basis: 420px;
+  }
+  .page-bar-action {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: var(--shape-element);
+    background: var(--bar-field);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .page-bar-action[data-main] {
+    background: var(--bar-ink);
+    color: var(--bar);
+  }
+}
+.page-bar-action b,
+.page-bar-pinned b {
+  min-width: 18px;
+  border-radius: 9px;
+  background: var(--bar-ink);
+  color: var(--bar);
+  font: 700 0.6875rem/1.125rem var(--font-sans);
+  text-align: center;
+}
+.page-bar-pinned b {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+}
+
+/* The main action of a page on a phone. A page with it keeps room for it at the end. */
+.floating-action {
+  position: fixed;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 20px 0 16px;
+  border-radius: var(--shape-element);
+  background: var(--tone);
+  box-shadow: 0 4px 16px #0004;
+  color: var(--on-tone);
+  font-weight: 600;
+  outline: none;
+  transition: scale var(--duration-press) var(--motion-ease-out);
+}
+.floating-action:active {
+  scale: 1 0.95833;
+}
+.floating-action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (width >= 60rem) {
+  .floating-action {
+    display: none;
+  }
+}
+
 /* Controls of the bar take its text colour and never a fill of their own. */
 .page-bar [data-slot='button'][data-variant='ghost'] {
   flex: none;
@@ -216,6 +387,11 @@
   --bar-soft: var(--on-surface-variant);
   --bar-field: var(--calm-card);
   background: var(--calm);
+}
+/* The main action keeps the section's colour on the light bar. */
+[data-app]:has([data-summary]) .page-bar-action[data-main] {
+  background: var(--tone-container);
+  color: var(--on-tone-container);
 }
 [data-app]:has([data-summary]) .side-menu {
   border-right: 1px solid var(--outline-variant);

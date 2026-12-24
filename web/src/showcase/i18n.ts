@@ -1,12 +1,14 @@
 /**
  * The showcase's languages: the website's own translations (so real components show
- * their real texts) plus the showcase's texts and demo data in the `showcase`
+ * their real texts, those of Watchlists included) plus the showcase's texts and demo data in the `showcase`
  * namespace (src/showcase/locales/<language>/showcase.json).
  */
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { resources as appResources } from '@/i18n'
 import { detectBrowserLocale, SUPPORTED_LOCALES } from '@/i18n/locale'
+import watchlistEn from '../locales/en/watchlist.json'
+import watchlistRu from '../locales/ru/watchlist.json'
 import en from './locales/en/showcase.json'
 import ru from './locales/ru/showcase.json'
 
@@ -23,8 +25,16 @@ export async function initShowcaseI18n(
   })
   await i18n.use(initReactI18next).init({
     resources: {
-      en: { ...appResources.en, ...showcaseResources.en },
-      ru: { ...appResources.ru, ...showcaseResources.ru },
+      en: {
+        ...appResources.en,
+        ...showcaseResources.en,
+        watchlist: watchlistEn,
+      },
+      ru: {
+        ...appResources.ru,
+        ...showcaseResources.ru,
+        watchlist: watchlistRu,
+      },
     },
     lng: detectBrowserLocale(preferred, 'en'),
     fallbackLng: 'en',

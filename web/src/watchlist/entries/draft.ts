@@ -4,8 +4,9 @@ import type {
   TitleStatus,
   TitleUpdate,
 } from '@/api/generated'
+import { PLACE_MAX, YEAR_MAX, YEAR_MIN } from '../limits'
 
-/** What the entry sheet edits; number fields stay text until saved. */
+/** What the form of a title edits; number fields stay text until saved. */
 export interface EntryDraft {
   title: string
   kind: TitleKind
@@ -17,7 +18,6 @@ export interface EntryDraft {
   note: string
   genreIds: string[]
   labelIds: string[]
-  rating: number | null
 }
 
 /**
@@ -53,7 +53,28 @@ export function draftOf(entry: TitleResponse): EntryDraft {
     note: entry.note ?? '',
     genreIds: entry.genres.map((genre) => genre.id),
     labelIds: entry.labels.map((label) => label.id),
-    rating: entry.my_rating,
+  }
+}
+
+/** An empty number is fine, anything but a whole number in the limits is not. */
+export function isNumberWrong(
+  text: string,
+  min: number,
+  max = Number.MAX_SAFE_INTEGER,
+): boolean {
+  const trimmed = text.trim()
+  if (trimmed === '') return false
+  const value = Number(trimmed)
+  return !/^\d+$/.test(trimmed) || value < min || value > max
+}
+
+/** The fields that cannot be saved as they are. */
+export function wrongFields(draft: EntryDraft) {
+  return {
+    title: draft.title.trim() === '',
+    year: isNumberWrong(draft.year, YEAR_MIN, YEAR_MAX),
+    season: isNumberWrong(draft.season, 1, PLACE_MAX),
+    episode: isNumberWrong(draft.episode, 1, PLACE_MAX),
   }
 }
 

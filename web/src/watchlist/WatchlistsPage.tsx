@@ -1,152 +1,141 @@
-import { watchlist as watchlistSection } from '@/sections'
+import { CircleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Navigate, useNavigate } from 'react-router'
-import { useListWatchlists, type WatchlistResponse } from '@/api/generated'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { useListWatchlists } from '@/api/generated'
 import { useCurrentUser, useSaveProfile } from '@/auth/session'
-import { PopcornIllustration } from '@/illustrations/Popcorn'
-import { HomeCollection } from '@/pages/HomeCollection'
-import { ChevronRight } from 'lucide-react'
+import { Block } from '@/components/Block'
+import { LoadFailed } from '@/components/LoadFailed'
+import { PageLoading } from '@/components/PageLoading'
+import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
-import { PageLoading } from '@/components/PageLoading'
-import { LoadFailed } from '@/components/LoadFailed'
+import { MovieNightArt } from '@/illustrations/MovieNightArt'
+import { BarStrip } from '@/layout/BarStrip'
+import { useCloseTarget } from '@/layout/closeTarget'
+import { Page } from '@/layout/Page'
+import { useOnline } from '@/pwa/online'
+import { watchlist as section } from '@/sections'
+import { listAddress } from './addresses'
 import { WATCHLISTS_PAGE } from './limits'
-import { WatchlistNameDialog } from './WatchlistNameDialog'
+import { ListCard } from './ListCard'
+import { lostName } from './lost'
+import { NewListSheet } from './NewListSheet'
+
+/** Marks the first visit to the section as done, once there is a list or it was skipped. */
+function useFirstVisit() {
+  const user = useCurrentUser()
+  const save = useSaveProfile()
+  const done = user.completed_section_setups
+  const first = !done.includes('watchlist')
+  return {
+    first,
+    save,
+    finish(onSuccess?: () => void) {
+      if (!first) return
+      save.mutate(
+        { data: { completed_section_setups: [...done, 'watchlist'] } },
+        { onSuccess },
+      )
+    },
+  }
+}
 
 /**
- * The watchlist section's entry: with one watchlist it opens at once, with several the
- * user picks one, with none they create one or wait for an invite.
+ * The entry of the section: with one watchlist it opens at once, with several the member
+ * picks one, with none they create one or wait for an invitation. A list that is gone
+ * leads here too, and a strip in the bar says so.
  */
 export function WatchlistsPage() {
   const { t } = useTranslation()
-  const user = useCurrentUser()
-  const save = useSaveProfile()
+  const { t: s } = useTranslation('watchlist')
   const navigate = useNavigate()
-  const setup = !user.completed_section_setups.includes('watchlist')
-  function finish(skip: boolean) {
-    if (setup)
-      save.mutate(
-        {
-          data: {
-            completed_section_setups: [
-              ...user.completed_section_setups,
-              'watchlist',
-            ],
-          },
-        },
-        {
-          onSuccess: () => {
-            if (skip) void navigate('/')
-          },
-        },
-      )
-  }
+  const location = useLocation()
+  const online = useOnline()
+  const visit = useFirstVisit()
   const query = useListWatchlists(WATCHLISTS_PAGE)
   const [creating, setCreating] = useState(false)
+  const close = useCloseTarget()
+  const lost = lostName(location.state)
+  const lists = query.data?.items
 
-  if (query.isPending) {
-    return (
-      <PageLoading
-        shape="cards"
-        className="mx-auto w-full max-w-2xl px-3 py-6 md:px-6"
-      />
-    )
+  if (lists?.length === 1 && lost === undefined) {
+    return <Navigate to={listAddress(lists[0].id)} replace />
   }
-  if (query.isError) {
-    return (
-      <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
-    )
-  }
-  const watchlists = query.data.items
-  if (watchlists.length === 1) {
-    return <Navigate to={`/watchlist/${watchlists[0].id}`} replace />
-  }
-
-  const createButton = (
-    <Button
-      className="min-h-11"
-      variant={watchlists.length ? 'secondary' : 'default'}
-      onClick={() => setCreating(true)}
-    >
-      {t('watchlist.create')}
+  const create = (
+    <Button className="lg:min-w-50" onClick={() => setCreating(true)}>
+      {s('lists.create')}
     </Button>
   )
   return (
-    <section
-      data-section="watchlist"
-      className="flex flex-1 flex-col gap-4 pb-6"
+    <Page
+      title={t(section.title)}
+      section="watchlist"
+      close={close}
+      offline={lists?.length ? s('offline') : undefined}
+      strip={
+        lost === undefined ? null : (
+          <BarStrip
+            icon={CircleAlert}
+            title={lost ? s('lost.named', { name: lost }) : s('lost.title')}
+            text={s('lost.text')}
+            action={{
+              label: t('common.close'),
+              icon: X,
+              onSelect: () => void navigate('.', { replace: true }),
+            }}
+          />
+        )
+      }
+      className="max-w-310 md:px-8"
     >
-      <h1 className="sr-only">{t(watchlistSection.title)}</h1>
-      {!watchlists.length ? (
-        <div className="m-auto flex max-w-md flex-col items-center gap-4 p-6 text-center">
-          <PopcornIllustration className="h-36 w-full" />
-          <h2 className="font-heading font-bold">
-            {t(watchlistSection.emptyTitle)}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t(watchlistSection.emptyText)}
-          </p>
-          {createButton}
-          {setup && (
+      {!lists && query.isError ? (
+        <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+      ) : !lists ? (
+        <PageLoading shape="lists" />
+      ) : lists.length === 0 ? (
+        <Summary
+          art={<MovieNightArt />}
+          title={s('lists.emptyTitle')}
+          text={s('lists.emptyText')}
+        >
+          {online ? create : null}
+          {online && visit.first ? (
             <Button
               variant="ghost"
-              disabled={save.isPending}
-              onClick={() => finish(true)}
+              pending={visit.save.isPending}
+              onClick={() => visit.finish(() => void navigate('/'))}
             >
               {t('nav.skip')}
             </Button>
-          )}
-          {save.isError && <p role="alert">{errorMessage(t, save.error)}</p>}
-        </div>
+          ) : null}
+          {visit.save.error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage(t, visit.save.error)}
+            </p>
+          ) : null}
+        </Summary>
       ) : (
         <>
-          <div className="movie-actions relative bg-card">
-            <ul className="mx-auto grid max-w-2xl gap-3 px-3 py-6 md:px-6">
-              <li className="grid" role="presentation">
-                <HomeCollection lists={watchlists} mode="now" />
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18.75rem),1fr))] gap-3">
+            {lists.map((list) => (
+              <li key={list.id} className="grid">
+                <ListCard watchlist={list} />
               </li>
-              {watchlists.map((list) => (
-                <li key={list.id}>
-                  <WatchlistCard watchlist={list} />
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="mx-auto grid w-full max-w-2xl gap-4 px-3 md:px-6">
-            <HomeCollection lists={watchlists} mode="unrated" />
-            {createButton}
-          </div>
+            ))}
+          </ul>
+          {online ? (
+            <Block className="lg:justify-items-start lg:bg-transparent lg:p-0">
+              {create}
+            </Block>
+          ) : null}
         </>
       )}
-      <WatchlistNameDialog
+      <NewListSheet
         open={creating}
         onOpenChange={setCreating}
-        onCreated={() => finish(false)}
+        onCreated={() => visit.finish()}
       />
-    </section>
-  )
-}
-
-function WatchlistCard({ watchlist }: { watchlist: WatchlistResponse }) {
-  const { t } = useTranslation()
-  return (
-    <Button
-      className="h-auto min-h-11 w-full whitespace-normal"
-      variant="secondary"
-      asChild
-    >
-      <Link to={`/watchlist/${watchlist.id}`}>
-        <span className="break-words">{watchlist.name}</span>
-        <ChevronRight />
-        <span className="sr-only">
-          {watchlist.my_role === 'owner' && t('watchlist.owner')}
-          {t('watchlist.entries', {
-            count: watchlist.title_counts.total,
-          })}{' '}
-          · {t('watchlist.members', { count: watchlist.member_count })}
-        </span>
-      </Link>
-    </Button>
+    </Page>
   )
 }

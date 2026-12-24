@@ -1,222 +1,307 @@
-import { ChevronLeft, MoreHorizontal, Users } from 'lucide-react'
-import { useState } from 'react'
+import { Plus, Search, Settings, Settings2 } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useParams } from 'react-router'
 import {
-  useDeleteWatchlist,
-  useGetWatchlist,
-  useListWatchlists,
-  useRemoveWatchlistMember,
+  Link,
+  useLocation,
+  useMatch,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router'
+import {
+  TitleStatus,
+  type TitleResponse,
   type WatchlistResponse,
 } from '@/api/generated'
-import { useCurrentUser } from '@/auth/session'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { useWatchlistCache } from './cache'
-import { EntryList } from './entries/EntryList'
-import { QuickRateButton } from './entries/QuickRateDialog'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { PageLoading } from '@/components/PageLoading'
 import { LoadFailed } from '@/components/LoadFailed'
-import { WATCHLISTS_PAGE } from './limits'
-import { LabelsDialog } from './LabelsDialog'
-import { MembersDialog } from './MembersDialog'
-import { WatchlistNameDialog } from './WatchlistNameDialog'
+import { PageLoading } from '@/components/PageLoading'
+import { Summary } from '@/components/Summary'
+import { Button } from '@/components/ui/button'
+import { PopcornIllustration } from '@/illustrations/Popcorn'
+import { BarAction, FloatingAction } from '@/layout/BarAction'
+import { BarTabs } from '@/layout/BarTabs'
+import { useCloseTarget } from '@/layout/closeTarget'
+import { openedFrom } from '@/layout/goBack'
+import { Page } from '@/layout/Page'
+import { useMediaQuery } from '@/lib/useMediaQuery'
+import { useOnline } from '@/pwa/online'
+import { watchlist as section } from '@/sections'
+import { addAddress, listAddress, settingsAddress } from './addresses'
+import {
+  extraFilterCount,
+  narrowingFilterCount,
+  readFilters,
+  writeFilters,
+  type EntryFilters,
+} from './entries/filters'
+import { FiltersSheet } from './entries/FiltersSheet'
+import { QuickRateSheet } from './entries/QuickRate'
+import { Films } from './Films'
+import { Lost } from './ListFrame'
+import { ListSearch } from './ListSearch'
+import { PickTitle, TitlePage, TitlePanel } from './TitlePage'
+import { useWatchlist } from './useWatchlist'
+import { voiceOf } from './voice'
 
-type OpenDialog =
-  'create' | 'rename' | 'delete' | 'leave' | 'people' | 'labels' | null
-
-/** One watchlist: its name, summary, actions and entries. */
+/**
+ * One watchlist. The card of a title has an address of its own: on a phone it is a page,
+ * on a computer it stands beside the list.
+ */
 export function WatchlistPage() {
   const { t } = useTranslation()
+  const { t: s } = useTranslation('watchlist')
   const { watchlistId = '' } = useParams()
-  const query = useGetWatchlist(watchlistId)
-  const all = useListWatchlists(WATCHLISTS_PAGE)
-  const [dialog, setDialog] = useState<OpenDialog>(null)
-  const several = (all.data?.total ?? 0) > 1
+  const titleId = useMatch('/watchlist/:watchlistId/titles/:titleId')?.params
+    .titleId
+  const wide = useMediaQuery('(min-width: 60rem)')
+  const close = useCloseTarget()
+  const { watchlist, several, gone, error, retry } = useWatchlist(watchlistId)
 
-  if (query.isPending) {
-    return <PageLoading count={6} />
-  }
-  if (query.isError) {
+  if (gone) return <Lost id={watchlistId} name={watchlist?.name} />
+  if (!watchlist) {
     return (
-      <LoadFailed error={query.error} onRetry={() => void query.refetch()}>
-        <Button asChild variant="secondary">
-          <Link to="/watchlist">{t('watchlist.allWatchlists')}</Link>
-        </Button>
-      </LoadFailed>
+      <Page
+        title={t(section.title)}
+        section="watchlist"
+        close={close}
+        offline={s('offline')}
+        className="max-w-310 md:px-8"
+      >
+        {error ? (
+          <LoadFailed error={error} onRetry={retry} />
+        ) : (
+          <PageLoading shape="posters" />
+        )}
+      </Page>
     )
   }
-  const watchlist = query.data
-  const counts = watchlist.title_counts
-  const isOwner = watchlist.my_role === 'owner'
-  const close = (open: boolean) => {
-    if (!open) setDialog(null)
+  if (titleId && !wide) {
+    return <TitlePage watchlist={watchlist} titleId={titleId} />
   }
+  return (
+    <List
+      key={watchlist.id}
+      watchlist={watchlist}
+      several={several}
+      titleId={titleId}
+      wide={wide}
+    />
+  )
+}
+
+function List({
+  watchlist,
+  several,
+  titleId,
+  wide,
+}: {
+  watchlist: WatchlistResponse
+  several: boolean
+  titleId?: string
+  wide: boolean
+}) {
+  const { t } = useTranslation('watchlist')
+  const close = useCloseTarget()
+  const online = useOnline()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [filtering, setFiltering] = useState(false)
+  const [rating, setRating] = useState(false)
+  const [first, setFirst] = useState<TitleResponse>()
+
+  const filters = readFilters(params)
+  const { state } = location
+  const change = useCallback(
+    (next: EntryFilters) =>
+      setParams(writeFilters(next), { replace: true, state }),
+    [setParams, state],
+  )
+  // On a phone the search takes the place of the name and Back leaves it.
+  const searching = !wide && filters.q !== undefined
+  const { q: _, ...withoutSearch } = filters
+  const quiet = `?${writeFilters(withoutSearch).toString()}`
+  const search = (
+    <ListSearch
+      cover={searching}
+      value={filters.q ?? ''}
+      onChange={(q) => change({ ...filters, q: q || (wide ? undefined : '') })}
+    />
+  )
+
+  const counts = watchlist.title_counts
+  const empty = counts.total === 0
+  const voice = voiceOf(watchlist)
+  const extra = extraFilterCount(filters)
+  const add = {
+    to: addAddress(watchlist.id),
+    state: openedFrom(location),
+  }
+  const settings = (
+    <Button asChild variant="ghost" size="icon">
+      <Link
+        to={settingsAddress(watchlist.id)}
+        state={openedFrom(location)}
+        aria-label={t('list.settings')}
+      >
+        <Settings />
+      </Link>
+    </Button>
+  )
+  const looking = !!filters.q || narrowingFilterCount(filters) > 0
+  const panel = !wide ? null : titleId ? (
+    <TitlePanel watchlist={watchlist} titleId={titleId} />
+  ) : looking ? null : (
+    <PickTitle watchlistId={watchlist.id} />
+  )
 
   return (
-    <div className="space-y-6">
-      {several ? (
-        <Link
-          to="/watchlist"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" />
-          {t('watchlist.allWatchlists')}
-        </Link>
-      ) : null}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-semibold break-words">
-            {watchlist.name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t('watchlist.summary', { total: counts.total, done: counts.done })}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setDialog('people')}
-          >
-            <Users />
-            {t('watchlist.members', { count: watchlist.member_count })}
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+    <Page
+      title={watchlist.name}
+      sub={
+        watchlist.member_count > 1
+          ? t('members', { count: watchlist.member_count })
+          : t('onlyMe')
+      }
+      large={!searching}
+      section="watchlist"
+      back={
+        searching
+          ? listAddress(watchlist.id) + quiet
+          : several
+            ? section.path
+            : undefined
+      }
+      close={close}
+      offline={t('offline')}
+      search={searching ? search : undefined}
+      tools={
+        searching ? null : empty ? (
+          settings
+        ) : (
+          <>
+            {wide ? (
+              <>
+                {search}
+                <BarAction
+                  icon={Settings2}
+                  label={t('list.filters')}
+                  count={extra}
+                  onSelect={() => setFiltering(true)}
+                />
+                {online ? (
+                  <BarAction main icon={Plus} label={t('list.add')} {...add} />
+                ) : null}
+              </>
+            ) : (
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={t('watchlist.actions')}
+                aria-label={t('list.search')}
+                onClick={() =>
+                  // At once, so the field takes the focus inside the tap and the
+                  // keyboard of an iPhone opens.
+                  void navigate(
+                    { search: writeFilters({ ...filters, q: '' }).toString() },
+                    { state: openedFrom(location), flushSync: true },
+                  )
+                }
               >
-                <MoreHorizontal className="size-5" />
+                <Search />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setDialog('labels')}>
-                {t('entries.labels.menu')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setDialog('create')}>
-                {t('watchlist.create')}
-              </DropdownMenuItem>
-              {isOwner ? (
-                <DropdownMenuItem onSelect={() => setDialog('rename')}>
-                  {t('watchlist.rename')}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setDialog('leave')}>
-                {t('watchlist.leave')}
-              </DropdownMenuItem>
-              {isOwner ? (
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => setDialog('delete')}
-                >
-                  {t('watchlist.delete')}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-      <QuickRateButton watchlistId={watchlist.id} />
-      <EntryList watchlist={watchlist} />
-      <MembersDialog
-        open={dialog === 'people'}
-        onOpenChange={close}
-        watchlist={watchlist}
-      />
-      <LabelsDialog
-        watchlistId={watchlist.id}
-        open={dialog === 'labels'}
-        onOpenChange={close}
-      />
-      <WatchlistNameDialog open={dialog === 'create'} onOpenChange={close} />
-      <WatchlistNameDialog
-        open={dialog === 'rename'}
-        onOpenChange={close}
-        watchlist={watchlist}
-      />
-      <DeleteDialog
-        open={dialog === 'delete'}
-        onOpenChange={close}
-        watchlist={watchlist}
-      />
-      <LeaveDialog
-        open={dialog === 'leave'}
-        onOpenChange={close}
-        watchlist={watchlist}
-      />
-    </div>
-  )
-}
-
-interface DialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  watchlist: WatchlistResponse
-}
-
-/** After deleting or leaving: back to the section, which picks what to show. */
-function useGoneHandler(watchlistId: string) {
-  const cache = useWatchlistCache()
-  const navigate = useNavigate()
-  return async () => {
-    await cache.forget(watchlistId)
-    void navigate('/watchlist', { replace: true })
-  }
-}
-
-function DeleteDialog({ open, onOpenChange, watchlist }: DialogProps) {
-  const { t } = useTranslation()
-  const gone = useGoneHandler(watchlist.id)
-  const remove = useDeleteWatchlist({ mutation: { onSuccess: gone } })
-  return (
-    <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t('watchlist.deleteTitle', { name: watchlist.name })}
-      text={t('watchlist.deleteText')}
-      confirm={t('watchlist.deleteConfirm')}
-      pending={remove.isPending}
-      error={remove.error}
-      onConfirm={() => remove.mutate({ watchlistId: watchlist.id })}
-    />
-  )
-}
-
-function LeaveDialog({ open, onOpenChange, watchlist }: DialogProps) {
-  const { t } = useTranslation()
-  const user = useCurrentUser()
-  const gone = useGoneHandler(watchlist.id)
-  const leave = useRemoveWatchlistMember({ mutation: { onSuccess: gone } })
-  const text =
-    watchlist.my_role !== 'owner'
-      ? t('watchlist.leaveMember')
-      : watchlist.member_count > 1
-        ? t('watchlist.leaveOwner')
-        : t('watchlist.leaveLast')
-  return (
-    <ConfirmDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t('watchlist.leaveTitle', { name: watchlist.name })}
-      text={text}
-      confirm={t('watchlist.leaveConfirm')}
-      pending={leave.isPending}
-      error={leave.error}
-      onConfirm={() =>
-        leave.mutate({ watchlistId: watchlist.id, userId: user.id })
+            )}
+            {settings}
+          </>
+        )
       }
-    />
+      tabs={
+        empty ? undefined : (
+          <BarTabs
+            label={t('list.tabs')}
+            current={filters.status ?? 'all'}
+            tabs={[
+              {
+                id: 'all',
+                label: t('list.all'),
+                count: counts.total,
+                onSelect: () => change({ ...filters, status: undefined }),
+              },
+              ...Object.values(TitleStatus).map((status) => ({
+                id: status,
+                label: t(`status.${voice}.${status}`),
+                count: counts[status],
+                onSelect: () => change({ ...filters, status }),
+              })),
+            ]}
+            pinned={
+              wide ? undefined : (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-haspopup="dialog"
+                  aria-label={
+                    extra > 0
+                      ? `${t('list.filters')}: ${extra}`
+                      : t('list.filters')
+                  }
+                  onClick={() => setFiltering(true)}
+                >
+                  <Settings2 />
+                  {extra > 0 ? <b aria-hidden="true">{extra}</b> : null}
+                </Button>
+              )
+            }
+          />
+        )
+      }
+      className="max-w-310 pb-24 md:px-8"
+    >
+      {empty ? (
+        <Summary
+          art={<PopcornIllustration className="h-44 w-full" />}
+          title={t('list.emptyTitle')}
+          text={t('list.emptyText')}
+        >
+          {online ? (
+            <Button asChild>
+              <Link {...add}>{t('list.addFirst')}</Link>
+            </Button>
+          ) : null}
+        </Summary>
+      ) : (
+        <Films
+          watchlist={watchlist}
+          filters={filters}
+          onChange={change}
+          openId={titleId}
+          panel={panel}
+          onRate={
+            online
+              ? (title) => {
+                  setFirst(title)
+                  setRating(true)
+                }
+              : undefined
+          }
+        />
+      )}
+      {online && !empty && !searching ? (
+        <FloatingAction icon={Plus} label={t('list.add')} {...add} />
+      ) : null}
+      <FiltersSheet
+        watchlistId={watchlist.id}
+        filters={filters}
+        onChange={change}
+        open={filtering}
+        onOpenChange={setFiltering}
+      />
+      <QuickRateSheet
+        watchlistIds={[watchlist.id]}
+        first={first}
+        open={rating}
+        onOpenChange={setRating}
+      />
+    </Page>
   )
 }
