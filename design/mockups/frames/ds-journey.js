@@ -188,6 +188,21 @@
       "</div></div>",
   );
   add(
+    "stepButton",
+    "Шаг с кнопкой, которую нужно нажать",
+    (n = 1, title = "Нажмите «Поделиться»", detail = "Кнопка внизу экрана", glyph = "Share") =>
+      '<div class="jr-step guide">' +
+      // Without a number it is one of several ways, not a step.
+      (n ? "<i>" + n + "</i>" : "") +
+      "<div><h2>" +
+      title +
+      "</h2>" +
+      (detail ? "<p>" + detail + "</p>" : "") +
+      "</div>" +
+      (glyph ? "<span>" + art[glyph] + "</span>" : "") +
+      "</div>",
+  );
+  add(
     "choices",
     "Варианты",
     (values = ["Пн", "Ср", "Пт"], selected = [0, 2]) =>

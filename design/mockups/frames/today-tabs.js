@@ -259,6 +259,14 @@ const tabs = [
     "D36Light",
     "D36Dark",
   ],
+  [
+    "Страница сломалась",
+    "H1.crash · Страница сломалась",
+    13,
+    "M37",
+    "D37Light",
+    "D37Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

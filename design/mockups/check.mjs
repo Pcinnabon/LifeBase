@@ -4,16 +4,16 @@ import { pages, serve } from "./serve.mjs";
 const { chromium } = createRequire(
   new URL("../../web/package.json", import.meta.url),
 )("playwright");
-const server = serve(0);
+const server = serve(0, "max-age=3600");
 await once(server, "listening");
 const origin = "http://127.0.0.1:" + server.address().port;
 const base = origin + "/design/mockups/";
 const errors = new Set();
+const launch = () =>
+  chromium.launch(process.platform === "win32" ? { channel: "msedge" } : {});
 let browser;
 try {
-  browser = await chromium.launch(
-    process.platform === "win32" ? { channel: "msedge" } : {},
-  );
+  browser = await launch();
   const page = await browser.newPage();
   page.on("pageerror", (e) => errors.add(page.url() + " " + e.message));
   page.on("response", (r) => {
@@ -30,7 +30,10 @@ try {
     ["journey", "[data-ds='journey.record']"],
   ]) {
     await page.goto(
-      base + board + ".html" + (board === "journey" ? "#TITLE.add.preview" : ""),
+      base +
+        board +
+        ".html" +
+        (board === "journey" ? "#TITLE.add.preview" : ""),
     );
     await page.locator("#pick").click();
     await page
@@ -318,11 +321,15 @@ try {
   }
   if (errors.size) throw Error([...errors].join("\n"));
   await Promise.all(
-    // Four independent pages: every width and language.
+    // Every width, language and theme. Each has its own browser: pages of one share its processes.
     [390, 1280]
       .flatMap((width) => ["ru", "en"].map((lang) => [width, lang]))
-      .map(async ([width, lang]) => {
-        const view = await browser.newPage({
+      .flatMap((variant) =>
+        ["light", "dark"].map((theme) => [...variant, theme]),
+      )
+      .map(async ([width, lang, theme]) => {
+        await using own = await launch();
+        const view = await own.newPage({
           viewport: { width, height: width === 390 ? 844 : 800 },
         });
         view.on("pageerror", (e) => errors.add(view.url() + " " + e.message));
@@ -330,133 +337,129 @@ try {
           if (!r.ok()) errors.add(r.status() + " " + r.url());
         });
         for (const [screen, count] of counts) {
-          for (const theme of ["light", "dark"]) {
-            for (let state = 0; state < count; state++) {
-              const path =
-                "frames/" +
-                screen +
-                ".html?pick&state=" +
-                state +
-                "&lang=" +
-                lang +
-                "&theme=" +
-                theme;
-              await view.goto(base + path);
-              const issue = await view.evaluate(async () => {
-                await window.moviesReady;
-                await document.fonts.ready;
-                if (
-                  !document.body.innerText.trim() ||
-                  document.body.innerText.includes("undefined")
-                )
-                  return "Empty or missing text";
-                if (
-                  /\/(profile|movies|journey)\.html$/.test(location.pathname)
-                ) {
-                  for (const svg of document.querySelectorAll(
-                    'svg[data-ds^="art."]',
-                  )) {
-                    const css = getComputedStyle(svg);
-                    const tone =
-                      svg.closest(".jr-layout")?.classList[1] ?? "primary";
-                    const key = svg.dataset.ds;
-                    // Outline drawings carry their own section colour.
-                    const outline = {
-                      "art.Tickets": "watchlist",
-                      "art.Trophy": "workouts",
-                    }[key];
-                    const role = outline ?? tone;
-                    const color = svg.querySelector(
-                      outline
-                        ? `[stroke="var(--${outline})"]`
-                        : '[fill="var(--leaf)"]',
-                    );
-                    if (
-                      !color ||
-                      (!outline &&
-                        css.getPropertyValue("--leaf") !==
-                          css.getPropertyValue(
-                            role === "primary" ? "--art-primary" : "--" + role,
-                          ))
-                    )
-                      return "Wrong colour for " + key + " in " + role;
-                  }
-                  for (const el of document.querySelectorAll("[data-ds]")) {
-                    if (!Object.hasOwn(library, el.dataset.ds))
-                      return "Unknown component " + el.dataset.ds;
-                  }
-                  if (location.pathname.endsWith("/journey.html")) {
-                    for (const el of document.querySelectorAll("[data-jump]")) {
-                      const to = el.dataset.jump;
-                      if (
-                        destination(to).startsWith("journey.") &&
-                        !journeys.some((item) => item.id === to)
-                      )
-                        return "Broken link " + to;
-                    }
-                  }
-                  const destructive = document.querySelector(".pf-delete");
-                  if (destructive) {
-                    const probe = document.createElement("button");
-                    probe.className = "pf-delete";
-                    document.body.append(probe);
-                    const expected = getComputedStyle(probe);
-                    const actual = getComputedStyle(destructive);
-                    if (
-                      expected.backgroundColor !== actual.backgroundColor ||
-                      expected.color !== actual.color
-                    )
-                      return "Destructive action changed colours";
-                    probe.remove();
-                  }
-                  const dialog = document.querySelector("dialog");
+          for (let state = 0; state < count; state++) {
+            const path =
+              "frames/" +
+              screen +
+              ".html?pick&state=" +
+              state +
+              "&lang=" +
+              lang +
+              "&theme=" +
+              theme;
+            await view.goto(base + path);
+            const issue = await view.evaluate(async () => {
+              await window.moviesReady;
+              await document.fonts.ready;
+              if (
+                !document.body.innerText.trim() ||
+                document.body.innerText.includes("undefined")
+              )
+                return "Empty or missing text";
+              if (/\/(profile|movies|journey)\.html$/.test(location.pathname)) {
+                for (const svg of document.querySelectorAll(
+                  'svg[data-ds^="art."]',
+                )) {
+                  const css = getComputedStyle(svg);
+                  const tone =
+                    svg.closest(".jr-layout")?.classList[1] ?? "primary";
+                  const key = svg.dataset.ds;
+                  // Outline drawings carry their own section colour.
+                  const outline = {
+                    "art.Tickets": "watchlist",
+                    "art.Trophy": "workouts",
+                  }[key];
+                  const role = outline ?? tone;
+                  const color = svg.querySelector(
+                    outline
+                      ? `[stroke="var(--${outline})"]`
+                      : '[fill="var(--leaf)"]',
+                  );
                   if (
-                    dialog &&
-                    document.activeElement !== dialog.querySelector("h1")
+                    !color ||
+                    (!outline &&
+                      css.getPropertyValue("--leaf") !==
+                        css.getPropertyValue(
+                          role === "primary" ? "--art-primary" : "--" + role,
+                        ))
                   )
-                    return "Missing dialog focus";
+                    return "Wrong colour for " + key + " in " + role;
                 }
-                if (location.pathname.endsWith("/movies.html")) {
-                  const search = [
-                    ...document.querySelectorAll(".app-search input"),
-                  ].find((input) => input.offsetWidth);
-                  if (search && search.offsetWidth < 135)
-                    return "Search field squeezed by actions";
-                  for (const row of document.querySelectorAll(".cin-film")) {
-                    const poster = row.querySelector(".shot");
-                    if (poster.offsetHeight + 24 > row.clientHeight)
-                      return "Poster outside row";
-                  }
-                  const actions = document.querySelector(".cin-apply");
-                  if (
-                    actions &&
-                    actions.getBoundingClientRect().bottom > innerHeight + 1
-                  )
-                    return "Filter actions off screen";
-                  for (const image of document.images)
+                for (const el of document.querySelectorAll("[data-ds]")) {
+                  if (!Object.hasOwn(library, el.dataset.ds))
+                    return "Unknown component " + el.dataset.ds;
+                }
+                if (location.pathname.endsWith("/journey.html")) {
+                  for (const el of document.querySelectorAll("[data-jump]")) {
+                    const to = el.dataset.jump;
                     if (
-                      !(await image.decode().then(
-                        () => image.naturalWidth,
-                        () => 0,
-                      ))
+                      destination(to).startsWith("journey.") &&
+                      !journeys.some((item) => item.id === to)
                     )
-                      return "Missing movie asset " + image.src;
+                      return "Broken link " + to;
+                  }
                 }
-                const bars = document.querySelectorAll(".app-bar");
+                const destructive = document.querySelector(".pf-delete");
+                if (destructive) {
+                  const probe = document.createElement("button");
+                  probe.className = "pf-delete";
+                  document.body.append(probe);
+                  const expected = getComputedStyle(probe);
+                  const actual = getComputedStyle(destructive);
+                  if (
+                    expected.backgroundColor !== actual.backgroundColor ||
+                    expected.color !== actual.color
+                  )
+                    return "Destructive action changed colours";
+                  probe.remove();
+                }
+                const dialog = document.querySelector("dialog");
                 if (
-                  !/\/(auth|on)\.html$/.test(location.pathname) &&
-                  bars.length !== 1
+                  dialog &&
+                  document.activeElement !== dialog.querySelector("h1")
                 )
-                  return "Expected one top bar, found " + bars.length;
-                if (document.documentElement.scrollWidth > innerWidth + 2)
-                  return "Page overflow";
-                for (const el of document.querySelectorAll("button,.stack")) {
-                  if (el.clientWidth && el.scrollWidth > el.clientWidth + 2)
-                    return "Clipped " + el.tagName;
+                  return "Missing dialog focus";
+              }
+              if (location.pathname.endsWith("/movies.html")) {
+                const search = [
+                  ...document.querySelectorAll(".app-search input"),
+                ].find((input) => input.offsetWidth);
+                if (search && search.offsetWidth < 135)
+                  return "Search field squeezed by actions";
+                for (const row of document.querySelectorAll(".cin-film")) {
+                  const poster = row.querySelector(".shot");
+                  if (poster.offsetHeight + 24 > row.clientHeight)
+                    return "Poster outside row";
                 }
-              });
-              if (issue) errors.add(width + " " + path + " " + issue);
-            }
+                const actions = document.querySelector(".cin-apply");
+                if (
+                  actions &&
+                  actions.getBoundingClientRect().bottom > innerHeight + 1
+                )
+                  return "Filter actions off screen";
+                for (const image of document.images)
+                  if (
+                    !(await image.decode().then(
+                      () => image.naturalWidth,
+                      () => 0,
+                    ))
+                  )
+                    return "Missing movie asset " + image.src;
+              }
+              const bars = document.querySelectorAll(".app-bar");
+              if (
+                !/\/(auth|on)\.html$/.test(location.pathname) &&
+                bars.length !== 1
+              )
+                return "Expected one top bar, found " + bars.length;
+              if (document.documentElement.scrollWidth > innerWidth + 2)
+                return "Page overflow";
+              for (const el of document.querySelectorAll("button,.stack")) {
+                if (el.clientWidth && el.scrollWidth > el.clientWidth + 2)
+                  return "Clipped " + el.tagName;
+              }
+            });
+            if (issue) errors.add(width + " " + path + " " + issue);
           }
         }
       }),

@@ -2,13 +2,42 @@
 groupOf(23, "PWA.lost", "", (p) =>
   p(
     "unknown",
-    "Страница не найдена|Page not found",
+    "LifeBase",
     () =>
       summary(
-        "Такой страницы нет|No such page",
+        "Страница не найдена|Page not found",
         "",
-        "Проверьте адрес или вернитесь на главную.|Check the address or go back to Today.",
+        "Возможно, адрес набран с ошибкой или страницу удалили.|The address may have a typo, or the page was deleted.",
         "CircleAlert",
-      ) + go("На главную|Go to Today", "H1"),
+      ) + go("На «Сегодня»|Go to Today", "H1"),
   ),
 );
+// A page that threw while it was drawn. The bar and the menu stay, so there is always a way on.
+// The button loads the page again without the server data saved on the device: that data may be
+// the cause. Unsent marks of a workout are never touched. Offline the saved data stays too.
+const broken = (detail) =>
+  summary("Страница сломалась|This page broke", "", detail, "CircleAlert") +
+  go("Обновить страницу|Reload the page", "TRAIN.today");
+groupOf(23, "PWA.crash", "", (p) => {
+  p(
+    "section",
+    "Тренировки|Workouts",
+    () =>
+      broken(
+        "Обычно помогает обновление. Ваши записи на месте, неотправленные отметки тоже.|Reloading usually helps. Your records are safe, and so are the marks not sent yet.",
+      ),
+    "",
+    { tone: "workouts" },
+  );
+  p(
+    "offline",
+    "Тренировки|Workouts",
+    () =>
+      offline("", "") +
+      broken(
+        "Попробуйте обновить её. Если не поможет, повторите, когда появится сеть.|Try reloading it. If that doesn’t help, try again once you’re back online.",
+      ),
+    "",
+    { tone: "workouts" },
+  );
+});

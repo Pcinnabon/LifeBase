@@ -92,6 +92,15 @@ section > small:first-child {
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
+/* The quiet way out: text without a background, red when it throws something away. */
+.ghost {
+  background: none;
+  color: var(--on-surface);
+}
+.ghost.bad,
+.item.bad {
+  color: var(--error);
+}
 .field {
   background: var(--surface);
   color: var(--on-surface);
@@ -168,9 +177,13 @@ section > small:first-child {
 i {
   display: inline-block;
   font: 600 14px/20px golos-text;
-  padding: 6px 9px;
+  padding: 10px 14px;
   border-radius: 4px;
-  background: var(--surface-variant);
+}
+/* A chosen option is filled, the others are plain text without an edge or a fill. */
+.on {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 svg {
   display: block;
@@ -190,10 +203,19 @@ svg {
   background: var(--primary);
   border-radius: 4px;
 }
+/* The rating is one ribbon of ten numbers. */
+.chips.ribbon {
+  gap: 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.chips.ribbon i {
+  border-radius: 0;
+}
+.chips.ribbon i.on {
+  border-radius: 4px;
+}
 @media (max-width: 600px) {
-  .chips:has(i:nth-child(10)) {
-    grid-template-columns: repeat(5, 1fr);
-  }
   body {
     padding: 24px 16px;
   }

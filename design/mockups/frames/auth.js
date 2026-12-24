@@ -170,6 +170,22 @@ if (state === 14) {
     DS.brand() +
     "</div>";
 }
+// The frame around the pages threw, so there is neither a bar nor a menu to keep.
+if (state === 18) {
+  head = DS.brand();
+  content =
+    '<div class="start">' +
+    DS.home(
+      "summary.CircleAlert",
+      r("LifeBase сломался", "LifeBase broke"),
+      r(
+        "Обычно помогает обновление. Ваши записи на месте, неотправленные отметки тоже.",
+        "Reloading usually helps. Your records are safe, and so are the marks not sent yet.",
+      ),
+    ) +
+    b(r("Обновить страницу", "Reload the page"), 14, true) +
+    "</div>";
+}
 if (state === 15 || state === 16) {
   head = DS.brand();
   content =

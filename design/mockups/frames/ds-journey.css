@@ -1039,8 +1039,8 @@
   width: 32px;
   height: 32px;
   border-radius: var(--shape-element);
-  background: var(--tint);
-  color: var(--deep);
+  background: var(--tint, var(--primary-container));
+  color: var(--deep, var(--on-primary-container));
   font: 700 15px/1 Unbounded;
 }
 .jr-step > div {
@@ -1055,6 +1055,32 @@
 .jr-step p:not(.bad) {
   margin: 0;
   color: var(--on-surface-variant);
+}
+/* A guide to another program: calmer headings and, on the right, the button to press. */
+.jr-step.guide {
+  display: flex;
+  align-items: flex-start;
+}
+.jr-step.guide > i {
+  flex: none;
+}
+.jr-step.guide > div {
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.jr-step.guide h2 {
+  padding-top: 4px;
+  font: 600 17px/24px "Golos Text";
+}
+.jr-step > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--shape-element);
 }
 
 @media (min-width: 760px) {

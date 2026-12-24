@@ -320,6 +320,19 @@ if (order) {
           ),
         ) + tryAgain;
       break;
+    // The page itself threw while it was drawn. The menu keeps working.
+    case 37:
+      cards =
+        summary(
+          "CircleAlert",
+          r("Страница сломалась", "This page broke"),
+          r(
+            "Обычно помогает обновление. Ваши записи на месте, неотправленные отметки тоже.",
+            "Reloading usually helps. Your records are safe, and so are the marks not sent yet.",
+          ),
+        ) +
+        DS.button("reload", r("Обновить страницу", "Reload the page"), "primary");
+      break;
     case 22:
       cards =
         summary(
