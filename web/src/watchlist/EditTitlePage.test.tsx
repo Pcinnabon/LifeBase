@@ -72,7 +72,10 @@ describe('the form of a title', () => {
         label_ids: [cozy.id],
       },
     ])
-    expect(await screen.findByText('With popcorn')).toBeVisible()
+    // On the card: the form, still closing, holds the same text in its field.
+    expect(
+      await screen.findByText('With popcorn', { ignore: 'textarea' }),
+    ).toBeVisible()
     // The form is not left behind in the history.
     expect(router.state.historyAction).toBe('POP')
   })

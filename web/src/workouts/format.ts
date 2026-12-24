@@ -1,34 +1,15 @@
+import { downloadText } from '@/lib/download'
 import type { TFunction } from 'i18next'
-import type {
-  Dose,
-  Load,
-  Phase,
-  PracticeDefinition,
-  ProgramDefinition,
-} from '@/api/generated'
+import type { ProgramDocument } from '@/api/generated'
 
-/** A program's days of the week and its start date, as a form holds them. */
-export interface Schedule {
-  weekdays: number[]
-  startDate: string
-}
-
-/** True when the days fit a program with this many workouts a week; null (a
- * practice) takes any days, at least one. */
-export function scheduleFits(
-  schedule: Schedule,
-  workoutsPerWeek: number | null,
-) {
-  const count = schedule.weekdays.length
-  return (
-    (workoutsPerWeek === null ? count > 0 : count === workoutsPerWeek) &&
-    schedule.startDate !== ''
-  )
-}
-
-/** Today on this device as an ISO date, for a form's default. */
-export function deviceToday(): string {
-  return new Date().toLocaleDateString('sv')
+/** Today in an IANA time zone as an ISO date: the member's "today", as the API counts it. */
+export function todayIn(timezone: string | null): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone ?? 'UTC',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
 }
 
 /** ISO weekdays, 1 = Monday ... 7 = Sunday. */
@@ -89,6 +70,25 @@ export function dateText(isoDate: string, language: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)))
 }
 
+/** "14 June": a day without its year. */
+export function dayMonthText(isoDate: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`))
+}
+
+/** "Wednesday, June 16". */
+export function fullDayText(isoDate: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`))
+}
+
 /** The day after a local date. */
 export function nextDay(isoDate: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`)
@@ -116,100 +116,6 @@ export function agoText(
   }).format(new Date(`${isoDate}T00:00:00Z`))
 }
 
-/** Seconds as "40 s", "2 min" or "1 min 30 s". */
-export function durationText(t: TFunction, seconds: number): string {
-  const minutes = Math.floor(seconds / 60)
-  const rest = seconds % 60
-  if (minutes === 0) {
-    return t('workouts.load.seconds', { count: rest })
-  }
-  if (rest === 0) {
-    return t('workouts.load.minutes', { count: minutes })
-  }
-  return t('workouts.load.minutesSeconds', { minutes, seconds: rest })
-}
-
-function amount(t: TFunction, dose: Dose): string | null {
-  const reps =
-    dose.reps_min == null
-      ? null
-      : dose.reps_max == null || dose.reps_max === dose.reps_min
-        ? String(dose.reps_min)
-        : `${dose.reps_min}–${dose.reps_max}`
-  const time =
-    dose.duration_seconds == null
-      ? null
-      : durationText(t, dose.duration_seconds)
-  if (reps !== null && time !== null) {
-    return t('workouts.load.repsWithin', { reps, time })
-  }
-  return reps ?? time
-}
-
-export interface LoadView {
-  /** The big part: "3 × 10–12", "3 × 40 s"; null when only a note says it. */
-  main: string | null
-  /** Accent labels: weight and per side. */
-  labels: string[]
-  /** The program's short note, shown quieter. */
-  note: string | null
-  /** Rest after each set, if the program sets one. */
-  rest: string | null
-}
-
-function weightText(language: string, kg: number): string {
-  return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(
-    kg,
-  )
-}
-
-function details(t: TFunction, language: string, dose: Dose): string[] {
-  const labels: string[] = []
-  if (dose.weight_kg != null) {
-    labels.push(
-      t('workouts.load.kg', { weight: weightText(language, dose.weight_kg) }),
-    )
-  }
-  if (dose.per_side) {
-    labels.push(t('workouts.load.perSide'))
-  }
-  return labels
-}
-
-/** An exercise's load in one phase, ready to show. */
-export function loadView(t: TFunction, language: string, load: Load): LoadView {
-  const once = amount(t, load)
-  return {
-    main: once === null ? null : `${load.sets} × ${once}`,
-    labels: details(t, language, load),
-    note: load.note || null,
-    rest: load.rest_seconds == null ? null : durationText(t, load.rest_seconds),
-  }
-}
-
-/** A warmup item's dose in one line: "10 · per side", "1 min", "half depth". */
-export function doseText(t: TFunction, language: string, dose: Dose): string {
-  return [amount(t, dose), ...details(t, language, dose), dose.note || null]
-    .filter((part) => part !== null)
-    .join(' · ')
-}
-
-export interface PhaseWeeks {
-  phase: Phase
-  first: number
-  last: number
-}
-
-/** Program weeks each phase covers, in order. */
-export function phaseWeeks(definition: ProgramDefinition): PhaseWeeks[] {
-  let next = 1
-  return definition.phases.map((phase) => {
-    const first = next
-    next += phase.weeks
-    return { phase, first, last: next - 1 }
-  })
-}
-
 /** A file name for a downloaded program: its name in safe characters. */
 export function programFileName(name: string): string {
   const safe = name
@@ -220,17 +126,30 @@ export function programFileName(name: string): string {
   return `${safe || 'program'}.json`
 }
 
-/** Saves the program document as a JSON file the member can upload again or share. */
-export function downloadProgram(
-  definition: ProgramDefinition | PracticeDefinition,
-): void {
-  const blob = new Blob([`${JSON.stringify(definition, null, 2)}\n`], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = programFileName(definition.name)
-  link.click()
-  URL.revokeObjectURL(url)
+/** What an empty field of the document holds: a file is easier to read without them. */
+function isEmpty(key: string, value: unknown): boolean {
+  return (
+    value === null ||
+    value === '' ||
+    (key === 'count' && value === 1) ||
+    (key === 'required' ? value === true : value === false)
+  )
+}
+
+/** The program as the text of a file, without the fields left empty. */
+export function programJson(document: ProgramDocument): string {
+  return `${JSON.stringify(
+    document,
+    (key, value: unknown) => (isEmpty(key, value) ? undefined : value),
+    2,
+  )}\n`
+}
+
+/** Saves a program as a JSON file the member can load again or share. */
+export function downloadProgram(program: ProgramDocument): void {
+  downloadText(
+    programFileName(program.name),
+    programJson(program),
+    'application/json',
+  )
 }

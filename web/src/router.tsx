@@ -1,10 +1,15 @@
 import { watchlist, workouts } from '@/sections'
 import { lazy } from 'react'
-import { createBrowserRouter, type RouteObject } from 'react-router'
+import {
+  createBrowserRouter,
+  Outlet,
+  ScrollRestoration,
+  type RouteObject,
+} from 'react-router'
 import { SessionGate } from '@/auth/SessionGate'
 import { WelcomePage } from '@/auth/WelcomePage'
 import { AppLayout } from '@/layout/AppLayout'
-import { SectionLayout } from '@/layout/SectionLayout'
+import { SectionFailed, SectionFrame } from '@/layout/SectionFrame'
 import { SectionsPage } from '@/pages/SectionsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -12,19 +17,6 @@ import { OnboardingRoute } from '@/pages/OnboardingPage'
 import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { InvitePage } from '@/watchlist/InvitePage'
-import { SectionFailed, SectionFrame } from '@/watchlist/SectionFrame'
-import { AddPracticePage } from '@/workouts/AddPracticePage'
-import { AddProgramPage } from '@/workouts/AddProgramPage'
-import { ArchivePage } from '@/workouts/ArchivePage'
-import { CalendarPage } from '@/workouts/CalendarPage'
-import { EditProgramPage } from '@/workouts/EditProgramPage'
-import { ProgramPage } from '@/workouts/ProgramPage'
-import { WorkoutSessionPage } from '@/workouts/WorkoutSessionPage'
-import { WorkoutOrderPage } from '@/workouts/WorkoutOrderPage'
-import { WorkoutsPage } from '@/workouts/WorkoutsPage'
-import { StatsPage } from '@/workouts/StatsPage'
-import { WeightPage } from '@/workouts/WeightPage'
-import { WorkoutsSetupRoute } from '@/workouts/WorkoutsSetupPage'
 
 /** A page of Watchlists: they are one file of the build, loaded when the section opens. */
 function watchlistPage(name: keyof typeof import('@/watchlist/pages')) {
@@ -35,7 +27,16 @@ function watchlistPage(name: keyof typeof import('@/watchlist/pages')) {
   return <Page />
 }
 
-export const routes: RouteObject[] = [
+/** A page of Workouts, loaded the same way. */
+function workoutsPage(name: keyof typeof import('@/workouts/pages')) {
+  const Page = lazy(async () => {
+    const pages = await import('@/workouts/pages')
+    return { default: pages[name] }
+  })
+  return <Page />
+}
+
+const pages: RouteObject[] = [
   // Open to everyone.
   { path: 'welcome', element: <WelcomePage /> },
   { path: 'privacy', element: <PrivacyPage /> },
@@ -53,8 +54,14 @@ export const routes: RouteObject[] = [
           { index: true, element: <HomePage /> },
           {
             path: watchlist.path,
-            element: <SectionFrame />,
-            errorElement: <SectionFailed />,
+            element: (
+              <SectionFrame
+                section={watchlist}
+                shape="lists"
+                className="max-w-310 md:px-8"
+              />
+            ),
+            errorElement: <SectionFailed section={watchlist} />,
             children: [
               { index: true, element: watchlistPage('WatchlistsPage') },
               {
@@ -86,31 +93,42 @@ export const routes: RouteObject[] = [
             ],
           },
           {
-            element: <SectionLayout />,
+            path: workouts.path,
+            element: <SectionFrame section={workouts} shape="cards" />,
+            errorElement: <SectionFailed section={workouts} />,
             children: [
-              { path: workouts.path, element: <WorkoutsPage /> },
-              { path: workouts.setupPath, element: <WorkoutsSetupRoute /> },
-              { path: 'workouts/new', element: <AddProgramPage /> },
-              { path: 'workouts/practices/new', element: <AddPracticePage /> },
-              { path: 'workouts/archive', element: <ArchivePage /> },
-              { path: 'workouts/calendar', element: <CalendarPage /> },
-              { path: 'workouts/weight', element: <WeightPage /> },
-              { path: 'workouts/stats', element: <StatsPage /> },
+              { index: true, element: workoutsPage('TodayPage') },
+              { path: 'setup', element: workoutsPage('SetupPage') },
+              { path: 'programs', element: workoutsPage('ProgramsPage') },
+              { path: 'calendar', element: workoutsPage('CalendarPage') },
+              { path: 'stats', element: workoutsPage('StatsPage') },
+              { path: 'weight', element: workoutsPage('WeightPage') },
+              { path: 'order', element: workoutsPage('WorkoutOrderPage') },
               {
-                path: 'workouts/sessions/:sessionId',
-                element: <WorkoutSessionPage />,
+                path: 'sessions/:sessionId',
+                element: workoutsPage('SessionPage'),
               },
               {
-                path: 'workouts/programs/:programId',
-                element: <ProgramPage />,
+                path: 'programs/:programId',
+                element: workoutsPage('ProgramPage'),
               },
               {
-                path: 'workouts/programs/:programId/edit',
-                element: <EditProgramPage />,
+                path: 'programs/:programId/edit',
+                element: workoutsPage('EditorPage'),
               },
+              {
+                path: 'programs/:programId/assistant',
+                element: workoutsPage('UpdateByAssistantPage'),
+              },
+              {
+                path: 'new/assistant',
+                element: workoutsPage('NewByAssistantPage'),
+              },
+              { path: 'new/samples', element: workoutsPage('SamplesPage') },
+              { path: 'new/preview', element: workoutsPage('PreviewPage') },
+              { path: 'new/edit', element: workoutsPage('NewEditorPage') },
             ],
           },
-          { path: 'workouts/order', element: <WorkoutOrderPage /> },
           {
             path: 'sections',
             element: <SectionsPage />,
@@ -120,6 +138,19 @@ export const routes: RouteObject[] = [
         ],
       },
     ],
+  },
+]
+
+/** A page starts at its top, and Back returns to the place the member left. */
+export const routes: RouteObject[] = [
+  {
+    element: (
+      <>
+        <ScrollRestoration />
+        <Outlet />
+      </>
+    ),
+    children: pages,
   },
 ]
 

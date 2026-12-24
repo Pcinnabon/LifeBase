@@ -65,19 +65,16 @@ function DialogContent({
   className,
   children,
   sheet = false,
-  swipe = sheet,
   showCloseButton = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   sheet?: boolean
-  /** False for a long form: a pull meant to scroll it would lose what was entered. */
-  swipe?: boolean
   showCloseButton?: boolean
 }) {
   const { t } = useTranslation()
   const section = useTone()
   const phone = useMediaQuery(PHONE)
-  const handle = phone && swipe
+  const handle = phone && sheet
   return (
     <DialogPortal>
       <DialogOverlay />

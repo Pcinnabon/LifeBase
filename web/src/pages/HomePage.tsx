@@ -29,6 +29,7 @@ import { TimeZoneBanner } from '@/timezone/TimeZoneBanner'
 import { InviteDialog } from '@/watchlist/InviteDialog'
 import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { isMissed } from '@/workouts/calendarStatus'
+import { isInTurn } from '@/workouts/plan'
 import { nextDay } from '@/workouts/format'
 import { HomeWeight } from '@/workouts/HomeWeight'
 import { HomeWorkout } from '@/workouts/HomeWorkout'
@@ -173,9 +174,9 @@ function TodayTasks() {
     : active.filter(
         (item) => item.session?.open || !skipped.has(item.program_id),
       )
-  // One workout and one practice at a time; the one already started goes first.
-  const planned = (['program', 'practice'] as const)
-    .map((kind) => nextTask(open.filter((item) => item.kind === kind)))
+  // One workout in turn and one routine at a time; the one already started goes first.
+  const planned = [true, false]
+    .map((turn) => nextTask(open.filter((item) => isInTurn(item) === turn)))
     .filter((item) => item !== undefined)
     .sort((a, b) => Number(!!b.session) - Number(!!a.session))
   const [workout] = planned

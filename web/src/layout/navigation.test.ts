@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { enabledSections, SECTIONS } from '@/sections'
-import { isFullScreen, navItems, sectionAt } from './navigation'
+import { navItems, sectionAt } from './navigation'
 
 describe('navigation', () => {
   it('shows Today, every section, the section catalogue and the profile by default', () => {
@@ -29,11 +29,5 @@ describe('navigation', () => {
     expect(sectionAt('/watchlist')?.id).toBe('watchlist')
     expect(sectionAt('/watchlists-of-others')).toBeUndefined()
     expect(sectionAt('/profile')).toBeUndefined()
-  })
-
-  it('hides the menu while a workout is open or a program is edited', () => {
-    expect(isFullScreen('/workouts/sessions/1')).toBe(true)
-    expect(isFullScreen('/workouts/programs/1/edit')).toBe(true)
-    expect(isFullScreen('/workouts/programs/1')).toBe(false)
   })
 })

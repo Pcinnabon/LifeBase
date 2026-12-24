@@ -111,6 +111,41 @@ def test_partial_workouts_and_periods(client: TestClient, user_a: SignedInUser) 
     assert client.get(STATS, params={"period": "week"}, headers=user_a.headers).status_code == 422
 
 
+def test_the_total_of_the_programs(client: TestClient, user_a: SignedInUser) -> None:
+    today = local_today()
+    first = program_of(client, user_a, days_ago=2)
+    second = program_of(client, user_a, routine(), days_ago=2)
+    for program in (first, second):
+        log_past(client, user_a, program["id"], today - timedelta(days=2))
+    mark(
+        client,
+        user_a,
+        today - timedelta(days=1),
+        today - timedelta(days=1),
+        "skipped_unable",
+        program_id=first["id"],
+    )
+
+    total = stats(client, user_a, period="month")["total"]
+
+    # A day for a bar, both programs in it.
+    assert total["bucket"] == "day"
+    assert len(total["parts"]) == 30
+    assert all(part["first"] == part["last"] for part in total["parts"])
+    assert [part["done"] for part in total["parts"][-3:]] == [2, 0, 0]
+    assert (total["done"], total["partial"]) == (2, 0)
+    assert total["missed"] == {"skipped_unable": 1, "skipped_unwilling": 0, "none": 1}
+    # The day the member could not is left out: 2 of 2 + 1.
+    assert total["completion"] == 0.6667
+    assert total["sets_done"] == total["sets_total"] == 14
+
+    # One program alone, and longer periods by months.
+    alone = stats(client, user_a, period="quarter", program_id=first["id"])["total"]
+    assert (alone["bucket"], len(alone["parts"]), alone["completion"]) == ("day", 91, 1)
+    year = stats(client, user_a, period="year")["total"]
+    assert (year["bucket"], sum(part["done"] for part in year["parts"])) == ("month", 2)
+
+
 def test_archived_programs(client: TestClient, user_a: SignedInUser) -> None:
     old = program_of(client, user_a, days_ago=3)
     unused = program_of(client, user_a)
@@ -155,9 +190,14 @@ def test_new_days_of_the_week_keep_past_statistics(
 
 def test_stats_are_personal(client: TestClient, user_a: SignedInUser, user_b: SignedInUser) -> None:
     program = program_of(client, user_a, days_ago=40)
+    code, _ = log_past(client, user_a, program["id"], local_today() - timedelta(days=40))
+    assert code == 201
     live_in_zone(client, user_b)
 
     assert stats(client, user_b)["programs"] == []
+    total = stats(client, user_b)["total"]
+    assert (total["done"], total["completion"]) == (0, None)
+    assert not any(part["done"] for part in total["parts"])
     everything = stats(client, user_b, period="all")
     assert (everything["programs"], everything["first"]) == ([], local_today().isoformat())
     response = client.get(STATS, params={"program_id": program["id"]}, headers=user_b.headers)
@@ -174,6 +214,13 @@ def test_period_parts() -> None:
         (date(2026, 12, 7), date(2026, 12, 13)),
         (date(2026, 12, 14), date(2026, 12, 15)),
     ]
+    days = list(period_parts(date(2026, 12, 30), date(2027, 1, 1), StatsBucket.DAY))
+    assert [first for first, _ in days] == [
+        date(2026, 12, 30),
+        date(2026, 12, 31),
+        date(2027, 1, 1),
+    ]
+    assert all(first == last for first, last in days)
     months = list(period_parts(date(2026, 11, 20), date(2027, 2, 3), StatsBucket.MONTH))
     assert months == [
         (date(2026, 11, 20), date(2026, 11, 30)),

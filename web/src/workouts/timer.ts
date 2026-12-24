@@ -1,8 +1,4 @@
 import type { TFunction } from 'i18next'
-import type { Dose, Load } from '@/api/generated'
-
-/** Rest after a set when the program sets none, in seconds. */
-export const DEFAULT_REST_SECONDS = 90
 /** How much "+30 s" adds to a rest. */
 export const REST_STEP_SECONDS = 30
 /** The pause to switch sides in a timed set done on each side. */
@@ -35,47 +31,49 @@ export interface TimerStep {
   side: 1 | 2 | null
 }
 
+/** The place of a set in a workout: its stage, its exercise there and its number. */
+export interface SetPlace {
+  stage: number
+  exercise: number
+  set: number
+}
+
 /**
  * The single running timer of a workout: a rest after a set, or a timed set. It keeps
  * the moment it ends rather than counting ticks, so a throttled background tab still
- * shows the right time.
+ * shows the right time. A paused one keeps what is left instead.
  */
-export type ActiveTimer =
-  | { kind: 'rest'; endsAt: number; seconds: number }
+export type ActiveTimer = {
+  endsAt: number
+  /** The length of the present stretch, in seconds. */
+  seconds: number
+  /** Milliseconds that were left when it was paused; null while it runs. */
+  paused: number | null
+} & (
+  | { kind: 'rest' }
   | {
       kind: 'set'
-      /** A set of an exercise (or a practice item), or a warmup item. */
-      part: 'exercise' | 'warmup'
-      /** The exercise's or item's name, for the timer bar and notifications. */
+      /** The exercise's name, for the timer and notifications. */
       name: string
-      exercise: number
-      set: number
+      place: SetPlace
       steps: TimerStep[]
       step: number
-      endsAt: number
-      /** Rest after this set, once it is done. */
+      /** Rest after this set, once it is done; 0 for none. */
       rest: number
     }
-
-/** Rest after a set of this load. */
-export function restSeconds(load: Load): number {
-  return load.rest_seconds ?? DEFAULT_REST_SECONDS
-}
+)
 
 /**
  * The stretches of one timed set: a pause to get into position, then the work, or
  * both sides with a pause between.
  */
-export function setSteps(load: Dose): TimerStep[] {
-  const seconds = load.duration_seconds ?? 0
+export function setSteps(seconds: number, perSide: boolean): TimerStep[] {
   const prepare: TimerStep = {
     kind: 'prepare',
     seconds: PREPARE_SECONDS,
     side: null,
   }
-  if (!load.per_side) {
-    return [prepare, { kind: 'work', seconds, side: null }]
-  }
+  if (!perSide) return [prepare, { kind: 'work', seconds, side: null }]
   return [
     prepare,
     { kind: 'work', seconds, side: 1 },
@@ -84,32 +82,41 @@ export function setSteps(load: Dose): TimerStep[] {
   ]
 }
 
-/** What a timer is counting now: "Rest", "Get ready: Plank", "Plank, side 2"... */
-export function timerLabel(t: TFunction, timer: ActiveTimer): string {
-  if (timer.kind === 'rest') {
-    return t('workouts.timer.rest')
-  }
+/** What a timer is counting now: "Rest", "Get ready", "Plank", "Left side · 1 / 2". */
+export function timerLabel(
+  t: TFunction<'workouts'>,
+  timer: ActiveTimer,
+): string {
+  if (timer.kind === 'rest') return t('timer.rest')
   const step = timer.steps[timer.step]
-  if (step.kind === 'prepare') {
-    return t('workouts.timer.prepare', { name: timer.name })
-  }
-  if (step.kind === 'switch') {
-    return t('workouts.timer.switch')
-  }
-  return step.side === null
-    ? timer.name
-    : t('workouts.timer.side', { name: timer.name, side: step.side })
+  if (step.kind === 'prepare') return t('timer.prepare')
+  if (step.kind === 'switch') return t('timer.switch')
+  if (step.side === null) return timer.name
+  return t(step.side === 1 ? 'timer.left' : 'timer.right')
 }
 
-/** Seconds left, rounded up, never below zero. */
-export function secondsLeft(endsAt: number, now: number): number {
-  return Math.max(0, Math.ceil((endsAt - now) / 1000))
+/** Milliseconds left, never below zero. */
+export function timeLeft(timer: ActiveTimer, now: number): number {
+  return Math.max(0, timer.paused ?? timer.endsAt - now)
 }
 
-/** "1:05" for 65 seconds. */
+/** Which part of the present stretch has passed, from 0 to 1. */
+export function elapsedShare(timer: ActiveTimer, now: number): number {
+  const total = timer.seconds * 1000
+  return total === 0 ? 1 : Math.min(1, 1 - timeLeft(timer, now) / total)
+}
+
+/** "01:05" for 65 seconds. */
 export function clockText(seconds: number): string {
   const minutes = Math.floor(seconds / 60)
-  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
+  return [minutes, seconds % 60]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':')
+}
+
+/** The time a running timer shows: whole seconds, rounded up. */
+export function timerText(timer: ActiveTimer, now: number): string {
+  return clockText(Math.ceil(timeLeft(timer, now) / 1000))
 }
 
 let audio: AudioContext | null = null

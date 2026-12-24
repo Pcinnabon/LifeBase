@@ -10,8 +10,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reportConnection } from '@/api/connection'
 import { useAppUpdateHeld } from '@/pwa/hold'
 import { demoUser, fakeApi, json } from '@/test/fakeApi'
+import { fakeCalendar } from '@/test/fakeCalendar'
 import { combine, demoProgram, fakePrograms } from '@/test/fakePrograms'
-import { demoPractice, demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
+import { demoRoutineToday, demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
 import { renderRoute } from '@/test/render'
 
 afterEach(() => {
@@ -19,9 +20,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** The day's screen with a fake server whose network can be cut. While `refuse` is
- * set, the server refuses a start with that error code. */
-function open(today = [demoToday()]) {
+/** The day's page with a fake server whose network can be cut. While `refuse` is set,
+ * the server refuses a start with that error code. */
+async function openWithoutNetwork(today = [demoToday()]) {
   const network = { down: false, refuse: null as string | null }
   const calls = fakeApi(
     demoUser(),
@@ -31,7 +32,8 @@ function open(today = [demoToday()]) {
           ? json(409, { error: { code: network.refuse } })
           : undefined,
       fakeWorkouts(today),
-      fakePrograms([demoProgram()]),
+      fakePrograms(today.map(({ program_id: id }) => demoProgram({ id }))),
+      fakeCalendar([]),
     ),
   )
   const fakeFetch = vi.mocked(fetch)
@@ -42,15 +44,15 @@ function open(today = [demoToday()]) {
     return server(input, init)
   })
   const events = userEvent.setup()
-  renderRoute('/workouts')
-  return { calls, events, network }
+  const { router } = renderRoute('/workouts')
+  const start = await screen.findByRole('button', { name: 'Start' })
+  network.down = true
+  await events.click(start)
+  return { calls, events, network, router }
 }
 
-function setCell(exercise: string, number: number, total: number) {
-  return within(
-    screen.getByRole('group', { name: `Sets of ${exercise}` }),
-  ).getByRole('button', { name: `Set ${number} of ${total}` })
-}
+const mark = (name: string) => screen.findByRole('button', { name })
+const mainPart = () => screen.findByRole('button', { name: /^Main part/ })
 
 async function backOnline(network: { down: boolean }) {
   network.down = false
@@ -62,99 +64,84 @@ async function backOnline(network: { down: boolean }) {
 
 describe('a workout without a network', () => {
   it('starts, ticks off and finishes on the device, then is sent in order', async () => {
-    const { calls, events, network } = open()
-    const today = await screen.findByRole('region', { name: 'Today' })
-    network.down = true
-
-    await events.click(
-      within(today).getByRole('button', { name: 'Start workout' }),
-    )
-
-    expect(
-      await screen.findByRole('heading', { name: 'Day A · Push-ups' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('0 of 5 sets')).toBeInTheDocument()
-    expect(
-      screen.getByText(/Saved on this device/, { selector: 'p' }),
-    ).toBeInTheDocument()
+    const { calls, events, network } = await openWithoutNetwork()
+    expect(await screen.findByText('0 / 5')).toBeInTheDocument()
+    expect(screen.getByText('You’re offline')).toBeInTheDocument()
     expect(screen.getByText('1 change will sync later')).toBeInTheDocument()
-    for (const [name, number, total] of [
-      ['Push-ups', 1, 3],
-      ['Push-ups', 2, 3],
-      ['Push-ups', 3, 3],
-      ['Plank', 1, 2],
-    ] as const) {
-      await events.click(setCell(name, number, total))
+    await events.click(await mainPart())
+    for (const name of [
+      'Mark Push-ups, set 1',
+      'Mark Push-ups, set 2',
+      'Mark Push-ups, set 3',
+      'Mark Plank, set 1',
+    ]) {
+      await events.click(await mark(name))
     }
-    await waitFor(() =>
-      expect(screen.getByText('4 of 5 sets')).toBeInTheDocument(),
-    )
+    expect(await screen.findByText('4 / 5')).toBeInTheDocument()
     // Changes that wait keep the current version of the app.
     expect(renderHook(() => useAppUpdateHeld()).result.current).toBe(true)
 
     await events.click(screen.getByRole('button', { name: 'Finish' }))
-    const card = await screen.findByRole('region', { name: 'Today' })
-    expect(await within(card).findByText('Counted')).toBeInTheDocument()
-    expect(screen.getByText('6 changes will sync later')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Counted' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/It is saved on this device and will be sent later\./),
+    ).toBeInTheDocument()
     const offline = calls.length
 
     await backOnline(network)
 
     await waitFor(() =>
-      expect(screen.queryByText(/will sync later/)).not.toBeInTheDocument(),
+      expect(
+        calls
+          .slice(offline)
+          .filter(
+            ({ method, path }) =>
+              method !== 'GET' && path.startsWith('/api/v1/sessions'),
+          )
+          .map(({ method }) => method),
+      ).toEqual(['POST', 'PUT', 'PUT', 'PUT', 'PUT', 'PATCH']),
     )
-    const sent = calls
-      .slice(offline)
-      .filter(
-        (call) =>
-          call.method !== 'GET' && call.path.startsWith('/api/v1/sessions'),
-      )
-      .map((call) => call.method)
-    expect(sent).toEqual(['POST', 'PUT', 'PUT', 'PUT', 'PUT', 'PATCH'])
-    const start = calls.slice(offline).find((call) => call.method === 'POST')
-    expect(start?.body).toMatchObject({
+    const sent = calls.slice(offline)
+    expect(sent.find(({ method }) => method === 'POST')?.body).toMatchObject({
       program_id: '00000000-0000-4000-9000-000000000001',
+      workout_index: 0,
+      variant_index: 0,
       made_at: expect.any(String),
     })
-    const finish = calls.slice(offline).find((call) => call.method === 'PATCH')
-    expect(finish?.body).toMatchObject({ finished: true })
-    expect(within(card).getByText('Counted')).toBeInTheDocument()
+    expect(sent.find(({ method }) => method === 'PATCH')?.body).toMatchObject({
+      finished: true,
+    })
+    // Now the server says what comes next.
+    expect(await screen.findByText(/Next: /)).toBeInTheDocument()
+    expect(screen.queryByText(/will be sent later/)).not.toBeInTheDocument()
   })
 
-  it('starts the short version of a practice', async () => {
-    const { events, network } = open([demoPractice()])
-    const today = await screen.findByRole('region', { name: 'Today' })
-    network.down = true
-
-    await events.click(
-      within(today).getByRole('button', { name: 'Short version' }),
-    )
-
+  it('does not offer the other version, which the server plans', async () => {
+    await openWithoutNetwork([demoRoutineToday()])
+    expect(await screen.findByText('0 / 3')).toBeInTheDocument()
     expect(
-      await screen.findByRole('heading', { name: 'Morning routine' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('0 of 1 items')).toBeInTheDocument()
+      screen.queryByRole('button', { name: /^Short/, pressed: false }),
+    ).not.toBeInTheDocument()
   })
 
   it('says why the server refused the changes', async () => {
-    const { calls, events, network } = open()
-    const today = await screen.findByRole('region', { name: 'Today' })
-    network.down = true
-    await events.click(
-      within(today).getByRole('button', { name: 'Start workout' }),
-    )
-    await screen.findByRole('heading', { name: 'Day A · Push-ups' })
-    await events.click(setCell('Push-ups', 1, 3))
-    await waitFor(() =>
-      expect(screen.getByText('2 changes will sync later')).toBeInTheDocument(),
-    )
+    const { calls, events, network } = await openWithoutNetwork()
+    await events.click(await mark('Mark Arm circles'))
     network.refuse = 'workout_exists'
     const offline = calls.length
 
     await backOnline(network)
 
-    // The outbox reports the rejection, and the page finds out that there is no such
-    // workout.
+    // The page finds out that there is no such workout.
+    expect(
+      await screen.findByText('This workout was not found.'),
+    ).toBeInTheDocument()
+    // The ticks of the refused workout are dropped with it.
+    expect(calls.slice(offline).some(({ method }) => method === 'PUT')).toBe(
+      false,
+    )
     expect(
       await screen.findByText(
         /^The workout marks of \w+ \d+, \d{4} were not saved\. This program already has a workout today\.$/,
@@ -162,59 +149,42 @@ describe('a workout without a network', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Check' })).toHaveAttribute(
       'href',
-      expect.stringMatching(/^\/workouts\/calendar\?month=\d{4}-\d{2}$/),
+      expect.stringMatching(
+        /^\/workouts\/calendar\?month=\d{4}-\d{2}&day=\d{4}-\d{2}-\d{2}$/,
+      ),
     )
-    const missing = 'This workout was not found.'
-    expect(await screen.findByRole('alert')).toHaveTextContent(missing)
-    // The ticks of the refused workout are dropped with it.
-    expect(calls.slice(offline).some((call) => call.method === 'PUT')).toBe(
-      false,
-    )
-    expect(screen.queryByText(/will sync later/)).not.toBeInTheDocument()
     await events.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() =>
       expect(screen.queryByText(/were not saved/)).not.toBeInTheDocument(),
     )
-    expect(screen.getByRole('alert')).toHaveTextContent(missing)
   })
 
-  it('discards a workout that never reached the server', async () => {
-    const { calls, events, network } = open()
-    const today = await screen.findByRole('region', { name: 'Today' })
-    network.down = true
+  it('deletes a workout that never reached the server', async () => {
+    const { calls, events, router } = await openWithoutNetwork()
+    await events.click(await mainPart())
+    await events.click(screen.getByRole('button', { name: 'Finish' }))
     await events.click(
-      within(today).getByRole('button', { name: 'Start workout' }),
+      await screen.findByRole('button', { name: 'Finish now' }),
     )
-    await screen.findByRole('heading', { name: 'Day A · Push-ups' })
+    await events.click(
+      await screen.findByRole('button', { name: 'Delete record' }),
+    )
+    const dialog = within(await screen.findByRole('alertdialog'))
+    await events.click(dialog.getByRole('button', { name: 'Delete' }))
 
-    await events.click(screen.getByRole('button', { name: 'Discard' }))
-    const dialog = await screen.findByRole('alertdialog')
-    await events.click(within(dialog).getByRole('button', { name: 'Discard' }))
-
-    const card = await screen.findByRole('region', { name: 'Today' })
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/workouts'),
+    )
     expect(
-      within(card).getByRole('button', { name: 'Start workout' }),
+      await screen.findByRole('button', { name: 'Start' }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/will sync later/)).not.toBeInTheDocument()
-    expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
+    expect(calls.some(({ method }) => method === 'DELETE')).toBe(false)
   })
 
   it('warns before signing out with changes not sent', async () => {
-    const { calls, events, network } = open()
-    const today = await screen.findByRole('region', { name: 'Today' })
-    network.down = true
-    await events.click(
-      within(today).getByRole('button', { name: 'Start workout' }),
-    )
-    await screen.findByRole('heading', { name: 'Day A · Push-ups' })
-    await events.click(screen.getByRole('link', { name: '← Workouts' }))
-    await events.click(
-      await screen.findByRole('link', { name: 'Close section' }),
-    )
-    // The side menu and the picture in the bar both lead there.
-    const [profile] = await screen.findAllByRole('link', { name: 'Profile' })
-    await events.click(profile)
-
+    const { calls, events, network, router } = await openWithoutNetwork()
+    await screen.findByText('0 / 5')
+    await act(() => router.navigate('/profile'))
     await events.click(await screen.findByRole('button', { name: 'Sign out' }))
 
     const dialog = await screen.findByRole('alertdialog')
@@ -229,7 +199,7 @@ describe('a workout without a network', () => {
       await within(dialog).findByRole('button', { name: 'Sign out' }),
     )
     await waitFor(() =>
-      expect(calls.some((call) => call.path === '/api/v1/auth/logout')).toBe(
+      expect(calls.some(({ path }) => path === '/api/v1/auth/logout')).toBe(
         true,
       ),
     )

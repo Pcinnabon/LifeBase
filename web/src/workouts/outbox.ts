@@ -1,9 +1,9 @@
 /**
  * Workout changes made without a network: the outbox on the device.
  *
- * Starting a workout or a practice, ticking sets and warmup items off and finishing are
- * the only changes the app keeps when the server cannot be reached (everything else
- * fails with "no connection"). They wait here, in IndexedDB, and are sent in the order
+ * Starting a workout, ticking its sets off, its note and finishing it are the only
+ * changes the app keeps when the server cannot be reached (everything else fails with
+ * "no connection"). They wait here, in IndexedDB, and are sent in the order
  * they were made once the server answers again. Each carries the moment it was made on
  * the device (`made_at`), so the server puts a workout on the day it took place, also
  * when the changes arrive after midnight (the server accepts them for 48 hours).
@@ -285,47 +285,35 @@ export async function dismissRejection(id: string): Promise<void> {
   }))
 }
 
-/** A workout started without a network, as the server will start it: the next workout
- * of the program (or its short version) with nothing ticked off yet. */
+/** A workout started without a network, as the server will start it: with nothing
+ * ticked off yet. */
 export function startedHere(
   id: string,
-  item: TodayProgram,
+  program: Pick<TodayProgram, 'program_id' | 'name'>,
   workout: WorkoutPlan,
   day: string,
 ): WorkoutSessionResponse {
   const now = new Date().toISOString()
-  const planned =
-    workout.short && item.short_workout ? item.short_workout : item.next_workout
-  const marks = workout.stages.flatMap((stage, stageIndex) =>
-    stage.exercises.flatMap((exercise, index) =>
-      exercise.sets.map((_, setIndex) => ({
-        stage: stageIndex,
-        exercise: index,
-        set: setIndex,
-        done: false,
-      })),
-    ),
-  )
-  const sets = planned.exercises.flatMap((exercise, index) =>
-    Array.from({ length: exercise.load.sets }, (_, setIndex) => ({
-      exercise: index,
-      set: setIndex,
-      done: false,
-    })),
-  )
-  return {
+  const started: NewFields = {
     id,
-    program_id: item.program_id,
-    program_name: item.name,
-    kind: item.kind,
+    program_id: program.program_id,
+    program_name: program.name,
     date: day,
     workout,
-    marks,
-    planned,
-    warmup_done: [],
-    sets,
+    marks: workout.stages.flatMap(({ exercises }, stage) =>
+      exercises.flatMap(({ sets }, exercise) =>
+        sets.map((_, index) => ({
+          stage,
+          exercise,
+          set: index,
+          done: false,
+        })),
+      ),
+    ),
     done_sets: 0,
-    total_sets: sets.length,
+    total_sets: workout.stages
+      .filter(({ required }) => required)
+      .flatMap(({ exercises }) => exercises.flatMap(({ sets }) => sets)).length,
     status: null,
     open: true,
     reopenable: false,
@@ -334,7 +322,15 @@ export function startedHere(
     created_at: now,
     updated_at: now,
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the rest are fields of the old pages, which nothing here reads
+  return started as WorkoutSessionResponse
 }
+
+/** What this website reads of a workout: not the fields kept for its old pages. */
+type NewFields = Omit<
+  WorkoutSessionResponse,
+  'kind' | 'planned' | 'warmup_done' | 'sets'
+>
 
 /**
  * Shows a workout in the cached answers: its own and the day's screen. `asToday`
@@ -363,14 +359,16 @@ export function storeWorkout(
   )
 }
 
-/** Removes a workout from the cached answers (discarded, or refused by the server). */
+/** Removes a workout from the cached answers: deleted, or `refused` by the server. */
 export function forgetWorkout(
   queryClient: QueryClient,
   workoutId: string,
+  { refused = false } = {},
 ): void {
-  queryClient.removeQueries({
-    queryKey: getGetWorkoutSessionQueryKey(workoutId),
-  })
+  const queryKey = getGetWorkoutSessionQueryKey(workoutId)
+  // A page that still shows a refused workout asks the server and learns there is none.
+  if (refused) void queryClient.resetQueries({ queryKey })
+  else queryClient.removeQueries({ queryKey })
   queryClient.setQueryData<TodayResponse>(
     getGetWorkoutsTodayQueryKey(),
     (day) =>
@@ -439,7 +437,7 @@ export async function sendWaitingChanges(
               { id: crypto.randomUUID(), workoutId, day: first.day, code },
             ],
           }))
-          forgetWorkout(queryClient, workoutId)
+          forgetWorkout(queryClient, workoutId, { refused: true })
           changed = true
           continue
         }

@@ -1,9 +1,7 @@
-import { useId, type ComponentProps, type ReactNode, type Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TitleKind, TitleStatus, useListWatchlistLabels } from '@/api/generated'
 import { ChoiceChip } from '@/components/Choices'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import type { Voice } from '../voice'
 import { ALL_LABELS } from '../limits'
 import { LABEL_CLASSES } from './colors'
@@ -116,24 +114,5 @@ export function StatusChoice({
         </ChoiceChip>
       ))}
     </ChoiceGroup>
-  )
-}
-
-/** A text of several lines as a row of a form (Field for one line). */
-export function NoteField({
-  label,
-  ...props
-}: ComponentProps<'textarea'> & { label: string }) {
-  const id = useId()
-  return (
-    <div data-slot="field" className="relative">
-      <Label
-        htmlFor={id}
-        className="pointer-events-none absolute top-2 left-0 z-1"
-      >
-        {label}
-      </Label>
-      <Textarea id={id} className="min-h-16 pt-7 pb-3" {...props} />
-    </div>
   )
 }

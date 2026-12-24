@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/http'
 import { Banner } from '@/components/Banner'
 import { errorMessage } from '@/i18n/errors'
+import { dayAddress } from './addresses'
 import { dateText } from './format'
 import { dismissRejection, useOutbox } from './outbox'
 
@@ -15,7 +16,7 @@ export function RefusedChanges() {
       key={item.id}
       action={{
         label: t('workouts.outbox.check'),
-        to: `/workouts/calendar?month=${item.day.slice(0, 7)}`,
+        to: dayAddress(item.day),
       }}
       onClose={() => void dismissRejection(item.id)}
     >

@@ -6,7 +6,6 @@ import {
 } from '@/api/generated'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { renderRoute, testQueryClient } from '@/test/render'
-import { draftKey } from '@/workouts/editor/storage'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -26,7 +25,7 @@ describe('SessionGate', () => {
       date: '2026-01-05',
       programs: [],
     })
-    const draft = draftKey(user.id, 'new')
+    const draft = `lifebase:program-draft:${user.id}:new`
     localStorage.setItem(draft, '{}')
 
     renderRoute('/', client)

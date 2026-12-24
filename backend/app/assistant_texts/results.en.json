@@ -1,0 +1,21 @@
+{
+  "date": "{month} {day}",
+  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  "program": "Program \"{name}\". Days a week as planned: {days}.",
+  "workouts": "Workouts that counted: {done}, from {first} to {last}.",
+  "workouts_of": "Workouts that counted: {done} of {total}, from {first} to {last}.",
+  "none": "No workouts yet.",
+  "latest": "The latest {count} are listed.",
+  "header": ["Date", "Workout", "Sets done", "Note"],
+  "sets": "{done} of {total}",
+  "not_counted": "didn't count",
+  "not_done": "not done",
+  "short": "short version",
+  "missed": "Missed days: {count}.",
+  "reasons": {
+    "skipped_unable": "I couldn't",
+    "skipped_unwilling": "didn't feel like it",
+    "none": "no reason"
+  },
+  "letters": "ABCDE"
+}

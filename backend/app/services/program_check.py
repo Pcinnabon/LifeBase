@@ -88,6 +88,7 @@ def check_program(text: str, locale: Locale) -> ProgramCheck:
     except ValidationError as error:
         return ProgramCheck(
             problem=ProgramProblem.INVALID,
+            data=data,
             mistakes=[
                 _mistake(data, item["loc"], item["type"], item["input"], item.get("ctx") or {})
                 for item in error.errors(include_url=False)

@@ -7,12 +7,15 @@ import { syncStatusBar } from '@/layout/statusBar'
  */
 export function Summary({
   art,
+  caption,
   title,
   text,
   alert = false,
   children,
 }: {
   art: ReactNode
+  /** Over the title: the day, or what has ended. */
+  caption?: string
   title: string
   text?: ReactNode
   /** Says at once that something went wrong. */
@@ -32,6 +35,9 @@ export function Summary({
       className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-2 px-4 pt-6 pb-3 text-center"
     >
       <div className="mb-3 w-66 max-w-full lg:w-72">{art}</div>
+      {caption ? (
+        <p className="font-semibold text-on-tone-container">{caption}</p>
+      ) : null}
       <h2 className="font-heading text-[1.625rem]/8 font-bold">{title}</h2>
       {text ? (
         <p className="max-w-[36ch] text-base/[1.4375rem] text-muted-foreground">

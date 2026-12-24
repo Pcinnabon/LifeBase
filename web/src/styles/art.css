@@ -233,3 +233,29 @@
     translate: 0 3px;
   }
 }
+
+/* The dumbbell is lifted once. */
+[data-scene='lift'] [data-part='bar'] {
+  animation: lift-bar var(--gesture);
+}
+@keyframes lift-bar {
+  40%,
+  60% {
+    translate: 0 -15px;
+  }
+}
+
+/* The wreath of the cup unfolds from the bottom up. */
+[data-scene='trophy'] [data-part='leaf'] {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bloom var(--gesture);
+}
+[data-scene='trophy'] :nth-child(3n) > [data-part='leaf'] {
+  animation-delay: var(--duration-fast);
+}
+@keyframes bloom {
+  from {
+    scale: 0;
+  }
+}

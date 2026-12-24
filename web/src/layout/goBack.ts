@@ -13,16 +13,21 @@ function pathOf(address: string): string {
   return address.split('?')[0]
 }
 
-/** Whether a page was opened from this address, whatever its filters were. */
-export function isOpenedFrom({ state }: Location, address: string): boolean {
+/** The address a page was opened from, or the one it belongs to. */
+export function openerOf({ state }: Location, otherwise: string): string {
   const opener: unknown = state
-  return (
-    typeof opener === 'object' &&
+  return typeof opener === 'object' &&
     opener !== null &&
     'from' in opener &&
-    typeof opener.from === 'string' &&
-    pathOf(opener.from) === pathOf(address)
-  )
+    typeof opener.from === 'string'
+    ? opener.from
+    : otherwise
+}
+
+/** Whether a page was opened from this address, whatever its filters were. */
+export function isOpenedFrom(location: Location, address: string): boolean {
+  const opener = openerOf(location, '')
+  return opener !== '' && pathOf(opener) === pathOf(address)
 }
 
 /**

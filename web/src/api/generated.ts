@@ -22,6 +22,28 @@ import type {
 
 import { http } from './http'
 import type { ErrorType } from './http'
+/**
+ * What the request says about the member's training, to be shown before it is copied.
+ */
+export interface RequestResults {
+  /** Finished workouts listed in it. */
+  workouts: number
+  /** Missed days, counted by reason. */
+  missed: number
+  /** Workouts with a note. */
+  notes: number
+}
+
+/**
+ * A text for any assistant: it asks the member questions and sends a program as JSON
+ * (`POST /programs/check` reads the answer). Never holds the member's name or email.
+ */
+export interface AssistantRequest {
+  text: string
+  /** Null in the request for a first program. */
+  results?: RequestResults | null
+}
+
 export interface BodyWeightGoalPut {
   /**
    * Kilograms, rounded to 0.01.
@@ -1033,6 +1055,11 @@ export interface ProgramChange {
   starts_over?: boolean
 }
 
+/**
+ * A program with mistakes (`invalid`) as it was read, for an editor where the member corrects it themselves.
+ */
+export type ProgramCheckData = { [key: string]: unknown } | null
+
 export type ProgramProblem =
   (typeof ProgramProblem)[keyof typeof ProgramProblem]
 
@@ -1072,6 +1099,8 @@ export interface ProgramMistake {
 export interface ProgramCheck {
   document?: ProgramDocument | null
   problem?: ProgramProblem | null
+  /** A program with mistakes (`invalid`) as it was read, for an editor where the member corrects it themselves. */
+  data?: ProgramCheckData
   /** The name last read before the problem. */
   near?: string | null
   /** The line of the problem, from 1. */
@@ -1371,12 +1400,13 @@ export interface SetMark {
 }
 
 /**
- * How a period is split for a chart: ISO weeks (Monday to Sunday) for a month or a
- * quarter, calendar months for a year or all time.
+ * How a period is split for a chart: days for a month or a quarter, calendar months
+ * for a year or all time. Old pages only: ISO weeks (Monday to Sunday) instead of days.
  */
 export type StatsBucket = (typeof StatsBucket)[keyof typeof StatsBucket]
 
 export const StatsBucket = {
+  day: 'day',
   week: 'week',
   month: 'month',
 } as const
@@ -1393,6 +1423,32 @@ export const StatsPeriod = {
   year: 'year',
   all: 'all',
 } as const
+
+/**
+ * One day or month of the period, cut to the period's days.
+ */
+export interface StatsTotalPart {
+  first: string
+  last: string
+  /** Workouts that counted. */
+  done: number
+}
+
+/**
+ * The programs of the answer taken together.
+ */
+export interface StatsTotal {
+  bucket: StatsBucket
+  /** Days or months, oldest first. */
+  parts: StatsTotalPart[]
+  done: number
+  partial: number
+  missed: MissedCounts
+  /** Counted as for one program. */
+  completion: number | null
+  sets_done: number
+  sets_total: number
+}
 
 /**
  * How many entries the watchlist has, in total and by status.
@@ -1769,11 +1825,13 @@ export interface WorkoutStart {
  */
 export interface WorkoutStats {
   period: StatsPeriod
+  /** Old pages only: how `programs[].parts` are split. */
   bucket: StatsBucket
   /** The first day of the period. */
   first: string
   /** The last day of the period: the member's today. */
   last: string
+  total: StatsTotal
   /** Active programs, and archived ones with workouts in the period (or just the one asked for), in the order they were created. */
   programs: ProgramStats[]
 }
@@ -8177,6 +8235,217 @@ export const useCheckProgram = <
   return useMutation(getCheckProgramMutationOptions(options), queryClient)
 }
 
+export const getGetProgramRequestUrl = () => {
+  return `/api/v1/programs/assistant-request`
+}
+
+/**
+ * A text, in the member's language, that asks any assistant to build a first program:
+ * the member copies it there and brings the answer back to `POST /programs/check`. It
+ * holds rules only, nothing about the member.
+ * @summary Get Program Request
+ */
+export const getProgramRequest = async (
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantRequest> => {
+  return http<AssistantRequest>(getGetProgramRequestUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetProgramRequestQueryKey = () => {
+  const queryKey = [`/api/v1/programs/assistant-request`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getProgramRequest>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetProgramRequestQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProgramRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getProgramRequest>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetProgramRequestQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getProgramRequest>>
+  > = ({ signal }) => getProgramRequest({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getProgramRequest>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getProgramRequest>>,
+      TError
+    >
+  }
+}
+
+export type GetProgramRequestQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getProgramRequest>>
+>
+export type GetProgramRequestQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A text, in the member's language, that asks any assistant to build a first program:
+ * the member copies it there and brings the answer back to `POST /programs/check`. It
+ * holds rules only, nothing about the member.
+ * @summary Get Program Request
+ */
+export function useGetProgramRequest<
+  TData = Awaited<ReturnType<typeof getProgramRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProgramRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getProgramRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to build a first program:
+ * the member copies it there and brings the answer back to `POST /programs/check`. It
+ * holds rules only, nothing about the member.
+ * @summary Get Program Request
+ */
+export function useGetProgramRequest<
+  TData = Awaited<ReturnType<typeof getProgramRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProgramRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getProgramRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to build a first program:
+ * the member copies it there and brings the answer back to `POST /programs/check`. It
+ * holds rules only, nothing about the member.
+ * @summary Get Program Request
+ */
+export function useGetProgramRequest<
+  TData = Awaited<ReturnType<typeof getProgramRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to build a first program:
+ * the member copies it there and brings the answer back to `POST /programs/check`. It
+ * holds rules only, nothing about the member.
+ * @summary Get Program Request
+ */
+export function useGetProgramRequest<
+  TData = Awaited<ReturnType<typeof getProgramRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramRequest>>,
+    TError
+  >
+} {
+  const queryOptions = getGetProgramRequestQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getProgramRequest>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
 export const getGetProgramUrl = (programId: string) => {
   return `/api/v1/programs/${programId}`
 }
@@ -8553,6 +8822,235 @@ export const useDeleteProgram = <
   TContext
 > => {
   return useMutation(getDeleteProgramMutationOptions(options), queryClient)
+}
+
+export const getGetProgramUpdateRequestUrl = (programId: string) => {
+  return `/api/v1/programs/${programId}/assistant-request`
+}
+
+/**
+ * A text that asks any assistant to update the program: the program as it is now and
+ * the member's results in it (days, sets done, notes, missed days with their reasons).
+ * Never the member's name or email. `results` says what is inside.
+ * @summary Get Program Update Request
+ */
+export const getProgramUpdateRequest = async (
+  programId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantRequest> => {
+  return http<AssistantRequest>(getGetProgramUpdateRequestUrl(programId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetProgramUpdateRequestQueryKey = (programId: string) => {
+  const queryKey = [`/api/v1/programs/${programId}/assistant-request`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetProgramUpdateRequestQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetProgramUpdateRequestQueryKey(programId)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getProgramUpdateRequest>>
+  > = ({ signal }) =>
+    getProgramUpdateRequest(programId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: programId !== null && programId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+      TError
+    >
+  }
+}
+
+export type GetProgramUpdateRequestQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getProgramUpdateRequest>>
+>
+export type GetProgramUpdateRequestQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A text that asks any assistant to update the program: the program as it is now and
+ * the member's results in it (days, sets done, notes, missed days with their reasons).
+ * Never the member's name or email. `results` says what is inside.
+ * @summary Get Program Update Request
+ */
+export function useGetProgramUpdateRequest<
+  TData = Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getProgramUpdateRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+    TError
+  >
+}
+/**
+ * A text that asks any assistant to update the program: the program as it is now and
+ * the member's results in it (days, sets done, notes, missed days with their reasons).
+ * Never the member's name or email. `results` says what is inside.
+ * @summary Get Program Update Request
+ */
+export function useGetProgramUpdateRequest<
+  TData = Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getProgramUpdateRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+    TError
+  >
+}
+/**
+ * A text that asks any assistant to update the program: the program as it is now and
+ * the member's results in it (days, sets done, notes, missed days with their reasons).
+ * Never the member's name or email. `results` says what is inside.
+ * @summary Get Program Update Request
+ */
+export function useGetProgramUpdateRequest<
+  TData = Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+    TError
+  >
+}
+/**
+ * A text that asks any assistant to update the program: the program as it is now and
+ * the member's results in it (days, sets done, notes, missed days with their reasons).
+ * Never the member's name or email. `results` says what is inside.
+ * @summary Get Program Update Request
+ */
+export function useGetProgramUpdateRequest<
+  TData = Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+    TError
+  >
+} {
+  const queryOptions = getGetProgramUpdateRequestQueryOptions(
+    programId,
+    options,
+  )
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getProgramUpdateRequest>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
 }
 
 export const getGetFormerDefinitionUrl = (programId: string) => {

@@ -45,7 +45,7 @@ flowchart LR
 |---|---|---|
 | Backend API | ✅ authentication, profile, Watchlist, Workouts | Business logic, validation, access control, persistence |
 | Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights | Stores all data; the only place real data lives |
-| Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist and Workouts sections, installable as a PWA, the last loaded data readable offline, workouts and practices logged offline | UI for phones and desktop, installable to the home screen |
+| Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist and Workouts sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
 | Telegram bot, MCP connector | 🗓️ | Assistant entry points; act through the API with limited permissions |
 | TMDB | ✅ | Search and metadata for titles, cached in our database |
@@ -94,6 +94,7 @@ LifeBase/
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
 │   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights)
 │   │   ├── program_samples/    Sample programs, one file per language
+│   │   ├── assistant_texts/    The requests a member gives to an assistant, one file per language
 │   │   └── cli/                Command-line tools (manage_users, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
@@ -123,7 +124,7 @@ LifeBase/
 │       ├── auth/               Session gate, welcome screen, profile query helpers
 │       ├── profile/            The profile's panels, the choice of language and theme, avatars, upload limits
 │       ├── watchlist/          Watchlists: the pages (all lists, a list, a title, adding, editing, settings, invitations, labels), their addresses, texts and styles; entries/ holds what titles are made of (tiles, the card, filters, quick rating, the form)
-│       ├── workouts/           Programs and practices, today's workout and timers, calendar, body weight, statistics; editor/ holds the program and practice editors
+│       ├── workouts/           Workouts: today/, session/ (an open workout, its timer and result), programs/ (the list, a program, a new one, the exchange with an assistant), editor/, calendar/, stats/, the offline outbox and body weight
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop
 │       ├── pages/              Pages: home summary, onboarding, profile, privacy policy and terms, placeholders
@@ -148,7 +149,6 @@ Each topic has its own document. Open only the one a task needs.
 | [stack.md](architecture/stack.md) | Every technology, its role and constraints |
 | [backend.md](architecture/backend.md) | Layers, configuration, database, how each part of the API works |
 | [data-model.md](architecture/data-model.md) | What the sections do, every table and its rules |
-| [workouts-next.md](architecture/workouts-next.md) | The agreed next version of Workouts: format 2, versions, stages (step 11.5) |
 | [api.md](architecture/api.md) | API principles, readiness for mobile apps, endpoints, the assistant |
 | [web.md](architecture/web.md) | Two languages, the website's pages, session, offline work, shell |
 | [design.md](architecture/design.md) | Web design review, screen map, visual style, tokens, components, showcase |

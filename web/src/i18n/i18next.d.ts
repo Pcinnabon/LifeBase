@@ -4,6 +4,8 @@ import type { resources } from './index'
 import type showcase from '../showcase/locales/en/showcase.json'
 // The texts of the Watchlists section, loaded with its pages (src/watchlist/texts.ts).
 import type watchlist from '../locales/en/watchlist.json'
+// The texts of the Workouts section, loaded the same way (src/workouts/texts.ts).
+import type workouts from '../locales/en/workouts.json'
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -11,6 +13,7 @@ declare module 'i18next' {
     resources: (typeof resources)['en'] & {
       showcase: typeof showcase
       watchlist: typeof watchlist
+      workouts: typeof workouts
     }
   }
 }

@@ -1,4 +1,4 @@
-import { Activity, Dumbbell, Ellipsis } from 'lucide-react'
+import { Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -6,7 +6,6 @@ import {
   markMissedDays,
   useMarkMissedDays,
   type MissedReason,
-  type PlannedWorkout,
   type TodayProgram,
 } from '@/api/generated'
 import { RowButton, RowLink } from '@/components/Block'
@@ -17,32 +16,20 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { HERO_BUTTON, HomeHero } from '@/pages/HomeHero'
+import { sessionAddress } from './addresses'
 import { useRefreshWorkouts } from './cache'
-import { REASONS } from './calendarStatus'
+import { reasonDetail, REASONS } from './calendarStatus'
 import { scheduleText } from './format'
-import { workoutTitle } from './place'
+import { programIcon } from './icons'
+import { isInTurn, versionsOf, workoutOf } from './plan'
+import { StartDialog } from './StartDialog'
+import { useAmount } from './useAmount'
 import { useBegin } from './useBegin'
-
-/** What the workout is made of: "5 exercises · 15 sets", for a practice "5 items". */
-function useAmount() {
-  const { t } = useTranslation()
-  const { t: day } = useTranslation('today')
-  return (kind: TodayProgram['kind'], { exercises }: PlannedWorkout) =>
-    kind === 'practice'
-      ? t('workouts.practice.items', { count: exercises.length })
-      : [
-          day('exercises', { count: exercises.length }),
-          day('sets', {
-            count: exercises.reduce((sum, { load }) => sum + load.sets, 0),
-          }),
-        ].join(' · ')
-}
 
 /** Asks why today's workout is skipped, marks the day and offers to take it back. */
 function SkipDialog({
@@ -100,8 +87,9 @@ function SkipDialog({
               selected={mark.isPending && mark.variables.data.status === status}
               disabled={mark.isPending}
               onSelect={() => mark.mutate({ data: body(status) })}
+              detail={reasonDetail(day, status)}
             >
-              {t(`workouts.calendar.status.${status}`)}
+              {day(`reasons.${status}`)}
             </ChoiceRow>
           ))}
         </div>
@@ -120,74 +108,7 @@ function SkipDialog({
   )
 }
 
-/** Starts the workout: at once, or after choosing the version of a practice. */
-function StartDialog({
-  item,
-  start,
-  begin,
-  open,
-  onOpenChange,
-}: {
-  item: TodayProgram
-  open: boolean
-  onOpenChange: (open: boolean) => void
-} & ReturnType<typeof useBegin>) {
-  const { t } = useTranslation()
-  const { t: day } = useTranslation('today')
-  const amount = useAmount()
-  const short = item.short_workout
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent {...(short ? { 'aria-describedby': undefined } : {})}>
-        <DialogTitle>{short ? day('version') : item.name}</DialogTitle>
-        {short ? null : (
-          <DialogDescription>
-            {amount(item.kind, item.next_workout)}
-          </DialogDescription>
-        )}
-        {start.error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(t, start.error)}
-          </p>
-        ) : null}
-        <DialogFooter>
-          {short ? (
-            <>
-              <Button
-                variant="secondary"
-                disabled={start.isPending}
-                onClick={() => begin('short')}
-              >
-                {day('short', { amount: amount(item.kind, short) })}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={start.isPending}
-                onClick={() => begin('full')}
-              >
-                {day('full', { amount: amount(item.kind, item.next_workout) })}
-              </Button>
-            </>
-          ) : (
-            <Button
-              pending={start.isPending}
-              onClick={() =>
-                begin(item.kind === 'practice' ? 'full' : undefined)
-              }
-            >
-              {day('start')}
-            </Button>
-          )}
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {t('common.cancel')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** A workout or a practice of today: the main task (`lead`) or a row under it. */
+/** A workout of today: the main task (`lead`) or a row under it. */
 export function HomeWorkout({
   item,
   date,
@@ -204,18 +125,12 @@ export function HomeWorkout({
   const { start, begin } = useBegin(item)
   const [dialog, setDialog] = useState<'start' | 'skip' | null>(null)
   const { session } = item
-  const practice = item.kind === 'practice'
-  const plan = session?.planned ?? item.next_workout
-  const icon = practice ? Activity : Dumbbell
+  const { full, short } = versionsOf(item)
+  const icon = programIcon(isInTurn(item))
   const progress =
     session &&
-    (practice
-      ? t('workouts.practice.progress', {
-          done: session.done_sets,
-          total: session.total_sets,
-        })
-      : day('progress', { done: session.done_sets, total: session.total_sets }))
-  const resume = session ? `/workouts/sessions/${session.id}` : ''
+    day('progress', { done: session.done_sets, total: session.total_sets })
+  const resume = session ? sessionAddress(session.id) : ''
   const windows = (
     <>
       <StartDialog
@@ -238,8 +153,7 @@ export function HomeWorkout({
       section: 'workouts',
       icon,
       title: item.name,
-      detail:
-        progress ?? (practice ? amount(item.kind, plan) : workoutTitle(plan)),
+      detail: progress ?? amount(item.name, full),
     }
     return (
       <Tone section="workouts">
@@ -256,22 +170,20 @@ export function HomeWorkout({
       </Tone>
     )
   }
+  // The program is the small line, its workout the large one. A program of one workout
+  // has only its own name to show, so the days stand above it.
+  const title = session
+    ? workoutOf(day, item.name, session.workout)
+    : workoutOf(day, item.name, full)
   return (
     <>
       <HomeHero
         icon={icon}
         category={
-          practice
-            ? scheduleText(t, i18n.language, item.weekdays)
-            : day('week', { name: item.name, week: plan.week })
+          title ? item.name : scheduleText(t, i18n.language, item.weekdays)
         }
-        title={practice ? item.name : workoutTitle(plan)}
-        detail={
-          progress ??
-          (item.has_short_version
-            ? day('eitherVersion')
-            : amount(item.kind, plan))
-        }
+        title={title ?? item.name}
+        detail={progress ?? amount(title ?? item.name, full)}
         more={
           session ? null : (
             <Button
@@ -296,12 +208,8 @@ export function HomeWorkout({
             <Button
               className={HERO_BUTTON}
               pending={start.isPending}
-              aria-haspopup={item.has_short_version ? 'dialog' : undefined}
-              onClick={() =>
-                item.has_short_version
-                  ? setDialog('start')
-                  : begin(practice ? 'full' : undefined)
-              }
+              aria-haspopup={short ? 'dialog' : undefined}
+              onClick={() => (short ? setDialog('start') : begin())}
             >
               {day('start')}
             </Button>

@@ -1,4 +1,4 @@
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -8,6 +8,7 @@ import {
   type TitleResponse,
 } from '@/api/generated'
 import { useCurrentUser } from '@/auth/session'
+import { PlusOneIcon } from '@/components/PlusOneIcon'
 import { Button } from '@/components/ui/button'
 import { openedFrom } from '@/layout/goBack'
 import { cn } from '@/lib/utils'
@@ -106,12 +107,12 @@ function Progress({ title, actions, readOnly }: PartProps) {
       )}
       {readOnly || title.status !== 'now' ? null : (
         <Button
-          variant="secondary"
+          variant="ghost"
           size="icon"
           aria-label={t('card.next')}
           onClick={() => void actions.nextEpisode()}
         >
-          <Plus />
+          <PlusOneIcon className="size-5" />
         </Button>
       )}
     </div>

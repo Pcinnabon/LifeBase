@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
 import { useGetWorkoutsToday, type TodayProgram } from '@/api/generated'
 import { useSaveProfile } from '@/auth/session'
 import { Block } from '@/components/Block'
@@ -11,24 +10,18 @@ import { moved } from '@/components/sortable'
 import { SortableList } from '@/components/SortableList'
 import { BarSave } from '@/layout/BarSave'
 import { useCloseTarget } from '@/layout/closeTarget'
+import { useLeaveTo } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
+import { PROGRAMS } from './addresses'
 import { scheduleText } from './format'
 import { useInOrder } from './programOrder'
 
-const BACK = '/workouts'
-
-/** Which of today's workouts comes first on Today. */
+/** The order of the member's programs: the first one of a day leads Today. */
 export function WorkoutOrderPage() {
   const today = useGetWorkoutsToday()
   const inOrder = useInOrder()
   if (today.data) {
-    return (
-      <Order
-        saved={inOrder(
-          today.data.programs.filter((item) => item.kind === 'program'),
-        )}
-      />
-    )
+    return <Order saved={inOrder(today.data.programs)} />
   }
   return (
     <Frame>
@@ -53,7 +46,7 @@ function Frame({
     <Page
       title={t('order')}
       section="workouts"
-      back={BACK}
+      back={PROGRAMS}
       close={useCloseTarget()}
       tools={tools}
     >
@@ -65,7 +58,7 @@ function Frame({
 function Order({ saved }: { saved: TodayProgram[] }) {
   const { t, i18n } = useTranslation()
   const { t: day } = useTranslation('today')
-  const navigate = useNavigate()
+  const leave = useLeaveTo()
   const save = useSaveProfile()
   // Only the moved order is kept here: what is on the server may still change.
   const [ids, setIds] = useState<string[]>()
@@ -87,9 +80,10 @@ function Order({ saved }: { saved: TodayProgram[] }) {
       () => undefined,
     )
   // The guard has to see that nothing is unsaved before the page is left.
+  const finish = useEffectEvent(() => leave(PROGRAMS))
   useEffect(() => {
-    if (done) void navigate(BACK)
-  }, [done, navigate])
+    if (done) finish()
+  }, [done])
   return (
     <Frame
       tools={

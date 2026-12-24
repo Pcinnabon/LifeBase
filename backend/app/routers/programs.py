@@ -17,6 +17,7 @@ from app.core.errors import ApiError
 from app.core.security import CurrentUser
 from app.models import Program, ProgramStatus
 from app.routers.workouts import Today
+from app.schemas.assistant_requests import AssistantRequest
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.former_programs import AnyDefinition, PracticeDefinition, ProgramDefinition
 from app.schemas.old_pages import ProgramKind
@@ -31,6 +32,7 @@ from app.schemas.programs import (
     ProgramStart,
     ProgramSummary,
 )
+from app.services.assistant_requests import create_request, update_request
 from app.services.former_programs import ANY_DEFINITION, convert
 from app.services.old_pages import (
     kind_of,
@@ -202,6 +204,18 @@ def check_my_program(body: ProgramText, user: CurrentUser) -> ProgramCheck:
     return check_program(body.text, user.locale)
 
 
+@router.get(
+    "/assistant-request",
+    response_model=AssistantRequest,
+    operation_id="get_program_request",
+)
+def get_program_request(user: CurrentUser) -> AssistantRequest:
+    """A text, in the member's language, that asks any assistant to build a first program:
+    the member copies it there and brings the answer back to `POST /programs/check`. It
+    holds rules only, nothing about the member."""
+    return create_request(user.locale)
+
+
 @router.post(
     "",
     response_model=ProgramResponse,
@@ -264,6 +278,23 @@ def get_one_program(
     response = program_response(db, program, today)
     db.commit()
     return response
+
+
+@router.get(
+    "/{program_id}/assistant-request",
+    response_model=AssistantRequest,
+    operation_id="get_program_update_request",
+    responses=NOT_FOUND,
+)
+def get_program_update_request(
+    program: OwnProgram, user: CurrentUser, today: Today, db: Annotated[Session, Depends(get_db)]
+) -> AssistantRequest:
+    """A text that asks any assistant to update the program: the program as it is now and
+    the member's results in it (days, sets done, notes, missed days with their reasons).
+    Never the member's name or email. `results` says what is inside."""
+    request = update_request(db, user, program, today)
+    db.commit()
+    return request
 
 
 @router.get(

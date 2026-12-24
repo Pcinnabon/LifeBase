@@ -47,22 +47,14 @@ export function monthDays(month: string): string[] {
   return days
 }
 
-/** Splits days into weeks of seven. */
-export function weeksOf(days: string[]): string[][] {
-  const weeks: string[][] = []
-  for (let index = 0; index < days.length; index += 7) {
-    weeks.push(days.slice(index, index + 7))
-  }
-  return weeks
-}
-
 /** "March 2026" in the language. */
 export function monthTitle(month: string, language: string): string {
-  return new Intl.DateTimeFormat(language, {
+  const name = new Intl.DateTimeFormat(language, {
+    // Without a day the word stands in its first form; Russian would add a word to the year.
     month: 'long',
-    year: 'numeric',
     timeZone: 'UTC',
   }).format(toDate(`${month}-01`))
+  return `${name} ${month.slice(0, 4)}`
 }
 
 /** The day of the month, "4". */

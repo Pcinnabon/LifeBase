@@ -1,7 +1,7 @@
 """The check of a program a member brought back from an assistant or a file."""
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -79,6 +79,11 @@ class ProgramCheck(BaseModel):
 
     document: ProgramDocument | None = None
     problem: ProgramProblem | None = None
+    data: dict[str, Any] | None = Field(
+        default=None,
+        description="A program with mistakes (`invalid`) as it was read, for an editor where "
+        "the member corrects it themselves.",
+    )
     near: str | None = Field(default=None, description="The name last read before the problem.")
     line: int | None = Field(default=None, description="The line of the problem, from 1.")
     mistakes: list[ProgramMistake] = []

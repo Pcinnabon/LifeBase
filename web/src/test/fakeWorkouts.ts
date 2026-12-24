@@ -1,182 +1,127 @@
 import type {
-  PlannedWorkout,
-  WorkoutSetsUpdate,
+  PlanSet,
+  PlanStage,
+  ProgramDocument,
   TodayProgram,
   WorkoutPlan,
   WorkoutSessionResponse,
+  WorkoutSetsUpdate,
+  WorkoutStart,
+  WorkoutUpdate,
 } from '@/api/generated'
 import { json, type FakeRoutes } from './fakeApi'
+import { demoDocument, demoRoutine } from './fakePrograms'
+import { OLD_SESSION, OLD_TODAY } from './oldFields'
 
 export const TODAY = '2026-03-04'
 
-/** A made-up planned workout: two exercises, five sets, a warmup item. */
-export function demoPlanned(
-  changes: Partial<PlannedWorkout> = {},
-): PlannedWorkout {
+/** One workout of a program as the API plans it: its sets are written out one by one. */
+export function planOf(
+  document: ProgramDocument,
+  workoutIndex = 0,
+  variantIndex = 0,
+): WorkoutPlan {
+  const { name, variants } = document.workouts[workoutIndex]
+  const { short = false, stages } = variants[variantIndex]
+  const total = document.total_workouts ?? null
+  const inTurn = variants.filter((variant) => !variant.short).length > 1
   return {
-    sequence: 0,
-    week: 1,
-    workout_in_week: 1,
-    phase_index: 0,
-    phase_name: 'Learning',
-    day_type_index: 0,
-    day_type_name: 'Day A',
-    variant_index: 0,
-    variant_name: 'Push-ups',
-    phase_note: '',
-    focus: 'push and core',
-    warmup: [
-      {
-        name: 'Arm circles',
-        tip: '',
-        dose: { reps_min: 10, per_side: true, note: '' },
-      },
-    ],
-    exercises: [
-      {
-        name: 'Push-ups',
-        tip: '',
-        load: { sets: 3, reps_min: 8, reps_max: 12, note: '' },
-      },
-      {
-        name: 'Plank',
-        tip: '',
-        load: { sets: 2, duration_seconds: 30, note: '' },
-      },
-    ],
-    ...changes,
+    sequence: workoutIndex,
+    number: workoutIndex + 1,
+    total,
+    workout_index: workoutIndex,
+    workout_name: name,
+    variant_index: variantIndex,
+    letter_index: inTurn && !short ? variantIndex : null,
+    short,
+    minutes: short ? 5 : 20,
+    stages: stages.map((stage): PlanStage => ({
+      name: stage.name ?? '',
+      required: stage.required ?? true,
+      exercises: stage.exercises.map((exercise) => ({
+        name: exercise.name,
+        hint: exercise.hint ?? '',
+        description: exercise.description ?? '',
+        per_side: exercise.per_side ?? false,
+        rest_seconds: exercise.rest_seconds ?? null,
+        sets: exercise.sets.flatMap((sets) =>
+          Array.from({ length: sets.count ?? 1 }, (): PlanSet => ({
+            reps: sets.reps ?? null,
+            reps_max: sets.reps_max ?? null,
+            duration_seconds: sets.duration_seconds ?? null,
+            to_failure: sets.to_failure ?? false,
+            weight_kg: sets.weight_kg ?? null,
+            note: sets.note ?? '',
+          })),
+        ),
+      })),
+    })),
   }
 }
 
-export function demoToday(changes: Partial<TodayProgram> = {}): TodayProgram {
+/** Everything that can be started: the workout in turn first, short versions last. */
+function choicesOf(document: ProgramDocument): WorkoutPlan[] {
+  return document.workouts
+    .flatMap(({ variants }, workout) =>
+      variants.map((_, variant) => planOf(document, workout, variant)),
+    )
+    .toSorted((a, b) => Number(a.short) - Number(b.short))
+}
+
+/** A program on the member's today: the made-up program of demoDocument. */
+export function demoToday(
+  changes: Partial<TodayProgram> = {},
+  document: ProgramDocument = demoDocument(),
+): TodayProgram {
+  const total = document.total_workouts ?? null
   return {
+    ...OLD_TODAY,
     program_id: '00000000-0000-4000-9000-000000000001',
-    kind: 'program',
-    name: 'Home basics',
+    name: document.name,
     weekdays: [1, 3, 5],
     scheduled: true,
     session: null,
-    choices: [
-      demoPlan(changes.next_workout),
-      ...(changes.short_workout ? [demoPlan(changes.short_workout)] : []),
-    ],
-    next_workout: demoPlanned(),
+    choices: choicesOf(document),
     next_date: '2026-03-06',
-    progress: { done: 0, total: 12, number: 1, over: false },
+    progress: { done: 0, total, number: 1, over: false },
     break_days: null,
-    has_short_version: false,
-    short_workout: null,
     streak: { current: 0, best: 0 },
     ...changes,
   }
 }
 
-/** The same workout in today's format of programs: the warm-up and the main part. */
-export function demoPlan(planned: PlannedWorkout = demoPlanned()): WorkoutPlan {
-  const main = planned.exercises.map(({ name, load }) => ({
-    name,
-    hint: '',
-    description: '',
-    per_side: load.per_side ?? false,
-    rest_seconds: load.rest_seconds ?? null,
-    sets: Array.from({ length: load.sets }, () => ({
-      count: 1,
-      reps: load.reps_min ?? null,
-      reps_max: load.reps_max ?? null,
-      duration_seconds: load.duration_seconds ?? null,
-      to_failure: false,
-      weight_kg: load.weight_kg ?? null,
-      note: '',
-    })),
-  }))
-  return {
-    sequence: planned.sequence,
-    number: planned.sequence + 1,
-    total: 12,
-    workout_index: planned.day_type_index,
-    workout_name: planned.day_type_name,
-    variant_index: planned.variant_index,
-    letter_index: null,
-    short: planned.variant_name === 'short',
-    minutes: 20,
-    stages: [{ name: '', required: true, exercises: main }],
-  }
-}
-
-/** A practice for today: three items, the last one timed, and a short version. */
-export function demoPractice(
+/** A routine of every day with a short version. */
+export function demoRoutineToday(
   changes: Partial<TodayProgram> = {},
 ): TodayProgram {
-  const item = (
-    name: string,
-    dose: Partial<PlannedWorkout['exercises'][0]['load']>,
-  ) => ({
-    name,
-    tip: '',
-    load: { sets: 1, rest_seconds: 0, note: '', ...dose },
-  })
-  const full = demoPlanned({
-    day_type_name: 'Morning routine',
-    variant_name: 'full',
-    variant_index: 0,
-    warmup: [],
-    exercises: [
-      item('Arm circles', { reps_min: 10 }),
-      item('Squats', { reps_min: 12 }),
-      item('Plank', { duration_seconds: 30 }),
-    ],
-  })
-  return demoToday({
-    program_id: '00000000-0000-4000-9000-000000000099',
-    kind: 'practice',
-    name: 'Morning routine',
-    weekdays: [1, 2, 3, 4, 5, 6, 7],
-    has_short_version: true,
-    next_workout: full,
-    short_workout: shortVersion(full),
-    ...changes,
-  })
+  return demoToday(
+    {
+      program_id: '00000000-0000-4000-9000-000000000099',
+      weekdays: [1, 2, 3, 4, 5, 6, 7],
+      next_date: '2026-03-05',
+      ...changes,
+    },
+    demoRoutine(),
+  )
 }
 
-/** A practice's short version in the test double: its first item. */
-function shortVersion(planned: PlannedWorkout): PlannedWorkout {
-  return {
-    ...planned,
-    variant_index: 1,
-    variant_name: 'short',
-    exercises: planned.exercises.slice(0, 1),
-  }
-}
-
-/** A started workout. */
+/** A workout that has just been started. */
 export function newSession(
   id: string,
-  programId: string,
-  planned: PlannedWorkout,
-  kind: TodayProgram['kind'] = 'program',
+  { program_id, name, choices }: TodayProgram,
+  plan: WorkoutPlan = choices[0],
+  changes: Partial<WorkoutSessionResponse> = {},
 ): WorkoutSessionResponse {
-  return {
+  return counted({
+    ...OLD_SESSION,
     id,
-    program_id: programId,
-    program_name: 'Home basics',
-    kind,
+    program_id,
+    program_name: name,
     date: TODAY,
-    workout: demoPlan(planned),
-    marks: [],
-    planned,
-    warmup_done: [],
-    sets: planned.exercises.flatMap((exercise, index) =>
-      Array.from({ length: exercise.load.sets }, (_, set) => ({
-        exercise: index,
-        set,
-        done: false,
-      })),
-    ),
+    workout: plan,
+    marks: marksOf(plan),
     done_sets: 0,
-    total_sets: planned.exercises.reduce(
-      (sum, exercise) => sum + exercise.load.sets,
-      0,
-    ),
+    total_sets: 0,
     status: null,
     open: true,
     reopenable: false,
@@ -184,26 +129,67 @@ export function newSession(
     finished_at: null,
     created_at: '2026-03-04T10:00:00Z',
     updated_at: '2026-03-04T10:00:00Z',
+    ...changes,
+  })
+}
+
+function marksOf({ stages }: WorkoutPlan): WorkoutSessionResponse['marks'] {
+  return stages.flatMap(({ exercises }, stage) =>
+    exercises.flatMap(({ sets }, exercise) =>
+      sets.map((_, set) => ({ stage, exercise, set, done: false })),
+    ),
+  )
+}
+
+/** With the sets of the required stages counted, as the API does. */
+export function counted(
+  session: WorkoutSessionResponse,
+): WorkoutSessionResponse {
+  const required = session.marks.filter(
+    ({ stage }) => session.workout.stages[stage].required,
+  )
+  return {
+    ...session,
+    done_sets: required.filter(({ done }) => done).length,
+    total_sets: required.length,
   }
 }
 
+/** The same workout with every set done and finished. */
+export function finishedSession(
+  session: WorkoutSessionResponse,
+  changes: Partial<WorkoutSessionResponse> = {},
+): WorkoutSessionResponse {
+  return counted({
+    ...session,
+    marks: session.marks.map((mark) => ({ ...mark, done: true })),
+    open: false,
+    reopenable: true,
+    status: 'done',
+    finished_at: '2026-03-04T11:00:00Z',
+    ...changes,
+  })
+}
+
 /** An in-memory day and log, as `/api/v1/workouts/today` and `/sessions` answer. */
-export function fakeWorkouts(initial: TodayProgram[]): FakeRoutes {
+export function fakeWorkouts(
+  initial: TodayProgram[],
+  log: WorkoutSessionResponse[] = [],
+): FakeRoutes {
   let today = [...initial]
-  const sessions = new Map<string, WorkoutSessionResponse>()
-  for (const item of initial) {
-    if (item.session) {
-      sessions.set(item.session.id, item.session)
-    }
+  const sessions = new Map(log.map((session) => [session.id, session]))
+  for (const { session } of initial) {
+    if (session) sessions.set(session.id, session)
   }
-  const save = (session: WorkoutSessionResponse) => {
-    const done = session.sets.filter((item) => item.done).length
-    const next = { ...session, done_sets: done }
-    sessions.set(next.id, next)
-    today = today.map((item) =>
-      item.program_id === next.program_id ? { ...item, session: next } : item,
-    )
-    return next
+  const save = (changed: WorkoutSessionResponse) => {
+    const session = counted(changed)
+    sessions.set(session.id, session)
+    if (session.date === TODAY) {
+      today = today.map((item) =>
+        item.program_id === session.program_id ? { ...item, session } : item,
+      )
+    }
+    return session
   }
   return ({ method, path, body }) => {
     if (path === '/api/v1/workouts/today' && method === 'GET') {
@@ -211,63 +197,65 @@ export function fakeWorkouts(initial: TodayProgram[]): FakeRoutes {
     }
     if (path === '/api/v1/sessions' && method === 'POST') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a WorkoutStart
-      const start = body as { id: string; program_id: string; version?: string }
+      const start = body as WorkoutStart
+      if (start.day && start.day !== TODAY) return undefined
       const item = today.find((entry) => entry.program_id === start.program_id)
       if (!item) {
         return json(404, { error: { code: 'program_not_found' } })
       }
-      const planned =
-        start.version === 'short'
-          ? shortVersion(item.next_workout)
-          : item.next_workout
-      return json(
-        201,
-        save(newSession(start.id, start.program_id, planned, item.kind)),
+      const plan = item.choices.find(
+        ({ workout_index, variant_index }) =>
+          workout_index === start.workout_index &&
+          variant_index === start.variant_index,
       )
+      return json(201, save(newSession(start.id, item, plan)))
     }
     const match = /^\/api\/v1\/sessions\/([^/]+)(\/sets)?$/.exec(path)
-    const session = match ? sessions.get(match[1]) : undefined
-    if (!match) {
-      return undefined
-    }
+    if (!match || match[1] === 'bulk-status') return undefined
+    const session = sessions.get(match[1])
     if (!session) {
       return json(404, { error: { code: 'workout_not_found' } })
     }
-    if (method === 'GET' && !match[2]) {
-      return json(200, session)
-    }
-    if (method === 'PUT' && match[2]) {
+    if (method === 'GET') return json(200, session)
+    if (method === 'PUT') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a WorkoutSetsUpdate
-      const update = body as WorkoutSetsUpdate
-      const marks = update.sets
-      const sets = session.sets.map((item) => {
-        const mark = marks.find(
-          (entry) => entry.exercise === item.exercise && entry.set === item.set,
+      const { sets } = body as WorkoutSetsUpdate
+      const marks = session.marks.map((mark) => {
+        const sent = sets.find(
+          ({ stage, exercise, set }) =>
+            stage === mark.stage &&
+            exercise === mark.exercise &&
+            set === mark.set,
         )
-        return mark ? { ...item, done: mark.done } : item
+        return sent ? { ...mark, done: sent.done } : mark
       })
-      return json(200, save({ ...session, sets }))
+      return json(200, save({ ...session, marks }))
     }
     if (method === 'PATCH') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a WorkoutUpdate
-      const update = body as { warmup_done?: number[]; finished?: boolean }
-      let next = { ...session }
-      if (update.warmup_done) {
-        next.warmup_done = update.warmup_done
+      const { note, finished, variant_index } = body as WorkoutUpdate
+      let next = { ...session, note: note ?? session.note }
+      if (variant_index != null) {
+        const plan = today
+          .find((item) => item.program_id === session.program_id)
+          ?.choices.find(
+            (item) =>
+              item.workout_index === session.workout.workout_index &&
+              item.variant_index === variant_index,
+          )
+        if (plan) next = { ...next, workout: plan, marks: marksOf(plan) }
       }
-      if (update.finished === true) {
-        const counted =
-          next.sets.filter((item) => item.done).length * 10 >=
-          next.sets.length * 7
+      if (finished === true) {
+        const { done_sets: done, total_sets: total } = next
         next = {
           ...next,
           open: false,
           reopenable: true,
-          status: counted ? 'done' : 'partial',
+          status: done * 10 >= total * 7 ? 'done' : 'partial',
           finished_at: '2026-03-04T11:00:00Z',
         }
       }
-      if (update.finished === false) {
+      if (finished === false) {
         next = {
           ...next,
           open: true,
@@ -281,9 +269,7 @@ export function fakeWorkouts(initial: TodayProgram[]): FakeRoutes {
     if (method === 'DELETE') {
       sessions.delete(session.id)
       today = today.map((item) =>
-        item.program_id === session.program_id
-          ? { ...item, session: null }
-          : item,
+        item.session?.id === session.id ? { ...item, session: null } : item,
       )
       return new Response(null, { status: 204 })
     }

@@ -25,8 +25,6 @@ export const workouts = {
     icon: Dumbbell,
   }),
   setupPath: '/workouts/setup',
-  emptyTitle: 'workouts.emptyTitle' as const,
-  emptyText: 'workouts.emptyText' as const,
 }
 
 export const SECTIONS = [watchlist, workouts] as const

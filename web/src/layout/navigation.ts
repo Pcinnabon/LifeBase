@@ -30,11 +30,3 @@ export function sectionAt(pathname: string): Section | undefined {
     ({ path }) => pathname === path || pathname.startsWith(`${path}/`),
   )
 }
-
-/** Pages of Workouts without a menu and a top bar until step 11.5: the setup, the
- * editors and an open workout. */
-export function isFullScreen(pathname: string): boolean {
-  return /^\/workouts\/(setup|new|practices\/new|programs\/[^/]+\/edit|sessions\/[^/]+)$/.test(
-    pathname,
-  )
-}

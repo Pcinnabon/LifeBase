@@ -54,7 +54,10 @@ export function SortableList<T>({
     if (!last) return
     pressed.current = null
     const index = items.findIndex((item) => itemKey(item) === last.key)
-    const arrows = list.current?.children[index]?.querySelectorAll('button')
+    const arrows =
+      list.current?.children[index]?.querySelectorAll<HTMLButtonElement>(
+        ':scope > button',
+      )
     const same = arrows?.[last.step < 0 ? 0 : 1]
     const other = arrows?.[last.step < 0 ? 1 : 0]
     ;(same?.disabled ? other : same)?.focus()
