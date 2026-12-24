@@ -308,6 +308,7 @@ flow(
   "W2.loading W2 W3",
   "W2|Личный|W2.personal W3.personal",
   "W2|Длинные названия|W2.long",
+  "W2|Конец страницы|W2.more",
   "W2|Прокрутка вниз|W2.scrolled",
   "W2.loading|Сбой|W2.error",
   "W2.loading|Нет сети|W2.offline",
@@ -322,7 +323,7 @@ flow(
   "details",
   "Карточка фильма",
   "W2 W3",
-  "W2|Сериал|W3.series",
+  "W2|Сериал|W3.series W3.episode",
   "W2|Нет постера|W3.missing",
   "W2|Ошибка|W3.error",
   "W2|Нет сети|W3.offline",
@@ -342,6 +343,7 @@ flow(
   "W3 TITLE.edit TITLE.edit.saving W3",
   "TITLE.edit|Выйти без сохранения|TITLE.edit.leave",
   "TITLE.edit.saving|Ошибка|TITLE.edit.error",
+  "W3|Сериал|TITLE.edit.series",
   "W3|Удалить|TITLE.delete W2",
 );
 flow(
@@ -349,6 +351,7 @@ flow(
   "Быстрая оценка",
   "W2 W2.rating W2.rating.chosen W2.rating.next W2.rated",
   "W2.rating|Ошибка|W2.rating.error",
+  "W2.rating.next|Исправить прошлую|W2.rating.back W2.rating.chosen",
 );
 flow(
   "settings",
@@ -357,6 +360,7 @@ flow(
   "SHARE.list.edit|Выйти без сохранения|SHARE.list.leave",
   "SHARE.list.saving|Ошибка|SHARE.list.error",
   "SHARE.list|Удалить|SHARE.list.delete W1",
+  "SHARE.list|Второй список|SHARE.list.new W2.empty",
   "W1|Лимит списков|SHARE.list.limit",
   "W2|Не владелец|SHARE.list.member",
 );

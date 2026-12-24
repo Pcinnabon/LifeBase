@@ -109,10 +109,12 @@
       : [];
   if (personal) Object.assign(films[0], { average: 9 });
   if (personal) films[6].average = 0;
-  if (is("series"))
+  if (is("series", "episode"))
     Object.assign(films[0], {
       name: r("Северный экспресс", "Northern Express"),
-      about: r("Сезон 2, серия 4 · 2024", "S2 E4 · 2024"),
+      about: is("episode")
+        ? r("Сезон 2, серия 5 · 2024", "S2 E5 · 2024")
+        : r("Сезон 2, серия 4 · 2024", "S2 E4 · 2024"),
       status: 1,
     });
   const row = (f, open = false) =>
@@ -179,7 +181,15 @@
     // A computer keeps a film open beside the list.
     const panel = !phone && !is("added", "search", "filtered", "long");
     const rows =
-      line + shown.map((f, i) => row(f, panel && !i)).join("");
+      line +
+      shown.map((f, i) => row(f, panel && !i)).join("") +
+      (is("more")
+        ? h(
+            "more",
+            r("Показано 7 из 57", "7 of 57 shown"),
+            r("Показать ещё", "Show more"),
+          )
+        : "");
     return panel
       ? '<div class="cin-split"><div class="cin-films cin-grid">' +
           rows +
@@ -297,8 +307,8 @@
     }
     if (detail && phone) {
       Object.assign(bar, {
-        title: DS.filmName(en, is("series"))[0],
-        sub: DS.filmName(en, is("series"))[1],
+        title: DS.filmName(en, is("series", "episode"))[0],
+        sub: DS.filmName(en, is("series", "episode"))[1],
         back: "W2",
         tools: more,
       });
@@ -313,6 +323,11 @@
   if (is("rated"))
     over = DS.toast(
       r("Все просмотренные фильмы оценены", "Every watched title is rated"),
+    );
+  if (is("episode"))
+    over = DS.toast(
+      r("Сезон 2, серия 5", "Season 2, episode 5"),
+      { action: r("Отменить", "Undo"), to: "W3.series" },
     );
   if (filters) {
     const active = is("selected");
@@ -332,10 +347,14 @@
       group(
         r("Порядок", "Sort by"),
         [
-          r("Сначала новые", "Newest first"),
-          r("Сначала старые", "Oldest first"),
+          r("Недавно добавленные", "Recently added"),
+          r("Давно добавленные", "First added"),
           r("По названию", "Title"),
           r("По оценке", "Rating"),
+          r("Новинки", "Newest releases"),
+          r("Классика", "Oldest releases"),
+          r("Недавно просмотренные", "Recently watched"),
+          r("Что досмотреть", "Continue watching"),
         ],
         [0],
       ) +
@@ -360,6 +379,11 @@
             r("Фантастика", "Science fiction"),
           ],
           active ? [1] : [],
+        ) +
+        group(
+          r("Моя оценка", "My rating"),
+          [all, r("Без моей оценки", "Not rated by me")],
+          [0],
         ) +
         group(
           r("Кто добавил", "Added by"),
@@ -405,11 +429,21 @@
           )) +
         (is("ratingChosen")
           ? DS.home("journey.locked", Number(q.get("score")) || 8)
+          : is("ratingBack")
+            ? DS.home("journey.correct", 8, "W2.rating.chosen")
           : DS.home(
               "journey.scale",
               0,
               second ? "W2.rated" : "W2.rating.chosen",
             )) +
+        (second
+          ? h(
+              "before",
+              r("Шарада", "Charade"),
+              Number(q.get("score")) || 8,
+              r("Исправить", "Fix"),
+            )
+          : "") +
         (is("ratingError")
           ? DS.home(
               "text.error",
@@ -488,7 +522,6 @@
     document.documentElement.dataset.autoStep = "rating";
     if ((!q.has("pick") && q.has("advance")) || q.has("preview"))
       setTimeout(() => {
-        q.delete("score");
         q.delete("advance");
         q.set(
           "state",

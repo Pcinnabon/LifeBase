@@ -52,6 +52,9 @@ const movieStates = [
   { base: "W2", id: "W2.rating.next", state: "ratingNext", title: "Следующий фильм" },
   { base: "W2", id: "W2.rating.error", state: "ratingError", title: "Оценка не сохранена" },
   { base: "TITLE.delete", id: "TITLE.delete", state: "main", title: "Удаление" },
+  { base: "W2", id: "W2.more", state: "more", title: "Показать ещё" },
+  { base: "W2", id: "W2.rating.back", state: "ratingBack", title: "Исправить оценку" },
+  { base: "W3", id: "W3.episode", state: "episode", title: "Следующая серия" },
 ];
 const tabs = movieStates.map(({ title, id }, i) => [
   title,

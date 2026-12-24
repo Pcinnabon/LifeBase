@@ -129,6 +129,16 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
   const status = (n) =>
     heading("Статус|Status") +
     choice("Хотим/Смотрим/Пауза/Посмотрели|Want/Watching/Paused/Watched", n);
+  // The year of a film found on TMDB comes from there. Only a manual entry can change it.
+  const about = (type, year) =>
+    heading("Тип|Type") +
+    choice(
+      "Фильм/Сериал/Мультфильм/Мультсериал/Аниме|Film/Series/Cartoon/Animated series/Anime",
+      type,
+    ) +
+    (year ? field("Год|Year", year) : "") +
+    heading("Жанры|Genres") +
+    choice("Детектив/Комедия/Драма|Mystery/Comedy/Drama", 0, 1);
   const form = () =>
     [
       field("Название|Title", "Шарада|Charade"),
@@ -139,7 +149,16 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
         "Заметка|Note",
         "Саундтрек отдельный восторг|The soundtrack is a treat",
       ),
+      about(0, "1963"),
     ].join("");
+  const series = () =>
+    field("Название|Title", "Северный экспресс|Northern Express") +
+    status(1) +
+    field("Сезон|Season", "2") +
+    field("Серия|Episode", "4") +
+    labels() +
+    field("Заметка|Note", "На выходные|For the weekend") +
+    about(1);
   const save = { save: "TITLE.edit.saving", leave: "TITLE.edit.leave" };
   p("", "Изменить|Edit", form, "W3", save);
   p("saving", "Изменить|Edit", form, "TITLE.edit", { saved: "W3" });
@@ -160,14 +179,9 @@ groupOf(17, "TITLE.edit", "W3", (p) => {
         t(
           "Не сохранено. Проверьте подключение.|Not saved. Check your connection.",
         ),
-      ) +
-      field("Название|Title", "Северный экспресс|Northern Express") +
-      status(1) +
-      field("Сезон|Season", "2") +
-      field("Серия|Episode", "4") +
-      labels() +
-      field("Заметка|Note", "На выходные|For the weekend"),
+      ) + series(),
     "W3.series",
     { ...save, failed: true },
   );
+  p("series", "Изменить|Edit", series, "W3.series", save);
 });

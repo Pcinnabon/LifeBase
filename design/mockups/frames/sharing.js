@@ -30,6 +30,12 @@ groupOf(18, "SHARE.list", "W2", (p) => {
       members(true) +
       task("Пригласить|Invite", "По ссылке|By link", "SHARE.invite", "Link") +
       task("Метки|Labels", "2", "SHARE.labels", "Tag") +
+      task(
+        "Новый список|New watchlist",
+        "Ещё один, рядом с этим|One more next to this one",
+        "SHARE.list.new",
+        "Plus",
+      ) +
       actions(
         alt("Выйти из списка|Leave watchlist", "SHARE.leave"),
         del("Удалить список|Delete watchlist", "SHARE.list.delete"),
@@ -67,6 +73,12 @@ groupOf(18, "SHARE.list", "W2", (p) => {
       panel(row("Название|Name", name)) +
       members(false) +
       task("Метки|Labels", "2", "SHARE.labels", "Tag") +
+      task(
+        "Новый список|New watchlist",
+        "Ещё один, рядом с этим|One more next to this one",
+        "SHARE.list.new",
+        "Plus",
+      ) +
       alt("Выйти из списка|Leave watchlist", "SHARE.leave"),
   );
   p(
@@ -174,6 +186,7 @@ groupOf(18, "SHARE.invite", "SHARE.list", (p) => {
         "Сохраните ссылку: позже её нельзя будет открыть.|Save the link: you can’t open it later.",
       ),
       go("Поделиться|Share", "SHARE.invite"),
+      alt("Сохранить QR-код|Save QR code", "SHARE.invite.link"),
       ghost("Готово|Done", "SHARE.invite"),
     ),
   );
