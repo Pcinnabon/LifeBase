@@ -71,18 +71,20 @@ export function PreviewPage() {
   }
   return (
     <Page {...frame}>
-      <Head document={document} />
-      {document.description ? (
-        <p className="px-4 break-words whitespace-pre-line text-muted-foreground md:px-1">
-          {document.description}
-        </p>
-      ) : null}
-      {check?.converted ? <Hint>{t('document.converted')}</Hint> : null}
-      {check?.unknown_fields?.length ? (
-        <Hint>
-          {t('document.unknown', { fields: check.unknown_fields.join(', ') })}
-        </Hint>
-      ) : null}
+      <Block>
+        <Head document={document} />
+        {document.description ? (
+          <p className="break-words whitespace-pre-line text-muted-foreground">
+            {document.description}
+          </p>
+        ) : null}
+        {check?.converted ? <Hint>{t('document.converted')}</Hint> : null}
+        {check?.unknown_fields?.length ? (
+          <Hint>
+            {t('document.unknown', { fields: check.unknown_fields.join(', ') })}
+          </Hint>
+        ) : null}
+      </Block>
       <WorkoutsBlock document={document} />
       {programId ? (
         <NewVersion document={document} programId={programId} />
@@ -94,9 +96,7 @@ export function PreviewPage() {
 }
 
 function Hint({ children }: { children: string }) {
-  return (
-    <p className="px-4 text-sm/5 text-muted-foreground md:px-1">{children}</p>
-  )
+  return <p className="text-sm/5 text-muted-foreground">{children}</p>
 }
 
 function Head({ document }: { document: ProgramDocument }) {
@@ -119,28 +119,33 @@ function StartIt({ document }: { document: ProgramDocument }) {
   const location = useLocation()
   const [choosing, setChoosing] = useState(false)
   return (
-    <div className="grid gap-2 px-4 md:px-0 lg:flex">
-      <Button className="lg:min-w-50" onClick={() => setChoosing(true)}>
-        {t('document.chooseDays')}
-      </Button>
-      <Button asChild variant="secondary">
-        <Link
-          to={NEW_EDITOR}
-          state={{
-            ...openedFrom(location),
-            handover: { document } satisfies Handover,
-          }}
-        >
-          {t('document.editFirst')}
-        </Link>
-      </Button>
+    <Block
+      actions={
+        <>
+          <Button className="lg:min-w-50" onClick={() => setChoosing(true)}>
+            {t('document.chooseDays')}
+          </Button>
+          <Button asChild variant="secondary">
+            <Link
+              to={NEW_EDITOR}
+              state={{
+                ...openedFrom(location),
+                handover: { document } satisfies Handover,
+              }}
+            >
+              {t('document.editFirst')}
+            </Link>
+          </Button>
+        </>
+      }
+    >
       {choosing ? (
         <NewScheduleSheet
           document={document}
           onClose={() => setChoosing(false)}
         />
       ) : null}
-    </div>
+    </Block>
   )
 }
 
@@ -214,8 +219,8 @@ function Invalid({
   const more = mistakes.length - SHOWN_MISTAKES
   return (
     <>
-      <Lead title={draft.name || t('document.preview')} />
       <Block>
+        <Lead title={draft.name || t('document.preview')} />
         <ul role="alert" className="grid gap-3 text-destructive">
           {mistakes.slice(0, SHOWN_MISTAKES).map((mistake, index) => (
             <li key={index} className="break-words">
@@ -224,33 +229,33 @@ function Invalid({
           ))}
           {more > 0 ? <li>{t('mistake.more', { count: more })}</li> : null}
         </ul>
+        <div className="grid gap-2">
+          <CopyButton
+            text={mistakesRequest(t, day, mistakes)}
+            label={t('document.copyErrors')}
+            copied={t('document.copied')}
+          />
+          <Button asChild variant="secondary">
+            <Link
+              to={NEW_EDITOR}
+              state={{
+                ...openedFrom(location),
+                handover: { check, programId } satisfies Handover,
+              }}
+            >
+              {t('document.fix')}
+            </Link>
+          </Button>
+          <Button asChild variant="ghost">
+            <Link
+              to={programId ? updateAddress(programId) : NEW_BY_ASSISTANT}
+              replace
+            >
+              {t('document.another')}
+            </Link>
+          </Button>
+        </div>
       </Block>
-      <div className="grid gap-2 px-4 md:px-0">
-        <CopyButton
-          text={mistakesRequest(t, day, mistakes)}
-          label={t('document.copyErrors')}
-          copied={t('document.copied')}
-        />
-        <Button asChild variant="secondary">
-          <Link
-            to={NEW_EDITOR}
-            state={{
-              ...openedFrom(location),
-              handover: { check, programId } satisfies Handover,
-            }}
-          >
-            {t('document.fix')}
-          </Link>
-        </Button>
-        <Button asChild variant="ghost">
-          <Link
-            to={programId ? updateAddress(programId) : NEW_BY_ASSISTANT}
-            replace
-          >
-            {t('document.another')}
-          </Link>
-        </Button>
-      </div>
     </>
   )
 }

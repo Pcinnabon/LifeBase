@@ -26,14 +26,39 @@ export function SetupPage() {
   if (!first && !save.isPending) return <Navigate to={TODAY} replace />
   return (
     <Page title={t('sections.workouts.title')} section="workouts" close={close}>
-      <Lead title={s('setup.title')}>{s('setup.text')}</Lead>
       <SampleRows
+        heading={
+          <div className="pt-3 pb-1">
+            <Lead title={s('setup.title')}>{s('setup.text')}</Lead>
+          </div>
+        }
         linkOf={(document) => ({
           to: NEW_PREVIEW,
           state: { ...from, handover: { document } satisfies Handover },
         })}
       />
-      <Block rows title={s('setup.own')}>
+      <Block
+        rows
+        title={s('setup.own')}
+        actions={
+          <>
+            {save.error ? (
+              <p role="alert" className="text-sm text-destructive lg:w-full">
+                {errorMessage(t, save.error)}
+              </p>
+            ) : null}
+            <Button
+              variant="ghost"
+              pending={save.isPending}
+              onClick={() =>
+                finish(() => void navigate(TODAY, { replace: true }))
+              }
+            >
+              {s('setup.skip')}
+            </Button>
+          </>
+        }
+      >
         <RowLink
           section="workouts"
           icon={Sparkles}
@@ -51,20 +76,6 @@ export function SetupPage() {
           state={from}
         />
       </Block>
-      {save.error ? (
-        <p role="alert" className="px-4 text-sm text-destructive md:px-1">
-          {errorMessage(t, save.error)}
-        </p>
-      ) : null}
-      <div className="grid px-4 md:px-0">
-        <Button
-          variant="ghost"
-          pending={save.isPending}
-          onClick={() => finish(() => void navigate(TODAY, { replace: true }))}
-        >
-          {s('setup.skip')}
-        </Button>
-      </div>
     </Page>
   )
 }

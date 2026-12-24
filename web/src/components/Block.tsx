@@ -12,6 +12,7 @@ export function Block({
   heading,
   title,
   rows = false,
+  actions,
   className,
   children,
   ...props
@@ -20,6 +21,9 @@ export function Block({
   heading?: ReactNode
   title?: string
   rows?: boolean
+  /** Buttons under the rows or the text: one under another on a phone, side by side on a
+   * computer. */
+  actions?: ReactNode
 }) {
   return (
     <section
@@ -44,6 +48,16 @@ export function Block({
       ) : (
         children
       )}
+      {actions ? (
+        <div
+          className={cn(
+            'grid gap-2 empty:hidden lg:flex lg:flex-wrap',
+            rows && 'pt-2 pb-3',
+          )}
+        >
+          {actions}
+        </div>
+      ) : null}
     </section>
   )
 }

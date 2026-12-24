@@ -9,8 +9,8 @@
   gap: 6px 16px;
   padding: 0 20px 14px;
 }
-.page-bar-tabs + .session-progress {
-  padding-top: 14px;
+.session-progress:has(+ .page-bar-tabs) {
+  padding-bottom: 2px;
 }
 .session-progress b {
   font: 700 1.375rem/1 var(--font-heading);

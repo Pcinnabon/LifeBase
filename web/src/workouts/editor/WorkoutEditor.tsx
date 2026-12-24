@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Block } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { Button } from '@/components/ui/button'
 import { MAX_VARIANTS } from '../limits'
@@ -14,11 +15,14 @@ export function WorkoutEditor({
   open,
   onOpen,
   onChange,
+  children,
 }: {
   workout: WorkoutDraft
   open: OpenPart | null
   onOpen: (part: OpenPart | null) => void
   onChange: (workout: WorkoutDraft) => void
+  /** Under its own buttons. */
+  children?: ReactNode
 }) {
   const { t } = useTranslation('workouts')
   const { t: day } = useTranslation('today')
@@ -56,7 +60,7 @@ export function WorkoutEditor({
   return (
     <>
       {variants.length > 1 ? (
-        <div className="px-4 md:px-0">
+        <Block>
           <Choices
             label={t('session.version')}
             options={variants.map((item) => ({
@@ -66,7 +70,7 @@ export function WorkoutEditor({
             value={variant.key}
             onChange={setChosen}
           />
-        </div>
+        </Block>
       ) : null}
       <VariantEditor
         key={variant.key}
@@ -82,8 +86,7 @@ export function WorkoutEditor({
             ),
           })
         }
-      />
-      <div className="grid gap-2 px-4 md:px-0">
+      >
         {separate(workout).variants.length < MAX_VARIANTS ? (
           <Button type="button" variant="ghost" onClick={add}>
             <Plus />
@@ -100,7 +103,8 @@ export function WorkoutEditor({
                 })}
           </Button>
         ) : null}
-      </div>
+        {children}
+      </VariantEditor>
     </>
   )
 }

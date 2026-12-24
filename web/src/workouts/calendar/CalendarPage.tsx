@@ -90,6 +90,16 @@ export function CalendarPage() {
                   fullDayText(selected, i18n.language),
                   i18n.language,
                 )}
+                actions={
+                  active.length > 0 ? (
+                    <Button
+                      variant="secondary"
+                      onClick={() => setMarking(true)}
+                    >
+                      {t('bulk.title')}
+                    </Button>
+                  ) : null
+                }
               >
                 {entries.length === 0 ? (
                   <p className="py-3 text-muted-foreground">
@@ -109,13 +119,6 @@ export function CalendarPage() {
             ) : (
               <PageLoading shape="rows" />
             )}
-            {active.length > 0 ? (
-              <div className="grid px-4 md:px-0">
-                <Button variant="secondary" onClick={() => setMarking(true)}>
-                  {t('bulk.title')}
-                </Button>
-              </div>
-            ) : null}
           </div>
         </div>
       )}

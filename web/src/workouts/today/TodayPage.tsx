@@ -130,9 +130,9 @@ function Tasks({
   )
   return (
     <>
-      <div className="grid gap-3 px-4 empty:hidden md:px-0">
+      <Block className="empty:hidden">
         <RefusedChanges />
-      </div>
+      </Block>
       {offered ? <Offer item={offered} /> : null}
       {lead ? (
         <LeadTask key={lead.program_id} item={lead} date={date} />
@@ -167,26 +167,48 @@ function LeadTask({ item, date }: { item: TodayProgram; date: string }) {
   const { session, choices } = item
   if (session) {
     return (
-      <>
+      <Block
+        actions={
+          <Button asChild className="lg:min-w-50">
+            <Link to={sessionAddress(session.id)} state={openedFrom(location)}>
+              {s('today.resume')}
+            </Link>
+          </Button>
+        }
+      >
         <Lead title={item.name} caption={s('today.open')}>
           {s('today.openSets', {
             done: session.done_sets,
             total: session.total_sets,
           })}
         </Lead>
-        <div className="grid gap-2 px-4 md:px-0 lg:flex">
-          <Button asChild className="lg:min-w-50">
-            <Link to={sessionAddress(session.id)} state={openedFrom(location)}>
-              {s('today.resume')}
-            </Link>
-          </Button>
-        </div>
-      </>
+      </Block>
     )
   }
   const [plan] = choices
   return (
-    <>
+    <Block
+      actions={
+        <>
+          <Button
+            className="lg:min-w-50"
+            pending={start.isPending && !choosing}
+            onClick={() => begin()}
+          >
+            {s('today.start')}
+          </Button>
+          {choices.length > 1 ? (
+            <Button
+              variant="ghost"
+              aria-haspopup="dialog"
+              onClick={() => setChoosing(true)}
+            >
+              {s('today.another')}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
       <Lead
         title={item.name}
         caption={s('today.date', { date: dayMonthText(date, i18n.language) })}
@@ -203,28 +225,10 @@ function LeadTask({ item, date }: { item: TodayProgram; date: string }) {
           .join(' · ')}
       </Lead>
       {start.error && !choosing ? (
-        <p role="alert" className="px-4 text-sm text-destructive md:px-0">
+        <p role="alert" className="text-sm text-destructive">
           {errorMessage(t, start.error)}
         </p>
       ) : null}
-      <div className="grid gap-2 px-4 md:px-0 lg:flex">
-        <Button
-          className="lg:min-w-50"
-          pending={start.isPending && !choosing}
-          onClick={() => begin()}
-        >
-          {s('today.start')}
-        </Button>
-        {choices.length > 1 ? (
-          <Button
-            variant="ghost"
-            aria-haspopup="dialog"
-            onClick={() => setChoosing(true)}
-          >
-            {s('today.another')}
-          </Button>
-        ) : null}
-      </div>
       <ChooseSheet
         item={item}
         start={start}
@@ -232,7 +236,7 @@ function LeadTask({ item, date }: { item: TodayProgram; date: string }) {
         open={choosing}
         onOpenChange={setChoosing}
       />
-    </>
+    </Block>
   )
 }
 
@@ -254,12 +258,14 @@ function NothingLeft({
     a.next_date.localeCompare(b.next_date),
   )
   return (
-    <Lead
-      title={t(finished.length > 0 ? 'today.done' : 'today.rest')}
-      caption={t('today.date', { date: dayMonthText(date, i18n.language) })}
-    >
-      {t('today.next', { name: next.name, day: dayName(next.next_date) })}
-    </Lead>
+    <Block>
+      <Lead
+        title={t(finished.length > 0 ? 'today.done' : 'today.rest')}
+        caption={t('today.date', { date: dayMonthText(date, i18n.language) })}
+      >
+        {t('today.next', { name: next.name, day: dayName(next.next_date) })}
+      </Lead>
+    </Block>
   )
 }
 
@@ -415,6 +421,7 @@ function OtherProgram({
       ) : null}
       <Button
         variant="secondary"
+        className="lg:justify-self-start"
         pending={start.isPending}
         onClick={() => begin()}
       >

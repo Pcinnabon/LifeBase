@@ -131,7 +131,6 @@ function Weight({
     <>
       <Block>
         <Lead
-          bare
           title={t('weight.kg', {
             weight: kgNumber(latest.weight_kg, language),
           })}

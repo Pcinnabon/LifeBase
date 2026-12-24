@@ -55,9 +55,9 @@ export function StatsPage() {
   )
   return (
     <SectionPage tab="stats" wide>
-      <div className="grid gap-3 px-4 md:px-0">
+      <Block className="gap-3">
         <Choices
-          className="md:max-w-155"
+          className="lg:max-w-90"
           label={t('stats.period')}
           options={PERIODS.map((value) => ({
             value,
@@ -71,7 +71,10 @@ export function StatsPage() {
           value={programId}
           onChange={(program) => show({ program })}
         />
-      </div>
+        {stats.data && daysOf(stats.data) > 0 ? (
+          <Regularity stats={stats.data} />
+        ) : null}
+      </Block>
       {stats.data ? (
         <Results stats={stats.data} onAll={() => show({ period: 'all' })} />
       ) : stats.isError ? (
@@ -83,21 +86,57 @@ export function StatsPage() {
   )
 }
 
+/** How many days of the period had a workout or missed one. */
+function daysOf({ total: { done, partial, missed } }: WorkoutStats): number {
+  return (
+    done +
+    partial +
+    (missed.skipped_unable ?? 0) +
+    (missed.skipped_unwilling ?? 0) +
+    (missed.none ?? 0)
+  )
+}
+
+/** The share of the planned days that were trained. */
+function Regularity({
+  stats,
+  stats: { period, first, last, total },
+}: {
+  stats: WorkoutStats
+}) {
+  const { t, i18n } = useTranslation('workouts')
+  const { language } = i18n
+  const { done, missed, completion } = total
+  const unable = missed.skipped_unable ?? 0
+  return (
+    <Lead
+      title={completion === null ? '—' : percentText(completion, language)}
+      caption={
+        period === 'all' ? t('stats.allTime') : rangeText(first, last, language)
+      }
+    >
+      {[
+        t('stats.done', { done, count: daysOf(stats) - unable }),
+        unable > 0 ? t('stats.unable', { count: unable }) : null,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    </Lead>
+  )
+}
+
 function Results({
-  stats: { period, first, last, total, programs },
+  stats,
+  stats: { period, total, programs },
   onAll,
 }: {
   stats: WorkoutStats
   onAll: () => void
 }) {
-  const { t, i18n } = useTranslation('workouts')
+  const { t } = useTranslation('workouts')
   const { t: home } = useTranslation('today')
-  const { language } = i18n
-  const { done, partial, missed, completion } = total
-  const unable = missed.skipped_unable ?? 0
-  const unwilling = missed.skipped_unwilling ?? 0
-  const none = missed.none ?? 0
-  if (done + partial + unable + unwilling + none === 0) {
+  const { partial, missed } = total
+  if (daysOf(stats) === 0) {
     return (
       <Summary
         art={<LiftArt />}
@@ -113,58 +152,41 @@ function Results({
     )
   }
   return (
-    <>
-      <Lead
-        title={completion === null ? '—' : percentText(completion, language)}
-        caption={
-          period === 'all'
-            ? t('stats.allTime')
-            : rangeText(first, last, language)
-        }
+    <div className="split">
+      <Block
+        title={t(total.bucket === 'day' ? 'stats.byDay' : 'stats.byMonth')}
       >
-        {[
-          t('stats.done', { done, count: done + partial + unwilling + none }),
-          unable > 0 ? t('stats.unable', { count: unable }) : null,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </Lead>
-      <div className="split">
-        <Block
-          title={t(total.bucket === 'day' ? 'stats.byDay' : 'stats.byMonth')}
-        >
-          <Bars total={total} />
-          <div className="divide-y divide-(--outline-variant)">
-            <Row
-              title={t('stats.sets')}
-              value={`${total.sets_done} / ${total.sets_total}`}
-            />
-            <Row title={t('stats.partial')} value={String(partial)} />
-          </div>
-        </Block>
-        <div className="grid content-start gap-3">
-          <Block rows title={t('stats.streaks')}>
-            {programs.map(({ program_id, name, streak }) => (
-              <Row
-                key={program_id}
-                title={name}
-                value={`${streak.current} / ${streak.best}`}
-              />
-            ))}
-          </Block>
-          <Block rows title={t('stats.reasons')}>
-            <Row
-              title={home('reasons.skipped_unable')}
-              value={String(unable)}
-            />
-            <Row
-              title={home('reasons.skipped_unwilling')}
-              value={String(unwilling)}
-            />
-            <Row title={t('bulk.noReason')} value={String(none)} />
-          </Block>
+        <Bars total={total} />
+        <div className="divide-y divide-(--outline-variant)">
+          <Row
+            title={t('stats.sets')}
+            value={`${total.sets_done} / ${total.sets_total}`}
+          />
+          <Row title={t('stats.partial')} value={String(partial)} />
         </div>
+      </Block>
+      <div className="grid content-start gap-3">
+        <Block rows title={t('stats.streaks')}>
+          {programs.map(({ program_id, name, streak }) => (
+            <Row
+              key={program_id}
+              title={name}
+              value={`${streak.current} / ${streak.best}`}
+            />
+          ))}
+        </Block>
+        <Block rows title={t('stats.reasons')}>
+          <Row
+            title={home('reasons.skipped_unable')}
+            value={String(missed.skipped_unable ?? 0)}
+          />
+          <Row
+            title={home('reasons.skipped_unwilling')}
+            value={String(missed.skipped_unwilling ?? 0)}
+          />
+          <Row title={t('bulk.noReason')} value={String(missed.none ?? 0)} />
+        </Block>
       </div>
-    </>
+    </div>
   )
 }
