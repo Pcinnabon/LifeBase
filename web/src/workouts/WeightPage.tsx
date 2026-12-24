@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
+import { Skeleton } from '@/components/Skeleton'
 import { kgNumber, signedKgNumber } from './bodyWeight'
 import { useRefreshWeights } from './cache'
 import { dateText } from './format'
@@ -43,7 +44,7 @@ export function WeightPage() {
       <PeriodPicker value={period} onChange={setPeriod} />
 
       {stats.isPending ? (
-        <p className="text-muted-foreground">{t('common.loading')}</p>
+        <Skeleton shape="chart" />
       ) : stats.isError ? (
         <p role="alert" className="text-destructive">
           {errorMessage(t, stats.error)}
@@ -202,7 +203,7 @@ function HistoryPage({
   const { t, i18n } = useTranslation()
   const list = useListBodyWeights({ limit: HISTORY_PAGE, offset })
   if (list.isPending) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return <Skeleton />
   }
   if (list.isError) {
     return (

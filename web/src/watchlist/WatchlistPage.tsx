@@ -18,11 +18,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { errorMessage } from '@/i18n/errors'
 import { useWatchlistCache } from './cache'
 import { EntryList } from './entries/EntryList'
 import { QuickRateButton } from './entries/QuickRateDialog'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { PageLoading } from '@/components/PageLoading'
+import { LoadFailed } from '@/components/LoadFailed'
 import { WATCHLISTS_PAGE } from './limits'
 import { LabelsDialog } from './LabelsDialog'
 import { MembersDialog } from './MembersDialog'
@@ -41,18 +42,15 @@ export function WatchlistPage() {
   const several = (all.data?.total ?? 0) > 1
 
   if (query.isPending) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return <PageLoading count={6} />
   }
   if (query.isError) {
     return (
-      <div className="space-y-3">
-        <p role="alert" className="text-destructive">
-          {errorMessage(t, query.error)}
-        </p>
+      <LoadFailed error={query.error} onRetry={() => void query.refetch()}>
         <Button asChild variant="secondary">
           <Link to="/watchlist">{t('watchlist.allWatchlists')}</Link>
         </Button>
-      </div>
+      </LoadFailed>
     )
   }
   const watchlist = query.data

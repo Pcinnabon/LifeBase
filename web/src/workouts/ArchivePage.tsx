@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useListPrograms } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { Skeleton } from '@/components/Skeleton'
 import { ProgramCard } from './WorkoutsPage'
 
 const ARCHIVE_PAGE = { status: 'archived', limit: 100 } as const
@@ -23,7 +24,7 @@ export function ArchivePage() {
         <p className="text-muted-foreground">{t('workouts.archive.text')}</p>
       </div>
       {query.isPending ? (
-        <p className="text-muted-foreground">{t('common.loading')}</p>
+        <Skeleton shape="cards" />
       ) : query.isError ? (
         <p role="alert" className="text-destructive">
           {errorMessage(t, query.error)}

@@ -18,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { errorMessage } from '@/i18n/errors'
+import { Page } from '@/layout/Page'
 import { SECTIONS, type Section } from '@/sections'
 
 export function SectionsPage() {
@@ -27,7 +28,7 @@ export function SectionsPage() {
   const navigate = useNavigate()
   const [selected, select] = useState<Section>()
   function name(section: Section) {
-    return t(section.id === 'watchlist' ? 'nav.movies' : section.title)
+    return t(section.title)
   }
   function update(section: Section, enable: boolean) {
     const next = enable
@@ -49,7 +50,7 @@ export function SectionsPage() {
     </p>
   )
   return (
-    <div className="screen-in mx-auto grid max-w-2xl gap-3">
+    <Page title={t('nav.sections')} profile className="px-3 md:px-6">
       {[true, false].map((active) =>
         SECTIONS.filter((s) => enabled.includes(s.id) === active).map(
           (section) => {
@@ -157,6 +158,6 @@ export function SectionsPage() {
           </DialogContent>
         )}
       </Dialog>
-    </div>
+    </Page>
   )
 }

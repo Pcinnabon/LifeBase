@@ -8,7 +8,6 @@
   },
   "nav": {
     "label": "Main navigation",
-    "home": "Home",
     "profile": "Profile",
     "sections": "Sections",
     "today": "Today",
@@ -18,18 +17,16 @@
     "options": "{{name}} options",
     "confirm": "Disable {{name}}?",
     "keep": "Your data will be kept. You can enable the section again at any time.",
-    "skip": "Skip",
-    "movies": "Movies"
+    "skip": "Skip"
   },
   "home": {
-    "title": "Today",
     "emptyTitle": "No sections yet",
     "emptyText": "Choose the sections you want to use to see their tasks here.",
     "openSections": "Choose sections"
   },
   "sections": {
     "watchlist": {
-      "title": "Watchlist",
+      "title": "Watchlists",
       "summary": "Movies, series and anime to watch together."
     },
     "workouts": {
@@ -246,7 +243,8 @@
     "next": "Next",
     "save": "Save",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "saving": "Saving…"
   },
   "theme": {
     "label": "Theme",
@@ -258,14 +256,14 @@
     "label": "Time zone",
     "notSet": "Not set",
     "hint": "Workouts, practices and body weight are dated by this time zone. A new day starts at midnight.",
-    "promptLabel": "Time zone change",
-    "prompt": "This device is in another time zone: {{device}}. Your workouts are dated by the profile’s time zone, {{profile}}.",
-    "switch": "Switch to this time zone",
-    "notNow": "Not now"
+    "prompt": "Time zone of this device: {{device}}. Your days follow the one in your profile: {{profile}}.",
+    "switch": "Switch",
+    "changed": "Time zone updated"
   },
   "notFound": {
     "title": "Page not found",
-    "home": "Go to the home page"
+    "text": "The address may have a typo, or the page was deleted.",
+    "home": "Go to Today"
   },
   "auth": {
     "signInWithGoogle": "Sign in with Google",
@@ -916,18 +914,30 @@
       "saveAnyway": "Save"
     },
     "outbox": {
-      "waiting_one": "{{count}} workout change waits to be sent: it goes to the server once you are back online.",
-      "waiting_other": "{{count}} workout changes wait to be sent: they go to the server once you are back online.",
       "waitingHere": "Saved on this device: it goes to the server once you are back online.",
       "refused": "The workout marks of {{date}} were not saved. {{reason}}",
-      "dismiss": "Close"
+      "check": "Check"
     }
   },
   "pwa": {
-    "updateLabel": "New version",
-    "updateText": "A new version of LifeBase is ready.",
-    "reload": "Reload",
-    "later": "Later",
-    "offline": "No network: showing the data loaded last. Workouts and practices can still be started, ticked off and finished: the marks are sent once you are back online. Other changes are unavailable."
+    "updateText": "A new version is ready",
+    "reload": "Reload"
+  },
+  "network": {
+    "offline": "You’re offline",
+    "sending": "Sending changes",
+    "reconnect": "Reconnect to make changes",
+    "workoutsLater": "Workout changes will sync by themselves",
+    "waiting_one": "{{count}} change will sync later",
+    "waiting_other": "{{count}} changes will sync later",
+    "refresh": "Refresh",
+    "notSaved": "This page is not on the device yet."
+  },
+  "loadFailed": {
+    "title": "Could not load"
+  },
+  "leaveGuard": {
+    "title": "Save changes?",
+    "discard": "Don’t save"
   }
 }

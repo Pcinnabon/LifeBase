@@ -27,6 +27,7 @@ export const PAGE_GROUPS = [
       { key: 'selection', path: 'selection' },
       { key: 'overlays', path: 'overlays' },
       { key: 'cards', path: 'cards' },
+      { key: 'frame', path: 'frame' },
     ],
   },
   {

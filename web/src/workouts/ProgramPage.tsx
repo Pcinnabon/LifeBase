@@ -4,8 +4,9 @@ import { useParams } from 'react-router'
 import { useGetProgram, type DayType, type WarmupItem } from '@/api/generated'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
+import { PageLoading } from '@/components/PageLoading'
+import { LoadFailed } from '@/components/LoadFailed'
 import { BackToSection } from './BackToSection'
 import { dateText, dayText, doseText, phaseWeeks, weekdaysText } from './format'
 import { asTrainingProgram, type TrainingProgram } from './kinds'
@@ -19,21 +20,15 @@ import { ProgramActions } from './ProgramActions'
 /** One program: its schedule, phases, day types with their variants and loads; or one
  * practice. */
 export function ProgramPage() {
-  const { t } = useTranslation()
   const { programId = '' } = useParams()
   const query = useGetProgram(programId)
 
   if (query.isPending) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return <PageLoading />
   }
   if (query.isError) {
     return (
-      <div className="space-y-3">
-        <BackToSection />
-        <p role="alert" className="text-destructive">
-          {errorMessage(t, query.error)}
-        </p>
-      </div>
+      <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
     )
   }
   const { definition } = query.data

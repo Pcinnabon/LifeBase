@@ -25,7 +25,8 @@ function stopProbe(): void {
   }
 }
 
-async function checkServer(): Promise<void> {
+/** Asks whether the server answers again; the app goes online if it does. */
+export async function checkServer(): Promise<void> {
   try {
     const response = await fetch(PROBE_URL, { credentials: 'same-origin' })
     if (response.ok) reportConnection()

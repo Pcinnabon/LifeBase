@@ -19,6 +19,8 @@ import { errorMessage } from '@/i18n/errors'
 import { useHoldAppUpdate } from '@/pwa/hold'
 import { useWakeLock } from '@/pwa/wakeLock'
 import { cn } from '@/lib/utils'
+import { PageLoading } from '@/components/PageLoading'
+import { LoadFailed } from '@/components/LoadFailed'
 import { useRefreshWorkouts } from './cache'
 import { doseText } from './format'
 import {
@@ -45,21 +47,18 @@ import { useWorkoutTimer } from './useWorkoutTimer'
 /** One logged workout: warmup, exercises with their sets as cells, finishing; a
  * practice's day as a checklist of its items. */
 export function WorkoutSessionPage() {
-  const { t } = useTranslation()
   const { sessionId = '' } = useParams()
   const query = useGetWorkoutSession(sessionId)
 
   if (query.isPending) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return <PageLoading />
   }
   if (query.isError) {
     return (
-      <div className="space-y-3">
+      <>
         <BackLink />
-        <p role="alert" className="text-destructive">
-          {errorMessage(t, query.error)}
-        </p>
-      </div>
+        <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+      </>
     )
   }
   return <WorkoutView workout={query.data} />

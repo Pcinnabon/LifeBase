@@ -99,7 +99,7 @@ test('opens without a network and shows the data loaded last', async ({
   // The page comes from the service worker, the data from IndexedDB.
   await expect(page.getByText('No sections yet')).toBeVisible()
   await expect(
-    page.getByRole('status').filter({ hasText: 'No network' }),
+    page.getByRole('status').filter({ hasText: 'You’re offline' }),
   ).toBeVisible()
   // The bottom tab bar is there and inside the screen.
   const tabBar = page.getByRole('navigation').last()

@@ -30,6 +30,7 @@ import { errorMessage } from '@/i18n/errors'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { useRefreshWatchlists } from './cache'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Skeleton } from '@/components/Skeleton'
 import { InviteLink } from './InviteLink'
 
 /** A watchlist has at most 50 members and 20 open invites: one page shows them all. */
@@ -68,7 +69,7 @@ function MembersBody({ watchlist }: { watchlist: WatchlistResponse }) {
         </p>
       ) : null}
       {members.isPending ? (
-        <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+        <Skeleton count={3} />
       ) : (
         <ul className="space-y-3">
           {members.data?.items.map((member) => (

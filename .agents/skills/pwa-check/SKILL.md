@@ -5,7 +5,7 @@ description: Checks for the LifeBase installable web app (PWA), covering the ser
 
 # PWA checks
 
-The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/UpdateBanner.tsx` offers a new version, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout), `web/src/pwa/wakeLock.ts` keeps the screen on during an open workout, `web/src/pwa/notifications.ts` shows the experimental timer notifications (every signal of a workout's or practice's timer), and `web/public/sw-notifications.js` (added to the generated worker by `workbox.importScripts`) handles a tap on it. The service worker exists only in the build: `npm --prefix web run dev` has none.
+The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/AppUpdate.tsx` looks after new versions on every page, `web/src/pwa/UpdateBanner.tsx` offers one on Today, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout), `web/src/pwa/wakeLock.ts` keeps the screen on during an open workout, `web/src/pwa/notifications.ts` shows the experimental timer notifications (every signal of a workout's or practice's timer), and `web/public/sw-notifications.js` (added to the generated worker by `workbox.importScripts`) handles a tap on it. The service worker exists only in the build: `npm --prefix web run dev` has none.
 
 ## Rules that never change
 
@@ -39,7 +39,7 @@ Open `https://localhost` in the built-in browser and sign in with `scripts/dev_s
 
 ## 3. A new version
 
-Rebuild with any visible change (`docker compose ... up --build -d`) and reload the old page without touching it: within a few seconds it switches to the new version by itself, with no banner. Rebuild again, open the old page and tap anywhere first, then wait for the hourly check or reload and tap at once: the banner "A new version of LifeBase is ready" appears; "Reload" switches to the new version, "Later" hides it until the next launch. On an open workout's page the banner does not appear; it appears after the workout is finished. After a real release, check the same on the production site.
+Rebuild with any visible change (`docker compose ... up --build -d`) and reload the old page without touching it: within a few seconds it switches to the new version by itself, with no banner. Rebuild again, open the old page and tap anywhere first, then wait for the hourly check or reload and tap at once: the banner "A new version is ready" appears on Today; "Reload" switches to the new version, the cross hides it until the next launch. Other pages do not show it. An open workout's page holds the update, and while workout changes wait to be sent Today does not show the banner either. After a real release, check the same on the production site.
 
 ## 4. Install on Android (the author's phone)
 
@@ -59,8 +59,8 @@ In the built-in browser the pane itself refuses the wake lock and notifications:
 
 In a browser (the built-in browser in Claude Code; otherwise the author's browser), signed in as the local test account, on the built site (`web-build` in `.claude/launch.json`) or the development server:
 - open a few pages, then read IndexedDB `keyval-store` / `keyval`, key `lifebase:query-cache`: its `clientState.queries` lists their API addresses;
-- simulate a network that carries nothing: replace `window.fetch` with one that rejects `/api/` requests with `TypeError`, then open a page not loaded yet: the notice "No network: showing the data loaded last" appears; pages opened before still show their data, a change (for example saving a weight) fails at once with "No connection to the server";
-- give `fetch` back (a function from a hidden same-origin iframe): within about 10 seconds the notice goes away;
+- simulate a network that carries nothing: replace `window.fetch` with one that rejects `/api/` requests with `TypeError`, then open a page not loaded yet: the top bar says "You're offline" with "Refresh"; pages opened before still show their data, a change (for example saving a weight) fails at once with "No connection to the server";
+- give `fetch` back (a function from a hidden same-origin iframe): within about 10 seconds, or at once after "Refresh", the line goes away;
 - sign out: the saved entry holds no queries.
 
 The built-in browser does not open `localhost` while its server is stopped, even when the service worker could answer: a reload with the network really off is checked on the author's phone (airplane mode, then open the installed app).

@@ -8,6 +8,7 @@ import { CardsPage } from './pages/CardsPage'
 import { ChipsPage } from './pages/ChipsPage'
 import { ColorsPage } from './pages/ColorsPage'
 import { FieldsPage } from './pages/FieldsPage'
+import { FramePage } from './pages/FramePage'
 import { IconsPage } from './pages/IconsPage'
 import { IllustrationsPage } from './pages/IllustrationsPage'
 import { MotionPage } from './pages/MotionPage'
@@ -38,6 +39,7 @@ const COMPONENTS: Record<PageKey, React.ComponentType> = {
   selection: SelectionPage,
   overlays: OverlaysPage,
   cards: CardsPage,
+  frame: FramePage,
   sections: SectionsPage,
 }
 

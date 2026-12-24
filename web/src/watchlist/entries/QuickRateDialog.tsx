@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/Skeleton'
 import { useRefreshEntries } from '../cache'
 import { GENRE_CLASSES } from './colors'
 import { posterUrl } from './posters'
@@ -91,7 +92,7 @@ function QuickRate({
     return (
       <>
         <DialogTitle>{t('entries.quickRate.title')}</DialogTitle>
-        <p className="text-muted-foreground">{t('common.loading')}</p>
+        <Skeleton count={1} />
       </>
     )
   }

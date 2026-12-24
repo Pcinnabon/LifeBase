@@ -12,7 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { errorMessage } from '@/i18n/errors'
+import { PageLoading } from '@/components/PageLoading'
+import { LoadFailed } from '@/components/LoadFailed'
 import { dateText, weekdaysText } from './format'
 import { TodaySection } from './TodaySection'
 
@@ -46,18 +47,11 @@ function ProgramsOverview() {
   const archive = useListPrograms(ARCHIVE_COUNT)
 
   if (active.isPending) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return <PageLoading shape="cards" />
   }
   if (active.isError) {
     return (
-      <div className="space-y-3">
-        <p role="alert" className="text-destructive">
-          {errorMessage(t, active.error)}
-        </p>
-        <Button variant="secondary" onClick={() => void active.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </div>
+      <LoadFailed error={active.error} onRetry={() => void active.refetch()} />
     )
   }
   const programs = active.data.items

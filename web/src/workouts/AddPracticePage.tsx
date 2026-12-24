@@ -7,6 +7,7 @@ import { ApiError } from '@/api/http'
 import { useCurrentUser } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { Skeleton } from '@/components/Skeleton'
 import { useRefreshPrograms } from './cache'
 import { scheduleFits, WEEKDAYS, type Schedule } from './format'
 import { PracticeEditor } from './PracticeEditor'
@@ -146,9 +147,7 @@ function PracticeChoiceStep({
 
   return (
     <div className="space-y-3">
-      {samples.isPending ? (
-        <p className="text-muted-foreground">{t('common.loading')}</p>
-      ) : null}
+      {samples.isPending ? <Skeleton shape="cards" /> : null}
       {samples.isError ? (
         <p role="alert" className="text-destructive">
           {errorMessage(t, samples.error)}

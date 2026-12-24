@@ -1,0 +1,326 @@
+/* The frame of a page: the top bar, the bottom bar of a phone, short messages, loading. */
+
+/* The top bar takes the section's colour; on shared screens it is white (data-plain). */
+.page-bar {
+  --bar: var(--tone);
+  --bar-ink: var(--on-tone);
+  --bar-soft: color-mix(in srgb, var(--on-tone) 86%, var(--tone));
+  --bar-field: color-mix(in srgb, var(--on-tone) 16%, var(--tone));
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding-top: env(safe-area-inset-top);
+  background: var(--bar);
+  color: var(--bar-ink);
+  transition:
+    background-color var(--duration-base) var(--motion-ease-out),
+    color var(--duration-base) var(--motion-ease-out);
+}
+.page-bar[data-plain] {
+  --bar: var(--surface-container);
+  --bar-ink: var(--on-surface);
+  --bar-soft: var(--on-surface-variant);
+  --bar-field: var(--surface);
+}
+.page-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 0 8px 0 20px;
+}
+.page-bar-row[data-nested] {
+  padding-left: 8px;
+}
+.page-bar-title {
+  overflow: hidden;
+  font: 700 1.1875rem/1.5rem var(--font-heading);
+  letter-spacing: -0.035em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-bar-sub {
+  margin-top: 3px;
+  color: var(--bar-soft);
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+}
+/* Controls of the bar take its text colour and never a fill of their own. */
+.page-bar [data-slot='button'][data-variant='ghost'] {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: none;
+  color: inherit;
+}
+.page-bar :is(a, button):focus-visible {
+  outline: 2px solid var(--bar-ink);
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.page-bar .page-bar-save[data-slot='button'] {
+  animation: bar-save-in var(--duration-base) var(--motion-ease-out) backwards;
+}
+.page-bar[data-plain] .page-bar-save[data-slot='button'] {
+  color: var(--on-primary-container);
+}
+.page-bar-save svg {
+  width: 26px;
+  height: 26px;
+}
+.page-bar-save:disabled:not([aria-busy]) {
+  opacity: 0.4;
+}
+@keyframes bar-save-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+.page-bar-tabs {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 0 20px;
+  scrollbar-width: none;
+}
+.page-bar-tabs > :is(a, button) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  color: var(--bar-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.page-bar-tabs > [aria-current='page'] {
+  box-shadow: inset 0 -3px var(--bar-ink);
+  color: var(--bar-ink);
+  font-weight: 700;
+}
+/* Stays at the right edge while the tabs scroll under it. */
+.page-bar-pinned {
+  position: sticky;
+  right: -20px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  margin: 0 -20px 0 auto;
+  background: linear-gradient(90deg, transparent, var(--bar) 14px);
+}
+
+/* Being offline is part of the bar and has its colour. */
+.page-bar-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 12px 20px;
+}
+.page-bar-tabs + .page-bar-strip {
+  padding-top: 10px;
+}
+.page-bar-strip :is(strong, span) {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+.page-bar-strip span {
+  color: var(--bar-soft, var(--on-surface-variant));
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.page-bar-strip button {
+  flex: none;
+  height: 2.75rem;
+  padding: 0 12px;
+  font-weight: 600;
+}
+.page-bar-strip button:disabled {
+  opacity: 0.6;
+}
+
+@media (min-width: 60rem) {
+  .page-bar-row {
+    gap: 10px;
+    min-height: 80px;
+    padding: 0 20px 0 32px;
+  }
+  .page-bar-row[data-nested] {
+    padding-left: 20px;
+  }
+  .page-bar-title {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
+  }
+  .page-bar-tabs {
+    gap: 28px;
+    padding: 0 32px;
+  }
+  .page-bar-tabs > :is(a, button) {
+    font-size: 0.9375rem;
+  }
+  .page-bar-strip {
+    padding-inline: 32px 20px;
+  }
+}
+
+/* The main task of Today continues the bar. */
+[data-hero] {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+
+/* A page that a drawing fills has one colour for the bar, the content and the menu. */
+[data-app]:has([data-summary]) {
+  --background: var(--calm);
+  --card: var(--calm-card);
+}
+[data-app]:has([data-summary]) :is(.page-bar, .bottom-bar, .side-menu) {
+  --bar: var(--calm);
+  --bar-ink: var(--on-surface);
+  --bar-soft: var(--on-surface-variant);
+  --bar-field: var(--calm-card);
+  background: var(--calm);
+}
+[data-app]:has([data-summary]) .side-menu {
+  border-right: 1px solid var(--outline-variant);
+}
+
+/* The page says itself that there is no network; changes that wait stay named. */
+[data-app]:has([data-scene='offline']) .page-bar-strip:has(button) {
+  display: none;
+}
+
+/* The bottom bar of a phone. The open tab is told by its colour and a short line at the
+   top edge that slides between the tabs. */
+.bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: var(--surface-container);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-bar-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 50%;
+  transition: translate var(--duration-base) var(--motion-ease-draw);
+}
+.bottom-bar-line::before {
+  justify-self: center;
+  width: 40px;
+  height: 3px;
+  background: var(--primary);
+  content: '';
+}
+
+/* A short message: from the bottom edge on a phone, over the bottom bar, and from the top
+   on a wider screen. */
+.toast {
+  --away: 24px;
+  position: fixed;
+  z-index: 60;
+  /* Clear of the bottom bar and of a round button; a page with something taller at its
+     edge sets --page-bottom. */
+  bottom: calc(12px + var(--page-bottom, 72px) + env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 16px 8px 10px;
+  border-radius: var(--shape-card);
+  background: var(--sheet);
+  box-shadow: 0 2px 14px #0000001f;
+  color: var(--on-surface);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  animation: toast-in var(--duration-sheet) var(--motion-ease-sheet) backwards;
+}
+.toast[data-leaving] {
+  opacity: 0;
+  translate: 0 var(--away);
+  transition:
+    opacity calc(250ms * var(--motion-scale)) var(--motion-ease-draw),
+    translate calc(250ms * var(--motion-scale)) var(--motion-ease-draw);
+}
+.toast-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--shape-element);
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.toast button {
+  flex: none;
+  height: 2.75rem;
+  margin-right: -8px;
+  padding-inline: 12px;
+  color: var(--on-tone-container);
+  font-weight: 600;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--away);
+  }
+}
+@media (min-width: 47.5rem) {
+  .toast {
+    --away: -24px;
+    top: max(16px, env(safe-area-inset-top));
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: max-content;
+    min-width: 400px;
+    max-width: 480px;
+    margin-left: 0;
+    transform: translateX(-50%);
+  }
+}
+
+/* Loading: the shapes of the content, with one light running over all of them. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  --shine: color-mix(in srgb, var(--surface-container) 75%, transparent);
+}
+.dark .skeleton {
+  --shine: color-mix(in srgb, var(--on-surface) 9%, transparent);
+}
+.skeleton i {
+  display: block;
+  border-radius: var(--shape-element);
+  background: var(--surface-container-high);
+}
+.skeleton::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    var(--shine) 50%,
+    transparent 75%
+  );
+  content: '';
+  translate: -100% 0;
+  animation: skeleton-shine calc(1.6s * var(--motion-scale)) linear infinite;
+}
+@keyframes skeleton-shine {
+  75%,
+  100% {
+    translate: 100% 0;
+  }
+}

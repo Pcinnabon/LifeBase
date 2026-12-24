@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { syncStatusBar } from '@/layout/statusBar'
 import {
   applyTheme,
   isDark,
@@ -24,6 +25,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const update = () => {
       applyTheme(document.documentElement, isDark(mode, systemPrefersDark()))
+      syncStatusBar()
     }
     update()
     return mode === 'system' ? onSystemThemeChange(update) : undefined
