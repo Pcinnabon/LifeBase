@@ -6,6 +6,7 @@ import { Block } from '@/components/Block'
 import { TickIcon } from '@/components/TickIcon'
 import { cn } from '@/lib/utils'
 import { conditions, doseText, setText } from '../load'
+import { inColumns } from '../plan'
 import { clockText, type SetPlace } from '../timer'
 
 interface Actions {
@@ -156,7 +157,9 @@ function ExerciseBlock(props: ExerciseProps) {
         </ul>
       ) : null}
       {exercise.hint ? (
-        <p className="text-[0.9375rem]/5.5 break-words">{exercise.hint}</p>
+        <p className="text-[0.9375rem]/5.5 break-words text-muted-foreground">
+          {exercise.hint}
+        </p>
       ) : null}
       <div className="-mb-3 divide-y divide-(--outline-variant) border-t border-(--outline-variant)">
         {exercise.sets.map((set, number) => {
@@ -200,20 +203,29 @@ function ExerciseBlock(props: ExerciseProps) {
 
 /**
  * The exercises of a stage, all drawn by one rule: one set is a row and neighbours share
- * a block, several sets are a block of their own. A computer shows them in two columns.
+ * a block, several sets are a block of their own. The way on (`end`) closes the last
+ * block of rows; after an exercise with sets or two columns it has its own block.
  */
 export function Exercises({
   stage,
   index,
   marks,
+  end,
   ...actions
-}: { stage: PlanStage; index: number; marks: readonly SetMark[] } & Actions) {
+}: {
+  stage: PlanStage
+  index: number
+  marks: readonly SetMark[]
+  end: ReactNode
+} & Actions) {
+  const columns = inColumns(stage)
+  const joined = !columns && stage.exercises.at(-1)?.sets.length === 1
   const blocks: ReactNode[] = []
   let rows: ReactNode[] = []
-  const flush = () => {
+  const flush = (closing?: ReactNode) => {
     if (rows.length > 0) {
       blocks.push(
-        <Block key={blocks.length} rows>
+        <Block key={blocks.length} rows actions={closing}>
           {rows}
         </Block>,
       )
@@ -243,14 +255,17 @@ export function Exercises({
     flush()
     blocks.push(<ExerciseBlock key={blocks.length} {...props} />)
   })
-  flush()
+  flush(joined ? end : undefined)
   return (
-    <div className={cn('exercises', blocks.length > 1 && 'lg:columns-2')}>
-      {/* The gap is inside the piece that is not broken: a margin would move the top of
+    <>
+      <div className={cn('exercises', columns && 'lg:columns-2')}>
+        {/* The gap is inside the piece that is not broken: a margin would move the top of
           the second column down. */}
-      {blocks.map((block, position) => (
-        <div key={position}>{block}</div>
-      ))}
-    </div>
+        {blocks.map((block, position) => (
+          <div key={position}>{block}</div>
+        ))}
+      </div>
+      {end && !joined ? <Block actions={end} /> : null}
+    </>
   )
 }

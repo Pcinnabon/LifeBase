@@ -78,11 +78,9 @@ const graph = {
   "PROG.archive": "PROG.list Восстановить",
   "CAL.day":
     "CAL.bulk Отметить период|TRAIN.result Открыть запись",
-  "CAL.stats":
-    "Z.weight Вес",
   "Z.weight":
     "Z.goal Изменить цель|Z.history.edit Изменить запись|T5 Продолжить к тренировке",
-  "PWA.lost.unknown": "H1 На главную",
+  "PWA.lost.unknown": "H1 На «Сегодня»",
 };
 graph.C1 +=
   "|C1.empty Нет включённых|C1.all Все включены|SEC.movies Включить киносписки|SEC.health Включить здоровье|SEC.movieOff Отключить киносписки|SEC.healthOff Отключить здоровье|SEC.error Ошибка|SEC.loading Загрузка|SEC.offline Без сети";
@@ -179,12 +177,12 @@ const current = {
   "WL.filters": 25,
   "TITLE.delete": 32,
   "PROFILE.root": 0,
-  "PROFILE.data": 10,
-  "PROFILE.avatar": 23,
-  "PROFILE.ui": 32,
-  P11: 43,
-  "PROFILE.account": 52,
-  "PROFILE.about": 59,
+  "PROFILE.data": 13,
+  "PROFILE.avatar": 26,
+  "PROFILE.ui": 35,
+  P11: 46,
+  "PROFILE.account": 55,
+  "PROFILE.about": 62,
 
   C1: 0,
   "C1.empty": 1,

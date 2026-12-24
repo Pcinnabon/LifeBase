@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsRestoring, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
@@ -89,10 +89,12 @@ export function SessionGate() {
   const [searchParams] = useSearchParams()
   const state: unknown = useLocation().state
   const online = useOnline()
+  // The data saved on the device is still being read: it may know the member.
+  const restoring = useIsRestoring()
   const ended = isNotSignedIn(error)
   const expired = useForgetEndedSession(ended, user !== undefined)
 
-  if ((isPending && online) || (ended && user)) {
+  if (restoring || (isPending && online) || (ended && user)) {
     return <Opening />
   }
   if (!user) {

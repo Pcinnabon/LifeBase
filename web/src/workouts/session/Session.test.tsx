@@ -92,6 +92,28 @@ describe('an open workout', () => {
     ])
   })
 
+  it('keeps the way on in the last block of rows', async () => {
+    const { events } = open()
+    const next = await screen.findByRole('button', { name: 'Next' })
+    const block = next.closest<HTMLElement>('[data-slot=block]')!
+    expect(
+      within(block).getByRole('button', { name: 'Mark Arm circles' }),
+    ).toBeInTheDocument()
+
+    // Several sets have blocks of their own, and the way on stands under all of them.
+    await events.click(next)
+    const sets = await screen.findByRole('region', { name: 'Push-ups' })
+    expect(within(sets).queryByRole('button', { name: 'Next' })).toBeNull()
+  })
+
+  it('is put aside with the cross', async () => {
+    const { events, router } = open()
+    await screen.findByRole('button', { name: 'Next' })
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
+    await events.click(screen.getByRole('link', { name: 'Close' }))
+    expect(router.state.location.pathname).toBe('/workouts')
+  })
+
   it('switches between the full and the short version', async () => {
     const { calls, events } = open(demoRoutineToday())
     const version = within(

@@ -152,14 +152,6 @@ groupOf(21, "CAL.stats", "", (p) => {
           row("Не хочу|Don’t feel like it", year ? "5" : "0"),
           row("Без причины|No reason", "1"),
         ),
-    ) +
-    task(
-      "Вес|Weight",
-      year
-        ? "−4,1 кг за год|−4.1 kg this year"
-        : "−1,2 кг за месяц|−1.2 kg this month",
-      "Z.weight",
-      "Scale",
     );
   p("", title, () => stats(false));
   p("year", title, () => stats(true));

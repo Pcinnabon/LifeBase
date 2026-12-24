@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import {
@@ -23,14 +23,16 @@ import {
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { BarTabs } from '@/layout/BarTabs'
+import { useCloseTarget } from '@/layout/closeTarget'
 import { Page } from '@/layout/Page'
+import { cn } from '@/lib/utils'
 import { useHoldAppUpdate } from '@/pwa/hold'
 import { useOnline } from '@/pwa/online'
 import { useWakeLock } from '@/pwa/wakeLock'
 import { dayAddress, TODAY } from '../addresses'
 import { dayMonthText } from '../format'
 import { NOTE_LENGTH } from '../limits'
-import { counts, neededSets, workoutOf } from '../plan'
+import { counts, inColumns, neededSets, workoutOf } from '../plan'
 import { RefusedChanges } from '../RefusedChanges'
 import type { SetPlace } from '../timer'
 import { useWorkoutTimer } from '../useWorkoutTimer'
@@ -66,6 +68,7 @@ export function SessionPage() {
   const { t } = useTranslation()
   const { sessionId = '' } = useParams()
   const { from, result } = sessionState(useLocation().state)
+  const close = useCloseTarget()
   const query = useGetWorkoutSession(sessionId)
   // A workout that was open here goes straight to its result, with no glimpse of the
   // record in between. The address remembers it for a reload.
@@ -89,13 +92,14 @@ export function SessionPage() {
       title={t('sections.workouts.title')}
       section="workouts"
       back={from ?? TODAY}
+      close={close}
     >
       {query.isError ? (
         <>
           {/* A workout started without a network that the server did not take. */}
-          <div className="grid gap-3 px-4 empty:hidden md:px-0">
+          <Block className="empty:hidden">
             <RefusedChanges />
-          </div>
+          </Block>
           <LoadFailed
             error={query.error}
             onRetry={() => void query.refetch()}
@@ -141,6 +145,7 @@ function Session({
   const { t } = useTranslation()
   const { open, workout: plan } = workout
   const { stages } = plan
+  const close = useCloseTarget()
   const changes = useSessionChanges(workout)
   const [stage, setStage] = useState(() => firstStage(workout))
   const [about, setAbout] = useState<number | null>(null)
@@ -162,6 +167,11 @@ function Session({
   const exerciseOf = (place: SetPlace) =>
     stages[place.stage].exercises[place.exercise]
 
+  const failure = changes.error ? (
+    <p role="alert" className="w-full text-sm text-destructive">
+      {errorMessage(t, changes.error)}
+    </p>
+  ) : null
   const title = workoutOf(day, workout.program_name, plan)
   const place = open
     ? plan.total === null
@@ -175,34 +185,38 @@ function Session({
         title={workout.program_name}
         sub={[title, place].filter(Boolean).join(' · ') || undefined}
         section="workouts"
-        back={back}
+        // An open workout is put aside with the cross, a record is one level down.
+        back={open ? undefined : back}
+        close={open ? back : close}
+        closeLabel={open ? t('common.close') : undefined}
         offline={s('session.offline')}
-        className={
-          clock.timer || clock.ended?.unseen
-            ? 'max-w-260 pb-30 md:px-8 md:pb-30'
-            : 'max-w-260 md:px-8'
-        }
+        className={cn(
+          inColumns(current) && 'max-w-260 md:px-8',
+          (clock.timer || clock.ended?.unseen) && 'pb-30 md:pb-30',
+        )}
         tabs={
-          stages.length > 1 ? (
-            <BarTabs
-              label={s('session.stages')}
-              current={String(shown)}
-              tabs={stages.map((item, index) => ({
-                id: String(index),
-                label: item.name || s('session.stage', { number: index + 1 }),
-                done: isStageDone(item, index, workout),
-                onSelect: () => goTo(index),
-              }))}
-            />
-          ) : null
+          <>
+            <SessionProgress workout={workout} />
+            {stages.length > 1 ? (
+              <BarTabs
+                label={s('session.stages')}
+                current={String(shown)}
+                tabs={stages.map((item, index) => ({
+                  id: String(index),
+                  label: item.name || s('session.stage', { number: index + 1 }),
+                  done: isStageDone(item, index, workout),
+                  onSelect: () => goTo(index),
+                }))}
+              />
+            ) : null}
+          </>
         }
-        strip={<SessionProgress workout={workout} />}
       >
         {open ? <Version workout={workout} changes={changes} /> : null}
         {current.required === false ? (
-          <p className="px-4 text-muted-foreground md:px-0">
-            {s('session.optional')}
-          </p>
+          <Block>
+            <p className="text-muted-foreground">{s('session.optional')}</p>
+          </Block>
         ) : null}
         <Exercises
           stage={current}
@@ -226,25 +240,28 @@ function Session({
             })
             setExpanded(true)
           }}
+          end={
+            open ? (
+              <>
+                {failure}
+                {last ? (
+                  <Finish workout={workout} changes={changes} />
+                ) : (
+                  <Button
+                    className="lg:min-w-50"
+                    onClick={() => goTo(shown + 1)}
+                  >
+                    {s('session.next')}
+                  </Button>
+                )}
+              </>
+            ) : null
+          }
         />
-        {changes.error ? (
-          <p role="alert" className="px-4 text-sm text-destructive md:px-0">
-            {errorMessage(t, changes.error)}
-          </p>
-        ) : null}
-        {!open ? (
-          <RecordEnd workout={workout} changes={changes} back={back} />
-        ) : last ? (
-          <Finish workout={workout} changes={changes} />
-        ) : (
-          <div className="px-4 md:px-0">
-            <Button
-              className="w-full lg:w-auto lg:min-w-50"
-              onClick={() => goTo(shown + 1)}
-            >
-              {s('session.next')}
-            </Button>
-          </div>
+        {open ? null : (
+          <RecordEnd workout={workout} changes={changes} back={back}>
+            {failure}
+          </RecordEnd>
         )}
       </Page>
       {open ? (
@@ -292,30 +309,35 @@ function Version({
   const full = started ?? variants.findIndex((variant) => !variant.short)
   if (short < 0 || full < 0) return null
   return (
-    <Choices
-      label={t('session.version')}
-      className="px-4 md:px-0"
-      disabled={!online || changes.replan.pending}
-      options={[
-        {
-          value: String(full),
-          label: t('session.full', { count: minutes[full] ?? plan.minutes }),
-        },
-        {
-          value: String(short),
-          label: t('session.short', { count: minutes[short] ?? plan.minutes }),
-        },
-      ]}
-      value={String(plan.variant_index)}
-      onChange={(variant) => {
-        // Its error is shown with the other changes of the page.
-        changes.replan.run(Number(variant)).catch(() => undefined)
-      }}
-    />
+    <Block>
+      <Choices
+        label={t('session.version')}
+        className="md:max-w-90"
+        disabled={!online || changes.replan.pending}
+        options={[
+          {
+            value: String(full),
+            label: t('session.full', { count: minutes[full] ?? plan.minutes }),
+          },
+          {
+            value: String(short),
+            label: t('session.short', {
+              count: minutes[short] ?? plan.minutes,
+            }),
+          },
+        ]}
+        value={String(plan.variant_index)}
+        onChange={(variant) => {
+          // Its error is shown with the other changes of the page.
+          changes.replan.run(Number(variant)).catch(() => undefined)
+        }}
+      />
+    </Block>
   )
 }
 
-/** A note and the end of the workout. With too few sets it asks first. */
+/** A note and the end of the workout, at the end of the last block. With too few sets it
+ * asks first. */
 function Finish({
   workout,
   changes,
@@ -346,7 +368,7 @@ function Finish({
     })
   return (
     <>
-      <Block>
+      <div className="w-full pb-3">
         <NoteField
           label={s('session.note')}
           hint={s('session.noteHint')}
@@ -355,21 +377,19 @@ function Finish({
           onChange={({ target }) => setNote(target.value)}
           onBlur={() => changes.saveNote(note)}
         />
-      </Block>
+      </div>
       {changes.finish.error && !asking ? (
-        <p role="alert" className="px-4 text-sm text-destructive md:px-0">
+        <p role="alert" className="w-full text-sm text-destructive">
           {errorMessage(t, changes.finish.error)}
         </p>
       ) : null}
-      <div className="px-4 md:px-0">
-        <Button
-          className="w-full lg:w-auto lg:min-w-50"
-          pending={changes.finish.pending && !asking}
-          onClick={() => (counts(done, total) ? finish() : setAsking(true))}
-        >
-          {s('session.finish')}
-        </Button>
-      </div>
+      <Button
+        className="lg:min-w-50"
+        pending={changes.finish.pending && !asking}
+        onClick={() => (counts(done, total) ? finish() : setAsking(true))}
+      >
+        {s('session.finish')}
+      </Button>
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent>
           <DialogTitle>{s('session.finishTitle')}</DialogTitle>
@@ -405,23 +425,29 @@ function Finish({
   )
 }
 
-function RecordEnd(props: {
+function RecordEnd({
+  children,
+  ...props
+}: {
   workout: WorkoutSessionResponse
   changes: SessionChanges
   back: string
+  /** What went wrong, above the buttons. */
+  children: ReactNode
 }) {
   const { t } = useTranslation('workouts')
   const { note } = props.workout
   return (
-    <>
-      {note ? (
-        <Block title={t('session.note')}>
-          <p className="break-words whitespace-pre-line">{note}</p>
-        </Block>
-      ) : null}
-      <div className="grid gap-3 px-4 md:px-0 lg:flex">
-        <RecordActions {...props} />
-      </div>
-    </>
+    <Block
+      title={note ? t('session.note') : undefined}
+      actions={
+        <>
+          {children}
+          <RecordActions {...props} />
+        </>
+      }
+    >
+      {note ? <p className="break-words whitespace-pre-line">{note}</p> : null}
+    </Block>
   )
 }

@@ -114,7 +114,6 @@ function Ask({
   return (
     <Block>
       <Lead
-        bare
         title={s('before.question')}
         caption={s('before.caption', { name: item.name })}
       >

@@ -1,5 +1,5 @@
 import { ChevronRight, Pencil, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Block } from '@/components/Block'
 import { SortableList } from '@/components/SortableList'
@@ -30,6 +30,7 @@ export function VariantEditor({
   open,
   onOpen,
   onChange,
+  children,
 }: {
   variant: VariantDraft
   /** The short version is a part of the same list. */
@@ -38,6 +39,8 @@ export function VariantEditor({
   open: OpenPart | null
   onOpen: (part: OpenPart | null) => void
   onChange: (variant: VariantDraft) => void
+  /** Buttons of the whole workout, next to "Add a stage". */
+  children?: ReactNode
 }) {
   const { t } = useTranslation('workouts')
   const { stages } = variant
@@ -59,21 +62,27 @@ export function VariantEditor({
           onOpen={(part) => onOpen({ stage: index, ...part })}
         />
       ))}
-      {stages.length < MAX_STAGES ? (
-        <div className="grid px-4 md:px-0">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              onChange({ ...variant, stages: [...stages, emptyStage()] })
-              onOpen({ stage: stages.length })
-            }}
-          >
-            <Plus />
-            {t('editor.addStage')}
-          </Button>
-        </div>
-      ) : null}
+      <Block
+        className="not-has-[button]:hidden"
+        actions={
+          <>
+            {stages.length < MAX_STAGES ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  onChange({ ...variant, stages: [...stages, emptyStage()] })
+                  onOpen({ stage: stages.length })
+                }}
+              >
+                <Plus />
+                {t('editor.addStage')}
+              </Button>
+            ) : null}
+            {children}
+          </>
+        }
+      />
       {shown && open.exercise === undefined ? (
         <StageSheet
           stage={shown}
@@ -241,6 +250,7 @@ function StageBlock({
         <Button
           type="button"
           variant="secondary"
+          className="lg:justify-self-start"
           onClick={() => onOpen({ exercise: null })}
         >
           <Plus />

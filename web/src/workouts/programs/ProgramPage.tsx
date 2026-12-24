@@ -117,36 +117,40 @@ function Card({
   const [scheduling, setScheduling] = useState(false)
   return (
     <>
-      {progress.total === null ? (
-        <Lead title={days} caption={s('document.noEnd')}>
-          {streak.best > 0 ? s('programs.best', { count: streak.best }) : null}
-        </Lead>
-      ) : (
-        <Lead
-          title={s('programs.progress', {
-            done: over ? progress.total : progress.done,
-            total: progress.total,
-          })}
-          caption={s(over ? 'card.over' : 'card.done')}
-        >
-          {over
-            ? s('card.overText')
-            : archived && program.archived_at
-              ? s('card.archived', {
-                  date: dateText(
-                    program.archived_at.slice(0, 10),
-                    i18n.language,
-                  ),
-                })
-              : days}
-        </Lead>
-      )}
-      {over ? <Over program={program} /> : null}
-      {document.description ? (
-        <p className="px-4 break-words whitespace-pre-line text-muted-foreground md:px-1">
-          {document.description}
-        </p>
-      ) : null}
+      <Block>
+        {progress.total === null ? (
+          <Lead title={days} caption={s('document.noEnd')}>
+            {streak.best > 0
+              ? s('programs.best', { count: streak.best })
+              : null}
+          </Lead>
+        ) : (
+          <Lead
+            title={s('programs.progress', {
+              done: over ? progress.total : progress.done,
+              total: progress.total,
+            })}
+            caption={s(over ? 'card.over' : 'card.done')}
+          >
+            {over
+              ? s('card.overText')
+              : archived && program.archived_at
+                ? s('card.archived', {
+                    date: dateText(
+                      program.archived_at.slice(0, 10),
+                      i18n.language,
+                    ),
+                  })
+                : days}
+          </Lead>
+        )}
+        {document.description ? (
+          <p className="break-words whitespace-pre-line text-muted-foreground">
+            {document.description}
+          </p>
+        ) : null}
+        {over ? <Over program={program} /> : null}
+      </Block>
       <WorkoutsBlock
         document={document}
         coming={program.coming}
@@ -177,20 +181,24 @@ function Card({
         />
       </Block>
       {archived ? null : (
-        <div className="grid gap-2 px-4 md:px-0 lg:flex">
-          <Button
-            asChild
-            variant={over ? 'secondary' : 'default'}
-            className="lg:min-w-50"
-          >
-            <Link to={editAddress(program.id)} state={from}>
-              {s('card.edit')}
-            </Link>
-          </Button>
-          <Button variant="secondary" onClick={() => setScheduling(true)}>
-            {s('card.schedule')}
-          </Button>
-        </div>
+        <Block
+          actions={
+            <>
+              <Button
+                asChild
+                variant={over ? 'secondary' : 'default'}
+                className="lg:min-w-50"
+              >
+                <Link to={editAddress(program.id)} state={from}>
+                  {s('card.edit')}
+                </Link>
+              </Button>
+              <Button variant="secondary" onClick={() => setScheduling(true)}>
+                {s('card.schedule')}
+              </Button>
+            </>
+          }
+        />
       )}
       {scheduling ? (
         <ChangeSchedule
@@ -222,7 +230,7 @@ function Over({ program }: { program: ProgramResponse }) {
     mutation: { onSuccess: () => refresh() },
   })
   return (
-    <div className="grid gap-2 px-4 md:px-0 lg:flex lg:flex-wrap">
+    <div className="grid gap-2 lg:flex lg:flex-wrap">
       {repeat.error ? (
         <p role="alert" className="text-sm text-destructive lg:w-full">
           {errorMessage(t, repeat.error)}

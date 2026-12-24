@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useListProgramSamples, type ProgramDocument } from '@/api/generated'
@@ -30,23 +31,32 @@ function useSampleText() {
 
 /** The ready activities as rows; `linkOf` says where a chosen one leads. */
 export function SampleRows({
+  heading,
   linkOf,
 }: {
+  /** Above the rows, and already there while they load. */
+  heading?: ReactNode
   linkOf: (document: ProgramDocument) => { to: string; state: unknown }
 }) {
   const samples = useListProgramSamples()
   const text = useSampleText()
-  if (samples.isError) {
+  if (!samples.data) {
     return (
-      <LoadFailed
-        error={samples.error}
-        onRetry={() => void samples.refetch()}
-      />
+      <>
+        {heading ? <Block>{heading}</Block> : null}
+        {samples.isError ? (
+          <LoadFailed
+            error={samples.error}
+            onRetry={() => void samples.refetch()}
+          />
+        ) : (
+          <PageLoading shape="rows" />
+        )}
+      </>
     )
   }
-  if (!samples.data) return <PageLoading shape="rows" />
   return (
-    <Block rows>
+    <Block rows heading={heading}>
       {samples.data.map(({ code, document }) => (
         <RowLink
           key={code}

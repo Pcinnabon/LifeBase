@@ -91,3 +91,12 @@ def set_completed_section_setups(session: Session, user: User, sections: list[Se
     if wanted != current.keys():
         user.updated_at = utc_now()
     session.flush()
+
+
+def open_section(session: Session, user: User, section: Section) -> None:
+    """Turn a section on and end its first use: whoever already has something in it, a
+    weight or a shared watchlist, has to find it again, whatever client it came from."""
+    if section not in user.enabled_sections:
+        set_enabled_sections(session, user, [*user.enabled_sections, section])
+    if section not in user.completed_section_setups:
+        set_completed_section_setups(session, user, [*user.completed_section_setups, section])

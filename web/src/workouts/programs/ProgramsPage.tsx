@@ -62,6 +62,33 @@ export function ProgramsPage() {
     active.data.items.map((item) => ({ ...item, program_id: item.id })),
   )
   const archived = archive.data?.items ?? []
+  const more = (
+    <>
+      {programs.length > 1 ? (
+        <Button asChild variant="secondary">
+          <Link to={ORDER} state={openedFrom(location)}>
+            <ArrowUpDown />
+            {s('programs.order')}
+          </Link>
+        </Button>
+      ) : null}
+      {archived.length > 0 ? (
+        <Button
+          variant="secondary"
+          aria-expanded={open}
+          onClick={() =>
+            setParams(open ? {} : { archive: '' }, {
+              replace: true,
+              preventScrollReset: true,
+            })
+          }
+        >
+          {s('programs.archive', { count: archive.data?.total ?? 0 })}
+          {open ? <ChevronUp /> : <ChevronDown />}
+        </Button>
+      ) : null}
+    </>
+  )
   return (
     <SectionPage tab="programs" tools={add}>
       {programs.length === 0 ? (
@@ -76,7 +103,7 @@ export function ProgramsPage() {
           </Button>
         </Summary>
       ) : (
-        <Block rows>
+        <Block rows actions={more}>
           {programs.map((program) => (
             <RowLink
               key={program.id}
@@ -100,31 +127,9 @@ export function ProgramsPage() {
           ))}
         </Block>
       )}
-      <div className="grid gap-2 px-4 empty:hidden md:px-0">
-        {programs.length > 1 ? (
-          <Button asChild variant="secondary">
-            <Link to={ORDER} state={openedFrom(location)}>
-              <ArrowUpDown />
-              {s('programs.order')}
-            </Link>
-          </Button>
-        ) : null}
-        {archived.length > 0 ? (
-          <Button
-            variant="secondary"
-            aria-expanded={open}
-            onClick={() =>
-              setParams(open ? {} : { archive: '' }, {
-                replace: true,
-                preventScrollReset: true,
-              })
-            }
-          >
-            {s('programs.archive', { count: archive.data?.total ?? 0 })}
-            {open ? <ChevronUp /> : <ChevronDown />}
-          </Button>
-        ) : null}
-      </div>
+      {programs.length === 0 && archived.length > 0 ? (
+        <Block actions={more} />
+      ) : null}
       {open && archived.length > 0 ? (
         <Block rows>
           {archived.map((program) => (

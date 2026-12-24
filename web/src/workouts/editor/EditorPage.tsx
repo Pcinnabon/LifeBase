@@ -25,6 +25,7 @@ import { BarStrip } from '@/layout/BarStrip'
 import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom, openerOf, useLeaveTo } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
+import { cn } from '@/lib/utils'
 import { programAddress, PROGRAMS } from '../addresses'
 import { useRefreshWorkouts } from '../cache'
 import {
@@ -212,6 +213,9 @@ function Editor({
       section="workouts"
       back={workout ? location.pathname : openerOf(location, back)}
       close={close}
+      className={cn(
+        !workout && draft.workouts.length > 1 && 'max-w-260 md:px-8',
+      )}
       strip={
         failed ? (
           <BarStrip
@@ -306,6 +310,9 @@ function ProgramPart({
   // Most activities need no description: the field appears where it is of use.
   const [described] = useState(draft.description !== '')
   const total = isTotalValid(draft.total)
+  const logged = used ? (
+    <p className="text-sm/5 text-muted-foreground">{t('editor.logged')}</p>
+  ) : null
 
   const add = () => {
     const own = (index: number) =>
@@ -321,7 +328,7 @@ function ProgramPart({
     onOpenWorkout(workouts.length)
   }
   return (
-    <>
+    <div className={several ? 'split' : 'contents'}>
       <Block className="gap-6">
         <Field
           label={t('editor.name')}
@@ -376,11 +383,17 @@ function ProgramPart({
             }}
           </SortableList>
           {workouts.length < MAX_WORKOUTS ? (
-            <Button type="button" variant="secondary" onClick={add}>
+            <Button
+              type="button"
+              variant="secondary"
+              className="lg:justify-self-start"
+              onClick={add}
+            >
               <Plus />
               {t('editor.addWorkout')}
             </Button>
           ) : null}
+          {logged}
         </Block>
       ) : (
         <>
@@ -398,19 +411,20 @@ function ProgramPart({
           />
           <Block className="gap-3">
             <p className="text-muted-foreground">{t('editor.anotherText')}</p>
-            <Button type="button" variant="secondary" onClick={add}>
+            <Button
+              type="button"
+              variant="secondary"
+              className="lg:justify-self-start"
+              onClick={add}
+            >
               <Plus />
               {t('editor.another')}
             </Button>
+            {logged}
           </Block>
         </>
       )}
-      {used ? (
-        <p className="px-4 text-sm/5 text-muted-foreground md:px-1">
-          {t('editor.logged')}
-        </p>
-      ) : null}
-    </>
+    </div>
   )
 }
 
@@ -459,8 +473,7 @@ function WorkoutPart({
         open={open}
         onOpen={onOpen}
         onChange={onChange}
-      />
-      <div className="grid px-4 md:px-0">
+      >
         <Button
           type="button"
           variant="destructive"
@@ -468,7 +481,7 @@ function WorkoutPart({
         >
           {t('editor.deleteWorkout')}
         </Button>
-      </div>
+      </WorkoutEditor>
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}

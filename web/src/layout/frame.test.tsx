@@ -1,4 +1,8 @@
-import { onlineManager } from '@tanstack/react-query'
+import {
+  IsRestoringProvider,
+  onlineManager,
+  QueryClientProvider,
+} from '@tanstack/react-query'
 import {
   act,
   fireEvent,
@@ -8,20 +12,23 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { lazy, useState } from 'react'
 import { createMemoryRouter, Link, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGetCurrentUserQueryKey } from '@/api/generated'
+import { SessionGate } from '@/auth/SessionGate'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Toaster, TOAST_ACTION_TIME, TOAST_TIME } from '@/components/Toaster'
 import { showToast } from '@/components/toastStore'
+import { workouts } from '@/sections'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { renderRoute, testQueryClient } from '@/test/render'
 import { BarSave } from './BarSave'
 import { BarTabs } from './BarTabs'
 import { NetworkStrip } from './NetworkStrip'
+import { SectionFrame } from './SectionFrame'
 import { syncStatusBar } from './statusBar'
 
 afterEach(() => {
@@ -77,6 +84,36 @@ describe('the offline strip', () => {
     )
     // Nothing was asked of the server while offline.
     expect(calls).toHaveLength(0)
+  })
+
+  it('says nothing about the device while the code and the saved data load', () => {
+    onlineManager.setOnline(false)
+    const Never = lazy(() => new Promise<never>(() => {}))
+    const router = createMemoryRouter([
+      {
+        element: <SectionFrame section={workouts} shape="cards" />,
+        children: [{ path: '/', element: <Never /> }],
+      },
+    ])
+    const { unmount } = render(<RouterProvider router={router} />)
+    expect(screen.queryByText(/not on the device/)).toBeNull()
+    unmount()
+
+    fakeApi(null)
+    render(
+      <QueryClientProvider client={testQueryClient()}>
+        <IsRestoringProvider value>
+          <RouterProvider
+            router={createMemoryRouter([
+              { path: '/', element: <SessionGate /> },
+            ])}
+          />
+        </IsRestoringProvider>
+      </QueryClientProvider>,
+    )
+    expect(
+      screen.getByRole('status', { name: 'Opening LifeBase' }),
+    ).toBeInTheDocument()
   })
 
   it('opens a page of its own when nothing is saved', async () => {

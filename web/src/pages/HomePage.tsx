@@ -253,15 +253,11 @@ function TodayTasks() {
 function Loading() {
   const { t } = useTranslation('today')
   const online = useOnline()
+  if (!online) return <PageLoading shape="cards" />
   return (
-    <>
-      {online ? (
-        <h2 className="px-4 pt-2 text-base font-bold md:px-0">
-          {t('loading')}
-        </h2>
-      ) : null}
-      <PageLoading shape="cards" />
-    </>
+    <Block title={t('loading')}>
+      <Skeleton shape="cards" className="-mx-4 -my-3" />
+    </Block>
   )
 }
 

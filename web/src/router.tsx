@@ -10,7 +10,9 @@ import {
 import { SessionGate } from '@/auth/SessionGate'
 import { WelcomePage } from '@/auth/WelcomePage'
 import { AppLayout } from '@/layout/AppLayout'
+import { PageBroken, SiteBroken } from '@/layout/Broken'
 import { SectionFailed, SectionFrame } from '@/layout/SectionFrame'
+import { loadPages } from '@/lib/loadPages'
 import { SectionsPage } from '@/pages/SectionsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -22,7 +24,7 @@ import { InvitePage } from '@/watchlist/InvitePage'
 /** A page of Watchlists: they are one file of the build, loaded when the section opens. */
 function watchlistPage(name: keyof typeof import('@/watchlist/pages')) {
   const Page = lazy(async () => {
-    const pages = await import('@/watchlist/pages')
+    const pages = await loadPages(import('@/watchlist/pages'))
     return { default: pages[name] }
   })
   return <Page />
@@ -31,7 +33,7 @@ function watchlistPage(name: keyof typeof import('@/watchlist/pages')) {
 /** A page of Workouts, loaded the same way. */
 function workoutsPage(name: keyof typeof import('@/workouts/pages')) {
   const Page = lazy(async () => {
-    const pages = await import('@/workouts/pages')
+    const pages = await loadPages(import('@/workouts/pages'))
     return { default: pages[name] }
   })
   return <Page />
@@ -40,7 +42,7 @@ function workoutsPage(name: keyof typeof import('@/workouts/pages')) {
 /** A page of Health, loaded the same way. */
 function healthPage(name: keyof typeof import('@/health/pages')) {
   const Page = lazy(async () => {
-    const pages = await import('@/health/pages')
+    const pages = await loadPages(import('@/health/pages'))
     return { default: pages[name] }
   })
   return <Page />
@@ -61,7 +63,15 @@ const pages: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <HomePage /> },
+          {
+            errorElement: <PageBroken />,
+            children: [
+              { index: true, element: <HomePage /> },
+              { path: 'sections', element: <SectionsPage /> },
+              { path: 'profile/*', element: <ProfilePage /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
           {
             path: watchlist.path,
             element: (
@@ -158,12 +168,6 @@ const pages: RouteObject[] = [
               { path: 'before', element: healthPage('BeforePage') },
             ],
           },
-          {
-            path: 'sections',
-            element: <SectionsPage />,
-          },
-          { path: 'profile/*', element: <ProfilePage /> },
-          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
@@ -179,6 +183,7 @@ export const routes: RouteObject[] = [
         <Outlet />
       </>
     ),
+    errorElement: <SiteBroken />,
     children: pages,
   },
 ]

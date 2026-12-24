@@ -6,13 +6,14 @@ document.documentElement.className =
 const current = journeys[+q.get("state") || 0];
 const { step, id, base, render } = current;
 const tone =
-  step <= 18
+  current.tone ??
+  (step <= 18
     ? "watchlist"
     : step <= 21
       ? "workouts"
       : step === 22
         ? "health"
-        : "primary";
+        : "primary");
 const h = DS.home,
   j = (key, ...args) => h("journey." + key, ...args);
 // A single letter never starts a new line on its own.

@@ -106,6 +106,14 @@ const tabs = [
     "D17Light",
     "D17Dark",
   ],
+  [
+    "Сайт сломался",
+    "A1.crash · Сайт сломался",
+    11,
+    "M18",
+    "D18Light",
+    "D18Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('auth', tabs);

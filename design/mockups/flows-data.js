@@ -581,7 +581,10 @@ section("Система", "monitor");
 flow(
   "install",
   "Установить приложение",
-  "PROFILE.root PROFILE.root.ios",
+  "PROFILE.root PROFILE.root.installed",
+  "PROFILE.root|iPhone|PROFILE.root.ios",
+  "PROFILE.root|Android без окна установки|PROFILE.root.android",
+  "PROFILE.root|Компьютер без окна установки|PROFILE.root.computer",
 );
 flow(
   "update",
@@ -600,4 +603,12 @@ flow(
   "lost",
   "Неизвестный адрес",
   "PWA.lost.unknown H1",
+);
+flow(
+  "crash",
+  "Экран сломался",
+  "H1.crash H1",
+  "H1.crash|В разделе|PWA.crash.section",
+  "H1.crash|Нет сети|PWA.crash.offline",
+  "H1.crash|Сломалась рамка сайта|A1.crash",
 );

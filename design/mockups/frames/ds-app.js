@@ -26,6 +26,12 @@
     Repeat: icon('<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>'),
     Document: icon('<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7m-7 4h5"/>'),
     Download: icon('<path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/>'),
+    // The buttons of browsers and phones that the installation guide points to.
+    Share: icon('<path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/>'),
+    HomeAdd: icon('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/>'),
+    Dots: icon('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/>'),
+    InstallHere: icon('<path d="M12 3v9m-3.5-3.5L12 12l3.5-3.5M8 5H3v12h18V5h-5M8 21h8"/>'),
+    InstallPhone: icon('<path d="M12 3H6v18h11v-6M17 3v8m-3.5-3.5L17 11l3.5-3.5"/>'),
   });
   const add = (key, title, render, sheet = 6) =>
     (library[key] = [

@@ -46,7 +46,8 @@ for (const family of ["unbounded", "golos-text"]) {
         "-wght-normal.woff2",
     );
 }
-export function serve(port) {
+// Boards change while they are drawn, so nothing is kept. A check reads files that do not change.
+export function serve(port, cache = "no-store") {
   const server = createServer((req, res) => {
     const path = req.url.split("?")[0];
     if (path === "/")
@@ -60,7 +61,7 @@ export function serve(port) {
       res
         .writeHead(200, {
           "Content-Type": types[ext],
-          "Cache-Control": "no-store",
+          "Cache-Control": cache,
         })
         .end(body);
     } catch (error) {

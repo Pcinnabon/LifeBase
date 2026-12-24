@@ -94,6 +94,13 @@
     "text": "The address may have a typo, or the page was deleted.",
     "home": "Go to Today"
   },
+  "broken": {
+    "title": "This page broke",
+    "text": "Reloading usually helps. Your records are safe, and so are the marks not sent yet.",
+    "offline": "Try reloading it. If that doesn’t help, try again once you’re back online.",
+    "site": "LifeBase broke",
+    "reload": "Reload the page"
+  },
   "start": {
     "opening": "Opening LifeBase",
     "failed": "LifeBase didn’t load",

@@ -2,8 +2,11 @@ import { Suspense, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useRouteError } from 'react-router'
 import { LoadFailed } from '@/components/LoadFailed'
-import { PageLoading } from '@/components/PageLoading'
+import { Skeleton } from '@/components/Skeleton'
+import { PagesNotLoaded } from '@/lib/loadPages'
+import { reloadPage } from '@/lib/reload'
 import type { Section } from '@/sections'
+import { Broken } from './Broken'
 import { useCloseTarget } from './closeTarget'
 import { Page } from './Page'
 
@@ -16,7 +19,7 @@ export function SectionFrame({
 }: {
   section: Section
   /** What the first page of the section looks like while it loads. */
-  shape: ComponentProps<typeof PageLoading>['shape']
+  shape: ComponentProps<typeof Skeleton>['shape']
   className?: string
 }) {
   const { t } = useTranslation()
@@ -30,7 +33,8 @@ export function SectionFrame({
           close={close}
           className={className}
         >
-          <PageLoading shape={shape} />
+          {/* The code is on the device, also without a network: only the data may not be. */}
+          <Skeleton shape={shape} />
         </Page>
       }
     >
@@ -39,16 +43,25 @@ export function SectionFrame({
   )
 }
 
-/** The pages did not load. The browser keeps the failure until the page is reloaded. */
+/** The pages did not load (the browser keeps the failure until the page is reloaded), or
+ * one of them broke. */
 export function SectionFailed({ section }: { section: Section }) {
   const { t } = useTranslation()
   const close = useCloseTarget()
+  const error = useRouteError()
+  const notLoaded = error instanceof PagesNotLoaded
   return (
-    <Page title={t(section.title)} section={section.id} close={close}>
-      <LoadFailed
-        error={useRouteError()}
-        onRetry={() => window.location.reload()}
-      />
+    <Page
+      title={t(section.title)}
+      section={section.id}
+      close={close}
+      offline={notLoaded ? undefined : ''}
+    >
+      {notLoaded ? (
+        <LoadFailed error={error} onRetry={reloadPage} />
+      ) : (
+        <Broken />
+      )}
     </Page>
   )
 }

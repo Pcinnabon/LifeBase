@@ -128,7 +128,10 @@
           'class="desktop pf-row',
         ) +
         item("invite", "Mail") +
-        row(r("Установить приложение", "Install the app"), "Download"),
+        // Gone once the app is installed. Chrome and Edge answer with their own window.
+        (is("installed")
+          ? ""
+          : row(r("Установить приложение", "Install the app"), "Download")),
     ) +
     m("group", item("account", "UserRound") + item("about", "CircleAlert")) +
     row(leave, "LogOut", "", "exit");
@@ -160,17 +163,110 @@
         r("Остаться", "Stay signed in"),
       );
 
-    // Other systems show their own installation window.
+    // Only where the browser has no installation window of its own.
+    const guide = (...steps) =>
+      (modal = h(
+        "sheet",
+        r("Установить приложение", "Install the app"),
+        steps.join(""),
+        r("Закрыть", "Close"),
+      ));
+    const step = (...args) => h("journey.stepButton", ...args);
     if (is("ios"))
-      modal = DS.dialog(
-        r("Добавить на экран «Домой»", "Add to Home Screen"),
-        r(
-          "В Safari откройте «Поделиться», выберите «На экран Домой» и нажмите «Добавить».",
-          "In Safari open Share, choose Add to Home Screen and tap Add.",
+      guide(
+        step(
+          1,
+          r("Нажмите «Поделиться»", "Tap Share"),
+          r(
+            "Если кнопки не видно, сначала нажмите «…» рядом с адресом.",
+            "If you don’t see it, tap … next to the address first.",
+          ),
+          "Share",
         ),
-        btn(r("Понятно", "Got it")),
-        "",
+        step(
+          2,
+          r("Выберите «На экран „Домой“»", "Choose Add to Home Screen"),
+          r("Пункт ниже в списке.", "It is further down the list."),
+          "HomeAdd",
+        ),
+        step(
+          3,
+          r("Нажмите «Добавить»", "Tap Add"),
+          r(
+            "«Открывать как веб-приложение» оставьте включённым.",
+            "Leave Open as Web App on.",
+          ),
+          "",
+        ),
+        p(
+          r(
+            "Нет такого пункта? Откройте LifeBase в Safari. После установки может понадобиться войти ещё раз.",
+            "No such item? Open LifeBase in Safari. You may need to sign in again after installing.",
+          ),
+          "pf-hint",
+        ),
       );
+    if (is("android"))
+      guide(
+        step(
+          1,
+          r("Откройте меню браузера", "Open the browser menu"),
+          r("В Chrome это три точки вверху справа.", "In Chrome it is the three dots at the top right."),
+          "Dots",
+        ),
+        step(
+          2,
+          r("Выберите «Установить приложение»", "Choose Install app"),
+          r(
+            "Пункт может называться «Добавить на главный экран».",
+            "It may be called Add to Home screen.",
+          ),
+          "InstallPhone",
+        ),
+        step(
+          3,
+          r("Подтвердите установку", "Confirm"),
+          r(
+            "LifeBase появится среди приложений.",
+            "LifeBase will appear among your apps.",
+          ),
+          "",
+        ),
+      );
+    // Computers differ by browser, so these are rows and not steps.
+    if (is("computer"))
+      guide(
+        step(
+          0,
+          "Chrome, Edge",
+          r(
+            "Нажмите значок установки справа в адресной строке.",
+            "Click the install icon at the right of the address bar.",
+          ),
+          "InstallHere",
+        ),
+        step(
+          0,
+          r("Safari на Mac", "Safari on a Mac"),
+          r(
+            "Откройте «Файл» и выберите «Добавить в Dock».",
+            "Open File and choose Add to Dock.",
+          ),
+          "",
+        ),
+        step(
+          0,
+          r("Firefox на Windows", "Firefox on Windows"),
+          r(
+            "Нажмите значок веб-приложения в адресной строке.",
+            "Click the web app icon in the address bar.",
+          ),
+          "",
+        ),
+      );
+    if (is("installed"))
+      menu =
+        DS.toast(r("LifeBase установлен", "LifeBase is installed")) + menu;
     if (is("exitError"))
       menu =
         bad(

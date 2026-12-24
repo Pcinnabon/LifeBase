@@ -61,3 +61,13 @@ export function versionsOf(item: TodayProgram) {
   )
   return { full, short }
 }
+
+/** Whether a computer shows the exercises of a stage in two columns: only of the main
+ * part, and only when they make more than one block. */
+export function inColumns({ required, exercises }: PlanStage): boolean {
+  return (
+    required !== false &&
+    exercises.length > 1 &&
+    exercises.some(({ sets }) => sets.length > 1)
+  )
+}

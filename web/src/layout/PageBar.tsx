@@ -1,5 +1,5 @@
 import { ArrowLeft, X } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type ReactNode, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Section } from '@/api/generated'
@@ -23,6 +23,8 @@ export interface PageBarProps {
   back?: string
   /** Leaves the section. */
   close?: string
+  /** What the cross says to a screen reader when it does not close the section. */
+  closeLabel?: string
   /** False when the page has a heading of its own. */
   heading?: boolean
   /** On a phone the title stands large on its own line and folds into the row while the
@@ -46,6 +48,7 @@ export function PageBar({
   plain = !section,
   back,
   close,
+  closeLabel,
   heading = true,
   large = false,
   search,
@@ -58,6 +61,11 @@ export function PageBar({
   const goBack = useGoBack()
   const { bar, big } = useFold(large ? title : undefined)
   const Title = heading ? 'h1' : 'div'
+  // Leaving to the page this one was opened from does not make the history longer.
+  const leave = (event: MouseEvent, to: string) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (goBack(to)) event.preventDefault()
+  }
   return (
     <header
       ref={bar}
@@ -72,10 +80,7 @@ export function PageBar({
             <Link
               to={back}
               aria-label={t('common.back')}
-              onClick={(event) => {
-                if (event.ctrlKey || event.metaKey || event.shiftKey) return
-                if (goBack(back)) event.preventDefault()
-              }}
+              onClick={(event) => leave(event, back)}
             >
               <ArrowLeft />
             </Link>
@@ -89,7 +94,11 @@ export function PageBar({
         {tools}
         {close ? (
           <Button asChild variant="ghost" size="icon">
-            <Link to={close} aria-label={t('nav.close')}>
+            <Link
+              to={close}
+              aria-label={closeLabel ?? t('nav.close')}
+              onClick={(event) => leave(event, close)}
+            >
               <X />
             </Link>
           </Button>

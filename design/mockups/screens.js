@@ -46,7 +46,7 @@ const screens = {
   "CAL.day": [21, "Календарь", "workouts/calendar"],
   "CAL.bulk": [21, "Период и причины", ""],
   "CAL.stats": [21, "Статистика", "workouts/stats"],
-  "Z.weight": [22, "Вес", "workouts/weight"],
+  "Z.weight": [22, "Вес", "health"],
   "Z.goal": [22, "Цель", ""],
   "Z.history.edit": [22, "Запись веса", ""],
   "PWA.lost.unknown": [23, "Страница не найдена", "*"],
