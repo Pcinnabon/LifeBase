@@ -40,7 +40,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Sessions can be ended at once: signing out or disabling a user takes effect immediately.
 
 **Installable app (PWA)**
-- Installs to the home screen on Android and iOS and opens without the browser's address bar.
+- Installs to the home screen on Android and iOS or as an app on a computer and opens without the browser's address bar; the profile starts the installation or shows what to press on your device.
 - Without a network the last loaded data stays readable, and a workout can be started, ticked off and finished; the changes are sent once the network is back.
 - The screen stays on during a workout; a rest's end beeps and vibrates where the phone allows it, also with a notification when the app is in the background on Android.
 - New versions download in the background and are offered with a "Reload" banner, never in the middle of a workout. Versions follow SemVer, with release notes; the profile shows the website's and the server's version.

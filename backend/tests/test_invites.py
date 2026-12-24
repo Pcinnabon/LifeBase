@@ -55,6 +55,12 @@ def members_of(client: TestClient, watchlist_id: str, user: SignedInUser) -> lis
     return [member["username"] for member in response.json()["items"]]
 
 
+def sections_of(client: TestClient, user: SignedInUser) -> tuple[list[str], list[str]]:
+    """The enabled sections and those whose first use is over."""
+    me = client.get("/api/v1/auth/me", headers=user.headers).json()
+    return sorted(me["enabled_sections"]), sorted(me["completed_section_setups"])
+
+
 def expire_all_invites(db_session: Session) -> None:
     for row in db_session.scalars(select(WatchlistInvite)):
         row.expires_at = utc_now() - timedelta(seconds=1)
@@ -282,10 +288,12 @@ def test_an_existing_member_does_not_use_up_the_invite(
 ) -> None:
     watchlist_id = create_watchlist(client, user_a)
     created = invite(client, watchlist_id, user_a)
+    sections = sections_of(client, user_a)
 
     response = accept(client, created["token"], user_a)
 
     assert response.status_code == 200
+    assert sections_of(client, user_a) == sections
     assert response.json()["my_role"] == "owner"
     assert accept(client, created["token"], user_b).status_code == 200
 
@@ -296,10 +304,12 @@ def test_expired_and_unknown_invites_do_not_work(
     watchlist_id = create_watchlist(client, user_a)
     created = invite(client, watchlist_id, user_a)
     expire_all_invites(db_session)
+    sections = sections_of(client, user_b)
 
     assert accept(client, created["token"], user_b).status_code == 404
     assert client.get(f"{INVITES}/{created['token']}", headers=user_b.headers).status_code == 404
     assert accept(client, "made-up-token", user_b).status_code == 404
+    assert sections_of(client, user_b) == sections
     assert members_of(client, watchlist_id, user_a) == [user_a.user.username]
 
 
@@ -332,13 +342,13 @@ def test_already_enabled_sections_are_kept(
 ) -> None:
     client.patch("/api/v1/auth/me", json={"enabled_sections": ["workouts"]}, headers=user_b.headers)
     watchlist_id = create_watchlist(client, user_a)
+    of_the_inviter = sections_of(client, user_a)
 
     accept(client, invite(client, watchlist_id, user_a)["token"], user_b)
 
-    me = client.get("/api/v1/auth/me", headers=user_b.headers).json()
-    assert sorted(me["enabled_sections"]) == ["watchlist", "workouts"]
     # The section has something in it now: its own first use is over.
-    assert me["completed_section_setups"] == ["watchlist"]
+    assert sections_of(client, user_b) == (["watchlist", "workouts"], ["watchlist"])
+    assert sections_of(client, user_a) == of_the_inviter
 
 
 # --- Lifecycle -------------------------------------------------------------------------

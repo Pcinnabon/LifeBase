@@ -5,7 +5,7 @@ description: Checks for the LifeBase installable web app (PWA), covering the ser
 
 # PWA checks
 
-The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/AppUpdate.tsx` looks after new versions on every page, `web/src/pwa/UpdateBanner.tsx` offers one on Today, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout), `web/src/pwa/wakeLock.ts` keeps the screen on during an open workout, `web/src/pwa/notifications.ts` shows the experimental timer notifications (every signal of a workout's or practice's timer), and `web/public/sw-notifications.js` (added to the generated worker by `workbox.importScripts`) handles a tap on it. The service worker exists only in the build: `npm --prefix web run dev` has none.
+The website is a PWA built by vite-plugin-pwa (Workbox): `web/src/pwa/options.ts` holds the manifest and the service worker settings, `web/src/pwa/register.ts` registers the service worker, `web/src/pwa/AppUpdate.tsx` looks after new versions on every page, `web/src/pwa/UpdateBanner.tsx` offers one on Today, `web/src/pwa/hold.ts` keeps the banner away while a page asks for it (an open workout), `web/src/pwa/install.ts` keeps the browser's installation window for the row "Install the app" in the profile (`web/src/profile/InstallRow.tsx`), `web/src/pwa/wakeLock.ts` keeps the screen on during an open workout, `web/src/pwa/notifications.ts` shows the experimental timer notifications (every signal of a workout's or practice's timer), and `web/public/sw-notifications.js` (added to the generated worker by `workbox.importScripts`) handles a tap on it. The service worker exists only in the build: `npm --prefix web run dev` has none.
 
 ## Rules that never change
 
@@ -45,6 +45,8 @@ Rebuild with any visible change (`docker compose ... up --build -d`) and reload 
 
 Chrome on Android, the production site: the menu offers "Install app" (or "Add to Home screen"); the icon on the home screen is the maskable one without white edges; the app opens without the browser's address bar; sign-in works inside the installed app. In the phone's dark theme the bar under the app (Android's gesture bar) is dark too: the manifest has no `theme_color` (Chrome paints that bar with it, and the manifest has one colour for both themes); the status bar follows the `theme-color` meta tags. Chrome applies a changed manifest to an installed app only after its own update check (up to a day), so check such a change after removing and installing the app again. Chrome's DevTools "Application" tab (remote debugging) shows the manifest without errors.
 
+The profile's row "Install the app" opens Chrome's own window, or the guide when Chrome has not announced one (soon after the start, or after "Cancel"); inside the installed app the row is absent. On a computer the same is checked in Edge on `localhost`.
+
 ## 5. The workout screen on Android (the author's phone)
 
 On the production site, with an open workout:
@@ -70,4 +72,5 @@ The built-in browser does not open `localhost` while its server is stopped, even
 Nobody on the team has an iPhone, so iOS is checked by what can be seen without one (and, with the author's consent, a cloud iPhone). `npm --prefix web run e2e` (the `webkit` CI job) runs the built website in WebKit with an iPhone's screen: the welcome screen, installability and opening without a network; `web/src/pwa/ios.test.ts` checks `index.html` and the manifest. By hand:
 - `index.html` has `<link rel="apple-touch-icon">` with a 180x180 PNG without transparency and the `theme-color` meta tags;
 - the manifest has `display: standalone`, `start_url` and `scope` `/`;
+- the guide in the profile (seen with an iPhone's user agent) still names the buttons Safari has now: "Share", "Add to Home Screen", "Add", "Open as Web App"; compare it with Apple's or WebKit's current text after a new iOS version;
 - nothing relies on what iOS web apps lack (vibration, background notifications); such features are guarded and optional.
