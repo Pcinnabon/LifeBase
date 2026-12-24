@@ -221,7 +221,7 @@ it('skips a workout with a reason and takes it back', async () => {
   const dialog = within(
     await screen.findByRole('dialog', { name: 'Why skip it?' }),
   )
-  await events.click(dialog.getByRole('button', { name: 'Sick' }))
+  await events.click(dialog.getByRole('button', { name: 'I can’t' }))
   expect(await screen.findByText('All done for today')).toBeInTheDocument()
   expect(screen.getByText('Workout skipped')).toBeInTheDocument()
   await events.click(screen.getByRole('button', { name: 'Undo' }))
@@ -231,7 +231,7 @@ it('skips a workout with a reason and takes it back', async () => {
         .filter((call) => call.path === '/api/v1/sessions/bulk-status')
         .map((call) => call.body),
     ).toEqual(
-      ['skipped_sick', null].map((status) => ({
+      ['skipped_unable', null].map((status) => ({
         from: CALENDAR_TODAY,
         to: CALENDAR_TODAY,
         program_id: workout.program_id,

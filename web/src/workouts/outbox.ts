@@ -30,9 +30,9 @@ import {
   markWorkoutSets,
   startWorkout,
   updateWorkoutSession,
-  type PlannedWorkout,
   type TodayProgram,
   type TodayResponse,
+  type WorkoutPlan,
   type WorkoutSessionResponse,
   type WorkoutSetsUpdate,
   type WorkoutStart,
@@ -285,15 +285,27 @@ export async function dismissRejection(id: string): Promise<void> {
   }))
 }
 
-/** A workout started without a network, as the server will start it: the plan's next
- * workout (or the practice in the chosen version) with nothing ticked off yet. */
+/** A workout started without a network, as the server will start it: the next workout
+ * of the program (or its short version) with nothing ticked off yet. */
 export function startedHere(
   id: string,
   item: TodayProgram,
-  planned: PlannedWorkout,
+  workout: WorkoutPlan,
   day: string,
 ): WorkoutSessionResponse {
   const now = new Date().toISOString()
+  const planned =
+    workout.short && item.short_workout ? item.short_workout : item.next_workout
+  const marks = workout.stages.flatMap((stage, stageIndex) =>
+    stage.exercises.flatMap((exercise, index) =>
+      exercise.sets.map((_, setIndex) => ({
+        stage: stageIndex,
+        exercise: index,
+        set: setIndex,
+        done: false,
+      })),
+    ),
+  )
   const sets = planned.exercises.flatMap((exercise, index) =>
     Array.from({ length: exercise.load.sets }, (_, setIndex) => ({
       exercise: index,
@@ -304,8 +316,11 @@ export function startedHere(
   return {
     id,
     program_id: item.program_id,
+    program_name: item.name,
     kind: item.kind,
     date: day,
+    workout,
+    marks,
     planned,
     warmup_done: [],
     sets,

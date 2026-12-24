@@ -1,6 +1,7 @@
 import type {
   PracticeDefinition,
   ProgramDefinition,
+  ProgramDocument,
   ProgramResponse,
   ProgramSummary,
 } from '@/api/generated'
@@ -131,6 +132,37 @@ export function demoDefinition(
   }
 }
 
+/** A small made-up program in today's format. */
+export function demoDocument(
+  changes: Partial<ProgramDocument> = {},
+): ProgramDocument {
+  return {
+    format: 'lifebase.program',
+    version: 2,
+    name: 'Home basics',
+    description: 'Made-up program for tests.',
+    days_per_week: 3,
+    total_workouts: 12,
+    workouts: [
+      {
+        name: 'Day A',
+        variants: [
+          {
+            stages: [
+              {
+                exercises: [
+                  { name: 'Push-ups', sets: [{ count: 3, reps: 8 }] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    ...changes,
+  }
+}
+
 let nextId = 1
 
 export function demoProgram(
@@ -141,9 +173,12 @@ export function demoProgram(
     id,
     kind: 'program',
     status: 'active',
+    document: demoDocument(),
+    minutes: [[20]],
     definition: demoDefinition(),
     weekdays: [1, 3, 5],
     start_date: '2026-03-02',
+    version_from: '2026-03-02',
     archived_at: null,
     created_at: '2026-03-01T10:00:00Z',
     updated_at: '2026-03-01T10:00:00Z',
@@ -155,6 +190,9 @@ export function demoProgram(
       phase_index: 0,
       phase_name: 'Learning',
     },
+    progress: { done: 0, total: 12, number: 1, over: false },
+    coming: [],
+    has_former_phases: false,
     upcoming: [],
     streak: { current: 0, best: 0 },
     ...changes,
@@ -167,11 +205,13 @@ function summary(program: ProgramResponse): ProgramSummary {
     kind: program.kind,
     name: program.definition.name,
     status: program.status,
+    workouts: program.document.workouts.length,
     weekdays: program.weekdays,
     start_date: program.start_date,
     archived_at: program.archived_at,
     created_at: program.created_at,
     position: program.position,
+    progress: program.progress,
     streak: program.streak,
   }
 }
@@ -283,6 +323,7 @@ export function fakeSamplesAndWeights(): FakeRoutes {
       return json(200, [
         {
           code: 'home',
+          document: demoDocument({ name: sample.name }),
           kind: 'program',
           name: sample.name,
           description: sample.description,
@@ -291,6 +332,7 @@ export function fakeSamplesAndWeights(): FakeRoutes {
         },
         {
           code: 'stretching',
+          document: demoDocument({ name: 'Sample stretching' }),
           kind: 'practice',
           name: 'Sample stretching',
           description: '',

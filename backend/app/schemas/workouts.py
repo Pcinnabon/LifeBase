@@ -1,12 +1,12 @@
-"""Logged workouts and the plan through the API.
+"""Logged workouts through the API.
 
-A workout of a program is started on a day (the member's "today"), its sets and warmup
-items are ticked off, and it is finished: it counts when at least 70% of its sets are
-done (status `done`), otherwise it is repeated next time (status `partial`). An open
+A workout of a program is started on a day (the member's "today"), its sets are ticked
+off, and it is finished: it counts when at least 70% of the sets of its required stages
+are done (status `done`), otherwise it is repeated next time (status `partial`). An open
 workout is finished on its own once its day is over.
 
-A practice's day is logged the same way: one set per checklist item, the version (full
-or short) chosen when the day starts.
+Fields described as "Old pages only" serve the website's old Workouts pages until part 2
+of roadmap step 11.5 (`schemas/old_pages.py`).
 """
 
 import uuid
@@ -16,10 +16,16 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
-from app.models import ProgramKind, WorkoutStatus
+from app.models import WorkoutStatus
 from app.models.workout import NOTE_MAX_LENGTH
+from app.schemas.old_pages import (
+    PlannedWorkout,
+    PracticeVersion,
+    ProgramKind,
+    WorkoutSetResponse,
+)
 from app.schemas.pagination import PageInfo
-from app.schemas.programs import Load, PlanPlace, Streak, WarmupItem
+from app.schemas.programs import ProgramProgress, Streak
 
 Index = Annotated[int, Field(ge=0, le=1000)]
 
@@ -35,40 +41,69 @@ MadeAt = Annotated[
 ]
 
 
-class PlannedExercise(BaseModel):
+class PlanSet(BaseModel):
+    """One set: repetitions, a time, or to failure."""
+
+    reps: int | None = None
+    reps_max: int | None = Field(default=None, description="Upper end of a range.")
+    duration_seconds: int | None = None
+    to_failure: bool = False
+    weight_kg: float | None = None
+    note: str = ""
+
+
+class PlanExercise(BaseModel):
     name: str
-    tip: str
-    load: Load = Field(description="The load of the workout's phase.")
+    hint: str = ""
+    description: str = ""
+    per_side: bool = False
+    rest_seconds: int | None = None
+    sets: list[PlanSet]
 
 
-class PlannedWorkout(PlanPlace):
-    """A workout as the program plans it: the day type's variant with the load of the
-    phase, and the warmup (the day type's items, then the variant's)."""
-
-    phase_note: str
-    focus: str
-    warmup: list[WarmupItem]
-    exercises: list[PlannedExercise]
+class PlanStage(BaseModel):
+    name: str = ""
+    required: bool = Field(default=True, description="Its sets decide whether the workout counts.")
+    exercises: list[PlanExercise]
 
 
-class WorkoutSetResponse(BaseModel):
-    exercise: int = Field(description="The exercise's position in `planned.exercises`.")
-    set: int = Field(description="The set's position, from 0.")
+class WorkoutPlan(BaseModel):
+    """A workout as the program plans it: a copy, so that later changes of the program
+    never change the log."""
+
+    sequence: int = Field(description="Whose turn it is in the program, from 0.")
+    number: int = Field(description="The workout's number in the program, from 1.")
+    total: int | None = Field(description="The program's length in workouts; null for no end.")
+    workout_index: int
+    workout_name: str
+    variant_index: int = Field(description="The variant's place among all the workout's.")
+    letter_index: int | None = Field(
+        description="The variant's place among those that take turns (0 is A); null when "
+        "there is only one, and for the short version."
+    )
+    short: bool = Field(description="The short version.")
+    minutes: int = Field(description="About how long it takes.")
+    stages: list[PlanStage]
+
+
+class WorkoutMark(BaseModel):
+    """One set of the workout, ticked off or not."""
+
+    stage: int = Field(description="The stage's position in `workout.stages`.")
+    exercise: int = Field(description="The exercise's position in its stage.")
+    set: int = Field(description="The set's position in its exercise, from 0.")
     done: bool
 
 
 class WorkoutSessionResponse(BaseModel):
     id: uuid.UUID
     program_id: uuid.UUID
-    kind: ProgramKind = Field(
-        description="The kind of its program: a practice's day has one set per item."
-    )
+    program_name: str
     date: date
-    planned: PlannedWorkout
-    warmup_done: list[int] = Field(description="Positions of the warmup items done.")
-    sets: list[WorkoutSetResponse]
-    done_sets: int
-    total_sets: int
+    workout: WorkoutPlan
+    marks: list[WorkoutMark]
+    done_sets: int = Field(description="Of the required stages.")
+    total_sets: int = Field(description="Of the required stages.")
     status: WorkoutStatus | None = Field(description="Null while the workout is open.")
     open: bool
     reopenable: bool = Field(
@@ -79,19 +114,19 @@ class WorkoutSessionResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    kind: ProgramKind = Field(description="Old pages only.")
+    planned: PlannedWorkout = Field(description="Old pages only.")
+    warmup_done: list[int] = Field(description="Old pages only.")
+    sets: list[WorkoutSetResponse] = Field(description="Old pages only.")
+
 
 class WorkoutSessionPage(PageInfo):
     items: list[WorkoutSessionResponse]
 
 
-class PracticeVersion(StrEnum):
-    FULL = "full"
-    SHORT = "short"
-
-
 class WorkoutStart(BaseModel):
-    """Start today's workout of a program (the next one the plan waits for), or today's
-    practice in the version the member chose."""
+    """Start today's workout of a program: the one whose turn it is, or another one the
+    member chose. The program then goes on from it."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -103,13 +138,19 @@ class WorkoutStart(BaseModel):
         default=None,
         description="A past day to log a workout that took place but was not recorded: "
         "it is saved as done with every set, if the program has no workout after it. "
-        "Omitted (or today): start today's workout. A practice's past day can be logged "
-        "whatever came after it.",
+        "Omitted (or today): start today's workout. A program of one workout has no "
+        "turns, so its past day can be logged whatever came after it.",
+    )
+    workout_index: Index | None = Field(
+        default=None, description="Another workout of the program; omitted: whose turn it is."
+    )
+    variant_index: Index | None = Field(
+        default=None,
+        description="A variant of that workout, also the short one; omitted: whose turn it is.",
     )
     version: PracticeVersion = Field(
         default=PracticeVersion.FULL,
-        description="A practice's version: `short` needs the practice to have one. "
-        "Ignored for a program.",
+        description="Old pages only: `short` picks the short version.",
     )
     made_at: MadeAt = None
 
@@ -123,7 +164,12 @@ class WorkoutStart(BaseModel):
 class SetMark(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    exercise: Index
+    stage: Index | None = Field(
+        default=None,
+        description="The stage's position. Omitted (old pages only): `exercise` counts "
+        "the exercises of the required stages.",
+    )
+    exercise: Index = Field(description="The exercise's position in its stage.")
     set: Index
     done: bool
 
@@ -139,51 +185,52 @@ class WorkoutSetsUpdate(BaseModel):
 
 
 class WorkoutUpdate(BaseModel):
-    """Change an open workout's warmup or note, finish it, or reopen the program's latest
-    finished workout. Send only what changes."""
+    """Change an open workout, finish it, or reopen the program's latest finished
+    workout. Send only what changes."""
 
     model_config = ConfigDict(extra="forbid")
 
-    warmup_done: list[Index] | None = Field(default=None, max_length=100)
+    variant_index: Index | None = Field(
+        default=None,
+        description="Plan the open workout again, by this variant of the program as it is "
+        "now: the short version instead of the full one, or the same variant after an "
+        "exercise was edited. The ticks of the exercises that stay are kept.",
+    )
+    warmup_done: list[Index] | None = Field(
+        default=None, max_length=100, description="Old pages only."
+    )
     note: str | None = Field(default=None, max_length=NOTE_MAX_LENGTH)
     finished: bool | None = None
     made_at: MadeAt = None
-
-
-class BreakOffer(BaseModel):
-    """The offer to go back in the plan after a break (8 days or more since the last
-    counted workout), until the member answers it."""
-
-    days: int = Field(description="Days since the last counted workout.")
-    weeks: int = Field(description="Program weeks to go back: 1, 2 or 4.")
-    workouts: int = Field(description="Workouts to go back (never past the first one).")
 
 
 class TodayProgram(BaseModel):
     """One active program on the member's today."""
 
     program_id: uuid.UUID
-    kind: ProgramKind
     name: str
     weekdays: list[int] = Field(
         description="The program's days: ISO weekdays, 1 = Monday ... 7 = Sunday."
     )
     scheduled: bool = Field(description="Today is one of the program's days.")
     session: WorkoutSessionResponse | None = Field(description="Today's workout, if started.")
-    next_workout: PlannedWorkout = Field(
-        description="The workout the plan waits for: what starting a workout now gives."
+    choices: list[WorkoutPlan] = Field(
+        description="What can be started today: first the workout whose turn it is, then "
+        "the program's other workouts and variants in turn, then the short versions."
     )
     next_date: date = Field(description="The program's next scheduled day after today.")
-    break_offer: BreakOffer | None = Field(
-        description="After a break the plan offers to go back; null when there is "
-        "nothing to decide, and always for a practice."
-    )
-    has_short_version: bool = Field(description="A practice with a short version.")
-    short_workout: PlannedWorkout | None = Field(
-        description="A practice's short version, what starting it in `short` gives; "
-        "null without one and for a program."
+    progress: ProgramProgress
+    break_days: int | None = Field(
+        description="Days since the last counted workout, when there were more than 14 and "
+        "the member can be offered to make the program easier; null otherwise and once "
+        "the member kept it as it is (`POST /programs/{id}/keep`)."
     )
     streak: Streak
+
+    kind: ProgramKind = Field(description="Old pages only.")
+    next_workout: PlannedWorkout = Field(description="Old pages only.")
+    has_short_version: bool = Field(description="Old pages only.")
+    short_workout: PlannedWorkout | None = Field(description="Old pages only.")
 
 
 class TodayResponse(BaseModel):
@@ -192,10 +239,10 @@ class TodayResponse(BaseModel):
 
 
 class MissedReason(StrEnum):
-    SKIPPED_LAZY = "skipped_lazy"
-    SKIPPED_SICK = "skipped_sick"
-    SKIPPED_BUSY = "skipped_busy"
-    REST = "rest"
+    # "I can't": left out of the completion rate, the streak stays.
+    SKIPPED_UNABLE = "skipped_unable"
+    # "I don't feel like it": a missed day.
+    SKIPPED_UNWILLING = "skipped_unwilling"
 
 
 class BulkStatusUpdate(BaseModel):
@@ -220,10 +267,8 @@ class CalendarStatus(StrEnum):
     DONE = "done"
     PARTIAL = "partial"
     OPEN = "open"
-    SKIPPED_LAZY = "skipped_lazy"
-    SKIPPED_SICK = "skipped_sick"
-    SKIPPED_BUSY = "skipped_busy"
-    REST = "rest"
+    SKIPPED_UNABLE = "skipped_unable"
+    SKIPPED_UNWILLING = "skipped_unwilling"
     # A past scheduled day with no workout and no reason.
     MISSED = "missed"
     # Today or a coming scheduled day with no workout yet.
@@ -233,15 +278,24 @@ class CalendarStatus(StrEnum):
 class CalendarEntry(BaseModel):
     day: date
     program_id: uuid.UUID
-    kind: ProgramKind
+    program_name: str
     status: CalendarStatus
     session_id: uuid.UUID | None = Field(description="The logged workout or missed day.")
-    day_type_name: str | None = Field(description="What was planned, for a logged day.")
-    variant_name: str | None
-    variant_index: int | None = Field(
-        description="For a logged day: the variant's place in its day type; for a "
-        "practice 0 is the full version, 1 the short one."
+    workout_name: str | None = Field(
+        description="What was done, or what is planned if every workout before it counts; "
+        "null for a missed day."
     )
+    letter_index: int | None = Field(
+        description="The variant's place among those that take turns (0 is A)."
+    )
+    short: bool = Field(description="The short version was done.")
+    done_sets: int = Field(description="Of the required stages; 0 for a day without a workout.")
+    total_sets: int
+
+    kind: ProgramKind = Field(description="Old pages only.")
+    day_type_name: str | None = Field(description="Old pages only.")
+    variant_name: str | None = Field(description="Old pages only.")
+    variant_index: int | None = Field(description="Old pages only.")
 
 
 class CalendarResponse(BaseModel):

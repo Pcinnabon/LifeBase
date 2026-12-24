@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     Program,
-    ProgramKind,
     ProgramStatus,
     Section,
     User,
@@ -48,7 +47,6 @@ def set_workout_program_order(session: Session, user: User, order: list[UUID]) -
         owned = session.scalars(
             select(Program.id).where(
                 Program.user_id == user.id,
-                Program.kind == ProgramKind.PROGRAM,
                 Program.status == ProgramStatus.ACTIVE,
                 Program.id.in_(order),
             )

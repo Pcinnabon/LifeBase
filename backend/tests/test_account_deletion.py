@@ -18,12 +18,14 @@ from app.core.storage import LocalFileStorage, get_storage
 from app.models import (
     AuthSession,
     Base,
+    ProgramVersion,
     Provider,
     Title,
     TitleKind,
     TitleRating,
     User,
     UserIdentity,
+    WorkoutSet,
 )
 from app.models.common import utc_now
 from app.services.account_deletion import (
@@ -32,7 +34,7 @@ from app.services.account_deletion import (
     purge_due_accounts,
 )
 from tests.conftest import SignedInUser
-from tests.test_programs import definition as program_definition
+from tests.training import document, program_of, start
 
 ME = "/api/v1/auth/me"
 DELETION = "/api/v1/auth/me/deletion"
@@ -347,18 +349,10 @@ def test_purge_removes_all_of_the_users_data(
         files={"file": ("b.png", png(), "image/png")},
         headers=user_b.headers,
     )
-    # Workouts: programs, a plan shift, a logged workout, a body weight, a goal weight and
-    # a finished section setup.
-    for _ in range(2):
-        program = {"definition": program_definition(), "weekdays": [1, 3, 5]}
-        started = client.post("/api/v1/programs", json=program, headers=user_a.headers)
-    client.post(
-        f"/api/v1/programs/{started.json()['id']}/shifts",
-        json={"action": "forward"},
-        headers=user_a.headers,
-    )
-    workout = {"id": str(uuid.uuid4()), "program_id": started.json()["id"]}
-    client.post("/api/v1/sessions", json=workout, headers=user_a.headers)
+    # Workouts: programs, a logged workout, a body weight, a goal weight and a finished
+    # section setup.
+    program_of(client, user_a, document("Another"))
+    start(client, user_a, program_of(client, user_a)["id"])
     client.put("/api/v1/body-weights/2026-01-05", json={"weight_kg": 70}, headers=user_a.headers)
     client.put("/api/v1/body-weight-goal", json={"weight_kg": 65}, headers=user_a.headers)
     client.patch(ME, json={"completed_section_setups": ["workouts"]}, headers=user_a.headers)
@@ -377,6 +371,9 @@ def test_purge_removes_all_of_the_users_data(
     assert deleted == ["user-a@example.test"]
     assert reload(db_session, a_id) is None
     assert all(count == 0 for count in rows_of(db_session, a_id).values())
+    # The rows that belong to a program, not to the account itself.
+    for model in (ProgramVersion, WorkoutSet):
+        assert db_session.scalar(select(func.count()).select_from(model)) == 0
     # User A's rating went with the account; the entry in user B's watchlist stays.
     assert db_session.scalar(select(func.count()).select_from(Title)) == 1
     # Other users keep everything.

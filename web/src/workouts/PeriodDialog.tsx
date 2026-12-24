@@ -57,7 +57,7 @@ function PeriodForm({
   const refresh = useRefreshWorkouts()
   const [from, setFrom] = useState(today)
   const [to, setTo] = useState(today)
-  const [reason, setReason] = useState<Reason | ''>('skipped_sick')
+  const [reason, setReason] = useState<Reason | ''>('skipped_unable')
   const [programId, setProgramId] = useState('')
   const mark = useMarkMissedDays({
     mutation: {

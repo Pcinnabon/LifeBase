@@ -5,10 +5,8 @@ export const STATUS_DOT: Record<CalendarStatus, string> = {
   done: 'bg-workouts',
   partial: 'bg-workouts/40',
   open: 'border-2 border-workouts',
-  skipped_lazy: 'bg-muted-foreground',
-  skipped_sick: 'bg-muted-foreground',
-  skipped_busy: 'bg-muted-foreground',
-  rest: 'bg-muted-foreground/40',
+  skipped_unable: 'bg-muted-foreground/40',
+  skipped_unwilling: 'bg-muted-foreground',
   missed: 'bg-destructive',
   planned: 'border border-muted-foreground',
 }
@@ -17,19 +15,14 @@ export const STATUS_DOT: Record<CalendarStatus, string> = {
 export const LEGEND: CalendarStatus[] = [
   'done',
   'partial',
-  'skipped_sick',
-  'rest',
+  'skipped_unable',
+  'skipped_unwilling',
   'missed',
   'planned',
 ]
 
 /** Reasons a missed day can get, in the order they are offered. */
-export const REASONS = [
-  'skipped_sick',
-  'skipped_busy',
-  'skipped_lazy',
-  'rest',
-] as const
+export const REASONS = ['skipped_unable', 'skipped_unwilling'] as const
 
 export type Reason = (typeof REASONS)[number]
 

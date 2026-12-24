@@ -1,157 +1,147 @@
 # Workout program file format
 
-A LifeBase workout program is one JSON file. A member uploads it on the website, downloads it to keep or share, or asks an AI assistant to write one. This page describes the format, version 1. The API checks every file against the same rules (`ProgramDefinition` in `backend/app/schemas/programs.py`, also published as the `ProgramDefinition` component of `docs/api/openapi.json`). A broken file is rejected as a whole, and the error names the exact place of each problem.
+A LifeBase workout program is one JSON file. A member gets it from an assistant, builds it in the editor, uploads it, downloads it to keep or share. This page describes the format, version 2. The API checks every program against the same rules (`ProgramDocument` in `backend/app/schemas/program_document.py`, also published in `docs/api/openapi.json`).
 
-The file holds the program only. The member's own schedule (days of the week, start date) is chosen in LifeBase when the program starts, so the same file works for anyone. A member may train by several programs at once, each on its own days: for example a strength program and a separate one for sport-specific drills (coordination, endurance, work with a racket or a ball). Write one file per program. Simpler checklists done on chosen days (morning exercises, stretching) are practices, with their own format: [practice-format.md](practice-format.md).
+One format serves everything a member trains by: a morning routine of five exercises and a strength plan of several workouts with variants and stages. Everything beyond one exercise with one set is optional.
+
+The file holds the program only. The member's own days of the week and start date are chosen in LifeBase, so the same file works for anyone. A member may train by several programs at once, each on its own days.
 
 ## How a program runs
 
-- **Workouts follow one another in order.** A *program week* is `workouts_per_week` workouts, whatever calendar days they fall on. A missed workout is not skipped: the plan waits for it (LifeBase may move the plan back after a long break).
-- **Phases** cover program weeks in order: the first phase lasts its `weeks`, then the next one starts. After the last week the last phase repeats until the member archives the program.
-- **Day types** take turns workout by workout: with day types A, B and C the workouts go A, B, C, A, B, C, ... The number of day types does not have to match `workouts_per_week`.
-- **Variants** of a day type take turns week by week: in program week 1 every day type uses its first variant, in week 2 its second, and so on, starting over after the last. Variants change the exercises while the phases raise the load. A day type with one variant always does the same exercises.
-- **Every exercise has one load per phase**, in the order of the phases.
-- **Warmup** is a checklist before the workout: the day type's common items first, then the variant's own items.
-- **A running program can be changed.** An edited file (or the website's editor) replaces the document of an active program; workouts already logged keep what was planned for them, and the coming workouts follow the new document from the member's place in the plan, so reordering or removing day types, variants or phases can change which workout comes next.
+- **Workouts take turns** one by one: with "Upper" and "Lower" they go Upper, Lower, Upper, Lower. A missed workout is not skipped: it waits for the next day. The member can choose another workout, and the program goes on from it.
+- **Variants** of a workout take turns every time their workout comes: Upper A, Lower, Upper B, Lower, Upper A. The app adds the letters.
+- **A short variant** (`short`) takes no turns: the member picks it on a busy day instead of the variant whose turn it is.
+- **Stages** split a workout, for example into a warm-up, a main part and a cool-down. A workout counts when 70% of the sets of its required stages are done, otherwise it is repeated. Sets of the other stages can be ticked off too, but decide nothing.
+- **The length** is counted in workouts (`total_workouts`), so a missed week does not shorten a program. After the last one it goes round again until the member takes the next program, repeats this one or archives it. Without a length a program has no end, like a morning routine.
+- **Raising the load** is not planned months ahead. A program holds the load for its 8-16 workouts, and then the next one is made from the results.
+- **A program can be changed** at any time. The change is in force from that day on: past days stay as they were planned, and logged workouts keep their own copy of the plan.
 
 ## Fields
+
+An optional field may be left out or be `null`.
 
 ### Program (the top level)
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
 | `format` | string | yes | Always `"lifebase.program"` |
-| `version` | integer | yes | Always `1` |
+| `version` | integer | yes | Always `2` |
 | `name` | string | yes | 1-100 characters |
-| `description` | string | no | Up to 4000 characters: who the program is for, equipment, how to progress |
-| `workouts_per_week` | integer | yes | 1-7 |
-| `phases` | list of Phase | yes | 1-12 phases, at most 104 weeks together |
-| `day_types` | list of Day type | yes | 1-7 day types |
+| `description` | string | no | Up to 500 characters: who it is for, when to raise the load |
+| `days_per_week` | integer | no | 1-7: how often to train; the app offers as many days |
+| `total_workouts` | integer | no | 1-200: the length in workouts; without it the program has no end |
+| `workouts` | list of Workout | yes | 1-7, in the order of their turns |
 
-### Phase
+### Workout
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `name` | string | yes | 1-100 characters |
-| `note` | string | no | Up to 500 characters: the goal of the phase |
-| `weeks` | integer | yes | 1-52 |
-
-### Day type
-
-| Field | Type | Required | Rules |
-|---|---|---|---|
-| `name` | string | yes | 1-100 characters, for example `"Day A"` |
-| `focus` | string | no | Up to 200 characters: what the day trains |
-| `warmup` | list of Warmup item | no | Up to 30 items, common to every variant |
-| `variants` | list of Variant | yes | 1-10 variants |
+| `name` | string | yes | 1-60 characters, for example `"Upper body"` |
+| `variants` | list of Variant | yes | 1-5, at least one of them not `short` |
 
 ### Variant
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `name` | string | yes | 1-100 characters |
-| `warmup` | list of Warmup item | no | Up to 30 items, after the day type's warmup |
-| `exercises` | list of Exercise | yes | 1-30 exercises, in the order they are done |
+| `short` | boolean | no | `true` for the short version of the workout, at most one |
+| `stages` | list of Stage | yes | 1-3, at least one of them required |
+
+### Stage
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `name` | string | if there are several | Up to 60 characters, for example `"Warm-up"` |
+| `required` | boolean | no | `false` when its sets do not decide whether the workout counts; `true` by default |
+| `exercises` | list of Exercise | yes | 1-30, in the order they are done |
 
 ### Exercise
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
 | `name` | string | yes | 1-100 characters |
-| `tip` | string | no | Up to 500 characters: technique, what to watch |
-| `loads` | list of Load | yes | Exactly one per phase |
+| `hint` | string | no | Up to 100 characters: the one thing to keep in mind, always visible |
+| `description` | string | no | Up to 500 characters: how to do it, opens on a tap |
+| `per_side` | boolean | no | `true` when repetitions or time are for each side |
+| `rest_seconds` | integer | no | 0-1800: rest after each set; 0 is the same as none |
+| `sets` | list of Set | yes | At most 20 sets together |
 
-### Load (an exercise in one phase)
+### Set
 
-| Field | Type | Required | Rules |
-|---|---|---|---|
-| `sets` | integer | yes | 1-20 |
-| `reps_min` | integer | * | 1-1000: repetitions per set, or the lower end of a range |
-| `reps_max` | integer | no | 1-1000, not less than `reps_min`: the upper end of a range; leave out for exact reps |
-| `duration_seconds` | integer | * | 1-7200: time per set (a plank, a hold) |
-| `weight_kg` | number | no | 0-1000: the weight, in kilograms |
-| `per_side` | boolean | no | `true` when reps or time are for each side (each leg, each arm); default `false` |
-| `rest_seconds` | integer | no | 0-1800: rest after each set; leave out for the app's default |
-| `note` | string | * | Up to 100 characters: anything the fields cannot say ("from the knees", "slow lowering", "per hand") |
-
-\* A load needs at least one of `reps_min`, `duration_seconds` or `note`. Reps and a duration can go together (10 reps within 40 seconds).
-
-### Warmup item
+One entry is one set, or several equal ones in a row.
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `name` | string | yes | 1-100 characters |
-| `tip` | string | no | Up to 500 characters |
-| `dose` | Dose | yes | How much to do once |
+| `count` | integer | no | 1-20: how many equal sets in a row; 1 by default |
+| `reps` | integer | * | 1-1000: repetitions, or the lower end of a range |
+| `reps_max` | integer | no | 1-1000, not less than `reps`: the upper end of a range |
+| `duration_seconds` | integer | * | 1-7200: time |
+| `to_failure` | boolean | * | `true`: as many or as long as possible |
+| `weight_kg` | number | no | Above 0, up to 1000; one dumbbell of a pair |
+| `note` | string | no | Up to 100 characters: anything the fields cannot say |
 
-A **dose** has the same fields as a load without `sets` and `rest_seconds`: `reps_min`, `reps_max`, `duration_seconds`, `weight_kg`, `per_side`, `note`, with the same rules.
+\* A set needs at least one of `reps`, `duration_seconds` or `to_failure`. One exercise never mixes repetitions and time.
 
 ### General rules
 
 - Units: kilograms and seconds. Text is plain text in any language; LifeBase does not translate a program.
-- Unknown fields are errors, not ignored: check the spelling of every field name.
-- Optional fields can be left out; the API fills in the defaults, so a downloaded file shows every field.
+- An unknown field is left out, and the check names it. `picture` is reserved in an exercise for the future.
+- Any other mistake rejects the whole program. The answer lists every mistake at once, each with its workout, variant, stage and exercise, so an assistant can correct them in one go.
 
 ## Example
 
-A small program: 3 workouts a week, two phases, two day types. Day A has two variants, so its exercises change every week.
+Three workouts a week, two workouts in turn. "Upper body" has two variants, and "Legs" a short version.
 
 ```json
 {
   "format": "lifebase.program",
-  "version": 1,
+  "version": 2,
   "name": "Home basics",
-  "description": "Bodyweight program for beginners. Needs a mat and a chair.",
-  "workouts_per_week": 3,
-  "phases": [
-    { "name": "Learning", "note": "Learn the moves, stop two reps short of failure.", "weeks": 2 },
-    { "name": "Building", "weeks": 4 }
-  ],
-  "day_types": [
+  "description": "When every set reaches the top of its range, add 1-2 kg.",
+  "days_per_week": 3,
+  "total_workouts": 12,
+  "workouts": [
     {
-      "name": "Day A",
-      "focus": "push and core",
-      "warmup": [
-        { "name": "Arm circles", "dose": { "reps_min": 10, "per_side": true } },
-        { "name": "Marching in place", "dose": { "duration_seconds": 60 } }
-      ],
+      "name": "Upper body",
       "variants": [
         {
-          "name": "Push-ups",
-          "exercises": [
+          "stages": [
             {
-              "name": "Push-ups",
-              "tip": "Body in one straight line.",
-              "loads": [
-                { "sets": 2, "reps_min": 6, "reps_max": 8, "note": "from the knees" },
-                { "sets": 3, "reps_min": 8, "reps_max": 12 }
+              "name": "Warm-up",
+              "required": false,
+              "exercises": [
+                { "name": "Arm circles", "hint": "Forwards, then backwards", "sets": [{ "duration_seconds": 45 }] }
               ]
             },
             {
-              "name": "Plank",
-              "loads": [
-                { "sets": 2, "duration_seconds": 20, "rest_seconds": 45 },
-                { "sets": 3, "duration_seconds": 40, "rest_seconds": 45 }
+              "name": "Main part",
+              "exercises": [
+                {
+                  "name": "Dumbbell press",
+                  "hint": "Shoulder blades on the bench",
+                  "description": "Lie on the bench, feet on the floor. Lower the dumbbells to the chest and press them up.",
+                  "rest_seconds": 90,
+                  "sets": [
+                    { "reps": 12, "weight_kg": 8 },
+                    { "count": 2, "reps": 8, "reps_max": 10, "weight_kg": 10 }
+                  ]
+                },
+                { "name": "Push-ups", "rest_seconds": 60, "sets": [{ "count": 2, "to_failure": true }] }
               ]
             }
           ]
         },
         {
-          "name": "Dips",
-          "warmup": [{ "name": "Wrist rolls", "dose": { "reps_min": 10 } }],
-          "exercises": [
+          "stages": [
             {
-              "name": "Chair dips",
-              "loads": [
-                { "sets": 2, "reps_min": 6 },
-                { "sets": 3, "reps_min": 8, "reps_max": 10 }
-              ]
-            },
-            {
-              "name": "Side plank",
-              "loads": [
-                { "sets": 1, "duration_seconds": 15, "per_side": true },
-                { "sets": 2, "duration_seconds": 25, "per_side": true }
+              "exercises": [
+                {
+                  "name": "Dumbbell row",
+                  "hint": "Pull the elbow to the hip",
+                  "per_side": true,
+                  "rest_seconds": 90,
+                  "sets": [{ "count": 3, "reps": 8, "reps_max": 12, "weight_kg": 10 }]
+                },
+                { "name": "Plank", "rest_seconds": 45, "sets": [{ "count": 3, "duration_seconds": 40 }] }
               ]
             }
           ]
@@ -159,27 +149,21 @@ A small program: 3 workouts a week, two phases, two day types. Day A has two var
       ]
     },
     {
-      "name": "Day B",
-      "focus": "legs",
+      "name": "Legs",
       "variants": [
         {
-          "name": "Squats and lunges",
-          "exercises": [
+          "stages": [
             {
-              "name": "Squats",
-              "loads": [
-                { "sets": 2, "reps_min": 10, "reps_max": 12 },
-                { "sets": 3, "reps_min": 12, "reps_max": 15, "rest_seconds": 60 }
-              ]
-            },
-            {
-              "name": "Reverse lunges",
-              "loads": [
-                { "sets": 2, "reps_min": 6, "per_side": true },
-                { "sets": 3, "reps_min": 8, "per_side": true, "weight_kg": 4, "note": "dumbbell in each hand" }
+              "exercises": [
+                { "name": "Squats", "rest_seconds": 60, "sets": [{ "count": 4, "reps": 12, "weight_kg": 8 }] },
+                { "name": "Lunges", "per_side": true, "rest_seconds": 60, "sets": [{ "count": 3, "reps": 8 }] }
               ]
             }
           ]
+        },
+        {
+          "short": true,
+          "stages": [{ "exercises": [{ "name": "Squats", "sets": [{ "count": 2, "reps": 15 }] }] }]
         }
       ]
     }
@@ -187,14 +171,14 @@ A small program: 3 workouts a week, two phases, two day types. Day A has two var
 }
 ```
 
-Here the workouts go: week 1 A (push-ups), B, A (push-ups); week 2 B, A (dips), B; and so on. Weeks 1-2 use the first load of every exercise, weeks 3-6 and any week after them the second.
+The workouts go: Upper body A, Legs, Upper body B, Legs, Upper body A, and so on.
 
-A full sample program, in English and in Russian, is in `backend/app/program_samples/`; members pick it on the website.
+A morning routine is a program of one workout with one stage, without `total_workouts`. Full samples in English and in Russian are in `backend/app/program_samples/`; members pick them on the website.
 
-## Asking an AI assistant for a program
+## Bringing a program from an assistant
 
-Give the assistant this page (or its link) and describe what you need, for example:
+`POST /api/v1/programs/check` takes the answer of an assistant or the content of a file as it is, also with words around the JSON. It returns the program ready to look through, or what is wrong: no JSON, a cut-off answer (with the last exercise it holds), JSON that cannot be read, something that is not a program, or the list of mistakes. Nothing is stored until the member starts the program.
 
-> Write a LifeBase workout program in the format described on this page. Goal: general strength at home, 3 workouts a week, 45 minutes each, equipment: a pair of 5 kg dumbbells and a pull-up bar. 12 weeks in 3 phases. Write the names and tips in English. Answer with the JSON file only.
+## Files of version 1
 
-Then upload the file in LifeBase. If something does not match the format, the website shows where the problem is; give that message back to the assistant to fix the file.
+Files of the former formats, `lifebase.program` version 1 and `lifebase.practice` version 1, are still accepted and converted: the load of the first phase becomes the program, its length the length in workouts, and a practice becomes a program of one workout without an end. Their description is in the Git history of this page.

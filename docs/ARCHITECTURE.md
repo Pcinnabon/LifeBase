@@ -9,7 +9,7 @@ This document is a map of the project: what each part is responsible for and why
 LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Two sections:
 
 - **Watchlist** (shared by invitation): users create watchlists of movies, series, cartoons and anime and invite others into them; the status is shared within a watchlist, ratings are personal.
-- **Workouts** (personal): several training programs at once, each on its own days, simple practices such as morning exercises, logged workouts with timers, missed days, body weight and statistics.
+- **Workouts** (personal): several training programs at once, each on its own days, from a morning routine to a strength plan, logged workouts with timers, missed days, body weight and statistics.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -91,9 +91,9 @@ LifeBase/
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, rate limits
 │   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, TMDB search, programs and samples, workouts, body weights)
-│   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program and practice formats, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, TMDB, rate limits, local dates, programs, workouts and the plan, statistics, body weights)
-│   │   ├── program_samples/    Sample programs and practices, one file per language
+│   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights)
+│   │   ├── program_samples/    Sample programs, one file per language
 │   │   └── cli/                Command-line tools (manage_users, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
@@ -134,7 +134,7 @@ LifeBase/
 │       ├── api/  i18n/  locales/  Generated API client, translations
 ├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), refresh_tmdb.py (TMDB data before the 6-month limit), import_watchlist.py (a watchlist from a JSON file), load_demo.py (demo data, local only), dev_sign_in.py (a made-up test user signs in locally without Google), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)
 ├── seed/                       Made-up demo data only
-├── docs/                       This map, architecture/ (one document per topic), DEVELOPMENT.md, OPERATIONS.md, api/openapi.json (the API contract) and program-format.md and practice-format.md (the workout program and practice files)
+├── docs/                       This map, architecture/ (one document per topic), DEVELOPMENT.md, OPERATIONS.md, api/openapi.json (the API contract) and program-format.md (the workout program file)
 ├── mobile/                     🚧 Kotlin Multiplatform project of the native apps; for now designsystem/, the Compose theme (Tokens.kt generated, Theme.kt)
 └── private/, data/             Excluded from Git: real import data, local notes, local database
 ```

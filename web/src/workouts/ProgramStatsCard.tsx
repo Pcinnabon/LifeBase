@@ -12,10 +12,8 @@ const StatsChart = lazy(() => import('./StatsChart'))
 /** Reasons in the order the statistics list them; `none` is missed with no reason. */
 const MISSED_REASONS: (keyof MissedCounts)[] = [
   'none',
-  'skipped_lazy',
-  'skipped_sick',
-  'skipped_busy',
-  'rest',
+  'skipped_unwilling',
+  'skipped_unable',
 ]
 
 interface ProgramStatsCardProps {

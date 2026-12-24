@@ -99,19 +99,6 @@ export interface BodyUploadAvatar {
   file: Blob | File
 }
 
-/**
- * The offer to go back in the plan after a break (8 days or more since the last
- * counted workout), until the member answers it.
- */
-export interface BreakOffer {
-  /** Days since the last counted workout. */
-  days: number
-  /** Program weeks to go back: 1, 2 or 4. */
-  weeks: number
-  /** Workouts to go back (never past the first one). */
-  workouts: number
-}
-
 export interface BulkStatusResult {
   /** Days whose reason was set, changed or cleared. */
   changed: number
@@ -120,10 +107,8 @@ export interface BulkStatusResult {
 export type MissedReason = (typeof MissedReason)[keyof typeof MissedReason]
 
 export const MissedReason = {
-  skipped_lazy: 'skipped_lazy',
-  skipped_sick: 'skipped_sick',
-  skipped_busy: 'skipped_busy',
-  rest: 'rest',
+  skipped_unable: 'skipped_unable',
+  skipped_unwilling: 'skipped_unwilling',
 } as const
 
 /**
@@ -139,13 +124,6 @@ export interface BulkStatusUpdate {
   program_id?: string | null
 }
 
-export type ProgramKind = (typeof ProgramKind)[keyof typeof ProgramKind]
-
-export const ProgramKind = {
-  program: 'program',
-  practice: 'practice',
-} as const
-
 export type CalendarStatus =
   (typeof CalendarStatus)[keyof typeof CalendarStatus]
 
@@ -153,25 +131,42 @@ export const CalendarStatus = {
   done: 'done',
   partial: 'partial',
   open: 'open',
-  skipped_lazy: 'skipped_lazy',
-  skipped_sick: 'skipped_sick',
-  skipped_busy: 'skipped_busy',
-  rest: 'rest',
+  skipped_unable: 'skipped_unable',
+  skipped_unwilling: 'skipped_unwilling',
   missed: 'missed',
   planned: 'planned',
+} as const
+
+export type ProgramKind = (typeof ProgramKind)[keyof typeof ProgramKind]
+
+export const ProgramKind = {
+  program: 'program',
+  practice: 'practice',
 } as const
 
 export interface CalendarEntry {
   day: string
   program_id: string
-  kind: ProgramKind
+  program_name: string
   status: CalendarStatus
   /** The logged workout or missed day. */
   session_id: string | null
-  /** What was planned, for a logged day. */
+  /** What was done, or what is planned if every workout before it counts; null for a missed day. */
+  workout_name: string | null
+  /** The variant's place among those that take turns (0 is A). */
+  letter_index: number | null
+  /** The short version was done. */
+  short: boolean
+  /** Of the required stages; 0 for a day without a workout. */
+  done_sets: number
+  total_sets: number
+  /** Old pages only. */
+  kind: ProgramKind
+  /** Old pages only. */
   day_type_name: string | null
+  /** Old pages only. */
   variant_name: string | null
-  /** For a logged day: the variant's place in its day type; for a practice 0 is the full version, 1 the short one. */
+  /** Old pages only. */
   variant_index: number | null
 }
 
@@ -181,6 +176,18 @@ export interface CalendarResponse {
   today: string
   /** Per day and program: logged days of every program, and the active programs' scheduled days without a workout. Sorted by day. */
   entries: CalendarEntry[]
+}
+
+/**
+ * A coming workout of an active program on its next scheduled day.
+ */
+export interface ComingWorkout {
+  date: string
+  workout_index: number
+  workout_name: string
+  variant_index: number
+  /** The variant's place among those that take turns (0 is A); null when there is only one. */
+  letter_index: number | null
 }
 
 /**
@@ -417,13 +424,11 @@ export interface PracticeDefinition {
 }
 
 /**
- * A new version of an active program's or practice's document, from the editor or
- * a file. The kind stays: a program stays a program, a practice a practice.
+ * Old pages only: a new document of format 1 for an active program.
  */
 export interface DefinitionReplace {
   /** A program (`lifebase.program`) or a practice (`lifebase.practice`). */
   definition: ProgramDefinition | PracticeDefinition
-  /** New days of the week; needed when the program's workouts per week change. Leave out to keep the days. */
   weekdays?: number[] | null
 }
 
@@ -492,12 +497,9 @@ export const ErrorCode = {
   program_archived: 'program_archived',
   program_active: 'program_active',
   program_sample_not_found: 'program_sample_not_found',
-  active_practice_limit_reached: 'active_practice_limit_reached',
-  practice_has_no_plan: 'practice_has_no_plan',
-  practice_no_short_version: 'practice_no_short_version',
   body_weight_future_date: 'body_weight_future_date',
   program_schedule_mismatch: 'program_schedule_mismatch',
-  program_kind_mismatch: 'program_kind_mismatch',
+  program_start_in_past: 'program_start_in_past',
   workout_not_found: 'workout_not_found',
   workout_exists: 'workout_exists',
   workout_finished: 'workout_finished',
@@ -508,10 +510,7 @@ export const ErrorCode = {
   workout_skipped: 'workout_skipped',
   device_time_invalid: 'device_time_invalid',
   workout_open: 'workout_open',
-  plan_at_start: 'plan_at_start',
-  no_break_offer: 'no_break_offer',
-  plan_shift_not_found: 'plan_shift_not_found',
-  plan_shift_not_latest: 'plan_shift_not_latest',
+  workout_choice_invalid: 'workout_choice_invalid',
 } as const
 
 /**
@@ -741,16 +740,36 @@ export interface MemberRating {
 }
 
 /**
- * Missed scheduled days by reason; `none` is a past scheduled day with no workout
- * and no reason.
+ * Missed scheduled days by reason.
  */
 export interface MissedCounts {
-  skipped_lazy?: number
-  skipped_sick?: number
-  skipped_busy?: number
-  rest?: number
+  /** "I can't": left out of the completion. */
+  skipped_unable?: number
+  /** "I don't feel like it". */
+  skipped_unwilling?: number
+  /** A past day with no workout and no reason. */
   none?: number
 }
+
+export type MistakeCode = (typeof MistakeCode)[keyof typeof MistakeCode]
+
+export const MistakeCode = {
+  missing: 'missing',
+  wrong_value: 'wrong_value',
+  too_long: 'too_long',
+  too_small: 'too_small',
+  too_big: 'too_big',
+  too_many: 'too_many',
+  too_few: 'too_few',
+  no_full_variant: 'no_full_variant',
+  several_short_variants: 'several_short_variants',
+  no_required_stage: 'no_required_stage',
+  stage_name_missing: 'stage_name_missing',
+  set_without_load: 'set_without_load',
+  reps_range: 'reps_range',
+  reps_and_time: 'reps_and_time',
+  too_many_sets: 'too_many_sets',
+} as const
 
 export interface OwnerTransfer {
   /** The member who becomes the owner. */
@@ -758,79 +777,55 @@ export interface OwnerTransfer {
 }
 
 /**
- * The member's position in a program: the plan pointer.
+ * One set: repetitions, a time, or to failure.
+ */
+export interface PlanSet {
+  reps?: number | null
+  /** Upper end of a range. */
+  reps_max?: number | null
+  duration_seconds?: number | null
+  to_failure?: boolean
+  weight_kg?: number | null
+  note?: string
+}
+
+export interface PlanExercise {
+  name: string
+  hint?: string
+  description?: string
+  per_side?: boolean
+  rest_seconds?: number | null
+  sets: PlanSet[]
+}
+
+/**
+ * The member's position in a program.
  */
 export interface PlanPosition {
-  /** Workouts that counted (70% of sets or more). */
   completed_workouts: number
-  /** The next workout's number in the program, from 0: the counted workouts plus the plan shifts. */
   sequence: number
-  /** The program week of the next workout, from 1. */
   week: number
-  /** The next workout's place in its week, from 1. */
   workout_in_week: number
   phase_index: number
   phase_name: string
 }
 
-export type PlanShiftAction =
-  (typeof PlanShiftAction)[keyof typeof PlanShiftAction]
-
-export const PlanShiftAction = {
-  back: 'back',
-  forward: 'forward',
-  accept_break: 'accept_break',
-  decline_break: 'decline_break',
-} as const
-
-/**
- * Move the plan by a week of workouts, or answer the offer made after a break.
- */
-export interface PlanShiftCreate {
-  /** `back` or `forward` by a week; `accept_break` goes back as the break offer says, `decline_break` keeps the plan (both answer the offer for good). */
-  action: PlanShiftAction
-}
-
-export type PlanShiftKind = (typeof PlanShiftKind)[keyof typeof PlanShiftKind]
-
-export const PlanShiftKind = {
-  break: 'break',
-  manual: 'manual',
-} as const
-
-export interface PlanShiftResponse {
-  id: string
-  program_id: string
-  /** The member's local date of the shift. */
-  date: string
-  kind: PlanShiftKind
-  /** Workouts the plan moved: negative back, positive forward, 0 declined. */
-  workouts: number
-  /** A break's length in days. */
-  break_days: number | null
-  /** The latest shift, with no workout after it. */
-  undoable: boolean
-  created_at: string
-}
-
-export interface PlanShiftPage {
-  /** How many items there are in all pages together. */
-  total: number
-  limit: number
-  offset: number
-  items: PlanShiftResponse[]
+export interface PlanStage {
+  name?: string
+  /** Its sets decide whether the workout counts. */
+  required?: boolean
+  exercises: PlanExercise[]
 }
 
 export interface PlannedExercise {
   name: string
   tip: string
-  /** The load of the workout's phase. */
   load: Load
 }
 
 /**
- * A workout as the program plans it: the day type's variant with the load of the
- * phase, and the warmup (the day type's items, then the variant's).
+ * A workout as the program plans it: the stages that do not count as a warmup
+ * checklist, the others as exercises with one load.
  */
 export interface PlannedWorkout {
   /** Which workout of the program it is, from 0. */
@@ -903,6 +898,191 @@ export interface ProfileUpdate {
   completed_section_setups?: Section[] | null
 }
 
+/**
+ * One set, or several equal ones in a row.
+ */
+export interface ProgramSets {
+  /**
+   * Equal sets in a row.
+   * @minimum 1
+   * @maximum 20
+   */
+  count?: number
+  reps?: number | null
+  /** Upper end of a range; null for exact reps. */
+  reps_max?: number | null
+  duration_seconds?: number | null
+  /** As many or as long as possible. */
+  to_failure?: boolean
+  /** One dumbbell of a pair. */
+  weight_kg?: number | null
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  note?: string
+}
+
+export interface ProgramExercise {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * The main thing to keep in mind: always visible.
+   * @minLength 0
+   * @maxLength 100
+   */
+  hint?: string
+  /**
+   * How to do it: opens on a tap.
+   * @minLength 0
+   * @maxLength 500
+   */
+  description?: string
+  /** Reps or time are for each side. */
+  per_side?: boolean
+  /** Rest after each set; null for none. */
+  rest_seconds?: number | null
+  /**
+   * @minItems 1
+   * @maxItems 20
+   */
+  sets: ProgramSets[]
+}
+
+export interface ProgramStage {
+  /**
+   * May be empty when the stage is the only one.
+   * @minLength 0
+   * @maxLength 60
+   */
+  name?: string
+  /** Its sets decide whether a workout counts. */
+  required?: boolean
+  /**
+   * @minItems 1
+   * @maxItems 30
+   */
+  exercises: ProgramExercise[]
+}
+
+export interface ProgramVariant {
+  /** A short version the member picks on a busy day. */
+  short?: boolean
+  /**
+   * @minItems 1
+   * @maxItems 3
+   */
+  stages: ProgramStage[]
+}
+
+export interface ProgramWorkout {
+  /**
+   * @minLength 1
+   * @maxLength 60
+   */
+  name: string
+  /**
+   * @minItems 1
+   * @maxItems 5
+   */
+  variants: ProgramVariant[]
+}
+
+/**
+ * A program, without the member's own schedule: a file can be passed to another
+ * person. See the module description.
+ */
+export interface ProgramDocument {
+  format: 'lifebase.program'
+  version: 2
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /**
+   * When to raise the load.
+   * @minLength 0
+   * @maxLength 500
+   */
+  description?: string
+  days_per_week?: number | null
+  /** The length in workouts; null for no end. */
+  total_workouts?: number | null
+  /**
+   * @minItems 1
+   * @maxItems 7
+   */
+  workouts: ProgramWorkout[]
+}
+
+/**
+ * Change an active program. Send only what changes. Past days stay planned as they
+ * were: the change is in force from today, or from `start_date`.
+ */
+export interface ProgramChange {
+  weekdays?: number[] | null
+  /** The day the change is in force from: today or later. Days before it are free. While the program has no workouts, its start: any day. */
+  start_date?: string | null
+  /** The whole new document, from the editor or an assistant. */
+  document?: ProgramDocument | null
+  /** Count the workouts from the first one again: for a new program from an assistant, or to repeat this one. The streak and the statistics go on. */
+  starts_over?: boolean
+}
+
+export type ProgramProblem =
+  (typeof ProgramProblem)[keyof typeof ProgramProblem]
+
+export const ProgramProblem = {
+  no_json: 'no_json',
+  cut: 'cut',
+  broken: 'broken',
+  foreign: 'foreign',
+  invalid: 'invalid',
+} as const
+
+/**
+ * One mistake and its place. Positions count from 0; the names are the member's own
+ * text, so a client can say "Upper body, variant A, Dumbbell press".
+ */
+export interface ProgramMistake {
+  code: MistakeCode
+  /** The field of the document. */
+  field?: string | null
+  /** What was found there, shortened. */
+  value?: string | null
+  /** The limit that was passed. */
+  limit?: number | null
+  workout?: number | null
+  workout_name?: string | null
+  variant?: number | null
+  stage?: number | null
+  stage_name?: string | null
+  exercise?: number | null
+  exercise_name?: string | null
+  set?: number | null
+}
+
+/**
+ * Either a program ready to look through and to start, or what is wrong.
+ */
+export interface ProgramCheck {
+  document?: ProgramDocument | null
+  problem?: ProgramProblem | null
+  /** The name last read before the problem. */
+  near?: string | null
+  /** The line of the problem, from 1. */
+  line?: number | null
+  mistakes?: ProgramMistake[]
+  /** Fields the format does not have: they are left out. */
+  unknown_fields?: string[]
+  /** A file of format 1: only its first phase is taken over. */
+  converted?: boolean
+}
+
 export type ProgramStatus = (typeof ProgramStatus)[keyof typeof ProgramStatus]
 
 export const ProgramStatus = {
@@ -911,8 +1091,22 @@ export const ProgramStatus = {
 } as const
 
 /**
- * Scheduled days in a row that counted (70% done). A day off the schedule never
- * breaks a streak, and today does not until it is over.
+ * How far the member is in the program, counted since it last started over.
+ */
+export interface ProgramProgress {
+  /** Workouts that counted (70% of the sets or more). */
+  done: number
+  /** The program's length in workouts; null for no end. */
+  total: number | null
+  /** The next workout's number, from 1; it starts at 1 again once the program goes round again. */
+  number: number
+  /** Every workout of the program is done: it goes round again until the member takes the next program, repeats this one or archives it. */
+  over: boolean
+}
+
+/**
+ * Scheduled days in a row that counted (70% done). A day off the schedule or marked
+ * "I can't" never breaks a streak, and today does not until it is over.
  */
 export interface Streak {
   /** The streak up to today; 0 for an archived one. */
@@ -925,16 +1119,20 @@ export interface Streak {
  */
 export interface ProgramSummary {
   id: string
-  kind: ProgramKind
   name: string
   status: ProgramStatus
+  /** How many workouts take turns. */
+  workouts: number
   weekdays: number[]
   start_date: string
   archived_at: string | null
   created_at: string
-  /** The plan pointer; null for a practice. */
-  position: PlanPosition | null
+  progress: ProgramProgress
   streak: Streak
+  /** Old pages only. */
+  kind: ProgramKind
+  /** Old pages only. */
+  position: PlanPosition | null
 }
 
 export interface ProgramPage {
@@ -966,54 +1164,71 @@ export interface UpcomingWorkout {
 
 export interface ProgramResponse {
   id: string
-  kind: ProgramKind
   status: ProgramStatus
-  /** A program (`lifebase.program`) or a practice (`lifebase.practice`). */
-  definition: ProgramDefinition | PracticeDefinition
+  document: ProgramDocument
+  /** About how long each variant of each workout takes, in minutes. */
+  minutes: number[][]
   weekdays: number[]
+  /** The day the program started. */
   start_date: string
+  /** The day the current document and days are in force from. */
+  version_from: string
   archived_at: string | null
   created_at: string
   updated_at: string
-  /** The plan pointer; null for a practice. */
-  position: PlanPosition | null
-  /** The next workouts on their scheduled days; empty for an archived program. */
-  upcoming: UpcomingWorkout[]
+  progress: ProgramProgress
+  /** The next turn of every workout of the program, on their scheduled days; empty for an archived program. */
+  coming: ComingWorkout[]
   streak: Streak
+  /** It was converted from a program of format 1 with several phases, which can be downloaded: `GET /programs/{id}/former-definition`. */
+  has_former_phases: boolean
+  /** Old pages only. */
+  kind: ProgramKind
+  /** Old pages only. */
+  definition: ProgramDefinition | PracticeDefinition
+  /** Old pages only. */
+  position: PlanPosition | null
+  /** Old pages only. */
+  upcoming: UpcomingWorkout[]
 }
 
 /**
- * Bring an archived program back. Send only what changes: the days of the week and
- * the start date stay as they were otherwise.
+ * Bring an archived program back. Send only what changes: the days of the week stay
+ * as they were, and it starts today otherwise.
  */
 export interface ProgramRestore {
   weekdays?: number[] | null
   start_date?: string | null
+  /** Count the workouts from the first one again. */
+  starts_over?: boolean
 }
 
 /**
- * A sample program or practice in a list: enough to choose one.
+ * A sample program: ready to look through and to start with `POST /programs`.
  */
 export interface ProgramSampleSummary {
-  /** Identifies the sample: `GET /program-samples/{code}`. */
   code: string
+  document: ProgramDocument
+  /** Old pages only. */
   kind: ProgramKind
   name: string
   description: string
-  /** Null for a practice. */
+  /** Old pages only. */
   workouts_per_week: number | null
-  /** How many weeks the phases last together; null for a practice. */
+  /** Old pages only. */
   weeks: number | null
 }
 
 /**
- * Start training by a program or doing a practice, next to the member's others.
+ * Start training by a program, next to the member's others.
  */
 export interface ProgramStart {
-  /** A program (`lifebase.program`) or a practice (`lifebase.practice`). */
-  definition: ProgramDefinition | PracticeDefinition
+  /** The program: from the editor, a sample or `/programs/check`. */
+  document?: ProgramDocument | null
+  /** Old pages only: a document of format 1 instead. */
+  definition?: ProgramDefinition | PracticeDefinition | null
   /**
-   * ISO weekdays (1 = Monday ... 7 = Sunday): as many as a program has workouts per week, any days for a practice.
+   * ISO weekdays (1 = Monday ... 7 = Sunday), each once.
    * @minItems 1
    * @maxItems 7
    * @items.minimum 1
@@ -1041,7 +1256,7 @@ export interface StatsPeriodPart {
 }
 
 /**
- * A program's or practice's statistics in the period.
+ * A program's statistics in the period.
  */
 export interface ProgramStats {
   program_id: string
@@ -1057,18 +1272,26 @@ export interface ProgramStats {
   done: number
   partial: number
   missed: MissedCounts
-  /** Counted workouts divided by the finished, partial and missed ones (rest days left out), from 0 to 1; null when there is nothing to divide. */
+  /** Counted workouts divided by the finished, partial and missed ones (without the days marked "I can't"), from 0 to 1; null when there is nothing to divide. */
   completion: number | null
   /** Sets ticked off in the period's workouts. */
   sets_done: number
   /** Sets planned in the period's workouts. */
   sets_total: number
-  /** Finished workouts that had a warmup. */
+  /** Old pages only. */
   warmups_planned: number
-  /** Of these, workouts with at least 70% of the warmup done. */
+  /** Old pages only. */
   warmups_done: number
   /** The streak up to today and the best one, not cut to the period. */
   streak: Streak
+}
+
+/**
+ * What the member pasted, or the content of a file, as it is.
+ */
+export interface ProgramText {
+  /** @maxLength 300000 */
+  text: string
 }
 
 /**
@@ -1120,14 +1343,6 @@ export const Role = {
 } as const
 
 /**
- * Change an active program's schedule. Send only what changes.
- */
-export interface ScheduleUpdate {
-  weekdays?: number[] | null
-  start_date?: string | null
-}
-
-/**
  * When the new tokens expire. Tokens themselves are included only for mobile apps;
  * the website gets them in httpOnly cookies that scripts cannot read.
  */
@@ -1139,7 +1354,10 @@ export interface SessionResponse {
 }
 
 export interface SetMark {
+  /** The stage's position. Omitted (old pages only): `exercise` counts the exercises of the required stages. */
+  stage?: number | null
   /**
+   * The exercise's position in its stage.
    * @minimum 0
    * @maximum 1000
    */
@@ -1303,10 +1521,39 @@ export interface TitleUpdate {
   label_ids?: string[] | null
 }
 
-export interface WorkoutSetResponse {
-  /** The exercise's position in `planned.exercises`. */
+/**
+ * A workout as the program plans it: a copy, so that later changes of the program
+ * never change the log.
+ */
+export interface WorkoutPlan {
+  /** Whose turn it is in the program, from 0. */
+  sequence: number
+  /** The workout's number in the program, from 1. */
+  number: number
+  /** The program's length in workouts; null for no end. */
+  total: number | null
+  workout_index: number
+  workout_name: string
+  /** The variant's place among all the workout's. */
+  variant_index: number
+  /** The variant's place among those that take turns (0 is A); null when there is only one, and for the short version. */
+  letter_index: number | null
+  /** The short version. */
+  short: boolean
+  /** About how long it takes. */
+  minutes: number
+  stages: PlanStage[]
+}
+
+/**
+ * One set of the workout, ticked off or not.
+ */
+export interface WorkoutMark {
+  /** The stage's position in `workout.stages`. */
+  stage: number
+  /** The exercise's position in its stage. */
   exercise: number
-  /** The set's position, from 0. */
+  /** The set's position in its exercise, from 0. */
   set: number
   done: boolean
 }
@@ -1316,23 +1563,28 @@ export type WorkoutStatus = (typeof WorkoutStatus)[keyof typeof WorkoutStatus]
 export const WorkoutStatus = {
   done: 'done',
   partial: 'partial',
-  skipped_lazy: 'skipped_lazy',
-  skipped_sick: 'skipped_sick',
-  skipped_busy: 'skipped_busy',
-  rest: 'rest',
+  skipped_unable: 'skipped_unable',
+  skipped_unwilling: 'skipped_unwilling',
 } as const
+
+export interface WorkoutSetResponse {
+  /** The exercise's position in `planned.exercises`. */
+  exercise: number
+  /** The set's position, from 0. */
+  set: number
+  done: boolean
+}
 
 export interface WorkoutSessionResponse {
   id: string
   program_id: string
-  /** The kind of its program: a practice's day has one set per item. */
-  kind: ProgramKind
+  program_name: string
   date: string
-  planned: PlannedWorkout
-  /** Positions of the warmup items done. */
-  warmup_done: number[]
-  sets: WorkoutSetResponse[]
+  workout: WorkoutPlan
+  marks: WorkoutMark[]
+  /** Of the required stages. */
   done_sets: number
+  /** Of the required stages. */
   total_sets: number
   /** Null while the workout is open. */
   status: WorkoutStatus | null
@@ -1343,6 +1595,14 @@ export interface WorkoutSessionResponse {
   finished_at: string | null
   created_at: string
   updated_at: string
+  /** Old pages only. */
+  kind: ProgramKind
+  /** Old pages only. */
+  planned: PlannedWorkout
+  /** Old pages only. */
+  warmup_done: number[]
+  /** Old pages only. */
+  sets: WorkoutSetResponse[]
 }
 
 /**
@@ -1350,7 +1610,6 @@ export interface WorkoutSessionResponse {
  */
 export interface TodayProgram {
   program_id: string
-  kind: ProgramKind
   name: string
   /** The program's days: ISO weekdays, 1 = Monday ... 7 = Sunday. */
   weekdays: number[]
@@ -1358,17 +1617,22 @@ export interface TodayProgram {
   scheduled: boolean
   /** Today's workout, if started. */
   session: WorkoutSessionResponse | null
-  /** The workout the plan waits for: what starting a workout now gives. */
-  next_workout: PlannedWorkout
+  /** What can be started today: first the workout whose turn it is, then the program's other workouts and variants in turn, then the short versions. */
+  choices: WorkoutPlan[]
   /** The program's next scheduled day after today. */
   next_date: string
-  /** After a break the plan offers to go back; null when there is nothing to decide, and always for a practice. */
-  break_offer: BreakOffer | null
-  /** A practice with a short version. */
-  has_short_version: boolean
-  /** A practice's short version, what starting it in `short` gives; null without one and for a program. */
-  short_workout: PlannedWorkout | null
+  progress: ProgramProgress
+  /** Days since the last counted workout, when there were more than 14 and the member can be offered to make the program easier; null otherwise and once the member kept it as it is (`POST /programs/{id}/keep`). */
+  break_days: number | null
   streak: Streak
+  /** Old pages only. */
+  kind: ProgramKind
+  /** Old pages only. */
+  next_workout: PlannedWorkout
+  /** Old pages only. */
+  has_short_version: boolean
+  /** Old pages only. */
+  short_workout: PlannedWorkout | null
 }
 
 export interface TodayResponse {
@@ -1481,16 +1745,20 @@ export interface WorkoutSetsUpdate {
 }
 
 /**
- * Start today's workout of a program (the next one the plan waits for), or today's
- * practice in the version the member chose.
+ * Start today's workout of a program: the one whose turn it is, or another one the
+ * member chose. The program then goes on from it.
  */
 export interface WorkoutStart {
   /** Chosen by the client, so sending the same start twice is safe. */
   id: string
   program_id: string
-  /** A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. A practice's past day can be logged whatever came after it. */
+  /** A past day to log a workout that took place but was not recorded: it is saved as done with every set, if the program has no workout after it. Omitted (or today): start today's workout. A program of one workout has no turns, so its past day can be logged whatever came after it. */
   day?: string | null
-  /** A practice's version: `short` needs the practice to have one. Ignored for a program. */
+  /** Another workout of the program; omitted: whose turn it is. */
+  workout_index?: number | null
+  /** A variant of that workout, also the short one; omitted: whose turn it is. */
+  variant_index?: number | null
+  /** Old pages only: `short` picks the short version. */
   version?: PracticeVersion
   /** When the member did this on the device, for a change queued without a network and sent later: at most 48 hours old and not in the future (code: device_time_invalid). It decides the day of a started workout, and a change made while the workout was open still counts after it was finished on its own at midnight. Omitted: now. */
   made_at?: string | null
@@ -1506,15 +1774,18 @@ export interface WorkoutStats {
   first: string
   /** The last day of the period: the member's today. */
   last: string
-  /** Active programs and practices, and archived ones with workouts in the period (or just the one asked for), in the order they were created. */
+  /** Active programs, and archived ones with workouts in the period (or just the one asked for), in the order they were created. */
   programs: ProgramStats[]
 }
 
 /**
- * Change an open workout's warmup or note, finish it, or reopen the program's latest
- * finished workout. Send only what changes.
+ * Change an open workout, finish it, or reopen the program's latest finished
+ * workout. Send only what changes.
  */
 export interface WorkoutUpdate {
+  /** Plan the open workout again, by this variant of the program as it is now: the short version instead of the full one, or the same variant after an exercise was edited. The ticks of the exercises that stay are kept. */
+  variant_index?: number | null
+  /** Old pages only. */
   warmup_done?: number[] | null
   note?: string | null
   finished?: boolean | null
@@ -1650,22 +1921,8 @@ export type SearchMediaParams = {
 export type ListProgramsParams = {
   /** Only active or only archived programs. */
   status?: ProgramStatus | null
-  /** Only programs or only practices. */
+  /** Old pages only. */
   kind?: ProgramKind | null
-  /**
-   * How many items to return.
-   * @minimum 1
-   * @maximum 100
-   */
-  limit?: number
-  /**
-   * How many items to skip.
-   * @minimum 0
-   */
-  offset?: number
-}
-
-export type ListPlanShiftsParams = {
   /**
    * How many items to return.
    * @minimum 1
@@ -1728,7 +1985,7 @@ export type GetWorkoutCalendarParams = {
 export type GetWorkoutStatsParams = {
   /** The period ending on the member's today. */
   period?: StatsPeriod
-  /** Only this program or practice, also an archived one. */
+  /** Only this program, also an archived one. */
   program_id?: string | null
 }
 
@@ -7545,8 +7802,8 @@ export const getListProgramsUrl = (params?: ListProgramsParams) => {
 }
 
 /**
- * The member's programs and practices, newest first: `status=active` gives the ones
- * the member does, `status=archived` the archive; `kind` keeps one kind.
+ * The member's programs, newest first: `status=active` gives the ones the member
+ * trains by, `status=archived` the archive.
  * @summary List My Programs
  */
 export const listPrograms = async (
@@ -7607,8 +7864,8 @@ export type ListProgramsQueryResult = NonNullable<
 export type ListProgramsQueryError = ErrorType<ErrorResponse>
 
 /**
- * The member's programs and practices, newest first: `status=active` gives the ones
- * the member does, `status=archived` the archive; `kind` keeps one kind.
+ * The member's programs, newest first: `status=active` gives the ones the member
+ * trains by, `status=archived` the archive.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -7635,8 +7892,8 @@ export function useListPrograms<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPrograms>>, TError>
 }
 /**
- * The member's programs and practices, newest first: `status=active` gives the ones
- * the member does, `status=archived` the archive; `kind` keeps one kind.
+ * The member's programs, newest first: `status=active` gives the ones the member
+ * trains by, `status=archived` the archive.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -7663,8 +7920,8 @@ export function useListPrograms<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPrograms>>, TError>
 }
 /**
- * The member's programs and practices, newest first: `status=active` gives the ones
- * the member does, `status=archived` the archive; `kind` keeps one kind.
+ * The member's programs, newest first: `status=active` gives the ones the member
+ * trains by, `status=archived` the archive.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -7683,8 +7940,8 @@ export function useListPrograms<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listPrograms>>, TError>
 }
 /**
- * The member's programs and practices, newest first: `status=active` gives the ones
- * the member does, `status=archived` the archive; `kind` keeps one kind.
+ * The member's programs, newest first: `status=active` gives the ones the member
+ * trains by, `status=archived` the archive.
  * @summary List My Programs
  */
 export function useListPrograms<
@@ -7723,8 +7980,8 @@ export const getStartProgramUrl = () => {
 }
 
 /**
- * Start training by a program, or doing a practice (uploaded, from the editor or a
- * sample), next to the member's other active ones. To replace one, archive the old one.
+ * Start training by a program (from an assistant, the editor, a file or a sample),
+ * next to the member's other active ones. To replace one, archive the old one.
  * @summary Start My Program
  */
 export const startProgram = async (
@@ -7790,8 +8047,8 @@ export type StartProgramMutationError = ErrorType<ErrorResponse>
 export type StartProgramMutationVariables = { data: ProgramStart }
 
 /**
- * Start training by a program, or doing a practice (uploaded, from the editor or a
- * sample), next to the member's other active ones. To replace one, archive the old one.
+ * Start training by a program (from an assistant, the editor, a file or a sample),
+ * next to the member's other active ones. To replace one, archive the old one.
  * @summary Start My Program
  */
 export const useStartProgram = <
@@ -7817,12 +8074,115 @@ export const useStartProgram = <
   return useMutation(getStartProgramMutationOptions(options), queryClient)
 }
 
+export const getCheckProgramUrl = () => {
+  return `/api/v1/programs/check`
+}
+
+/**
+ * Look through a program brought from an assistant or a file, without storing it: the
+ * answer as it was copied, with or without words around the JSON. Gives the document
+ * ready to start, or what is wrong with it: every mistake at once, each with its place.
+ * A file of format 1 is converted.
+ * @summary Check My Program
+ */
+export const checkProgram = async (
+  programText: ProgramText,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramCheck> => {
+  return http<ProgramCheck>(getCheckProgramUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(programText),
+  })
+}
+
+export const getCheckProgramMutationKey = () => ['checkProgram'] as const
+
+export const getCheckProgramMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkProgram>>,
+    TError,
+    CheckProgramMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkProgram>>,
+  TError,
+  CheckProgramMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckProgramMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkProgram>>,
+    CheckProgramMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkProgram(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckProgramMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkProgram>>
+>
+export type CheckProgramMutationBody = ProgramText
+export type CheckProgramMutationError = ErrorType<ErrorResponse>
+export type CheckProgramMutationVariables = { data: ProgramText }
+
+/**
+ * Look through a program brought from an assistant or a file, without storing it: the
+ * answer as it was copied, with or without words around the JSON. Gives the document
+ * ready to start, or what is wrong with it: every mistake at once, each with its place.
+ * A file of format 1 is converted.
+ * @summary Check My Program
+ */
+export const useCheckProgram = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkProgram>>,
+      TError,
+      CheckProgramMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkProgram>>,
+  TError,
+  CheckProgramMutationVariables,
+  TContext
+> => {
+  return useMutation(getCheckProgramMutationOptions(options), queryClient)
+}
+
 export const getGetProgramUrl = (programId: string) => {
   return `/api/v1/programs/${programId}`
 }
 
 /**
- * One of the member's programs, active or archived. Saving `definition` as a file
+ * One of the member's programs, active or archived. Saving `document` as a file
  * gives the program's JSON file (format: docs/program-format.md).
  * @summary Get One Program
  */
@@ -7885,7 +8245,7 @@ export type GetProgramQueryResult = NonNullable<
 export type GetProgramQueryError = ErrorType<ErrorResponse>
 
 /**
- * One of the member's programs, active or archived. Saving `definition` as a file
+ * One of the member's programs, active or archived. Saving `document` as a file
  * gives the program's JSON file (format: docs/program-format.md).
  * @summary Get One Program
  */
@@ -7913,7 +8273,7 @@ export function useGetProgram<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProgram>>, TError>
 }
 /**
- * One of the member's programs, active or archived. Saving `definition` as a file
+ * One of the member's programs, active or archived. Saving `document` as a file
  * gives the program's JSON file (format: docs/program-format.md).
  * @summary Get One Program
  */
@@ -7941,7 +8301,7 @@ export function useGetProgram<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProgram>>, TError>
 }
 /**
- * One of the member's programs, active or archived. Saving `definition` as a file
+ * One of the member's programs, active or archived. Saving `document` as a file
  * gives the program's JSON file (format: docs/program-format.md).
  * @summary Get One Program
  */
@@ -7961,7 +8321,7 @@ export function useGetProgram<
   queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProgram>>, TError>
 }
 /**
- * One of the member's programs, active or archived. Saving `definition` as a file
+ * One of the member's programs, active or archived. Saving `document` as a file
  * gives the program's JSON file (format: docs/program-format.md).
  * @summary Get One Program
  */
@@ -7992,51 +8352,54 @@ export function useGetProgram<
   return withQueryKey(query, queryOptions.queryKey)
 }
 
-export const getUpdateProgramScheduleUrl = (programId: string) => {
+export const getUpdateProgramUrl = (programId: string) => {
   return `/api/v1/programs/${programId}`
 }
 
 /**
- * Change the days of the week or the start date of an active program.
- * @summary Update My Schedule
+ * Change an active program: its document, its days of the week, or both. The change
+ * is in force from today or from `start_date`; past days stay planned as they were, so
+ * neither the streak nor the statistics change backwards. Logged workouts keep what
+ * was planned for them, and an open one is planned again only when asked
+ * (`PATCH /sessions/{id}`). `starts_over` counts the workouts from the first again.
+ * @summary Update My Program
  */
-export const updateProgramSchedule = async (
+export const updateProgram = async (
   programId: string,
-  scheduleUpdate: ScheduleUpdate,
+  programChange: ProgramChange,
   options?: Parameters<typeof http>[1],
 ): Promise<ProgramResponse> => {
-  return http<ProgramResponse>(getUpdateProgramScheduleUrl(programId), {
+  return http<ProgramResponse>(getUpdateProgramUrl(programId), {
     ...options,
     method: 'PATCH',
     headers: getHeaders(
       { 'Content-Type': 'application/json' },
       options?.headers,
     ),
-    body: JSON.stringify(scheduleUpdate),
+    body: JSON.stringify(programChange),
   })
 }
 
-export const getUpdateProgramScheduleMutationKey = () =>
-  ['updateProgramSchedule'] as const
+export const getUpdateProgramMutationKey = () => ['updateProgram'] as const
 
-export const getUpdateProgramScheduleMutationOptions = <
+export const getUpdateProgramMutationOptions = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateProgramSchedule>>,
+    Awaited<ReturnType<typeof updateProgram>>,
     TError,
-    UpdateProgramScheduleMutationVariables,
+    UpdateProgramMutationVariables,
     TContext
   >
   request?: SecondParameter<typeof http>
 }): UseMutationOptions<
-  Awaited<ReturnType<typeof updateProgramSchedule>>,
+  Awaited<ReturnType<typeof updateProgram>>,
   TError,
-  UpdateProgramScheduleMutationVariables,
+  UpdateProgramMutationVariables,
   TContext
 > => {
-  const mutationKey = getUpdateProgramScheduleMutationKey()
+  const mutationKey = getUpdateProgramMutationKey()
   const { mutation: mutationOptions, request: requestOptions } = options
     ? options.mutation &&
       'mutationKey' in options.mutation &&
@@ -8046,55 +8409,56 @@ export const getUpdateProgramScheduleMutationOptions = <
     : { mutation: { mutationKey }, request: undefined }
 
   const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateProgramSchedule>>,
-    UpdateProgramScheduleMutationVariables
+    Awaited<ReturnType<typeof updateProgram>>,
+    UpdateProgramMutationVariables
   > = (props) => {
     const { programId, data } = props ?? {}
 
-    return updateProgramSchedule(programId, data, requestOptions)
+    return updateProgram(programId, data, requestOptions)
   }
 
   return { mutationFn, ...mutationOptions }
 }
 
-export type UpdateProgramScheduleMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateProgramSchedule>>
+export type UpdateProgramMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateProgram>>
 >
-export type UpdateProgramScheduleMutationBody = ScheduleUpdate
-export type UpdateProgramScheduleMutationError = ErrorType<ErrorResponse>
-export type UpdateProgramScheduleMutationVariables = {
+export type UpdateProgramMutationBody = ProgramChange
+export type UpdateProgramMutationError = ErrorType<ErrorResponse>
+export type UpdateProgramMutationVariables = {
   programId: string
-  data: ScheduleUpdate
+  data: ProgramChange
 }
 
 /**
- * Change the days of the week or the start date of an active program.
- * @summary Update My Schedule
+ * Change an active program: its document, its days of the week, or both. The change
+ * is in force from today or from `start_date`; past days stay planned as they were, so
+ * neither the streak nor the statistics change backwards. Logged workouts keep what
+ * was planned for them, and an open one is planned again only when asked
+ * (`PATCH /sessions/{id}`). `starts_over` counts the workouts from the first again.
+ * @summary Update My Program
  */
-export const useUpdateProgramSchedule = <
+export const useUpdateProgram = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
 >(
   options?: {
     mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof updateProgramSchedule>>,
+      Awaited<ReturnType<typeof updateProgram>>,
       TError,
-      UpdateProgramScheduleMutationVariables,
+      UpdateProgramMutationVariables,
       TContext
     >
     request?: SecondParameter<typeof http>
   },
   queryClient?: QueryClient,
 ): UseMutationResult<
-  Awaited<ReturnType<typeof updateProgramSchedule>>,
+  Awaited<ReturnType<typeof updateProgram>>,
   TError,
-  UpdateProgramScheduleMutationVariables,
+  UpdateProgramMutationVariables,
   TContext
 > => {
-  return useMutation(
-    getUpdateProgramScheduleMutationOptions(options),
-    queryClient,
-  )
+  return useMutation(getUpdateProgramMutationOptions(options), queryClient)
 }
 
 export const getDeleteProgramUrl = (programId: string) => {
@@ -8191,16 +8555,236 @@ export const useDeleteProgram = <
   return useMutation(getDeleteProgramMutationOptions(options), queryClient)
 }
 
+export const getGetFormerDefinitionUrl = (programId: string) => {
+  return `/api/v1/programs/${programId}/former-definition`
+}
+
+/**
+ * The document of format 1 a program was converted from, with all its phases
+ * (`has_former_phases`), to keep as a file. 404 for a program without one.
+ * @summary Get Former Definition
+ */
+export const getFormerDefinition = async (
+  programId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramDefinition | PracticeDefinition> => {
+  return http<ProgramDefinition | PracticeDefinition>(
+    getGetFormerDefinitionUrl(programId),
+    {
+      ...options,
+      method: 'GET',
+    },
+  )
+}
+
+export const getGetFormerDefinitionQueryKey = (programId: string) => {
+  const queryKey = [`/api/v1/programs/${programId}/former-definition`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getFormerDefinition>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetFormerDefinitionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFormerDefinition>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getFormerDefinition>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetFormerDefinitionQueryKey(programId)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFormerDefinition>>
+  > = ({ signal }) =>
+    getFormerDefinition(programId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: programId !== null && programId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFormerDefinition>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFormerDefinition>>,
+      TError
+    >
+  }
+}
+
+export type GetFormerDefinitionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFormerDefinition>>
+>
+export type GetFormerDefinitionQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The document of format 1 a program was converted from, with all its phases
+ * (`has_former_phases`), to keep as a file. 404 for a program without one.
+ * @summary Get Former Definition
+ */
+export function useGetFormerDefinition<
+  TData = Awaited<ReturnType<typeof getFormerDefinition>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getFormerDefinition>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFormerDefinition>>,
+          TError,
+          Awaited<ReturnType<typeof getFormerDefinition>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFormerDefinition>>,
+    TError
+  >
+}
+/**
+ * The document of format 1 a program was converted from, with all its phases
+ * (`has_former_phases`), to keep as a file. 404 for a program without one.
+ * @summary Get Former Definition
+ */
+export function useGetFormerDefinition<
+  TData = Awaited<ReturnType<typeof getFormerDefinition>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getFormerDefinition>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFormerDefinition>>,
+          TError,
+          Awaited<ReturnType<typeof getFormerDefinition>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFormerDefinition>>,
+    TError
+  >
+}
+/**
+ * The document of format 1 a program was converted from, with all its phases
+ * (`has_former_phases`), to keep as a file. 404 for a program without one.
+ * @summary Get Former Definition
+ */
+export function useGetFormerDefinition<
+  TData = Awaited<ReturnType<typeof getFormerDefinition>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getFormerDefinition>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFormerDefinition>>,
+    TError
+  >
+}
+/**
+ * The document of format 1 a program was converted from, with all its phases
+ * (`has_former_phases`), to keep as a file. 404 for a program without one.
+ * @summary Get Former Definition
+ */
+export function useGetFormerDefinition<
+  TData = Awaited<ReturnType<typeof getFormerDefinition>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  programId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getFormerDefinition>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getFormerDefinition>>,
+    TError
+  >
+} {
+  const queryOptions = getGetFormerDefinitionQueryOptions(programId, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getFormerDefinition>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
 export const getReplaceProgramDefinitionUrl = (programId: string) => {
   return `/api/v1/programs/${programId}/definition`
 }
 
 /**
- * Edit an active program or practice: its whole document is replaced. Logged
- * workouts keep what was planned for them; the coming ones follow the new document from
- * the member's current place in the plan (the counted workouts stay counted). Changing
- * the number of day types, variants or phases can therefore change which workout comes
- * next. A program whose workouts per week change needs new `weekdays` too.
+ * Old pages only: `PATCH /programs/{id}` with a document of format 1.
  * @summary Replace My Definition
  */
 export const replaceProgramDefinition = async (
@@ -8271,11 +8855,7 @@ export type ReplaceProgramDefinitionMutationVariables = {
 }
 
 /**
- * Edit an active program or practice: its whole document is replaced. Logged
- * workouts keep what was planned for them; the coming ones follow the new document from
- * the member's current place in the plan (the counted workouts stay counted). Changing
- * the number of day types, variants or phases can therefore change which workout comes
- * next. A program whose workouts per week change needs new `weekdays` too.
+ * Old pages only: `PATCH /programs/{id}` with a document of format 1.
  * @summary Replace My Definition
  */
 export const useReplaceProgramDefinition = <
@@ -8302,6 +8882,100 @@ export const useReplaceProgramDefinition = <
     getReplaceProgramDefinitionMutationOptions(options),
     queryClient,
   )
+}
+
+export const getKeepProgramUrl = (programId: string) => {
+  return `/api/v1/programs/${programId}/keep`
+}
+
+/**
+ * After a break, keep the program as it is: the offer to make it easier
+ * (`break_days` in the member's today) does not come back until the next break.
+ * @summary Keep My Program
+ */
+export const keepProgram = async (
+  programId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ProgramResponse> => {
+  return http<ProgramResponse>(getKeepProgramUrl(programId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getKeepProgramMutationKey = () => ['keepProgram'] as const
+
+export const getKeepProgramMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof keepProgram>>,
+    TError,
+    KeepProgramMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof keepProgram>>,
+  TError,
+  KeepProgramMutationVariables,
+  TContext
+> => {
+  const mutationKey = getKeepProgramMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof keepProgram>>,
+    KeepProgramMutationVariables
+  > = (props) => {
+    const { programId } = props ?? {}
+
+    return keepProgram(programId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type KeepProgramMutationResult = NonNullable<
+  Awaited<ReturnType<typeof keepProgram>>
+>
+
+export type KeepProgramMutationError = ErrorType<ErrorResponse>
+export type KeepProgramMutationVariables = { programId: string }
+
+/**
+ * After a break, keep the program as it is: the offer to make it easier
+ * (`break_days` in the member's today) does not come back until the next break.
+ * @summary Keep My Program
+ */
+export const useKeepProgram = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof keepProgram>>,
+      TError,
+      KeepProgramMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof keepProgram>>,
+  TError,
+  KeepProgramMutationVariables,
+  TContext
+> => {
+  return useMutation(getKeepProgramMutationOptions(options), queryClient)
 }
 
 export const getArchiveProgramUrl = (programId: string) => {
@@ -8401,8 +9075,9 @@ export const getRestoreProgramUrl = (programId: string) => {
 }
 
 /**
- * Bring an archived program back to the active ones, on the same or other days.
- * To go through it again from the first week, start its `definition` as a new program.
+ * Bring an archived program back to the active ones, from today or a later day, on
+ * the same or other days of the week. The days in the archive are never missed ones.
+ * It goes on from the same place, or from the first workout with `starts_over`.
  * @summary Restore My Program
  */
 export const restoreProgram = async (
@@ -8472,8 +9147,9 @@ export type RestoreProgramMutationVariables = {
 }
 
 /**
- * Bring an archived program back to the active ones, on the same or other days.
- * To go through it again from the first week, start its `definition` as a new program.
+ * Bring an archived program back to the active ones, from today or a later day, on
+ * the same or other days of the week. The days in the archive are never missed ones.
+ * It goes on from the same place, or from the first workout with `starts_over`.
  * @summary Restore My Program
  */
 export const useRestoreProgram = <
@@ -8499,441 +9175,13 @@ export const useRestoreProgram = <
   return useMutation(getRestoreProgramMutationOptions(options), queryClient)
 }
 
-export const getListPlanShiftsUrl = (
-  programId: string,
-  params?: ListPlanShiftsParams,
-) => {
-  const normalizedParams = new URLSearchParams()
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  })
-
-  const stringifiedParams = normalizedParams.toString()
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/programs/${programId}/shifts?${stringifiedParams}`
-    : `/api/v1/programs/${programId}/shifts`
-}
-
-/**
- * The program's plan shifts, newest first: weeks moved by hand and the answers to
- * the offers made after breaks.
- * @summary List My Plan Shifts
- */
-export const listPlanShifts = async (
-  programId: string,
-  params?: ListPlanShiftsParams,
-  options?: Parameters<typeof http>[1],
-): Promise<PlanShiftPage> => {
-  return http<PlanShiftPage>(getListPlanShiftsUrl(programId, params), {
-    ...options,
-    method: 'GET',
-  })
-}
-
-export const getListPlanShiftsQueryKey = (
-  programId: string,
-  params?: ListPlanShiftsParams,
-) => {
-  const queryKey = [
-    `/api/v1/programs/${programId}/shifts`,
-    ...(params ? [params] : []),
-  ] as const
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listPlanShifts>>,
-    ErrorType<ErrorResponse>
-  >
-}
-
-export const getListPlanShiftsQueryOptions = <
-  TData = Awaited<ReturnType<typeof listPlanShifts>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  programId: string,
-  params?: ListPlanShiftsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
-    >
-    request?: SecondParameter<typeof http>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey =
-    queryOptions?.queryKey ?? getListPlanShiftsQueryKey(programId, params)
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlanShifts>>> = ({
-    signal,
-  }) => listPlanShifts(programId, params, { signal, ...requestOptions })
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: programId !== null && programId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof listPlanShifts>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listPlanShifts>>,
-      TError
-    >
-  }
-}
-
-export type ListPlanShiftsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listPlanShifts>>
->
-export type ListPlanShiftsQueryError = ErrorType<ErrorResponse>
-
-/**
- * The program's plan shifts, newest first: weeks moved by hand and the answers to
- * the offers made after breaks.
- * @summary List My Plan Shifts
- */
-export function useListPlanShifts<
-  TData = Awaited<ReturnType<typeof listPlanShifts>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  programId: string,
-  params: undefined | ListPlanShiftsParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPlanShifts>>,
-          TError,
-          Awaited<ReturnType<typeof listPlanShifts>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listPlanShifts>>,
-    TError
-  >
-}
-/**
- * The program's plan shifts, newest first: weeks moved by hand and the answers to
- * the offers made after breaks.
- * @summary List My Plan Shifts
- */
-export function useListPlanShifts<
-  TData = Awaited<ReturnType<typeof listPlanShifts>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  programId: string,
-  params?: ListPlanShiftsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPlanShifts>>,
-          TError,
-          Awaited<ReturnType<typeof listPlanShifts>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listPlanShifts>>,
-    TError
-  >
-}
-/**
- * The program's plan shifts, newest first: weeks moved by hand and the answers to
- * the offers made after breaks.
- * @summary List My Plan Shifts
- */
-export function useListPlanShifts<
-  TData = Awaited<ReturnType<typeof listPlanShifts>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  programId: string,
-  params?: ListPlanShiftsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listPlanShifts>>,
-    TError
-  >
-}
-/**
- * The program's plan shifts, newest first: weeks moved by hand and the answers to
- * the offers made after breaks.
- * @summary List My Plan Shifts
- */
-export function useListPlanShifts<
-  TData = Awaited<ReturnType<typeof listPlanShifts>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  programId: string,
-  params?: ListPlanShiftsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<Awaited<ReturnType<typeof listPlanShifts>>, TError, TData>
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listPlanShifts>>,
-    TError
-  >
-} {
-  const queryOptions = getListPlanShiftsQueryOptions(programId, params, options)
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listPlanShifts>>,
-      TError
-    >
-  }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getShiftPlanUrl = (programId: string) => {
-  return `/api/v1/programs/${programId}/shifts`
-}
-
-/**
- * Move the plan a week of workouts back (to repeat it) or forward (to skip it), or
- * answer the offer to go back after a break. Every shift goes into the history.
- * @summary Shift My Plan
- */
-export const shiftPlan = async (
-  programId: string,
-  planShiftCreate: PlanShiftCreate,
-  options?: Parameters<typeof http>[1],
-): Promise<PlanShiftResponse> => {
-  return http<PlanShiftResponse>(getShiftPlanUrl(programId), {
-    ...options,
-    method: 'POST',
-    headers: getHeaders(
-      { 'Content-Type': 'application/json' },
-      options?.headers,
-    ),
-    body: JSON.stringify(planShiftCreate),
-  })
-}
-
-export const getShiftPlanMutationKey = () => ['shiftPlan'] as const
-
-export const getShiftPlanMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof shiftPlan>>,
-    TError,
-    ShiftPlanMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof shiftPlan>>,
-  TError,
-  ShiftPlanMutationVariables,
-  TContext
-> => {
-  const mutationKey = getShiftPlanMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof shiftPlan>>,
-    ShiftPlanMutationVariables
-  > = (props) => {
-    const { programId, data } = props ?? {}
-
-    return shiftPlan(programId, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type ShiftPlanMutationResult = NonNullable<
-  Awaited<ReturnType<typeof shiftPlan>>
->
-export type ShiftPlanMutationBody = PlanShiftCreate
-export type ShiftPlanMutationError = ErrorType<ErrorResponse>
-export type ShiftPlanMutationVariables = {
-  programId: string
-  data: PlanShiftCreate
-}
-
-/**
- * Move the plan a week of workouts back (to repeat it) or forward (to skip it), or
- * answer the offer to go back after a break. Every shift goes into the history.
- * @summary Shift My Plan
- */
-export const useShiftPlan = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof shiftPlan>>,
-      TError,
-      ShiftPlanMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof shiftPlan>>,
-  TError,
-  ShiftPlanMutationVariables,
-  TContext
-> => {
-  return useMutation(getShiftPlanMutationOptions(options), queryClient)
-}
-
-export const getUndoPlanShiftUrl = (programId: string, shiftId: string) => {
-  return `/api/v1/programs/${programId}/shifts/${shiftId}`
-}
-
-/**
- * Undo the program's latest shift, as long as no workout was logged after it. An
- * undone answer to a break offer is asked again.
- * @summary Undo My Plan Shift
- */
-export const undoPlanShift = async (
-  programId: string,
-  shiftId: string,
-  options?: Parameters<typeof http>[1],
-): Promise<void> => {
-  return http<void>(getUndoPlanShiftUrl(programId, shiftId), {
-    ...options,
-    method: 'DELETE',
-  })
-}
-
-export const getUndoPlanShiftMutationKey = () => ['undoPlanShift'] as const
-
-export const getUndoPlanShiftMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof undoPlanShift>>,
-    TError,
-    UndoPlanShiftMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof undoPlanShift>>,
-  TError,
-  UndoPlanShiftMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUndoPlanShiftMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof undoPlanShift>>,
-    UndoPlanShiftMutationVariables
-  > = (props) => {
-    const { programId, shiftId } = props ?? {}
-
-    return undoPlanShift(programId, shiftId, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type UndoPlanShiftMutationResult = NonNullable<
-  Awaited<ReturnType<typeof undoPlanShift>>
->
-
-export type UndoPlanShiftMutationError = ErrorType<ErrorResponse>
-export type UndoPlanShiftMutationVariables = {
-  programId: string
-  shiftId: string
-}
-
-/**
- * Undo the program's latest shift, as long as no workout was logged after it. An
- * undone answer to a break offer is asked again.
- * @summary Undo My Plan Shift
- */
-export const useUndoPlanShift = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof undoPlanShift>>,
-      TError,
-      UndoPlanShiftMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof undoPlanShift>>,
-  TError,
-  UndoPlanShiftMutationVariables,
-  TContext
-> => {
-  return useMutation(getUndoPlanShiftMutationOptions(options), queryClient)
-}
-
 export const getListProgramSamplesUrl = () => {
   return `/api/v1/program-samples`
 }
 
 /**
- * The sample programs and practices, in the member's language. A short list, not
- * paginated.
+ * The sample programs, in the member's language, ready to start with
+ * `POST /programs`. A short list, not paginated.
  * @summary List Samples
  */
 export const listProgramSamples = async (
@@ -8994,8 +9242,8 @@ export type ListProgramSamplesQueryResult = NonNullable<
 export type ListProgramSamplesQueryError = ErrorType<ErrorResponse>
 
 /**
- * The sample programs and practices, in the member's language. A short list, not
- * paginated.
+ * The sample programs, in the member's language, ready to start with
+ * `POST /programs`. A short list, not paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -9029,8 +9277,8 @@ export function useListProgramSamples<
   >
 }
 /**
- * The sample programs and practices, in the member's language. A short list, not
- * paginated.
+ * The sample programs, in the member's language, ready to start with
+ * `POST /programs`. A short list, not paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -9064,8 +9312,8 @@ export function useListProgramSamples<
   >
 }
 /**
- * The sample programs and practices, in the member's language. A short list, not
- * paginated.
+ * The sample programs, in the member's language, ready to start with
+ * `POST /programs`. A short list, not paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -9091,8 +9339,8 @@ export function useListProgramSamples<
   >
 }
 /**
- * The sample programs and practices, in the member's language. A short list, not
- * paginated.
+ * The sample programs, in the member's language, ready to start with
+ * `POST /programs`. A short list, not paginated.
  * @summary List Samples
  */
 export function useListProgramSamples<
@@ -9138,8 +9386,7 @@ export const getGetProgramSampleUrl = (code: string) => {
 }
 
 /**
- * A sample program or practice in the member's language, ready to start with
- * `POST /programs`.
+ * Old pages only: a sample in format 1. The list holds the whole documents.
  * @summary Get Sample
  */
 export const getProgramSample = async (
@@ -9212,8 +9459,7 @@ export type GetProgramSampleQueryResult = NonNullable<
 export type GetProgramSampleQueryError = ErrorType<ErrorResponse>
 
 /**
- * A sample program or practice in the member's language, ready to start with
- * `POST /programs`.
+ * Old pages only: a sample in format 1. The list holds the whole documents.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -9248,8 +9494,7 @@ export function useGetProgramSample<
   >
 }
 /**
- * A sample program or practice in the member's language, ready to start with
- * `POST /programs`.
+ * Old pages only: a sample in format 1. The list holds the whole documents.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -9284,8 +9529,7 @@ export function useGetProgramSample<
   >
 }
 /**
- * A sample program or practice in the member's language, ready to start with
- * `POST /programs`.
+ * Old pages only: a sample in format 1. The list holds the whole documents.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -9312,8 +9556,7 @@ export function useGetProgramSample<
   >
 }
 /**
- * A sample program or practice in the member's language, ready to start with
- * `POST /programs`.
+ * Old pages only: a sample in format 1. The list holds the whole documents.
  * @summary Get Sample
  */
 export function useGetProgramSample<
@@ -10400,10 +10643,10 @@ export const getGetWorkoutsTodayUrl = () => {
 }
 
 /**
- * The member's today: every active program and practice with today's workout
- * (started or not), whether today is one of its days, its next day and its streak. A
- * workout can be started on any day; outside the program's days it is the same next
- * workout of the plan. A practice's next workout is its full version.
+ * The member's today: every active program with today's workout (started or not),
+ * what can be started, whether today is one of its days, its next day and its streak.
+ * A workout can be started on any day; outside the program's days it is the same next
+ * workout.
  * @summary Get My Today
  */
 export const getWorkoutsToday = async (
@@ -10460,10 +10703,10 @@ export type GetWorkoutsTodayQueryResult = NonNullable<
 export type GetWorkoutsTodayQueryError = ErrorType<ErrorResponse>
 
 /**
- * The member's today: every active program and practice with today's workout
- * (started or not), whether today is one of its days, its next day and its streak. A
- * workout can be started on any day; outside the program's days it is the same next
- * workout of the plan. A practice's next workout is its full version.
+ * The member's today: every active program with today's workout (started or not),
+ * what can be started, whether today is one of its days, its next day and its streak.
+ * A workout can be started on any day; outside the program's days it is the same next
+ * workout.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -10497,10 +10740,10 @@ export function useGetWorkoutsToday<
   >
 }
 /**
- * The member's today: every active program and practice with today's workout
- * (started or not), whether today is one of its days, its next day and its streak. A
- * workout can be started on any day; outside the program's days it is the same next
- * workout of the plan. A practice's next workout is its full version.
+ * The member's today: every active program with today's workout (started or not),
+ * what can be started, whether today is one of its days, its next day and its streak.
+ * A workout can be started on any day; outside the program's days it is the same next
+ * workout.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -10534,10 +10777,10 @@ export function useGetWorkoutsToday<
   >
 }
 /**
- * The member's today: every active program and practice with today's workout
- * (started or not), whether today is one of its days, its next day and its streak. A
- * workout can be started on any day; outside the program's days it is the same next
- * workout of the plan. A practice's next workout is its full version.
+ * The member's today: every active program with today's workout (started or not),
+ * what can be started, whether today is one of its days, its next day and its streak.
+ * A workout can be started on any day; outside the program's days it is the same next
+ * workout.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -10563,10 +10806,10 @@ export function useGetWorkoutsToday<
   >
 }
 /**
- * The member's today: every active program and practice with today's workout
- * (started or not), whether today is one of its days, its next day and its streak. A
- * workout can be started on any day; outside the program's days it is the same next
- * workout of the plan. A practice's next workout is its full version.
+ * The member's today: every active program with today's workout (started or not),
+ * what can be started, whether today is one of its days, its next day and its streak.
+ * A workout can be started on any day; outside the program's days it is the same next
+ * workout.
  * @summary Get My Today
  */
 export function useGetWorkoutsToday<
@@ -10838,10 +11081,11 @@ export const getStartWorkoutUrl = () => {
 }
 
 /**
- * Start today's workout of an active program: the workout the plan waits for, on
- * any day. With a past `day`, log a workout that took place but was not recorded: it
- * is saved as done with every set (replacing a missed-day mark). A practice starts in
- * the `version` the member chose. With `made_at`, a workout started on a device
+ * Start today's workout of an active program, on any day: the one whose turn it is,
+ * or another workout or variant the member chose (`choices` of the member's today); the
+ * program goes on from it. With a past `day`, log a workout that took place but was not
+ * recorded: it is saved as done with every set (replacing a missed-day mark). With
+ * `made_at`, a workout started on a device
  * without a network: it is open on the member's day of that moment, possibly an
  * earlier day, if the program has no workout from that day on. The client chooses the
  * id, so a repeated request returns the same workout (status 200) instead of a second
@@ -10911,10 +11155,11 @@ export type StartWorkoutMutationError = ErrorType<ErrorResponse>
 export type StartWorkoutMutationVariables = { data: WorkoutStart }
 
 /**
- * Start today's workout of an active program: the workout the plan waits for, on
- * any day. With a past `day`, log a workout that took place but was not recorded: it
- * is saved as done with every set (replacing a missed-day mark). A practice starts in
- * the `version` the member chose. With `made_at`, a workout started on a device
+ * Start today's workout of an active program, on any day: the one whose turn it is,
+ * or another workout or variant the member chose (`choices` of the member's today); the
+ * program goes on from it. With a past `day`, log a workout that took place but was not
+ * recorded: it is saved as done with every set (replacing a missed-day mark). With
+ * `made_at`, a workout started on a device
  * without a network: it is open on the member's day of that moment, possibly an
  * earlier day, if the program has no workout from that day on. The client chooses the
  * id, so a repeated request returns the same workout (status 200) instead of a second
@@ -11165,8 +11410,9 @@ export const getUpdateWorkoutSessionUrl = (workoutId: string) => {
 }
 
 /**
- * Change an open workout's warmup or note, or finish it: it counts when at least
- * 70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
+ * Change an open workout's note or variant, or finish it: it counts when at least 70%
+ * of the sets of its required stages are done (`done`), otherwise it is repeated next
+ * time (`partial`). `variant_index` plans it again by the program as it is now.
  * `finished: false` reopens the program's latest workout for today. A change made on
  * a device while the workout was open (`made_at`) also applies after it was finished.
  * @summary Update My Workout
@@ -11239,8 +11485,9 @@ export type UpdateWorkoutSessionMutationVariables = {
 }
 
 /**
- * Change an open workout's warmup or note, or finish it: it counts when at least
- * 70% of its sets are done (`done`), otherwise it is repeated next time (`partial`).
+ * Change an open workout's note or variant, or finish it: it counts when at least 70%
+ * of the sets of its required stages are done (`done`), otherwise it is repeated next
+ * time (`partial`). `variant_index` plans it again by the program as it is now.
  * `finished: false` reopens the program's latest workout for today. A change made on
  * a device while the workout was open (`made_at`) also applies after it was finished.
  * @summary Update My Workout
@@ -11479,9 +11726,9 @@ export const getMarkMissedDaysUrl = () => {
 }
 
 /**
- * Mark the scheduled days of a period that have no workout with a reason (lazy,
- * sick, busy, rest), or clear their reason, in one request: of one program or of every
- * active one. Days with a workout keep it; a missed day never moves the plan.
+ * Mark the scheduled days of a period that have no workout with a reason ("I can't" or
+ * "I don't feel like it"), or clear their reason, in one request: of one program or of
+ * every active one. Days with a workout keep it; a missed day never moves the program.
  * @summary Mark My Missed Days
  */
 export const markMissedDays = async (
@@ -11547,9 +11794,9 @@ export type MarkMissedDaysMutationError = ErrorType<ErrorResponse>
 export type MarkMissedDaysMutationVariables = { data: BulkStatusUpdate }
 
 /**
- * Mark the scheduled days of a period that have no workout with a reason (lazy,
- * sick, busy, rest), or clear their reason, in one request: of one program or of every
- * active one. Days with a workout keep it; a missed day never moves the plan.
+ * Mark the scheduled days of a period that have no workout with a reason ("I can't" or
+ * "I don't feel like it"), or clear their reason, in one request: of one program or of
+ * every active one. Days with a workout keep it; a missed day never moves the program.
  * @summary Mark My Missed Days
  */
 export const useMarkMissedDays = <
@@ -11829,9 +12076,9 @@ export const getGetWorkoutStatsUrl = (params?: GetWorkoutStatsParams) => {
 }
 
 /**
- * The member's workout statistics over a period, per program and practice: each
- * week (month, for a year or all time) with its scheduled, counted, partial and missed
- * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * The member's workout statistics over a period, per program: each week (month, for a
+ * year or all time) with its scheduled, counted, partial and missed days; the missed
+ * days by reason; the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export const getWorkoutStats = async (
@@ -11899,9 +12146,9 @@ export type GetWorkoutStatsQueryResult = NonNullable<
 export type GetWorkoutStatsQueryError = ErrorType<ErrorResponse>
 
 /**
- * The member's workout statistics over a period, per program and practice: each
- * week (month, for a year or all time) with its scheduled, counted, partial and missed
- * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * The member's workout statistics over a period, per program: each week (month, for a
+ * year or all time) with its scheduled, counted, partial and missed days; the missed
+ * days by reason; the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<
@@ -11936,9 +12183,9 @@ export function useGetWorkoutStats<
   >
 }
 /**
- * The member's workout statistics over a period, per program and practice: each
- * week (month, for a year or all time) with its scheduled, counted, partial and missed
- * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * The member's workout statistics over a period, per program: each week (month, for a
+ * year or all time) with its scheduled, counted, partial and missed days; the missed
+ * days by reason; the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<
@@ -11973,9 +12220,9 @@ export function useGetWorkoutStats<
   >
 }
 /**
- * The member's workout statistics over a period, per program and practice: each
- * week (month, for a year or all time) with its scheduled, counted, partial and missed
- * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * The member's workout statistics over a period, per program: each week (month, for a
+ * year or all time) with its scheduled, counted, partial and missed days; the missed
+ * days by reason; the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<
@@ -12002,9 +12249,9 @@ export function useGetWorkoutStats<
   >
 }
 /**
- * The member's workout statistics over a period, per program and practice: each
- * week (month, for a year or all time) with its scheduled, counted, partial and missed
- * days; the missed days by reason; the completion, sets and warmups; the streak.
+ * The member's workout statistics over a period, per program: each week (month, for a
+ * year or all time) with its scheduled, counted, partial and missed days; the missed
+ * days by reason; the completion, the sets and the streak.
  * @summary Get My Workout Stats
  */
 export function useGetWorkoutStats<

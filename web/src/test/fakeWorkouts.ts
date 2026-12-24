@@ -2,6 +2,7 @@ import type {
   PlannedWorkout,
   WorkoutSetsUpdate,
   TodayProgram,
+  WorkoutPlan,
   WorkoutSessionResponse,
 } from '@/api/generated'
 import { json, type FakeRoutes } from './fakeApi'
@@ -55,13 +56,50 @@ export function demoToday(changes: Partial<TodayProgram> = {}): TodayProgram {
     weekdays: [1, 3, 5],
     scheduled: true,
     session: null,
+    choices: [
+      demoPlan(changes.next_workout),
+      ...(changes.short_workout ? [demoPlan(changes.short_workout)] : []),
+    ],
     next_workout: demoPlanned(),
     next_date: '2026-03-06',
-    break_offer: null,
+    progress: { done: 0, total: 12, number: 1, over: false },
+    break_days: null,
     has_short_version: false,
     short_workout: null,
     streak: { current: 0, best: 0 },
     ...changes,
+  }
+}
+
+/** The same workout in today's format of programs: the warm-up and the main part. */
+export function demoPlan(planned: PlannedWorkout = demoPlanned()): WorkoutPlan {
+  const main = planned.exercises.map(({ name, load }) => ({
+    name,
+    hint: '',
+    description: '',
+    per_side: load.per_side ?? false,
+    rest_seconds: load.rest_seconds ?? null,
+    sets: Array.from({ length: load.sets }, () => ({
+      count: 1,
+      reps: load.reps_min ?? null,
+      reps_max: load.reps_max ?? null,
+      duration_seconds: load.duration_seconds ?? null,
+      to_failure: false,
+      weight_kg: load.weight_kg ?? null,
+      note: '',
+    })),
+  }))
+  return {
+    sequence: planned.sequence,
+    number: planned.sequence + 1,
+    total: 12,
+    workout_index: planned.day_type_index,
+    workout_name: planned.day_type_name,
+    variant_index: planned.variant_index,
+    letter_index: null,
+    short: planned.variant_name === 'short',
+    minutes: 20,
+    stages: [{ name: '', required: true, exercises: main }],
   }
 }
 
@@ -120,8 +158,11 @@ export function newSession(
   return {
     id,
     program_id: programId,
+    program_name: 'Home basics',
     kind,
     date: TODAY,
+    workout: demoPlan(planned),
+    marks: [],
     planned,
     warmup_done: [],
     sets: planned.exercises.flatMap((exercise, index) =>
@@ -167,14 +208,6 @@ export function fakeWorkouts(initial: TodayProgram[]): FakeRoutes {
   return ({ method, path, body }) => {
     if (path === '/api/v1/workouts/today' && method === 'GET') {
       return json(200, { date: TODAY, programs: today })
-    }
-    const shift = /^\/api\/v1\/programs\/([^/]+)\/shifts$/.exec(path)
-    if (shift && method === 'POST') {
-      // An answer to the break offer: asked no more.
-      today = today.map((item) =>
-        item.program_id === shift[1] ? { ...item, break_offer: null } : item,
-      )
-      return json(201, {})
     }
     if (path === '/api/v1/sessions' && method === 'POST') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a WorkoutStart

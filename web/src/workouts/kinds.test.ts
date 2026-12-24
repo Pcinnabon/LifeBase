@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { demoProgram } from '@/test/fakePrograms'
+import { demoDocument, demoProgram } from '@/test/fakePrograms'
 import {
   asTrainingProgram,
   isProgramDefinition,
@@ -30,7 +30,12 @@ describe('program kinds', () => {
   })
 
   it('keeps only sample programs', () => {
-    const base = { code: 'x', name: 'X', description: '' }
+    const base = {
+      code: 'x',
+      name: 'X',
+      description: '',
+      document: demoDocument(),
+    }
 
     expect(
       isProgramSample({

@@ -12,7 +12,6 @@ import { dateText, dayText, doseText, phaseWeeks, weekdaysText } from './format'
 import { asTrainingProgram, type TrainingProgram } from './kinds'
 import { LoadCard } from './LoadCard'
 import { workoutTitle } from './place'
-import { PlanShifts } from './PlanShifts'
 import { PracticeView } from './PracticeView'
 import { ProgramStats } from './ProgramStats'
 import { ProgramActions } from './ProgramActions'
@@ -82,8 +81,6 @@ function ProgramView({ program }: { program: TrainingProgram }) {
         </p>
         <ProgramActions program={program} />
       </div>
-
-      {archived ? null : <PlanShifts program={program} />}
 
       {program.upcoming.length > 0 ? (
         <section aria-labelledby="upcoming-heading" className="space-y-3">

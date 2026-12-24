@@ -265,11 +265,7 @@ function Legend() {
             aria-hidden="true"
             className={`size-2 rounded-full ${STATUS_DOT[status]}`}
           />
-          {t(
-            status === 'skipped_sick'
-              ? 'workouts.calendar.legendSkipped'
-              : `workouts.calendar.status.${status}`,
-          )}
+          {t(`workouts.calendar.status.${status}`)}
         </li>
       ))}
     </ul>

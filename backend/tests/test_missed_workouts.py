@@ -1,31 +1,31 @@
-"""Missed days with reasons, marking a period, logging a past workout, the calendar and
-plan shifts (by hand and after a break); personal. Made-up data."""
+"""Missed days with reasons, marking a period, logging a past workout and the calendar;
+personal. Made-up data."""
 
-import uuid
 from collections.abc import Callable
-from datetime import date, timedelta
-from typing import Any
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import PlanShift, Program, WorkoutSession, WorkoutStatus
+from app.models import WorkoutSession, WorkoutStatus
 from tests.conftest import SignedInUser
-from tests.test_workouts import (
+from tests.training import (
+    CALENDAR,
     PROGRAMS,
     SESSIONS,
-    TODAY,
-    finish,
+    days,
+    get_program,
+    live_in_zone,
     local_today,
+    log_past,
+    mark,
     program_of,
+    routine,
     start,
-    tick,
+    today_of,
 )
-
-BULK = f"{SESSIONS}/bulk-status"
-CALENDAR = "/api/v1/workouts/calendar"
 
 
 @pytest.fixture
@@ -33,99 +33,34 @@ def client(make_client: Callable[[], TestClient]) -> TestClient:
     return make_client()
 
 
-def started_days_ago(db_session: Session, program: dict[str, Any], days: int) -> None:
-    """Pretends the program started `days` days ago."""
-    row = db_session.get(Program, uuid.UUID(program["id"]))
-    assert row is not None
-    row.start_date = local_today() - timedelta(days=days)
-    db_session.commit()
-
-
-def log_past(
-    client: TestClient, user: SignedInUser, program_id: str, day: date
-) -> tuple[int, dict[str, Any]]:
-    body = {"id": str(uuid.uuid4()), "program_id": program_id, "day": day.isoformat()}
-    response = client.post(SESSIONS, json=body, headers=user.headers)
-    data: dict[str, Any] = response.json()
-    return response.status_code, data
-
-
-def mark(
-    client: TestClient,
-    user: SignedInUser,
-    first: date,
-    last: date,
-    status: str | None,
-    **extra: Any,
-) -> tuple[int, dict[str, Any]]:
-    body = {"from": first.isoformat(), "to": last.isoformat(), "status": status, **extra}
-    response = client.post(BULK, json=body, headers=user.headers)
-    data: dict[str, Any] = response.json()
-    return response.status_code, data
-
-
-def days(client: TestClient, user: SignedInUser, first: date, last: date) -> list[Any]:
-    response = client.get(
-        CALENDAR,
-        params={"from": first.isoformat(), "to": last.isoformat()},
-        headers=user.headers,
-    )
-    assert response.status_code == 200, response.text
-    entries: list[Any] = response.json()["entries"]
-    return entries
-
-
-def today_of(client: TestClient, user: SignedInUser) -> dict[str, Any]:
-    data: dict[str, Any] = client.get(TODAY, headers=user.headers).json()["programs"][0]
-    return data
-
-
-def shift(
-    client: TestClient, user: SignedInUser, program_id: str, action: str
-) -> tuple[int, dict[str, Any]]:
-    response = client.post(
-        f"{PROGRAMS}/{program_id}/shifts", json={"action": action}, headers=user.headers
-    )
-    data: dict[str, Any] = response.json()
-    return response.status_code, data
-
-
-def sequence_of(client: TestClient, user: SignedInUser, program_id: str) -> int:
-    data = client.get(f"{PROGRAMS}/{program_id}", headers=user.headers).json()
-    value: int = data["position"]["sequence"]
-    return value
-
-
 # ---- Missed days ----
 
 
-def test_mark_a_period_and_clear_it(
-    client: TestClient, user_a: SignedInUser, db_session: Session
-) -> None:
-    program = program_of(client, user_a)
-    started_days_ago(db_session, program, 6)
+def test_mark_a_period_and_clear_it(client: TestClient, user_a: SignedInUser) -> None:
+    program = program_of(client, user_a, days_ago=6)
     today = local_today()
     status, done_day = log_past(client, user_a, program["id"], today - timedelta(days=5))
     assert status == 201, done_day
 
     # Five days without a workout get the reason; the logged one keeps its workout.
-    status, result = mark(client, user_a, today - timedelta(days=6), today, "skipped_sick")
+    status, result = mark(client, user_a, today - timedelta(days=6), today, "skipped_unable")
     assert status == 200, result
     assert result == {"changed": 6}
     entries = days(client, user_a, today - timedelta(days=6), today)
     assert [entry["status"] for entry in entries] == [
-        "skipped_sick",
+        "skipped_unable",
         "done",
-        *["skipped_sick"] * 5,
+        *["skipped_unable"] * 5,
     ]
-    # A missed day keeps the workout the plan waited for: the one after the logged day.
-    assert entries[0]["day_type_name"] == "Day B"
-    # Missed days never move the plan.
-    assert sequence_of(client, user_a, program["id"]) == 1
+    # Nothing was done on a missed day, and it never takes a turn.
+    assert (entries[0]["workout_name"], entries[0]["total_sets"]) == (None, 0)
+    assert (entries[1]["workout_name"], entries[1]["letter_index"]) == ("Upper", 0)
+    assert (entries[1]["done_sets"], entries[1]["total_sets"]) == (4, 4)
+    assert today_of(client, user_a)["choices"][0]["workout_name"] == "Lower"
 
     # A changed reason, then cleared: the days are missed without a reason again.
-    assert mark(client, user_a, today, today, "rest")[1] == {"changed": 1}
-    assert mark(client, user_a, today, today, "rest")[1] == {"changed": 0}
+    assert mark(client, user_a, today, today, "skipped_unwilling")[1] == {"changed": 1}
+    assert mark(client, user_a, today, today, "skipped_unwilling")[1] == {"changed": 0}
     assert mark(client, user_a, today - timedelta(days=6), today, None)[1] == {"changed": 6}
     statuses = [entry["status"] for entry in days(client, user_a, today - timedelta(days=6), today)]
     assert statuses == ["missed", "done", *["missed"] * 4, "planned"]
@@ -134,7 +69,7 @@ def test_mark_a_period_and_clear_it(
 def test_a_missed_today_can_still_be_trained(client: TestClient, user_a: SignedInUser) -> None:
     program = program_of(client, user_a)
     today = local_today()
-    mark(client, user_a, today, today, "skipped_busy")
+    mark(client, user_a, today, today, "skipped_unable")
     assert today_of(client, user_a)["session"] is None
 
     workout = start(client, user_a, program["id"])
@@ -146,12 +81,11 @@ def test_a_missed_today_can_still_be_trained(client: TestClient, user_a: SignedI
 def test_a_missed_day_is_not_a_workout(
     client: TestClient, user_a: SignedInUser, db_session: Session
 ) -> None:
-    program = program_of(client, user_a)
-    started_days_ago(db_session, program, 3)
+    program = program_of(client, user_a, days_ago=3)
     today = local_today()
-    mark(client, user_a, today - timedelta(days=1), today - timedelta(days=1), "skipped_lazy")
+    mark(client, user_a, today - timedelta(days=1), today - timedelta(days=1), "skipped_unwilling")
     skip = db_session.scalars(
-        select(WorkoutSession).where(WorkoutSession.status == WorkoutStatus.SKIPPED_LAZY)
+        select(WorkoutSession).where(WorkoutSession.status == WorkoutStatus.SKIPPED_UNWILLING)
     ).one()
     # An earlier logged workout is still the latest one: a missed day comes after it.
     status, earlier = log_past(client, user_a, program["id"], today - timedelta(days=2))
@@ -177,40 +111,54 @@ def test_marking_checks_the_period_and_the_program(
         (today, today + timedelta(days=1)),
         (today - timedelta(days=400), today),
     ]:
-        status, body = mark(client, user_a, first, last, "rest")
+        status, body = mark(client, user_a, first, last, "skipped_unwilling")
         assert status == 422
         assert body["error"]["code"] == "workout_period_invalid"
     # Another member's program is not found.
-    status, body = mark(client, user_b, today, today, "rest", program_id=program["id"])
+    status, body = mark(client, user_b, today, today, "skipped_unwilling", program_id=program["id"])
     assert status == 404
     assert body["error"]["code"] == "program_not_found"
     # One program, then the archived one.
-    assert mark(client, user_a, today, today, "rest", program_id=program["id"])[1] == {"changed": 1}
+    status, body = mark(client, user_a, today, today, "skipped_unwilling", program_id=program["id"])
+    assert (status, body) == (200, {"changed": 1})
     client.post(f"{PROGRAMS}/{program['id']}/archive", headers=user_a.headers)
     status, body = mark(client, user_a, today, today, None, program_id=program["id"])
     assert status == 409
     assert body["error"]["code"] == "program_archived"
 
 
+def test_marking_a_period_reaches_only_own_programs(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    program_of(client, user_a, days_ago=3)
+    live_in_zone(client, user_b)
+    today = local_today()
+    first = today - timedelta(days=3)
+    before = days(client, user_a, first, today)
+
+    assert mark(client, user_b, first, today, "skipped_unable") == (200, {"changed": 0})
+
+    assert days(client, user_a, first, today) == before
+
+
 # ---- A past workout ----
 
 
-def test_log_a_past_workout(client: TestClient, user_a: SignedInUser, db_session: Session) -> None:
-    program = program_of(client, user_a)
-    started_days_ago(db_session, program, 3)
+def test_log_a_past_workout(client: TestClient, user_a: SignedInUser) -> None:
+    program = program_of(client, user_a, days_ago=3)
     today = local_today()
     two_days_ago = today - timedelta(days=2)
-    mark(client, user_a, two_days_ago, two_days_ago, "skipped_lazy")
+    mark(client, user_a, two_days_ago, two_days_ago, "skipped_unwilling")
 
     status, workout = log_past(client, user_a, program["id"], two_days_ago)
 
-    # Done with every set and the warmup, replacing the missed-day mark.
+    # Done with every set of every stage, replacing the missed-day mark.
     assert status == 201, workout
     assert workout["date"] == two_days_ago.isoformat()
     assert workout["status"] == "done"
     assert workout["done_sets"] == workout["total_sets"] > 0
-    assert workout["warmup_done"] == list(range(len(workout["planned"]["warmup"])))
-    assert sequence_of(client, user_a, program["id"]) == 1
+    assert all(item["done"] for item in workout["marks"])
+    assert get_program(client, user_a, program["id"])["progress"]["done"] == 1
     # The same day again, or a day before it: refused.
     status, body = log_past(client, user_a, program["id"], two_days_ago)
     assert (status, body["error"]["code"]) == (409, "workout_exists")
@@ -226,142 +174,105 @@ def test_log_a_past_workout(client: TestClient, user_a: SignedInUser, db_session
     assert (status, body["error"]["code"]) == (409, "workout_open")
 
 
+def test_log_another_workout_on_a_past_day(client: TestClient, user_a: SignedInUser) -> None:
+    program = program_of(client, user_a, days_ago=3)
+
+    status, workout = log_past(
+        client, user_a, program["id"], local_today() - timedelta(days=1), workout_index=1
+    )
+
+    assert (status, workout["workout"]["workout_name"]) == (201, "Lower")
+    following = today_of(client, user_a)["choices"][0]
+    assert (following["workout_name"], following["letter_index"]) == ("Upper", 1)
+
+
+def test_any_past_day_of_a_program_without_turns(client: TestClient, user_a: SignedInUser) -> None:
+    program = program_of(client, user_a, routine(), days_ago=10)
+    today = local_today()
+    workout = start(client, user_a, program["id"])
+
+    # Every day is the same, so an earlier one can be logged after a later one.
+    assert log_past(client, user_a, program["id"], today - timedelta(days=5))[0] == 201
+    status, earlier = log_past(client, user_a, program["id"], today - timedelta(days=8))
+    assert (status, earlier["status"]) == (201, "done")
+    assert log_past(client, user_a, program["id"], today - timedelta(days=5))[0] == 409
+    assert log_past(client, user_a, program["id"], today - timedelta(days=11))[0] == 422
+    # Any of its days can be deleted.
+    response = client.delete(f"{SESSIONS}/{earlier['id']}", headers=user_a.headers)
+    assert response.status_code == 204
+    assert workout["open"] is True
+
+
+# ---- The streak ----
+
+
+def test_streaks(client: TestClient, user_a: SignedInUser) -> None:
+    today = local_today()
+    # Every day but yesterday's weekday.
+    yesterday = today - timedelta(days=1)
+    weekdays = [day for day in range(1, 8) if day != yesterday.isoweekday()]
+    program = program_of(client, user_a, routine(), weekdays=weekdays, days_ago=12)
+    for days_ago in (12, 11, 10, 8, 7, 6, 5, 3, 2):
+        assert log_past(client, user_a, program["id"], today - timedelta(days=days_ago))[0] == 201
+
+    def streak() -> object:
+        return get_program(client, user_a, program["id"])["streak"]
+
+    # Day 9 broke the first run (3 days), day 4 the second one (4 days); yesterday is off
+    # the schedule, and today is not over yet.
+    assert streak() == {"current": 2, "best": 4}
+    # "I can't" keeps the streak, "I don't feel like it" does not.
+    fourth = today - timedelta(days=4)
+    mark(client, user_a, fourth, fourth, "skipped_unwilling")
+    assert streak() == {"current": 2, "best": 4}
+    mark(client, user_a, fourth, fourth, "skipped_unable")
+    assert streak() == {"current": 6, "best": 6}
+    # A counted day off the schedule adds to it.
+    log_past(client, user_a, program["id"], yesterday)
+    assert streak() == {"current": 7, "best": 7}
+    client.post(f"{PROGRAMS}/{program['id']}/archive", headers=user_a.headers)
+    assert streak() == {"current": 0, "best": 7}
+
+
 # ---- The calendar ----
 
 
-def test_calendar(client: TestClient, user_a: SignedInUser, db_session: Session) -> None:
-    program = program_of(client, user_a, every_day=False)
-    started_days_ago(db_session, program, 14)
+def test_calendar(client: TestClient, user_a: SignedInUser) -> None:
     today = local_today()
-    entries = days(client, user_a, today - timedelta(days=14), today + timedelta(days=7))
+    tomorrow = today.isoweekday() % 7 + 1
+    program = program_of(client, user_a, weekdays=[tomorrow], days_ago=14)
+    entries = days(client, user_a, today - timedelta(days=14), today + timedelta(days=14))
 
-    # One day a week: missed before today, planned after it.
-    assert [entry["status"] for entry in entries] == ["missed", "missed", "planned"]
+    # One day a week: missed before today, planned after it, each with its turn.
+    assert [entry["status"] for entry in entries] == ["missed", "missed", "planned", "planned"]
     assert all(entry["program_id"] == program["id"] for entry in entries)
+    assert all(entry["program_name"] == "Demo program" for entry in entries)
     assert entries[0]["session_id"] is None
+    assert [(entry["workout_name"], entry["letter_index"]) for entry in entries] == [
+        (None, None),
+        (None, None),
+        ("Upper", 0),
+        ("Lower", None),
+    ]
+    # Only the last of the coming days: its turn is counted from today.
+    last = days(client, user_a, today + timedelta(days=8), today + timedelta(days=14))
+    assert last == entries[3:]
     response = client.get(
         CALENDAR,
         params={"from": today.isoformat(), "to": (today - timedelta(days=1)).isoformat()},
         headers=user_a.headers,
     )
     assert response.status_code == 422
-    # An archived program shows its logged days only.
+    # An archived program has no coming days; the missed ones stay in its history.
     client.post(f"{PROGRAMS}/{program['id']}/archive", headers=user_a.headers)
-    assert days(client, user_a, today - timedelta(days=14), today + timedelta(days=7)) == []
+    after = days(client, user_a, today - timedelta(days=14), today + timedelta(days=14))
+    assert after == entries[:2]
 
 
-# ---- Plan shifts ----
-
-
-def test_shift_by_hand_and_undo(client: TestClient, user_a: SignedInUser) -> None:
-    program = program_of(client, user_a)
-    url = f"{PROGRAMS}/{program['id']}/shifts"
-
-    status, body = shift(client, user_a, program["id"], "back")
-    assert (status, body["error"]["code"]) == (409, "plan_at_start")
-    status, forward = shift(client, user_a, program["id"], "forward")
-    assert status == 201, forward
-    # The program here has 7 workouts a week.
-    assert (forward["kind"], forward["workouts"], forward["undoable"]) == ("manual", 7, True)
-    assert sequence_of(client, user_a, program["id"]) == 7
-    status, back = shift(client, user_a, program["id"], "back")
-    assert back["workouts"] == -7
-    assert sequence_of(client, user_a, program["id"]) == 0
-
-    history = client.get(url, headers=user_a.headers).json()
-    assert history["total"] == 2
-    assert [item["undoable"] for item in history["items"]] == [True, False]
-    # Only the latest shift can be undone.
-    older = client.delete(f"{url}/{forward['id']}", headers=user_a.headers)
-    assert older.json()["error"]["code"] == "plan_shift_not_latest"
-    assert client.delete(f"{url}/{back['id']}", headers=user_a.headers).status_code == 204
-    assert sequence_of(client, user_a, program["id"]) == 7
-    # A workout after a shift fixes it; an open one blocks shifting.
-    workout = start(client, user_a, program["id"])
-    assert workout["planned"]["sequence"] == 7
-    status, body = shift(client, user_a, program["id"], "forward")
-    assert (status, body["error"]["code"]) == (409, "workout_open")
-    finish(client, user_a, workout["id"])
-    undo = client.delete(f"{url}/{forward['id']}", headers=user_a.headers)
-    assert undo.json()["error"]["code"] == "plan_shift_not_latest"
-    missing = client.delete(f"{url}/{uuid.uuid4()}", headers=user_a.headers)
-    assert missing.json()["error"]["code"] == "plan_shift_not_found"
-
-
-@pytest.mark.parametrize(("gap", "weeks"), [(7, 0), (8, 1), (14, 1), (15, 2), (28, 2), (29, 4)])
-def test_a_break_offers_to_go_back(
-    client: TestClient, user_a: SignedInUser, db_session: Session, gap: int, weeks: int
+def test_the_calendar_is_personal(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
 ) -> None:
     program = program_of(client, user_a)
-    started_days_ago(db_session, program, 60)
-    today = local_today()
-    # Thirty counted workouts, the last one `gap` days ago.
-    for row in range(30):
-        status, body = log_past(
-            client, user_a, program["id"], today - timedelta(days=gap + 29 - row)
-        )
-        assert status == 201, body
+    start(client, user_a, program["id"])
 
-    offer = today_of(client, user_a)["break_offer"]
-
-    if not weeks:
-        assert offer is None
-        status, body = shift(client, user_a, program["id"], "accept_break")
-        assert (status, body["error"]["code"]) == (409, "no_break_offer")
-        return
-    assert offer == {"days": gap, "weeks": weeks, "workouts": weeks * 7}
-    status, answer = shift(client, user_a, program["id"], "accept_break")
-    assert status == 201, answer
-    assert (answer["kind"], answer["workouts"], answer["break_days"]) == (
-        "break",
-        -min(weeks * 7, 30),
-        gap,
-    )
-    assert sequence_of(client, user_a, program["id"]) == 30 - min(weeks * 7, 30)
-    # Answered: asked no more.
-    assert today_of(client, user_a)["break_offer"] is None
-
-
-def test_decline_a_break_and_undo_the_answer(
-    client: TestClient, user_a: SignedInUser, db_session: Session
-) -> None:
-    program = program_of(client, user_a)
-    started_days_ago(db_session, program, 20)
-    log_past(client, user_a, program["id"], local_today() - timedelta(days=10))
-
-    # Never further back than the first workout.
-    assert today_of(client, user_a)["break_offer"]["workouts"] == 1
-    status, answer = shift(client, user_a, program["id"], "decline_break")
-    assert (answer["workouts"], answer["break_days"]) == (0, 10)
-    assert sequence_of(client, user_a, program["id"]) == 1
-    assert today_of(client, user_a)["break_offer"] is None
-    # Undone, the offer comes back; a started workout hides it.
-    client.delete(f"{PROGRAMS}/{program['id']}/shifts/{answer['id']}", headers=user_a.headers)
-    assert today_of(client, user_a)["break_offer"] is not None
-    workout = start(client, user_a, program["id"])
-    tick(client, user_a, workout, 1)
-    assert today_of(client, user_a)["break_offer"] is None
-
-
-def test_shifts_are_personal(
-    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, db_session: Session
-) -> None:
-    program = program_of(client, user_a)
-    status, own = shift(client, user_a, program["id"], "forward")
-    url = f"{PROGRAMS}/{program['id']}/shifts"
-
-    assert shift(client, user_b, program["id"], "back")[0] == 404
-    assert client.get(url, headers=user_b.headers).status_code == 404
-    assert client.delete(f"{url}/{own['id']}", headers=user_b.headers).status_code == 404
-    # Another member's calendar, marks and past workouts do not touch A's program.
-    today = local_today()
-    assert days(client, user_b, today, today) == []
-    # (B's time zone is UTC, behind A's: A's yesterday has come for B too.)
-    yesterday = today - timedelta(days=1)
-    assert mark(client, user_b, yesterday, yesterday, "rest")[1] == {"changed": 0}
-    assert log_past(client, user_b, program["id"], today)[0] == 404
-    assert db_session.scalars(select(PlanShift)).one().user_id == user_a.user.id
-    # A's archived program cannot be shifted.
-    client.post(f"{PROGRAMS}/{program['id']}/archive", headers=user_a.headers)
-    status, body = shift(client, user_a, program["id"], "forward")
-    assert (status, body["error"]["code"]) == (409, "program_archived")
+    assert days(client, user_b, local_today(), local_today() + timedelta(days=3)) == []

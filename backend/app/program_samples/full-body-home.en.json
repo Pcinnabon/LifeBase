@@ -1,213 +1,182 @@
 {
   "format": "lifebase.program",
-  "version": 1,
-  "name": "Full body at home, 8 weeks",
-  "description": "A made-up sample program for beginners: three workouts a week of about 40 minutes, upper and lower body taking turns. Needs a mat, a sturdy chair and a pair of light dumbbells. Move to a harder variation when the top of a rep range feels easy.",
-  "workouts_per_week": 3,
-  "phases": [
-    {
-      "name": "Getting started",
-      "note": "Learn the technique; finish every set with two or three reps in reserve.",
-      "weeks": 2
-    },
-    {
-      "name": "Building",
-      "note": "More sets; rest a little longer.",
-      "weeks": 3
-    },
-    {
-      "name": "Strength",
-      "note": "Fewer reps with more weight or slower lowering.",
-      "weeks": 3
-    }
-  ],
-  "day_types": [
+  "version": 2,
+  "name": "Full body at home",
+  "description": "A made-up sample for beginners: three workouts a week, upper and lower body taking turns. Needs a mat, a sturdy chair and a pair of light dumbbells. When every set reaches the top of its range, add weight or slow the lowering down.",
+  "days_per_week": 3,
+  "total_workouts": 24,
+  "workouts": [
     {
       "name": "Upper body",
-      "focus": "chest, back, shoulders, core",
-      "warmup": [
-        {
-          "name": "Arm circles",
-          "dose": {
-            "reps_min": 10,
-            "per_side": true
-          }
-        },
-        {
-          "name": "Cat-cow",
-          "dose": {
-            "reps_min": 8
-          }
-        },
-        {
-          "name": "Jumping jacks",
-          "dose": {
-            "duration_seconds": 45
-          }
-        }
-      ],
       "variants": [
         {
-          "name": "Push-ups and rows",
-          "exercises": [
+          "stages": [
             {
-              "name": "Push-ups",
-              "loads": [
+              "name": "Warm-up",
+              "required": false,
+              "exercises": [
                 {
-                  "sets": 2,
-                  "reps_min": 6,
-                  "reps_max": 10,
-                  "rest_seconds": 60,
-                  "note": "from the knees"
+                  "name": "Arm circles",
+                  "hint": "Forwards, then backwards",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 8,
-                  "reps_max": 12,
-                  "rest_seconds": 75
+                  "name": "Cat-cow",
+                  "hint": "Breathe with the movement",
+                  "sets": [
+                    {
+                      "reps": 8
+                    }
+                  ]
                 },
                 {
-                  "sets": 4,
-                  "reps_min": 6,
-                  "reps_max": 8,
-                  "rest_seconds": 90,
-                  "note": "slow lowering, 3 s"
+                  "name": "Jumping jacks",
+                  "hint": "Or step to the side for a quieter version",
+                  "sets": [
+                    {
+                      "duration_seconds": 45
+                    }
+                  ]
                 }
-              ],
-              "tip": "Body in one straight line, elbows at 45 degrees."
+              ]
             },
             {
-              "name": "Dumbbell row",
-              "loads": [
+              "name": "Main part",
+              "exercises": [
                 {
-                  "sets": 2,
-                  "reps_min": 10,
-                  "reps_max": 12,
-                  "weight_kg": 4,
+                  "name": "Push-ups",
+                  "hint": "Body in one straight line",
+                  "description": "Hands a little wider than the shoulders, elbows at about 45 degrees. Lower the chest almost to the floor and push up without letting the hips drop. Too hard: do them from the knees.",
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 8,
+                      "reps_max": 12
+                    }
+                  ]
+                },
+                {
+                  "name": "Dumbbell row",
+                  "hint": "Pull the elbow to the hip",
+                  "description": "Free hand and knee on the chair, back flat. Pull the dumbbell without turning the body, pause at the top and lower it slowly.",
                   "per_side": true,
-                  "rest_seconds": 60
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 10,
+                      "reps_max": 12,
+                      "weight_kg": 5
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 10,
-                  "reps_max": 12,
-                  "weight_kg": 5,
-                  "per_side": true,
-                  "rest_seconds": 75
-                },
-                {
-                  "sets": 4,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "weight_kg": 6,
-                  "per_side": true,
-                  "rest_seconds": 90
-                }
-              ],
-              "tip": "Free hand and knee on the chair, pull the elbow to the hip."
-            },
-            {
-              "name": "Plank",
-              "loads": [
-                {
-                  "sets": 2,
-                  "duration_seconds": 20,
-                  "rest_seconds": 45
-                },
-                {
-                  "sets": 3,
-                  "duration_seconds": 30,
-                  "rest_seconds": 45
-                },
-                {
-                  "sets": 3,
-                  "duration_seconds": 45,
-                  "rest_seconds": 60
+                  "name": "Plank",
+                  "hint": "Do not let the hips drop",
+                  "description": "On the forearms, elbows under the shoulders. Tighten the stomach and glutes and keep breathing.",
+                  "rest_seconds": 45,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "duration_seconds": 30
+                    }
+                  ]
                 }
               ]
             }
           ]
         },
         {
-          "name": "Dips and presses",
-          "warmup": [
+          "stages": [
             {
-              "name": "Wrist rolls",
-              "dose": {
-                "reps_min": 10
-              }
-            }
-          ],
-          "exercises": [
-            {
-              "name": "Chair dips",
-              "loads": [
+              "name": "Warm-up",
+              "required": false,
+              "exercises": [
                 {
-                  "sets": 2,
-                  "reps_min": 6,
-                  "reps_max": 8,
-                  "rest_seconds": 60,
-                  "note": "feet close"
+                  "name": "Arm circles",
+                  "hint": "Forwards, then backwards",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "rest_seconds": 75
+                  "name": "Cat-cow",
+                  "hint": "Breathe with the movement",
+                  "sets": [
+                    {
+                      "reps": 8
+                    }
+                  ]
                 },
                 {
-                  "sets": 4,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "rest_seconds": 90,
-                  "note": "legs straight"
+                  "name": "Jumping jacks",
+                  "hint": "Or step to the side for a quieter version",
+                  "sets": [
+                    {
+                      "duration_seconds": 45
+                    }
+                  ]
+                },
+                {
+                  "name": "Wrist rolls",
+                  "hint": "Both directions",
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
                 }
               ]
             },
             {
-              "name": "Dumbbell shoulder press",
-              "loads": [
+              "name": "Main part",
+              "exercises": [
                 {
-                  "sets": 2,
-                  "reps_min": 10,
-                  "reps_max": 12,
-                  "weight_kg": 3,
-                  "rest_seconds": 60,
-                  "note": "seated"
+                  "name": "Chair dips",
+                  "hint": "Shoulders away from the ears",
+                  "description": "The chair stands against a wall. Hands on its edge, hips close to it. Bend the elbows to about 90 degrees and push up.",
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 8,
+                      "reps_max": 10
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 10,
-                  "reps_max": 12,
-                  "weight_kg": 4,
-                  "rest_seconds": 75
+                  "name": "Dumbbell shoulder press",
+                  "hint": "Do not arch the lower back",
+                  "description": "Sitting or standing, dumbbells at the shoulders. Press up until the arms are almost straight and lower slowly.",
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 10,
+                      "reps_max": 12,
+                      "weight_kg": 4
+                    }
+                  ]
                 },
                 {
-                  "sets": 4,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "weight_kg": 5,
-                  "rest_seconds": 90
-                }
-              ]
-            },
-            {
-              "name": "Side plank",
-              "loads": [
-                {
-                  "sets": 1,
-                  "duration_seconds": 15,
-                  "per_side": true
-                },
-                {
-                  "sets": 2,
-                  "duration_seconds": 25,
-                  "per_side": true
-                },
-                {
-                  "sets": 3,
-                  "duration_seconds": 30,
-                  "per_side": true
+                  "name": "Side plank",
+                  "hint": "Hips up, body in one line",
+                  "per_side": true,
+                  "sets": [
+                    {
+                      "count": 2,
+                      "duration_seconds": 25
+                    }
+                  ]
                 }
               ]
             }
@@ -217,186 +186,168 @@
     },
     {
       "name": "Lower body",
-      "focus": "legs and glutes",
-      "warmup": [
-        {
-          "name": "Marching in place",
-          "dose": {
-            "duration_seconds": 60
-          }
-        },
-        {
-          "name": "Leg swings",
-          "dose": {
-            "reps_min": 10,
-            "per_side": true
-          }
-        },
-        {
-          "name": "Bodyweight squats",
-          "dose": {
-            "reps_min": 10,
-            "note": "half depth"
-          }
-        }
-      ],
       "variants": [
         {
-          "name": "Squats and lunges",
-          "exercises": [
+          "stages": [
             {
-              "name": "Goblet squat",
-              "loads": [
+              "name": "Warm-up",
+              "required": false,
+              "exercises": [
                 {
-                  "sets": 2,
-                  "reps_min": 10,
-                  "reps_max": 12,
-                  "weight_kg": 5,
-                  "rest_seconds": 60
+                  "name": "Marching in place",
+                  "hint": "Knees up, arms working",
+                  "sets": [
+                    {
+                      "duration_seconds": 60
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 12,
-                  "reps_max": 15,
-                  "weight_kg": 6,
-                  "rest_seconds": 75
-                },
-                {
-                  "sets": 4,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "weight_kg": 8,
-                  "rest_seconds": 90
-                }
-              ],
-              "tip": "Knees follow the toes, back straight."
-            },
-            {
-              "name": "Reverse lunges",
-              "loads": [
-                {
-                  "sets": 2,
-                  "reps_min": 6,
-                  "reps_max": 8,
+                  "name": "Leg swings",
+                  "hint": "Hold on to the chair",
                   "per_side": true,
-                  "rest_seconds": 60
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "per_side": true,
-                  "rest_seconds": 75
-                },
-                {
-                  "sets": 3,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "weight_kg": 4,
-                  "per_side": true,
-                  "rest_seconds": 90,
-                  "note": "dumbbell in each hand"
+                  "name": "Bodyweight squats",
+                  "hint": "Half depth",
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
                 }
               ]
             },
             {
-              "name": "Glute bridge",
-              "loads": [
+              "name": "Main part",
+              "exercises": [
                 {
-                  "sets": 2,
-                  "reps_min": 12,
-                  "reps_max": 15,
-                  "rest_seconds": 45
+                  "name": "Goblet squat",
+                  "hint": "Knees follow the toes",
+                  "description": "Hold the dumbbell upright at the chest. Sit down between the heels with a straight back and stand up through the whole foot.",
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 12,
+                      "reps_max": 15,
+                      "weight_kg": 6
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 15,
-                  "reps_max": 20,
-                  "rest_seconds": 60
-                },
-                {
-                  "sets": 3,
-                  "reps_min": 10,
-                  "reps_max": 12,
+                  "name": "Reverse lunges",
+                  "hint": "Step back, front heel down",
+                  "description": "Step back and lower the back knee almost to the floor, then push through the front heel to stand up. Hold on to the chair if balance is hard.",
                   "per_side": true,
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 8,
+                      "reps_max": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Glute bridge",
+                  "hint": "Pause for a second at the top",
+                  "description": "On the back, feet close to the hips. Lift the hips until the body is one line from the shoulders to the knees.",
                   "rest_seconds": 60,
-                  "note": "single leg"
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 15,
+                      "reps_max": 20
+                    }
+                  ]
                 }
               ]
             }
           ]
         },
         {
-          "name": "Hinges and step-ups",
-          "exercises": [
+          "stages": [
             {
-              "name": "Romanian deadlift",
-              "loads": [
+              "name": "Warm-up",
+              "required": false,
+              "exercises": [
                 {
-                  "sets": 2,
-                  "reps_min": 10,
-                  "reps_max": 12,
-                  "weight_kg": 5,
-                  "rest_seconds": 60
+                  "name": "Marching in place",
+                  "hint": "Knees up, arms working",
+                  "sets": [
+                    {
+                      "duration_seconds": 60
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 10,
-                  "reps_max": 12,
-                  "weight_kg": 6,
-                  "rest_seconds": 75
-                },
-                {
-                  "sets": 4,
-                  "reps_min": 8,
-                  "reps_max": 10,
-                  "weight_kg": 8,
-                  "rest_seconds": 90
-                }
-              ],
-              "tip": "Hips go back, the dumbbells slide along the legs."
-            },
-            {
-              "name": "Step-ups onto a chair",
-              "loads": [
-                {
-                  "sets": 2,
-                  "reps_min": 8,
+                  "name": "Leg swings",
+                  "hint": "Hold on to the chair",
                   "per_side": true,
-                  "rest_seconds": 60
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "reps_min": 10,
-                  "per_side": true,
-                  "rest_seconds": 75
-                },
-                {
-                  "sets": 3,
-                  "reps_min": 10,
-                  "weight_kg": 4,
-                  "per_side": true,
-                  "rest_seconds": 90
+                  "name": "Bodyweight squats",
+                  "hint": "Half depth",
+                  "sets": [
+                    {
+                      "reps": 10
+                    }
+                  ]
                 }
               ]
             },
             {
-              "name": "Wall sit",
-              "loads": [
+              "name": "Main part",
+              "exercises": [
                 {
-                  "sets": 2,
-                  "duration_seconds": 30,
-                  "rest_seconds": 45
+                  "name": "Romanian deadlift",
+                  "hint": "Hips go back, back straight",
+                  "description": "Knees slightly bent, the dumbbells slide along the legs. Go down until the back of the thighs stretches and stand up by pushing the hips forward.",
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 10,
+                      "reps_max": 12,
+                      "weight_kg": 6
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "duration_seconds": 40,
-                  "rest_seconds": 60
+                  "name": "Step-ups onto a chair",
+                  "hint": "Whole foot on the chair",
+                  "description": "The chair stands against a wall. Step up without pushing off with the lower leg and come down slowly.",
+                  "per_side": true,
+                  "rest_seconds": 75,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "reps": 10
+                    }
+                  ]
                 },
                 {
-                  "sets": 3,
-                  "duration_seconds": 60,
-                  "rest_seconds": 60
+                  "name": "Wall sit",
+                  "hint": "Knees at 90 degrees",
+                  "description": "Back flat against the wall, hands off the legs.",
+                  "rest_seconds": 60,
+                  "sets": [
+                    {
+                      "count": 3,
+                      "duration_seconds": 40
+                    }
+                  ]
                 }
               ]
             }

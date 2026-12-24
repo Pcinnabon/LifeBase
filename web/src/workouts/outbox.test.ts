@@ -32,7 +32,7 @@ vi.stubGlobal('IDBKeyRange', IDBKeyRange)
 const DAY = '2026-03-04'
 
 function session(id: string): WorkoutSessionResponse {
-  return startedHere(id, demoToday(), demoToday().next_workout, DAY)
+  return startedHere(id, demoToday(), demoToday().choices[0], DAY)
 }
 
 function start(id: string): WorkoutChange {

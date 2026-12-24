@@ -1,10 +1,7 @@
-"""Workout programs and practices: the active ones and the archive. Personal: only the
-owner sees them.
+"""Workout programs: the active ones and the archive. Personal: only the owner sees them.
 
 A member trains by any number of active programs (up to a limit), each on its own days
-of the week, for example strength three days a week and sport-specific drills on two
-other days. A practice (morning exercises, stretching) is a program of the `practice`
-kind: a checklist on its own days with no plan, so it has no position and no shifts.
+of the week, for example strength three days a week and a morning routine every day.
 """
 
 import uuid
@@ -18,58 +15,50 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
-from app.models import PlanShift, Program, ProgramKind, ProgramStatus
+from app.models import Program, ProgramStatus
 from app.routers.workouts import Today
 from app.schemas.errors import ErrorCode, ErrorResponse
+from app.schemas.former_programs import AnyDefinition, PracticeDefinition, ProgramDefinition
+from app.schemas.old_pages import ProgramKind
 from app.schemas.pagination import Pagination
+from app.schemas.program_check import ProgramCheck, ProgramText
 from app.schemas.programs import (
     DefinitionReplace,
-    PlanShiftCreate,
-    PlanShiftPage,
-    PlanShiftResponse,
-    PracticeDefinition,
-    ProgramDefinition,
+    ProgramChange,
     ProgramPage,
     ProgramResponse,
     ProgramRestore,
     ProgramStart,
     ProgramSummary,
-    ScheduleUpdate,
-    kind_of,
 )
+from app.services.former_programs import ANY_DEFINITION, convert
+from app.services.old_pages import (
+    kind_of,
+    new_document,
+    old_definition,
+    old_position,
+    old_upcoming,
+)
+from app.services.program_check import check_program
+from app.services.program_log import coming_workouts, load_logs, place_in, progress, streak
+from app.services.program_plan import minutes
 from app.services.programs import (
     ActiveProgramLimitError,
     ProgramActiveError,
     ProgramArchivedError,
-    ProgramKindMismatchError,
     ProgramLimitError,
     ScheduleMismatchError,
+    StartDateError,
     archive_program,
+    change_program,
     delete_program,
+    document_of,
     get_program,
+    keep_program,
     list_programs,
-    replace_definition,
+    load_documents,
     restore_program,
     start_program,
-    update_schedule,
-)
-from app.services.workouts import (
-    NoBreakOfferError,
-    PlanAtStartError,
-    PracticeHasNoPlanError,
-    ProgramNotActiveError,
-    ShiftNotLatestError,
-    WorkoutOpenError,
-    get_shift,
-    is_practice,
-    latest_undoable_shift,
-    list_shifts,
-    plan_pointers,
-    position,
-    shift_plan,
-    streaks,
-    undo_shift,
-    upcoming,
 )
 
 router = APIRouter(prefix="/programs", tags=["workouts"])
@@ -89,12 +78,13 @@ ACTIVE: dict[int | str, dict[str, Any]] = {
         "description": "The program is active; archive it first (code: program_active)",
     }
 }
-SCHEDULE_MISMATCH: dict[int | str, dict[str, Any]] = {
+INVALID: dict[int | str, dict[str, Any]] = {
     422: {
         "model": ErrorResponse,
-        "description": "The days of the week repeat or do not match the program's workouts "
-        "per week (code: program_schedule_mismatch); an invalid program or practice document "
-        "(code: validation_error, details name the place)",
+        "description": "The days of the week repeat (code: program_schedule_mismatch); a "
+        "program with workouts would change from a day in the past (code: "
+        "program_start_in_past); an invalid document (code: validation_error, details name "
+        "every place)",
     }
 }
 
@@ -112,41 +102,40 @@ def _program(
 OwnProgram = Annotated[Program, Depends(_program)]
 
 
-def document_of(program: Program) -> ProgramDefinition | PracticeDefinition:
-    """The document as the member gave it: the downloadable file."""
-    if is_practice(program):
-        return PracticeDefinition.model_validate(program.definition)
-    return ProgramDefinition.model_validate(program.definition)
-
-
-def active_limit(settings: Settings, kind: ProgramKind) -> int:
-    if kind == ProgramKind.PRACTICE:
-        return settings.max_active_practices_per_user
-    return settings.max_active_programs_per_user
-
-
-def active_limit_error(kind: ProgramKind) -> ApiError:
-    if kind == ProgramKind.PRACTICE:
-        return ApiError(409, ErrorCode.ACTIVE_PRACTICE_LIMIT_REACHED)
-    return ApiError(409, ErrorCode.ACTIVE_PROGRAM_LIMIT_REACHED)
-
-
 def program_response(db: Session, program: Program, today: date) -> ProgramResponse:
-    """A program with the member's position in it, the coming workouts and the streak."""
-    completed, pointer = plan_pointers(db, [program.id])[program.id]
+    """A program with the member's place in it, the coming workouts and the streak."""
+    log = load_logs(db, [program])[program.id]
+    current = program.current
+    document = document_of(current)
+    place = place_in(program, log, current)
+    done = progress(document, place)
+    coming = coming_workouts(program, document, place, log, today)
+    kind = kind_of(document)
+    former = program.former_definition or {}
     return ProgramResponse(
         id=program.id,
-        kind=program.kind,
         status=program.status,
-        definition=document_of(program),
+        document=document,
+        minutes=[
+            [minutes(variant.stages) for variant in workout.variants]
+            for workout in document.workouts
+        ],
         weekdays=program.weekdays,
         start_date=program.start_date,
+        version_from=current.first_day,
         archived_at=program.archived_at,
         created_at=program.created_at,
         updated_at=program.updated_at,
-        position=None if is_practice(program) else position(program, completed, pointer),
-        upcoming=upcoming(db, program, pointer, today),
-        streak=streaks(db, [program], today)[program.id],
+        progress=done,
+        coming=coming,
+        streak=streak(program, log, today),
+        has_former_phases=len(former.get("phases", [])) > 1,
+        kind=kind,
+        definition=old_definition(document, program.weekdays),
+        position=None
+        if kind == ProgramKind.PRACTICE
+        else old_position(done, place.sequence, program.weekdays),
+        upcoming=old_upcoming(coming, done, place.sequence, program.weekdays),
     )
 
 
@@ -159,38 +148,58 @@ def list_my_programs(
     status: Annotated[
         ProgramStatus | None, Query(description="Only active or only archived programs.")
     ] = None,
-    kind: Annotated[
-        ProgramKind | None, Query(description="Only programs or only practices.")
-    ] = None,
+    kind: Annotated[ProgramKind | None, Query(description="Old pages only.")] = None,
 ) -> ProgramPage:
-    """The member's programs and practices, newest first: `status=active` gives the ones
-    the member does, `status=archived` the archive; `kind` keeps one kind."""
-    programs, total = list_programs(
-        db, user, status=status, kind=kind, limit=page.limit, offset=page.offset
-    )
-    pointers = plan_pointers(db, [program.id for program in programs])
-    streak = streaks(db, programs, today)
-    db.commit()
-    return ProgramPage(
-        items=[
+    """The member's programs, newest first: `status=active` gives the ones the member
+    trains by, `status=archived` the archive."""
+    if kind is None:
+        programs, total = list_programs(
+            db, user, status=status, limit=page.limit, offset=page.offset
+        )
+        load_documents(db, programs)
+    else:
+        # The kind follows from the document, so it is told apart here, not in the query.
+        # A member keeps at most `max_programs_per_user` programs.
+        every, _ = list_programs(db, user, status=status, limit=None, offset=0)
+        load_documents(db, every)
+        of_kind = [item for item in every if kind_of(document_of(item.current)) == kind]
+        programs, total = of_kind[page.offset : page.offset + page.limit], len(of_kind)
+    logs = load_logs(db, programs)
+    items = []
+    for program in programs:
+        document = document_of(program.current)
+        place = place_in(program, logs[program.id], program.current)
+        done = progress(document, place)
+        old_kind = kind_of(document)
+        items.append(
             ProgramSummary(
                 id=program.id,
-                kind=program.kind,
-                name=str(program.definition.get("name", "")),
+                name=document.name,
                 status=program.status,
+                workouts=len(document.workouts),
                 weekdays=program.weekdays,
                 start_date=program.start_date,
                 archived_at=program.archived_at,
                 created_at=program.created_at,
-                position=None if is_practice(program) else position(program, *pointers[program.id]),
-                streak=streak[program.id],
+                progress=done,
+                streak=streak(program, logs[program.id], today),
+                kind=old_kind,
+                position=None
+                if old_kind == ProgramKind.PRACTICE
+                else old_position(done, place.sequence, program.weekdays),
             )
-            for program in programs
-        ],
-        total=total,
-        limit=page.limit,
-        offset=page.offset,
-    )
+        )
+    db.commit()
+    return ProgramPage(items=items, total=total, limit=page.limit, offset=page.offset)
+
+
+@router.post("/check", response_model=ProgramCheck, operation_id="check_program")
+def check_my_program(body: ProgramText, user: CurrentUser) -> ProgramCheck:
+    """Look through a program brought from an assistant or a file, without storing it: the
+    answer as it was copied, with or without words around the JSON. Gives the document
+    ready to start, or what is wrong with it: every mistake at once, each with its place.
+    A file of format 1 is converted."""
+    return check_program(body.text, user.locale)
 
 
 @router.post(
@@ -199,13 +208,12 @@ def list_my_programs(
     status_code=201,
     operation_id="start_program",
     responses={
-        **SCHEDULE_MISMATCH,
+        **INVALID,
         409: {
             "model": ErrorResponse,
             "description": "The member keeps the most programs allowed "
-            "(code: program_limit_reached) or already trains by the most programs (code: "
-            "active_program_limit_reached) or does the most practices (code: "
-            "active_practice_limit_reached) allowed at the same time",
+            "(code: program_limit_reached) or already trains by the most programs allowed "
+            "at the same time (code: active_program_limit_reached)",
         },
     },
 )
@@ -216,24 +224,28 @@ def start_my_program(
     settings: Annotated[Settings, Depends(get_settings)],
     today: Today,
 ) -> ProgramResponse:
-    """Start training by a program, or doing a practice (uploaded, from the editor or a
-    sample), next to the member's other active ones. To replace one, archive the old one."""
+    """Start training by a program (from an assistant, the editor, a file or a sample),
+    next to the member's other active ones. To replace one, archive the old one."""
+    document = body.document
+    if document is None:
+        assert body.definition is not None  # ProgramStart holds exactly one of them
+        document = convert(body.definition, user.locale)
     try:
         program = start_program(
             db,
             user,
-            body.definition,
+            document,
             body.weekdays,
             body.start_date or today,
             max_programs=settings.max_programs_per_user,
-            max_active=active_limit(settings, kind_of(body.definition)),
+            max_active=settings.max_active_programs_per_user,
         )
     except ScheduleMismatchError:
         raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
     except ProgramLimitError:
         raise ApiError(409, ErrorCode.PROGRAM_LIMIT_REACHED) from None
     except ActiveProgramLimitError:
-        raise active_limit_error(kind_of(body.definition)) from None
+        raise ApiError(409, ErrorCode.ACTIVE_PROGRAM_LIMIT_REACHED) from None
     db.commit()
     return program_response(db, program, today)
 
@@ -247,71 +259,108 @@ def start_my_program(
 def get_one_program(
     program: OwnProgram, today: Today, db: Annotated[Session, Depends(get_db)]
 ) -> ProgramResponse:
-    """One of the member's programs, active or archived. Saving `definition` as a file
+    """One of the member's programs, active or archived. Saving `document` as a file
     gives the program's JSON file (format: docs/program-format.md)."""
     response = program_response(db, program, today)
     db.commit()
     return response
 
 
+@router.get(
+    "/{program_id}/former-definition",
+    response_model=AnyDefinition,
+    operation_id="get_former_definition",
+    responses=NOT_FOUND,
+)
+def get_former_definition(program: OwnProgram) -> ProgramDefinition | PracticeDefinition:
+    """The document of format 1 a program was converted from, with all its phases
+    (`has_former_phases`), to keep as a file. 404 for a program without one."""
+    if program.former_definition is None:
+        raise ApiError(404, ErrorCode.PROGRAM_NOT_FOUND)
+    return ANY_DEFINITION.validate_python(program.former_definition)
+
+
 @router.patch(
     "/{program_id}",
     response_model=ProgramResponse,
-    operation_id="update_program_schedule",
-    responses={**NOT_FOUND, **ARCHIVED, **SCHEDULE_MISMATCH},
+    operation_id="update_program",
+    responses={**NOT_FOUND, **ARCHIVED, **INVALID},
 )
-def update_my_schedule(
-    body: ScheduleUpdate,
+def update_my_program(
+    body: ProgramChange,
     program: OwnProgram,
     today: Today,
     db: Annotated[Session, Depends(get_db)],
 ) -> ProgramResponse:
-    """Change the days of the week or the start date of an active program."""
+    """Change an active program: its document, its days of the week, or both. The change
+    is in force from today or from `start_date`; past days stay planned as they were, so
+    neither the streak nor the statistics change backwards. Logged workouts keep what
+    was planned for them, and an open one is planned again only when asked
+    (`PATCH /sessions/{id}`). `starts_over` counts the workouts from the first again."""
+    _change(db, program, today, body)
+    return program_response(db, program, today)
+
+
+def _change(db: Session, program: Program, today: date, change: ProgramChange) -> None:
     try:
-        update_schedule(program, weekdays=body.weekdays, start_date=body.start_date)
-    except ScheduleMismatchError:
-        raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
+        change_program(
+            db,
+            program,
+            today,
+            document=change.document,
+            weekdays=change.weekdays,
+            start_date=change.start_date,
+            starts_over=change.starts_over,
+        )
     except ProgramArchivedError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
+    except ScheduleMismatchError:
+        raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
+    except StartDateError:
+        raise ApiError(422, ErrorCode.PROGRAM_START_IN_PAST) from None
     db.commit()
-    return program_response(db, program, today)
 
 
 @router.put(
     "/{program_id}/definition",
     response_model=ProgramResponse,
     operation_id="replace_program_definition",
-    responses={
-        **NOT_FOUND,
-        **ARCHIVED,
-        422: {
-            "model": ErrorResponse,
-            "description": "The days of the week repeat or do not match the new workouts "
-            "per week (code: program_schedule_mismatch); a practice's document for a "
-            "program or the other way round (code: program_kind_mismatch); an invalid "
-            "document (code: validation_error, details name the place)",
-        },
-    },
+    responses={**NOT_FOUND, **ARCHIVED, **INVALID},
 )
 def replace_my_definition(
     body: DefinitionReplace,
     program: OwnProgram,
+    user: CurrentUser,
     today: Today,
     db: Annotated[Session, Depends(get_db)],
 ) -> ProgramResponse:
-    """Edit an active program or practice: its whole document is replaced. Logged
-    workouts keep what was planned for them; the coming ones follow the new document from
-    the member's current place in the plan (the counted workouts stay counted). Changing
-    the number of day types, variants or phases can therefore change which workout comes
-    next. A program whose workouts per week change needs new `weekdays` too."""
+    """Old pages only: `PATCH /programs/{id}` with a document of format 1."""
+    current = document_of(program.current)
+    document = new_document(body.definition, current, program.weekdays, user.locale)
+    change = (
+        ProgramChange(document=document)
+        if body.weekdays is None
+        else ProgramChange(document=document, weekdays=body.weekdays)
+    )
+    _change(db, program, today, change)
+    return program_response(db, program, today)
+
+
+@router.post(
+    "/{program_id}/keep",
+    response_model=ProgramResponse,
+    operation_id="keep_program",
+    responses={**NOT_FOUND, **ARCHIVED},
+)
+def keep_my_program(
+    program: OwnProgram, today: Today, db: Annotated[Session, Depends(get_db)]
+) -> ProgramResponse:
+    """After a break, keep the program as it is: the offer to make it easier
+    (`break_days` in the member's today) does not come back until the next break."""
     try:
-        replace_definition(program, body.definition, weekdays=body.weekdays)
+        keep_program(program, today)
     except ProgramArchivedError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
-    except ProgramKindMismatchError:
-        raise ApiError(422, ErrorCode.PROGRAM_KIND_MISMATCH) from None
-    except ScheduleMismatchError:
-        raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
     db.commit()
     return program_response(db, program, today)
 
@@ -327,7 +376,7 @@ def archive_my_program(
 ) -> ProgramResponse:
     """Stop training by the program; it goes to the archive with its statistics."""
     try:
-        archive_program(program)
+        archive_program(db, program, today)
     except ProgramArchivedError:
         raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
     db.commit()
@@ -340,13 +389,12 @@ def archive_my_program(
     operation_id="restore_program",
     responses={
         **NOT_FOUND,
-        **SCHEDULE_MISMATCH,
+        **INVALID,
         409: {
             "model": ErrorResponse,
             "description": "The program is already active (code: program_active), or the "
-            "member already trains by the most programs (code: "
-            "active_program_limit_reached) or does the most practices (code: "
-            "active_practice_limit_reached) allowed at the same time",
+            "member already trains by the most programs allowed at the same time (code: "
+            "active_program_limit_reached)",
         },
     },
 )
@@ -358,23 +406,26 @@ def restore_my_program(
     settings: Annotated[Settings, Depends(get_settings)],
     today: Today,
 ) -> ProgramResponse:
-    """Bring an archived program back to the active ones, on the same or other days.
-    To go through it again from the first week, start its `definition` as a new program."""
+    """Bring an archived program back to the active ones, from today or a later day, on
+    the same or other days of the week. The days in the archive are never missed ones.
+    It goes on from the same place, or from the first workout with `starts_over`."""
     try:
         restore_program(
             db,
             user,
             program,
+            today,
             weekdays=body.weekdays,
             start_date=body.start_date,
-            max_active=active_limit(settings, program.kind),
+            starts_over=body.starts_over,
+            max_active=settings.max_active_programs_per_user,
         )
     except ProgramActiveError:
         raise ApiError(409, ErrorCode.PROGRAM_ACTIVE) from None
     except ScheduleMismatchError:
         raise ApiError(422, ErrorCode.PROGRAM_SCHEDULE_MISMATCH) from None
     except ActiveProgramLimitError:
-        raise active_limit_error(program.kind) from None
+        raise ApiError(409, ErrorCode.ACTIVE_PROGRAM_LIMIT_REACHED) from None
     db.commit()
     return program_response(db, program, today)
 
@@ -392,114 +443,5 @@ def delete_my_program(program: OwnProgram, db: Annotated[Session, Depends(get_db
         delete_program(db, program)
     except ProgramActiveError:
         raise ApiError(409, ErrorCode.PROGRAM_ACTIVE) from None
-    db.commit()
-    return Response(status_code=204)
-
-
-def _shift_response(shift: PlanShift, undoable: uuid.UUID | None) -> PlanShiftResponse:
-    return PlanShiftResponse(
-        id=shift.id,
-        program_id=shift.program_id,
-        date=shift.date,
-        kind=shift.kind,
-        workouts=shift.workouts,
-        break_days=shift.break_days,
-        undoable=shift.id == undoable,
-        created_at=shift.created_at,
-    )
-
-
-@router.get(
-    "/{program_id}/shifts",
-    response_model=PlanShiftPage,
-    operation_id="list_plan_shifts",
-    responses=NOT_FOUND,
-)
-def list_my_plan_shifts(
-    program: OwnProgram, page: Pagination, db: Annotated[Session, Depends(get_db)]
-) -> PlanShiftPage:
-    """The program's plan shifts, newest first: weeks moved by hand and the answers to
-    the offers made after breaks."""
-    items, total = list_shifts(db, program, limit=page.limit, offset=page.offset)
-    undoable = latest_undoable_shift(db, program)
-    db.commit()
-    return PlanShiftPage(
-        items=[_shift_response(item, undoable) for item in items],
-        total=total,
-        limit=page.limit,
-        offset=page.offset,
-    )
-
-
-@router.post(
-    "/{program_id}/shifts",
-    response_model=PlanShiftResponse,
-    status_code=201,
-    operation_id="shift_plan",
-    responses={
-        **NOT_FOUND,
-        409: {
-            "model": ErrorResponse,
-            "description": "The program is in the archive (code: program_archived), a "
-            "workout of it is open (code: workout_open), the plan is at the first workout "
-            "(code: plan_at_start), there is no break offer to answer (code: "
-            "no_break_offer) or it is a practice, which has no plan (code: "
-            "practice_has_no_plan)",
-        },
-    },
-)
-def shift_my_plan(
-    body: PlanShiftCreate,
-    program: OwnProgram,
-    user: CurrentUser,
-    today: Today,
-    db: Annotated[Session, Depends(get_db)],
-) -> PlanShiftResponse:
-    """Move the plan a week of workouts back (to repeat it) or forward (to skip it), or
-    answer the offer to go back after a break. Every shift goes into the history."""
-    try:
-        shift = shift_plan(db, user, program, body.action, today)
-    except ProgramNotActiveError:
-        raise ApiError(409, ErrorCode.PROGRAM_ARCHIVED) from None
-    except WorkoutOpenError:
-        raise ApiError(409, ErrorCode.WORKOUT_OPEN) from None
-    except PlanAtStartError:
-        raise ApiError(409, ErrorCode.PLAN_AT_START) from None
-    except NoBreakOfferError:
-        raise ApiError(409, ErrorCode.NO_BREAK_OFFER) from None
-    except PracticeHasNoPlanError:
-        raise ApiError(409, ErrorCode.PRACTICE_HAS_NO_PLAN) from None
-    db.commit()
-    return _shift_response(shift, shift.id)
-
-
-@router.delete(
-    "/{program_id}/shifts/{shift_id}",
-    status_code=204,
-    operation_id="undo_plan_shift",
-    responses={
-        404: {
-            "model": ErrorResponse,
-            "description": "No such program (code: program_not_found) or shift "
-            "(code: plan_shift_not_found)",
-        },
-        409: {
-            "model": ErrorResponse,
-            "description": "A later shift or workout exists (code: plan_shift_not_latest)",
-        },
-    },
-)
-def undo_my_plan_shift(
-    shift_id: uuid.UUID, program: OwnProgram, db: Annotated[Session, Depends(get_db)]
-) -> Response:
-    """Undo the program's latest shift, as long as no workout was logged after it. An
-    undone answer to a break offer is asked again."""
-    shift = get_shift(db, program, shift_id)
-    if shift is None:
-        raise ApiError(404, ErrorCode.PLAN_SHIFT_NOT_FOUND)
-    try:
-        undo_shift(db, program, shift)
-    except ShiftNotLatestError:
-        raise ApiError(409, ErrorCode.PLAN_SHIFT_NOT_LATEST) from None
     db.commit()
     return Response(status_code=204)

@@ -100,16 +100,15 @@ describe('the workout calendar', () => {
     )
     const day = screen.getByRole('region', { name: 'Tue, March 3' })
 
-    await events.click(within(day).getByRole('button', { name: 'Sick' }))
+    await events.click(within(day).getByRole('button', { name: 'I can’t' }))
     expect(
-      await screen.findByRole('gridcell', { name: 'Tue, March 3: Sick' }),
+      await screen.findByRole('gridcell', { name: 'Tue, March 3: I can’t' }),
     ).toBeInTheDocument()
-    expect(within(day).getByRole('button', { name: 'Sick' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(
+      within(day).getByRole('button', { name: 'I can’t' }),
+    ).toHaveAttribute('aria-pressed', 'true')
     // Tapping the chosen reason again clears it.
-    await events.click(within(day).getByRole('button', { name: 'Sick' }))
+    await events.click(within(day).getByRole('button', { name: 'I can’t' }))
     await screen.findByRole('gridcell', { name: 'Tue, March 3: Missed' })
     await events.click(
       within(day).getByRole('button', { name: 'Done, just not logged' }),
@@ -125,7 +124,7 @@ describe('the workout calendar', () => {
       JSON.stringify({
         from: '2026-03-03',
         to: '2026-03-03',
-        status: 'skipped_sick',
+        status: 'skipped_unable',
         program_id: ID,
       }),
     )
@@ -144,7 +143,7 @@ describe('the workout calendar', () => {
       '/workouts/sessions/s-2026-03-02',
     )
     expect(
-      within(day).queryByRole('button', { name: 'Sick' }),
+      within(day).queryByRole('button', { name: 'I can’t' }),
     ).not.toBeInTheDocument()
 
     await events.click(screen.getByRole('gridcell', { name: 'Thu, March 5' }))
@@ -200,7 +199,7 @@ describe('the workout calendar', () => {
     await events.click(row)
     const day = screen.getByRole('region', { name: 'Tue, March 3' })
     expect(
-      within(day).getByRole('button', { name: 'Rest' }),
+      within(day).getByRole('button', { name: 'Don’t feel like it' }),
     ).toBeInTheDocument()
 
     await events.click(screen.getByRole('button', { name: 'Month' }))
@@ -225,11 +224,16 @@ describe('the workout calendar', () => {
     const from = within(dialog).getByLabelText('From')
     await events.clear(from)
     await events.type(from, '2026-03-01')
-    await events.selectOptions(within(dialog).getByLabelText('Reason'), 'Busy')
+    await events.selectOptions(
+      within(dialog).getByLabelText('Reason'),
+      'Don’t feel like it',
+    )
     await events.click(within(dialog).getByRole('button', { name: 'Mark' }))
 
     expect(
-      await screen.findByRole('gridcell', { name: 'Tue, March 3: Busy' }),
+      await screen.findByRole('gridcell', {
+        name: 'Tue, March 3: Don’t feel like it',
+      }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(
@@ -240,7 +244,7 @@ describe('the workout calendar', () => {
             JSON.stringify({
               from: '2026-03-01',
               to: '2026-03-04',
-              status: 'skipped_busy',
+              status: 'skipped_unwilling',
               program_id: null,
             }),
       ),

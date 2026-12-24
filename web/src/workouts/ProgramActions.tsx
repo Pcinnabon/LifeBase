@@ -6,7 +6,7 @@ import {
   useDeleteProgram,
   useRestoreProgram,
   useStartProgram,
-  useUpdateProgramSchedule,
+  useUpdateProgram,
   type ProgramResponse,
 } from '@/api/generated'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -32,7 +32,7 @@ export function ProgramActions({ program }: { program: ProgramResponse }) {
     close()
     void refresh()
   }
-  const reschedule = useUpdateProgramSchedule({ mutation: { onSuccess: done } })
+  const reschedule = useUpdateProgram({ mutation: { onSuccess: done } })
   const archive = useArchiveProgram({ mutation: { onSuccess: done } })
   const restore = useRestoreProgram({ mutation: { onSuccess: done } })
   const again = useStartProgram({
