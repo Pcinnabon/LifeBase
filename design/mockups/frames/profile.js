@@ -487,8 +487,8 @@
       body +=
         p(
           r(
-            "Вы сразу выйдете из LifeBase. Чтобы отменить удаление, войдите снова в течение 30 дней.",
-            "You’ll be signed out immediately. Sign back in within 30 days to cancel deletion.",
+            "Вы сразу выйдете из LifeBase. В течение 30 дней удаление можно отменить: войдите снова и нажмите «Отменить удаление».",
+            "You’ll be signed out immediately. To cancel within 30 days, sign back in and choose “Keep my account”.",
           ),
         ) +
         p(
@@ -539,7 +539,11 @@
       "</header>" +
       m(
         "group",
-        m("release", news) + row(privacy, "UserRound") + row("TMDB", "Film"),
+        m("release", news) +
+          // Both open the full pages AUTH.privacy and AUTH.terms.
+          row(privacy, "UserRound") +
+          row(r("Условия использования", "Terms of use"), "Document") +
+          row("TMDB", "Film"),
       ) +
       m(
         "versions",
@@ -549,18 +553,13 @@
           " " +
           (offline ? r("недоступен", "unavailable") : "1.2.1"),
       );
-    if (is("privacy", "tmdb"))
+    if (is("tmdb"))
       modal = DS.dialog(
-        is("privacy") ? privacy : "TMDB",
-        is("privacy")
-          ? r(
-              "Почта и тренировки видны только вам. Участники общих списков видят имя, никнейм, аватар и оценки.",
-              "Only you can see your email and workouts. Shared list members see your name, username, avatar and ratings.",
-            )
-          : r(
-              "Данные о фильмах предоставляет TMDB. Приложение не одобрено и не сертифицировано TMDB.",
-              "This product uses the TMDB API but is not endorsed or certified by TMDB.",
-            ),
+        "TMDB",
+        r(
+          "Данные о фильмах предоставляет TMDB. Приложение не одобрено и не сертифицировано TMDB.",
+          "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+        ),
         btn(r("Закрыть", "Close")),
         "",
       );

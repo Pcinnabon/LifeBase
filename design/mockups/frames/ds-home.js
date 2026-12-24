@@ -127,9 +127,7 @@ DS.home = (key, ...args) => library[key][2](...args);
       title +
       "</h1>" +
       (who ? "<b>" + who + "</b>" : "") +
-      "<p>" +
-      detail +
-      "</p>" +
+      (detail ? "<p>" + detail + "</p>" : "") +
       buttons +
       "</dialog>",
     4,

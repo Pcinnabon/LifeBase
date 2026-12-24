@@ -219,6 +219,38 @@ const tabs = [
     "D31Light",
     "D31Dark",
   ],
+  [
+    "Другой часовой пояс",
+    "H1.zone · Другой часовой пояс",
+    13,
+    "M32",
+    "D32Light",
+    "D32Dark",
+  ],
+  [
+    "Записи ждут отправки",
+    "H1.waiting · Записи ждут отправки",
+    13,
+    "M33",
+    "D33Light",
+    "D33Dark",
+  ],
+  [
+    "Запись не принята",
+    "H1.refused · Запись не принята",
+    13,
+    "M34",
+    "D34Light",
+    "D34Dark",
+  ],
+  [
+    "Уже в списке",
+    "H1.member · Уже в списке",
+    13,
+    "M35",
+    "D35Light",
+    "D35Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

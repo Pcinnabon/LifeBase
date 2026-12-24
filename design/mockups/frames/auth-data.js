@@ -20,6 +20,56 @@ const data = {
     up: "Поднять",
     down: "Опустить",
     hintOrder: "Начните любую тренировку, и она станет первой.",
+    terms: {
+      title: "Условия использования",
+      updated: "Редакция от {{date}}",
+      intro: "Это простые правила LifeBase. Пользуясь сайтом, вы их принимаете.",
+      about: {
+        title: "Что такое LifeBase",
+        text: "Личный некоммерческий проект для друзей и семьи: общие списки фильмов, тренировки и вес. Он бесплатный и без рекламы.",
+      },
+      access: {
+        title: "Кто может пользоваться",
+        text: "Для входа нужны приглашение и аккаунт Google. LifeBase не предназначен для детей младше 16 лет.",
+      },
+      account: {
+        title: "Ваш аккаунт",
+        text: "Аккаунтом пользуетесь только вы, не передавайте доступ другим. Удалить аккаунт можно в профиле.",
+      },
+      shared: {
+        title: "Общие списки",
+        text: "Участники списка видят и меняют общие записи, заметки и метки, а также видят оценки друг друга. Добавляйте только то, чем готовы поделиться.",
+      },
+      rules: {
+        title: "Чего нельзя делать",
+        text: "Нарушать закон и права других людей, мешать работе сайта, обходить ограничения доступа и собирать данные автоматически. За это доступ могут закрыть.",
+      },
+      health: {
+        title: "Тренировки и здоровье",
+        text: "LifeBase помогает вести записи, но не даёт медицинских советов. Нагрузку выбираете вы. Если сомневаетесь, можно ли вам заниматься, спросите врача.",
+      },
+      films: {
+        title: "Данные о фильмах",
+        text: "Описания и постеры предоставляет TMDB. LifeBase использует API TMDB, но не одобрен и не сертифицирован TMDB.",
+      },
+      data: {
+        title: "Ваши данные",
+        text: "То, что вы добавляете, остаётся вашим. Что мы храним и кто это видит, описано в политике конфиденциальности.",
+      },
+      service: {
+        title: "Работа сайта",
+        text: "Мы делаем резервные копии, но не можем обещать, что сайт всегда доступен и работает без ошибок. Функции могут меняться. Если проект закроется, участников предупредят заранее.",
+      },
+      changes: {
+        title: "Изменения условий",
+        text: "Когда условия меняются, меняется и дата редакции вверху. О существенных изменениях участникам сообщают до того, как они вступят в силу.",
+      },
+      contact: {
+        title: "Контакты",
+        text: "Вопросы об условиях:",
+        notSet: "Контакт для вопросов об условиях на этом сервере пока не указан.",
+      },
+    },
     privacy: {
       title: "Политика конфиденциальности",
       updated: "Редакция от {{date}}",
@@ -100,6 +150,56 @@ const data = {
     up: "Move up",
     down: "Move down",
     hintOrder: "Start any workout to bring it to the top.",
+    terms: {
+      title: "Terms of use",
+      updated: "Last updated: {{date}}",
+      intro: "These are the simple rules of LifeBase. By using the site, you accept them.",
+      about: {
+        title: "What LifeBase is",
+        text: "A personal, non-commercial project for friends and family: shared watchlists, workouts and body weight. It is free and has no ads.",
+      },
+      access: {
+        title: "Who can use it",
+        text: "You need an invitation and a Google account to sign in. LifeBase is not meant for children under 16.",
+      },
+      account: {
+        title: "Your account",
+        text: "Your account is for you alone, so don’t share access to it. You can delete it in your profile.",
+      },
+      shared: {
+        title: "Shared watchlists",
+        text: "Members of a watchlist see and change its entries, notes and labels, and see each other’s ratings. Add only what you are happy to share.",
+      },
+      rules: {
+        title: "What is not allowed",
+        text: "Breaking the law or other people’s rights, disrupting the site, getting around access limits and collecting data automatically. Access may be closed for this.",
+      },
+      health: {
+        title: "Workouts and health",
+        text: "LifeBase helps you keep records but gives no medical advice. You choose how hard to train. If you are not sure exercise is safe for you, ask a doctor.",
+      },
+      films: {
+        title: "Film data",
+        text: "Descriptions and posters come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      },
+      data: {
+        title: "Your data",
+        text: "What you add stays yours. The privacy policy explains what we store and who can see it.",
+      },
+      service: {
+        title: "How the site works",
+        text: "We make backups, but we can’t promise that the site is always available and free of errors. Features may change. If the project closes, members are told in advance.",
+      },
+      changes: {
+        title: "Changes to these terms",
+        text: "When these terms change, the date at the top changes too. Members are told about significant changes before they take effect.",
+      },
+      contact: {
+        title: "Contact",
+        text: "Questions about these terms:",
+        notSet: "The contact for questions about the terms is not set on this server yet.",
+      },
+    },
     privacy: {
       title: "Privacy policy",
       updated: "Last updated: {{date}}",
