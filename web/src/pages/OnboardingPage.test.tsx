@@ -52,7 +52,12 @@ describe('OnboardingPage', () => {
       }),
     )
 
-    // Nothing is preselected.
+    // Every section is offered, nothing is preselected.
+    expect(
+      screen.getByRole('checkbox', {
+        name: new RegExp(resources.ru.translation.sections.health.title),
+      }),
+    ).not.toBeChecked()
     const workouts = screen.getByRole('checkbox', {
       name: new RegExp(resources.ru.translation.sections.workouts.title),
     })

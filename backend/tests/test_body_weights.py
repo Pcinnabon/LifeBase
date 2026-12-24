@@ -13,6 +13,7 @@ from tests.conftest import SignedInUser
 WEIGHTS = "/api/v1/body-weights"
 GOAL = "/api/v1/body-weight-goal"
 STATS = "/api/v1/stats/body-weight"
+ME = "/api/v1/auth/me"
 
 
 @pytest.fixture
@@ -70,6 +71,69 @@ def test_delete_a_weight(client: TestClient, user_a: SignedInUser) -> None:
     assert client.get(WEIGHTS, headers=user_a.headers).json()["total"] == 0
     missing = client.delete(f"{WEIGHTS}/2026-01-05", headers=user_a.headers)
     assert (missing.status_code, missing.json()) == (404, {"error": {"code": "not_found"}})
+
+
+def _sections(client: TestClient, user: SignedInUser) -> tuple[list[str], list[str]]:
+    me = client.get(ME, headers=user.headers).json()
+    return me["enabled_sections"], me["completed_section_setups"]
+
+
+@pytest.mark.parametrize("path", [f"{WEIGHTS}/2026-01-05", GOAL])
+def test_a_record_turns_the_section_on(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, path: str
+) -> None:
+    client.patch(ME, json={"enabled_sections": ["workouts"]}, headers=user_a.headers)
+
+    assert client.put(path, json={"weight_kg": 70}, headers=user_a.headers).status_code == 200
+
+    assert _sections(client, user_a) == (["workouts", "health"], ["health"])
+    assert _sections(client, user_b) == ([], [])
+    # Turned off by hand it stays off, with everything in it, until the next record.
+    client.patch(ME, json={"enabled_sections": []}, headers=user_a.headers)
+    assert client.get(STATS, headers=user_a.headers).status_code == 200
+    assert _sections(client, user_a) == ([], ["health"])
+    client.put(path, json={"weight_kg": 71}, headers=user_a.headers)
+    assert _sections(client, user_a) == (["health"], ["health"])
+
+
+def test_a_refused_weight_turns_nothing_on(client: TestClient, user_a: SignedInUser) -> None:
+    client.put(f"{WEIGHTS}/2999-01-01", json={"weight_kg": 70}, headers=user_a.headers)
+
+    assert _sections(client, user_a) == ([], [])
+
+
+def test_move_a_record_to_another_day(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    client.put(f"{WEIGHTS}/2026-01-05", json={"weight_kg": 70}, headers=user_a.headers)
+    client.put(f"{WEIGHTS}/2026-01-05", json={"weight_kg": 90}, headers=user_b.headers)
+    move = {"weight_kg": 70.5, "moved_from": "2026-01-05"}
+
+    # Twice: the answer to the first request may have been lost.
+    for _ in range(2):
+        moved = client.put(f"{WEIGHTS}/2026-01-03", json=move, headers=user_a.headers)
+        assert moved.json() == {"date": "2026-01-03", "weight_kg": 70.5}
+
+    assert client.get(WEIGHTS, headers=user_a.headers).json()["items"] == [
+        {"date": "2026-01-03", "weight_kg": 70.5}
+    ]
+    # Only the member's own record leaves its day.
+    assert client.get(WEIGHTS, headers=user_b.headers).json()["items"] == [
+        {"date": "2026-01-05", "weight_kg": 90.0}
+    ]
+
+
+def test_moving_to_the_same_day_or_to_the_future_keeps_the_record(
+    client: TestClient, user_a: SignedInUser
+) -> None:
+    body = {"weight_kg": 70, "moved_from": "2026-01-05"}
+    client.put(f"{WEIGHTS}/2026-01-05", json=body, headers=user_a.headers)
+    future = client.put(f"{WEIGHTS}/2999-01-01", json=body, headers=user_a.headers)
+
+    assert future.status_code == 422
+    assert client.get(WEIGHTS, headers=user_a.headers).json()["items"] == [
+        {"date": "2026-01-05", "weight_kg": 70.0}
+    ]
 
 
 def test_weights_are_personal(

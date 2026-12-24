@@ -36,6 +36,8 @@ class Section(StrEnum):
 
     WATCHLIST = "watchlist"
     WORKOUTS = "workouts"
+    # Body weight and its goal.
+    HEALTH = "health"
 
 
 class Provider(StrEnum):

@@ -553,3 +553,17 @@
     opacity: 0.45;
   }
 }
+
+/* A page with two halves: one under the other, side by side on a computer. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+@media (width >= 60rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+}

@@ -78,11 +78,12 @@ export function fakeWeights(
     const day = /^\/api\/v1\/body-weights\/([\d-]+)$/.exec(url.pathname)?.[1]
     if (day && method === 'PUT') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a BodyWeightPut
-      const { weight_kg } = body as BodyWeightPut
+      const { weight_kg, moved_from } = body as BodyWeightPut
       const row = { date: day, weight_kg }
-      weights = [row, ...weights.filter((item) => item.date !== day)].sort(
-        (a, b) => b.date.localeCompare(a.date),
-      )
+      weights = [
+        row,
+        ...weights.filter(({ date }) => date !== day && date !== moved_from),
+      ].sort((a, b) => b.date.localeCompare(a.date))
       return json(200, row)
     }
     if (day && method === 'DELETE') {

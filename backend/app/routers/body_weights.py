@@ -1,5 +1,5 @@
-"""Body weight, one value per local day, an optional goal and a period's summary.
-Personal: only the member sees them."""
+"""The section Health: body weight, one value per local day, an optional goal and a
+period's summary. Personal: only the member sees them."""
 
 from datetime import date
 from typing import Annotated, Any
@@ -33,7 +33,8 @@ from app.services.body_weights import (
 )
 from app.services.local_dates import user_today
 
-router = APIRouter(tags=["workouts"])
+# "health" is the tag of the server's own check (routers/health.py).
+router = APIRouter(tags=["body-weight"])
 
 
 @router.get("/body-weights", response_model=BodyWeightPage, operation_id="list_body_weights")
@@ -66,9 +67,10 @@ def put_my_weight(
     day: date, body: BodyWeightPut, user: CurrentUser, db: Annotated[Session, Depends(get_db)]
 ) -> BodyWeight:
     """Record the member's weight for a day (an ISO date, today or earlier in the member's
-    time zone); a second value for the same day replaces the first."""
+    time zone); a second value for the same day replaces the first. With `moved_from` the
+    record moves here from another day. The section Health turns on by itself."""
     try:
-        row = put_weight(db, user, day, body.weight_kg)
+        row = put_weight(db, user, day, body.weight_kg, moved_from=body.moved_from)
     except FutureDateError:
         raise ApiError(422, ErrorCode.BODY_WEIGHT_FUTURE_DATE) from None
     db.commit()
@@ -119,7 +121,8 @@ def get_my_goal(user: CurrentUser, db: Annotated[Session, Depends(get_db)]) -> B
 def put_my_goal(
     body: BodyWeightGoalPut, user: CurrentUser, db: Annotated[Session, Depends(get_db)]
 ) -> BodyWeightGoal:
-    """Set or replace the member's goal weight. The goal is optional and has no deadline."""
+    """Set or replace the member's goal weight. The goal is optional and has no deadline.
+    The section Health turns on by itself."""
     goal = put_goal(db, user, body.weight_kg)
     db.commit()
     return goal

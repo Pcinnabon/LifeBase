@@ -8,6 +8,7 @@ describe('navigation', () => {
       '/',
       '/watchlist',
       '/workouts',
+      '/health',
       '/sections',
       '/profile',
     ])
@@ -27,6 +28,7 @@ describe('navigation', () => {
   it('knows the section of a page', () => {
     expect(sectionAt('/workouts/stats')?.id).toBe('workouts')
     expect(sectionAt('/watchlist')?.id).toBe('watchlist')
+    expect(sectionAt('/health/before')?.id).toBe('health')
     expect(sectionAt('/watchlists-of-others')).toBeUndefined()
     expect(sectionAt('/profile')).toBeUndefined()
   })

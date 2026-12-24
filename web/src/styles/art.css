@@ -135,6 +135,16 @@
   }
 }
 
+/* The first weight: the tick is drawn on the scales. The colour is the one made for charts,
+   as on the board: the fill of the section's bar is too dark for a drawing. */
+[data-section='health'] [data-scene='balance'] {
+  --scene-fill: var(--health);
+}
+[data-scene='balance'] [data-part='tick'] {
+  stroke-dasharray: 1;
+  animation: trace-tick var(--gesture);
+}
+
 /* Sign-in and the end of the first run: the leaves stir, the lights in the doorway come
    up in an uneven order, then the tick is drawn. */
 [data-scene='door'] [data-part='leaves'] {

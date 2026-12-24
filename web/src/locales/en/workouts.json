@@ -211,8 +211,6 @@
     "partial": "Partly done",
     "streaks": "Streak and best",
     "reasons": "Missed days",
-    "weight": "Weight",
-    "noWeight": "Nothing logged yet",
     "emptyTitle": "No data yet",
     "emptyText": "Try a different period.",
     "emptyAll": "Statistics appear after the first session.",

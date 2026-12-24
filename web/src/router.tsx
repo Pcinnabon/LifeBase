@@ -1,7 +1,8 @@
-import { watchlist, workouts } from '@/sections'
+import { health, watchlist, workouts } from '@/sections'
 import { lazy } from 'react'
 import {
   createBrowserRouter,
+  Navigate,
   Outlet,
   ScrollRestoration,
   type RouteObject,
@@ -31,6 +32,15 @@ function watchlistPage(name: keyof typeof import('@/watchlist/pages')) {
 function workoutsPage(name: keyof typeof import('@/workouts/pages')) {
   const Page = lazy(async () => {
     const pages = await import('@/workouts/pages')
+    return { default: pages[name] }
+  })
+  return <Page />
+}
+
+/** A page of Health, loaded the same way. */
+function healthPage(name: keyof typeof import('@/health/pages')) {
+  const Page = lazy(async () => {
+    const pages = await import('@/health/pages')
     return { default: pages[name] }
   })
   return <Page />
@@ -102,7 +112,11 @@ const pages: RouteObject[] = [
               { path: 'programs', element: workoutsPage('ProgramsPage') },
               { path: 'calendar', element: workoutsPage('CalendarPage') },
               { path: 'stats', element: workoutsPage('StatsPage') },
-              { path: 'weight', element: workoutsPage('WeightPage') },
+              // The weight was a page of Workouts: links and bookmarks still open it.
+              {
+                path: 'weight',
+                element: <Navigate to={health.path} replace />,
+              },
               { path: 'order', element: workoutsPage('WorkoutOrderPage') },
               {
                 path: 'sessions/:sessionId',
@@ -127,6 +141,21 @@ const pages: RouteObject[] = [
               { path: 'new/samples', element: workoutsPage('SamplesPage') },
               { path: 'new/preview', element: workoutsPage('PreviewPage') },
               { path: 'new/edit', element: workoutsPage('NewEditorPage') },
+            ],
+          },
+          {
+            path: health.path,
+            element: (
+              <SectionFrame
+                section={health}
+                shape="chart"
+                className="max-w-260 md:px-8"
+              />
+            ),
+            errorElement: <SectionFailed section={health} />,
+            children: [
+              { index: true, element: healthPage('HealthPage') },
+              { path: 'before', element: healthPage('BeforePage') },
             ],
           },
           {

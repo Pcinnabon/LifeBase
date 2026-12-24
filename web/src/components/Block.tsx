@@ -134,7 +134,7 @@ export function RowButton({
   end,
   className,
   ...props
-}: RowProps & Omit<ComponentProps<'button'>, 'title'>) {
+}: RowProps & Omit<ComponentProps<'button'>, 'title' | 'value'>) {
   return (
     <button
       type="button"

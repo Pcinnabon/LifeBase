@@ -2,8 +2,8 @@ import { vi } from 'vitest'
 import type { UserResponse } from '@/api/generated'
 
 /**
- * A made-up signed-in user who finished onboarding, enabled every section and set up
- * the workouts section.
+ * A made-up signed-in user who finished onboarding, enabled Watchlists and Workouts and
+ * set up the workouts section.
  */
 export function demoUser(changes: Partial<UserResponse> = {}): UserResponse {
   return {
@@ -165,6 +165,21 @@ export function fakeApi(
       }
       const answer = routes?.({ method, path, body })
       if (answer) {
+        // The first weight or goal turns Health on, as in the API.
+        if (method === 'PUT' && /^\/api\/v1\/body-weight/.test(path)) {
+          current = {
+            ...current,
+            enabled_sections: [
+              ...new Set([...current.enabled_sections, 'health' as const]),
+            ],
+            completed_section_setups: [
+              ...new Set([
+                ...current.completed_section_setups,
+                'health' as const,
+              ]),
+            ],
+          }
+        }
         return answer
       }
       return json(404, { error: { code: 'not_found' } })

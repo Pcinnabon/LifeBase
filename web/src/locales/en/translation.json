@@ -31,6 +31,11 @@
       "title": "Workouts",
       "summary": "Sessions, schedule and progress",
       "disabled": "Your schedule will stay active. Missed sessions will affect statistics and streaks."
+    },
+    "health": {
+      "title": "Health",
+      "summary": "Weight, goal and history",
+      "disabled": "Your weight history and goal will be kept."
     }
   },
   "invite": {
@@ -320,51 +325,24 @@
     "workout_choice_invalid": "The program has changed and no longer has this workout. Open it again.",
     "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong."
   },
+  "weight": {
+    "none": "No weight recorded yet",
+    "kg": "{{weight}} kg",
+    "label": "Weight, kg",
+    "invalid": "Enter a weight from {{min}} to {{max}} kg.",
+    "add": "Log weight",
+    "change": "Edit weight",
+    "date": "Date",
+    "future": "This day has not come yet.",
+    "noDate": "Choose a date.",
+    "replaces": "This day already has {{weight}} kg. The new weight takes its place.",
+    "unsaved": "The weight isn’t saved yet.",
+    "saved": "Weight saved",
+    "turnedOn": "Weight saved, Health is enabled",
+    "delete": "Delete",
+    "deleteTitle": "Delete record?"
+  },
   "workouts": {
-    "periodLabel": "Period",
-    "periods": {
-      "month": "Month",
-      "quarter": "3 months",
-      "year": "Year",
-      "all": "All time"
-    },
-    "setup": {
-      "weightInvalid": "Enter a weight from {{min}} to {{max}} kg."
-    },
-    "weight": {
-      "title": "Body weight",
-      "none": "No weight recorded yet",
-      "kg": "{{weight}} kg",
-      "toGoal": "{{change}} kg to the goal of {{goal}} kg",
-      "goalReached": "Goal reached",
-      "todayLabel": "Today's weight, kg",
-      "dayLabel": "Day",
-      "weightLabel": "Weight, kg",
-      "save": "Save",
-      "saved": "Saved.",
-      "periodText": "From {{first}} to {{last}}",
-      "latest": "Latest",
-      "change": "Change",
-      "lowest": "Lowest",
-      "highest": "Highest",
-      "noPoints": "No weights in this period.",
-      "chartLabel": "Body weight chart",
-      "goalLine": "Goal",
-      "addTitle": "Record a weight",
-      "editTitle": "Weight of {{date}}",
-      "history": "History",
-      "edit": "Edit",
-      "editLabel": "Edit the weight of {{date}}",
-      "delete": "Delete",
-      "deleteLabel": "Delete the weight of {{date}}",
-      "more": "Show more",
-      "goalTitle": "Goal",
-      "goalText": "Optional. Set the weight you are aiming for: it shows on the chart with the distance to it.",
-      "goalLabel": "Goal weight, kg",
-      "setGoal": "Set a goal",
-      "changeGoal": "Change",
-      "removeGoal": "Remove the goal"
-    },
     "outbox": {
       "refused": "The workout marks of {{date}} were not saved. {{reason}}",
       "check": "Check"

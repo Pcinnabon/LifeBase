@@ -8,8 +8,8 @@ import { useGoBack } from './goBack'
 import { syncStatusBar } from './statusBar'
 import { useFold } from './useFold'
 
-/** Whose colour a page takes. Health is not a section of its own yet, only a task. */
-export type PageTone = Section | 'health'
+/** Whose colour a page takes. */
+export type PageTone = Section
 
 export interface PageBarProps {
   title: string
