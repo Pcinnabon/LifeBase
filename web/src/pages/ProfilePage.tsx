@@ -2,18 +2,21 @@ import {
   CircleAlert,
   Inbox,
   LogOut,
+  Mail,
   Settings,
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useCurrentUser, useSignOutAndLeave } from '@/auth/session'
 import { Block, RowLink } from '@/components/Block'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Skeleton } from '@/components/Skeleton'
 import { Page } from '@/layout/Page'
 import { cn } from '@/lib/utils'
+import { loadPages } from '@/lib/loadPages'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { AboutPanel } from '@/profile/AboutPanel'
 import { AccountPanel } from '@/profile/AccountPanel'
@@ -25,7 +28,22 @@ import type { PanelProps } from '@/profile/panel'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { useOutbox } from '@/workouts/outbox'
 
-const PANELS = ['details', 'avatar', 'interface', 'account', 'about'] as const
+/** Draws a QR code and shares its texts with Watchlists, so it loads when it opens. */
+const InvitePanel = lazy(async () => {
+  const { InvitePanel: Panel } = await loadPages(
+    import('@/profile/InvitePanel'),
+  )
+  return { default: Panel }
+})
+
+const PANELS = [
+  'details',
+  'avatar',
+  'interface',
+  'invite',
+  'account',
+  'about',
+] as const
 type Panel = (typeof PANELS)[number]
 
 const isPanel = (name: string): name is Panel =>
@@ -35,6 +53,11 @@ const CONTENT: Record<Panel, (props: PanelProps) => ReactNode> = {
   details: (props) => <DetailsPanel {...props} />,
   avatar: (props) => <AvatarPanel {...props} />,
   interface: (props) => <InterfacePanel {...props} />,
+  invite: (props) => (
+    <Suspense fallback={<Skeleton shape="cards" count={2} />}>
+      <InvitePanel {...props} />
+    </Suspense>
+  ),
   account: (props) => <AccountPanel {...props} />,
   about: (props) => <AboutPanel {...props} />,
 }
@@ -139,6 +162,7 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
               to="/sections"
             />
           ) : null}
+          {item('invite', Mail, s('invite.title'))}
           <InstallRow />
         </Block>
         <Block rows className={NARROW}>
@@ -165,6 +189,7 @@ export function ProfilePage() {
     details: s('details'),
     avatar: t('profile.avatar'),
     interface: s('interface'),
+    invite: s('invite.title'),
     account: t('profile.accountTitle'),
     about: t('profile.about.title'),
   }

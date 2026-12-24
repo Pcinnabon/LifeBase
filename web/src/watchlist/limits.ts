@@ -8,8 +8,11 @@ export const LABEL_NAME_MAX_LENGTH = 50
 /** One request shows every watchlist: owners have at most 50, members rarely more. */
 export const WATCHLISTS_PAGE = { limit: 100 } as const
 
-/** A watchlist has at most 50 members and 20 open invitations: one request shows all. */
+/** A watchlist has at most 50 members and 20 open links: one request shows all. */
 export const ALL_MEMBERS = { limit: 100 } as const
+
+/** The people the owner knows. Whoever does not fit is found by username. */
+export const PEOPLE_TO_INVITE = { limit: 100 } as const
 
 export const YEAR_MIN = 1870
 export const YEAR_MAX = 2200

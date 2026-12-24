@@ -90,6 +90,12 @@ export function fakeApi(
           build: 'dev',
         })
       }
+      // The one invite endpoint a visitor may ask.
+      if (/^\/api\/v1\/invites\/[^/]+\/sender$/.test(path)) {
+        const answer = routes?.({ method, path, body })
+        if (answer) return answer
+        return json(404, { error: { code: 'invite_not_found' } })
+      }
       if (current === null) {
         return json(401, { error: { code: 'not_authenticated' } })
       }

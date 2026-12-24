@@ -40,6 +40,9 @@
   },
   "invite": {
     "title": "You are invited to a watchlist",
+    "sender": "@{{username}} invites you",
+    "alreadyIn": "You’re already in LifeBase",
+    "stillWorks": "The link still works: send it to someone who isn’t in LifeBase yet.",
     "name": "{{name}}",
     "invites": "{{name}} invites you to a watchlist",
     "invitesUnknown": "You are invited to a watchlist",
@@ -170,7 +173,7 @@
     },
     "collected": {
       "title": "What we store",
-      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, and the invitations you create.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
+      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, the invitations you create and your answers to them.\n\nWho invited whom: whose link you joined LifeBase by.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
     },
     "purposes": {
       "title": "Why, and on what basis",
@@ -178,7 +181,7 @@
     },
     "visible": {
       "title": "Who can see what",
-      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name and username on the invitation. Your personal sections, such as workouts, are visible only to you."
+      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name, username and avatar on the invitation; whoever holds a link you sent sees your username even before signing in.\n\nAny member of LifeBase who enters your exact username sees your name, username and avatar, and can invite you to their watchlist. There are no hints or lists of members. People you share a watchlist with, and you and the person whose link brought one of you here, see each other without a search; the person who invited you also sees the day you joined.\n\nYour personal sections, such as workouts, are visible only to you."
     },
     "storage": {
       "title": "Where it is kept",
@@ -194,7 +197,7 @@
     },
     "retention": {
       "title": "How long we keep it",
-      "text": "Your account and its data: until you delete the account.\n\nA watchlist you shared stays with its other members when you leave it or delete your account, without your ratings.\n\nRequest logs: overwritten automatically as new ones arrive, usually within a few weeks. Request counters: up to two days. Backups: about three months."
+      "text": "Your account and its data: until you delete the account.\n\nA watchlist you shared stays with its other members when you leave it or delete your account, without your ratings.\n\nInvitations: they work for up to 7 days and are erased soon after. Who invited whom: until either account is deleted.\n\nRequest logs: overwritten automatically as new ones arrive, usually within a few weeks. Request counters: up to two days. Backups: about three months."
     },
     "deletion": {
       "title": "Deleting your account",

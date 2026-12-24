@@ -12,7 +12,11 @@ import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
 import { CALENDAR_TODAY, demoEntry, fakeCalendar } from '@/test/fakeCalendar'
 import { combine } from '@/test/fakePrograms'
 import { demoTitle } from '@/test/fakeTitles'
-import { demoWatchlist, fakeWatchlists } from '@/test/fakeWatchlists'
+import {
+  demoInvitation,
+  demoWatchlist,
+  fakeWatchlists,
+} from '@/test/fakeWatchlists'
 import { fakeWeights } from '@/test/fakeWeights'
 import {
   demoRoutineToday,
@@ -217,6 +221,121 @@ describe('the main task', () => {
         { season: 1, episode: 3 },
       ]),
     )
+  })
+})
+
+describe('an invitation to a watchlist', () => {
+  const invitation = demoInvitation()
+  const film = () =>
+    fakeWatchlists([weekend], { titles: [rivers], invitations: [invitation] })
+  const invited = 'Watchlist invitationDemo Friend · Movie night'
+
+  it('is the first row under a workout, and joining says so', async () => {
+    const events = userEvent.setup()
+    const { calls } = open(
+      everything,
+      film(),
+      fakeWeights([yesterday]),
+      fakeWorkouts([demoToday()]),
+    )
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        invited,
+        'Keep watching?Rivers · Season 1 · Episode 3',
+      ]),
+    )
+    await events.click(screen.getByRole('button', { name: /invitation/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Movie night' })
+    expect(dialog).toHaveTextContent('Demo Friend invites you to a watchlist')
+    expect(dialog).toHaveTextContent('Members will see your name')
+    await events.click(within(dialog).getByRole('button', { name: 'Join' }))
+    expect(await screen.findByText('You joined Movie night')).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(rows()).not.toContain(invited))
+    // The profile is read again: joining enabled the watchlist section.
+    expect(
+      calls.filter((call) => call.path === '/api/v1/auth/me').length,
+    ).toBeGreaterThan(1)
+  })
+
+  it('is the main task without a workout; closing leaves it, declining does not', async () => {
+    const events = userEvent.setup()
+    const { calls } = open(
+      everything,
+      film(),
+      fakeWeights([yesterday]),
+      fakeWorkouts([]),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Movie night' }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        'Keep watching?Rivers · Season 1 · Episode 3',
+        'Log weightLast recorded yesterday',
+      ]),
+    )
+    await events.click(screen.getByRole('button', { name: 'Review' }))
+    await events.click(await screen.findByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await events.click(screen.getByRole('button', { name: 'Review' }))
+    await events.click(await screen.findByRole('button', { name: 'Decline' }))
+    expect(await screen.findByText('Invitation declined')).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'Movie night' }),
+    ).not.toBeInTheDocument()
+    expect(calls.filter(({ method }) => method === 'POST')).toEqual([
+      expect.objectContaining({
+        path: `/api/v1/invitations/${invitation.id}/decline`,
+      }),
+    ])
+  })
+
+  it('is there also when Watchlists or every section is turned off', async () => {
+    for (const sections of [onlyWorkouts, { enabled_sections: [] }]) {
+      const { unmount } = open(sections, film(), fakeWorkouts([]))
+      expect(
+        await screen.findByRole('heading', { name: 'Movie night' }),
+      ).toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('explains one that has ended meanwhile', async () => {
+    const events = userEvent.setup()
+    let ended = false
+    open(
+      onlyWorkouts,
+      ({ method, path }) => {
+        if (!path.startsWith('/api/v1/invitations')) return undefined
+        if (method === 'POST') {
+          ended = true
+          return json(404, { error: { code: 'invitation_not_found' } })
+        }
+        const items = ended ? [] : [invitation]
+        return json(200, { total: items.length, limit: 1, offset: 0, items })
+      },
+      fakeWorkouts([]),
+    )
+    await events.click(await screen.findByRole('button', { name: 'Review' }))
+    await events.click(await screen.findByRole('button', { name: 'Join' }))
+    const dialog = await screen.findByRole('dialog', {
+      name: 'This invitation has ended',
+    })
+    await events.click(within(dialog).getByRole('button', { name: 'Got it' }))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('heading', { name: 'Movie night' }),
+      ).not.toBeInTheDocument(),
+    )
+  })
+
+  it('waits for the network', async () => {
+    open(onlyWorkouts, film(), fakeWorkouts([demoToday()]))
+    await waitFor(() => expect(rows()).toEqual([invited]))
+    onlineManager.setOnline(false)
+    await waitFor(() => expect(rows()).toEqual([]))
   })
 })
 

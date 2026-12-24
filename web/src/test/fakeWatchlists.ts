@@ -1,9 +1,11 @@
 import type {
   CreatedInviteResponse,
+  InvitationResponse,
   InvitePreview,
   LabelResponse,
   MediaSearchResult,
   MemberResponse,
+  PersonToInviteResponse,
   TitleResponse,
   WatchlistResponse,
 } from '@/api/generated'
@@ -60,6 +62,12 @@ export interface FakeWatchlistData {
   members?: MemberResponse[]
   /** Invites by token, as the preview shows them; accepting adds the watchlist. */
   previews?: Record<string, InvitePreview>
+  /** Links to LifeBase itself: the sender's username by token. */
+  appLinks?: Record<string, string>
+  /** Whom the owner may invite; those not known are found by the exact username. */
+  people?: PersonToInviteResponse[]
+  /** Invitations that wait for the signed-in user. */
+  invitations?: InvitationResponse[]
   /** Entries and labels of the watchlists. */
   titles?: TitleResponse[]
   labels?: LabelResponse[]
@@ -71,6 +79,44 @@ function page<T>(items: T[]) {
   return { total: items.length, limit: 100, offset: 0, items }
 }
 
+/** A person the owner may invite. */
+export function demoPerson(
+  changes: Partial<PersonToInviteResponse> = {},
+): PersonToInviteResponse {
+  return {
+    user_id: '00000000-0000-4000-8000-000000000003',
+    display_name: 'Leo',
+    username: 'leo_demo',
+    default_avatar: null,
+    avatar_url: null,
+    is_known: true,
+    is_member: false,
+    invitation: null,
+    ...changes,
+  }
+}
+
+/** An invitation the signed-in user has not answered. */
+export function demoInvitation(
+  changes: Partial<InvitationResponse> = {},
+): InvitationResponse {
+  return {
+    id: '00000000-0000-4000-c000-0000000000aa',
+    watchlist_id: '00000000-0000-4000-9000-0000000000bb',
+    watchlist_name: 'Movie night',
+    member_count: 2,
+    inviter: {
+      display_name: 'Demo Friend',
+      username: 'demo_friend',
+      default_avatar: null,
+      avatar_url: null,
+    },
+    created_at: '2026-01-01T00:00:00Z',
+    expires_at: '2026-01-08T00:00:00Z',
+    ...changes,
+  }
+}
+
 /** An in-memory backend for the watchlist, member and invite endpoints. */
 export function fakeWatchlists(
   initial: WatchlistResponse[],
@@ -80,6 +126,8 @@ export function fakeWatchlists(
   let members = [...(data.members ?? [demoMember()])]
   const invites: CreatedInviteResponse[] = []
   const previews = data.previews ?? {}
+  let people = [...(data.people ?? [])]
+  let invitations = [...(data.invitations ?? [])]
   const titles = fakeTitles(
     [...(data.titles ?? [])],
     [...(data.labels ?? [])],
@@ -92,6 +140,44 @@ export function fakeWatchlists(
       return entries
     }
     const url = new URL(path, 'http://site')
+    const answered =
+      /^\/api\/v1\/invitations(?:\/([^/]+)\/(accept|decline))?$/.exec(
+        url.pathname,
+      )
+    if (answered) {
+      const [, invitationId, answer] = answered
+      if (!answer) {
+        return json(200, {
+          ...page(invitations),
+          items: invitations.slice(0, Number(url.searchParams.get('limit'))),
+        })
+      }
+      const invitation = invitations.find(({ id }) => id === invitationId)
+      if (!invitation) {
+        return json(404, { error: { code: 'invitation_not_found' } })
+      }
+      invitations = invitations.filter((item) => item !== invitation)
+      if (answer === 'decline') return new Response(null, { status: 204 })
+      const joined = demoWatchlist(invitation.watchlist_name, {
+        id: invitation.watchlist_id,
+        my_role: 'member',
+        member_count: invitation.member_count + 1,
+      })
+      watchlists.push(joined)
+      return json(200, joined)
+    }
+    const sent = /^\/api\/v1\/invites\/([^/]+)\/sender$/.exec(url.pathname)
+    if (sent) {
+      const [, token] = sent
+      const app = data.appLinks?.[token]
+      if (app) return json(200, { username: app, kind: 'app' })
+      return token in previews
+        ? json(200, {
+            username: previews[token].inviter?.username ?? 'demo_friend',
+            kind: 'watchlist',
+          })
+        : json(404, { error: { code: 'invite_not_found' } })
+    }
     const invite = /^\/api\/v1\/invites\/([^/]+)(\/accept)?$/.exec(url.pathname)
     if (invite) {
       const preview = previews[invite[1]]
@@ -110,7 +196,7 @@ export function fakeWatchlists(
       return json(200, joined)
     }
     const match =
-      /^\/api\/v1\/watchlists(?:\/([^/]+))?(?:\/(members|invites|owner))?(?:\/([^/]+))?$/.exec(
+      /^\/api\/v1\/watchlists(?:\/([^/]+))?(?:\/(members|invites|owner|people-to-invite|invitations))?(?:\/([^/]+))?$/.exec(
         url.pathname,
       )
     if (!match) {
@@ -156,6 +242,47 @@ export function fakeWatchlists(
       }))
       watchlists[index] = { ...watchlist, my_role: 'member' }
       return json(200, watchlists[index])
+    }
+    if (part === 'people-to-invite') {
+      if (!partId) {
+        return json(
+          200,
+          page(
+            people.filter(
+              (person) =>
+                !person.is_member && (person.is_known || person.invitation),
+            ),
+          ),
+        )
+      }
+      const username = url.searchParams.get('username')
+      const person = people.find((item) => item.username === username)
+      return person
+        ? json(200, person)
+        : json(404, { error: { code: 'person_not_found' } })
+    }
+    if (part === 'invitations') {
+      const change = (
+        chosen: (person: PersonToInviteResponse) => boolean,
+        invitation: PersonToInviteResponse['invitation'],
+      ) => {
+        people = people.map((person) =>
+          chosen(person) ? { ...person, invitation } : person,
+        )
+      }
+      if (method === 'DELETE') {
+        change((person) => person.invitation?.id === partId, null)
+        return new Response(null, { status: 204 })
+      }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends an InvitationCreate
+      const { user_id } = body as { user_id: string }
+      const created = {
+        id: newId('c000'),
+        created_at: '2026-01-01T00:00:00Z',
+        expires_at: '2026-01-08T00:00:00Z',
+      }
+      change((person) => person.user_id === user_id, created)
+      return json(201, created)
     }
     if (part === 'invites') {
       if (method === 'POST') {

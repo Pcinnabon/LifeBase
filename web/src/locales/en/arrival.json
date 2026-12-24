@@ -7,7 +7,7 @@
   "retry": "Try again",
   "other": "Use another account",
   "system": "System",
-  "invited": "Sign in to view your invitation",
+  "invitedBy": "@{{username}} invites you",
   "settings": "Workout settings",
   "leaving": "Opening Google…",
   "offline": "You’re offline. Connect to sign in.",

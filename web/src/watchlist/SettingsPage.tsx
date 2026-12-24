@@ -1,4 +1,4 @@
-import { Ellipsis, Link as LinkIcon, Plus, Tag } from 'lucide-react'
+import { Ellipsis, Plus, Tag, UserRound } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
@@ -135,7 +135,7 @@ function Settings({ watchlist }: { watchlist: WatchlistResponse }) {
       <Block rows>
         {owner ? (
           <RowLink
-            icon={LinkIcon}
+            icon={UserRound}
             title={s('settings.invite')}
             detail={s('settings.inviteText')}
             to={inviteAddress(watchlist.id)}

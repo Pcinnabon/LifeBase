@@ -9,6 +9,9 @@ import { demoUser } from '@/test/fakeApi'
 import {
   getGetCurrentUserQueryKey,
   getGetWorkoutsTodayQueryKey,
+  getListAppInvitesQueryKey,
+  getListInvitedPeopleQueryKey,
+  getListPeopleToInviteQueryKey,
   getListWatchlistInvitesQueryKey,
   getPreviewInviteQueryKey,
   getSearchMediaQueryKey,
@@ -67,9 +70,14 @@ describe('shouldSaveQuery', () => {
     expect(shouldSaveQuery(query(getPreviewInviteQueryKey('token')))).toBe(
       false,
     )
-    expect(
-      shouldSaveQuery(query(getListWatchlistInvitesQueryKey('list-id'))),
-    ).toBe(false)
+    for (const key of [
+      getListWatchlistInvitesQueryKey('list-id'),
+      getListPeopleToInviteQueryKey('list-id'),
+      getListAppInvitesQueryKey(),
+      getListInvitedPeopleQueryKey(),
+    ]) {
+      expect(shouldSaveQuery(query(key)), key[0]).toBe(false)
+    }
     expect(shouldSaveQuery(query(['local-only']))).toBe(false)
   })
 

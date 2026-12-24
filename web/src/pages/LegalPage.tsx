@@ -36,7 +36,7 @@ const TERMS = [
 ] as const
 
 /** When a text last changed; update the date with every change of the text. */
-export const POLICY_UPDATED = '2026-12-24'
+export const POLICY_UPDATED = '2026-12-25'
 export const TERMS_UPDATED = '2026-12-24'
 
 function Chapter({ title, children }: { title: string; children: ReactNode }) {

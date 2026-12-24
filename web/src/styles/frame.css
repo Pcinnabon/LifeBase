@@ -387,7 +387,13 @@
   --background: var(--calm);
   --card: var(--calm-card);
 }
-[data-app]:has([data-summary]) :is(.page-bar, .bottom-bar, .side-menu) {
+/* A main task above the drawing keeps the bar in its colour until it scrolls away. */
+[data-app]:has([data-summary])
+  :is(
+    .page-bar:is([data-plain], :not(:has(+ [data-hero]))),
+    .bottom-bar,
+    .side-menu
+  ) {
   --bar: var(--calm);
   --bar-ink: var(--on-surface);
   --bar-soft: var(--on-surface-variant);
