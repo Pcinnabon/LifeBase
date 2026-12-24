@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/Pcinnabon/LifeBase/compare/v0.11.0...v0.11.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* Remove the API of the former Workouts pages and serve every font as a file ([#338](https://github.com/Pcinnabon/LifeBase/issues/338)) ([86ba045](https://github.com/Pcinnabon/LifeBase/commit/86ba0456d1b86040e43ff462211a72900529d0ea))
+
 ## [0.11.0](https://github.com/Pcinnabon/LifeBase/compare/v0.10.0...v0.11.0) (2026-12-24)
 
 
