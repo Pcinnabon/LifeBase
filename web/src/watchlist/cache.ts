@@ -29,8 +29,8 @@ export function useWatchlistCache() {
         },
       )
     },
-    /** The user no longer sees a watchlist (deleted, left or closed for them). Called when
-     * its pages are closed: an open one would ask for it again. */
+    /** The user no longer sees a watchlist (deleted, left or closed for them). Only for the
+     * page of all lists: an open page of this watchlist would ask for it again. */
     forget(watchlistId: string) {
       queryClient.removeQueries({
         queryKey: getGetWatchlistQueryKey(watchlistId),

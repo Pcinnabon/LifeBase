@@ -114,7 +114,7 @@ describe('the settings of a watchlist', () => {
 
   it('deletes the list after saying what is lost; nothing calls it unavailable', async () => {
     const third = demoWatchlist('Third')
-    const { events, router } = openWatchlist(
+    const { calls, events, router } = openWatchlist(
       address(mine),
       [mine, theirs, third],
       { members: both },
@@ -133,6 +133,10 @@ describe('the settings of a watchlist', () => {
       screen.queryByRole('link', { name: /Movie night/ }),
     ).not.toBeInTheDocument()
     expect(screen.queryByText(/is unavailable/)).not.toBeInTheDocument()
+    // Nothing asks for a list that is not there any more.
+    const deleted = calls.findIndex(({ method }) => method === 'DELETE')
+    const later = calls.slice(deleted + 1).map(({ path }) => path)
+    expect(later).not.toContain(`/api/v1/watchlists/${mine.id}`)
   })
 
   it('says why the list was not deleted', async () => {

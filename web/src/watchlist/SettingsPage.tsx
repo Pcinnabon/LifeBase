@@ -37,6 +37,7 @@ import { inviteAddress, labelsAddress, listAddress } from './addresses'
 import { useRefreshWatchlists, useWatchlistCache } from './cache'
 import { ALL_LABELS, ALL_MEMBERS, WATCHLIST_NAME_MAX_LENGTH } from './limits'
 import { ListFrame } from './ListFrame'
+import type { GoneState } from './lost'
 import { NewListSheet } from './NewListSheet'
 import { voiceOf } from './voice'
 
@@ -336,11 +337,11 @@ function Leaving({ watchlist }: { watchlist: WatchlistResponse }) {
   const cache = useWatchlistCache()
   const members = useMembers(watchlist.id)
   const [asking, ask] = useState<'leave' | 'delete' | null>(null)
-  const gone = async () => {
+  const gone = () => {
     cache.hide(watchlist.id)
     // The section picks what to show next.
-    await navigate(section.path, { replace: true })
-    await cache.forget(watchlist.id)
+    const state: GoneState = { gone: watchlist.id }
+    return navigate(section.path, { replace: true, state })
   }
   const leave = useRemoveWatchlistMember({ mutation: { onSuccess: gone } })
   const remove = useDeleteWatchlist({ mutation: { onSuccess: gone } })

@@ -87,7 +87,7 @@ describe('the page of all watchlists', () => {
   })
 
   it('says that a watchlist is gone, and closing that opens the only one left', async () => {
-    const { events, router } = openWatchlist(NOWHERE, [
+    const { calls, events, router } = openWatchlist(NOWHERE, [
       demoWatchlist('Movie night'),
     ])
     expect(
@@ -95,6 +95,8 @@ describe('the page of all watchlists', () => {
     ).toBeVisible()
     expect(router.state.location.pathname).toBe('/watchlist')
     expect(screen.getByRole('link', { name: /Movie night/ })).toBeVisible()
+    // The page that is being left does not ask for it again.
+    expect(bodies(calls, 'GET', /00000000dead$/)).toHaveLength(1)
     const [close] = screen.getAllByRole('button', { name: 'Close' })
     await events.click(close)
     expect(

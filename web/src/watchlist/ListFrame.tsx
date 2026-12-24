@@ -8,18 +8,15 @@ import { useCloseTarget } from '@/layout/closeTarget'
 import { Page } from '@/layout/Page'
 import { watchlist as section } from '@/sections'
 import { useWatchlistCache } from './cache'
-import type { LostState } from './lost'
+import type { GoneState } from './lost'
 import { useWatchlist } from './useWatchlist'
 
 /** The watchlist is gone: the page of all lists says so. */
 export function Lost({ id, name }: { id: string; name?: string }) {
   const cache = useWatchlistCache()
-  const forget = useEffectEvent(() => {
-    cache.hide(id)
-    void cache.forget(id)
-  })
-  useEffect(() => forget(), [])
-  const state: LostState = { lost: name ?? '' }
+  const hide = useEffectEvent(() => cache.hide(id))
+  useEffect(() => hide(), [])
+  const state: GoneState = { gone: id, lost: name ?? '' }
   return <Navigate to={section.path} replace state={state} />
 }
 

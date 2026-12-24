@@ -1,5 +1,5 @@
 import { CircleAlert, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useListWatchlists } from '@/api/generated'
@@ -17,9 +17,10 @@ import { Page } from '@/layout/Page'
 import { useOnline } from '@/pwa/online'
 import { watchlist as section } from '@/sections'
 import { listAddress } from './addresses'
+import { useWatchlistCache } from './cache'
 import { WATCHLISTS_PAGE } from './limits'
 import { ListCard } from './ListCard'
-import { lostName } from './lost'
+import { goneId, lostName } from './lost'
 import { NewListSheet } from './NewListSheet'
 
 /** Marks the first visit to the section as done, once there is a list or it was skipped. */
@@ -57,6 +58,12 @@ export function WatchlistsPage() {
   const [creating, setCreating] = useState(false)
   const close = useCloseTarget()
   const lost = lostName(location.state)
+  const gone = goneId(location.state)
+  const cache = useWatchlistCache()
+  const forget = useEffectEvent((id: string) => cache.forget(id))
+  useEffect(() => {
+    if (gone !== undefined) void forget(gone)
+  }, [gone])
   const lists = query.data?.items
 
   if (lists?.length === 1 && lost === undefined) {
