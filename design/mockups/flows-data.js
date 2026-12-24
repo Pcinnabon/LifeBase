@@ -26,11 +26,19 @@ function flow(key, title, path, ...branches) {
 }
 section("Авторизация", "key");
 flow(
+  "opening",
+  "Открыть сайт",
+  "A1.opening H1",
+  "A1.opening|Сбой|A1.start",
+  "A1.opening|Нет сети|A1.start.offline",
+  "A1.opening|Сессия истекла|A1.session",
+);
+flow(
   "login",
   "Первый вход",
   "A1 A1.loading ON.start",
   "A1|Сменить язык|A1.language",
-  "A1.loading|Отмена|A1.cancel",
+  "A1.loading|Отменить в Google|A1.cancel",
   "A1.loading|Доступ закрыт|A1.denied",
 );
 flow(
@@ -44,13 +52,21 @@ flow(
   "A1 A1.loading A1.error",
   "A1|Нет сети|A1.offline",
 );
+flow(
+  "restore",
+  "Отменить удаление аккаунта",
+  "A1 A1.loading A1.deletion H1",
+  "A1.deletion|Сбой|A1.deletion.error",
+);
 flow("legal", "Документы", "A1 AUTH.privacy", "A1|Условия|AUTH.terms");
 flow(
   "invite",
   "Вход по приглашению",
-  "A4 A4.list W2",
+  "A4 A1.loading H1.join H1.accepted",
+  "A1.loading|Первый вход|ON.start",
+  "A1.loading|Уже в списке|H1.member W2",
+  "A1.loading|Ссылка истекла|H1.expired",
   "A4|В LifeBase|A4.app ON.start",
-  "A4|Ссылка истекла|A4.invalid",
 );
 section("Онбординг", "spark");
 flow(
@@ -127,6 +143,13 @@ flow(
   "H1.loading H1",
   "H1.loading|Ошибка|H1.error",
   "H1.loading|Нет сети|H1.offline",
+);
+flow("travel", "Другой часовой пояс", "H1.zone H1");
+flow(
+  "waiting",
+  "Неотправленные записи",
+  "H1.waiting H1",
+  "H1.waiting|Сервер не принял|H1.refused CAL.day",
 );
 section("Разделы", "grid");
 flow(
@@ -246,7 +269,8 @@ flow(
   "about",
   "О приложении",
   "PROFILE.root PROFILE.about",
-  "PROFILE.about|Политика|PROFILE.about.privacy",
+  "PROFILE.about|Политика|AUTH.privacy",
+  "PROFILE.about|Условия|AUTH.terms",
   "PROFILE.about|Источник данных|PROFILE.about.tmdb",
   "PROFILE.about|Нет сети|PROFILE.about.offline",
 );
@@ -346,9 +370,9 @@ flow(
 flow(
   "share",
   "Пригласить в список",
-  "SHARE.list SHARE.invite SHARE.invite.link A4.list",
+  "SHARE.list SHARE.invite SHARE.invite.link H1.join",
   "SHARE.invite|Отозвать|SHARE.invite.revoke",
-  "SHARE.invite.link|Ссылка истекла|A4.invalid",
+  "SHARE.invite.link|Ссылка истекла|H1.expired",
 );
 flow(
   "labels",

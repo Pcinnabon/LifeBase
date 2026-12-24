@@ -1,5 +1,6 @@
 const q = new URLSearchParams(location.search),
-  state = Number(q.get("state")),
+  // A state keeps its number when another one leaves the list.
+  state = Number(tabs[Number(q.get("state")) || 0][3].slice(1)),
   lang = q.get("lang") === "en" ? "en" : "ru",
   theme = q.get("theme") === "dark" ? "dark" : "light",
   t = data[lang],
@@ -9,7 +10,10 @@ document.documentElement.className = theme;
 document.documentElement.lang = lang;
 const url = (n, opts = {}) => {
   const a = new URLSearchParams(q);
-  a.set("state", n);
+  a.set(
+    "state",
+    tabs.findIndex((tab) => tab[3] === "M" + n),
+  );
   for (const [k, v] of Object.entries(opts)) a.set(k, v);
   return "?" + a;
 };
@@ -21,8 +25,7 @@ const b = (s, n, primary = false) =>
   '">' +
   s +
   "</button>";
-const home = r("Сегодня", "Today"),
-  terms = r("Условия использования", "Terms of use"),
+const terms = r("Условия использования", "Terms of use"),
   back = r("Назад", "Back"),
   cancel = r("Отмена", "Cancel"),
   enter = r("Войти через Google", "Sign in with Google"),
@@ -34,66 +37,29 @@ let content = "",
   head = DS.brand() + b(lang === "ru" ? "RU ▾" : "EN ▾", 1);
 if (doc) {
   head = b("← " + back, src) + DS.brand();
-  const blocks =
-    state === 2
-      ? Object.values(p)
-          .filter((x) => x.title)
-          .map((x) => [x.title, x === p.contact ? x.notSet : x.text])
-      : [
-          [
-            r("Доступ к LifeBase", "Access to LifeBase"),
-            r(
-              "Для входа нужен аккаунт Google. Если вы получили приглашение, откройте ссылку и войдите.",
-              "Use your Google account to sign in. If you received an invitation, open the link and sign in.",
-            ),
-          ],
-          [
-            r("Совместные списки", "Shared lists"),
-            r(
-              "Участники видят общие записи и оценки друг друга. Изменения в списке видны всей группе.",
-              "Members can see shared entries and each other’s ratings. Changes are visible to the whole group.",
-            ),
-          ],
-          [
-            r("Личные данные", "Personal data"),
-            r(
-              "Тренировки и записи веса видны только вам.",
-              "Only you can see your workouts and weight entries.",
-            ),
-          ],
-          [
-            r("Управление аккаунтом", "Managing your account"),
-            r(
-              "В профиле можно выйти из аккаунта или запросить его удаление.",
-              "You can sign out or request account deletion in your profile.",
-            ),
-          ],
-        ];
+  // The contact comes from the settings of a server, so a board shows it as missing.
+  const text = state === 2 ? p : t.terms,
+    blocks = Object.values(text)
+      .filter((x) => x.title)
+      .map((x) => [x.title, x === text.contact ? x.notSet : x.text]);
   content =
     "<section><h1>" +
-    (state === 2 ? p.title : terms) +
-    "</h1>" +
-    (state === 2
-      ? "<p>" +
-        p.updated.replace(
-          "{{date}}",
-          r("12 декабря 2026 г.", "December 12, 2026"),
-        ) +
-        "</p><p>" +
-        p.intro +
-        "</p>"
-      : "<aside>" +
-        r(
-          "Макет · Пример текста для обсуждения",
-          "Mockup · Sample text for review",
-        ) +
-        "</aside>") +
+    text.title +
+    "</h1><p>" +
+    text.updated.replace(
+      "{{date}}",
+      state === 2
+        ? r("12 декабря 2026 г.", "December 12, 2026")
+        : r("24 декабря 2026 г.", "December 24, 2026"),
+    ) +
+    "</p><p>" +
+    text.intro +
+    "</p>" +
     blocks.map(([h, s]) => "<h2>" + h + "</h2><p>" + s + "</p>").join("") +
     b("← " + back, src) +
     "</section>";
 } else {
   const notice = {
-    4: r("Переходим в Google…", "Opening Google…"),
     5: r(
       "Вход отменён. Вы можете попробовать снова.",
       "Sign-in cancelled. You can try again.",
@@ -134,7 +100,14 @@ if (doc) {
         "</aside>"
       : "") +
     (state === 4
-      ? b(cancel, 5)
+      ? DS.button(
+          "wait",
+          r("Переходим в Google…", "Opening Google…"),
+          "primary",
+          "",
+          "",
+          true,
+        )
       : b(
           state === 7 ? t.other : [6, 8].includes(state) ? t.retry : enter,
           4,
@@ -153,53 +126,90 @@ if (doc) {
         link(2, "Privacy Policy") +
         ".") +
     "</small>";
-  if (state >= 11) {
-    // Accepting opens the shared list or the setup at once.
-    const go = (s, to, primary = true) =>
-      b(s, "", primary).replace("data-go", 'data-to="' + to + '" data-go');
-    const [title, msg, actions] = {
-      11: [
-        r("В киносписок", "Join a watchlist"),
-        inv +
-          " · " +
-          r("«Вечер кино»", "Movie night") +
-          "</p><p>" +
-          r(
-            "Участники увидят ваше имя, никнейм, аватар и оценки.",
-            "Members will see your name, username, avatar and ratings.",
-          ),
-        go(r("Присоединиться", "Join"), "../movies.html#W2") +
-          go(cancel, "../today.html#H1", false),
-      ],
+  if (state === 12 || state >= 17) {
+    const [title, msg, actions, error] = {
       12: [
         r("В LifeBase", "Join LifeBase"),
         inv,
-        go(
-          r("Принять приглашение", "Accept invitation"),
-          "on.html?state=0&lang=" + lang + "&theme=" + theme,
-        ) +
-          b(cancel, 0),
+        // Accepting opens the setup at once.
+        b(r("Принять приглашение", "Accept invitation"), "", true).replace(
+          "data-go",
+          'data-to="on.html?state=0&lang=' +
+            lang +
+            "&theme=" +
+            theme +
+            '" data-go',
+        ) + b(cancel, 0),
       ],
-      13: [
-        r("Ссылка недействительна", "Invalid invitation"),
+      17: [
+        r("Аккаунт удаляется", "Your account is being deleted"),
         r(
-          "Срок действия истёк или ссылку уже использовали. Попросите новое приглашение.",
-          "This link expired or has already been used. Ask for a new invitation.",
+          "Он и все данные исчезнут 23 января 2027 г. До этого дня удаление можно отменить, всё останется как было.",
+          "It will be gone with all its data on January 23, 2027. Until then you can cancel, and everything stays as it was.",
         ),
-        b(t.start, 0, true),
+        b(r("Отменить удаление", "Keep my account"), "", true).replace(
+          "data-go",
+          'data-to="today.html?state=0&lang=' +
+            lang +
+            "&theme=" +
+            theme +
+            '" data-go',
+        ) + b(r("Выйти", "Sign out"), 0),
+        state === 18
+          ? r(
+              "Не удалось отменить удаление. Повторите попытку.",
+              "Couldn’t cancel the deletion. Try again.",
+            )
+          : "",
       ],
-    }[state];
+    }[state === 18 ? 17 : state];
     panel =
       "<h1>" +
       title +
       "</h1><p>" +
       msg +
-      '</p><div class="row">' +
+      "</p>" +
+      (error ? '<aside class="bad" role="alert">' + error + "</aside>" : "") +
+      '<div class="row">' +
       actions +
       "</div>";
   }
   content =
     "<article>" + DS.illustration(theme) + "<div>" + panel + "</div></article>";
+}
+// Before the site knows who is here: the mark alone, then either a page or this summary.
+if (state === 14) {
+  head = "";
+  content =
+    '<div class="opening" role="status" aria-label="' +
+    r("Открываем LifeBase", "Opening LifeBase") +
+    '">' +
+    DS.brand() +
+    "</div>";
+}
+if (state === 15 || state === 16) {
+  head = DS.brand();
+  content =
+    '<div class="start">' +
+    (state === 15
+      ? DS.home(
+          "summary.CircleAlert",
+          r("LifeBase не загрузился", "LifeBase didn’t load"),
+          r(
+            "Обычно это ненадолго. Попробуйте ещё раз.",
+            "This is usually brief. Please try again.",
+          ),
+        )
+      : DS.home(
+          "summary.WifiOff",
+          r("Нет сети", "You’re offline"),
+          r(
+            "На этом устройстве ещё нет сохранённых данных. Подключитесь к интернету.",
+            "Nothing is saved on this device yet. Connect to the internet.",
+          ),
+        )) +
+    b(r("Повторить", "Retry"), 14, true) +
+    "</div>";
 }
 document.querySelector("main").innerHTML =
   "<header>" + head + "</header>" + content;
@@ -274,13 +284,9 @@ if (state === 4) {
       () =>
         location.replace(
           origin === 10
-            ? url(
-                q.get("kind") === "app"
-                  ? 12
-                  : q.get("kind") === "invalid"
-                    ? 13
-                    : 11,
-              )
+            ? q.get("kind") === "app"
+              ? url(12)
+              : "../today.html#H1.join"
             : "today.html?state=0&lang=" + lang + "&theme=" + theme,
         ),
       2200,

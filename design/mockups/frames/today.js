@@ -280,6 +280,7 @@ if (order) {
     case 13:
     case 29:
     case 30:
+    case 35:
       hero = go(
         "watchlist",
         invite,
@@ -356,14 +357,28 @@ if (order) {
       if (s !== 1) hero = plan(s === 6 || s === 8, s === 7);
       cards = cinema + (s === 6 ? inv : weight);
       events = list(s === 1 ? 5 : 3);
-      if (s === 28)
-        cards =
-          h(
-            "banner",
-            r("Вышла новая версия", "A new version is ready"),
-            r("Обновить", "Reload"),
-            r("Закрыть", "Close"),
-          ) + cards;
+      const news = {
+        28: [
+          r("Вышла новая версия", "A new version is ready"),
+          r("Обновить", "Reload"),
+        ],
+        // Asked once per time zone of the device. The change is confirmed by a toast.
+        32: [
+          r(
+            "Устройство в поясе Лондона, а дни считаются по Берлину",
+            "Your device is on London time, but your days follow Berlin",
+          ),
+          r("Сменить", "Switch"),
+        ],
+        34: [
+          r(
+            "Запись от 11 июня не отправлена: прошло больше 48 часов",
+            "The June 11 record was not sent: more than 48 hours passed",
+          ),
+          r("Проверить", "Check"),
+        ],
+      }[s];
+      if (news) cards = h("banner", ...news, r("Закрыть", "Close")) + cards;
       if (s === 8 || s === 9) {
         const opts =
           s === 8
@@ -403,11 +418,20 @@ if (s === 30)
     r("Приглашение не работает", "This invitation has ended"),
     "",
     r(
-      "Срок истёк или ссылку уже использовали. Попросите Миру прислать новую.",
-      "It expired or was already used. Ask Mira for a new one.",
+      "Срок истёк или ссылку уже использовали. Попросите прислать новую.",
+      "It expired or was already used. Ask for a new one.",
     ),
     DS.button("ok", r("Понятно", "Got it"), "primary"),
     0,
+  );
+if (s === 35)
+  dialog = h(
+    "dialog.invite",
+    r("«Вечер кино»", "Movie night"),
+    r("Вы уже в этом списке", "You’re already a member"),
+    "",
+    DS.button("openList", r("Открыть список", "Open the list"), "primary") +
+      DS.button("close", r("Закрыть", "Close"), "ghost"),
   );
 // The bar is white. With a main task it takes the section's colour and collapses back.
 const tone = order
@@ -416,7 +440,7 @@ const tone = order
     ? "plain"
     : s === 10
       ? "health"
-      : [11, 12, 13, 25, 29, 30].includes(s)
+      : [11, 12, 13, 25, 29, 30, 35].includes(s)
         ? "watchlist"
         : "workouts";
 const words = [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")];
@@ -435,7 +459,21 @@ const bar = DS.bar(
               ? h("save.busy", r("Сохраняем…", "Saving…"))
               : h("save.ready", save, "", s === 17),
       }
-    : { tone, title: today, me: true, words },
+    : {
+        tone,
+        title: today,
+        me: true,
+        words,
+        offline:
+          s === 33
+            ? h(
+                "offline",
+                r("Нет сети", "You’re offline"),
+                r("2 отметки отправятся сами", "2 changes will sync later"),
+                "",
+              )
+            : "",
+      },
 );
 main.innerHTML =
   bar +
