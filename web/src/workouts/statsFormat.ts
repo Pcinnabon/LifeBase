@@ -5,10 +5,13 @@ export const PERIODS = ['month', 'quarter', 'year', 'all'] as const
 
 export type Period = (typeof PERIODS)[number]
 
+export function isPeriod(value: string | null): value is Period {
+  return PERIODS.some((period) => period === value)
+}
+
 /**
- * A week or a month of the statistics, by its first day: "2 Dec" for a week, "Dec 26"
- * for a month; `long` adds the year to a week ("2 Dec 2026") and spells a month out
- * ("December 2026") for a tooltip.
+ * A part of the statistics by its first day: "2 Dec" for a day, "Dec" for a month;
+ * `long` adds the year for a tooltip.
  */
 export function partText(
   first: string,
@@ -16,16 +19,30 @@ export function partText(
   language: string,
   long = false,
 ): string {
-  const options: Intl.DateTimeFormatOptions =
-    bucket === 'week'
-      ? { day: 'numeric', month: 'short', ...(long ? { year: 'numeric' } : {}) }
-      : long
-        ? { month: 'long', year: 'numeric' }
-        : { month: 'short', year: '2-digit' }
+  const options: Intl.DateTimeFormatOptions = {
+    ...(bucket === 'month' ? {} : { day: 'numeric' }),
+    month: long ? 'long' : 'short',
+    ...(long ? { year: 'numeric' } : {}),
+  }
   return new Intl.DateTimeFormat(language, {
     ...options,
     timeZone: 'UTC',
   }).format(new Date(`${first}T00:00:00Z`))
+}
+
+/** "25 May – 24 June", with the years when they differ. */
+export function rangeText(
+  first: string,
+  last: string,
+  language: string,
+): string {
+  const year = first.slice(0, 4) !== last.slice(0, 4)
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: year ? 'short' : 'long',
+    ...(year ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).formatRange(new Date(`${first}T00:00:00Z`), new Date(`${last}T00:00:00Z`))
 }
 
 /** A share from 0 to 1 as a whole percentage in the member's language. */

@@ -22,9 +22,10 @@ class StatsPeriod(StrEnum):
 
 
 class StatsBucket(StrEnum):
-    """How a period is split for a chart: ISO weeks (Monday to Sunday) for a month or a
-    quarter, calendar months for a year or all time."""
+    """How a period is split for a chart: days for a month or a quarter, calendar months
+    for a year or all time. Old pages only: ISO weeks (Monday to Sunday) instead of days."""
 
+    DAY = "day"
     WEEK = "week"
     MONTH = "month"
 
@@ -78,13 +79,35 @@ class ProgramStats(BaseModel):
     )
 
 
+class StatsTotalPart(BaseModel):
+    """One day or month of the period, cut to the period's days."""
+
+    first: date
+    last: date
+    done: int = Field(description="Workouts that counted.")
+
+
+class StatsTotal(BaseModel):
+    """The programs of the answer taken together."""
+
+    bucket: StatsBucket
+    parts: list[StatsTotalPart] = Field(description="Days or months, oldest first.")
+    done: int
+    partial: int
+    missed: MissedCounts
+    completion: float | None = Field(description="Counted as for one program.")
+    sets_done: int
+    sets_total: int
+
+
 class WorkoutStats(BaseModel):
     """The member's workout statistics over a period."""
 
     period: StatsPeriod
-    bucket: StatsBucket
+    bucket: StatsBucket = Field(description="Old pages only: how `programs[].parts` are split.")
     first: date = Field(description="The first day of the period.")
     last: date = Field(description="The last day of the period: the member's today.")
+    total: StatsTotal
     programs: list[ProgramStats] = Field(
         description="Active programs, and archived ones with workouts in the "
         "period (or just the one asked for), in the order they were created."

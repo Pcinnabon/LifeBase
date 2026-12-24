@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BodyWeightResponse } from '@/api/generated'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { combine, demoProgram, fakePrograms } from '@/test/fakePrograms'
-import { fakeWeights, WEIGHT_TODAY } from '@/test/fakeWeights'
+import { fakeStats } from '@/test/fakeStats'
+import { fakeWeights } from '@/test/fakeWeights'
 import { demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
 import { renderRoute } from '@/test/render'
 
@@ -31,6 +32,7 @@ function open(
       fakeWeights(weights, goal),
       fakeWorkouts([demoToday()]),
       fakePrograms([demoProgram()]),
+      fakeStats([]),
     ),
   )
   const events = userEvent.setup()
@@ -38,70 +40,19 @@ function open(
   return { calls, events }
 }
 
-async function weightCard() {
-  const today = await screen.findByRole('region', { name: 'Today' })
-  return within(today).getByText('Body weight').closest('li')!
-}
-
-describe('the body weight card', () => {
-  it('shows the latest weight and records today', async () => {
-    const { calls, events } = open('/workouts', WEIGHTS, 80)
-
-    const card = await weightCard()
-    expect(await within(card).findByText('81.8 kg')).toBeInTheDocument()
-    expect(
-      within(card).getByText(
-        'On March 1, 2026 · -0.7 kg since the previous one',
-      ),
-    ).toBeInTheDocument()
-    expect(
-      within(card).getByText('-1.8 kg to the goal of 80 kg'),
-    ).toBeInTheDocument()
-
-    await events.type(within(card).getByLabelText("Today's weight, kg"), '81,4')
-    await events.click(within(card).getByRole('button', { name: 'Save' }))
-
-    expect(await within(card).findByText('81.4 kg')).toBeInTheDocument()
-    expect(within(card).getByText(/^Today ·/)).toBeInTheDocument()
-    const put = calls.find((call) => call.method === 'PUT')
-    expect(put).toMatchObject({
-      path: `/api/v1/body-weights/${WEIGHT_TODAY}`,
-      body: { weight_kg: 81.4 },
-    })
-  })
-
-  it('invites the first weight and refuses a wrong one', async () => {
-    const { calls, events } = open('/workouts', [])
-
-    const card = await weightCard()
-    expect(
-      await within(card).findByText('No weight recorded yet'),
-    ).toBeInTheDocument()
-    expect(within(card).queryByText(/to the goal/)).not.toBeInTheDocument()
-    await events.type(within(card).getByLabelText("Today's weight, kg"), '5')
-
-    expect(
-      within(card).getByText('Enter a weight from 20 to 500 kg.'),
-    ).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Save' })).toBeDisabled()
-    expect(calls.some((call) => call.method === 'PUT')).toBe(false)
-  })
-
-  it('opens the weight page', async () => {
-    const { events } = open('/workouts')
-
-    const card = await weightCard()
-    await events.click(
-      within(card).getByRole('link', { name: 'History and chart' }),
-    )
-
+describe('the body weight page', () => {
+  it('is opened from the statistics and goes back there', async () => {
+    const { events } = open('/workouts/stats')
+    await events.click(await screen.findByRole('link', { name: /^Weight/ }))
     expect(
       await screen.findByRole('heading', { name: 'Body weight', level: 1 }),
     ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      '/workouts/stats',
+    )
   })
-})
 
-describe('the body weight page', () => {
   it('summarises a period and switches periods', async () => {
     const { calls, events } = open('/workouts/weight')
 

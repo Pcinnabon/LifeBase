@@ -4,7 +4,12 @@
   "skip": "Пропустить",
   "reason": "Почему пропускаем?",
   "skipped": "Пропуск отмечен",
-  "week": "{{name}} · Неделя {{week}}",
+  "reasons": {
+    "skipped_unable": "Не могу",
+    "skipped_unwilling": "Не хочу",
+    "unableText": "Болезнь, поездка, срочные дела. Не портит статистику и серию.",
+    "unwillingText": "Засчитается как пропуск, серия начнётся заново."
+  },
   "exercises_one": "{{count}} упражнение",
   "exercises_few": "{{count}} упражнения",
   "exercises_many": "{{count}} упражнений",
@@ -14,10 +19,12 @@
   "sets_many": "{{count}} подходов",
   "sets_other": "{{count}} подхода",
   "progress": "Выполнено {{done}} из {{total}} подходов",
-  "eitherVersion": "Короткая или полная версия",
-  "version": "Выберите версию",
-  "short": "Короткая · {{amount}}",
-  "full": "Полная · {{amount}}",
+  "minutes": "{{count}} мин",
+  "startShort": "Короткая · {{count}} мин",
+  "plan": {
+    "letters": "АБВГД",
+    "shortOf": "{{name}} (короткая)"
+  },
   "health": "Здоровье",
   "weigh": "Записать вес",
   "weighNow": "Записать",

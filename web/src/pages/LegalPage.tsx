@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { Brand, Entry } from '@/auth/Entry'
@@ -83,7 +83,6 @@ function LegalPage({
       {t('common.back')}
     </Button>
   )
-  useEffect(() => window.scrollTo(0, 0), [])
   const email = import.meta.env.VITE_PRIVACY_CONTACT_EMAIL
   return (
     <Entry start={back} end={<Brand />}>

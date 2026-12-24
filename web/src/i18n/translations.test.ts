@@ -2,12 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { ErrorCode } from '../api/generated'
 import { baseKeys, leaves, type Tree } from '../test/translationKeys'
 import { watchlistTexts } from '../watchlist/texts'
+import { workoutsTexts } from '../workouts/texts'
 import { resources } from '.'
 
-// The texts of Watchlists are loaded with its pages.
+// The texts of a section are loaded with its pages.
 const all = {
-  en: { ...resources.en, watchlist: watchlistTexts.en },
-  ru: { ...resources.ru, watchlist: watchlistTexts.ru },
+  en: {
+    ...resources.en,
+    watchlist: watchlistTexts.en,
+    workouts: workoutsTexts.en,
+  },
+  ru: {
+    ...resources.ru,
+    watchlist: watchlistTexts.ru,
+    workouts: workoutsTexts.ru,
+  },
 }
 const languages = Object.entries(all).map(
   ([language, bundles]) => [language, leaves(bundles as Tree)] as const,

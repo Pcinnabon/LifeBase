@@ -10,6 +10,7 @@ import { Block } from '@/components/Block'
 import { Field } from '@/components/Field'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { LoadFailed } from '@/components/LoadFailed'
+import { NoteField } from '@/components/NoteField'
 import { PageLoading } from '@/components/PageLoading'
 import { errorMessage } from '@/i18n/errors'
 import { BarSave } from '@/layout/BarSave'
@@ -28,12 +29,7 @@ import {
   type EntryDraft,
 } from './entries/draft'
 import { GenreChips } from './entries/GenreChips'
-import {
-  KindChips,
-  LabelChips,
-  NoteField,
-  StatusChoice,
-} from './entries/formParts'
+import { KindChips, LabelChips, StatusChoice } from './entries/formParts'
 import { useTitle } from './entries/titleCache'
 import { NOTE_MAX_LENGTH, TITLE_MAX_LENGTH, YEAR_MAX, YEAR_MIN } from './limits'
 import { ListFrame } from './ListFrame'

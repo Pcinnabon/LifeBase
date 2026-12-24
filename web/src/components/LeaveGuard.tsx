@@ -1,20 +1,13 @@
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useState } from 'react'
 import { useBlocker } from 'react-router'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { UnsavedDialog } from './UnsavedDialog'
+import { useWarnOnUnload } from './useWarnOnUnload'
 
 /**
  * Asks "Save changes?" when a page with unsaved changes is left by Back, Close or a link.
- * Save saves and goes on; if that fails, the page stays and shows its own error. A tap
- * outside, Escape and Back keep the member on the page. Closing the tab is asked by the
- * browser itself.
+ * Save saves and goes on; if that fails, the page stays and shows its own error. Closing
+ * the tab is asked by the browser itself. A page that opens a GuardedSheet takes the
+ * guard away meanwhile: the router allows only one at a time.
  */
 export function LeaveGuard({
   changed,
@@ -30,18 +23,12 @@ export function LeaveGuard({
   /** Rejects when saving fails. */
   onSave: () => Promise<unknown>
 }) {
-  const { t } = useTranslation()
   const [saving, setSaving] = useState(false)
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       changed && currentLocation.pathname !== nextLocation.pathname,
   )
-  useEffect(() => {
-    if (!changed) return undefined
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', ask)
-    return () => window.removeEventListener('beforeunload', ask)
-  }, [changed])
+  useWarnOnUnload(changed)
 
   async function save() {
     setSaving(true)
@@ -55,32 +42,14 @@ export function LeaveGuard({
     }
   }
   return (
-    <Dialog
+    <UnsavedDialog
       open={blocker.state === 'blocked'}
-      onOpenChange={(open) => {
-        if (!open && !saving) blocker.reset?.()
-      }}
-    >
-      <DialogContent>
-        <DialogTitle>{t('leaveGuard.title')}</DialogTitle>
-        <DialogDescription>{text}</DialogDescription>
-        <DialogFooter>
-          <Button
-            disabled={!canSave}
-            pending={saving}
-            onClick={() => void save()}
-          >
-            {t('common.save')}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={saving}
-            onClick={() => blocker.proceed?.()}
-          >
-            {t('leaveGuard.discard')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      text={text}
+      canSave={canSave}
+      saving={saving}
+      onSave={() => void save()}
+      onDiscard={() => blocker.proceed?.()}
+      onStay={() => blocker.reset?.()}
+    />
   )
 }

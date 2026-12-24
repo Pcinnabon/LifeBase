@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useListWatchlists } from '@/api/generated'
-import { useCurrentUser, useSaveProfile } from '@/auth/session'
 import { Block } from '@/components/Block'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
@@ -14,6 +13,7 @@ import { MovieNightArt } from '@/illustrations/MovieNightArt'
 import { BarStrip } from '@/layout/BarStrip'
 import { useCloseTarget } from '@/layout/closeTarget'
 import { Page } from '@/layout/Page'
+import { useFirstVisit } from '@/profile/useFirstVisit'
 import { useOnline } from '@/pwa/online'
 import { watchlist as section } from '@/sections'
 import { listAddress } from './addresses'
@@ -22,25 +22,6 @@ import { WATCHLISTS_PAGE } from './limits'
 import { ListCard } from './ListCard'
 import { goneId, lostName } from './lost'
 import { NewListSheet } from './NewListSheet'
-
-/** Marks the first visit to the section as done, once there is a list or it was skipped. */
-function useFirstVisit() {
-  const user = useCurrentUser()
-  const save = useSaveProfile()
-  const done = user.completed_section_setups
-  const first = !done.includes('watchlist')
-  return {
-    first,
-    save,
-    finish(onSuccess?: () => void) {
-      if (!first) return
-      save.mutate(
-        { data: { completed_section_setups: [...done, 'watchlist'] } },
-        { onSuccess },
-      )
-    },
-  }
-}
 
 /**
  * The entry of the section: with one watchlist it opens at once, with several the member
@@ -53,7 +34,7 @@ export function WatchlistsPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const online = useOnline()
-  const visit = useFirstVisit()
+  const visit = useFirstVisit('watchlist')
   const query = useListWatchlists(WATCHLISTS_PAGE)
   const [creating, setCreating] = useState(false)
   const close = useCloseTarget()

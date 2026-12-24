@@ -7,7 +7,7 @@ import { Toaster } from '@/components/Toaster'
 import { useDeviceTimeZone } from '@/timezone/useDeviceTimeZone'
 import { useSendOutbox } from '@/workouts/useSendOutbox'
 import { CloseTargetContext } from './closeTarget'
-import { isFullScreen, navItems, sectionAt, type NavItem } from './navigation'
+import { navItems, sectionAt, type NavItem } from './navigation'
 
 function SideMenu({ items }: { items: NavItem[] }) {
   const { t } = useTranslation()
@@ -89,7 +89,7 @@ export function AppLayout() {
         data-app=""
         className={`flex min-h-dvh bg-background text-foreground transition-colors duration-(--duration-sheet)`}
       >
-        {isFullScreen(pathname) ? null : <SideMenu items={items} />}
+        <SideMenu items={items} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Outlet />
           {tabs ? <BottomBar items={items} /> : null}

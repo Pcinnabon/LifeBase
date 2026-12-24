@@ -217,6 +217,8 @@ def test_the_mistakes_of_an_answer(client: TestClient, user_a: SignedInUser) -> 
     result = check(client, user_a, data)
 
     assert (result["problem"], result["document"]) == ("invalid", None)
+    # The program as it was read, for the editor to correct it.
+    assert result["data"] == data
     assert result["unknown_fields"] == ["intensity", "tempo"]
     found = {(item["code"], item["field"]): item for item in result["mistakes"]}
     assert set(found) == {

@@ -50,7 +50,7 @@ it('opens setup on the first visit to workouts', async () => {
   renderRoute(workouts.path)
   expect(
     await screen.findByRole('heading', {
-      name: resources.en.translation.workouts.setup.title,
+      name: 'Where would you like to start?',
     }),
   ).toBeVisible()
 })

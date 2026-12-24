@@ -6,7 +6,6 @@ import {
 import { IDBKeyRange, indexedDB } from 'fake-indexeddb'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demoUser } from '@/test/fakeApi'
-import { draftKey } from '@/workouts/editor/storage'
 import {
   getGetCurrentUserQueryKey,
   getGetWorkoutsTodayQueryKey,
@@ -107,7 +106,7 @@ describe('saved data', () => {
       restored.getQueryData(getSearchMediaQueryKey({ q: 'matrix' })),
     ).toBeUndefined()
 
-    const draft = draftKey(user.id, 'new')
+    const draft = `lifebase:program-draft:${user.id}:new`
     localStorage.setItem(draft, '{}')
     localStorage.setItem('lifebase:theme', 'dark')
     await forgetSavedData()

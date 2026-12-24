@@ -4147,6 +4147,76 @@
         ]
       }
     },
+    "/api/v1/programs/assistant-request": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get Program Request",
+        "description": "A text, in the member's language, that asks any assistant to build a first program:\nthe member copies it there and brings the answer back to `POST /programs/check`. It\nholds rules only, nothing about the member.",
+        "operationId": "get_program_request",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRequest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/programs/{program_id}": {
       "get": {
         "tags": [
@@ -4431,6 +4501,98 @@
           },
           "409": {
             "description": "The program is active; archive it first (code: program_active)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/programs/{program_id}/assistant-request": {
+      "get": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Get Program Update Request",
+        "description": "A text that asks any assistant to update the program: the program as it is now and\nthe member's results in it (days, sets done, notes, missed days with their reasons).\nNever the member's name or email. `results` says what is inside.",
+        "operationId": "get_program_update_request",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "program_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Program Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRequest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such program (code: program_not_found)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6796,6 +6958,31 @@
   },
   "components": {
     "schemas": {
+      "AssistantRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestResults"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null in the request for a first program."
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "AssistantRequest",
+        "description": "A text for any assistant: it asks the member questions and sends a program as JSON\n(`POST /programs/check` reads the answer). Never holds the member's name or email."
+      },
       "BodyWeightGoalPut": {
         "properties": {
           "weight_kg": {
@@ -9149,6 +9336,19 @@
               }
             ]
           },
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data",
+            "description": "A program with mistakes (`invalid`) as it was read, for an editor where the member corrects it themselves."
+          },
           "near": {
             "anyOf": [
               {
@@ -10471,6 +10671,33 @@
         "title": "RefreshRequest",
         "description": "Mobile apps send the refresh token in the body; the website uses its cookie."
       },
+      "RequestResults": {
+        "properties": {
+          "workouts": {
+            "type": "integer",
+            "title": "Workouts",
+            "description": "Finished workouts listed in it."
+          },
+          "missed": {
+            "type": "integer",
+            "title": "Missed",
+            "description": "Missed days, counted by reason."
+          },
+          "notes": {
+            "type": "integer",
+            "title": "Notes",
+            "description": "Workouts with a note."
+          }
+        },
+        "type": "object",
+        "required": [
+          "workouts",
+          "missed",
+          "notes"
+        ],
+        "title": "RequestResults",
+        "description": "What the request says about the member's training, to be shown before it is copied."
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -10578,11 +10805,12 @@
       "StatsBucket": {
         "type": "string",
         "enum": [
+          "day",
           "week",
           "month"
         ],
         "title": "StatsBucket",
-        "description": "How a period is split for a chart: ISO weeks (Monday to Sunday) for a month or a\nquarter, calendar months for a year or all time."
+        "description": "How a period is split for a chart: days for a month or a quarter, calendar months\nfor a year or all time. Old pages only: ISO weeks (Monday to Sunday) instead of days."
       },
       "StatsPeriod": {
         "type": "string",
@@ -10639,6 +10867,92 @@
         ],
         "title": "StatsPeriodPart",
         "description": "One week or month of the period, cut to the period's days."
+      },
+      "StatsTotal": {
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/StatsBucket"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/StatsTotalPart"
+            },
+            "type": "array",
+            "title": "Parts",
+            "description": "Days or months, oldest first."
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "partial": {
+            "type": "integer",
+            "title": "Partial"
+          },
+          "missed": {
+            "$ref": "#/components/schemas/MissedCounts"
+          },
+          "completion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion",
+            "description": "Counted as for one program."
+          },
+          "sets_done": {
+            "type": "integer",
+            "title": "Sets Done"
+          },
+          "sets_total": {
+            "type": "integer",
+            "title": "Sets Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bucket",
+          "parts",
+          "done",
+          "partial",
+          "missed",
+          "completion",
+          "sets_done",
+          "sets_total"
+        ],
+        "title": "StatsTotal",
+        "description": "The programs of the answer taken together."
+      },
+      "StatsTotalPart": {
+        "properties": {
+          "first": {
+            "type": "string",
+            "format": "date",
+            "title": "First"
+          },
+          "last": {
+            "type": "string",
+            "format": "date",
+            "title": "Last"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "description": "Workouts that counted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "first",
+          "last",
+          "done"
+        ],
+        "title": "StatsTotalPart",
+        "description": "One day or month of the period, cut to the period's days."
       },
       "Streak": {
         "properties": {
@@ -12328,7 +12642,8 @@
             "$ref": "#/components/schemas/StatsPeriod"
           },
           "bucket": {
-            "$ref": "#/components/schemas/StatsBucket"
+            "$ref": "#/components/schemas/StatsBucket",
+            "description": "Old pages only: how `programs[].parts` are split."
           },
           "first": {
             "type": "string",
@@ -12341,6 +12656,9 @@
             "format": "date",
             "title": "Last",
             "description": "The last day of the period: the member's today."
+          },
+          "total": {
+            "$ref": "#/components/schemas/StatsTotal"
           },
           "programs": {
             "items": {
@@ -12357,6 +12675,7 @@
           "bucket",
           "first",
           "last",
+          "total",
           "programs"
         ],
         "title": "WorkoutStats",

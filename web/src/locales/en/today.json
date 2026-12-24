@@ -4,16 +4,23 @@
   "skip": "Skip",
   "reason": "Why skip it?",
   "skipped": "Workout skipped",
-  "week": "{{name}} · Week {{week}}",
+  "reasons": {
+    "skipped_unable": "I can’t",
+    "skipped_unwilling": "I don’t feel like it",
+    "unableText": "Sick, away or busy. Left out of statistics, the streak stays.",
+    "unwillingText": "Counts as a missed day, the streak starts over."
+  },
   "exercises_one": "{{count}} exercise",
   "exercises_other": "{{count}} exercises",
   "sets_one": "{{count}} set",
   "sets_other": "{{count}} sets",
   "progress": "{{done}} of {{total}} sets complete",
-  "eitherVersion": "Short or full version",
-  "version": "Choose a version",
-  "short": "Short · {{amount}}",
-  "full": "Full · {{amount}}",
+  "minutes": "{{count}} min",
+  "startShort": "Short version · {{count}} min",
+  "plan": {
+    "letters": "ABCDE",
+    "shortOf": "{{name}} (short)"
+  },
   "health": "Health",
   "weigh": "Log weight",
   "weighNow": "Log weight",

@@ -2,29 +2,33 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { demoUser, fakeApi } from '@/test/fakeApi'
-import { combine, demoProgram, fakePrograms } from '@/test/fakePrograms'
-import { demoPlanned, demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
+import {
+  combine,
+  demoDocument,
+  demoProgram,
+  fakePrograms,
+} from '@/test/fakePrograms'
+import { demoToday, fakeWorkouts, newSession } from '@/test/fakeWorkouts'
 import { renderRoute } from '@/test/render'
 import {
   clockText,
-  restSeconds,
-  secondsLeft,
+  elapsedShare,
   PREPARE_SECONDS,
-  SIGNAL_VIBRATION_MS,
   setSteps,
+  SIGNAL_VIBRATION_MS,
   SWITCH_SECONDS,
+  timerText,
+  type ActiveTimer,
 } from './timer'
 
 describe('timer helpers', () => {
   it('starts a timed set with a pause and splits one done on each side', () => {
     const prepare = { kind: 'prepare', seconds: PREPARE_SECONDS, side: null }
-    expect(setSteps({ duration_seconds: 30, note: '' })).toEqual([
+    expect(setSteps(30, false)).toEqual([
       prepare,
       { kind: 'work', seconds: 30, side: null },
     ])
-    expect(
-      setSteps({ duration_seconds: 20, per_side: true, note: '' }),
-    ).toEqual([
+    expect(setSteps(20, true)).toEqual([
       prepare,
       { kind: 'work', seconds: 20, side: 1 },
       { kind: 'switch', seconds: SWITCH_SECONDS, side: null },
@@ -33,14 +37,19 @@ describe('timer helpers', () => {
   })
 
   it('formats and counts time', () => {
-    expect(clockText(65)).toBe('1:05')
-    expect(clockText(0)).toBe('0:00')
-    expect(secondsLeft(10_500, 10_000)).toBe(1)
-    expect(secondsLeft(10_000, 12_000)).toBe(0)
-    expect(restSeconds({ sets: 1, reps_min: 5, note: '' })).toBe(90)
-    expect(
-      restSeconds({ sets: 1, reps_min: 5, rest_seconds: 45, note: '' }),
-    ).toBe(45)
+    expect(clockText(65)).toBe('01:05')
+    expect(clockText(0)).toBe('00:00')
+    const rest: ActiveTimer = {
+      kind: 'rest',
+      seconds: 10,
+      endsAt: 20_000,
+      paused: null,
+    }
+    expect(timerText(rest, 14_500)).toBe('00:06')
+    expect(timerText(rest, 30_000)).toBe('00:00')
+    expect(elapsedShare(rest, 15_000)).toBe(0.5)
+    // A paused timer keeps what is left, whatever the clock says.
+    expect(timerText({ ...rest, paused: 3000 }, 90_000)).toBe('00:03')
   })
 })
 
@@ -58,36 +67,33 @@ describe('timers in a workout', () => {
   afterEach(() => {
     Reflect.deleteProperty(document, 'visibilityState')
     Reflect.deleteProperty(navigator, 'serviceWorker')
-    localStorage.clear()
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
     vibrate.mockClear()
   })
 
-  async function startWorkout() {
-    const planned = demoPlanned()
-    planned.exercises[1].load.per_side = true
-    planned.warmup.push({
-      name: 'Dead hang',
-      tip: '',
-      dose: { duration_seconds: 20, note: '' },
-    })
+  /** The main part of a workout whose plank is done on each side and has a rest. */
+  async function openWorkout() {
+    const document = demoDocument()
+    const plank = document.workouts[0].variants[0].stages[1].exercises[1]
+    plank.per_side = true
+    plank.rest_seconds = 60
+    const item = demoToday({}, document)
     const calls = fakeApi(
       demoUser(),
       combine(
-        fakeWorkouts([demoToday({ next_workout: planned })]),
-        fakePrograms([demoProgram()]),
+        fakeWorkouts([{ ...item, session: newSession('s-1', item) }]),
+        fakePrograms([demoProgram({ id: item.program_id, document })]),
       ),
     )
     const events = userEvent.setup({
       advanceTimers: (ms) => vi.advanceTimersByTime(ms),
     })
-    renderRoute('/workouts')
+    renderRoute('/workouts/sessions/s-1')
     await events.click(
-      await screen.findByRole('button', { name: 'Start workout' }),
+      await screen.findByRole('button', { name: /^Main part/ }),
     )
-    await screen.findByRole('heading', { name: 'Day A · Push-ups' })
     return { calls, events }
   }
 
@@ -95,118 +101,13 @@ describe('timers in a workout', () => {
     act(async () => {
       await vi.advanceTimersByTimeAsync(ms)
     })
-
-  it('starts a rest after a set, adds time and signals the end', async () => {
-    const { events } = await startWorkout()
-
-    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
-
-    const timer = screen.getByRole('timer', { name: 'Rest' })
-    expect(within(timer).getByText('1:30')).toBeInTheDocument()
-    await events.click(within(timer).getByRole('button', { name: '+30 s' }))
-    expect(within(timer).getByText('2:00')).toBeInTheDocument()
-    await wait(60_000)
-    expect(within(timer).getByText('1:00')).toBeInTheDocument()
-    await wait(61_000)
-
-    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
-    expect(vibrate).toHaveBeenCalledTimes(1)
-    // Over a second, or Android drops it with touch vibration turned off.
-    expect(vibrate).toHaveBeenCalledWith(SIGNAL_VIBRATION_MS)
-    expect(SIGNAL_VIBRATION_MS).toBeGreaterThan(1000)
-  })
-
-  it('stops a rest', async () => {
-    const { events } = await startWorkout()
-    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
-
-    await events.click(screen.getByRole('button', { name: 'Stop' }))
-
-    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
-  })
-
-  it('runs a timed set on each side, ticks it off and rests', async () => {
-    const { calls, events } = await startWorkout()
-
-    await events.click(screen.getByRole('button', { name: 'Start set 1' }))
-
-    expect(
-      screen.getByRole('timer', { name: 'Get ready: Plank' }),
-    ).toHaveTextContent('0:05')
-    expect(vibrate).not.toHaveBeenCalled()
-    await wait(PREPARE_SECONDS * 1000 + 250)
-    expect(vibrate).toHaveBeenCalledTimes(1)
-    expect(
-      screen.getByRole('timer', { name: 'Plank, side 1' }),
-    ).toHaveTextContent('0:30')
-    await wait(30_500)
-    expect(
-      screen.getByRole('timer', { name: 'Switch sides' }),
-    ).toBeInTheDocument()
-    await wait(SWITCH_SECONDS * 1000)
-    expect(
-      screen.getByRole('timer', { name: 'Plank, side 2' }),
-    ).toBeInTheDocument()
-    await wait(30_000)
-
-    expect(screen.getByRole('timer', { name: 'Rest' })).toBeInTheDocument()
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole('group', { name: 'Sets of Plank' })).getByRole(
-          'button',
-          { name: 'Set 1 of 2' },
-        ),
-      ).toHaveAttribute('aria-pressed', 'true'),
-    )
-    expect(
-      calls.some(
-        (call) =>
-          call.method === 'PUT' &&
-          JSON.stringify(call.body) ===
-            '{"sets":[{"exercise":1,"set":0,"done":true}]}',
-      ),
-    ).toBe(true)
-    expect(screen.getByRole('button', { name: 'Start set 2' })).toBeEnabled()
-    expect(vibrate).toHaveBeenCalledTimes(4)
-  })
-
-  it('runs a timed warmup item and ticks it off without a rest', async () => {
-    const { calls, events } = await startWorkout()
-    const warmup = screen.getByRole('region', { name: 'Warmup' })
-    // Only the timed item has a timer.
-    expect(
-      within(warmup).getAllByRole('button', { name: 'Start the timer' }),
-    ).toHaveLength(1)
-
-    await events.click(
-      within(warmup).getByRole('button', { name: 'Start the timer' }),
-    )
-    expect(
-      screen.getByRole('timer', { name: 'Get ready: Dead hang' }),
-    ).toHaveTextContent('0:05')
-    await wait(PREPARE_SECONDS * 1000 + 250)
-    expect(screen.getByRole('timer', { name: 'Dead hang' })).toHaveTextContent(
-      '0:20',
-    )
-    await wait(20_500)
-
-    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
-    await waitFor(() =>
-      expect(
-        within(warmup).getByRole('button', { name: 'Done: Dead hang' }),
-      ).toHaveAttribute('aria-pressed', 'true'),
-    )
-    expect(
-      calls.some(
-        (call) =>
-          call.method === 'PATCH' &&
-          JSON.stringify(call.body) === '{"warmup_done":[1]}',
-      ),
-    ).toBe(true)
-    expect(
-      within(warmup).queryByRole('button', { name: 'Start the timer' }),
-    ).not.toBeInTheDocument()
-  })
+  const push = (set: number) =>
+    screen.getByRole('button', { name: `Mark Push-ups, set ${set}` })
+  /** The first of the two plank sets that has a timer. */
+  const startPlank = () =>
+    screen.getAllByRole('button', {
+      name: 'Start the timer, 00:30: Plank',
+    })[0]
 
   function setVisibility(state: DocumentVisibilityState) {
     Object.defineProperty(document, 'visibilityState', {
@@ -216,47 +117,104 @@ describe('timers in a workout', () => {
     document.dispatchEvent(new Event('visibilitychange'))
   }
 
-  it('tells how long ago a rest ended while the page was away', async () => {
-    const { events } = await startWorkout()
-    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
+  it('starts a rest after a set, pauses it, adds time and signals the end', async () => {
+    const { events } = await openWorkout()
+    await events.click(push(1))
+    const timer = within(screen.getByRole('timer', { name: 'Rest' }))
+    expect(timer.getByText('01:30')).toBeInTheDocument()
 
+    await events.click(timer.getByRole('button', { name: 'Pause' }))
+    await wait(20_000)
+    expect(timer.getByText('01:30')).toBeInTheDocument()
+    expect(timer.getByText('Paused')).toBeInTheDocument()
+    await events.click(timer.getByRole('button', { name: '+ 30 s' }))
+    await events.click(timer.getByRole('button', { name: 'Resume' }))
+    expect(timer.getByText('02:00')).toBeInTheDocument()
+    await wait(60_000)
+    expect(timer.getByText('01:00')).toBeInTheDocument()
+    await wait(61_000)
+
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    // It ended in view: nothing to add to the signal.
+    expect(screen.queryByText(/Rest is over/)).not.toBeInTheDocument()
+    expect(vibrate).toHaveBeenCalledTimes(1)
+    // Over a second, or Android drops it with touch vibration turned off.
+    expect(vibrate).toHaveBeenCalledWith(SIGNAL_VIBRATION_MS)
+    expect(SIGNAL_VIBRATION_MS).toBeGreaterThan(1000)
+  })
+
+  it('takes the whole screen for a timed set, ticks it off and rests', async () => {
+    const { calls, events } = await openWorkout()
+    await events.click(startPlank())
+    const big = within(await screen.findByRole('dialog', { name: 'Plank' }))
+    expect(big.getByRole('timer', { name: 'Get ready' })).toHaveTextContent(
+      '00:05',
+    )
+    expect(vibrate).not.toHaveBeenCalled()
+    await events.click(big.getByRole('button', { name: 'Start now' }))
+    expect(
+      big.getByRole('timer', { name: 'Left side · 1 / 2' }),
+    ).toHaveTextContent('00:30')
+    expect(big.getByText('The right side comes next.')).toBeInTheDocument()
+    await wait(30_500)
+    expect(big.getByRole('timer', { name: 'Switch sides' })).toBeInTheDocument()
+    await wait(SWITCH_SECONDS * 1000)
+    expect(
+      big.getByRole('timer', { name: 'Right side · 2 / 2' }),
+    ).toBeInTheDocument()
+    await wait(30_000)
+
+    const rest = within(await screen.findByRole('dialog', { name: 'Rest' }))
+    await events.click(rest.getByRole('button', { name: 'Collapse the timer' }))
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Mark Plank, set 1' }),
+      ).toHaveAttribute('aria-pressed', 'true'),
+    )
+    expect(calls.find(({ method }) => method === 'PUT')?.body).toEqual({
+      sets: [{ stage: 1, exercise: 1, set: 0, done: true }],
+    })
+    // The rest goes on in the bar and opens to the whole screen again.
+    const bar = within(screen.getByRole('timer', { name: 'Rest' }))
+    await events.click(bar.getByRole('button', { name: 'Expand the timer' }))
+    const again = within(await screen.findByRole('dialog', { name: 'Rest' }))
+    await events.click(again.getByRole('button', { name: 'Stop' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('timer')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('tells how long ago a rest ended while the page was away', async () => {
+    const { events } = await openWorkout()
+    await events.click(push(1))
     setVisibility('hidden')
     await wait(90_500)
     expect(vibrate).toHaveBeenCalledTimes(1)
     await wait(42_000)
     setVisibility('visible')
-
     // The note is already there; wait for the return to refresh its time.
-    await waitFor(() => {
+    await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
-        /Rest ended 4[23] s ago/,
-      )
-    })
-    const note = screen.getByRole('status')
-    await events.click(within(note).getByRole('button', { name: 'OK' }))
-    expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
+        /^Rest is over · 4[23] seconds ago$/,
+      ),
+    )
+    await events.click(screen.getByRole('button', { name: 'Back to sets' }))
+    expect(screen.queryByText(/Rest is over/)).not.toBeInTheDocument()
   })
 
   it('notices a rest that ended while the page was frozen', async () => {
-    const { events } = await startWorkout()
-    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
-
+    const { events } = await openWorkout()
+    await events.click(push(1))
     // A frozen page runs no timers: the clock jumps on without them.
     vi.setSystemTime(Date.now() + 200_000)
     await wait(250)
-
-    expect(screen.getByRole('status')).toHaveTextContent('Rest ended 1 min ago')
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Rest is over · 1 minute ago',
+    )
     // The next timer replaces the note.
-    await events.click(screen.getByRole('button', { name: 'Set 2 of 3' }))
-    expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
+    await events.click(push(2))
+    expect(screen.queryByText(/Rest is over/)).not.toBeInTheDocument()
     expect(screen.getByRole('timer', { name: 'Rest' })).toBeInTheDocument()
-  })
-
-  it('shows no note for a rest that ended in view', async () => {
-    const { events } = await startWorkout()
-    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
-    await wait(91_000)
-    expect(screen.queryByText(/Rest ended/)).not.toBeInTheDocument()
   })
 
   it('notifies about every signal of a timed set and the rest, if asked', async () => {
@@ -271,36 +229,28 @@ describe('timers in a workout', () => {
       value: { ready: Promise.resolve({ showNotification }) },
       configurable: true,
     })
-    const { events } = await startWorkout()
-    await events.click(screen.getByRole('button', { name: 'Set 1 of 3' }))
-
-    const bell = screen.getByRole('button', {
-      name: 'Notify about timer signals while the app is in the background',
-    })
-    expect(bell).toHaveAttribute('aria-pressed', 'false')
+    const { events } = await openWorkout()
+    await events.click(startPlank())
+    const big = within(await screen.findByRole('dialog', { name: 'Plank' }))
+    expect(
+      big.getByText(
+        'Notifications are off. The signal plays only while the timer is open.',
+      ),
+    ).toBeInTheDocument()
+    const [bell] = big.getAllByRole('button', { name: 'Turn on notifications' })
     vi.stubGlobal('Notification', { permission: 'granted' })
     await events.click(bell)
-    expect(bell).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      await big.findByRole('button', { name: 'Turn off notifications' }),
+    ).toBeInTheDocument()
 
-    setVisibility('hidden')
-    await wait(91_000)
-
-    await waitFor(() =>
-      expect(showNotification).toHaveBeenCalledWith(
-        'Rest is over',
-        expect.objectContaining({ body: 'Time for the next set' }),
-      ),
-    )
-
-    // A timed set signals each of its moments too: the start, the switch, the end.
-    setVisibility('visible')
-    await events.click(screen.getByRole('button', { name: 'Start set 1' }))
     setVisibility('hidden')
     // One wait per stretch: each next stretch starts once the page shows it.
     await wait(PREPARE_SECONDS * 1000 + 250)
     await wait(30_500)
     await wait(SWITCH_SECONDS * 1000)
     await wait(30_500)
+    await wait(60_500)
     await waitFor(() =>
       expect(
         showNotification.mock.calls.map(([title, options]) => [
@@ -308,11 +258,11 @@ describe('timers in a workout', () => {
           options.body,
         ]),
       ).toEqual([
+        ['Plank: Left side · 1 / 2', '00:30'],
+        ['Plank: Switch sides', '00:05'],
+        ['Plank: Right side · 2 / 2', '00:30'],
+        ['Plank: done', 'Rest 01:00'],
         ['Rest is over', 'Time for the next set'],
-        ['Plank, side 1', '0:30'],
-        ['Switch sides', '0:05'],
-        ['Plank, side 2', '0:30'],
-        ['Plank: done', 'Rest 1:30'],
       ]),
     )
   })

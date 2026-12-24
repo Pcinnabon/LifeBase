@@ -4,6 +4,7 @@ import type {
   CalendarStatus,
   WorkoutStart,
 } from '@/api/generated'
+import { isMissed } from '@/workouts/calendarStatus'
 import { json, type FakeRoutes } from './fakeApi'
 
 export const CALENDAR_TODAY = '2026-03-04'
@@ -13,22 +14,23 @@ export function demoEntry(
   status: CalendarStatus,
   changes: Partial<CalendarEntry> = {},
 ): CalendarEntry {
+  const logged = !['missed', 'planned'].includes(status)
   return {
+    // Fields of the old pages.
+    kind: 'program',
+    day_type_name: null,
+    variant_name: null,
+    variant_index: null,
     day,
     program_id: '00000000-0000-4000-9000-000000000001',
     program_name: 'Home basics',
-    kind: 'program',
     status,
-    session_id: status === 'missed' || status === 'planned' ? null : `s-${day}`,
-    day_type_name: status === 'missed' || status === 'planned' ? null : 'Day A',
-    variant_name:
-      status === 'missed' || status === 'planned' ? null : 'Push-ups',
-    variant_index: status === 'missed' || status === 'planned' ? null : 0,
-    workout_name: status === 'missed' || status === 'planned' ? null : 'Day A',
-    letter_index: null,
+    session_id: logged ? `s-${day}` : null,
+    workout_name: isMissed(status) ? null : 'Upper body',
+    letter_index: isMissed(status) ? null : 0,
     short: false,
-    done_sets: 0,
-    total_sets: 0,
+    done_sets: status === 'done' ? 5 : status === 'partial' ? 2 : 0,
+    total_sets: logged ? 5 : 0,
     ...changes,
   }
 }
@@ -48,11 +50,14 @@ export function fakeCalendar(initial: CalendarEntry[]): FakeRoutes {
       path.split('?')[0] === '/api/v1/workouts/calendar' &&
       method === 'GET'
     ) {
+      const { searchParams } = new URL(path, 'http://site')
+      const from = searchParams.get('from') ?? ''
+      const to = searchParams.get('to') ?? ''
       return json(200, {
-        from: '2026-02-23',
-        to: '2026-04-05',
+        from,
+        to,
         today: CALENDAR_TODAY,
-        entries,
+        entries: entries.filter(({ day }) => day >= from && day <= to),
       })
     }
     if (path === '/api/v1/sessions/bulk-status' && method === 'POST') {

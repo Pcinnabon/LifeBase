@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { useLocation } from 'react-router'
 import {
   useDeleteBodyWeight,
   useGetBodyWeightStats,
@@ -9,15 +9,18 @@ import {
   type BodyWeightStats,
 } from '@/api/generated'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
+import { useCloseTarget } from '@/layout/closeTarget'
+import { openerOf } from '@/layout/goBack'
+import { Page } from '@/layout/Page'
+import { STATS } from './addresses'
 import { Skeleton } from '@/components/Skeleton'
 import { kgNumber, signedKgNumber } from './bodyWeight'
 import { useRefreshWeights } from './cache'
 import { dateText } from './format'
 import { PeriodPicker } from './PeriodPicker'
 import type { Period } from './statsFormat'
-import { GoalText } from './WeightCard'
 import { WeightForm } from './WeightForm'
 import { WeightGoal } from './WeightGoal'
 
@@ -33,14 +36,13 @@ export function WeightPage() {
   const stats = useGetBodyWeightStats({ period })
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <Button asChild variant="link" className="h-auto px-0">
-          <Link to="/workouts">{t('workouts.backToSection')}</Link>
-        </Button>
-        <h1 className="text-2xl font-semibold">{t('workouts.weight.title')}</h1>
-      </div>
-
+    <Page
+      title={t('workouts.weight.title')}
+      section="workouts"
+      back={openerOf(useLocation(), STATS)}
+      close={useCloseTarget()}
+      className="max-w-6xl gap-6 px-3 md:px-6"
+    >
       <PeriodPicker value={period} onChange={setPeriod} />
 
       {stats.isPending ? (
@@ -100,7 +102,7 @@ export function WeightPage() {
       )}
 
       <History onEdit={setEditing} />
-    </div>
+    </Page>
   )
 }
 
@@ -260,5 +262,23 @@ function HistoryPage({
         </Button>
       ) : null}
     </>
+  )
+}
+
+/** How far the latest weight is from the goal, when the member set one. */
+function GoalText({ stats }: { stats: BodyWeightStats }) {
+  const { t, i18n } = useTranslation()
+  if (stats.goal_kg === null || stats.to_goal_kg === null) {
+    return null
+  }
+  return (
+    <CardDescription>
+      {stats.to_goal_kg === 0
+        ? t('workouts.weight.goalReached')
+        : t('workouts.weight.toGoal', {
+            change: signedKgNumber(stats.to_goal_kg, i18n.language),
+            goal: kgNumber(stats.goal_kg, i18n.language),
+          })}
+    </CardDescription>
   )
 }

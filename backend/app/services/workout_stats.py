@@ -2,6 +2,7 @@
 every query filters by the member."""
 
 import uuid
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, fields
 from datetime import date, timedelta
@@ -24,10 +25,12 @@ from app.schemas.stats import (
     StatsBucket,
     StatsPeriod,
     StatsPeriodPart,
+    StatsTotal,
+    StatsTotalPart,
     WorkoutStats,
 )
 from app.services.old_pages import kind_of
-from app.services.program_log import LogRow, is_scheduled, load_logs, streak
+from app.services.program_log import LogRow, Logs, is_scheduled, load_logs, streak
 from app.services.programs import document_of, load_documents
 from app.services.workouts import COUNTED_SHARE, counted_sets
 
@@ -35,6 +38,13 @@ PERIOD_DAYS = {StatsPeriod.MONTH: 30, StatsPeriod.QUARTER: 91, StatsPeriod.YEAR:
 BUCKETS = {
     StatsPeriod.MONTH: StatsBucket.WEEK,
     StatsPeriod.QUARTER: StatsBucket.WEEK,
+    StatsPeriod.YEAR: StatsBucket.MONTH,
+    StatsPeriod.ALL: StatsBucket.MONTH,
+}
+# The chart of the total: a bar for every day while they fit on a phone's screen.
+TOTAL_BUCKETS = {
+    StatsPeriod.MONTH: StatsBucket.DAY,
+    StatsPeriod.QUARTER: StatsBucket.DAY,
     StatsPeriod.YEAR: StatsBucket.MONTH,
     StatsPeriod.ALL: StatsBucket.MONTH,
 }
@@ -59,13 +69,17 @@ def period_first(session: Session, user: User, period: StatsPeriod, today: date)
 
 
 def period_parts(first: date, last: date, bucket: StatsBucket) -> Iterator[tuple[date, date]]:
-    """The period split into ISO weeks or calendar months, cut to its days."""
-    if bucket is StatsBucket.WEEK:
+    """The period split into days, ISO weeks or calendar months, cut to its days."""
+    if bucket is StatsBucket.DAY:
+        start = first
+    elif bucket is StatsBucket.WEEK:
         start = first - timedelta(days=first.weekday())
     else:
         start = first.replace(day=1)
     while start <= last:
-        if bucket is StatsBucket.WEEK:
+        if bucket is StatsBucket.DAY:
+            following = start + timedelta(days=1)
+        elif bucket is StatsBucket.WEEK:
             following = start + timedelta(days=7)
         else:
             following = (start.replace(day=28) + timedelta(days=4)).replace(day=1)
@@ -150,8 +164,6 @@ def _program_stats(
             )
         )
         total.add(tally)
-    # "I can't" is left out: only what the member could have done is compared.
-    expected = total.done + total.partial + total.unwilling + total.none
     return ProgramStats(
         program_id=program.id,
         kind=kind_of(document_of(program.current)),
@@ -165,12 +177,54 @@ def _program_stats(
         missed=MissedCounts(
             skipped_unable=total.unable, skipped_unwilling=total.unwilling, none=total.none
         ),
-        completion=round(total.done / expected, 4) if expected else None,
+        completion=_completion(total.done, total.partial + total.unwilling + total.none),
         sets_done=sets[0],
         sets_total=sets[1],
         warmups_planned=warmups[0],
         warmups_done=warmups[1],
         streak=streak(program, log, period.today),
+    )
+
+
+def _completion(done: int, not_done: int) -> float | None:
+    """The share that counted. "I can't" is not a part of it: only what the member could
+    have done is compared."""
+    return round(done / (done + not_done), 4) if done + not_done else None
+
+
+def _total(
+    programs: Sequence[ProgramStats], logs: Logs, period: StatsPeriod, first: date, last: date
+) -> StatsTotal:
+    counted = Counter(
+        row.date
+        for item in programs
+        for row in logs[item.program_id]
+        if row.status is WorkoutStatus.DONE
+    )
+    missed = MissedCounts(
+        skipped_unable=sum(item.missed.skipped_unable for item in programs),
+        skipped_unwilling=sum(item.missed.skipped_unwilling for item in programs),
+        none=sum(item.missed.none for item in programs),
+    )
+    done = sum(item.done for item in programs)
+    partial = sum(item.partial for item in programs)
+    bucket = TOTAL_BUCKETS[period]
+    return StatsTotal(
+        bucket=bucket,
+        parts=[
+            StatsTotalPart(
+                first=start,
+                last=end,
+                done=sum(count for day, count in counted.items() if start <= day <= end),
+            )
+            for start, end in period_parts(first, last, bucket)
+        ],
+        done=done,
+        partial=partial,
+        missed=missed,
+        completion=_completion(done, partial + missed.skipped_unwilling + missed.none),
+        sets_done=sum(item.sets_done for item in programs),
+        sets_total=sum(item.sets_total for item in programs),
     )
 
 
@@ -211,21 +265,23 @@ def workout_stats(
     sets = _sets_by_program(session, *in_period)
     warmups = _warmups_by_program(session, *in_period)
     span = Period(parts=list(period_parts(first, today, bucket)), today=today)
+    per_program = [
+        _program_stats(
+            item,
+            logs[item.id],
+            span,
+            sets.get(item.id, (0, 0)),
+            warmups.get(item.id, (0, 0)),
+        )
+        for item in programs
+    ]
     return WorkoutStats(
         period=period,
         bucket=bucket,
         first=first,
         last=today,
-        programs=[
-            _program_stats(
-                item,
-                logs[item.id],
-                span,
-                sets.get(item.id, (0, 0)),
-                warmups.get(item.id, (0, 0)),
-            )
-            for item in programs
-        ],
+        total=_total(per_program, logs, period, first, today),
+        programs=per_program,
     )
 
 

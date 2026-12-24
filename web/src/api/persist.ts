@@ -15,7 +15,6 @@ import type { Query, QueryClient } from '@tanstack/react-query'
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client'
 import { del, get, set } from 'idb-keyval'
 import { clearSetupDraft } from '@/profile/setupDraft'
-import { removeAllDrafts } from '@/workouts/editor/storage'
 import { clearOutbox } from '@/workouts/outbox'
 import {
   getCheckUsernameAvailabilityQueryKey,
@@ -89,11 +88,25 @@ export function persistOptions(): Omit<
   }
 }
 
-/** Erases the personal data kept on this device: the saved cache, unsaved program
- * drafts, the unfinished first run and workout changes not sent yet. Never fails: a browser without IndexedDB has
- * nothing saved. */
+/** The program editor kept unsaved drafts here until December 2026. */
+const OLD_DRAFTS = 'lifebase:program-draft'
+
+function removeOldDrafts(): void {
+  try {
+    const { localStorage } = globalThis
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(OLD_DRAFTS)) localStorage.removeItem(key)
+    }
+  } catch {
+    // No access to the storage: nothing was kept.
+  }
+}
+
+/** Erases the personal data kept on this device: the saved cache, the unfinished first
+ * run, workout changes not sent yet and drafts of an earlier version. Never fails: a
+ * browser without IndexedDB has nothing saved. */
 export async function forgetSavedData(): Promise<void> {
-  removeAllDrafts(globalThis.localStorage)
+  removeOldDrafts()
   clearSetupDraft()
   await clearOutbox()
   try {

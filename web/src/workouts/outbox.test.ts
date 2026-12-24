@@ -47,7 +47,7 @@ function tick(id: string): WorkoutChange {
   return {
     kind: 'sets',
     workoutId: id,
-    body: { sets: [{ exercise: 0, set: 0, done: true }] },
+    body: { sets: [{ stage: 1, exercise: 0, set: 0, done: true }] },
   }
 }
 
