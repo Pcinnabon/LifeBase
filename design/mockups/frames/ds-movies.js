@@ -150,7 +150,7 @@
       "</button>" +
       (readonly
         ? ""
-        : DS.button("nextEpisode", art.Plus, "soft", words[2]).replace(
+        : DS.button("nextEpisode", art.PlusOne, "ghost", words[2]).replace(
             "<button",
             '<button data-jump="W3.episode"',
           )) +

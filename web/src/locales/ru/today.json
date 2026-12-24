@@ -23,6 +23,7 @@
   "startShort": "Короткая · {{count}} мин",
   "plan": {
     "letters": "АБВГД",
+    "short": "Короткая версия",
     "shortOf": "{{name}} (короткая)"
   },
   "health": "Здоровье",

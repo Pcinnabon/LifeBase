@@ -27,6 +27,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import appIcon from '../../../public/pwa-192x192.png'
 import { Logo } from '@/components/Logo'
+import { PlusOneIcon } from '@/components/PlusOneIcon'
 import { TickIcon } from '@/components/TickIcon'
 import { Block, Page, PageHeader } from '../parts'
 
@@ -40,6 +41,7 @@ const ICONS: [string, LucideIcon][] = [
   ['user', UserIcon],
   ['search', SearchIcon],
   ['plus', PlusIcon],
+  ['plus-one', PlusOneIcon],
   ['pencil', PencilIcon],
   ['trash-2', Trash2Icon],
   ['share-2', Share2Icon],

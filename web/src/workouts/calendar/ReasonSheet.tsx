@@ -64,7 +64,8 @@ export function ReasonSheet({
     >
       <DialogContent sheet aria-describedby={undefined}>
         <DialogTitle>
-          {`${entry.program_name} · ${dayMonthText(entry.day, i18n.language)}`}
+          {/* A space that does not break: a new line never starts with the dot. */}
+          {`${entry.program_name}\u00a0· ${dayMonthText(entry.day, i18n.language)}`}
         </DialogTitle>
         <div
           role="group"

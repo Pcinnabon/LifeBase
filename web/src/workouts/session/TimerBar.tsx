@@ -34,7 +34,11 @@ export function TimerBar({
     // Only an end the member could not see or hear needs a word.
     if (!ended?.unseen) return null
     return (
-      <div className="timer-bar" style={elapsedStyle(1)}>
+      <div
+        className="timer-bar"
+        data-section="workouts"
+        style={elapsedStyle(1)}
+      >
         <div role="status">
           <p className="min-w-0 flex-1 py-3.5 font-medium">
             {t(ended.kind === 'rest' ? 'timer.restOver' : 'timer.setOver')}
@@ -55,7 +59,11 @@ export function TimerBar({
   const paused = timer.paused !== null
   const label = timerLabel(t, timer)
   return (
-    <div className="timer-bar" style={elapsedStyle(elapsedShare(timer, now))}>
+    <div
+      className="timer-bar"
+      data-section="workouts"
+      style={elapsedStyle(elapsedShare(timer, now))}
+    >
       <div role="timer" aria-label={label}>
         <button
           type="button"

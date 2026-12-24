@@ -12,6 +12,7 @@ import { Choices } from '@/components/Choices'
 import { LoadFailed } from '@/components/LoadFailed'
 import { NoteField } from '@/components/NoteField'
 import { PageLoading } from '@/components/PageLoading'
+import { Tone } from '@/components/Tone'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -66,10 +67,14 @@ export function SessionPage() {
   const { sessionId = '' } = useParams()
   const { from, result } = sessionState(useLocation().state)
   const query = useGetWorkoutSession(sessionId)
+  // A workout that was open here goes straight to its result, with no glimpse of the
+  // record in between. The address remembers it for a reload.
+  const [openHere, setOpenHere] = useState<string | null>(null)
+  if (query.data?.open && openHere !== sessionId) setOpenHere(sessionId)
   if (query.data) {
     const workout = query.data
     const back = from ?? (workout.open ? TODAY : dayAddress(workout.date))
-    return result && !workout.open ? (
+    return (result || openHere === sessionId) && !workout.open ? (
       <ResultPage workout={workout} back={from ?? TODAY} />
     ) : (
       <Session
@@ -165,7 +170,7 @@ function Session({
     : dayMonthText(workout.date, i18n.language)
 
   return (
-    <>
+    <Tone section="workouts">
       <Page
         title={workout.program_name}
         sub={[title, place].filter(Boolean).join(' · ') || undefined}
@@ -262,7 +267,7 @@ function Session({
           onClose={() => setAbout(null)}
         />
       )}
-    </>
+    </Tone>
   )
 }
 

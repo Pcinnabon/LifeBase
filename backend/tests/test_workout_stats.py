@@ -190,6 +190,8 @@ def test_new_days_of_the_week_keep_past_statistics(
 
 def test_stats_are_personal(client: TestClient, user_a: SignedInUser, user_b: SignedInUser) -> None:
     program = program_of(client, user_a, days_ago=40)
+    code, _ = log_past(client, user_a, program["id"], local_today() - timedelta(days=40))
+    assert code == 201
     live_in_zone(client, user_b)
 
     assert stats(client, user_b)["programs"] == []

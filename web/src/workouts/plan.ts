@@ -27,6 +27,7 @@ export function workoutOf(
   program: string,
   workout: Titled,
 ): string | null {
+  if (workout.short && workout.workout_name === program) return t('plan.short')
   const title = workoutTitle(t, workout)
   return title === program ? null : title
 }

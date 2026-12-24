@@ -246,7 +246,11 @@ export function Exercises({
   flush()
   return (
     <div className={cn('exercises', blocks.length > 1 && 'lg:columns-2')}>
-      {blocks}
+      {/* The gap is inside the piece that is not broken: a margin would move the top of
+          the second column down. */}
+      {blocks.map((block, position) => (
+        <div key={position}>{block}</div>
+      ))}
     </div>
   )
 }

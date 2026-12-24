@@ -27,7 +27,6 @@
     "another": "Another workout",
     "notScheduled": "Not scheduled today",
     "startToday": "Start today",
-    "begins": "Starts on {{date}}",
     "counted": "Counted",
     "notCounted": "Not counted",
     "result": "{{done}} of {{total}} · {{verdict}}",
@@ -111,7 +110,6 @@
     "later": "Decide later"
   },
   "timer": {
-    "title": "Timer",
     "rest": "Rest",
     "prepare": "Get ready",
     "switch": "Switch sides",
@@ -262,7 +260,6 @@
     "emptyTitle": "No activities",
     "emptyText": "Use a sample or build your own.",
     "progress": "{{done}} of {{total}}",
-    "streak": "Streak {{count}}",
     "best_one": "Best: {{count}} workout",
     "best_other": "Best: {{count}} workouts"
   },
@@ -416,7 +413,6 @@
     "overText": "Now going round again",
     "overUpdate": "Build the next one",
     "overRepeat": "Repeat it",
-    "coming": "{{day}} · {{variant}}",
     "update": "Update with an AI assistant",
     "updateText_one": "From the results of {{count}} workout",
     "updateText_other": "From the results of {{count}} workouts",
@@ -493,8 +489,7 @@
     "deleteWorkoutTitle": "Delete {{name}}?",
     "deleteWorkoutText": "Its exercises go with it. Logged workouts stay.",
     "unsaved": "Your changes to {{name}} aren’t saved yet.",
-    "unsavedNew": "The new activity isn’t saved yet.",
-    "gone": "This program was changed or deleted."
+    "unsavedNew": "The new activity isn’t saved yet."
   },
   "problem": {
     "name": "Give the activity a name.",

@@ -145,7 +145,7 @@ describe('the calendar', () => {
       screen.findByRole('button', { name: /^Home basics/ })
     expect(await row()).toHaveTextContent('Missed · Add a reason')
     await events.click(await row())
-    const sheet = await dialog('Home basics · March 3')
+    const sheet = await dialog('Home basics\u00a0· March 3')
     await events.click(sheet.getByRole('button', { name: /^I can’t/ }))
     await waitFor(async () =>
       expect(await row()).toHaveTextContent('Missed · Can’t'),
@@ -153,7 +153,7 @@ describe('the calendar', () => {
     expect(await day('March 3, Can’t')).toBeInTheDocument()
     await events.click(await row())
     await events.click(
-      (await dialog('Home basics · March 3')).getByRole('button', {
+      (await dialog('Home basics\u00a0· March 3')).getByRole('button', {
         name: /^I can’t/,
       }),
     )
@@ -175,7 +175,7 @@ describe('the calendar', () => {
     await events.click(
       await screen.findByRole('button', { name: /^Home basics/ }),
     )
-    const sheet = await dialog('Home basics · March 3')
+    const sheet = await dialog('Home basics\u00a0· March 3')
     await events.click(
       sheet.getByRole('button', { name: 'Done, just not logged' }),
     )

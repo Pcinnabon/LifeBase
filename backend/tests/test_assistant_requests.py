@@ -156,6 +156,9 @@ def test_the_request_to_update_a_program(client: TestClient, user_a: SignedInUse
 
 def test_a_request_never_names_the_member(client: TestClient, user_a: SignedInUser) -> None:
     program = program_of(client, user_a)
+    workout = start(client, user_a, program["id"])
+    tick(client, user_a, workout, 2)
+    finish(client, user_a, workout["id"])
     me = client.get("/api/v1/auth/me", headers=user_a.headers).json()
 
     text = request_for(client, user_a, program["id"])["text"]
@@ -163,6 +166,8 @@ def test_a_request_never_names_the_member(client: TestClient, user_a: SignedInUs
     assert me["email"]
     for value in (me["email"], me["username"], me.get("display_name"), me["id"]):
         assert not value or value not in text
+    # Nor any other id: of the program, its version or the workouts in the results.
+    assert not re.search(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}", text)
 
 
 def test_a_request_without_workouts(client: TestClient, user_a: SignedInUser) -> None:

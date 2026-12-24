@@ -19,6 +19,7 @@
   "startShort": "Short version · {{count}} min",
   "plan": {
     "letters": "ABCDE",
+    "short": "Short version",
     "shortOf": "{{name}} (short)"
   },
   "health": "Health",

@@ -60,8 +60,9 @@ export function StatsPage() {
   )
   return (
     <SectionPage tab="stats" wide>
-      <div className="grid gap-3 px-4 md:max-w-155 md:px-0">
+      <div className="grid gap-3 px-4 md:px-0">
         <Choices
+          className="md:max-w-155"
           label={t('stats.period')}
           options={PERIODS.map((value) => ({
             value,
