@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Door } from '@/auth/WelcomeDoor'
 import { ChooseArt } from '@/illustrations/ChooseArt'
 import { DoneArt } from '@/illustrations/DoneArt'
 import { OfflineArt } from '@/illustrations/OfflineArt'
@@ -35,6 +36,7 @@ export function IllustrationsPage() {
             <div key={round} className="grid gap-3 sm:grid-cols-2">
               {(
                 [
+                  ['welcome', Door],
                   ['done', DoneArt],
                   ['choose', ChooseArt],
                   ['offline', OfflineArt],

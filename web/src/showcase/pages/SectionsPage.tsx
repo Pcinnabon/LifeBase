@@ -35,10 +35,6 @@ export function SectionsPage() {
           ))}
         </div>
       </Block>
-      <Block
-        title={t('sections.blocks.title')}
-        note={t('sections.blocks.note')}
-      />
     </Page>
   )
 }

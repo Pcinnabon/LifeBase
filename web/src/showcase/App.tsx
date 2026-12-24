@@ -264,27 +264,11 @@ function Frame({
 }
 
 function Content({ settings }: { settings: Settings }) {
-  const journey = [
-    '/navigation',
-    '/welcome',
-    '/onboarding',
-    '/today',
-    '/profile',
-  ].includes(useLocation().pathname)
-  const wideJourney = ['/today', '/profile'].includes(useLocation().pathname)
   const { t } = useTranslation('showcase')
   // Side by side: a phone and a desktop in the chosen theme.
   if (settings.view === 'side') {
     return (
-      <div
-        className={cn(
-          'flex gap-4',
-          journey && 'overflow-x-auto',
-          wideJourney
-            ? '[&>figure:last-child]:min-w-[1100px]'
-            : journey && '[&>figure:last-child]:min-w-[740px]',
-        )}
-      >
+      <div className="flex gap-4">
         <Frame
           title={t('controls.widths.phone')}
           theme={settings.theme}
@@ -316,13 +300,6 @@ function Shell() {
   const settings = useSettings()
   useApplySettings(settings)
   const { full, set } = settings
-  const journey = [
-    '/navigation',
-    '/welcome',
-    '/onboarding',
-    '/today',
-    '/profile',
-  ].includes(useLocation().pathname)
   React.useEffect(() => {
     if (!full) return undefined
     const changed = () => {
@@ -380,7 +357,7 @@ function Shell() {
         className={cn(
           'flex min-w-0 flex-1 flex-col',
           !full && 'gap-6 p-4 md:p-8',
-          full && !journey && 'p-4 pt-14',
+          full && 'p-4 pt-14',
         )}
       >
         {!full && (
