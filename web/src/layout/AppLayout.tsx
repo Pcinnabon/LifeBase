@@ -35,29 +35,29 @@ function SideMenu({ items }: { items: NavItem[] }) {
   )
 }
 
-/** Phones: Today and the sections. The profile opens from the picture in the top bar. */
+/** Phones: Today and the sections. The profile opens from the picture in the top bar and
+ * leads back to Today, so it stands under that tab. */
 function BottomBar({ items }: { items: NavItem[] }) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const tabs = items.filter(({ path }) => path === '/' || path === '/sections')
-  const open = tabs.findIndex(({ path }) => path === pathname)
+  const open = pathname === '/sections' ? 1 : 0
   return (
     <nav aria-label={t('nav.label')} className="bottom-bar md:hidden">
       <div className="relative grid grid-cols-2 justify-items-center">
-        {open < 0 ? null : (
-          <span
-            aria-hidden="true"
-            className="bottom-bar-line"
-            style={{ translate: `${open * 100}% 0` }}
-          />
-        )}
-        {tabs.map(({ path, icon: Icon, labelKey }) => (
+        <span
+          aria-hidden="true"
+          className="bottom-bar-line"
+          style={{ translate: `${open * 100}% 0` }}
+        />
+        {tabs.map(({ path, icon: Icon, labelKey }, index) => (
           <NavLink
             key={path}
             to={path}
             end
             aria-label={t(labelKey)}
-            className="grid h-18 w-19 place-items-center text-muted-foreground transition-colors duration-(--duration-base) aria-[current]:text-on-primary-container"
+            data-open={index === open ? '' : undefined}
+            className="grid h-18 w-19 place-items-center text-muted-foreground transition-colors duration-(--duration-base) data-open:text-on-primary-container"
           >
             <Icon className="size-5.5" />
           </NavLink>

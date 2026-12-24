@@ -34,7 +34,7 @@ async function openHome(timezone: string | null) {
   return calls
 }
 
-const banner = () => screen.queryByText(/Time zone of this device/)
+const banner = () => screen.queryByText(/Device time zone/)
 
 describe('TimeZoneBanner', () => {
   it('fills an empty profile with the device zone without asking', async () => {
@@ -61,8 +61,8 @@ describe('TimeZoneBanner', () => {
     const calls = await openHome('Asia/Karachi')
 
     expect(
-      await screen.findByText(/of this device: Asia\/Tokyo/),
-    ).toHaveTextContent('the one in your profile: Asia/Karachi')
+      await screen.findByText(/Device time zone: Tokyo/),
+    ).toHaveTextContent('the one in your profile: Karachi')
     expect(zoneChanges(calls)).toEqual([])
 
     await events.click(screen.getByRole('button', { name: 'Switch' }))
@@ -92,7 +92,7 @@ describe('TimeZoneBanner', () => {
     await openHome('Asia/Karachi')
 
     expect(
-      await screen.findByText(/of this device: Europe\/Berlin/),
+      await screen.findByText(/Device time zone: Berlin/),
     ).toBeInTheDocument()
   })
 

@@ -142,7 +142,7 @@ test('profile theme follows the system and supports explicit overrides', async (
   const main = page.locator('main')
   await main.getByRole('button', { name: ru.member.choose }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByPlaceholder(ru.member.search).fill(ru.member.cities.Moscow)
+  await dialog.getByLabel(ru.member.search).fill(ru.member.cities.Moscow)
   await expect(
     dialog.getByRole('button', { name: /Europe\/Moscow/ }),
   ).toBeVisible()
@@ -713,7 +713,7 @@ test('profile time zone, privacy and invitations', async ({ page }) => {
   await click(/Interface settings/)
   await click(/Select time zone/)
   const dialog = page.getByRole('dialog')
-  await dialog.getByPlaceholder('Search by city').fill('Tokyo')
+  await dialog.getByLabel('Search by city').fill('Tokyo')
   await dialog.getByRole('button', { name: /Asia\/Tokyo/ }).click()
   await expect(dialog).toBeHidden()
   await expect(main.getByText(/Asia\/Tokyo/)).toBeVisible()

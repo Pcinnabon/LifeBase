@@ -18,6 +18,7 @@ export function ConfirmDialog({
   title,
   text,
   confirm,
+  cancel,
   pending,
   error,
   onConfirm,
@@ -27,6 +28,8 @@ export function ConfirmDialog({
   title: string
   text: string
   confirm: string
+  /** Instead of "Cancel". */
+  cancel?: string
   pending: boolean
   error: unknown
   onConfirm: () => void
@@ -49,7 +52,7 @@ export function ConfirmDialog({
           <Button pending={pending} onClick={onConfirm}>
             {confirm}
           </Button>
-          <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+          <AlertDialogCancel>{cancel ?? t('common.cancel')}</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

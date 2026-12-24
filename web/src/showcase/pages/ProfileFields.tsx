@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Camera, Check, MapPin, LocateFixed } from 'lucide-react'
+import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   Dialog,
   DialogContent,
@@ -19,7 +18,7 @@ import {
 import {
   browserTimeZone,
   timeZoneChoices,
-  timeZoneLabel,
+  zoneOffset,
 } from '@/timezone/timeZones'
 import { AppearanceChoices } from './AppearanceChoices'
 
@@ -79,9 +78,9 @@ export function Identity({
           <Camera size={17} />
         </span>
       </button>
-      <div data-onboarding="" className="grid gap-6">
+      <div className="grid gap-6">
         <form
-          className="relative flex gap-2"
+          className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             if (name.trim()) {
@@ -90,9 +89,10 @@ export function Identity({
             }
           }}
         >
-          <Label htmlFor="demo-name">{t('profile.displayName')}</Label>
-          <Input
+          <Field
             id="demo-name"
+            className="flex-1"
+            label={t('profile.displayName')}
             value={name}
             maxLength={DISPLAY_NAME_MAX_LENGTH}
             onChange={(e) => rename(e.target.value)}
@@ -133,23 +133,14 @@ export function Identity({
             }
           />
         </div>
-        <div className="relative">
-          <Label htmlFor="demo-email">{s('email')}</Label>
-          <Input
-            id="demo-email"
-            type="email"
-            disabled
-            value={email}
-            aria-describedby="demo-email-help"
-            className="disabled:opacity-80"
-          />
-          <p
-            id="demo-email-help"
-            className="mt-2 text-sm text-muted-foreground"
-          >
-            {s('private')}
-          </p>
-        </div>
+        <Field
+          id="demo-email"
+          type="email"
+          label={s('email')}
+          hint={s('private')}
+          disabled
+          value={email}
+        />
       </div>
       <Dialog open={confirm} onOpenChange={ask}>
         <DialogContent>
@@ -195,7 +186,8 @@ export function Preferences({
     const timer = setInterval(() => tick(new Date()), 30000)
     return () => clearInterval(timer)
   }, [])
-  const [place, offset] = timeZoneLabel(i18n.language, zone, now).split(' (')
+  const place = zone.replaceAll('_', ' ')
+  const offset = zoneOffset(zone, now)
   const device = browserTimeZone()
   const aliases: Record<string, string> =
     i18n.language === 'ru' ? t('cities', { returnObjects: true }) : {}
@@ -233,7 +225,7 @@ export function Preferences({
             {place}
             {offset && (
               <span className="block text-sm text-muted-foreground">
-                {offset.slice(0, -1)}
+                {offset}
               </span>
             )}
           </span>
@@ -268,10 +260,9 @@ export function Preferences({
               </Button>
             )}
 
-            <Input
+            <Field
               type="text"
-              placeholder={t('search')}
-              aria-label={t('search')}
+              label={t('search')}
               value={search}
               onChange={(e) => query(e.target.value)}
             />
@@ -284,7 +275,7 @@ export function Preferences({
                   onClick={() => select(id)}
                 >
                   {city(id) && <strong className="block">{city(id)}</strong>}
-                  {timeZoneLabel(i18n.language, id, now)}
+                  {id.replaceAll('_', ' ')} ({zoneOffset(id, now)})
                 </button>
               ))}
               {!list.length && t('none')}

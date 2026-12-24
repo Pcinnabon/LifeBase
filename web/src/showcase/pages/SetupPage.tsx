@@ -10,10 +10,9 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
+import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 import { UsernameField } from '@/profile/UsernameField'
 import {
@@ -103,7 +102,7 @@ export function SetupPage({
     )
   const busy = state === 'saving'
   return (
-    <div data-onboarding="" className="@container">
+    <div className="@container">
       {!full && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <label>
@@ -199,20 +198,18 @@ export function SetupPage({
                     {s('arrival.inviter')}
                   </p>
                 )}
-                <div className="relative space-y-2.5">
-                  <Label htmlFor="demo-name">
+                <div className="relative">
+                  <span className="absolute right-3 top-1 z-10 pointer-events-none">
                     {num('O1.1')}
-                    {t('profile.displayName')}
-                  </Label>
-                  <Input
+                  </span>
+                  <Field
                     id="demo-name"
+                    label={t('profile.displayName')}
+                    hint={t('onboarding.nameHint')}
                     value={name}
                     maxLength={DISPLAY_NAME_MAX_LENGTH}
                     onChange={(e) => rename(e.target.value)}
                   />
-                  <p className="text-sm text-muted-foreground">
-                    {t('onboarding.nameHint')}
-                  </p>
                 </div>
                 <div className="relative [&_.space-y-2]:space-y-2.5">
                   <span className="absolute right-3 top-1 z-10 pointer-events-none">

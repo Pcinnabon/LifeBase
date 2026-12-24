@@ -39,12 +39,12 @@ import {
   loadSetupDraft,
   saveSetupDraft,
 } from '@/profile/setupDraft'
+import { LanguageChoices, ThemeChoices } from '@/profile/Appearance'
 import { UsernameField } from '@/profile/UsernameField'
 import { useUsernameStatus } from '@/profile/usernameStatus'
 import { SECTIONS } from '@/sections'
 import { useTheme } from '@/theme/useTheme'
 import { markFirstVisit } from './HomeVisit'
-import { OnboardingAppearance } from './OnboardingAppearance'
 
 const TITLES = ['welcome', 'lookTitle', 'sectionsTitle'] as const
 const LAST = TITLES.length - 1
@@ -299,7 +299,16 @@ function OnboardingPage({
               />
             </>
           ) : step === 1 ? (
-            <OnboardingAppearance />
+            <>
+              <div className="space-y-3">
+                <p>{t('language.label')}</p>
+                <LanguageChoices />
+              </div>
+              <div className="space-y-3">
+                <p>{t('theme.label')}</p>
+                <ThemeChoices />
+              </div>
+            </>
           ) : (
             <>
               <p className="text-sm/5 text-muted-foreground">

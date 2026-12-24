@@ -31,23 +31,36 @@ export function timeZoneChoices(
   )
 }
 
-/** "Europe/Berlin (GMT+05:00)": the name with the zone's current offset. */
-export function timeZoneLabel(
+/** The zone's offset now: "UTC+2"; empty for a name this browser does not know. */
+export function zoneOffset(zone: string, now = new Date()): string {
+  try {
+    const offset = new Intl.DateTimeFormat('en', {
+      timeZone: zone,
+      timeZoneName: 'shortOffset',
+    })
+      .formatToParts(now)
+      .find((part) => part.type === 'timeZoneName')?.value
+    // Some browsers say "GMT", others "GMT+0".
+    return offset?.replace('GMT', 'UTC').replace(/[+-]0$/, '') ?? ''
+  } catch {
+    return ''
+  }
+}
+
+/** The time in the zone now: "15:30"; empty for a name this browser does not know. */
+export function zoneTime(
   language: string,
   zone: string,
   now = new Date(),
 ): string {
   try {
-    const offset = new Intl.DateTimeFormat(language, {
+    return new Intl.DateTimeFormat(language, {
       timeZone: zone,
-      timeZoneName: 'longOffset',
-    })
-      .formatToParts(now)
-      .find((part) => part.type === 'timeZoneName')?.value
-    return offset ? `${zone.replaceAll('_', ' ')} (${offset})` : zone
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(now)
   } catch {
-    // A name this browser does not know: show it as it is.
-    return zone
+    return ''
   }
 }
 

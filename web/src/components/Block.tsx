@@ -9,12 +9,18 @@ import { cn } from '@/lib/utils'
  * and bring their own padding.
  */
 export function Block({
+  heading,
   title,
   rows = false,
   className,
   children,
   ...props
-}: ComponentProps<'section'> & { title?: string; rows?: boolean }) {
+}: ComponentProps<'section'> & {
+  /** The title of the page or panel, above the block's own. */
+  heading?: ReactNode
+  title?: string
+  rows?: boolean
+}) {
   return (
     <section
       data-slot="block"
@@ -25,6 +31,7 @@ export function Block({
       )}
       {...props}
     >
+      {heading}
       {title ? (
         <h2 className={cn('text-base/5 font-bold', rows && 'pt-3 pb-1')}>
           {title}
@@ -45,20 +52,36 @@ interface RowProps {
   /** The section whose colour the glyph takes. */
   section?: string
   icon?: LucideIcon
+  /** A small glyph without a coloured square, for a menu. */
+  plain?: boolean
   /** Instead of the icon, for example a poster. */
   media?: ReactNode
   title: ReactNode
   detail?: ReactNode
+  /** The current value, at the end of the row. */
+  value?: ReactNode
+  /** Instead of the arrow; null for none. */
+  end?: LucideIcon | null
 }
 
 const ROW =
   'flex min-h-15 w-full items-center gap-4 py-3 text-left font-medium outline-none focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-focus'
 
-function RowContent({ icon: Icon, media, title, detail }: RowProps) {
+function RowContent({
+  icon: Icon,
+  plain,
+  media,
+  title,
+  detail,
+  value,
+  end: End = ChevronRight,
+}: RowProps) {
   return (
     <>
       {media ??
-        (Icon ? (
+        (Icon && plain ? (
+          <Icon aria-hidden="true" className="-mr-1 size-5 shrink-0" />
+        ) : Icon ? (
           <span className="grid size-11 shrink-0 place-items-center rounded-md bg-tone-container text-on-tone-container">
             <Icon aria-hidden="true" className="size-6" />
           </span>
@@ -71,8 +94,31 @@ function RowContent({ icon: Icon, media, title, detail }: RowProps) {
           </small>
         ) : null}
       </span>
-      <ChevronRight aria-hidden="true" className="size-6 shrink-0" />
+      {value ? (
+        <span className="shrink-0 text-sm font-normal text-muted-foreground tabular-nums">
+          {value}
+        </span>
+      ) : null}
+      {End ? (
+        <End
+          aria-hidden="true"
+          className={cn('shrink-0', plain ? 'size-5' : 'size-6')}
+        />
+      ) : null}
     </>
+  )
+}
+
+/** A row of a block that only shows something. */
+export function Row({
+  section,
+  className,
+  ...content
+}: RowProps & { className?: string }) {
+  return (
+    <div data-section={section} className={cn(ROW, className)}>
+      <RowContent end={null} {...content} />
+    </div>
   )
 }
 
@@ -80,9 +126,12 @@ function RowContent({ icon: Icon, media, title, detail }: RowProps) {
 export function RowButton({
   section,
   icon,
+  plain,
   media,
   title,
   detail,
+  value,
+  end,
   className,
   ...props
 }: RowProps & Omit<ComponentProps<'button'>, 'title'>) {
@@ -93,7 +142,7 @@ export function RowButton({
       className={cn(ROW, className)}
       {...props}
     >
-      <RowContent icon={icon} media={media} title={title} detail={detail} />
+      <RowContent {...{ icon, plain, media, title, detail, value, end }} />
     </button>
   )
 }
@@ -102,15 +151,18 @@ export function RowButton({
 export function RowLink({
   section,
   icon,
+  plain,
   media,
   title,
   detail,
+  value,
+  end,
   className,
   ...props
 }: RowProps & Omit<LinkProps, 'title'>) {
   return (
     <Link data-section={section} className={cn(ROW, className)} {...props}>
-      <RowContent icon={icon} media={media} title={title} detail={detail} />
+      <RowContent {...{ icon, plain, media, title, detail, value, end }} />
     </Link>
   )
 }

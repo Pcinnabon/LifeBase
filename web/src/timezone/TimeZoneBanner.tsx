@@ -8,8 +8,8 @@ import {
   browserTimeZone,
   dismissedTimeZone,
   dismissTimeZone,
-  timeZoneLabel,
 } from './timeZones'
+import { useZoneCity } from './useZoneCity'
 
 /**
  * Asks when the device is in another time zone than the profile. It is never changed
@@ -18,7 +18,8 @@ import {
  * not come back every visit.
  */
 export function TimeZoneBanner() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const city = useZoneCity()
   const { timezone: profile } = useCurrentUser()
   const save = useSaveProfile()
   const device = browserTimeZone()
@@ -48,8 +49,8 @@ export function TimeZoneBanner() {
       }}
     >
       {t('timezone.prompt', {
-        device: timeZoneLabel(i18n.language, device),
-        profile: timeZoneLabel(i18n.language, profile),
+        device: city(device),
+        profile: city(profile),
       })}
     </Banner>
   )

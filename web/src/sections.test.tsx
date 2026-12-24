@@ -23,6 +23,7 @@ it('registers each API section exactly once with a colour and translated copy', 
       for (const key of [
         section.title,
         section.summary,
+        section.disabled,
         section.emptyTitle,
         section.emptyText,
       ]) {
