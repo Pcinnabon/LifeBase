@@ -346,11 +346,6 @@ button.hm-item.primary {
   margin-top: 6px;
 }
 
-/* Strong health action: light health foreground and light surface from the shared tokens. */
-:root {
-  --health-strong: #00686c;
-  --on-health-strong: #ffffff;
-}
 .hm-summary svg[data-ds] {
   width: min(100%, 216px);
   height: auto;

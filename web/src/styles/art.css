@@ -162,3 +162,60 @@
     stroke-dashoffset: 1;
   }
 }
+
+/* All done: the sun rises, its rays flash twice, a cloud drifts by. The flag waves by
+   itself (DoneArt.tsx). */
+[data-scene='done'] [data-part='sun'] {
+  animation: sunrise calc(var(--duration-scene) * 1.1) var(--motion-ease-out)
+    backwards;
+}
+[data-scene='done'] [data-part='rays'] {
+  animation: signal calc(var(--duration-scene) * 0.8) var(--motion-ease-draw)
+    calc(var(--duration-scene) * 0.7) 2 backwards;
+}
+[data-scene='done'] [data-part='cloud'] {
+  animation: drift calc(var(--duration-scene) * 2.3) ease-in-out backwards;
+}
+@keyframes sunrise {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+  }
+}
+@keyframes signal {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  35%,
+  85% {
+    opacity: 0.12;
+  }
+}
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 9px 0;
+  }
+}
+
+/* Nothing chosen yet: two cards drop into the tray. */
+[data-scene='choose'] [data-part='card'] {
+  animation: drop-in var(--gesture);
+}
+[data-scene='choose'] g:nth-of-type(2) > [data-part='card'] {
+  animation-delay: var(--duration-fast);
+}
+@keyframes drop-in {
+  0% {
+    opacity: 0;
+    translate: 0 -17px;
+  }
+  65% {
+    opacity: 1;
+    translate: 0 3px;
+  }
+}

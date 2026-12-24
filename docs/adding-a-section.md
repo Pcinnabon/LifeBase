@@ -23,8 +23,8 @@ which sections a member has enabled and which setups they have completed.
 4. In [sections.ts](../web/src/sections.ts) call defineSection with the API ID
    and a Lucide icon. Add the result to SECTIONS in display order. The path
    defaults to /{id}. Navigation, home, onboarding and profile use this list.
-   An optional HomeSummary component runs only for an enabled card. Keep it
-   small and avoid nested links or buttons inside the card link.
+   A task on Today is a component that draws itself as the main task (HomeHero)
+   or as a row (RowButton, RowLink); add it in HomePage in its place of the order.
 5. Register the landing page in [router.tsx](../web/src/router.tsx) under
    SessionGate and AppLayout using the descriptor's path. Use emptyTitle and
    emptyText after a successful empty response. Handle loading and errors

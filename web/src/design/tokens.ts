@@ -42,11 +42,17 @@ export interface ColorSet extends ToneColor {
   onColor: string
 }
 
+/** A section's colours. `strong` is the fill of its bar and buttons when `color` is too
+ * light for them (a chart line keeps `color`). */
+export interface SectionColor extends ColorSet {
+  strong?: { color: string; onColor: string }
+}
+
 export interface Theme {
   mode: 'light' | 'dark'
   color: Record<ColorRole, string>
   /** Each section's colour. */
-  section: Record<string, ColorSet>
+  section: Record<string, SectionColor>
   /** Ratings 1-10, index 0 is rating 1: a soft tone and a strong fill. */
   rating: ColorSet[]
   /** Colours of the drawings: a calmer lime in the dark theme, leaves, stars. */
@@ -123,6 +129,19 @@ function colorSet(value: unknown, path: string): ColorSet {
   }
 }
 
+function sectionColor(value: unknown, path: string): SectionColor {
+  const s = object(value, path)
+  if (s.strong === undefined) return colorSet(value, path)
+  const strong = object(s.strong, `${path}.strong`)
+  return {
+    ...colorSet(value, path),
+    strong: {
+      color: hex(strong.color, `${path}.strong.color`),
+      onColor: hex(strong.onColor, `${path}.strong.onColor`),
+    },
+  }
+}
+
 /** A map of named colours, such as the sections or the label colours. */
 function named<T>(
   value: unknown,
@@ -153,7 +172,7 @@ function parseTheme(value: unknown, path: string): Theme {
       fail(`${path}.color.${key}`, 'unknown colour role')
     }
   }
-  const section = named(theme.section, `${path}.section`, colorSet)
+  const section = named(theme.section, `${path}.section`, sectionColor)
   if (!Array.isArray(theme.rating) || theme.rating.length !== 10) {
     fail(`${path}.rating`, 'expected 10 colours, for ratings 1-10')
   }

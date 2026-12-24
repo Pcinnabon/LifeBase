@@ -165,6 +165,9 @@ class TodayProgram(BaseModel):
     program_id: uuid.UUID
     kind: ProgramKind
     name: str
+    weekdays: list[int] = Field(
+        description="The program's days: ISO weekdays, 1 = Monday ... 7 = Sunday."
+    )
     scheduled: bool = Field(description="Today is one of the program's days.")
     session: WorkoutSessionResponse | None = Field(description="Today's workout, if started.")
     next_workout: PlannedWorkout = Field(

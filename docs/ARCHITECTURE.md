@@ -117,10 +117,10 @@ LifeBase/
 │       ├── styles/tokens.css   Generated from design/tokens.json: the themes' CSS variables
 │       ├── design/             The token format and its check, the CSS and Kotlin generators, the WCAG contrast test
 │       ├── components/ui/      shadcn/ui components, copied into the repository and ours to change
-│       ├── components/         Our own shared components (choice buttons, the drawn tick)
+│       ├── components/         Our own shared components (blocks and rows, fields, choices, messages, loading, pages with a drawing)
 │       ├── illustrations/      One-line illustrations with their animated details
 │       ├── showcase/           The design system showcase: pages, menu and settings, its texts in locales/
-│       ├── auth/               Session gate, welcome screen, pending-deletion page, profile query helpers
+│       ├── auth/               Session gate, welcome screen, profile query helpers
 │       ├── profile/            Avatars: default picker, user picture, upload limits
 │       ├── watchlist/          Watchlists, members, invites (link, QR code, invite page), labels; entries/ holds the entry list, filters, the entry sheet and the add dialog
 │       ├── workouts/           Programs and practices, today's workout and timers, calendar, body weight, statistics; editor/ holds the program and practice editors

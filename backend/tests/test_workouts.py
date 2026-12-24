@@ -336,6 +336,7 @@ def test_today_outside_the_programs_days(client: TestClient, user_a: SignedInUse
     assert today["date"] == local_today().isoformat()
     item = today["programs"][0]
     assert item["scheduled"] is False
+    assert item["weekdays"] == program["weekdays"]
     assert item["session"] is None
     assert item["next_date"] == (local_today() + timedelta(days=1)).isoformat()
     # A workout can still be done today: the next one of the plan.

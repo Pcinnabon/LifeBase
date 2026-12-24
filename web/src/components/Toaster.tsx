@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, CircleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { hideToast, useToastMessage, type ToastMessage } from './toastStore'
 
@@ -12,6 +12,7 @@ function Toast({ message }: { message: ToastMessage }) {
   const [leaving, setLeaving] = useState(false)
   const held = useRef(false)
   const { id, action } = message
+  const Glyph = message.failed ? CircleAlert : Check
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
     const leave = () => {
@@ -35,6 +36,7 @@ function Toast({ message }: { message: ToastMessage }) {
   return (
     <div
       className="toast"
+      role={message.failed ? 'alert' : undefined}
       data-section={message.section}
       data-leaving={leaving ? '' : undefined}
       onPointerEnter={hold}
@@ -43,7 +45,7 @@ function Toast({ message }: { message: ToastMessage }) {
       onBlur={release}
     >
       <span className="toast-glyph">
-        <Check aria-hidden="true" className="size-5.5" />
+        <Glyph aria-hidden="true" className="size-5.5" />
       </span>
       <p className="min-w-0 flex-1">{message.text}</p>
       {action ? (

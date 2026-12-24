@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { Plus } from 'lucide-react'
+import { Dumbbell, Plus, Scale } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { Section } from '@/api/generated'
 import { Banner } from '@/components/Banner'
 import { Skeleton } from '@/components/Skeleton'
 import { Summary } from '@/components/Summary'
@@ -13,7 +12,8 @@ import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { BarSave } from '@/layout/BarSave'
 import { BarStrip } from '@/layout/BarStrip'
 import { BarTabs } from '@/layout/BarTabs'
-import { PageBar } from '@/layout/PageBar'
+import { PageBar, type PageTone } from '@/layout/PageBar'
+import { HERO_BUTTON, HomeHero } from '@/pages/HomeHero'
 import { Block, Page, PageHeader, Specimen } from '../parts'
 
 const HERE = '/frame'
@@ -24,7 +24,7 @@ function Bar({
   section,
   children,
 }: {
-  section?: Section
+  section?: PageTone
   children: ReactNode
 }) {
   return (
@@ -119,6 +119,36 @@ export function FramePage() {
       <PageHeader title={t('frame.title')} intro={t('frame.intro')} />
       <Block title={t('frame.bar.title')} note={t('frame.bar.note')}>
         <Bars />
+      </Block>
+      <Block title={t('frame.hero.title')} note={t('frame.hero.note')}>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {(
+            [
+              ['workouts', Dumbbell],
+              ['health', Scale],
+            ] as const
+          ).map(([section, icon]) => (
+            <Bar key={section} section={section}>
+              <PageBar
+                heading={false}
+                section={section}
+                title={t('frame.bar.today')}
+              />
+              <div data-hero="">
+                <HomeHero
+                  icon={icon}
+                  category={t(`frame.hero.${section}.category`)}
+                  title={t(`frame.hero.${section}.name`)}
+                  detail={t(`frame.hero.${section}.detail`)}
+                >
+                  <Button className={HERO_BUTTON}>
+                    {t(`frame.hero.${section}.action`)}
+                  </Button>
+                </HomeHero>
+              </div>
+            </Bar>
+          ))}
+        </div>
       </Block>
       <Block title={t('frame.messages.title')} note={t('frame.messages.note')}>
         <div className="flex flex-wrap gap-2">

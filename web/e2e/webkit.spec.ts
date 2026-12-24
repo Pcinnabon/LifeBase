@@ -88,7 +88,7 @@ test('opens without a network and shows the data loaded last', async ({
   await fakeApi(context, { signedIn: true })
   const errors = collectErrors(page)
   await page.goto('/')
-  await expect(page.getByText('No sections yet')).toBeVisible()
+  await expect(page.getByText('Choose your sections')).toBeVisible()
   await waitForServiceWorker(page)
   // The query cache is written to IndexedDB at most once a second.
   await page.waitForTimeout(1500)
@@ -97,7 +97,7 @@ test('opens without a network and shows the data loaded last', async ({
   await page.reload()
 
   // The page comes from the service worker, the data from IndexedDB.
-  await expect(page.getByText('No sections yet')).toBeVisible()
+  await expect(page.getByText('Choose your sections')).toBeVisible()
   await expect(
     page.getByRole('status').filter({ hasText: 'You’re offline' }),
   ).toBeVisible()

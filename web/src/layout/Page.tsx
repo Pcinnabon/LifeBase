@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import type { Section } from '@/api/generated'
 import { useCurrentUser } from '@/auth/session'
 import { Tone } from '@/components/Tone'
 import { cn } from '@/lib/utils'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { NetworkStrip } from './NetworkStrip'
-import { PageBar, type PageBarProps } from './PageBar'
+import { PageBar, type PageBarProps, type PageTone } from './PageBar'
 
 /** The member's picture at the right end of the bar: the way to the profile. */
 function ProfileLink() {
@@ -72,7 +71,7 @@ export function Page({
   ...bar
 }: PageProps) {
   const { hero: ref, away } = useScrolledAway(!!hero)
-  const inside: Section | undefined = hero ? undefined : section
+  const inside: PageTone | undefined = hero ? undefined : section
   return (
     <>
       <Tone section={section}>

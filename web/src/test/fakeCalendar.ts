@@ -58,8 +58,15 @@ export function fakeCalendar(initial: CalendarEntry[]): FakeRoutes {
         const ofProgram =
           !update.program_id || update.program_id === entry.program_id
         const missed = entry.status !== 'done' && entry.status !== 'partial'
-        if (inPeriod && ofProgram && missed && entry.status !== 'planned') {
-          set(entry.day, entry.program_id, update.status ?? 'missed')
+        // Today can be skipped before it is over; without a reason it is still ahead.
+        const isToday = entry.day === CALENDAR_TODAY
+        const past = entry.status !== 'planned' || isToday
+        if (inPeriod && ofProgram && missed && past) {
+          set(
+            entry.day,
+            entry.program_id,
+            update.status ?? (isToday ? 'planned' : 'missed'),
+          )
           changed += 1
         }
       }

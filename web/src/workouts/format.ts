@@ -52,6 +52,22 @@ export function weekdaysText(
   return days.map((day) => weekdayName(day, language)).join(', ')
 }
 
+/** The text with a capital letter: some languages write days and months small. */
+export function sentence(text: string, language: string): string {
+  return text.charAt(0).toLocaleUpperCase(language) + text.slice(1)
+}
+
+/** The days as a line of its own: "Every day", "Mon, Wed, Fri". */
+export function scheduleText(
+  t: TFunction,
+  language: string,
+  days: readonly number[],
+): string {
+  return days.length === WEEKDAYS.length
+    ? t('workouts.everyDay')
+    : sentence(weekdaysText(days, language), language)
+}
+
 /** "Wed, December 16": a coming day with its weekday. */
 export function dayText(isoDate: string, language: string): string {
   return new Intl.DateTimeFormat(language, {
@@ -71,6 +87,33 @@ export function dateText(isoDate: string, language: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+/** The day after a local date. */
+export function nextDay(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
+}
+
+/** A past day in a sentence: "yesterday", "12 June", "12 June 2025". */
+export function agoText(
+  isoDate: string,
+  today: string,
+  language: string,
+): string {
+  if (nextDay(isoDate) === today) {
+    return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(
+      -1,
+      'day',
+    )
+  }
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'long',
+    year: isoDate.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`))
 }
 
 /** Seconds as "40 s", "2 min" or "1 min 30 s". */

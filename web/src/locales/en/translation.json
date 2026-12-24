@@ -19,11 +19,6 @@
     "keep": "Your data will be kept. You can enable the section again at any time.",
     "skip": "Skip"
   },
-  "home": {
-    "emptyTitle": "No sections yet",
-    "emptyText": "Choose the sections you want to use to see their tasks here.",
-    "openSections": "Choose sections"
-  },
   "sections": {
     "watchlist": {
       "title": "Watchlists",
@@ -249,6 +244,11 @@
     "cancel": "Cancel",
     "close": "Close",
     "saving": "Saving…"
+  },
+  "sortable": {
+    "up": "Move up",
+    "down": "Move down",
+    "moved": "{{name}}: {{place}} of {{total}}"
   },
   "theme": {
     "label": "Theme",
@@ -979,7 +979,8 @@
       "waitingHere": "Saved on this device: it goes to the server once you are back online.",
       "refused": "The workout marks of {{date}} were not saved. {{reason}}",
       "check": "Check"
-    }
+    },
+    "everyDay": "Every day"
   },
   "pwa": {
     "updateText": "A new version is ready",

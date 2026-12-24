@@ -1,10 +1,13 @@
 import { useQueries } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import {
+  type TitleResponse,
   type WatchlistResponse,
   type ListTitlesParams,
   getListTitlesQueryOptions,
 } from '@/api/generated'
 import { isEpisodic } from '@/watchlist/entries/draft'
+
 export type Mode = 'now' | 'unrated'
 export function params(list: WatchlistResponse, mode: Mode): ListTitlesParams {
   return mode === 'now'
@@ -44,7 +47,18 @@ export function useWatchTiles(lists: WatchlistResponse[]) {
       entries.find((item) => isEpisodic(item.kind, item.tmdb_type)) ??
       entries[0],
     count: ratings.reduce((n, q) => n + (q.data?.total ?? 0), 0),
-    pending: queries.some((q) => q.isPending),
-    error: queries.some((q) => q.isError),
+    queries,
   }
+}
+
+/** Where the member is in a series, or what a movie is: "Movie · 2025". */
+export function usePlace() {
+  const { t } = useTranslation()
+  const { t: day } = useTranslation('today')
+  return (entry: TitleResponse) =>
+    entry.season !== null && entry.episode !== null
+      ? day('episode', { season: entry.season, episode: entry.episode })
+      : [t(`entries.kind.${entry.kind}`), entry.year]
+          .filter((part) => part !== null)
+          .join(' · ')
 }
