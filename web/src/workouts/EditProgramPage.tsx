@@ -13,6 +13,7 @@ import { useCurrentUser } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
+import { PageLoading } from '@/components/PageLoading'
 import { BackToSection } from './BackToSection'
 import { useRefreshWorkouts } from './cache'
 import {
@@ -53,7 +54,7 @@ export function EditProgramPage() {
   const query = useGetProgram(programId)
 
   if (query.isPending) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return <PageLoading />
   }
   if (query.isError || query.data.status !== 'active') {
     return (

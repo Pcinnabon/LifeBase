@@ -1,0 +1,185 @@
+import { useState, type ReactNode } from 'react'
+import { Plus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { Section } from '@/api/generated'
+import { Banner } from '@/components/Banner'
+import { Skeleton } from '@/components/Skeleton'
+import { Summary } from '@/components/Summary'
+import { Toaster } from '@/components/Toaster'
+import { showToast } from '@/components/toastStore'
+import { Button } from '@/components/ui/button'
+import { OfflineArt } from '@/illustrations/OfflineArt'
+import { UnavailableArt } from '@/illustrations/UnavailableArt'
+import { BarSave } from '@/layout/BarSave'
+import { BarStrip } from '@/layout/BarStrip'
+import { BarTabs } from '@/layout/BarTabs'
+import { PageBar } from '@/layout/PageBar'
+import { Block, Page, PageHeader, Specimen } from '../parts'
+
+const HERE = '/frame'
+const none = () => undefined
+
+/** A bar out of its page: it does not stick and is cut to a card's corners. */
+function Bar({
+  section,
+  children,
+}: {
+  section?: Section
+  children: ReactNode
+}) {
+  return (
+    <div
+      data-section={section}
+      className="overflow-hidden rounded-xl [&>.page-bar]:static"
+    >
+      {children}
+    </div>
+  )
+}
+
+function Bars() {
+  const { t } = useTranslation('showcase')
+  const [tab, setTab] = useState('all')
+  return (
+    <div className="grid gap-3">
+      <Bar>
+        <PageBar
+          heading={false}
+          title={t('frame.bar.today')}
+          tools={
+            <span className="mr-2 grid size-10 place-items-center rounded-full bg-muted font-medium">
+              A
+            </span>
+          }
+        />
+      </Bar>
+      <Bar>
+        <PageBar
+          heading={false}
+          title={t('frame.bar.details')}
+          back={HERE}
+          tools={<BarSave changed onSave={none} />}
+        />
+      </Bar>
+      <Bar section="watchlist">
+        <PageBar
+          heading={false}
+          section="watchlist"
+          title={t('frame.bar.list')}
+          sub={t('frame.bar.members')}
+          back={HERE}
+          close={HERE}
+          tabs={
+            <BarTabs
+              label={t('frame.bar.list')}
+              current={tab}
+              tabs={(['all', 'want', 'watched'] as const).map((id, index) => ({
+                id,
+                label: t(`frame.bar.${id}`),
+                count: [9, 6, 3][index],
+                onSelect: () => setTab(id),
+              }))}
+              pinned={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('frame.bar.add')}
+                >
+                  <Plus />
+                </Button>
+              }
+            />
+          }
+        />
+      </Bar>
+      <Bar section="workouts">
+        <PageBar
+          heading={false}
+          section="workouts"
+          title={t('frame.bar.workouts')}
+          close={HERE}
+          strip={
+            <BarStrip
+              title={t('frame.bar.offline')}
+              text={t('frame.bar.reconnect')}
+              action={{ label: t('frame.bar.refresh'), onSelect: none }}
+            />
+          }
+        />
+      </Bar>
+    </div>
+  )
+}
+
+/** The top bar, short messages, notices, loading and pages filled with a drawing. */
+export function FramePage() {
+  const { t } = useTranslation('showcase')
+  return (
+    <Page>
+      <PageHeader title={t('frame.title')} intro={t('frame.intro')} />
+      <Block title={t('frame.bar.title')} note={t('frame.bar.note')}>
+        <Bars />
+      </Block>
+      <Block title={t('frame.messages.title')} note={t('frame.messages.note')}>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => showToast({ text: t('frame.messages.saved') })}
+          >
+            {t('frame.messages.short')}
+          </Button>
+          <Button
+            variant="secondary"
+            data-section="workouts"
+            onClick={() =>
+              showToast({
+                text: t('frame.messages.skipped'),
+                section: 'workouts',
+                action: { label: t('frame.messages.undo'), onSelect: none },
+              })
+            }
+          >
+            {t('frame.messages.withAction')}
+          </Button>
+        </div>
+        <Banner
+          action={{ label: t('frame.messages.reload'), onSelect: none }}
+          onClose={none}
+        >
+          {t('frame.messages.version')}
+        </Banner>
+        <Toaster />
+      </Block>
+      <Block title={t('frame.loading.title')} note={t('frame.loading.note')}>
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <Skeleton shape="cards" />
+          <Skeleton shape="rows" count={3} />
+          <Skeleton shape="month" />
+          <Skeleton shape="chart" />
+        </div>
+      </Block>
+      <Block title={t('frame.summary.title')} note={t('frame.summary.note')}>
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Specimen>
+            <Summary
+              art={<UnavailableArt />}
+              title={t('frame.summary.failed')}
+              text={t('frame.summary.failedText')}
+            >
+              <Button>{t('frame.summary.retry')}</Button>
+            </Summary>
+          </Specimen>
+          <Specimen data-section="workouts">
+            <Summary
+              art={<OfflineArt />}
+              title={t('frame.bar.offline')}
+              text={t('frame.summary.offlineText')}
+            >
+              <Button>{t('frame.summary.retry')}</Button>
+            </Summary>
+          </Specimen>
+        </div>
+      </Block>
+    </Page>
+  )
+}

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
@@ -24,16 +24,18 @@ describe('pages and navigation of a signed-in user', () => {
       within(side)
         .getAllByRole('link')
         .map((l) => l.getAttribute('href')),
-    ).toEqual(['/', '/workouts', '/sections'])
+    ).toEqual(['/', '/workouts', '/sections', '/profile'])
     expect(
       within(tabs)
         .getAllByRole('link')
         .map((l) => l.getAttribute('aria-label')),
-    ).toEqual(['Home', 'Sections'])
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
-      'href',
-      '/profile',
-    )
+    ).toEqual(['Today', 'Sections'])
+    // One in the side menu, one on the member's picture.
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Profile' })
+        .map((l) => l.getAttribute('href')),
+    ).toEqual(['/profile', '/profile'])
   })
   it('suggests enabling sections when none are on', async () => {
     fakeApi(demoUser({ enabled_sections: [] }))
@@ -48,14 +50,14 @@ describe('pages and navigation of a signed-in user', () => {
     const calls = fakeApi(demoUser(), fakeWatchlists([]))
     renderRoute('/sections')
     await user.click(
-      await screen.findByRole('button', { name: 'Movies options' }),
+      await screen.findByRole('button', { name: 'Watchlists options' }),
     )
     await user.click(await screen.findByRole('menuitem', { name: 'Disable' }))
     const dialog = await screen.findByRole('dialog')
     expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(0)
     await user.click(within(dialog).getByRole('button', { name: 'Disable' }))
     await user.click(
-      await screen.findByRole('button', { name: /Movies.*Enable/ }),
+      await screen.findByRole('button', { name: /Watchlists.*Enable/ }),
     )
     expect(await screen.findByText('No watchlists yet')).toBeVisible()
     expect(
@@ -90,7 +92,7 @@ describe('pages and navigation of a signed-in user', () => {
       await screen.findByText('Movies, series and anime to watch together.'),
     )
     expect(
-      await screen.findByRole('heading', { name: 'Movies' }),
+      await screen.findByRole('heading', { name: 'Watchlists' }),
     ).toBeInTheDocument()
     expect(screen.getAllByRole('navigation')).toHaveLength(1)
     await user.click(screen.getByRole('link', { name: 'Close section' }))
@@ -111,33 +113,15 @@ describe('pages and navigation of a signed-in user', () => {
     fakeApi(demoUser())
     const user = userEvent.setup()
     renderRoute('/no-such-page')
-    await user.click(
-      await screen.findByRole('link', { name: 'Go to the home page' }),
-    )
+    await user.click(await screen.findByRole('link', { name: 'Go to Today' }))
     expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
-  })
-
-  it('saves the theme chosen in the header to the profile', async () => {
-    const calls = fakeApi(demoUser())
-    const user = userEvent.setup()
-    renderRoute('/')
-    const [toggle] = await screen.findAllByRole('button', { name: 'Theme' })
-    await user.click(toggle)
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Dark' }))
-
-    expect(document.documentElement).toHaveClass('dark')
-    expect(calls).toContainEqual({
-      method: 'PATCH',
-      path: '/api/v1/auth/me',
-      body: { theme: 'dark' },
-    })
   })
 
   it('uses the theme from the profile', async () => {
     fakeApi(demoUser({ theme: 'dark' }))
     renderRoute('/')
     await screen.findByRole('heading', { name: 'Today' })
-    expect(document.documentElement).toHaveClass('dark')
+    await waitFor(() => expect(document.documentElement).toHaveClass('dark'))
   })
 
   it('is translated', async () => {
@@ -145,7 +129,7 @@ describe('pages and navigation of a signed-in user', () => {
     await i18n.changeLanguage('ru')
     renderRoute('/')
     const [side] = await screen.findAllByRole('navigation')
-    expect(within(side).getAllByRole('link')).toHaveLength(4)
+    expect(within(side).getAllByRole('link')).toHaveLength(5)
     expect(document.documentElement.lang).toBe('ru')
   })
 })

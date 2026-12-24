@@ -4,6 +4,7 @@ import { useListProgramSamples } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/Skeleton'
 import { isProgramSample } from './kinds'
 import {
   MAX_PROGRAM_FILE_BYTES,
@@ -48,9 +49,7 @@ export function ProgramChoiceStep({
 
   return (
     <div className="space-y-3">
-      {samples.isPending ? (
-        <p className="text-muted-foreground">{t('common.loading')}</p>
-      ) : null}
+      {samples.isPending ? <Skeleton shape="cards" /> : null}
       {samples.isError ? (
         <p role="alert" className="text-destructive">
           {errorMessage(t, samples.error)}

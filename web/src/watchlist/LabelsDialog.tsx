@@ -22,6 +22,7 @@ import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
 import { useRefreshEntries } from './cache'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Skeleton } from '@/components/Skeleton'
 import { LABEL_CLASSES } from './entries/colors'
 import { LABEL_NAME_MAX_LENGTH } from './limits'
 
@@ -82,7 +83,7 @@ export function LabelsDialog({ watchlistId, open, onOpenChange }: Props) {
             {errorMessage(t, labels.error)}
           </p>
         ) : labels.isPending ? (
-          <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
+          <Skeleton count={3} />
         ) : labels.data.items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {t('entries.labels.empty')}

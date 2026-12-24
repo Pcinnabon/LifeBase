@@ -9,6 +9,8 @@ import { HomeCollection } from '@/pages/HomeCollection'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { PageLoading } from '@/components/PageLoading'
+import { LoadFailed } from '@/components/LoadFailed'
 import { WATCHLISTS_PAGE } from './limits'
 import { WatchlistNameDialog } from './WatchlistNameDialog'
 
@@ -44,18 +46,16 @@ export function WatchlistsPage() {
   const [creating, setCreating] = useState(false)
 
   if (query.isPending) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return (
+      <PageLoading
+        shape="cards"
+        className="mx-auto w-full max-w-2xl px-3 py-6 md:px-6"
+      />
+    )
   }
   if (query.isError) {
     return (
-      <div className="space-y-3">
-        <p role="alert" className="text-destructive">
-          {errorMessage(t, query.error)}
-        </p>
-        <Button variant="secondary" onClick={() => void query.refetch()}>
-          {t('common.retry')}
-        </Button>
-      </div>
+      <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
     )
   }
   const watchlists = query.data.items
@@ -77,7 +77,7 @@ export function WatchlistsPage() {
       data-section="watchlist"
       className="flex flex-1 flex-col gap-4 pb-6"
     >
-      <h1 className="sr-only">{t('nav.movies')}</h1>
+      <h1 className="sr-only">{t(watchlistSection.title)}</h1>
       {!watchlists.length ? (
         <div className="m-auto flex max-w-md flex-col items-center gap-4 p-6 text-center">
           <PopcornIllustration className="h-36 w-full" />

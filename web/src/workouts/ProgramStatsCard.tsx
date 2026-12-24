@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import type { MissedCounts, ProgramStats, StatsBucket } from '@/api/generated'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/Skeleton'
 import { percentText } from './statsFormat'
 
 const StatsChart = lazy(() => import('./StatsChart'))
@@ -120,11 +121,7 @@ export function ProgramStatsCard({
             </div>
           ))}
         </dl>
-        <Suspense
-          fallback={
-            <p className="text-muted-foreground">{t('common.loading')}</p>
-          }
-        >
+        <Suspense fallback={<Skeleton count={2} />}>
           <StatsChart
             parts={stats.parts}
             bucket={bucket}

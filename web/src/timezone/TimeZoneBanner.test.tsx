@@ -34,9 +34,9 @@ async function openHome(timezone: string | null) {
   return calls
 }
 
-const banner = () => screen.queryByRole('region', { name: 'Time zone change' })
+const banner = () => screen.queryByText(/Time zone of this device/)
 
-describe('TimeZonePrompt', () => {
+describe('TimeZoneBanner', () => {
   it('fills an empty profile with the device zone without asking', async () => {
     deviceIn('Asia/Karachi')
     const calls = await openHome(null)
@@ -61,26 +61,25 @@ describe('TimeZonePrompt', () => {
     const calls = await openHome('Asia/Karachi')
 
     expect(
-      await screen.findByText(/another time zone: Asia\/Tokyo/),
-    ).toHaveTextContent('dated by the profile’s time zone, Asia/Karachi')
+      await screen.findByText(/of this device: Asia\/Tokyo/),
+    ).toHaveTextContent('the one in your profile: Asia/Karachi')
     expect(zoneChanges(calls)).toEqual([])
 
-    await events.click(
-      screen.getByRole('button', { name: 'Switch to this time zone' }),
-    )
+    await events.click(screen.getByRole('button', { name: 'Switch' }))
 
     await waitFor(() => {
       expect(banner()).not.toBeInTheDocument()
     })
     expect(zoneChanges(calls)).toEqual([{ timezone: 'Asia/Tokyo' }])
+    expect(await screen.findByText('Time zone updated')).toBeInTheDocument()
   })
 
-  it('remembers "Not now" for that device zone only', async () => {
+  it('remembers closing it for that device zone only', async () => {
     deviceIn('Asia/Tokyo')
     const events = userEvent.setup()
     const calls = await openHome('Asia/Karachi')
 
-    await events.click(await screen.findByRole('button', { name: 'Not now' }))
+    await events.click(await screen.findByRole('button', { name: 'Close' }))
 
     expect(banner()).not.toBeInTheDocument()
     expect(localStorage.getItem(TIMEZONE_PROMPT_STORAGE_KEY)).toBe('Asia/Tokyo')
@@ -93,7 +92,7 @@ describe('TimeZonePrompt', () => {
     await openHome('Asia/Karachi')
 
     expect(
-      await screen.findByText(/another time zone: Europe\/Berlin/),
+      await screen.findByText(/of this device: Europe\/Berlin/),
     ).toBeInTheDocument()
   })
 
@@ -108,9 +107,7 @@ describe('TimeZonePrompt', () => {
       ),
     )
 
-    await events.click(
-      await screen.findByRole('button', { name: 'Switch to this time zone' }),
-    )
+    await events.click(await screen.findByRole('button', { name: 'Switch' }))
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(banner()).toBeInTheDocument()

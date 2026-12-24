@@ -1,4 +1,4 @@
-import { Dumbbell, Film, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Dumbbell, type LucideIcon } from 'lucide-react'
 import type { Section as SectionId } from '@/api/generated'
 
 interface SectionOptions {
@@ -19,7 +19,7 @@ function defineSection<T extends SectionId>(id: T, options: SectionOptions) {
   }
 }
 
-export const watchlist = defineSection('watchlist', { icon: Film })
+export const watchlist = defineSection('watchlist', { icon: Clapperboard })
 export const workouts = {
   ...defineSection('workouts', {
     icon: Dumbbell,

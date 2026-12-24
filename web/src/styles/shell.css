@@ -30,10 +30,6 @@
 }
 /* Neutral outlines disappear in both themes, including portalled dialogs.
    Keep the semantic stroke colours for focus, errors and section selection. */
-:is(.demo-toolbar, .app-toolbar) {
-  height: 4rem;
-  flex-shrink: 0;
-}
 :root,
 .dark {
   --border: transparent;
@@ -53,20 +49,6 @@
 .demo-screen-in {
   animation: demo-screen-in calc(var(--duration-appear) / 1.3)
     var(--motion-ease-out) both;
-}
-
-/* Both parts of the Today header follow a single expansion state. */
-:is(.demo-toolbar, .app-toolbar)[data-section='workouts'],
-:is(.demo-toolbar, .app-toolbar) + [data-tile='primary'] {
-  transition-property: background-color, color;
-  transition-duration: calc(var(--duration-base) * 1.3);
-  transition-timing-function: var(--ease-standard);
-}
-
-:is(.demo-toolbar, .app-toolbar)[data-expanded],
-:is(.demo-toolbar, .app-toolbar)[data-expanded] + [data-tile='primary'] {
-  background-color: var(--tone);
-  color: var(--on-tone);
 }
 
 /* Extend the surface around the rounded top corners of the feed. */

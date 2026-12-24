@@ -3,6 +3,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { SessionGate } from '@/auth/SessionGate'
 import { WelcomePage } from '@/auth/WelcomePage'
 import { AppLayout } from '@/layout/AppLayout'
+import { SectionLayout } from '@/layout/SectionLayout'
 import { SectionsPage } from '@/pages/SectionsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -40,25 +41,33 @@ export const routes: RouteObject[] = [
         element: <AppLayout />,
         children: [
           { index: true, element: <HomePage /> },
-          { path: watchlist.path, element: <WatchlistsPage /> },
-          { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
-          { path: workouts.path, element: <WorkoutsPage /> },
-          { path: workouts.setupPath, element: <WorkoutsSetupRoute /> },
-          { path: 'workouts/order', element: <WorkoutOrderPage /> },
-          { path: 'workouts/new', element: <AddProgramPage /> },
-          { path: 'workouts/practices/new', element: <AddPracticePage /> },
-          { path: 'workouts/archive', element: <ArchivePage /> },
-          { path: 'workouts/calendar', element: <CalendarPage /> },
-          { path: 'workouts/weight', element: <WeightPage /> },
-          { path: 'workouts/stats', element: <StatsPage /> },
           {
-            path: 'workouts/sessions/:sessionId',
-            element: <WorkoutSessionPage />,
-          },
-          { path: 'workouts/programs/:programId', element: <ProgramPage /> },
-          {
-            path: 'workouts/programs/:programId/edit',
-            element: <EditProgramPage />,
+            element: <SectionLayout />,
+            children: [
+              { path: watchlist.path, element: <WatchlistsPage /> },
+              { path: 'watchlist/:watchlistId', element: <WatchlistPage /> },
+              { path: workouts.path, element: <WorkoutsPage /> },
+              { path: workouts.setupPath, element: <WorkoutsSetupRoute /> },
+              { path: 'workouts/order', element: <WorkoutOrderPage /> },
+              { path: 'workouts/new', element: <AddProgramPage /> },
+              { path: 'workouts/practices/new', element: <AddPracticePage /> },
+              { path: 'workouts/archive', element: <ArchivePage /> },
+              { path: 'workouts/calendar', element: <CalendarPage /> },
+              { path: 'workouts/weight', element: <WeightPage /> },
+              { path: 'workouts/stats', element: <StatsPage /> },
+              {
+                path: 'workouts/sessions/:sessionId',
+                element: <WorkoutSessionPage />,
+              },
+              {
+                path: 'workouts/programs/:programId',
+                element: <ProgramPage />,
+              },
+              {
+                path: 'workouts/programs/:programId/edit',
+                element: <EditProgramPage />,
+              },
+            ],
           },
           {
             path: 'sections',

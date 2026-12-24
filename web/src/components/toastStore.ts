@@ -1,0 +1,41 @@
+import { useSyncExternalStore } from 'react'
+
+export interface ToastMessage {
+  id: number
+  text: string
+  /** The section whose colour the glyph takes. */
+  section?: string
+  action?: { label: string; onSelect: () => void }
+}
+
+let current: ToastMessage | null = null
+let lastId = 0
+const listeners = new Set<() => void>()
+
+function set(next: ToastMessage | null): void {
+  current = next
+  for (const listener of listeners) listener()
+}
+
+/** A short message over the page. A new one takes the place of the one on the screen. */
+export function showToast(message: Omit<ToastMessage, 'id'>): void {
+  lastId += 1
+  set({ ...message, id: lastId })
+}
+
+/** Removes a message; one that has already been replaced stays. */
+export function hideToast(id: number): void {
+  if (current?.id === id) set(null)
+}
+
+export function useToastMessage(): ToastMessage | null {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    () => current,
+  )
+}

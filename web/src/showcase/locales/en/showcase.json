@@ -121,7 +121,8 @@
     "selection": "Choices",
     "overlays": "Dialogs and sheets",
     "cards": "Cards",
-    "sections": "Section colours"
+    "sections": "Section colours",
+    "frame": "Bars, messages, loading"
   },
   "controls": {
     "expand": "Full screen",
@@ -721,5 +722,48 @@
     "newNick": "Save nickname",
     "demoDate": "Demo version",
     "editPhoto": "Change picture"
+  },
+  "frame": {
+    "title": "Bars, messages, loading",
+    "intro": "What every page shares: the top bar, short messages, notices, loading and pages filled with a drawing.",
+    "bar": {
+      "title": "The top bar",
+      "note": "White on shared pages, in the section’s colour inside a section. A tick saves a page that edits something; it appears with the first change.",
+      "today": "Today",
+      "details": "Personal details",
+      "list": "Movie night",
+      "members": "5 people",
+      "all": "All",
+      "want": "Want",
+      "watched": "Watched",
+      "add": "Add a title",
+      "workouts": "Workouts",
+      "offline": "You’re offline",
+      "reconnect": "Reconnect to make changes",
+      "refresh": "Refresh"
+    },
+    "messages": {
+      "title": "Messages and notices",
+      "note": "A short message leaves after 3.5 seconds, one with an action after 6. A notice on Today stays until it is answered or closed.",
+      "short": "Show a message",
+      "withAction": "Show one with an action",
+      "saved": "Changes saved",
+      "skipped": "Workout skipped",
+      "undo": "Undo",
+      "version": "A new version is ready",
+      "reload": "Reload"
+    },
+    "loading": {
+      "title": "Loading",
+      "note": "Grey shapes stand where the content will be; one light runs over all of them."
+    },
+    "summary": {
+      "title": "Pages filled with a drawing",
+      "note": "A page that did not load, being offline, nothing here yet. The whole page takes one colour.",
+      "failed": "Could not load",
+      "failedText": "Something went wrong on the server. Try again.",
+      "offlineText": "Reconnect to see this page.",
+      "retry": "Try again"
+    }
   }
 }

@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
+import { Skeleton } from '@/components/Skeleton'
 import { kgNumber, signedKgNumber } from './bodyWeight'
 import { dateText } from './format'
 import { PeriodPicker } from './PeriodPicker'
@@ -43,7 +44,7 @@ export function StatsPage() {
       <PeriodPicker value={period} onChange={setPeriod} />
 
       {stats.isPending ? (
-        <p className="text-muted-foreground">{t('common.loading')}</p>
+        <Skeleton shape="chart" />
       ) : stats.isError ? (
         <p role="alert" className="text-destructive">
           {errorMessage(t, stats.error)}
@@ -175,7 +176,7 @@ function WeightSummary({ period }: { period: Period }) {
       </CardHeader>
       <CardContent className="space-y-3">
         {weight.isPending ? (
-          <p className="text-muted-foreground">{t('common.loading')}</p>
+          <Skeleton shape="chart" />
         ) : weight.isError ? (
           <p role="alert" className="text-destructive">
             {errorMessage(t, weight.error)}

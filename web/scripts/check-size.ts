@@ -14,8 +14,9 @@ const KB = 1024
 const BUDGET = {
   // Scripts the first page loads (the entry script and its preloaded chunks).
   initialJs: 295,
-  // Stylesheets the first page loads.
-  initialCss: 20,
+  // Stylesheets the first page loads. Raised from 20 in step 11.3: the new frame and the
+  // drawings arrive while the old pages keep their classes until steps 11.4 and 11.5.
+  initialCss: 24,
   // Every script of the build, also pages loaded on demand (charts, editor).
   allJs: 440,
   // Font files stored on the device by the service worker (Latin and Cyrillic).

@@ -5,6 +5,8 @@ import { useGetWorkoutsToday, type TodayProgram } from '@/api/generated'
 import { useCurrentUser, useSaveProfile } from '@/auth/session'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { PageLoading } from '@/components/PageLoading'
+import { LoadFailed } from '@/components/LoadFailed'
 import { useBegin } from './useBegin'
 import { workoutTitle } from './place'
 
@@ -16,8 +18,12 @@ export function WorkoutOrderPage() {
   const order = profile.workout_program_order ?? []
   const today = useGetWorkoutsToday()
   const save = useSaveProfile()
-  if (today.isPending) return <p>{t('common.loading')}</p>
-  if (today.isError) return <p role="alert">{errorMessage(t, today.error)}</p>
+  if (today.isPending) return <PageLoading />
+  if (today.isError) {
+    return (
+      <LoadFailed error={today.error} onRetry={() => void today.refetch()} />
+    )
+  }
   const rank = new Map(order.map((id, index) => [id, index]))
   const programs = today.data.programs
     .filter((item) => item.kind === 'program')

@@ -77,9 +77,7 @@ describe('a workout without a network', () => {
     expect(
       screen.getByText(/Saved on this device/, { selector: 'p' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/1 workout change waits to be sent/),
-    ).toBeInTheDocument()
+    expect(screen.getByText('1 change will sync later')).toBeInTheDocument()
     for (const [name, number, total] of [
       ['Push-ups', 1, 3],
       ['Push-ups', 2, 3],
@@ -97,15 +95,13 @@ describe('a workout without a network', () => {
     await events.click(screen.getByRole('button', { name: 'Finish' }))
     const card = await screen.findByRole('region', { name: 'Today' })
     expect(await within(card).findByText('Counted')).toBeInTheDocument()
-    expect(
-      screen.getByText(/6 workout changes wait to be sent/),
-    ).toBeInTheDocument()
+    expect(screen.getByText('6 changes will sync later')).toBeInTheDocument()
     const offline = calls.length
 
     await backOnline(network)
 
     await waitFor(() =>
-      expect(screen.queryByText(/wait to be sent/)).not.toBeInTheDocument(),
+      expect(screen.queryByText(/will sync later/)).not.toBeInTheDocument(),
     )
     const sent = calls
       .slice(offline)
@@ -150,32 +146,31 @@ describe('a workout without a network', () => {
     await screen.findByRole('heading', { name: 'Day A · Push-ups' })
     await events.click(setCell('Push-ups', 1, 3))
     await waitFor(() =>
-      expect(
-        screen.getByText(/2 workout changes wait to be sent/),
-      ).toBeInTheDocument(),
+      expect(screen.getByText('2 changes will sync later')).toBeInTheDocument(),
     )
     network.refuse = 'workout_exists'
     const offline = calls.length
 
     await backOnline(network)
 
-    // The outbox reports the rejection and the page refetches the missing
-    // workout independently. Both alerts can already be visible on first render.
-    const refusal =
-      /^The workout marks of \w+ \d+, \d{4} were not saved\. This program already has a workout today\.$/
+    // The outbox reports the rejection, and the page finds out that there is no such
+    // workout.
+    expect(
+      await screen.findByText(
+        /^The workout marks of \w+ \d+, \d{4} were not saved\. This program already has a workout today\.$/,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Check' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/workouts\/calendar\?month=\d{4}-\d{2}$/),
+    )
     const missing = 'This workout was not found.'
-    await waitFor(() => {
-      const alerts = screen.getAllByRole('alert')
-      expect(alerts).toHaveLength(2)
-      expect(alerts.map((alert) => alert.textContent)).toEqual(
-        expect.arrayContaining([expect.stringMatching(refusal), missing]),
-      )
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent(missing)
     // The ticks of the refused workout are dropped with it.
     expect(calls.slice(offline).some((call) => call.method === 'PUT')).toBe(
       false,
     )
-    expect(screen.queryByText(/wait to be sent/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/will sync later/)).not.toBeInTheDocument()
     await events.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() =>
       expect(screen.queryByText(/were not saved/)).not.toBeInTheDocument(),
@@ -200,7 +195,7 @@ describe('a workout without a network', () => {
     expect(
       within(card).getByRole('button', { name: 'Start workout' }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/wait to be sent/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/will sync later/)).not.toBeInTheDocument()
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
   })
 
@@ -216,7 +211,9 @@ describe('a workout without a network', () => {
     await events.click(
       await screen.findByRole('link', { name: 'Close section' }),
     )
-    await events.click(await screen.findByRole('link', { name: 'Profile' }))
+    // The side menu and the picture in the bar both lead there.
+    const [profile] = await screen.findAllByRole('link', { name: 'Profile' })
+    await events.click(profile)
 
     await events.click(await screen.findByRole('button', { name: 'Sign out' }))
 

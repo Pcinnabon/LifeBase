@@ -73,7 +73,7 @@ describe('OnboardingPage', () => {
     })
     expect(
       await screen.findByRole('heading', {
-        name: resources.ru.translation.home.title,
+        name: resources.ru.translation.nav.today,
       }),
     ).toBeInTheDocument()
   })

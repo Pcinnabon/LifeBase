@@ -1,161 +1,101 @@
-import { useListWatchlists } from '@/api/generated'
-import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { useCurrentUser } from '@/auth/session'
 import { Logo } from '@/components/Logo'
-import { Tone } from '@/components/Tone'
-import { OfflineNotice } from '@/pwa/OfflineNotice'
-import { OutboxStatus } from '@/workouts/OutboxStatus'
-import { TimeZonePrompt } from '@/timezone/TimeZonePrompt'
-import { SECTIONS } from '@/sections'
-import { navItems, type NavItem } from './navigation'
-import { Toolbar } from './Toolbar'
+import { Toaster } from '@/components/Toaster'
+import { useDeviceTimeZone } from '@/timezone/useDeviceTimeZone'
+import { useSendOutbox } from '@/workouts/useSendOutbox'
+import { CloseTargetContext } from './closeTarget'
+import { isFullScreen, navItems, sectionAt, type NavItem } from './navigation'
 
-function MenuLink({
-  item,
-  mobile = false,
-}: {
-  item: NavItem
-  mobile?: boolean
-}) {
+function SideMenu({ items }: { items: NavItem[] }) {
   const { t } = useTranslation()
-  const Icon = item.icon
-  const section = SECTIONS.find((s) => s.path === item.path)
-  const label = t(section?.id === 'watchlist' ? 'nav.movies' : item.labelKey)
   return (
-    <NavLink
-      to={item.path}
-      end={item.path === '/'}
-      aria-label={label}
-      className={
-        mobile
-          ? 'relative flex min-h-12 flex-1 items-center justify-center aria-[current]:text-on-primary-container'
-          : 'flex min-h-12 items-center gap-3 rounded-md px-2 font-medium hover:bg-muted aria-[current]:bg-primary-container aria-[current]:text-on-primary-container'
-      }
-    >
-      <span
-        data-section={section?.id}
-        className={section ? 'rounded-md bg-tone p-1 text-on-tone' : 'p-1'}
-      >
-        <Icon className="size-5" />
-      </span>
-      {!mobile && label}
-    </NavLink>
+    <aside className="side-menu sticky top-0 hidden h-dvh w-56 shrink-0 flex-col overflow-auto bg-card px-3.5 pt-[env(safe-area-inset-top)] md:flex">
+      <div className="mx-2 mb-3.5 flex h-16 shrink-0 items-center gap-2 font-heading font-bold">
+        <Logo size={32} />
+        LifeBase
+      </div>
+      <nav aria-label={t('nav.label')} className="grid gap-1.5">
+        {items.map(({ path, icon: Icon, labelKey, section }) => (
+          <NavLink
+            key={path}
+            to={path}
+            end={path === '/'}
+            data-section={section}
+            className="flex h-12 items-center gap-3.5 rounded-md px-3.5 font-medium transition-colors duration-(--duration-fast) hover:bg-muted aria-[current]:bg-tone-container aria-[current]:text-on-tone-container"
+          >
+            <Icon className="size-5.5" />
+            {t(labelKey)}
+          </NavLink>
+        ))}
+      </nav>
+    </aside>
   )
 }
 
-export function AppLayout() {
+/** Phones: Today and the sections. The profile opens from the picture in the top bar. */
+function BottomBar({ items }: { items: NavItem[] }) {
   const { t } = useTranslation()
-  const { t: member } = useTranslation('member')
   const { pathname } = useLocation()
-  const user = useCurrentUser()
-  const items = navItems(user.enabled_sections)
-  const section = SECTIONS.find(
-    (s) => pathname === s.path || pathname.startsWith(s.path + '/'),
-  )
-  const home = pathname === '/'
-  const catalog = pathname === '/sections'
-  const profile = pathname === '/profile' || pathname.startsWith('/profile/')
-  const nestedProfile = profile && pathname !== '/profile'
-  const [origin, setOrigin] = useState('/')
-  const entry = catalog ? '/sections' : '/'
-  if (!section && origin !== entry) setOrigin(entry)
-  const fullscreen =
-    /^\/workouts\/(setup|new|practices\/new|programs\/[^/]+\/edit|sessions\/[^/]+)$/.test(
-      pathname,
-    )
-  // A single list opens directly, so Back would redirect to the same page.
-  const lists = useListWatchlists(WATCHLISTS_PAGE, {
-    query: { enabled: false },
-  })
-  const onlyList = section?.id === 'watchlist' && lists.data?.total === 1
-  const back =
-    section && !onlyList && section.path !== pathname
-      ? section.path
-      : nestedProfile
-        ? pathname.slice(0, pathname.lastIndexOf('/'))
-        : undefined
-  const titles: Record<string, string> = {
-    details: member('details'),
-    avatar: t('profile.avatar'),
-    interface: member('interface'),
-    account: t('profile.accountTitle'),
-    about: t('profile.about.title'),
-  }
-  const title = profile
-    ? (titles[pathname.split('/').at(-1) ?? ''] ?? t('nav.profile'))
-    : catalog
-      ? t('nav.sections')
-      : section
-        ? t(section.id === 'watchlist' ? 'nav.movies' : section.title)
-        : ''
-  const tabs = home || catalog || pathname === '/profile'
+  const tabs = items.filter(({ path }) => path === '/' || path === '/sections')
+  const open = tabs.findIndex(({ path }) => path === pathname)
   return (
-    <div
-      className={`flex bg-background pt-[env(safe-area-inset-top)] text-foreground ${home ? 'h-dvh overflow-hidden' : 'min-h-dvh'}`}
-    >
-      {!fullscreen && (
-        <aside className="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] w-48 shrink-0 flex-col overflow-auto bg-card p-3 md:flex">
-          <div className="mb-4 flex items-center gap-2 p-2 font-heading font-bold">
-            <Logo size={32} />
-            LifeBase
-          </div>
-          <nav aria-label={t('nav.label')} className="flex flex-col gap-1">
-            {items.map((item) => (
-              <MenuLink key={item.path} item={item} />
-            ))}
-          </nav>
-        </aside>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {!home && !fullscreen && title && (
-          <Toolbar
-            title={title}
-            back={back}
-            close={section ? origin : undefined}
-            profile={profile}
+    <nav aria-label={t('nav.label')} className="bottom-bar md:hidden">
+      <div className="relative grid grid-cols-2 justify-items-center">
+        {open < 0 ? null : (
+          <span
+            aria-hidden="true"
+            className="bottom-bar-line"
+            style={{ translate: `${open * 100}% 0` }}
           />
         )}
-        <main
-          data-section={section?.id}
-          className={
-            home
-              ? 'flex min-h-0 flex-1 flex-col'
-              : pathname === '/watchlist'
-                ? 'flex flex-1 flex-col'
-                : 'mx-auto w-full max-w-6xl flex-1 px-3 py-5 md:px-6'
-          }
-        >
-          <OfflineNotice />
-          <OutboxStatus />
-          <TimeZonePrompt />
-          <Tone section={section?.id}>
-            <Outlet />
-          </Tone>
-        </main>
-        {tabs && (
-          <nav
-            aria-label={t('nav.label')}
-            className="sticky bottom-0 z-10 shrink-0 bg-card px-2 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))] md:hidden"
+        {tabs.map(({ path, icon: Icon, labelKey }) => (
+          <NavLink
+            key={path}
+            to={path}
+            end
+            aria-label={t(labelKey)}
+            className="grid h-18 w-19 place-items-center text-muted-foreground transition-colors duration-(--duration-base) aria-[current]:text-on-primary-container"
           >
-            <div className="relative flex gap-2">
-              {!profile && (
-                <span
-                  aria-hidden
-                  className={`pointer-events-none absolute inset-y-0 left-0 w-[calc(50%-0.25rem)] rounded-md bg-primary-container transition-transform duration-(--duration-base) ease-standard ${catalog ? 'translate-x-[calc(100%+0.5rem)]' : 'translate-x-0'}`}
-                />
-              )}
-              {items
-                .filter((i) => i.path === '/' || i.path === '/sections')
-                .map((item) => (
-                  <MenuLink key={item.path} item={item} mobile />
-                ))}
-            </div>
-          </nav>
-        )}
+            <Icon className="size-5.5" />
+          </NavLink>
+        ))}
       </div>
-    </div>
+    </nav>
+  )
+}
+
+/**
+ * What stays around the pages of the portal: the side menu of a computer, the bottom bar
+ * of a phone on the shared screens, and short messages. A page draws its own top bar
+ * (Page.tsx).
+ */
+export function AppLayout() {
+  const { pathname } = useLocation()
+  const user = useCurrentUser()
+  useSendOutbox()
+  useDeviceTimeZone()
+  const items = navItems(user.enabled_sections)
+  // Close leaves a section for the shared screen it was opened from.
+  const [origin, setOrigin] = useState('/')
+  const entry = pathname === '/sections' ? '/sections' : '/'
+  if (!sectionAt(pathname) && origin !== entry) setOrigin(entry)
+  const tabs = ['/', '/sections', '/profile'].includes(pathname)
+  return (
+    <CloseTargetContext value={origin}>
+      <div
+        data-app=""
+        className={`flex min-h-dvh bg-background text-foreground transition-colors duration-(--duration-sheet)`}
+      >
+        {isFullScreen(pathname) ? null : <SideMenu items={items} />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Outlet />
+          {tabs ? <BottomBar items={items} /> : null}
+        </div>
+        <Toaster />
+      </div>
+    </CloseTargetContext>
   )
 }

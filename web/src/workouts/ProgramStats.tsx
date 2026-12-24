@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useGetWorkoutStats } from '@/api/generated'
 import { errorMessage } from '@/i18n/errors'
+import { Skeleton } from '@/components/Skeleton'
 import { PeriodPicker } from './PeriodPicker'
 import { ProgramStatsCard } from './ProgramStatsCard'
 import type { Period } from './statsFormat'
@@ -27,7 +28,7 @@ export function ProgramStats({ programId }: { programId: string }) {
     )
   }
   if (!stats.data || !item) {
-    return <p className="text-muted-foreground">{t('common.loading')}</p>
+    return <Skeleton shape="chart" />
   }
   return (
     <ProgramStatsCard

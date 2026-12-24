@@ -9,6 +9,7 @@ import { EntrySheet } from '@/watchlist/entries/EntrySheet'
 import { useEntries } from '@/watchlist/entries/useEntries'
 import { posterUrl } from '@/watchlist/entries/posters'
 import { errorMessage } from '@/i18n/errors'
+import { Skeleton } from '@/components/Skeleton'
 
 function Progress({ entry }: { entry: TitleResponse }) {
   const { t } = useTranslation()
@@ -35,7 +36,7 @@ function Group({
   const { t } = useTranslation()
   const query = useEntries(params(list, mode))
   if (query.error) return <p role="alert">{errorMessage(t, query.error)}</p>
-  if (!query.data) return <p>{t('common.loading')}</p>
+  if (!query.data) return <Skeleton count={2} />
   return (
     <>
       {query.data.pages

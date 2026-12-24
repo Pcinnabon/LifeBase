@@ -2,12 +2,25 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as outbox from '@/workouts/outbox'
+import { AppUpdate } from './AppUpdate'
 import { resetAppStart } from './appStart'
 import { useHoldAppUpdate } from './hold'
 import * as register from './register'
 import { UpdateBanner } from './UpdateBanner'
+import { resetUpdateOffer } from './updateOffer'
+
+/** The app looks after new versions, Today offers them. */
+function App() {
+  return (
+    <>
+      <AppUpdate />
+      <UpdateBanner />
+    </>
+  )
+}
 
 beforeEach(() => {
+  resetUpdateOffer()
   resetAppStart()
   // The member is already using the app: a new version is offered, not applied.
   fireEvent.pointerDown(window)
@@ -30,24 +43,25 @@ function Hold({ active }: { active: boolean }) {
 
 describe('UpdateBanner', () => {
   it('stays hidden without a new version', () => {
-    render(<UpdateBanner />)
+    render(<App />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('offers a new version and reloads into it', async () => {
     const apply = newVersion()
-    render(<UpdateBanner />)
-    expect(
-      screen.getByText('A new version of LifeBase is ready.'),
-    ).toBeInTheDocument()
+    render(<App />)
+    expect(screen.getByText('A new version is ready')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(apply).toHaveBeenCalledOnce()
   })
 
-  it('goes away with "Later" until the next launch', async () => {
+  it('stays away after it is closed, also when Today opens again', async () => {
     const apply = newVersion()
-    render(<UpdateBanner />)
-    await userEvent.click(screen.getByRole('button', { name: 'Later' }))
+    const { rerender } = render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    rerender(<AppUpdate />)
+    rerender(<App />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(apply).not.toHaveBeenCalled()
   })
@@ -57,14 +71,14 @@ describe('UpdateBanner', () => {
     const { rerender } = render(
       <>
         <Hold active />
-        <UpdateBanner />
+        <App />
       </>,
     )
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     rerender(
       <>
         <Hold active={false} />
-        <UpdateBanner />
+        <App />
       </>,
     )
     expect(screen.getByRole('status')).toBeInTheDocument()
@@ -78,7 +92,7 @@ describe('UpdateBanner', () => {
     it('applies a new version at once, without the banner', async () => {
       vi.spyOn(outbox, 'changesWaiting').mockResolvedValue(false)
       const apply = newVersion()
-      render(<UpdateBanner />)
+      render(<App />)
       await waitFor(() => expect(apply).toHaveBeenCalledOnce())
       expect(screen.queryByRole('status')).not.toBeInTheDocument()
     })
@@ -86,9 +100,9 @@ describe('UpdateBanner', () => {
     it('offers it instead while workout changes wait to be sent', async () => {
       const waiting = vi.spyOn(outbox, 'changesWaiting').mockResolvedValue(true)
       const apply = newVersion()
-      render(<UpdateBanner />)
+      render(<App />)
       await waitFor(() => expect(waiting).toHaveBeenCalled())
-      expect(screen.getByRole('status')).toBeInTheDocument()
+      expect(await screen.findByRole('status')).toBeInTheDocument()
       expect(apply).not.toHaveBeenCalled()
     })
 
@@ -98,7 +112,7 @@ describe('UpdateBanner', () => {
       render(
         <>
           <Hold active />
-          <UpdateBanner />
+          <App />
         </>,
       )
       await new Promise((resolve) => setTimeout(resolve, 0))
@@ -109,7 +123,7 @@ describe('UpdateBanner', () => {
     it('offers it once the member has tapped something', () => {
       fireEvent.pointerDown(window)
       const apply = newVersion()
-      render(<UpdateBanner />)
+      render(<App />)
       expect(screen.getByRole('status')).toBeInTheDocument()
       expect(apply).not.toHaveBeenCalled()
     })

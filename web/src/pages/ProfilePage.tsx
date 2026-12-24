@@ -21,6 +21,7 @@ import {
   useLeavePortal,
 } from '@/auth/session'
 import { useRequestAccountDeletion } from '@/api/generated'
+import { Page } from '@/layout/Page'
 import { useOutbox } from '@/workouts/outbox'
 import { Identity, Preferences } from '@/profile/ProfileFields'
 import { ProfileAvatar } from '@/profile/ProfileAvatar'
@@ -142,8 +143,12 @@ export function ProfilePage() {
     </div>
   )
   return (
-    <div className="@container">
-      <div className="grid items-start gap-6 pt-5 @4xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.2fr)]">
+    <Page
+      title={selected ? labels[selected] : t('nav.profile')}
+      back={selected ? pathname.slice(0, pathname.lastIndexOf('/')) : '/'}
+      className="@container max-w-6xl px-3 md:px-6"
+    >
+      <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.2fr)]">
         {menu}
         <section
           className={`min-w-0 space-y-5 rounded-lg border bg-card p-4 @2xl:p-6 ${selected ? '' : 'hidden @4xl:block'}`}
@@ -184,7 +189,7 @@ export function ProfilePage() {
         error={signOut.error}
         onConfirm={() => signOut.mutate({ data: null })}
       />
-    </div>
+    </Page>
   )
 }
 function Account() {

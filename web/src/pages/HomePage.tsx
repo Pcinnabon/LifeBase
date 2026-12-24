@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ChevronRight } from 'lucide-react'
@@ -10,7 +11,12 @@ import {
   useListWatchlists,
 } from '@/api/generated'
 import { Button } from '@/components/ui/button'
-import { TodayLayout } from '@/layout/TodayLayout'
+import { PageLoading } from '@/components/PageLoading'
+import { Skeleton } from '@/components/Skeleton'
+import { Page } from '@/layout/Page'
+import { UpdateBanner } from '@/pwa/UpdateBanner'
+import { TimeZoneBanner } from '@/timezone/TimeZoneBanner'
+import { RefusedChanges } from '@/workouts/RefusedChanges'
 import { enabledSections } from '@/sections'
 import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { HomeWorkout, HomeWeight } from '@/workouts/HomeSummary'
@@ -18,6 +24,25 @@ import { isMissed } from '@/workouts/calendarStatus'
 import { useWatchTiles } from './useWatchTiles'
 import { HomeCollection } from './HomeCollection'
 import { isFirstVisit } from './HomeVisit'
+
+/** The frame of Today: the bar, the main task joined to it, and what needs an answer. */
+function Today({ hero, children }: { hero?: ReactNode; children: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <Page
+      title={t('nav.today')}
+      profile
+      hero={hero}
+      section={hero ? 'workouts' : undefined}
+      className="px-3 md:px-6"
+    >
+      <UpdateBanner />
+      <TimeZoneBanner />
+      <RefusedChanges />
+      {children}
+    </Page>
+  )
+}
 
 export function HomePage() {
   const user = useCurrentUser()
@@ -29,41 +54,39 @@ export function HomePage() {
     : []
   if (tasks.length)
     return (
-      <TodayLayout>
-        <div className="mx-auto grid max-w-2xl gap-3">
-          {tasks.map(({ id, path, icon: Icon, title }) => (
-            <Link
-              key={id}
-              data-section={id}
-              to={path}
-              className="flex items-center gap-3 rounded-lg border bg-card p-4 text-left font-medium"
-            >
-              <span className="rounded-md bg-tone-container p-3 text-on-tone-container">
-                <Icon />
-              </span>
-              <span className="flex-1">
-                {id === 'watchlist'
-                  ? day('create')
-                  : day('setup', { section: t(title) })}
-              </span>
-              <ChevronRight />
-            </Link>
-          ))}
-          <p className="text-sm text-muted-foreground">{day('todayOnly')}</p>
-        </div>
-      </TodayLayout>
+      <Today>
+        {tasks.map(({ id, path, icon: Icon, title }) => (
+          <Link
+            key={id}
+            data-section={id}
+            to={path}
+            className="flex items-center gap-3 rounded-lg border bg-card p-4 text-left font-medium"
+          >
+            <span className="rounded-md bg-tone-container p-3 text-on-tone-container">
+              <Icon />
+            </span>
+            <span className="flex-1">
+              {id === 'watchlist'
+                ? day('create')
+                : day('setup', { section: t(title) })}
+            </span>
+            <ChevronRight />
+          </Link>
+        ))}
+        <p className="text-sm text-muted-foreground">{day('todayOnly')}</p>
+      </Today>
     )
   if (!sections.length)
     return (
-      <TodayLayout>
-        <div className="mx-auto max-w-2xl space-y-3 rounded-lg bg-card p-5">
+      <Today>
+        <div className="space-y-3 rounded-lg bg-card p-5">
           <h2 className="font-heading font-bold">{t('home.emptyTitle')}</h2>
           <p>{t('home.emptyText')}</p>
           <Button asChild variant="secondary">
             <Link to="/sections">{t('home.openSections')}</Link>
           </Button>
         </div>
-      </TodayLayout>
+      </Today>
     )
   return <TodayTasks />
 }
@@ -79,7 +102,6 @@ function nextTask(items: TodayProgram[], kind: TodayProgram['kind']) {
 function TodayTasks() {
   const { enabled_sections: enabled, workout_program_order: order } =
     useCurrentUser()
-  const { t } = useTranslation()
   const { t: day } = useTranslation('today')
   const workouts = enabled.includes('workouts')
   const today = useGetWorkoutsToday({ query: { enabled: workouts } })
@@ -159,17 +181,19 @@ function TodayTasks() {
   const failed = queries.some((q) => q.isError) || films.error
   const pending = queries.some((q) => q.isPending) || films.pending
   return (
-    <TodayLayout hero={hero}>
-      <div className="mx-auto grid max-w-2xl gap-3">
-        {tiles}
-        {failed ? (
-          <p role="alert">{day('failed')}</p>
-        ) : pending ? (
-          <p role="status">{t('common.loading')}</p>
+    <Today hero={hero}>
+      {tiles}
+      {failed ? (
+        <p role="alert">{day('failed')}</p>
+      ) : pending ? (
+        hero || tiles.length ? (
+          <Skeleton shape="cards" count={1} />
         ) : (
-          !hero && !tiles.length && <h2>{day('done')}</h2>
-        )}
-      </div>
-    </TodayLayout>
+          <PageLoading shape="cards" />
+        )
+      ) : (
+        !hero && !tiles.length && <h2>{day('done')}</h2>
+      )}
+    </Today>
   )
 }

@@ -9,6 +9,7 @@ import {
 } from '@/api/generated'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { Skeleton } from '@/components/Skeleton'
 import { EntryCard } from './EntryCard'
 import { EntryFiltersBar } from './EntryFiltersBar'
 import { AddEntryDialog } from './AddEntryDialog'
@@ -55,7 +56,7 @@ export function EntryList({ watchlist }: { watchlist: WatchlistResponse }) {
         onChange={onChange}
       />
       {entries.isPending ? (
-        <p className="text-muted-foreground">{t('common.loading')}</p>
+        <Skeleton count={6} />
       ) : entries.isError ? (
         <div className="space-y-3">
           <p role="alert" className="text-destructive">
@@ -101,12 +102,11 @@ export function EntryList({ watchlist }: { watchlist: WatchlistResponse }) {
         </>
       )}
       <EntrySheet entry={opened} onClose={() => setOpened(null)} />
-      {/* Above the bottom tabs on phones, in the corner on wider screens. */}
       <Button
         type="button"
 
         onClick={() => setAdding(true)}
-        className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 h-12 rounded-full px-5 shadow-lg md:right-8 md:bottom-8"
+        className="fixed right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-20 h-12 rounded-full px-5 shadow-lg md:right-8 md:bottom-8"
       >
         <Plus className="size-5" />
         {t('entries.add.button')}
