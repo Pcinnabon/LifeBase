@@ -214,15 +214,17 @@ groupOf(18, "SHARE.labels", "SHARE.list", (p) => {
   for (const edit of [false, true]) {
     const title = edit ? "Изменить метку|Edit label" : "Новая метка|New label";
     p(edit ? "edit" : "new", title, () =>
-      sheet(
+      over(
         "SHARE.labels",
-        title,
-        field("Название|Name", edit ? "На вечер|Movie night" : ""),
-        j("palette"),
-        go("Сохранить|Save", "SHARE.labels"),
-        edit
-          ? del("Удалить|Delete", "SHARE.labels.delete")
-          : ghost("Отмена|Cancel", "SHARE.labels"),
+        h(
+          "sheet",
+          t(title),
+          field("Название|Name", edit ? "На вечер|Movie night" : "") +
+            j("palette") +
+            go("Сохранить|Save", "SHARE.labels") +
+            (edit ? del("Удалить|Delete", "SHARE.labels.delete") : ""),
+          t("Закрыть|Close"),
+        ),
       ),
     );
   }

@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -105,8 +105,13 @@ function Progress({ title, actions, readOnly }: PartProps) {
         </Link>
       )}
       {readOnly || title.status !== 'now' ? null : (
-        <Button variant="secondary" onClick={() => void actions.nextEpisode()}>
-          {t('card.next')}
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label={t('card.next')}
+          onClick={() => void actions.nextEpisode()}
+        >
+          <Plus />
         </Button>
       )}
     </div>

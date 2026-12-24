@@ -272,9 +272,13 @@ if (order) {
           h("journey.record", r("Шарада", "Charade"), "1963", r("Комедия · Детектив", "Comedy · Mystery")) +
             h("journey.scale") +
             '<div class="app-pair">' +
-            DS.button("finish", r("Закончить", "Finish"), "ghost") +
+            DS.button("previousFilm", r("Назад", "Back"), "ghost").replace(
+              "<button",
+              "<button disabled",
+            ) +
             DS.button("skipFilm", r("Пропустить", "Skip"), "soft") +
             "</div>",
+          r("Закрыть", "Close"),
         ).replace('class="app-sheet"', 'class="app-sheet watchlist"');
       break;
     case 13:

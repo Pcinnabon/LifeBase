@@ -38,8 +38,18 @@
   add(
     "block",
     "Группа параметров",
-    (title = "Жанры", content = "Комедия") =>
-      `<section class="cin-block"><b>${title}</b><div>${content}</div></section>`,
+    (title = "Жанры", content = "Комедия", after = "") =>
+      `<section class="cin-block"><b>${title}</b><div>${content}</div>${after}</section>`,
+  );
+  // Under two rows of genres: opens the rest.
+  add(
+    "unfold",
+    "Показать остальные жанры",
+    (label = "Ещё 21") =>
+      '<button class="cin-unfold" aria-expanded="false">' +
+      label +
+      art.ChevronDown +
+      "</button>",
   );
   add(
     "loading",
@@ -140,7 +150,7 @@
       "</button>" +
       (readonly
         ? ""
-        : DS.button("nextEpisode", words[2], "soft").replace(
+        : DS.button("nextEpisode", art.Plus, "soft", words[2]).replace(
             "<button",
             '<button data-jump="W3.episode"',
           )) +
@@ -156,23 +166,6 @@
       "</span>" +
       DS.button("showMore", label, "soft") +
       "</div>",
-  );
-  // The film rated a moment ago: a tap goes back to fix its rating.
-  add(
-    "before",
-    "Прошлая оценка",
-    (name = "Шарада", value = 8, label = "Исправить") =>
-      '<button class="cin-before" style="' +
-      score(value) +
-      '" data-jump="W2.rating.back">' +
-      art.Undo +
-      "<span>" +
-      label +
-      ": " +
-      name +
-      "</span><b>" +
-      value +
-      "</b></button>",
   );
   add(
     "status",
@@ -239,7 +232,7 @@
     en
       ? ["Want", "Watching", "Paused", "Watched"]
       : personal
-        ? ["Хочу", "Смотрю", "Пауза", "Посмотрел"]
+        ? ["Хочу", "Смотрю", "Пауза", "Просмотрено"]
         : ["Хотим", "Смотрим", "Пауза", "Посмотрели"];
   DS.watchStatuses = statuses;
   // Shared by the list board and by the dialogs that open over it.

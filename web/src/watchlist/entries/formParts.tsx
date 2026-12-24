@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TitleKind, TitleStatus, useListWatchlistLabels } from '@/api/generated'
 import { ChoiceChip } from '@/components/Choices'
@@ -7,7 +7,6 @@ import { Textarea } from '@/components/ui/textarea'
 import type { Voice } from '../voice'
 import { ALL_LABELS } from '../limits'
 import { LABEL_CLASSES } from './colors'
-import { useGenres } from './useGenres'
 
 /** Parts shared by the filters, the form of a new title and the form of an old one. */
 
@@ -15,16 +14,25 @@ import { useGenres } from './useGenres'
 export function ChoiceGroup({
   label,
   children,
+  rows,
+  after,
 }: {
   label: string
   children: ReactNode
+  /** The box with the options. */
+  rows?: Ref<HTMLDivElement>
+  /** Under the options. */
+  after?: ReactNode
 }) {
   return (
     <div role="group" aria-label={label} className="grid gap-2">
       <h2 className="font-sans text-[0.9375rem]/5 font-bold tracking-normal">
         {label}
       </h2>
-      <div className="-mr-2 flex flex-wrap gap-x-1 gap-y-2">{children}</div>
+      <div ref={rows} className="-mr-2 flex flex-wrap gap-x-1 gap-y-2">
+        {children}
+      </div>
+      {after}
     </div>
   )
 }
@@ -51,31 +59,6 @@ export function KindChips({
           onSelect={() => onChange(kind)}
         >
           {t(`entries.kind.${kind}`)}
-        </ChoiceChip>
-      ))}
-    </ChoiceGroup>
-  )
-}
-
-export function GenreChips({
-  chosen,
-  onToggle,
-}: {
-  chosen: readonly string[]
-  onToggle: (genreId: string) => void
-}) {
-  const { t } = useTranslation('watchlist')
-  const genres = useGenres()
-  if (genres.length === 0) return null
-  return (
-    <ChoiceGroup label={t('edit.genres')}>
-      {genres.map(({ id, name }) => (
-        <ChoiceChip
-          key={id}
-          selected={chosen.includes(id)}
-          onSelect={() => onToggle(id)}
-        >
-          {name}
         </ChoiceChip>
       ))}
     </ChoiceGroup>

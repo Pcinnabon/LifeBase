@@ -151,7 +151,8 @@
 }
 .title-status {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* A long word gets more room than a short one. */
+  grid-template-columns: repeat(4, auto);
   gap: 4px;
 }
 .title-status button {

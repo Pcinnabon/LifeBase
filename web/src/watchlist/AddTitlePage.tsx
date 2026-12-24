@@ -27,12 +27,8 @@ import { Page } from '@/layout/Page'
 import { addAddress, listAddress, titleAddress } from './addresses'
 import { useRefreshEntries } from './cache'
 import { isNumberWrong, localToday, toggle } from './entries/draft'
-import {
-  GenreChips,
-  KindChips,
-  LabelChips,
-  StatusChoice,
-} from './entries/formParts'
+import { GenreChips } from './entries/GenreChips'
+import { KindChips, LabelChips, StatusChoice } from './entries/formParts'
 import { PosterShot } from './entries/Poster'
 import { useGenres } from './entries/useGenres'
 import { inText } from './entries/words'

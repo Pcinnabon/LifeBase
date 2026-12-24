@@ -6,7 +6,8 @@ import { ChoiceChip } from '@/components/Choices'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { extraFilterCount, listParams, type EntryFilters } from './filters'
-import { ChoiceGroup, GenreChips, KindChips, LabelChips } from './formParts'
+import { ChoiceGroup, KindChips, LabelChips } from './formParts'
+import { GenreChips } from './GenreChips'
 
 /** From the usual orders to the rare ones. */
 const ORDER = [
@@ -85,12 +86,6 @@ function Filters({
           {t('filters.all')}
         </ChoiceChip>
       </KindChips>
-      <GenreChips
-        chosen={draft.genre ? [draft.genre] : []}
-        onToggle={(genre) =>
-          set({ genre: genre === draft.genre ? undefined : genre })
-        }
-      />
       <ChoiceGroup label={t('filters.mine')}>
         {[false, true].map((notRatedByMe) => (
           <ChoiceChip
@@ -107,6 +102,13 @@ function Filters({
         chosen={draft.label ? [draft.label] : []}
         onToggle={(label) =>
           set({ label: label === draft.label ? undefined : label })
+        }
+      />
+      {/* The longest group is the last one: the short ones are in sight at once. */}
+      <GenreChips
+        chosen={draft.genre ? [draft.genre] : []}
+        onToggle={(genre) =>
+          set({ genre: genre === draft.genre ? undefined : genre })
         }
       />
       {/* Always in reach, however many genres and labels there are. */}

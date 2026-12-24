@@ -4,8 +4,10 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { swipeToClose } from '@/components/swipeToClose'
 import { useTone } from '@/components/useTone'
 import { Button } from '@/components/ui/button'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 
 function Dialog({
   ...props
@@ -47,28 +49,40 @@ function DialogOverlay({
   )
 }
 
+/** Where a sheet lies on the bottom edge (the breakpoint `md`). */
+const PHONE = '(width < 47.5rem)'
+
 /**
  * A window over the page. A question is a narrow window in the middle. A form or a list
  * is a `sheet`: it rises from the bottom edge of a phone and stands in the middle of a
- * wider screen. Buttons go one under another, the main one first. The cross is for a
- * window without a button that closes it.
+ * wider screen. Buttons go one under another, the main one first.
+ *
+ * On a phone a sheet follows the finger down and closes. Its handle shows that and is
+ * also the button that closes it for a screen reader, a keyboard or a tap. Elsewhere a
+ * window without a button that closes it has a cross (`showCloseButton`).
  */
 function DialogContent({
   className,
   children,
   sheet = false,
+  swipe = sheet,
   showCloseButton = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   sheet?: boolean
+  /** False for a long form: a pull meant to scroll it would lose what was entered. */
+  swipe?: boolean
   showCloseButton?: boolean
 }) {
   const { t } = useTranslation()
   const section = useTone()
+  const phone = useMediaQuery(PHONE)
+  const handle = phone && swipe
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={handle ? swipeToClose : undefined}
         data-slot="dialog-content"
         data-section={section}
         data-sheet={sheet || undefined}
@@ -89,14 +103,22 @@ function DialogContent({
           // The last button is only text: it brings its own air.
           'has-[[data-slot=dialog-footer]>[data-variant=ghost]:last-child]:pb-3',
           sheet
-            ? 'w-[min(30rem,92vw)] max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:px-4 max-md:pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-md:duration-(--duration-sheet) max-md:ease-sheet max-md:data-open:fade-in-100 max-md:data-open:slide-in-from-bottom max-md:data-closed:fade-out-100 max-md:data-closed:slide-out-to-bottom md:data-open:zoom-in-[0.96] md:data-closed:zoom-out-[0.96]'
+            ? 'flex w-[min(30rem,92vw)] flex-col *:shrink-0 max-md:inset-x-0 max-md:top-auto max-md:bottom-0 max-md:w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:px-4 max-md:pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-md:duration-(--duration-sheet) max-md:ease-sheet max-md:data-open:fade-in-100 max-md:data-open:slide-in-from-bottom max-md:data-closed:fade-out-100 max-md:data-closed:slide-out-to-bottom md:data-open:zoom-in-[0.96] md:data-closed:zoom-out-[0.96]'
             : 'w-[min(22.5rem,90%)] data-open:zoom-in-[0.96] data-closed:zoom-out-[0.96]',
           className,
         )}
         {...props}
       >
+        {handle ? (
+          // Stays at the top edge while a long sheet is scrolled under it.
+          <DialogPrimitive.Close
+            data-slot="sheet-handle"
+            aria-label={t('common.close')}
+            className="sticky -top-6 z-10 -mx-4 -mt-6 -mb-4 grid h-6 place-items-center bg-popover outline-none before:h-1 before:w-9 before:rounded-full before:bg-(--outline) focus-visible:before:outline-2 focus-visible:before:outline-offset-3 focus-visible:before:outline-focus"
+          />
+        ) : null}
         {children}
-        {showCloseButton && (
+        {showCloseButton && !handle && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"

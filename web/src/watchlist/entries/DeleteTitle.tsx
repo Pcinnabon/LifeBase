@@ -1,4 +1,4 @@
-import { Ellipsis } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDeleteTitle, type TitleResponse } from '@/api/generated'
@@ -9,7 +9,7 @@ import { useOnline } from '@/pwa/online'
 import { useRefreshEntries } from '../cache'
 import type { Voice } from '../voice'
 
-/** The rare action of a title: three dots that ask whether to delete it. */
+/** Deletes a title, after a question. */
 export function DeleteTitle({
   title,
   voice,
@@ -49,7 +49,7 @@ export function DeleteTitle({
           setAsking(true)
         }}
       >
-        <Ellipsis />
+        <Trash2 />
       </Button>
       <ConfirmDialog
         open={asking}

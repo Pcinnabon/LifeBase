@@ -48,7 +48,7 @@ export function ExerciseDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent sheet className="md:w-[min(42rem,92vw)]">
+      <DialogContent sheet swipe={false} className="md:w-[min(42rem,92vw)]">
         <DialogHeader>
           <DialogTitle>
             {isNew

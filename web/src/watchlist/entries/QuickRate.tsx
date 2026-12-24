@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { listTitles, rateTitle, type TitleResponse } from '@/api/generated'
@@ -15,7 +14,6 @@ import {
 import { errorMessage } from '@/i18n/errors'
 import { useRefreshEntries } from '../cache'
 import { addWatchlistTexts } from '../texts'
-import { scoreStyle } from './colors'
 import { PosterShot } from './Poster'
 import { RatingRibbon } from './RatingRibbon'
 import { useTitleWords } from './words'
@@ -41,7 +39,7 @@ export function QuickRateSheet({
 }: QueueProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent sheet className="gap-5">
+      <DialogContent sheet showCloseButton className="gap-5">
         <Queue {...queue} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
@@ -96,9 +94,6 @@ function Queue({
       ) : (
         <DialogDescription>{s('quick.done')}</DialogDescription>
       )}
-      <Button variant="secondary" onClick={onClose}>
-        {t('common.close')}
-      </Button>
     </>
   )
 }
@@ -110,6 +105,7 @@ function Rating({
   titles: TitleResponse[]
   onClose: () => void
 }) {
+  const { t: common } = useTranslation()
   const { t } = useTranslation('watchlist')
   const { full } = useTitleWords()
   const refresh = useRefreshEntries()
@@ -119,8 +115,6 @@ function Rating({
   const [chosen, setChosen] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
   const title = titles[position]
-  const before = titles.at(position - 1)
-  const beforeRating = position > 0 && before ? given[before.id] : undefined
 
   function next(ratings: Partial<Record<string, number>>) {
     setFailed(false)
@@ -156,7 +150,7 @@ function Rating({
 
   return (
     <>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3 md:pr-10">
         <DialogTitle>{t('quick.title')}</DialogTitle>
         <DialogDescription className="shrink-0">
           {t('quick.progress', {
@@ -186,39 +180,30 @@ function Rating({
         value={chosen ?? given[title.id] ?? null}
         onChange={(rating) => void rate(rating)}
       />
-      {before && beforeRating !== undefined ? (
-        <button
-          type="button"
-          disabled={chosen !== null}
-          onClick={() => {
-            setFailed(false)
-            setPosition(position - 1)
-          }}
-          style={scoreStyle(beforeRating)}
-          className="flex h-12 w-full items-center gap-2.5 rounded-md text-left text-[0.9375rem]/5 outline-none focus-visible:outline-2 focus-visible:outline-focus"
-        >
-          <Undo2 aria-hidden="true" className="size-5 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">
-            {t('quick.before', { title: before.title })}
-          </span>
-          <b className="rating-mark">{beforeRating}</b>
-        </button>
-      ) : null}
       {failed ? (
         <p role="alert" className="text-sm/5 text-destructive">
           {t('quick.failed')}
         </p>
       ) : null}
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="ghost" onClick={onClose}>
-          {t('quick.finish')}
+        <Button
+          variant="ghost"
+          disabled={position === 0 || chosen !== null}
+          onClick={() => {
+            setFailed(false)
+            setPosition(position - 1)
+          }}
+        >
+          {common('common.back')}
         </Button>
         <Button
           variant="secondary"
           disabled={chosen !== null}
           onClick={() => next(given)}
         >
-          {t('quick.skip')}
+          {given[title.id] === undefined
+            ? t('quick.skip')
+            : common('common.next')}
         </Button>
       </div>
     </>
