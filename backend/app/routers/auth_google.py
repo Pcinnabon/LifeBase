@@ -52,12 +52,17 @@ def _back_to_site(
     error: ErrorCode | None = None,
     path: str = AFTER_SIGN_IN_PATH,
     detail: str = "",
+    deletion_cancelled: bool = False,
 ) -> RedirectResponse:
     """Return the browser to the site; a refusal is logged with its code (no personal
-    data), so a failed sign-in can be explained later."""
+    data), so a failed sign-in can be explained later. `deletion_cancelled` lets the site
+    say that the account stays."""
     if error is not None:
         logger.info("Google sign-in refused: %s%s", error.value, detail)
-    query = f"?{urlencode({'sign_in_error': error.value})}" if error else ""
+    params = {"sign_in_error": error.value} if error else {}
+    if deletion_cancelled:
+        params["deletion_cancelled"] = "1"
+    query = f"?{urlencode(params)}" if params else ""
     response = RedirectResponse(settings.public_url + path + query, status_code=302)
     delete_cookie(response, FLOW_COOKIE, settings)
     delete_cookie(response, INVITE_COOKIE, settings)
@@ -123,7 +128,9 @@ def callback(
     """Google sends the browser back here. Signs the user in and returns them to the site.
 
     Every failure redirects to the site with `?sign_in_error=<code>`. With an invite
-    that the person has not joined by yet, the browser goes to the invite page.
+    that the person has not joined by yet, the browser goes to the invite page. A person
+    who asked to delete the account keeps it by signing in before the deletion is due; the
+    site then gets `?deletion_cancelled=1`.
     """
     config = _configured(settings)
     if config is None:
@@ -153,7 +160,7 @@ def callback(
             public_url=settings.public_url,
             secret_key=secret_key,
         )
-        user = resolve_user(
+        signed_in = resolve_user(
             db,
             provider=Provider.GOOGLE,
             subject=identity.subject,
@@ -171,11 +178,12 @@ def callback(
         )
         return _back_to_site(settings, sign_in_error.code, detail=detail)
 
+    user = signed_in.user
     tokens = create_session(db, user, ClientType.WEB, secret_key)
     db.commit()
     path = AFTER_SIGN_IN_PATH
     if invite is not None and not used_by(db, invite, user.id):
         path = INVITE_PAGE_PATH + invite
-    response = _back_to_site(settings, path=path)
+    response = _back_to_site(settings, path=path, deletion_cancelled=signed_in.deletion_cancelled)
     set_session_cookies(response, tokens, settings)
     return response

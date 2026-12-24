@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
+import { Field } from '@/components/Field'
 import { USERNAME_MAX_LENGTH } from '@/profile/limits'
 import type { UsernameStatus } from '@/profile/usernameStatus'
 
 /**
- * The nickname input with "@" in front and a line saying whether the nickname is
+ * The nickname field with "@" in front and a line saying whether the nickname is
  * free. `action` (a Save button) sits next to the input.
  */
 export function UsernameField({
@@ -18,6 +16,7 @@ export function UsernameField({
   disabled,
   action,
   hint,
+  problem,
 }: {
   id: string
   value: string
@@ -26,6 +25,8 @@ export function UsernameField({
   disabled?: boolean
   action?: ReactNode
   hint?: string
+  /** What the server said about this nickname on saving. */
+  problem?: string
 }) {
   const { t } = useTranslation()
   const messages: Record<UsernameStatus, string> = {
@@ -34,45 +35,40 @@ export function UsernameField({
     checking: t('username.checking'),
     available: t('username.available'),
     taken: t('username.taken'),
+    offline: t('username.offline'),
+    failed: t('username.failed'),
   }
-  const problem = status === 'taken' || (status === 'invalid' && value !== '')
+  const message = problem ?? messages[status]
+  const bad =
+    problem !== undefined ||
+    status === 'taken' ||
+    status === 'offline' ||
+    status === 'failed' ||
+    (status === 'invalid' && value !== '')
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{t('username.label')}</Label>
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-          >
-            @
-          </span>
-          <Input
-            id={id}
-            className="pl-7"
-            value={value}
-            maxLength={USERNAME_MAX_LENGTH}
-            autoCapitalize="none"
-            autoComplete="off"
-            spellCheck={false}
-            disabled={disabled}
-            aria-invalid={problem}
-            aria-describedby={`${id}-status`}
-            onChange={(event) => onChange(event.target.value)}
-          />
-        </div>
-        {action}
-      </div>
-      <p
-        id={`${id}-status`}
-        aria-live="polite"
-        className={cn(
-          'text-xs',
-          problem ? 'text-destructive' : 'text-muted-foreground',
-        )}
-      >
-        {messages[status]}
-      </p>
+    <div className="flex items-end gap-2">
+      <Field
+        id={id}
+        className="flex-1"
+        label={t('username.label')}
+        prefix="@"
+        value={value}
+        maxLength={USERNAME_MAX_LENGTH}
+        autoCapitalize="none"
+        autoComplete="off"
+        spellCheck={false}
+        disabled={disabled}
+        hint={
+          status === 'available' ? (
+            <span className="text-on-primary-container">{message}</span>
+          ) : (
+            message
+          )
+        }
+        error={bad ? message : undefined}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {action}
     </div>
   )
 }

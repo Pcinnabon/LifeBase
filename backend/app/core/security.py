@@ -88,9 +88,9 @@ cookie_scheme = _AccessTokenCookie(
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-# What a user whose account is scheduled for deletion may still do: see their profile
-# (it shows the deletion date) and cancel the deletion. Sign-in, refresh and sign-out
-# are public endpoints and work as usual.
+# Asking for a deletion ends every session, and signing in again cancels it. A session that
+# is left all the same (a sign-in at the very moment of the request) may only read the
+# profile, by which the website signs it out, and cancel.
 ALLOWED_WHILE_DELETION_PENDING = frozenset(
     {("GET", "/api/v1/auth/me"), ("DELETE", "/api/v1/auth/me/deletion")}
 )

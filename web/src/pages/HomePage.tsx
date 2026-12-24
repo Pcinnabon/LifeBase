@@ -18,6 +18,7 @@ import { UpdateBanner } from '@/pwa/UpdateBanner'
 import { TimeZoneBanner } from '@/timezone/TimeZoneBanner'
 import { RefusedChanges } from '@/workouts/RefusedChanges'
 import { enabledSections } from '@/sections'
+import { InviteDialog } from '@/watchlist/InviteDialog'
 import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { HomeWorkout, HomeWeight } from '@/workouts/HomeSummary'
 import { isMissed } from '@/workouts/calendarStatus'
@@ -40,6 +41,7 @@ function Today({ hero, children }: { hero?: ReactNode; children: ReactNode }) {
       <TimeZoneBanner />
       <RefusedChanges />
       {children}
+      <InviteDialog />
     </Page>
   )
 }

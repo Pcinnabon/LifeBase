@@ -27,11 +27,11 @@
   "sections": {
     "watchlist": {
       "title": "Watchlists",
-      "summary": "Movies, series and anime to watch together."
+      "summary": "Movies and shows for you and friends"
     },
     "workouts": {
       "title": "Workouts",
-      "summary": "Your program, sets, body weight and progress."
+      "summary": "Sessions, schedule and progress"
     }
   },
   "watchlist": {
@@ -91,14 +91,18 @@
   },
   "invite": {
     "title": "You are invited to a watchlist",
-    "signInText": "Sign in to see who invited you and to join.",
-    "invites": "<strong>{{name}}</strong> (@{{username}}) invites you to a watchlist",
+    "name": "{{name}}",
+    "invites": "{{name}} invites you to a watchlist",
     "invitesUnknown": "You are invited to a watchlist",
-    "accept": "Join the watchlist",
+    "visible": "Members will see your name, username, avatar and ratings.",
+    "accept": "Join",
     "notNow": "Not now",
-    "alreadyMember": "You are already in this watchlist.",
-    "open": "Open the watchlist",
-    "home": "Go to the home page"
+    "joined": "You joined {{name}}",
+    "alreadyMember": "You’re already a member",
+    "open": "Open the list",
+    "ended": "This invitation has ended",
+    "endedText": "It expired or was already used. Ask for a new one.",
+    "gotIt": "Got it"
   },
   "entries": {
     "status": {
@@ -265,16 +269,21 @@
     "text": "The address may have a typo, or the page was deleted.",
     "home": "Go to Today"
   },
+  "start": {
+    "opening": "Opening LifeBase",
+    "failed": "LifeBase didn’t load",
+    "failedText": "This is usually brief. Please try again.",
+    "offlineText": "Nothing is saved on this device yet. Connect to the internet."
+  },
   "auth": {
     "signInWithGoogle": "Sign in with Google",
-    "consent": "By signing in, you agree to the <policy>privacy policy</policy>.",
     "signOut": "Sign out"
   },
   "profile": {
     "displayName": "Display name",
     "avatar": "Avatar",
     "avatarOption": "Avatar {{number}}",
-    "identityTitle": "Name, nickname and avatar",
+    "identityTitle": "Name, username and avatar",
     "uploadAvatar": "Upload a picture",
     "removeAvatar": "Remove picture",
     "avatarHint": "JPEG, PNG or WebP up to 5 MB. It is cut to a square. Or choose one of the pictures below.",
@@ -284,7 +293,7 @@
     "accountTitle": "Account",
     "signedInAs": "Signed in as {{email}}",
     "deleteTitle": "Delete account",
-    "deleteText": "The account and all its data are deleted 30 days later. Until then you can cancel by signing in again.",
+    "deleteText": "You’ll be signed out immediately. If you sign in again within 30 days, the deletion is cancelled automatically. After that the account and all its data are deleted.",
     "deleteConfirm": "Type your email to confirm",
     "deleteAccount": "Delete account",
     "signOutWaitingTitle": "Sign out with unsent marks?",
@@ -303,31 +312,40 @@
     }
   },
   "username": {
-    "label": "Nickname",
-    "rules": "3–30 Latin letters, digits or underscores.",
+    "label": "Username",
+    "rules": "Use 3–30 letters A–Z, numbers or underscores.",
     "checking": "Checking…",
-    "available": "This nickname is free.",
-    "taken": "This nickname is taken.",
-    "onboardingHint": "Unique, so people can tell who is who. You can change it later in the profile.",
+    "available": "This username is available.",
+    "taken": "This username is taken. Try another.",
+    "onboardingHint": "Others can identify you by your username. You can change it in your profile.",
     "changeLimit": "Unique, so people can tell who is who. It can be changed once every 30 days.",
-    "changeAvailableAt": "You can change your nickname again on {{date}}."
+    "changeAvailableAt": "You can change your username again on {{date}}.",
+    "offline": "Offline. Could not check your username.",
+    "failed": "Could not check your username.",
+    "conflict": "Someone just took this username. Choose another. Your other choices are still in the draft."
   },
   "onboarding": {
     "step": "Step {{current}} of {{total}}",
     "skip": "Skip",
     "finish": "Finish",
     "welcome": "Welcome to LifeBase",
-    "nameHint": "Other people in your shared lists see this name.",
-    "avatarHint": "You can upload your own picture later in the profile.",
+    "nameHint": "Members of your shared watchlists see this name.",
     "lookTitle": "Language and theme",
     "sectionsTitle": "Sections",
-    "sectionsHint": "Choose what you want to use. You can pick nothing now and turn sections on later in the profile."
+    "resumed": "Picking up where you left off",
+    "choose": "Choose what you want to use. You can leave them all off.",
+    "later": "You can change this later in Sections.",
+    "failed": "Could not save your profile. Try again.",
+    "offline": "Offline. Your draft is on this device. Retry when connected.",
+    "leaveTitle": "Sign out?",
+    "leaveText": "Your setup draft will be removed from this device.",
+    "stay": "Stay",
+    "done": "Profile ready",
+    "doneText": "You can change your settings in your profile."
   },
   "deletion": {
-    "pendingTitle": "Your account is scheduled for deletion",
-    "pendingText": "Your account and all its data will be deleted on {{date}}. Until then you can cancel the deletion and keep using the portal.",
-    "cancel": "Cancel deletion",
-    "scheduled": "Your account will be deleted on {{date}}. To cancel, sign in again before then."
+    "scheduled": "Your account will be deleted on {{date}}. Sign in before then and the deletion is cancelled.",
+    "cancelled": "Account deletion cancelled"
   },
   "tmdb": {
     "title": "Movie data",
@@ -343,7 +361,7 @@
     },
     "collected": {
       "title": "What we store",
-      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, nickname, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, and the invitations you create.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
+      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, and the invitations you create.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
     },
     "purposes": {
       "title": "Why, and on what basis",
@@ -351,7 +369,7 @@
     },
     "visible": {
       "title": "Who can see what",
-      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, nickname, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name and nickname on the invitation. Your personal sections, such as workouts, are visible only to you."
+      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name and username on the invitation. Your personal sections, such as workouts, are visible only to you."
     },
     "storage": {
       "title": "Where it is kept",
@@ -371,7 +389,7 @@
     },
     "deletion": {
       "title": "Deleting your account",
-      "text": "You can delete your account in the profile. It is deleted with all its data 30 days later; until then you can cancel by signing in. Copies in backups disappear when those backups expire, within about three months."
+      "text": "You can delete your account in the profile. It is deleted with all its data 30 days later; signing in before then cancels the deletion. Copies in backups disappear when those backups expire, within about three months."
     },
     "rights": {
       "title": "Your rights",
@@ -391,6 +409,56 @@
       "notSet": "The contact for privacy questions is not set on this server yet."
     }
   },
+  "terms": {
+    "title": "Terms of use",
+    "updated": "Last updated: {{date}}",
+    "intro": "These are the simple rules of LifeBase. By using the site, you accept them.",
+    "about": {
+      "title": "What LifeBase is",
+      "text": "A personal, non-commercial project for friends and family: shared watchlists, workouts and body weight. It is free and has no ads."
+    },
+    "access": {
+      "title": "Who can use it",
+      "text": "You need an invitation and a Google account to sign in. LifeBase is not meant for children under 16."
+    },
+    "account": {
+      "title": "Your account",
+      "text": "Your account is for you alone, so don’t share access to it. You can delete it in your profile."
+    },
+    "shared": {
+      "title": "Shared watchlists",
+      "text": "Members of a watchlist see and change its entries, notes and labels, and see each other’s ratings. Add only what you are happy to share."
+    },
+    "rules": {
+      "title": "What is not allowed",
+      "text": "Breaking the law or other people’s rights, disrupting the site, getting around access limits and collecting data automatically. Access may be closed for this."
+    },
+    "health": {
+      "title": "Workouts and health",
+      "text": "LifeBase helps you keep records but gives no medical advice. You choose how hard to train. If you are not sure exercise is safe for you, ask a doctor."
+    },
+    "films": {
+      "title": "Film data",
+      "text": "Descriptions and posters come from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."
+    },
+    "data": {
+      "title": "Your data",
+      "text": "What you add stays yours. The privacy policy explains what we store and who can see it."
+    },
+    "service": {
+      "title": "How the site works",
+      "text": "We make backups, but we can’t promise that the site is always available and free of errors. Features may change. If the project closes, members are told in advance."
+    },
+    "changes": {
+      "title": "Changes to these terms",
+      "text": "When these terms change, the date at the top changes too. Members are told about significant changes before they take effect."
+    },
+    "contact": {
+      "title": "Contact",
+      "text": "Questions about these terms:",
+      "notSet": "The contact for questions about the terms is not set on this server yet."
+    }
+  },
   "errors": {
     "bad_request": "The request could not be processed.",
     "not_authenticated": "Please sign in to continue.",
@@ -403,20 +471,20 @@
     "service_unavailable": "The service is temporarily unavailable. Please try again later.",
     "http_error": "The server answered with an error. Please try again later.",
     "sign_in_unavailable": "Sign-in is not available right now.",
-    "sign_in_cancelled": "Sign-in was cancelled.",
+    "sign_in_cancelled": "Sign-in cancelled. You can try again.",
     "sign_in_failed": "Sign-in failed. Please try again.",
     "email_not_verified": "Your Google account email is not verified.",
-    "registration_closed": "Registration is closed. Ask the administrator for access.",
+    "registration_closed": "This account has no access. Open an invitation or switch accounts.",
     "account_disabled": "Your account is disabled.",
     "account_conflict": "This Google account is already linked to another user.",
     "csrf_failed": "The request was blocked for security reasons. Reload the page and try again.",
     "network": "No connection to the server. Check your internet connection.",
-    "account_pending_deletion": "Your account is scheduled for deletion. Cancel the deletion to use the portal again.",
+    "account_pending_deletion": "This account is being deleted. It is too late to cancel.",
     "email_mismatch": "This is not the email of your account.",
     "file_too_large": "The file is too large. The limit is 5 MB.",
     "unsupported_image": "This file is not a supported picture. Use JPEG, PNG or WebP.",
-    "username_taken": "This nickname is taken. Choose another one.",
-    "username_change_too_soon": "The nickname was changed recently. Try again later.",
+    "username_taken": "This username is taken. Choose another one.",
+    "username_change_too_soon": "The username was changed recently. Try again later.",
     "watchlist_not_found": "This list does not exist or you are not in it.",
     "watchlist_owner_only": "Only the owner of the list can do this.",
     "watchlist_limit_reached": "You have reached the maximum number of lists. Delete one you no longer need.",
@@ -460,12 +528,6 @@
     "plan_shift_not_found": "This plan shift was not found.",
     "plan_shift_not_latest": "Only the latest shift can be undone, before the next workout.",
     "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong."
-  },
-  "welcome": {
-    "about": "A private portal for friends and family, open by invitation.",
-    "watchlists": "Shared watchlists: movies, series and anime to watch together, with statuses, everyone's ratings and labels.",
-    "workouts": "Workouts: your own programs and practices on your days, with timers, a calendar and statistics.",
-    "privacy": "Privacy policy"
   },
   "workouts": {
     "programs": "Your programs",

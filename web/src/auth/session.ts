@@ -15,6 +15,9 @@ import { announceSignOut, forgetSavedData } from '@/api/persist'
 /** Query parameter the backend adds when Google sign-in fails (the error code). */
 export const SIGN_IN_ERROR_PARAM = 'sign_in_error'
 
+/** Query parameter the backend adds when signing in cancelled the account's deletion. */
+export const DELETION_CANCELLED_PARAM = 'deletion_cancelled'
+
 /** Address that starts Google sign-in: a full page navigation, not an API call. */
 export const GOOGLE_SIGN_IN_URL = '/api/v1/auth/google/start'
 
@@ -77,6 +80,8 @@ export function useLeavePortal(): (state?: WelcomeState) => void {
 /** What the welcome screen may be told by the page that sent the user there. */
 export interface WelcomeState {
   deletionScheduledAt?: string
+  /** The session has ended by itself. */
+  expired?: boolean
 }
 
 /** Signs out; the welcome screen opens even if the server could not be reached. */

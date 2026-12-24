@@ -38,38 +38,29 @@ describe('the invite page', () => {
       screen.getByRole('link', { name: 'Sign in with Google' }),
     ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
     const events = userEvent.setup()
-    await events.click(screen.getByRole('link', { name: /privacy policy/ }))
-    await events.click(
-      await screen.findByRole('button', { name: 'Back to welcome' }),
-    )
+    await events.click(screen.getByRole('link', { name: 'Privacy Policy' }))
+    await events.click(screen.getAllByRole('button', { name: 'Back' })[0])
     expect(
       await screen.findByRole('link', { name: 'Sign in with Google' }),
     ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
   })
 
-  it('shows who invites where, and joining opens the watchlist', async () => {
+  it('asks over Today who invites where, and joining says so', async () => {
     const calls = fakeApi(
       demoUser(),
       fakeWatchlists([], { previews: { abc123: preview() } }),
     )
     const events = userEvent.setup()
-    renderRoute('/invite/abc123')
+    const { router } = renderRoute('/invite/abc123')
 
-    expect(
-      await screen.findByRole('heading', { name: 'Movie night' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/invites you to a watchlist/)).toHaveTextContent(
-      'Demo Friend (@demo_friend) invites you to a watchlist',
-    )
-    expect(screen.getByText('2 people')).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Movie night' })
+    expect(router.state.location.pathname).toBe('/')
+    expect(dialog).toHaveTextContent('Demo Friend invites you to a watchlist')
+    expect(dialog).toHaveTextContent('Members will see your name')
 
-    await events.click(
-      screen.getByRole('button', { name: 'Join the watchlist' }),
-    )
-    // The watchlist's own page, with the new member counted.
-    expect(
-      await screen.findByRole('button', { name: '3 people' }),
-    ).toBeInTheDocument()
+    await events.click(within(dialog).getByRole('button', { name: 'Join' }))
+    expect(await screen.findByText('You joined Movie night')).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(calls).toContainEqual({
       method: 'POST',
       path: '/api/v1/invites/abc123/accept',
@@ -81,44 +72,76 @@ describe('the invite page', () => {
     ).toBeGreaterThan(1)
   })
 
-  it('says when the user is already in the watchlist', async () => {
-    fakeApi(
-      demoUser(),
-      fakeWatchlists([], {
-        previews: { abc123: preview({ already_member: true, inviter: null }) },
-      }),
-    )
-    renderRoute('/invite/abc123')
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'You are already in this watchlist.',
-    )
+  it('leads a member to the watchlist', async () => {
+    const invite = preview({ already_member: true, inviter: null })
+    fakeApi(demoUser(), fakeWatchlists([], { previews: { abc123: invite } }))
+    const events = userEvent.setup()
+    const { router } = renderRoute('/invite/abc123')
+    const dialog = await screen.findByRole('dialog', { name: 'Movie night' })
+    expect(dialog).toHaveTextContent('You’re already a member')
     expect(
-      screen.getByText('You are invited to a watchlist'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Open the watchlist' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Join the watchlist' }),
+      within(dialog).queryByRole('button', { name: 'Join' }),
     ).not.toBeInTheDocument()
+    await events.click(
+      within(dialog).getByRole('button', { name: 'Open the list' }),
+    )
+    expect(router.state.location.pathname).toBe(
+      `/watchlist/${invite.watchlist_id}`,
+    )
   })
 
   it('explains a link that does not work', async () => {
     fakeApi(demoUser(), fakeWatchlists([]))
+    const events = userEvent.setup()
     renderRoute('/invite/expired')
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'already used, revoked or has expired',
-    )
     expect(
-      screen.getByRole('link', { name: 'Go to the home page' }),
-    ).toHaveAttribute('href', '/')
+      await screen.findByRole('dialog', { name: 'This invitation has ended' }),
+    ).toHaveTextContent('Ask for a new one')
+    await events.click(screen.getByRole('button', { name: 'Got it' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('offers to try again when the invitation did not load', async () => {
+    let broken = true
+    const lists = fakeWatchlists([], { previews: { abc123: preview() } })
+    fakeApi(demoUser(), (call) =>
+      broken && call.path.startsWith('/api/v1/invites/')
+        ? Response.json({ error: { code: 'internal_error' } }, { status: 500 })
+        : lists(call),
+    )
+    const events = userEvent.setup()
+    renderRoute('/invite/abc123')
+    await screen.findByRole('dialog', { name: 'Could not load' })
+    broken = false
+    await events.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Movie night' }),
+    ).toBeInTheDocument()
   })
 
   it('lets the person decline for now', async () => {
     fakeApi(demoUser(), fakeWatchlists([], { previews: { abc123: preview() } }))
+    const events = userEvent.setup()
+    const { router } = renderRoute('/invite/abc123')
+    await events.click(await screen.findByRole('button', { name: 'Not now' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // It does not come back with a reload.
+    expect(router.state.location.state).toBeNull()
+  })
+
+  it('waits until a new person has finished the first run', async () => {
+    fakeApi(
+      demoUser({ onboarding_completed_at: null }),
+      fakeWatchlists([], { previews: { abc123: preview() } }),
+    )
+    const events = userEvent.setup()
     renderRoute('/invite/abc123')
-    const notNow = await screen.findByRole('link', { name: 'Not now' })
-    expect(notNow).toHaveAttribute('href', '/')
-    expect(within(document.body).queryByRole('alert')).not.toBeInTheDocument()
+    await events.click(await screen.findByRole('button', { name: 'Next' }))
+    await events.click(screen.getByRole('button', { name: 'Next' }))
+    await events.click(screen.getByRole('button', { name: 'Finish' }))
+    await events.click(await screen.findByRole('link', { name: 'Today' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Movie night' }),
+    ).toBeInTheDocument()
   })
 })

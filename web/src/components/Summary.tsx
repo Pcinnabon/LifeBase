@@ -29,7 +29,7 @@ export function Summary({
     <section
       data-summary=""
       role={alert ? 'alert' : undefined}
-      className="grid justify-items-center gap-2 px-4 pt-6 pb-3 text-center"
+      className="grid grid-cols-[minmax(0,1fr)] justify-items-center gap-2 px-4 pt-6 pb-3 text-center"
     >
       <div className="mb-3 w-66 max-w-full lg:w-72">{art}</div>
       <h2 className="font-heading text-[1.625rem]/8 font-bold">{title}</h2>

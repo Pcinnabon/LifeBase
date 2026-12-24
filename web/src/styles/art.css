@@ -120,3 +120,45 @@
     translate: 0 2px;
   }
 }
+
+/* Sign-in and the end of the first run: the leaves stir, the lights in the doorway come
+   up in an uneven order, then the tick is drawn. */
+[data-scene='door'] [data-part='leaves'] {
+  transform-origin: 57px 130px;
+  animation: sway var(--gesture);
+}
+[data-scene='door'] [data-part='light'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle calc(var(--duration-scene) * 0.6) var(--motion-ease-out)
+    calc(var(--duration-scene) * var(--i, 0)) backwards;
+}
+[data-scene='door'] [data-part='tick'] {
+  stroke-dasharray: 1;
+  animation: trace-tick calc(var(--duration-scene) * 0.6)
+    var(--motion-ease-draw) calc(var(--duration-scene) * 1.6) backwards;
+}
+@keyframes sway {
+  0% {
+    rotate: -19deg;
+  }
+  55% {
+    rotate: 9deg;
+  }
+}
+@keyframes twinkle {
+  0% {
+    opacity: 0;
+    scale: 0;
+    rotate: -45deg;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.25;
+  }
+}
+@keyframes trace-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

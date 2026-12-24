@@ -1,21 +1,20 @@
 {
   "headline": "Everything you love in one place",
   "films": "Share watchlists with friends",
-  "sport": "Workout programs and practices",
+  "sport": "Workouts on your own plan",
   "weight": "Weight and health",
-  "agree": "By continuing, you agree to the privacy policy",
+  "agree": "By continuing, you accept the <terms>Terms of use</terms> and acknowledge the <privacy>Privacy Policy</privacy>.",
   "retry": "Try again",
   "other": "Use another account",
-  "hint": "Pick several sections or leave this for later. Each section offers setup when you first open it.",
-  "later": "You can enable sections later under Sections.",
-  "saving": "Saving…",
   "system": "System",
-  "start": "Back to welcome",
   "invited": "Sign in to view your invitation",
   "settings": "Workout settings",
   "order": "Program order",
   "drag": "Drag a row or use the arrows. This order applies every day.",
   "up": "Move up",
   "down": "Move down",
-  "hintOrder": "Start any workout to bring it to the top."
+  "hintOrder": "Start any workout to bring it to the top.",
+  "leaving": "Opening Google…",
+  "offline": "You’re offline. Connect to sign in.",
+  "expired": "Your session expired. Sign in again to continue."
 }

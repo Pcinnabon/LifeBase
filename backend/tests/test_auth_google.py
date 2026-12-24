@@ -44,6 +44,7 @@ START = "/api/v1/auth/google/start"
 CALLBACK = "/api/v1/auth/google/callback"
 SITE = "http://localhost:5173/"
 EMAIL = "demo@example.test"
+ORIGIN = {"Origin": "http://localhost:5173"}
 
 
 @dataclass
@@ -252,6 +253,80 @@ def test_known_google_account_signs_in_even_after_its_email_changes(
     assert count(db_session, AuthSession) == 2
 
 
+def schedule_deletion(db_session: Session, email: str, delta: timedelta) -> None:
+    user = db_session.scalars(select(User).where(User.email == email)).one()
+    user.deletion_scheduled_at = utc_now() + delta
+    db_session.commit()
+
+
+def test_signing_in_again_cancels_a_requested_deletion(
+    client: TestClient, google: FakeGoogle, db_session: Session, allowed: None
+) -> None:
+    db_session.add(
+        User(
+            email="other@example.test",
+            display_name="Other",
+            deletion_scheduled_at=utc_now() + timedelta(days=3),
+        )
+    )
+    db_session.commit()
+    assert error_of(sign_in(client, google)) is None
+    client.post("/api/v1/auth/me/deletion", json={"confirm_email": EMAIL}, headers=ORIGIN)
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+    response = sign_in(client, google)
+
+    # The site is told, so it can say that the account stays.
+    assert landing(response) == "/?deletion_cancelled=1"
+    me = client.get("/api/v1/auth/me").json()
+    assert me["email"] == EMAIL and me["deletion_scheduled_at"] is None
+    assert client.patch("/api/v1/auth/me", json={"theme": "dark"}, headers=ORIGIN).is_success
+    # Nobody else's deletion is touched.
+    db_session.expire_all()
+    other = db_session.scalars(select(User).where(User.email == "other@example.test")).one()
+    assert other.deletion_scheduled_at is not None
+    # The next sign-in has nothing to cancel.
+    assert landing(sign_in(client, google)) == "/"
+
+
+def test_an_account_linked_by_email_is_kept_too(
+    client: TestClient, google: FakeGoogle, db_session: Session
+) -> None:
+    db_session.add(User(email=EMAIL, display_name="Demo"))
+    schedule_deletion(db_session, EMAIL, timedelta(days=1))
+
+    assert landing(sign_in(client, google)) == "/?deletion_cancelled=1"
+    assert client.get("/api/v1/auth/me").json()["deletion_scheduled_at"] is None
+
+
+def test_signing_in_after_the_deadline_is_refused(
+    client: TestClient, google: FakeGoogle, db_session: Session
+) -> None:
+    db_session.add(User(email=EMAIL, display_name="Demo"))
+    schedule_deletion(db_session, EMAIL, timedelta(seconds=-1))
+
+    assert_refused(sign_in(client, google), "account_pending_deletion", db_session)
+    user = db_session.scalars(select(User)).one()
+    assert user.deletion_scheduled_at is not None
+
+
+def test_a_disabled_account_is_not_kept_by_signing_in(
+    client: TestClient, google: FakeGoogle, db_session: Session
+) -> None:
+    db_session.add(User(email=EMAIL, display_name="Demo", is_active=False))
+    schedule_deletion(db_session, EMAIL, timedelta(days=1))
+
+    assert_refused(sign_in(client, google), "account_disabled", db_session)
+    user = db_session.scalars(select(User)).one()
+    assert user.deletion_scheduled_at is not None
+
+    # The same when the Google account is linked already.
+    user.identities.append(UserIdentity(provider=Provider.GOOGLE, subject="google-subject-1"))
+    db_session.commit()
+    assert_refused(sign_in(client, google), "account_disabled", db_session)
+    assert db_session.scalars(select(User.deletion_scheduled_at)).one() is not None
+
+
 def test_open_mode_lets_anyone_sign_up(
     client: TestClient, google: FakeGoogle, db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -357,6 +432,11 @@ def test_email_linked_to_another_google_account_is_refused(
     db_session.commit()
 
     assert_refused(sign_in(client, google), "account_conflict", db_session)
+
+    # Nor does someone else's Google account cancel a deletion.
+    schedule_deletion(db_session, EMAIL, timedelta(days=1))
+    assert_refused(sign_in(client, google), "account_conflict", db_session)
+    assert db_session.scalars(select(User.deletion_scheduled_at)).one() is not None
 
 
 @pytest.mark.parametrize(
@@ -629,6 +709,17 @@ def test_an_existing_user_with_an_invite_lands_on_the_invite_page(
     user = new_user(db_session)
     assert user is not None
     assert db_session.get(WatchlistMember, (owner_invite.watchlist_id, user.id)) is None
+
+
+def test_an_invite_and_a_cancelled_deletion_go_together(
+    client: TestClient, google: FakeGoogle, db_session: Session, owner_invite: Invite
+) -> None:
+    db_session.add(User(email=EMAIL, display_name="Demo"))
+    schedule_deletion(db_session, EMAIL, timedelta(days=1))
+
+    response = sign_in_with_invite(client, google, owner_invite.token)
+
+    assert landing(response) == f"/invite/{owner_invite.token}?deletion_cancelled=1"
 
 
 def test_a_malformed_invite_is_not_kept(

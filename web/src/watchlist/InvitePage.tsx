@@ -1,169 +1,34 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { Trans, useTranslation } from 'react-i18next'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import {
-  getGetCurrentUserQueryKey,
-  useAcceptInvite,
-  usePreviewInvite,
-  type InvitePreview,
-} from '@/api/generated'
-import { FullScreen } from '@/auth/FullScreen'
-import { WelcomeContent } from '@/auth/WelcomePage'
+import { Navigate, useLocation, useParams } from 'react-router'
+import { reportConnection } from '@/api/connection'
+import { Opening, StartFailed } from '@/auth/Entry'
 import { isNotSignedIn, useCurrentUserQuery } from '@/auth/session'
-import { Button } from '@/components/ui/button'
-import { errorMessage } from '@/i18n/errors'
-import { UserAvatar } from '@/profile/UserAvatar'
-import { useRefreshWatchlists } from './cache'
+import { WelcomeContent } from '@/auth/WelcomePage'
+import { useOnline } from '@/pwa/online'
+import type { InviteState } from './InviteDialog'
 
 /**
- * The page an invite link opens (`/invite/<token>`). A visitor signs in first: Google
+ * The address an invite link opens (`/invite/<token>`). A visitor signs in first: Google
  * sign-in keeps the token and brings them back here (a new person in the invite
- * registration mode has joined by then and lands on the home page). A signed-in user
- * sees who invites them where, and joins.
+ * registration mode has joined by then and lands on Today). For a signed-in user the
+ * invitation is a dialog over Today (InviteDialog).
  */
 export function InvitePage() {
-  const { t } = useTranslation()
   const { token = '' } = useParams()
-  const { data: user, error, isPending } = useCurrentUserQuery()
-
-  if (isPending) {
-    return (
-      <FullScreen>
-        <p className="text-center text-muted-foreground">
-          {t('common.loading')}
-        </p>
-      </FullScreen>
-    )
+  const { search } = useLocation()
+  const online = useOnline()
+  const { data: user, error, isPending, refetch } = useCurrentUserQuery()
+  if (isPending && online) return <Opening />
+  if (user) {
+    const state: InviteState = { invite: token }
+    return <Navigate to={{ pathname: '/', search }} state={state} replace />
   }
-  if (!user) {
-    return isNotSignedIn(error) ? (
-      <WelcomeContent invite={token} />
-    ) : (
-      <FullScreen>
-        <p role="alert" className="text-center">
-          {errorMessage(t, error)}
-        </p>
-      </FullScreen>
-    )
-  }
-  // Deletion or unfinished onboarding: the portal's gate shows what is due first.
-  if (user.deletion_scheduled_at || !user.onboarding_completed_at) {
-    return <Navigate to="/" replace />
-  }
-  return <Preview token={token} />
-}
-
-function Preview({ token }: { token: string }) {
-  const { t } = useTranslation()
-  const preview = usePreviewInvite(token, { query: { retry: false } })
-
-  if (preview.isPending) {
-    return (
-      <FullScreen>
-        <p className="text-center text-muted-foreground">
-          {t('common.loading')}
-        </p>
-      </FullScreen>
-    )
-  }
-  if (preview.isError) {
-    return (
-      <FullScreen>
-        <div className="space-y-6 text-center">
-          <p role="alert">{errorMessage(t, preview.error)}</p>
-          <Button asChild variant="secondary">
-            <Link to="/">{t('invite.home')}</Link>
-          </Button>
-        </div>
-      </FullScreen>
-    )
-  }
-  return <Invitation token={token} invite={preview.data} />
-}
-
-function Invitation({
-  token,
-  invite,
-}: {
-  token: string
-  invite: InvitePreview
-}) {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const refresh = useRefreshWatchlists()
-  const open = () => void navigate(`/watchlist/${invite.watchlist_id}`)
-  const accept = useAcceptInvite({
-    mutation: {
-      onSuccess: async () => {
-        // Joining enables the watchlist section in the profile.
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: getGetCurrentUserQueryKey(),
-          }),
-          refresh(),
-        ])
-        open()
-      },
-    },
-  })
-  const inviter = invite.inviter
-
+  if (isNotSignedIn(error)) return <WelcomeContent invite={token} />
   return (
-    <FullScreen>
-      <div className="space-y-8 text-center">
-        <div className="space-y-4">
-          {inviter ? (
-            <UserAvatar user={inviter} className="mx-auto size-16 text-xl" />
-          ) : null}
-          <p className="text-muted-foreground">
-            {inviter ? (
-              <Trans
-                i18nKey="invite.invites"
-                values={{
-                  name: inviter.display_name,
-                  username: inviter.username,
-                }}
-                components={{ strong: <strong className="text-foreground" /> }}
-              />
-            ) : (
-              t('invite.invitesUnknown')
-            )}
-          </p>
-          <h1 className="text-2xl font-semibold break-words">
-            {invite.watchlist_name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t('watchlist.members', { count: invite.member_count })}
-          </p>
-        </div>
-        {invite.already_member ? (
-          <div className="space-y-3">
-            <p role="status">{t('invite.alreadyMember')}</p>
-            <Button className="w-full" onClick={open}>
-              {t('invite.open')}
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {accept.error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {errorMessage(t, accept.error)}
-              </p>
-            ) : null}
-            <Button
-              className="w-full"
-              pending={accept.isPending}
-              onClick={() => accept.mutate({ token })}
-            >
-              {t('invite.accept')}
-            </Button>
-            <Button asChild variant="ghost" className="w-full">
-              <Link to="/">{t('invite.notNow')}</Link>
-            </Button>
-          </div>
-        )}
-      </div>
-    </FullScreen>
+    <StartFailed
+      onRetry={() => {
+        reportConnection()
+        void refetch()
+      }}
+    />
   )
 }

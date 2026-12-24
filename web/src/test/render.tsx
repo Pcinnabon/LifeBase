@@ -6,8 +6,13 @@ import { routes } from '@/router'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 
 export function testQueryClient(): QueryClient {
-  // No retries, so errors show at once.
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  // No retries, so errors show at once; changes are sent as in the app (queryClient.ts).
+  return new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false, networkMode: 'always' },
+    },
+  })
 }
 
 /** Renders a component with a fresh query cache. */
@@ -22,13 +27,14 @@ export function renderWithProviders(ui: ReactElement): RenderResult {
 export function renderRoute(
   path: string,
   queryClient: QueryClient = testQueryClient(),
-): RenderResult {
+): RenderResult & { router: ReturnType<typeof createMemoryRouter> } {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
-  return render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <RouterProvider router={router} />
       </ThemeProvider>
     </QueryClientProvider>,
   )
+  return { ...view, router }
 }

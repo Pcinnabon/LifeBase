@@ -54,9 +54,8 @@ flow(
 );
 flow(
   "restore",
-  "Отменить удаление аккаунта",
-  "A1 A1.loading A1.deletion H1",
-  "A1.deletion|Сбой|A1.deletion.error",
+  "Вернуться до удаления аккаунта",
+  "A1.deleted A1.loading H1.restored",
 );
 flow("legal", "Документы", "A1 AUTH.privacy", "A1|Условия|AUTH.terms");
 flow(
@@ -260,7 +259,7 @@ flow(
 flow(
   "account",
   "Удалить аккаунт",
-  "PROFILE.account PROFILE.account.expand PROFILE.account.ready PROFILE.account.pending",
+  "PROFILE.account PROFILE.account.expand PROFILE.account.ready PROFILE.account.pending A1.deleted",
   "PROFILE.account.expand|Ошибка ввода|PROFILE.account.invalid",
   "PROFILE.account.ready|Сбой|PROFILE.account.error",
   "PROFILE.account.ready|Нет сети|PROFILE.account.offline",

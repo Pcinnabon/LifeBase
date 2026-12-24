@@ -251,6 +251,14 @@ const tabs = [
     "D35Light",
     "D35Dark",
   ],
+  [
+    "Удаление отменено",
+    "H1.restored · Удаление отменено",
+    13,
+    "M36",
+    "D36Light",
+    "D36Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

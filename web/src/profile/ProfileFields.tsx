@@ -33,7 +33,7 @@ export function Identity({ avatar }: { avatar: () => void }) {
 
   const [confirm, ask] = useState(false)
   const nick = normalizeUsername(username)
-  const status = useUsernameStatus(username, user.username)
+  const { status } = useUsernameStatus(username, user.username)
   const [nextChange, setNextChange] = useState(() => Date.now() + 30 * 86400000)
   const date = new Date(
     user.username_change_available_at ?? nextChange,

@@ -109,7 +109,7 @@ const data = {
       },
       deletion: {
         title: "Удаление аккаунта",
-        text: "Удалить аккаунт можно в профиле. Он удаляется со всеми данными через 30 дней; до этого удаление можно отменить, войдя снова. Копии в резервных копиях исчезают, когда истекает срок их хранения, примерно через три месяца.",
+        text: "Удалить аккаунт можно в профиле. Он удаляется со всеми данными через 30 дней; если до этого войти снова, удаление отменится. Копии в резервных копиях исчезают, когда истекает срок их хранения, примерно через три месяца.",
       },
       rights: {
         title: "Ваши права",
@@ -211,7 +211,7 @@ const data = {
       },
       collected: {
         title: "What we store",
-        text: "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, nickname, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, and the invitations you create.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code.",
+        text: "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, and the invitations you create.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code.",
       },
       purposes: {
         title: "Why, and on what basis",
@@ -219,7 +219,7 @@ const data = {
       },
       visible: {
         title: "Who can see what",
-        text: "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, nickname, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name and nickname on the invitation. Your personal sections, such as workouts, are visible only to you.",
+        text: "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name and username on the invitation. Your personal sections, such as workouts, are visible only to you.",
       },
       storage: {
         title: "Where it is kept",
@@ -239,7 +239,7 @@ const data = {
       },
       deletion: {
         title: "Deleting your account",
-        text: "You can delete your account in the profile. It is deleted with all its data 30 days later; until then you can cancel by signing in. Copies in backups disappear when those backups expire, within about three months.",
+        text: "You can delete your account in the profile. It is deleted with all its data 30 days later; signing in before then cancels the deletion. Copies in backups disappear when those backups expire, within about three months.",
       },
       rights: {
         title: "Your rights",

@@ -8,7 +8,7 @@ import { SectionsPage } from '@/pages/SectionsPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { OnboardingRoute } from '@/pages/OnboardingPage'
-import { PrivacyPage } from '@/pages/PrivacyPage'
+import { PrivacyPage, TermsPage } from '@/pages/LegalPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { InvitePage } from '@/watchlist/InvitePage'
 import { WatchlistPage } from '@/watchlist/WatchlistPage'
@@ -30,6 +30,7 @@ export const routes: RouteObject[] = [
   // Open to everyone.
   { path: 'welcome', element: <WelcomePage /> },
   { path: 'privacy', element: <PrivacyPage /> },
+  { path: 'terms', element: <TermsPage /> },
   { path: 'onboarding', element: <OnboardingRoute /> },
   // An invite link: visitors sign in from here, so it is outside the gate.
   { path: 'invite/:token', element: <InvitePage /> },

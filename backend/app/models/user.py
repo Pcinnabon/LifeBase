@@ -104,7 +104,7 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     # none. It is part of the picture's public address and changes with every upload.
     avatar_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     # When the account and all its data will be deleted; null if no deletion is requested.
-    # Until then the user may sign in only to cancel it (services/account_deletion.py).
+    # Signing in before that cancels it (services/account_deletion.py).
     deletion_scheduled_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
 
     identities: Mapped[list["UserIdentity"]] = relationship(

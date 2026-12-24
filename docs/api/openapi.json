@@ -125,7 +125,7 @@
           "auth"
         ],
         "summary": "Callback",
-        "description": "Google sends the browser back here. Signs the user in and returns them to the site.\n\nEvery failure redirects to the site with `?sign_in_error=<code>`. With an invite\nthat the person has not joined by yet, the browser goes to the invite page.",
+        "description": "Google sends the browser back here. Signs the user in and returns them to the site.\n\nEvery failure redirects to the site with `?sign_in_error=<code>`. With an invite\nthat the person has not joined by yet, the browser goes to the invite page. A person\nwho asked to delete the account keeps it by signing in before the deletion is due; the\nsite then gets `?deletion_cancelled=1`.",
         "operationId": "finish_google_sign_in",
         "parameters": [
           {
@@ -667,7 +667,7 @@
           "auth"
         ],
         "summary": "Request My Deletion",
-        "description": "Schedule the deletion of the account and all its data.\n\nThe user confirms by typing their email (`email_mismatch` otherwise). Every session\nends at once. Until the returned time the user can sign in again and cancel; after\nit the account and its data are deleted for good.",
+        "description": "Schedule the deletion of the account and all its data.\n\nThe user confirms by typing their email (`email_mismatch` otherwise). Every session\nends at once. Signing in again before the returned time cancels the deletion; after\nit the account and its data are deleted for good.",
         "operationId": "request_account_deletion",
         "requestBody": {
           "content": {
@@ -755,7 +755,7 @@
           "auth"
         ],
         "summary": "Cancel My Deletion",
-        "description": "Cancel a requested deletion; the account works as before. Does nothing if none.",
+        "description": "Not needed any more: signing in cancels a requested deletion. Kept for older clients.",
         "operationId": "cancel_account_deletion",
         "responses": {
           "200": {
@@ -809,6 +809,7 @@
             }
           }
         },
+        "deprecated": true,
         "security": [
           {
             "APIKeyCookie": []

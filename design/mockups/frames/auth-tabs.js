@@ -100,19 +100,11 @@ const tabs = [
   ],
   [
     "Аккаунт удаляется",
-    "A1.deletion · Аккаунт удаляется",
+    "A1.deleted · Аккаунт удаляется",
     11,
     "M17",
     "D17Light",
     "D17Dark",
-  ],
-  [
-    "Ошибка отмены удаления",
-    "A1.deletion.error · Ошибка отмены удаления",
-    11,
-    "M18",
-    "D18Light",
-    "D18Dark",
   ],
 ];
 document.documentElement.dataset.states = tabs.length;

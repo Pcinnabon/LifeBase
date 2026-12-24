@@ -7,7 +7,7 @@ describe('errorMessage', () => {
   it('translates the API error code', async () => {
     const error = new ApiError(403, 'registration_closed')
     expect(errorMessage(i18n.t, error)).toBe(
-      'Registration is closed. Ask the administrator for access.',
+      'This account has no access. Open an invitation or switch accounts.',
     )
     await i18n.changeLanguage('ru')
     expect(errorMessage(i18n.t, error)).toBe(

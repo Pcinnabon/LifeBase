@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
 import { fakeApi } from '@/test/fakeApi'
@@ -31,7 +32,7 @@ describe('PrivacyPage', () => {
     renderRoute('/privacy')
 
     expect(
-      await screen.findByText('Last updated: December 12, 2026'),
+      await screen.findByText('Last updated: December 24, 2026'),
     ).toBeInTheDocument()
     for (const heading of [
       'Who is responsible',
@@ -86,5 +87,33 @@ describe('PrivacyPage', () => {
         'The contact for privacy questions is not set on this server yet.',
       ),
     ).toBeInTheDocument()
+  })
+})
+
+describe('TermsPage', () => {
+  it('is open to visitors, with the date and the contact', async () => {
+    fakeApi(null)
+    vi.stubEnv('VITE_PRIVACY_CONTACT_EMAIL', 'privacy@example.test')
+    const { router } = renderRoute('/terms')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Terms of use' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Last updated: December 24, 2026')).toBeVisible()
+    for (const heading of [
+      'Who can use it',
+      'What is not allowed',
+      'Workouts and health',
+      'How the site works',
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+    }
+    expect(
+      screen.getByRole('link', { name: 'privacy@example.test' }),
+    ).toBeInTheDocument()
+
+    // Opened by its address: back leads to the website, not out of it.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Back' })[0])
+    expect(router.state.location.pathname).toBe('/welcome')
   })
 })

@@ -86,7 +86,7 @@ def test_placeholder_when_every_attempt_is_taken(
 
 
 def test_new_google_user_gets_a_nickname_from_the_name(db_session: Session) -> None:
-    user = resolve_user(
+    signed_in = resolve_user(
         db_session,
         provider=Provider.GOOGLE,
         subject="google-sub-1",
@@ -95,7 +95,7 @@ def test_new_google_user_gets_a_nickname_from_the_name(db_session: Session) -> N
         mode="open",
     )
 
-    assert user.username == "anna_smith"
+    assert signed_in.user.username == "anna_smith"
 
 
 def test_admin_created_by_the_script_gets_a_nickname(db_session: Session) -> None:

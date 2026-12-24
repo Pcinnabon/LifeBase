@@ -89,7 +89,7 @@ describe('pages and navigation of a signed-in user', () => {
     const user = userEvent.setup()
     renderRoute('/sections')
     await user.click(
-      await screen.findByText('Movies, series and anime to watch together.'),
+      await screen.findByText('Movies and shows for you and friends'),
     )
     expect(
       await screen.findByRole('heading', { name: 'Watchlists' }),
@@ -157,17 +157,6 @@ describe('the session gate', () => {
     expect(await screen.findByText('Step 1 of 3')).toBeInTheDocument()
   })
 
-  it('shows only the cancel page when the account is pending deletion', async () => {
-    fakeApi(demoUser({ deletion_scheduled_at: '2026-02-01T00:00:00Z' }))
-    renderRoute('/workouts')
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Your account is scheduled for deletion',
-      }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
-  })
-
   it('offers to retry when the server cannot be reached', async () => {
     vi.stubGlobal(
       'fetch',
@@ -175,8 +164,9 @@ describe('the session gate', () => {
     )
     const user = userEvent.setup()
     renderRoute('/')
+    // Nothing is saved on the device yet, so there is nothing to show.
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      resourcesNetwork(),
+      'You’re offlineNothing is saved on this device yet.',
     )
     fakeApi(demoUser())
     await user.click(screen.getByRole('button', { name: 'Try again' }))
@@ -185,7 +175,3 @@ describe('the session gate', () => {
     ).toBeInTheDocument()
   })
 })
-
-function resourcesNetwork(): string {
-  return i18n.t('errors.network')
-}
