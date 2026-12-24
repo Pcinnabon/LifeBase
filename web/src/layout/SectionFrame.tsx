@@ -2,7 +2,7 @@ import { Suspense, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useRouteError } from 'react-router'
 import { LoadFailed } from '@/components/LoadFailed'
-import { PageLoading } from '@/components/PageLoading'
+import { Skeleton } from '@/components/Skeleton'
 import { PagesNotLoaded } from '@/lib/loadPages'
 import { reloadPage } from '@/lib/reload'
 import type { Section } from '@/sections'
@@ -19,7 +19,7 @@ export function SectionFrame({
 }: {
   section: Section
   /** What the first page of the section looks like while it loads. */
-  shape: ComponentProps<typeof PageLoading>['shape']
+  shape: ComponentProps<typeof Skeleton>['shape']
   className?: string
 }) {
   const { t } = useTranslation()
@@ -33,7 +33,8 @@ export function SectionFrame({
           close={close}
           className={className}
         >
-          <PageLoading shape={shape} />
+          {/* The code is on the device, also without a network: only the data may not be. */}
+          <Skeleton shape={shape} />
         </Page>
       }
     >

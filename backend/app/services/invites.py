@@ -25,7 +25,7 @@ from app.models import (
     WatchlistRole,
 )
 from app.models.common import utc_now
-from app.services.profile import set_enabled_sections
+from app.services.profile import open_section
 from app.services.watchlists import get_membership, member_count
 
 # The website page that opens an invite link (web/src: route /invite/:token).
@@ -182,9 +182,7 @@ def accept_invite(
         watchlist_id=invite.watchlist_id, user_id=user.id, role=WatchlistRole.MEMBER
     )
     session.add(membership)
-    enabled = [row.section for row in user.sections]
-    if Section.WATCHLIST not in enabled:
-        set_enabled_sections(session, user, [*enabled, Section.WATCHLIST])
+    open_section(session, user, Section.WATCHLIST)
     session.flush()
     session.refresh(invite)
     return membership

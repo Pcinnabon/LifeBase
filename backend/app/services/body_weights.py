@@ -11,22 +11,11 @@ from app.models import BodyWeight, BodyWeightGoal, Section, User
 from app.models.common import utc_now
 from app.schemas.body_weights import BodyWeightPeriod
 from app.services.local_dates import user_today
-from app.services.profile import set_completed_section_setups, set_enabled_sections
+from app.services.profile import open_section
 
 
 class FutureDateError(Exception):
     """The day has not come yet in the member's time zone."""
-
-
-def _open_health(session: Session, user: User) -> None:
-    """Turn the section on and end its first use: whoever records a weight or a goal has
-    to find it again, whatever client it came from."""
-    if Section.HEALTH not in user.enabled_sections:
-        set_enabled_sections(session, user, [*user.enabled_sections, Section.HEALTH])
-    if Section.HEALTH not in user.completed_section_setups:
-        set_completed_section_setups(
-            session, user, [*user.completed_section_setups, Section.HEALTH]
-        )
 
 
 def put_weight(
@@ -41,7 +30,7 @@ def put_weight(
         former = get_weight(session, user, moved_from)
         if former is not None:
             session.delete(former)
-    _open_health(session, user)
+    open_section(session, user, Section.HEALTH)
     row = get_weight(session, user, day)
     if row is None:
         row = BodyWeight(user_id=user.id, date=day, weight_kg=weight_kg)
@@ -79,7 +68,7 @@ def get_goal(session: Session, user: User) -> BodyWeightGoal | None:
 
 def put_goal(session: Session, user: User, weight_kg: float) -> BodyWeightGoal:
     """Set or replace the member's goal weight."""
-    _open_health(session, user)
+    open_section(session, user, Section.HEALTH)
     goal = get_goal(session, user)
     if goal is None:
         goal = BodyWeightGoal(user_id=user.id, weight_kg=weight_kg)

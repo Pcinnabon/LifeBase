@@ -256,7 +256,6 @@
   min-width: 48px;
   height: 48px;
   border-radius: var(--shape-element);
-  background: var(--surface-container-high);
   font-weight: 600;
 }
 .week-days [aria-pressed='true'] {

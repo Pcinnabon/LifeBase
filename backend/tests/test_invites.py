@@ -337,6 +337,8 @@ def test_already_enabled_sections_are_kept(
 
     me = client.get("/api/v1/auth/me", headers=user_b.headers).json()
     assert sorted(me["enabled_sections"]) == ["watchlist", "workouts"]
+    # The section has something in it now: its own first use is over.
+    assert me["completed_section_setups"] == ["watchlist"]
 
 
 # --- Lifecycle -------------------------------------------------------------------------
