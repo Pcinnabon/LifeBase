@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/Pcinnabon/LifeBase/compare/v0.10.0...v0.11.0) (2026-12-24)
+
+
+### Features
+
+* Bring the new Workouts to the website ([#330](https://github.com/Pcinnabon/LifeBase/issues/330)) ([9947d81](https://github.com/Pcinnabon/LifeBase/commit/9947d81762cd1f25783a420f2e1ad3399b102433))
+* Make Health a section with the weight and its goal ([#331](https://github.com/Pcinnabon/LifeBase/issues/331)) ([67b63f7](https://github.com/Pcinnabon/LifeBase/commit/67b63f742f7db964c90daa6a6e191ca3fe889c53))
+* Move workout programs to one format with versions by date ([#328](https://github.com/Pcinnabon/LifeBase/issues/328)) ([0706686](https://github.com/Pcinnabon/LifeBase/commit/0706686d657aceee6ffedc21fbf2987cb4bb2976))
+* **web:** Bring the new colours, buttons, fields and windows to the website ([#315](https://github.com/Pcinnabon/LifeBase/issues/315)) ([7227f99](https://github.com/Pcinnabon/LifeBase/commit/7227f99b97655c4bf67b4c8d022bb1755d78bb54))
+* **web:** Bring the new frame of a page to the website ([#317](https://github.com/Pcinnabon/LifeBase/issues/317)) ([3cafed0](https://github.com/Pcinnabon/LifeBase/commit/3cafed0a5c7e20cdd28ede30f035240e5b647600))
+* **web:** Bring the new Sections and Profile to the website ([#320](https://github.com/Pcinnabon/LifeBase/issues/320)) ([5536b24](https://github.com/Pcinnabon/LifeBase/commit/5536b24a92d063e467ea2644fba51419ef68327f))
+* **web:** Bring the new sign-in, invitation, documents and first run to the website ([#318](https://github.com/Pcinnabon/LifeBase/issues/318)) ([ff5b773](https://github.com/Pcinnabon/LifeBase/commit/ff5b773dda7f3bd21f490489e00799e0eb7b5b1c))
+* **web:** Bring the new Today and the order of workouts to the website ([#319](https://github.com/Pcinnabon/LifeBase/issues/319)) ([6f6e281](https://github.com/Pcinnabon/LifeBase/commit/6f6e281180f9c9a4c108afb702bc458de299e79a))
+* **web:** Bring the new Watchlists to the website ([#324](https://github.com/Pcinnabon/LifeBase/issues/324)) ([6eb730d](https://github.com/Pcinnabon/LifeBase/commit/6eb730dc23a3970aa4c30d66fc45815fb6c72527))
+* **web:** Close sheets with a swipe down and polish Watchlists ([#326](https://github.com/Pcinnabon/LifeBase/issues/326)) ([5f8c987](https://github.com/Pcinnabon/LifeBase/commit/5f8c987b24f7ed0d14578167ba1a2e70fdc39f95))
+* **web:** Install the app, recover a broken page and finish Workouts ([#335](https://github.com/Pcinnabon/LifeBase/issues/335)) ([f1ba4de](https://github.com/Pcinnabon/LifeBase/commit/f1ba4de192c4633bca1a14d2f617da62233c79be))
+
 ## [0.10.0](https://github.com/Pcinnabon/LifeBase/compare/v0.9.1...v0.10.0) (2026-12-19)
 
 
