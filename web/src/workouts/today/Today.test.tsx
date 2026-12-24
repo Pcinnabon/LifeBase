@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TodayProgram } from '@/api/generated'
@@ -230,4 +231,12 @@ describe('offers to change the program', () => {
       }),
     )
   })
+})
+
+it('says without a network that a workout can still be started', async () => {
+  open([demoToday()])
+  await screen.findByRole('button', { name: 'Start' })
+  act(() => onlineManager.setOnline(false))
+  expect(screen.getByText('You can still start a workout')).toBeInTheDocument()
+  act(() => onlineManager.setOnline(true))
 })

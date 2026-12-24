@@ -18,6 +18,7 @@
     "minutes": "{{count}} min"
   },
   "today": {
+    "offline": "You can still start a workout",
     "date": "Today · {{date}}",
     "place": "{{number}} of {{total}}",
     "open": "In progress",

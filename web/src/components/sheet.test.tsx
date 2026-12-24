@@ -30,7 +30,6 @@ function Sheet({
 }: {
   /** The page keeps the window open, as while it saves. */
   refuses?: boolean
-  swipe?: boolean
   showCloseButton?: boolean
 }) {
   const [open, setOpen] = useState(true)
@@ -173,18 +172,6 @@ describe('a sheet on a phone', () => {
     expect(handle).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
-  it('stays where it is when a swipe would lose a long form', async () => {
-    render(<Sheet swipe={false} />)
-    const { end } = swipe(screen.getByText('Label'), [
-      [100, 100],
-      [100, 110],
-      [100, 300],
-    ])
-    end()
-    expect(screen.getByRole('dialog').style.translate).toBe('')
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
 

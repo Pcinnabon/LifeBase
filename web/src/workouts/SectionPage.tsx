@@ -16,11 +16,14 @@ const TABS = [
 export function SectionPage({
   tab,
   tools,
+  offline,
   wide = false,
   children,
 }: {
   tab: (typeof TABS)[number][0]
   tools?: ReactNode
+  /** What still works here without a network. */
+  offline?: string
   /** Two columns on a computer. */
   wide?: boolean
   children: ReactNode
@@ -33,6 +36,7 @@ export function SectionPage({
       section="workouts"
       close={useCloseTarget()}
       tools={tools}
+      offline={offline}
       className={wide ? 'max-w-260 md:px-8' : undefined}
       tabs={
         <BarTabs

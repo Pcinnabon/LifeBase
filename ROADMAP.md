@@ -1,14 +1,13 @@
 # Stage 11. Website integration
 
-**Current step** 11.5 [Workouts](https://github.com/Pcinnabon/LifeBase/issues/210)
+**Current step** 11.6 [Health](https://github.com/Pcinnabon/LifeBase/issues/250)
 
 Bring the design from the [versioned boards](design/mockups/README.md) to the website and the installed web app. There is no separate showcase stage, the existing showcase and its tests stay. Follow the [review rules](docs/architecture/design.md#web-design-review): a screen is integrated only after the author approves its boards.
 
-Step 11.1 ([review](https://github.com/Pcinnabon/LifeBase/issues/289)) compared all boards with the website and the API. Step 11.2 ([approval](https://github.com/Pcinnabon/LifeBase/issues/293)) approved the boards of sign-in, onboarding, Today, Sections, Profile, Watchlists, Workouts and Health. The boards of installation and recovery are approved in step 11.7, before they are integrated. Step 11.3 ([foundation](https://github.com/Pcinnabon/LifeBase/issues/294)) brought the shared components, the frame of a page, sign-in, onboarding, Today, Sections and Profile to the website; the pages of Workouts already use the new components in their old layout. Step 11.4 ([Watchlists](https://github.com/Pcinnabon/LifeBase/issues/209)) brought the new Watchlists. The remaining steps bring the approved design to the features that exist today and never drop one of them, except where the author agreed to it.
+Step 11.1 ([review](https://github.com/Pcinnabon/LifeBase/issues/289)) compared all boards with the website and the API. Step 11.2 ([approval](https://github.com/Pcinnabon/LifeBase/issues/293)) approved the boards of sign-in, onboarding, Today, Sections, Profile, Watchlists, Workouts and Health. The boards of installation and recovery are approved in step 11.7, before they are integrated. Step 11.3 ([foundation](https://github.com/Pcinnabon/LifeBase/issues/294)) brought the shared components, the frame of a page, sign-in, onboarding, Today, Sections and Profile to the website. Step 11.4 ([Watchlists](https://github.com/Pcinnabon/LifeBase/issues/209)) brought the new Watchlists. Step 11.5 ([Workouts](https://github.com/Pcinnabon/LifeBase/issues/210)) brought one kind of program with stages and versions, and all pages of Workouts except body weight. The remaining steps bring the approved design to the features that exist today and never drop one of them, except where the author agreed to it.
 
 | Step | Scope | Release |
 | --- | --- | --- |
-| [11.5](https://github.com/Pcinnabon/LifeBase/issues/210) | Workouts with the [agreed new functions](docs/architecture/workouts-next.md). First the API and data: format 2, versions, stages, the weekday fix, conversion of existing programs after a backup. Then the screens: session, timer, programs, assistant, calendar, statistics. | |
 | [11.6](https://github.com/Pcinnabon/LifeBase/issues/250) | Health: weight and its goal move from Workouts. | Yes |
 | [11.7](https://github.com/Pcinnabon/LifeBase/issues/213) | Approval of the system boards ([#270](https://github.com/Pcinnabon/LifeBase/issues/270), [#271](https://github.com/Pcinnabon/LifeBase/issues/271)), then installation, updates, offline work, journeys end to end, documentation. | Yes |
 

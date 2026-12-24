@@ -22,6 +22,7 @@
     "minutes": "{{count}} мин"
   },
   "today": {
+    "offline": "Тренировку всё равно можно начать",
     "date": "Сегодня · {{date}}",
     "place": "{{number}} из {{total}}",
     "open": "Не завершена",

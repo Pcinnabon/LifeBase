@@ -18,10 +18,10 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - An administrator can import a watchlist kept elsewhere from a JSON file.
 
 **Workouts** (personal data)
-- Several programs at once, each on its own days of the week, from a morning routine to a strength plan: workouts and their variants take turns, stages such as a warm-up are optional. Programs are built in an editor on the website or uploaded as a JSON file (for example written with an AI assistant), and can be changed while they run without rewriting past statistics.
+- Several programs at once, each on its own days of the week, from a morning routine to a strength plan: workouts and their variants take turns, stages such as a warm-up are optional. Programs come from a sample, from an editor on the website or from any AI assistant: the website writes the request, checks the answer and names every mistake. They can be changed while they run without rewriting past statistics.
 - Today's workout: sets ticked off, rest and exercise timers, the 70% rule for a counted workout, the next workout computed from the log.
 - A short version for a busy day, streaks, missed days with reasons and a calendar.
-- Body weight with an optional goal, charts and statistics by week or month.
+- Body weight with an optional goal, charts and statistics by day or month.
 
 **Assistant**
 - Manage data with plain-language commands, e.g. "mark the last 5 days as sick".
@@ -37,7 +37,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 
 **Installable app (PWA)**
 - Installs to the home screen on Android and iOS and opens without the browser's address bar.
-- Without a network the last loaded data stays readable, and a workout or practice can be started, ticked off and finished; the changes are sent once the network is back.
+- Without a network the last loaded data stays readable, and a workout can be started, ticked off and finished; the changes are sent once the network is back.
 - The screen stays on during a workout; a rest's end beeps and vibrates where the phone allows it, also with a notification when the app is in the background on Android.
 - New versions download in the background and are offered with a "Reload" banner, never in the middle of a workout. Versions follow SemVer, with release notes; the profile shows the website's and the server's version.
 

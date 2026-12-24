@@ -87,7 +87,7 @@ export function AppLayout() {
     <CloseTargetContext value={origin}>
       <div
         data-app=""
-        className={`flex min-h-dvh bg-background text-foreground transition-colors duration-(--duration-sheet)`}
+        className="flex min-h-dvh bg-background text-foreground transition-colors duration-(--duration-sheet)"
       >
         <SideMenu items={items} />
         <div className="flex min-w-0 flex-1 flex-col">

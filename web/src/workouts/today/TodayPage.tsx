@@ -35,12 +35,13 @@ import { Offer } from './Offer'
 
 /** The first page of the section: what to do today. The first visit opens the setup. */
 export function TodayPage() {
+  const { t } = useTranslation('workouts')
   const user = useCurrentUser()
   if (!user.completed_section_setups.includes(section.id)) {
     return <Navigate to={section.setupPath} replace />
   }
   return (
-    <SectionPage tab="today">
+    <SectionPage tab="today" offline={t('today.offline')}>
       <Today />
     </SectionPage>
   )
