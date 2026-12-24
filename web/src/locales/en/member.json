@@ -91,5 +91,31 @@
   "leave": "Sign out of LifeBase?",
   "leaveText": "Sign back in to access your data.",
   "leaveWaiting": "Unsynced changes will be lost. Stay signed in until sync finishes to keep them.",
-  "stay": "Stay signed in"
+  "stay": "Stay signed in",
+  "install": {
+    "title": "Install the app",
+    "done": "LifeBase is installed",
+    "ios": {
+      "open": "Tap Share",
+      "openText": "If you don’t see it, tap … next to the address first.",
+      "choose": "Choose Add to Home Screen",
+      "chooseText": "It is further down the list.",
+      "confirm": "Tap Add",
+      "confirmText": "Leave Open as Web App on.",
+      "hint": "No such item? Open LifeBase in Safari. You may need to sign in again after installing."
+    },
+    "android": {
+      "open": "Open the browser menu",
+      "openText": "In Chrome it is the three dots at the top right.",
+      "choose": "Choose Install app",
+      "chooseText": "It may be called Add to Home screen.",
+      "confirm": "Confirm",
+      "confirmText": "LifeBase will appear among your apps."
+    },
+    "chromeText": "Click the install icon at the right of the address bar.",
+    "safari": "Safari on a Mac",
+    "safariText": "Open File and choose Add to Dock.",
+    "firefox": "Firefox on Windows",
+    "firefoxText": "Click the web app icon in the address bar."
+  }
 }

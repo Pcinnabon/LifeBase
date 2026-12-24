@@ -19,6 +19,7 @@ import { AboutPanel } from '@/profile/AboutPanel'
 import { AccountPanel } from '@/profile/AccountPanel'
 import { AvatarPanel } from '@/profile/AvatarPanel'
 import { DetailsPanel } from '@/profile/DetailsPanel'
+import { InstallRow } from '@/profile/InstallRow'
 import { InterfacePanel } from '@/profile/InterfacePanel'
 import type { PanelProps } from '@/profile/panel'
 import { UserAvatar } from '@/profile/UserAvatar'
@@ -138,6 +139,7 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
               to="/sections"
             />
           ) : null}
+          <InstallRow />
         </Block>
         <Block rows className={NARROW}>
           {item('account', UserRound, t('profile.accountTitle'))}

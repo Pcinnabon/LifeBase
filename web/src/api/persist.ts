@@ -63,10 +63,13 @@ export function shouldSaveQuery(query: Query): boolean {
   )
 }
 
+let dropped = false
+
 /** Where the saved cache lives: one IndexedDB entry holding the cache as JSON text. */
 export const savedDataStorage = {
   getItem: (key: string) => get<string>(key),
-  setItem: (key: string, value: string) => set(key, value),
+  setItem: (key: string, value: string) =>
+    dropped ? Promise.resolve() : set(key, value),
   removeItem: (key: string) => del(key),
 }
 
@@ -114,6 +117,22 @@ export async function forgetSavedData(): Promise<void> {
   } catch {
     // No IndexedDB (switched off, or a very old browser): nothing was saved.
   }
+}
+
+/** Before a broken page is loaded again: forgets the saved server data, which may have
+ * broken it, and saves none until then. The changes waiting in the outbox stay. */
+export async function dropSavedQueries(): Promise<void> {
+  dropped = true
+  try {
+    await del(SAVED_DATA_KEY)
+  } catch {
+    // No IndexedDB: nothing was saved.
+  }
+}
+
+/** For tests: as after the page was loaded again. */
+export function resetSavedQueries(): void {
+  dropped = false
 }
 
 function openChannel(): BroadcastChannel | null {

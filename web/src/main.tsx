@@ -6,6 +6,7 @@ import App from './App.tsx'
 import { followSignOutElsewhere, persistOptions } from './api/persist'
 import { createQueryClient } from './api/queryClient'
 import { initI18n } from './i18n'
+import { SiteBoundary } from './layout/Broken'
 
 const root = document.getElementById('root')
 if (!root) {
@@ -25,7 +26,9 @@ void initI18n().then(() => {
         client={queryClient}
         persistOptions={persistOptions()}
       >
-        <App />
+        <SiteBoundary>
+          <App />
+        </SiteBoundary>
       </PersistQueryClientProvider>
     </StrictMode>,
   )
