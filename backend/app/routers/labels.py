@@ -20,6 +20,7 @@ from app.services.labels import (
     create_label,
     get_label_for_member,
     list_labels,
+    title_counts,
     update_label,
 )
 from app.services.watchlists import get_membership
@@ -73,8 +74,9 @@ def list_watchlist_labels(
     """The watchlist's labels in alphabetical order."""
     _require_member(db, watchlist_id, user)
     labels, total = list_labels(db, watchlist_id, limit=page.limit, offset=page.offset)
+    counts = title_counts(db, [label.id for label in labels])
     return LabelPage(
-        items=[LabelResponse.of(label) for label in labels],
+        items=[LabelResponse.of(label, counts[label.id]) for label in labels],
         total=total,
         limit=page.limit,
         offset=page.offset,
@@ -113,7 +115,7 @@ def create_watchlist_label(
     except LabelLimitError:
         raise ApiError(409, ErrorCode.LABEL_LIMIT_REACHED) from None
     db.commit()
-    return LabelResponse.of(label)
+    return LabelResponse.of(label, 0)
 
 
 @router.patch(
@@ -135,7 +137,7 @@ def update_watchlist_label(
     except LabelDuplicateError:
         raise ApiError(409, ErrorCode.LABEL_ALREADY_EXISTS) from None
     db.commit()
-    return LabelResponse.of(label)
+    return LabelResponse.of(label, title_counts(db, [label.id])[label.id])
 
 
 @router.delete(

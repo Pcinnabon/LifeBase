@@ -7,7 +7,7 @@ them, always together. Functions do not commit: the caller does.
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -21,6 +21,9 @@ from app.models import (
     WatchlistMember,
     WatchlistRole,
 )
+
+# How many posters stand for a watchlist in the list of watchlists.
+RECENT_POSTERS = 3
 
 
 class WatchlistLimitError(Exception):
@@ -40,6 +43,8 @@ class WatchlistView:
     member_count: int
     # How many entries have each status; a status with no entries is missing.
     status_counts: dict[TitleStatus, int]
+    # TMDB image paths of the newest entries that have a poster, the newest first.
+    recent_posters: list[str] = field(default_factory=list)
 
 
 def get_membership(
@@ -74,6 +79,33 @@ def status_counts(
     return counts
 
 
+def recent_posters(session: Session, watchlist_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+    """The posters of the last entries added to each of the watchlists, in one query."""
+    posters: dict[uuid.UUID, list[str]] = {id_: [] for id_ in watchlist_ids}
+    if watchlist_ids:
+        ranked = (
+            select(
+                Title.watchlist_id,
+                Title.poster_path,
+                func.row_number()
+                .over(
+                    partition_by=Title.watchlist_id,
+                    order_by=(Title.created_at.desc(), Title.id.desc()),
+                )
+                .label("place"),
+            )
+            .where(Title.watchlist_id.in_(watchlist_ids), Title.poster_path.is_not(None))
+            .subquery()
+        )
+        for watchlist_id, poster_path in session.execute(
+            select(ranked.c.watchlist_id, ranked.c.poster_path)
+            .where(ranked.c.place <= RECENT_POSTERS)
+            .order_by(ranked.c.watchlist_id, ranked.c.place)
+        ):
+            posters[watchlist_id].append(poster_path)
+    return posters
+
+
 def view_of(session: Session, membership: WatchlistMember) -> WatchlistView:
     watchlist_id = membership.watchlist_id
     return WatchlistView(
@@ -81,6 +113,7 @@ def view_of(session: Session, membership: WatchlistMember) -> WatchlistView:
         membership.role,
         member_count(session, watchlist_id),
         status_counts(session, [watchlist_id])[watchlist_id],
+        recent_posters(session, [watchlist_id])[watchlist_id],
     )
 
 
@@ -131,9 +164,11 @@ def list_watchlists(
         )
         or 0
     )
-    counts = status_counts(session, [watchlist.id for watchlist, _, _ in rows])
+    ids = [watchlist.id for watchlist, _, _ in rows]
+    counts = status_counts(session, ids)
+    posters = recent_posters(session, ids)
     views = [
-        WatchlistView(watchlist, role, count, counts[watchlist.id])
+        WatchlistView(watchlist, role, count, counts[watchlist.id], posters[watchlist.id])
         for watchlist, role, count in rows
     ]
     return views, total

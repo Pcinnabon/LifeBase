@@ -29,6 +29,7 @@ export function demoWatchlist(
     my_role: 'owner',
     member_count: 1,
     title_counts: { total: 0, want: 0, now: 0, pause: 0, done: 0 },
+    recent_posters: [],
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...changes,

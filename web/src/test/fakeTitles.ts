@@ -81,6 +81,7 @@ export function demoLabel(
     watchlist_id: watchlistId,
     name,
     color: 'blue',
+    title_count: 0,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...changes,
@@ -281,7 +282,14 @@ export function fakeTitles(
       return json(201, created)
     }
     if (labelsOf) {
-      const items = labels.filter((label) => label.watchlist_id === labelsOf[1])
+      const items = labels
+        .filter((label) => label.watchlist_id === labelsOf[1])
+        .map((label) => ({
+          ...label,
+          title_count: titles.filter((title) =>
+            title.labels.some((own) => own.id === label.id),
+          ).length,
+        }))
       return json(200, { total: items.length, limit: 100, offset: 0, items })
     }
     if (url.pathname !== '/api/v1/titles') {
