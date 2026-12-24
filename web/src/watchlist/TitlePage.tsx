@@ -51,7 +51,7 @@ export function TitlePage({ watchlist, titleId }: Props) {
           />
         ) : null
       }
-      className={title?.poster_path ? 'pt-0' : undefined}
+      className={title?.poster_path ? 'pt-0 md:pt-0' : undefined}
     >
       {title ? (
         <TitleCard key={title.id} title={title} voice={voice} />

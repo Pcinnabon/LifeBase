@@ -122,7 +122,7 @@ LifeBase/
 │       ├── showcase/           The design system showcase: pages, menu and settings, its texts in locales/
 │       ├── auth/               Session gate, welcome screen, profile query helpers
 │       ├── profile/            The profile's panels, the choice of language and theme, avatars, upload limits
-│       ├── watchlist/          Watchlists, members, invites (link, QR code, invite page), labels; entries/ holds the entry list, filters, the entry sheet and the add dialog
+│       ├── watchlist/          Watchlists: the pages (all lists, a list, a title, adding, editing, settings, invitations, labels), their addresses, texts and styles; entries/ holds what titles are made of (tiles, the card, filters, quick rating, the form)
 │       ├── workouts/           Programs and practices, today's workout and timers, calendar, body weight, statistics; editor/ holds the program and practice editors
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop

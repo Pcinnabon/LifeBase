@@ -45,6 +45,13 @@
 .poster-grid > [data-wide] {
   grid-column: 1 / -1;
 }
+/* The longest status fits under a poster on the narrowest phones too. */
+@media (width < 22.5rem) {
+  .poster-grid {
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
+}
 @media (width >= 60rem) {
   .poster-grid {
     grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
@@ -154,7 +161,8 @@
   gap: 4px;
   height: 64px;
   border-radius: var(--shape-element);
-  font-size: 0.8125rem;
+  /* Four words in one row, also on a phone of 320 px. */
+  font-size: clamp(0.6875rem, 3.6vw, 0.8125rem);
   font-weight: 600;
   line-height: 1.125rem;
   outline: none;

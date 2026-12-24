@@ -29,7 +29,9 @@ which sections a member has enabled and which setups they have completed.
 5. Register the landing page in [router.tsx](../web/src/router.tsx) under
    SessionGate and AppLayout using the descriptor's path. Use emptyTitle and
    emptyText after a successful empty response. Handle loading and errors
-   separately. Keep heavy screens such as charts lazy.
+   separately. Keep heavy screens such as charts lazy. A large section loads as a
+   separate file and brings its other texts with it, like Watchlists
+   (web/src/watchlist/pages.ts and texts.ts, locales/{en,ru}/watchlist.json).
 6. For optional first-use setup, add setupPath as in workouts and register
    the route. Redirect from the landing page until completed_section_setups
    contains the ID. On finish or skip preserve other IDs, update the profile
