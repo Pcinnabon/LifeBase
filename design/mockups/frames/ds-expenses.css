@@ -48,6 +48,7 @@
 }
 /* What needs an answer: one band above the month. */
 .ex-ask {
+  margin: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -148,4 +149,10 @@
 }
 .ex-question {
   gap: 16px;
+}
+/* The title of a choice is told from its options by the display face, not by weight alone. */
+.ex-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
 }

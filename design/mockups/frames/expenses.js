@@ -15,6 +15,7 @@ const busy = (name) =>
   DS.button("next", t(name), "primary", "", "expenses", true);
 const inert = (name) =>
   DS.button("next", t(name), "primary").replace("<button", "<button disabled");
+const pickTitle = (name) => h("expense.title", t(name));
 const move = (name, detail, value) =>
   h("expense.move", t(name), t(detail), t(value));
 // Everything that fails or ends is a page with a drawing: what happened, then what to do.
@@ -121,7 +122,7 @@ groupOf(26, "EXP.upload", "EXP.overview", (p) => {
       j(
         "split",
         panel(
-          heading("Банк|Bank"),
+          pickTitle("Выберите банк|Choose the bank"),
           choices(banks, own ? 1 : 0, locked),
           note("Шаблон для другого банка составит нейросеть, инструкция внутри.|An AI assistant makes a template for another bank, the steps are inside."),
           alt("Моего банка нет в списке|My bank is not in the list", "EXP.bank"),
@@ -204,7 +205,7 @@ groupOf(26, "EXP.upload", "EXP.overview", (p) => {
       row("Карта|Card", CARD),
       row("Загружена|Uploaded", "2 мая|May 2"),
       row("Операции|Transactions", "38"),
-      row("Сверка с банком|Bank totals", "Сошлась|Match"),
+      row("Сумма и итог банка|Sum and the bank’s total", "Совпали|Match"),
       alt("Показать операции|Show the transactions"),
       del("Отменить загрузку|Undo the upload", "EXP.upload.undo"),
       ghost("Закрыть|Close", "EXP.upload"),
@@ -240,7 +241,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Statement",
       "Выписка загружена|Statement uploaded",
       about,
-      "Добавлено 42 операции, суммы сошлись с итогами банка. 36 раздел разложил сам, об остальных спросит: например, считать ли перевод тратой.|42 transactions added, the sums match the bank’s totals. 36 are sorted already. You’ll be asked about the rest: whether a transfer counts as spending, for example.",
+      "Добавлено 42 операции, их сумма совпала с итогом банка в конце выписки. 36 раздел разложил сам, об остальных спросит: например, считать ли перевод тратой.|42 transactions added, their sum matches the total the bank has printed at the end. 36 are sorted already. You’ll be asked about the rest: whether a transfer counts as spending, for example.",
       go("Ответить на 4 вопроса|Answer 4 questions", "EXP.sort.transfer"),
       alt("Позже, к обзору|Later, to the overview", "EXP.overview.questions"),
     ),
@@ -250,7 +251,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Statement",
       "Выписка загружена|Statement uploaded",
       about,
-      "Добавлено 42 операции, суммы сошлись с итогами банка. Все разложены по категориям.|42 transactions added, the sums match the bank’s totals. All of them are sorted by category.",
+      "Добавлено 42 операции, их сумма совпала с итогом банка в конце выписки. Все разложены по категориям.|42 transactions added, their sum matches the total the bank has printed at the end. All of them are sorted by category.",
       go("К обзору за май|To May’s overview", "EXP.overview"),
       alt("Загрузить ещё одну|Upload another one", "EXP.upload"),
     ),
@@ -290,9 +291,9 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
   p("sums", title, () =>
     outcome(
       "StatementProblem",
-      "Суммы не сошлись|The sums do not match",
+      "Сумма не совпала с итогом банка|The sum differs from the bank’s total",
       about,
-      "Добавлено 42 операции, но трат на 3 900 ₸ меньше, чем в итогах банка. Возможно, одна строка не прочиталась. Проверьте операции за май.|42 transactions added, but the spending is ₸3,900 less than the bank’s total. One row may be missing. Check the transactions of May.",
+      "В конце выписки банк напечатал: списано 243 500 ₸. У 42 прочитанных операций вышло 239 600 ₸. Не хватает 3 900 ₸: скорее всего, одна строка не прочиталась.|At the end of the statement the bank has printed: spent ₸243,500. The 42 transactions that were read make ₸239,600. ₸3,900 is missing: most likely one row was not read.",
       go("Оставить и продолжить|Keep and continue", "EXP.overview"),
       del("Отменить загрузку|Undo the upload", "EXP.result.undo"),
     ),
@@ -303,7 +304,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Прочиталось не всё|Not everything was read",
       "Пример Банк · 1–31 мая|Sample Bank · May 1–31",
       "Добавлено 25 операций, 6 строк прочитать не удалось. Похоже, банк изменил вид выписки.|25 transactions added, 6 rows could not be read. The bank may have changed its statement.",
-      go("Обновить шаблон|Update the template", "EXP.bank.fix"),
+      go("Обновить шаблон|Update the template", "EXP.bank.fixFile"),
       alt("Посмотреть 6 строк|See the 6 rows", "EXP.result.rows"),
       ghost("Дальше|Continue", "EXP.overview"),
       del("Отменить загрузку|Undo the upload", "EXP.result.undo"),
@@ -403,7 +404,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       body:
         choices(kinds, chosen) +
         (chosen === 0
-          ? heading("Категория|Category") + choice(categories, 5) + field("За что|What for", "Подарок маме|A gift for Mom")
+          ? pickTitle("Выберите категорию|Choose a category") + choice(categories, 5) + field("За что|What for", "Подарок маме|A gift for Mom")
           : "") +
         (chosen === 1
           ? note("Перевод останется в операциях, но в траты и доходы не войдёт.|The transfer stays among the transactions but counts neither as spending nor as income.")
@@ -419,7 +420,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       detail: "−11 780 ₸ · 3 операции|−₸11,780 · 3 transactions",
       bank: "ZELENAYA LAVKA ALMATY",
       body:
-        heading("Категория|Category") +
+        pickTitle("Выберите категорию|Choose a category") +
         choice(categories, 0) +
         field("Как называть|What to call it", "Зелёная лавка|Green Shop") +
         ghost("Это не трата|This is not spending", "EXP.sort.aside"),
@@ -525,7 +526,7 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
     panel(
       note(
         fix
-          ? "Нейросеть заново опишет выписку «Пример Банк», и раздел заменит шаблон.|An assistant describes the statement of “Sample Bank” again, and the section replaces the template."
+          ? "Нейросеть получит прежний шаблон и поправит в нём только то, что изменил банк. Пока вы не сохраните новый, работает прежний.|The assistant gets the old template and corrects only what the bank has changed. The old one works until you save the new one."
           : "Нейросеть один раз опишет, как устроена выписка вашего банка. Дальше раздел читает эти выписки сам.|An assistant describes once how the statement of your bank is laid out. From then on the section reads these statements itself.",
       ),
       j(
@@ -545,7 +546,11 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
         "step",
         2,
         t("Скопируйте запрос|Copy the request"),
-        t("В нём правила: что описать и в каком виде прислать.|It holds the rules: what to describe and how to answer."),
+        t(
+          fix
+            ? "В нём правила и прежний шаблон: операции, которых нет в этой выписке, не потеряются.|It holds the rules and the old template, so transactions missing from this statement are not lost."
+            : "В нём правила: что описать и в каком виде прислать.|It holds the rules: what to describe and how to answer.",
+        ),
         actions(
           (file && !copied ? go : alt)(copied ? "Скопировано|Copied" : "Скопировать запрос|Copy the request", "EXP.bank.copied"),
           alt("Скачать файлом|Download as a file", "EXP.bank.copied"),
@@ -555,7 +560,7 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
         "step",
         3,
         t("Отправьте его нейросети вместе с выпиской|Send it to an assistant with the statement"),
-        t("Подойдёт любая, которая открывает PDF. В выписке есть ваше имя и номер счёта, их можно закрасить. LifeBase нейросети ничего не отправляет, это делаете вы.|Any assistant that opens a PDF will do. The statement has your name and account number, you can black them out. LifeBase sends the assistant nothing, you do."),
+        t("Подойдёт любая, которая открывает PDF. О непонятных строках она спросит вас. В выписке есть ваше имя и номер счёта, их можно закрасить. LifeBase нейросети ничего не отправляет, это делаете вы.|Any assistant that opens a PDF will do. It asks you about rows it does not understand. The statement has your name and account number, you can black them out. LifeBase sends the assistant nothing, you do."),
       ),
       j(
         "step",
@@ -599,12 +604,12 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
         right ? "44 операции|44 transactions" : "39 операций|39 transactions",
         "1–31 мая|May 1–31",
         right
-          ? "Суммы сошлись с итогами банка: шаблон читает выписку правильно.|The sums match the bank’s totals: the template reads the statement right."
+          ? "Их сумма совпала с итогом банка в конце выписки: шаблон читает правильно.|Their sum matches the total the bank has printed at the end: the template reads right."
           : "",
       ),
       right
         ? ""
-        : h("text.error", t("5 строк не прочитались, суммы не сошлись с итогами банка. Отправьте замечания нейросети, и она поправит шаблон.|5 rows could not be read, and the sums do not match the bank’s totals. Send the notes to the assistant, and it will correct the template.")),
+        : h("text.error", t("5 строк не прочитались, поэтому сумма меньше итога банка в конце выписки на 15 350 ₸. Отправьте замечания нейросети, и она поправит шаблон.|5 rows could not be read, so the sum is ₸15,350 less than the total at the end of the statement. Send the notes to the assistant, and it will correct the template.")),
       row("Списано|Spent", right ? "187 300 ₸|₸187,300" : "171 950 ₸|₸171,950"),
       row("Зачислено|Received", "480 000 ₸|₸480,000"),
       field("Название банка|Name of the bank", "Пример Банк|Sample Bank"),
@@ -633,7 +638,34 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
   p("leave", title, () =>
     leaving("EXP.bank.right", "Банк ещё не сохранён.|The bank is not saved yet.", "EXP.result.clear", "EXP.upload"),
   );
-  p("fix", "Обновить шаблон|Update the template", () => steps({ fix: true }), "EXP.upload.own");
+  const update = "Обновить шаблон|Update the template";
+  p("fix", update, () => steps({ fix: true }), "EXP.upload.own");
+  // Straight from the result: the statement is still here, nobody chooses it again.
+  p("fixFile", update, () => steps({ fix: true, file: true }), "EXP.result.own");
+  p(
+    "fixRight",
+    update,
+    () =>
+      panel(
+        summary(
+          "31 операция|31 transactions",
+          "1–31 мая · Пример Банк|May 1–31 · Sample Bank",
+          "Прежний шаблон прочитал 25. Теперь прочитано всё, сумма совпала с итогом банка в конце выписки.|The old template read 25. Now everything is read, and the sum matches the total the bank has printed at the end.",
+        ),
+        actions(
+          go("Сохранить и добавить 6 операций|Save and add 6 transactions", "EXP.result.clear"),
+          ghost("Загрузить другой ответ|Load another answer", "EXP.bank.fixFile"),
+        ),
+      ) +
+      panel(
+        heading("Новые операции|New transactions"),
+        move("Аптека «Мята»|Mint Pharmacy", "29 мая|May 29", "−3 450 ₸|−₸3,450"),
+        move("Автобус|Bus", "27 мая|May 27", "−200 ₸|−₸200"),
+        move("Лена К.|Lena K.", "24 мая · Перевод|May 24 · Transfer", "−10 000 ₸|−₸10,000"),
+        alt("Показать ещё 3|Show 3 more", "EXP.bank.fixRight"),
+      ),
+    "EXP.bank.fixFile",
+  );
   p("fixed", "Обновить шаблон|Update the template", () =>
     outcome(
       "Statement",

@@ -663,7 +663,7 @@ flow(
   "EXP.upload.reading EXP.result.partly EXP.result.rows EXP.overview",
   "EXP.result.partly|Отменить загрузку|EXP.result.undo EXP.upload.undone",
   "EXP.upload.reading|Суммы не сошлись|EXP.result.sums EXP.overview",
-  "EXP.upload.reading|Свой банк|EXP.result.own EXP.bank.fix EXP.bank.fixed",
+  "EXP.upload.reading|Свой банк|EXP.result.own EXP.bank.fixFile EXP.bank.fixRight EXP.result.clear",
 );
 flow(
   "statement-failed",
@@ -700,6 +700,12 @@ flow(
   "EXP.bank.checking|Ошибка в шаблоне|EXP.bank.invalid",
   "EXP.bank.checking|Это не шаблон|EXP.bank.foreign",
   "EXP.bank.right|Выйти без сохранения|EXP.bank.leave",
+);
+flow(
+  "bank-update",
+  "Обновить шаблон своего банка",
+  "EXP.upload.own EXP.bank.fix EXP.bank.fixed",
+  "EXP.upload.own|Выписка прочиталась не вся|EXP.result.own EXP.bank.fixFile EXP.bank.fixRight",
 );
 flow(
   "uploads",

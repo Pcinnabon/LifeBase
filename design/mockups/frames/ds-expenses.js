@@ -102,6 +102,12 @@
         "</button>",
     );
   add(
+    "expense.title",
+    "Заголовок выбора",
+    (name = "Выберите банк") => '<h2 class="ex-title">' + name + "</h2>",
+    0,
+  );
+  add(
     "expense.file",
     "Выбранный файл",
     (name = "statement.pdf", detail = "2 страницы") =>
