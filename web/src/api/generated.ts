@@ -44,6 +44,94 @@ export interface AssistantRequest {
   results?: RequestResults | null
 }
 
+/**
+ * What a column holds.
+ */
+export type Holds = (typeof Holds)[keyof typeof Holds]
+
+export const Holds = {
+  date: 'date',
+  amount: 'amount',
+  spent: 'spent',
+  received: 'received',
+  currency: 'currency',
+  operation: 'operation',
+  details: 'details',
+  other: 'other',
+} as const
+
+export interface BankColumn {
+  /** As printed; null in a table without titles. */
+  title?: string | null
+  holds: Holds
+}
+
+export type BankOperation = (typeof BankOperation)[keyof typeof BankOperation]
+
+export const BankOperation = {
+  purchase: 'purchase',
+  pending: 'pending',
+  refund: 'refund',
+  transfer: 'transfer',
+  incoming: 'incoming',
+  own: 'own',
+  cash: 'cash',
+  reward: 'reward',
+} as const
+
+/**
+ * What a sum without a plus or a minus means.
+ */
+export type BankTemplateUnsigned =
+  (typeof BankTemplateUnsigned)[keyof typeof BankTemplateUnsigned]
+
+export const BankTemplateUnsigned = {
+  spent: 'spent',
+  received: 'received',
+} as const
+
+export type BankTemplateOperations = { [key: string]: BankOperation }
+
+/**
+ * The words printed right before the bank's own totals.
+ */
+export interface BankTotals {
+  spent?: string | null
+  received?: string | null
+  opening?: string | null
+  closing?: string | null
+}
+
+export interface BankTemplate {
+  format?: 'lifebase.bank'
+  version?: 1
+  /**
+   * The name of the bank, as the member calls it.
+   * @minLength 1
+   * @maxLength 60
+   */
+  bank: string
+  /**
+   * Every column of the table of operations, from the left.
+   * @minItems 2
+   * @maxItems 12
+   */
+  columns: BankColumn[]
+  /**
+   * @maxLength 20
+   * @pattern ^(DD|D|MMM|MM|M|YYYY|YY)([ ./,-]+(DD|D|MMM|MM|M|YYYY|YY)){2}$
+   */
+  date_format?: string
+  /** What a sum without a plus or a minus means. */
+  unsigned?: BankTemplateUnsigned
+  /** @pattern ^[A-Z]{3}$ */
+  currency?: string
+  /** The words before the number of the card or the account. */
+  account_after?: string | null
+  operations?: BankTemplateOperations
+  totals?: BankTotals
+}
+
 export interface BodyWeightGoalPut {
   /**
    * Kilograms, rounded to 0.01.
@@ -119,6 +207,23 @@ export interface BodyWeightStats {
   to_goal_kg: number | null
 }
 
+export interface BodyCheckExpenseBank {
+  file: Blob | File
+  /** @maxLength 50000 */
+  template: string
+}
+
+export interface BodyCheckExpenseStatement {
+  file: Blob | File
+  /** @maxLength 300000 */
+  answer: string
+  /**
+   * An id of `GET /expenses/banks`.
+   * @maxLength 40
+   */
+  bank?: string
+}
+
 export type FeedbackKind = (typeof FeedbackKind)[keyof typeof FeedbackKind]
 
 export const FeedbackKind = {
@@ -140,6 +245,19 @@ export interface BodySendFeedback {
 
 export interface BodyUploadAvatar {
   file: Blob | File
+}
+
+export interface BodyUploadExpenseStatement {
+  file: Blob | File
+  /**
+   * An id of `GET /expenses/banks`.
+   * @maxLength 40
+   */
+  bank?: string
+  /** An assistant's answer that `POST /expenses/statements/check` has taken: what it has found is added too. */
+  answer?: string | null
+  /** Add what was read though something is missing. */
+  as_is?: boolean
 }
 
 export interface BulkStatusResult {
@@ -452,6 +570,21 @@ export const ErrorCode = {
   workout_choice_invalid: 'workout_choice_invalid',
   reminder_not_found: 'reminder_not_found',
   reminder_change_invalid: 'reminder_change_invalid',
+  expense_not_found: 'expense_not_found',
+  expense_category_not_found: 'expense_category_not_found',
+  expense_category_exists: 'expense_category_exists',
+  expense_category_limit_reached: 'expense_category_limit_reached',
+  expense_future_date: 'expense_future_date',
+  expense_field_not_editable: 'expense_field_not_editable',
+  statement_unknown: 'statement_unknown',
+  expense_bank_limit_reached: 'expense_bank_limit_reached',
+  statement_locked: 'statement_locked',
+  statement_no_text: 'statement_no_text',
+  statement_empty: 'statement_empty',
+  receipt_link_unknown: 'receipt_link_unknown',
+  receipt_missing: 'receipt_missing',
+  receipt_unavailable: 'receipt_unavailable',
+  receipt_exists: 'receipt_exists',
 } as const
 
 /**
@@ -469,6 +602,924 @@ export interface ErrorBody {
 
 export interface ErrorResponse {
   error: ErrorBody
+}
+
+export type ExpenseKind = (typeof ExpenseKind)[keyof typeof ExpenseKind]
+
+export const ExpenseKind = {
+  expense: 'expense',
+  income: 'income',
+  transfer: 'transfer',
+  refund: 'refund',
+} as const
+
+/**
+ * What to do with every open transaction that has this key, and with the next ones.
+ */
+export interface ExpenseAnswer {
+  /**
+   * @minLength 1
+   * @maxLength 250
+   */
+  key: string
+  kind: ExpenseKind
+  /** Needed for spending, but not for cash and not for a shop. */
+  category_id?: string | null
+  /** Instead of the bank's name. */
+  name?: string | null
+  /** What for: a note on these transactions. */
+  note?: string | null
+  /** False: ask again next time. */
+  remember?: boolean
+  /** Answer about this one only; the others stay open. */
+  transaction_id?: string | null
+}
+
+export interface ExpenseAnswered {
+  /** `DELETE /expenses/answers/{answer_id}` takes it back. */
+  id: string
+  /** Transactions that changed. */
+  updated: number
+  /** Questions that remain. */
+  left: number
+}
+
+export interface ExpenseAskedTransaction {
+  id: string
+  date: string
+  amount_minor: number
+  /** The words of the statement. */
+  details: string | null
+}
+
+export type ExpenseBankProblem =
+  (typeof ExpenseBankProblem)[keyof typeof ExpenseBankProblem]
+
+export const ExpenseBankProblem = {
+  no_json: 'no_json',
+  cut: 'cut',
+  broken: 'broken',
+  foreign: 'foreign',
+  invalid: 'invalid',
+  nothing_read: 'nothing_read',
+} as const
+
+/**
+ * An operation as the section would add it.
+ */
+export interface ExpenseBankRow {
+  date: string
+  amount_minor: number
+  currency: string
+  name: string
+  kind: ExpenseKind
+}
+
+/**
+ * Why a line of a statement is not among its operations.
+ */
+export type LineProblem = (typeof LineProblem)[keyof typeof LineProblem]
+
+export const LineProblem = {
+  misprinted: 'misprinted',
+  no_sum: 'no_sum',
+  no_date: 'no_date',
+  lacking: 'lacking',
+} as const
+
+/**
+ * A line of the statement that is not among the operations. It is never stored.
+ */
+export interface ExpenseUnreadLine {
+  /** As printed, without long numbers. */
+  text: string
+  problem: LineProblem
+}
+
+/**
+ * What a template finds in a statement. Nothing of it is stored.
+ */
+export interface ExpenseBankCheck {
+  problem?: ExpenseBankProblem | null
+  /** The line of broken JSON, from 1. */
+  line?: number | null
+  /** Where and what is wrong in the template, for the assistant. */
+  mistakes?: string[]
+  template?: BankTemplate | null
+  /** The first 100. */
+  rows?: ExpenseBankRow[]
+  count?: number
+  /** All money that left, transfers too. */
+  spent_minor?: number
+  received_minor?: number
+  currency?: string
+  first?: string | null
+  last?: string | null
+  /** Everything was read and adds up. */
+  whole?: boolean
+  /** What could not be read, the first 100. */
+  lines?: ExpenseUnreadLine[]
+  lines_total?: number
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor?: number | null
+  /** The start of the file as the section sees it, without long numbers: an assistant corrects its template by it. */
+  seen?: string
+}
+
+export interface ExpenseBankResponse {
+  /** What `POST /expenses/statements` takes as `bank`. */
+  id: string
+  name: string
+  /** Added by the member with a template. */
+  own: boolean
+}
+
+export interface ExpenseBankList {
+  items: ExpenseBankResponse[]
+}
+
+/**
+ * A text for any assistant: it asks to describe the layout of a bank's statement.
+ * It holds rules only, nothing about the member.
+ */
+export interface ExpenseBankRequest {
+  text: string
+}
+
+export interface ExpenseBankWrite {
+  template: BankTemplate
+}
+
+/**
+ * Pictures of categories; clients draw them.
+ */
+export type ExpenseIcon = (typeof ExpenseIcon)[keyof typeof ExpenseIcon]
+
+export const ExpenseIcon = {
+  cart: 'cart',
+  coffee: 'coffee',
+  taxi: 'taxi',
+  fuel: 'fuel',
+  car: 'car',
+  home: 'home',
+  receipt: 'receipt',
+  health: 'health',
+  beauty: 'beauty',
+  clothes: 'clothes',
+  ticket: 'ticket',
+  repeat: 'repeat',
+  plane: 'plane',
+  gift: 'gift',
+  wine: 'wine',
+  child: 'child',
+  pet: 'pet',
+  study: 'study',
+  sport: 'sport',
+  tools: 'tools',
+  dots: 'dots',
+} as const
+
+export interface ExpenseCategoryCreate {
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  name: string
+  icon?: ExpenseIcon
+  limit_minor?: number | null
+}
+
+export interface ExpenseCategoryResponse {
+  id: string
+  /** Of the starting set: clients translate it. */
+  code: string | null
+  /** The member's own name; it goes before the code's. */
+  name: string | null
+  icon: ExpenseIcon
+  /** The most to spend here in a month. */
+  limit_minor: number | null
+}
+
+export interface ExpenseCategoryList {
+  items: ExpenseCategoryResponse[]
+}
+
+export interface ExpenseCategoryTotal {
+  /** Null: without a category yet. */
+  category_id: string | null
+  spent_minor: number
+  limit_minor: number | null
+}
+
+/**
+ * Only the fields sent change; `limit_minor: null` removes the limit.
+ */
+export interface ExpenseCategoryUpdate {
+  name?: string | null
+  icon?: ExpenseIcon | null
+  limit_minor?: number | null
+}
+
+export type ExpenseFixProblem =
+  (typeof ExpenseFixProblem)[keyof typeof ExpenseFixProblem]
+
+export const ExpenseFixProblem = {
+  no_json: 'no_json',
+  cut: 'cut',
+  broken: 'broken',
+  foreign: 'foreign',
+  invalid: 'invalid',
+  too_many: 'too_many',
+  nothing_new: 'nothing_new',
+} as const
+
+/**
+ * An operation of an assistant's answer.
+ */
+export interface ExpenseFoundRow {
+  date: string
+  amount_minor: number
+  currency: string
+  name: string
+}
+
+export type ExpenseImportStatus =
+  (typeof ExpenseImportStatus)[keyof typeof ExpenseImportStatus]
+
+export const ExpenseImportStatus = {
+  added: 'added',
+  partly: 'partly',
+} as const
+
+/**
+ * What came of a file. One file can hold statements of several cards.
+ */
+export interface ExpenseImportResponse {
+  status: ExpenseImportStatus
+  account_name: string
+  last_digits: string[]
+  first: string | null
+  last: string | null
+  /** Operations that were read. */
+  count: number
+  /** New ones; 0: everything was here already. */
+  added: number
+  repeated: number
+  /** Added ones the member is asked about. */
+  to_review: number
+  /** Questions that are open now. */
+  questions: number
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor: number | null
+  currency: string
+  /** What could not be read, the first 100. */
+  lines: ExpenseUnreadLine[]
+  lines_total: number
+  /** A text for any assistant, in the member's language, that asks to find what is missing: `POST /expenses/statements/check` reads the answer. Null when everything was read, or when an assistant cannot help. */
+  request: string | null
+}
+
+export interface ExpenseMonthTotal {
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  month: string
+  spent_minor: number
+  income_minor: number
+}
+
+export interface ExpenseOtherCurrency {
+  currency: string
+  spent_minor: number
+}
+
+export interface ExpenseRecurring {
+  key: string
+  name: string
+  category_id: string | null
+  amount_minor: number
+  last_date: string
+  next_date: string
+}
+
+export interface ExpenseOverview {
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  month: string
+  today: string
+  currency: string
+  /** Spending less refunds; transfers never count. */
+  spent_minor: number
+  income_minor: number
+  /** The month before, up to the same day while this one goes on; null when there is nothing earlier. */
+  before_minor: number | null
+  /** The biggest first. */
+  categories: ExpenseCategoryTotal[]
+  /** Spending of every day of the month. */
+  days: number[]
+  /** Up to 12, this one last. */
+  months: ExpenseMonthTotal[]
+  recurring: ExpenseRecurring[]
+  other_currencies: ExpenseOtherCurrency[]
+  /** How many things the member is asked about. */
+  questions: number
+  /** How many the month has, with transfers and open questions. */
+  transactions: number
+  /** The member has nothing in the section yet. */
+  empty: boolean
+  /** The last one with transactions. */
+  last_month: string | null
+  /** The last one a statement is for. */
+  statement_month: string | null
+}
+
+export interface ExpenseProductPurchase {
+  transaction_id: string
+  date: string
+  /** Empty in a manual entry without a place. */
+  seller: string
+  printed_name: string | null
+  quantity: number
+  total_minor: number
+  currency: string
+}
+
+export interface ExpenseProductDetails {
+  id: string
+  name: string | null
+  /** Its own, when the member gave it one. */
+  category_id: string | null
+  /** Of its latest purchase: a product without its own one counts there. */
+  purchase_category_id: string | null
+  spent_minor: number
+  quantity: number
+  purchases: number
+  last_date: string
+  /** Empty after a manual entry without a place. */
+  last_seller: string
+  /** Of one, the last time it was bought. */
+  last_price_minor: number
+  currency: string
+  first_date: string
+  /** The latest first, up to 100. */
+  history: ExpenseProductPurchase[]
+}
+
+export interface ExpenseProductMerge {
+  /** The same product under another name; it goes. */
+  other_id: string
+}
+
+export interface ExpenseProductResponse {
+  id: string
+  name: string | null
+  /** Its own, when the member gave it one. */
+  category_id: string | null
+  /** Of its latest purchase: a product without its own one counts there. */
+  purchase_category_id: string | null
+  spent_minor: number
+  quantity: number
+  purchases: number
+  last_date: string
+  /** Empty after a manual entry without a place. */
+  last_seller: string
+  /** Of one, the last time it was bought. */
+  last_price_minor: number
+  currency: string
+}
+
+export interface ExpenseProductPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ExpenseProductResponse[]
+}
+
+export type ExpenseProductPeriod =
+  (typeof ExpenseProductPeriod)[keyof typeof ExpenseProductPeriod]
+
+export const ExpenseProductPeriod = {
+  month: 'month',
+  quarter: 'quarter',
+  year: 'year',
+  all: 'all',
+} as const
+
+/**
+ * Only the fields sent change; `category_id: null` returns the product to the category
+ * of its purchases.
+ */
+export interface ExpenseProductUpdate {
+  name?: string | null
+  category_id?: string | null
+}
+
+/**
+ * What the member has to say about a transaction before it is settled. The answer is
+ * kept as a rule, so the same thing is asked only once.
+ */
+export type ExpenseReview = (typeof ExpenseReview)[keyof typeof ExpenseReview]
+
+export const ExpenseReview = {
+  merchant: 'merchant',
+  person: 'person',
+  sender: 'sender',
+  cash: 'cash',
+  operation: 'operation',
+} as const
+
+export interface ExpenseQuestionResponse {
+  about: ExpenseReview
+  key: string
+  name: string
+  details: string | null
+  count: number
+  amount_minor: number
+  currency: string
+  last_date: string
+  suggested_category_id: string | null
+  /** The latest 50, the earliest of them first. Each can be answered alone. */
+  transactions: ExpenseAskedTransaction[]
+}
+
+export interface ExpenseQuestionPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ExpenseQuestionResponse[]
+}
+
+/**
+ * A row of a receipt an assistant has read.
+ */
+export interface ExpenseReadItem {
+  name?: string | null
+  /**
+   * @maximum 1000000
+   * @exclusiveMinimum 0
+   */
+  quantity?: number
+  /**
+   * @minimum 0
+   * @maximum 10000000000000
+   */
+  total_minor: number
+  /** The bar code. */
+  gtin?: string | null
+  /** For a product seen for the first time. */
+  category_id?: string | null
+}
+
+/**
+ * A receipt the member has looked through.
+ */
+export interface ExpenseReadReceiptCreate {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  seller: string
+  seller_bin?: string | null
+  address?: string | null
+  date: string
+  time?: string | null
+  /**
+   * In minor units.
+   * @maximum 10000000000000
+   * @exclusiveMinimum 0
+   */
+  total_minor: number
+  /** @pattern ^[A-Z]{3}$ */
+  currency?: string
+  refund?: boolean
+  cash?: boolean
+  /** What a new shop is, kept as a rule. Null: the section asks. A shop the member has answered about keeps that answer. */
+  category_id?: string | null
+  /** @maxItems 500 */
+  items?: ExpenseReadItem[]
+  /** Add it though it looks like one that is here (`here`). */
+  again?: boolean
+}
+
+export interface ExpenseReceiptItemResponse {
+  product_id: string
+  /** The product's name; null: the member has to give one. */
+  name: string | null
+  /** As on the receipt. */
+  printed_name: string | null
+  /** The product's own; null: the category of the purchase. */
+  category_id: string | null
+  quantity: number
+  total_minor: number
+}
+
+export interface ExpenseReceiptResponse {
+  id: string
+  transaction_id: string
+  seller: string
+  seller_bin: string | null
+  address: string | null
+  date: string
+  time: string | null
+  total_minor: number
+  currency: string
+  items: ExpenseReceiptItemResponse[]
+}
+
+export interface ExpenseReceiptAdded {
+  receipt: ExpenseReceiptResponse
+  /** It joined a purchase a statement already had. */
+  matched: boolean
+}
+
+export interface ExpenseReceiptCreate {
+  /**
+   * The link in the QR code of a fiscal receipt.
+   * @minLength 8
+   * @maxLength 500
+   */
+  url: string
+}
+
+/**
+ * A receipt as an assistant has read it. What it could not read is null.
+ */
+export interface ExpenseReceiptRead {
+  seller: string | null
+  seller_bin: string | null
+  address: string | null
+  date: string | null
+  time: string | null
+  total_minor: number | null
+  currency: string
+  refund: boolean
+  cash: boolean
+  category_id: string | null
+  items: ExpenseReadItem[]
+  /** The member has answered about this shop before. */
+  known: boolean
+  /** Looks like a receipt added before, or like another one of this answer. */
+  here: boolean
+}
+
+export interface ExpenseReceiptsAdded {
+  added: number
+  /** Joined purchases a statement already had. */
+  matched: number
+  /** Were here already. */
+  skipped: number
+  /** Questions of the section that are open now. */
+  to_review: number
+}
+
+export type ExpenseReceiptsProblem =
+  (typeof ExpenseReceiptsProblem)[keyof typeof ExpenseReceiptsProblem]
+
+export const ExpenseReceiptsProblem = {
+  no_json: 'no_json',
+  cut: 'cut',
+  broken: 'broken',
+  foreign: 'foreign',
+  empty: 'empty',
+  too_many: 'too_many',
+} as const
+
+/**
+ * The receipts to look through before they are added, or why there are none.
+ */
+export interface ExpenseReceiptsCheck {
+  /** The member's today: a later receipt is not taken. */
+  today: string
+  receipts?: ExpenseReceiptRead[]
+  problem?: ExpenseReceiptsProblem | null
+  /** The shop last read before the problem. */
+  near?: string | null
+  /** The line of the problem, from 1. */
+  line?: number | null
+}
+
+export interface ExpenseReceiptsCreate {
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  receipts: ExpenseReadReceiptCreate[]
+}
+
+/**
+ * A text for any assistant: it asks to read the receipts sent with it and to answer
+ * with JSON (`POST /expenses/receipts/check` reads the answer). It holds rules and the
+ * names of the member's categories.
+ */
+export interface ExpenseReceiptsRequest {
+  text: string
+}
+
+/**
+ * What the member pasted, or the content of one or several files, as it is.
+ */
+export interface ExpenseReceiptsText {
+  /** @maxLength 1000000 */
+  text: string
+}
+
+/**
+ * An answer the section remembers.
+ */
+export interface ExpenseRuleResponse {
+  id: string
+  about: ExpenseReview
+  key: string
+  name: string
+  kind: ExpenseKind
+  category_id: string | null
+  answered_at: string
+  /** Transactions that hold this answer. */
+  settled?: number
+}
+
+export interface ExpenseRuleChanged {
+  rule: ExpenseRuleResponse
+  /** Past transactions that changed. */
+  updated: number
+}
+
+export interface ExpenseRulePage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ExpenseRuleResponse[]
+}
+
+/**
+ * Another answer about the same shop or person.
+ */
+export interface ExpenseRuleUpdate {
+  kind: ExpenseKind
+  category_id?: string | null
+  /** Also change the transactions that hold the old answer. */
+  past?: boolean
+}
+
+export interface ExpenseSellerMonth {
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  month: string
+  spent_minor: number
+}
+
+export interface ExpenseSellerProduct {
+  id: string
+  name: string | null
+  spent_minor: number
+  quantity: number
+  purchases: number
+}
+
+export type ExpenseSource = (typeof ExpenseSource)[keyof typeof ExpenseSource]
+
+export const ExpenseSource = {
+  statement: 'statement',
+  receipt: 'receipt',
+  manual: 'manual',
+} as const
+
+export interface ExpenseTransactionResponse {
+  id: string
+  date: string
+  /** Negative: money that left; positive: that came. */
+  amount_minor: number
+  currency: string
+  kind: ExpenseKind
+  source: ExpenseSource
+  /** What the member is asked about it. */
+  review: ExpenseReview | null
+  /** The shop or the person; the item when neither is known. */
+  name: string
+  /** What a manual one was spent on or came for. */
+  item?: string | null
+  /** The words of the statement. */
+  details: string | null
+  note: string | null
+  category_id: string | null
+  /** What a rule recognizes it by. */
+  key: string | null
+  /** The bank has not confirmed it yet. */
+  pending: boolean
+  cash: boolean
+  /** Products of its receipt. */
+  items_count?: number
+  /** With `q`: the product of its receipt it was found by, when nothing else of it has the words. */
+  found_product?: string | null
+}
+
+export interface ExpenseSellerDetails {
+  /** Follows the name: a renamed seller gets another one. */
+  id: string
+  name: string
+  /** Of its latest purchase that has one. */
+  category_id: string | null
+  currency: string
+  /** Purchases less refunds. */
+  spent_minor: number
+  purchases: number
+  /** Of a purchase. */
+  average_minor: number
+  last_date: string
+  first_date: string
+  today: string
+  /** On its receipts, the most visited first, up to 5. */
+  addresses: string[]
+  /** Up to 12, this one last. */
+  months: ExpenseSellerMonth[]
+  /** Of its receipts, the most expensive in all first, up to 50. */
+  products: ExpenseSellerProduct[]
+  /** The latest first, up to 100. */
+  history: ExpenseTransactionResponse[]
+}
+
+/**
+ * A shop of statements, receipts and manual entries. The same name is one seller.
+ */
+export interface ExpenseSellerResponse {
+  /** Follows the name: a renamed seller gets another one. */
+  id: string
+  name: string
+  /** Of its latest purchase that has one. */
+  category_id: string | null
+  currency: string
+  /** Purchases less refunds. */
+  spent_minor: number
+  purchases: number
+  /** Of a purchase. */
+  average_minor: number
+  last_date: string
+}
+
+export interface ExpenseSellerPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ExpenseSellerResponse[]
+}
+
+/**
+ * What an assistant's answer adds to a statement. Nothing of it is stored.
+ */
+export interface ExpenseStatementCheck {
+  problem?: ExpenseFixProblem | null
+  /** The line of broken JSON, from 1. */
+  line?: number | null
+  /** Where and what is wrong in the template, for the assistant. */
+  mistakes?: string[]
+  /** Nothing is missing any more. */
+  whole?: boolean
+  /** The first 100. */
+  found?: ExpenseFoundRow[]
+  found_total?: number
+  /** Operations the statement does not have, or that lead away from the bank's total. The first 100. */
+  refused?: ExpenseFoundRow[]
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor?: number | null
+  currency?: string
+  /** What still could not be read, the first 100. */
+  lines?: ExpenseUnreadLine[]
+  lines_total?: number
+  /** For a bank of the member's own: the start of the file as the section sees it, without long numbers. */
+  seen?: string
+}
+
+export interface ExpenseStatementResponse {
+  id: string
+  created_at: string
+  account_name: string
+  last_digits: string
+  period_first: string | null
+  period_last: string | null
+  added: number
+  /** Rows an earlier statement had already. */
+  repeated: number
+  /** Rows that could not be read when it was added as it was. */
+  unread: number
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor: number | null
+  currency: string
+}
+
+export interface ExpenseStatementPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ExpenseStatementResponse[]
+}
+
+export interface ExpenseSuggestion {
+  name: string
+  category_id: string | null
+}
+
+/**
+ * What the member has already written or uploaded, the most used first, up to 500.
+ */
+export interface ExpenseSuggestions {
+  /** Shops; for income, who sent it. */
+  places: ExpenseSuggestion[]
+  items: ExpenseSuggestion[]
+}
+
+/**
+ * Something no statement has: cash, another bank.
+ */
+export interface ExpenseTransactionCreate {
+  date: string
+  /**
+   * In minor units.
+   * @maximum 10000000000000
+   * @exclusiveMinimum 0
+   */
+  amount_minor: number
+  /** @pattern ^[A-Z]{3}$ */
+  currency?: string
+  kind?: ExpenseKind
+  /**
+   * Where, or from whom. A new one is remembered.
+   * @maxLength 200
+   */
+  name?: string
+  /**
+   * What for: a product of the member's, or a new one.
+   * @maxLength 200
+   */
+  item?: string
+  /** Null: the one of the item, if it has any. */
+  category_id?: string | null
+  note?: string | null
+  cash?: boolean
+}
+
+export interface ExpenseTransactionDetails {
+  id: string
+  date: string
+  /** Negative: money that left; positive: that came. */
+  amount_minor: number
+  currency: string
+  kind: ExpenseKind
+  source: ExpenseSource
+  /** What the member is asked about it. */
+  review: ExpenseReview | null
+  /** The shop or the person; the item when neither is known. */
+  name: string
+  /** What a manual one was spent on or came for. */
+  item?: string | null
+  /** The words of the statement. */
+  details: string | null
+  note: string | null
+  category_id: string | null
+  /** What a rule recognizes it by. */
+  key: string | null
+  /** The bank has not confirmed it yet. */
+  pending: boolean
+  cash: boolean
+  /** Products of its receipt. */
+  items_count?: number
+  /** With `q`: the product of its receipt it was found by, when nothing else of it has the words. */
+  found_product?: string | null
+  /** Other transactions of the same shop or person that hold the same answer: `past` changes them too. */
+  alike: number
+  account_name: string | null
+  account_digits: string | null
+  receipt: ExpenseReceiptResponse | null
+  /** Whose purchases it is one of, when a shop's. */
+  seller_id: string | null
+}
+
+export interface ExpenseTransactionPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ExpenseTransactionResponse[]
+}
+
+/**
+ * Only the fields sent change. The date, the sum and the item change only in a manual
+ * one, and only there the name can be emptied, when there is an item. With
+ * `remember` the kind, the category and the name also become the answer about the same shop
+ * or person, for open transactions and the ones to come; with `past` as well, also for those
+ * that hold the answer this one had.
+ */
+export interface ExpenseTransactionUpdate {
+  kind?: ExpenseKind | null
+  category_id?: string | null
+  name?: string | null
+  item?: string | null
+  note?: string | null
+  date?: string | null
+  amount_minor?: number | null
+  remember?: boolean
+  /** Only together with `remember`. */
+  past?: boolean
 }
 
 /**
@@ -790,6 +1841,7 @@ export const Section = {
   watchlist: 'watchlist',
   workouts: 'workouts',
   health: 'health',
+  expenses: 'expenses',
 } as const
 
 export type ReminderTrigger =
@@ -2185,6 +3237,119 @@ export type ListBodyWeightsParams = {
 export type GetBodyWeightStatsParams = {
   /** The period ending on the member's today. */
   period?: BodyWeightPeriod
+}
+
+export type ListExpenseStatementsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type GetExpenseOverviewParams = {
+  /** For example 2026-12; by default the member's month. */
+  month?: string | null
+}
+
+export type ListExpenseTransactionsParams = {
+  /** For example 2026-12. */
+  month?: string | null
+  kind?: ExpenseKind | null
+  /** Its purchases, and those with products of this category. */
+  category_id?: string | null
+  /** Spending without a category. */
+  without_category?: boolean
+  /** One shop, person or operation. */
+  key?: string | null
+  /** Words of a name, a statement, a note or a product. */
+  q?: string | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type GetExpenseSuggestionsParams = {
+  /** Of income, or of spending. */
+  kind?: ExpenseKind
+}
+
+export type ListExpenseQuestionsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListExpenseRulesParams = {
+  q?: string | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListExpenseProductsParams = {
+  /** Ending on the member's today. */
+  period?: ExpenseProductPeriod
+  category_id?: string | null
+  q?: string | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListExpenseSellersParams = {
+  /** Ending on the member's today. */
+  period?: ExpenseProductPeriod
+  q?: string | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
 }
 
 export type ListWorkoutSessionsParams = {
@@ -12988,6 +14153,5582 @@ export function useGetBodyWeightStats<
     queryKey: DataTag<
       QueryKey,
       Awaited<ReturnType<typeof getBodyWeightStats>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListExpenseBanksUrl = () => {
+  return `/api/v1/expenses/banks`
+}
+
+/**
+ * The banks to choose from when a statement is uploaded: the ones the section knows,
+ * then the member's own.
+ * @summary List My Banks
+ */
+export const listExpenseBanks = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseBankList> => {
+  return http<ExpenseBankList>(getListExpenseBanksUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseBanksQueryKey = () => {
+  const queryKey = [`/api/v1/expenses/banks`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseBanks>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseBanksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseBanks>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof listExpenseBanks>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListExpenseBanksQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseBanks>>
+  > = ({ signal }) => listExpenseBanks({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseBanks>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseBanks>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseBanksQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseBanks>>
+>
+export type ListExpenseBanksQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The banks to choose from when a statement is uploaded: the ones the section knows,
+ * then the member's own.
+ * @summary List My Banks
+ */
+export function useListExpenseBanks<
+  TData = Awaited<ReturnType<typeof listExpenseBanks>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseBanks>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseBanks>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseBanks>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseBanks>>,
+    TError
+  >
+}
+/**
+ * The banks to choose from when a statement is uploaded: the ones the section knows,
+ * then the member's own.
+ * @summary List My Banks
+ */
+export function useListExpenseBanks<
+  TData = Awaited<ReturnType<typeof listExpenseBanks>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseBanks>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseBanks>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseBanks>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseBanks>>,
+    TError
+  >
+}
+/**
+ * The banks to choose from when a statement is uploaded: the ones the section knows,
+ * then the member's own.
+ * @summary List My Banks
+ */
+export function useListExpenseBanks<
+  TData = Awaited<ReturnType<typeof listExpenseBanks>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseBanks>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseBanks>>,
+    TError
+  >
+}
+/**
+ * The banks to choose from when a statement is uploaded: the ones the section knows,
+ * then the member's own.
+ * @summary List My Banks
+ */
+export function useListExpenseBanks<
+  TData = Awaited<ReturnType<typeof listExpenseBanks>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseBanks>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseBanks>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseBanksQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseBanks>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAddExpenseBankUrl = () => {
+  return `/api/v1/expenses/banks`
+}
+
+/**
+ * Keep a template. Only the member who added it can use it.
+ * @summary Add My Bank
+ */
+export const addExpenseBank = async (
+  expenseBankWrite: ExpenseBankWrite,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseBankResponse> => {
+  return http<ExpenseBankResponse>(getAddExpenseBankUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseBankWrite),
+  })
+}
+
+export const getAddExpenseBankMutationKey = () => ['addExpenseBank'] as const
+
+export const getAddExpenseBankMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addExpenseBank>>,
+    TError,
+    AddExpenseBankMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addExpenseBank>>,
+  TError,
+  AddExpenseBankMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddExpenseBankMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addExpenseBank>>,
+    AddExpenseBankMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return addExpenseBank(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddExpenseBankMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addExpenseBank>>
+>
+export type AddExpenseBankMutationBody = ExpenseBankWrite
+export type AddExpenseBankMutationError = ErrorType<ErrorResponse>
+export type AddExpenseBankMutationVariables = { data: ExpenseBankWrite }
+
+/**
+ * Keep a template. Only the member who added it can use it.
+ * @summary Add My Bank
+ */
+export const useAddExpenseBank = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addExpenseBank>>,
+      TError,
+      AddExpenseBankMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addExpenseBank>>,
+  TError,
+  AddExpenseBankMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddExpenseBankMutationOptions(options), queryClient)
+}
+
+export const getGetExpenseBankRequestUrl = () => {
+  return `/api/v1/expenses/banks/assistant-request`
+}
+
+/**
+ * A text, in the member's language, that asks any assistant to describe the layout of
+ * a bank's statement. The answer goes to `POST /expenses/banks/check`.
+ * @summary Get My Bank Request
+ */
+export const getExpenseBankRequest = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseBankRequest> => {
+  return http<ExpenseBankRequest>(getGetExpenseBankRequestUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetExpenseBankRequestQueryKey = () => {
+  const queryKey = [`/api/v1/expenses/banks/assistant-request`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getExpenseBankRequest>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetExpenseBankRequestQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseBankRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getExpenseBankRequest>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetExpenseBankRequestQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseBankRequest>>
+  > = ({ signal }) => getExpenseBankRequest({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseBankRequest>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseBankRequest>>,
+      TError
+    >
+  }
+}
+
+export type GetExpenseBankRequestQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseBankRequest>>
+>
+export type GetExpenseBankRequestQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A text, in the member's language, that asks any assistant to describe the layout of
+ * a bank's statement. The answer goes to `POST /expenses/banks/check`.
+ * @summary Get My Bank Request
+ */
+export function useGetExpenseBankRequest<
+  TData = Awaited<ReturnType<typeof getExpenseBankRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseBankRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseBankRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseBankRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseBankRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to describe the layout of
+ * a bank's statement. The answer goes to `POST /expenses/banks/check`.
+ * @summary Get My Bank Request
+ */
+export function useGetExpenseBankRequest<
+  TData = Awaited<ReturnType<typeof getExpenseBankRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseBankRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseBankRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseBankRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseBankRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to describe the layout of
+ * a bank's statement. The answer goes to `POST /expenses/banks/check`.
+ * @summary Get My Bank Request
+ */
+export function useGetExpenseBankRequest<
+  TData = Awaited<ReturnType<typeof getExpenseBankRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseBankRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseBankRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to describe the layout of
+ * a bank's statement. The answer goes to `POST /expenses/banks/check`.
+ * @summary Get My Bank Request
+ */
+export function useGetExpenseBankRequest<
+  TData = Awaited<ReturnType<typeof getExpenseBankRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseBankRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseBankRequest>>,
+    TError
+  >
+} {
+  const queryOptions = getGetExpenseBankRequestQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseBankRequest>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCheckExpenseBankUrl = () => {
+  return `/api/v1/expenses/banks/check`
+}
+
+/**
+ * Try an assistant's template on a statement without storing either: what the section
+ * would read, whether it agrees with the bank's own totals, or what is wrong.
+ * @summary Check My Bank
+ */
+export const checkExpenseBank = async (
+  bodyCheckExpenseBank: BodyCheckExpenseBank,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseBankCheck> => {
+  const formData = new FormData()
+  formData.append(`file`, bodyCheckExpenseBank.file)
+  formData.append(`template`, bodyCheckExpenseBank.template)
+
+  return http<ExpenseBankCheck>(getCheckExpenseBankUrl(), {
+    ...options,
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export const getCheckExpenseBankMutationKey = () =>
+  ['checkExpenseBank'] as const
+
+export const getCheckExpenseBankMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkExpenseBank>>,
+    TError,
+    CheckExpenseBankMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkExpenseBank>>,
+  TError,
+  CheckExpenseBankMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckExpenseBankMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkExpenseBank>>,
+    CheckExpenseBankMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkExpenseBank(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckExpenseBankMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkExpenseBank>>
+>
+export type CheckExpenseBankMutationBody = BodyCheckExpenseBank
+export type CheckExpenseBankMutationError = ErrorType<ErrorResponse>
+export type CheckExpenseBankMutationVariables = { data: BodyCheckExpenseBank }
+
+/**
+ * Try an assistant's template on a statement without storing either: what the section
+ * would read, whether it agrees with the bank's own totals, or what is wrong.
+ * @summary Check My Bank
+ */
+export const useCheckExpenseBank = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkExpenseBank>>,
+      TError,
+      CheckExpenseBankMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkExpenseBank>>,
+  TError,
+  CheckExpenseBankMutationVariables,
+  TContext
+> => {
+  return useMutation(getCheckExpenseBankMutationOptions(options), queryClient)
+}
+
+export const getDeleteExpenseBankUrl = (bankId: string) => {
+  return `/api/v1/expenses/banks/${bankId}`
+}
+
+/**
+ * Forget a template. What its statements have added stays.
+ * @summary Delete My Bank
+ */
+export const deleteExpenseBank = async (
+  bankId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteExpenseBankUrl(bankId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteExpenseBankMutationKey = () =>
+  ['deleteExpenseBank'] as const
+
+export const getDeleteExpenseBankMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpenseBank>>,
+    TError,
+    DeleteExpenseBankMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpenseBank>>,
+  TError,
+  DeleteExpenseBankMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseBankMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpenseBank>>,
+    DeleteExpenseBankMutationVariables
+  > = (props) => {
+    const { bankId } = props ?? {}
+
+    return deleteExpenseBank(bankId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteExpenseBankMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpenseBank>>
+>
+
+export type DeleteExpenseBankMutationError = ErrorType<ErrorResponse>
+export type DeleteExpenseBankMutationVariables = { bankId: string }
+
+/**
+ * Forget a template. What its statements have added stays.
+ * @summary Delete My Bank
+ */
+export const useDeleteExpenseBank = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpenseBank>>,
+      TError,
+      DeleteExpenseBankMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpenseBank>>,
+  TError,
+  DeleteExpenseBankMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteExpenseBankMutationOptions(options), queryClient)
+}
+
+export const getUploadExpenseStatementUrl = () => {
+  return `/api/v1/expenses/statements`
+}
+
+/**
+ * Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows
+ * that are here already are not added again. When a line could not be read or the sum is
+ * not the bank's total, nothing is stored and the status is `partly`: the member fixes it
+ * with an assistant, adds it as it is, or leaves it. The file is not kept. The section
+ * turns on by itself.
+ * @summary Upload My Statement
+ */
+export const uploadExpenseStatement = async (
+  bodyUploadExpenseStatement: BodyUploadExpenseStatement,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseImportResponse> => {
+  const formData = new FormData()
+  formData.append(`file`, bodyUploadExpenseStatement.file)
+  if (bodyUploadExpenseStatement.bank !== undefined) {
+    formData.append(`bank`, bodyUploadExpenseStatement.bank)
+  }
+  if (
+    bodyUploadExpenseStatement.answer !== undefined &&
+    bodyUploadExpenseStatement.answer !== null
+  ) {
+    formData.append(`answer`, bodyUploadExpenseStatement.answer)
+  }
+  if (bodyUploadExpenseStatement.as_is !== undefined) {
+    formData.append(`as_is`, bodyUploadExpenseStatement.as_is.toString())
+  }
+
+  return http<ExpenseImportResponse>(getUploadExpenseStatementUrl(), {
+    ...options,
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export const getUploadExpenseStatementMutationKey = () =>
+  ['uploadExpenseStatement'] as const
+
+export const getUploadExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadExpenseStatement>>,
+    TError,
+    UploadExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadExpenseStatement>>,
+  TError,
+  UploadExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadExpenseStatement>>,
+    UploadExpenseStatementMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return uploadExpenseStatement(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UploadExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadExpenseStatement>>
+>
+export type UploadExpenseStatementMutationBody = BodyUploadExpenseStatement
+export type UploadExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type UploadExpenseStatementMutationVariables = {
+  data: BodyUploadExpenseStatement
+}
+
+/**
+ * Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows
+ * that are here already are not added again. When a line could not be read or the sum is
+ * not the bank's total, nothing is stored and the status is `partly`: the member fixes it
+ * with an assistant, adds it as it is, or leaves it. The file is not kept. The section
+ * turns on by itself.
+ * @summary Upload My Statement
+ */
+export const useUploadExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadExpenseStatement>>,
+      TError,
+      UploadExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadExpenseStatement>>,
+  TError,
+  UploadExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUploadExpenseStatementMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListExpenseStatementsUrl = (
+  params?: ListExpenseStatementsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/statements?${stringifiedParams}`
+    : `/api/v1/expenses/statements`
+}
+
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export const listExpenseStatements = async (
+  params?: ListExpenseStatementsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseStatementPage> => {
+  return http<ExpenseStatementPage>(getListExpenseStatementsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseStatementsQueryKey = (
+  params?: ListExpenseStatementsParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/statements`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseStatementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListExpenseStatementsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseStatements>>
+  > = ({ signal }) =>
+    listExpenseStatements(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseStatements>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseStatementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseStatements>>
+>
+export type ListExpenseStatementsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListExpenseStatementsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseStatements>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+}
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseStatements>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+}
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+}
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseStatementsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseStatements>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCheckExpenseStatementUrl = () => {
+  return `/api/v1/expenses/statements/check`
+}
+
+/**
+ * Compare an assistant's answer with the statement it was asked about, without storing
+ * either. An operation counts only when the statement has its day and its sum; for a bank
+ * of the member's own the answer can also correct its template.
+ * @summary Check My Statement
+ */
+export const checkExpenseStatement = async (
+  bodyCheckExpenseStatement: BodyCheckExpenseStatement,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseStatementCheck> => {
+  const formData = new FormData()
+  formData.append(`file`, bodyCheckExpenseStatement.file)
+  formData.append(`answer`, bodyCheckExpenseStatement.answer)
+  if (bodyCheckExpenseStatement.bank !== undefined) {
+    formData.append(`bank`, bodyCheckExpenseStatement.bank)
+  }
+
+  return http<ExpenseStatementCheck>(getCheckExpenseStatementUrl(), {
+    ...options,
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export const getCheckExpenseStatementMutationKey = () =>
+  ['checkExpenseStatement'] as const
+
+export const getCheckExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkExpenseStatement>>,
+    TError,
+    CheckExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkExpenseStatement>>,
+  TError,
+  CheckExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkExpenseStatement>>,
+    CheckExpenseStatementMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkExpenseStatement(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkExpenseStatement>>
+>
+export type CheckExpenseStatementMutationBody = BodyCheckExpenseStatement
+export type CheckExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type CheckExpenseStatementMutationVariables = {
+  data: BodyCheckExpenseStatement
+}
+
+/**
+ * Compare an assistant's answer with the statement it was asked about, without storing
+ * either. An operation counts only when the statement has its day and its sum; for a bank
+ * of the member's own the answer can also correct its template.
+ * @summary Check My Statement
+ */
+export const useCheckExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkExpenseStatement>>,
+      TError,
+      CheckExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkExpenseStatement>>,
+  TError,
+  CheckExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCheckExpenseStatementMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteExpenseStatementUrl = (statementId: string) => {
+  return `/api/v1/expenses/statements/${statementId}`
+}
+
+/**
+ * Take an upload back with the transactions it added. Those with a receipt stay.
+ * @summary Delete My Statement
+ */
+export const deleteExpenseStatement = async (
+  statementId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteExpenseStatementUrl(statementId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteExpenseStatementMutationKey = () =>
+  ['deleteExpenseStatement'] as const
+
+export const getDeleteExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpenseStatement>>,
+    TError,
+    DeleteExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpenseStatement>>,
+  TError,
+  DeleteExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpenseStatement>>,
+    DeleteExpenseStatementMutationVariables
+  > = (props) => {
+    const { statementId } = props ?? {}
+
+    return deleteExpenseStatement(statementId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpenseStatement>>
+>
+
+export type DeleteExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type DeleteExpenseStatementMutationVariables = { statementId: string }
+
+/**
+ * Take an upload back with the transactions it added. Those with a receipt stay.
+ * @summary Delete My Statement
+ */
+export const useDeleteExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpenseStatement>>,
+      TError,
+      DeleteExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpenseStatement>>,
+  TError,
+  DeleteExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteExpenseStatementMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getGetExpenseOverviewUrl = (params?: GetExpenseOverviewParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/overview?${stringifiedParams}`
+    : `/api/v1/expenses/overview`
+}
+
+/**
+ * A month: what was spent and earned, by category and by day, against the month before,
+ * the last 12 months, the payments that come every month and the open questions.
+ * @summary Get My Overview
+ */
+export const getExpenseOverview = async (
+  params?: GetExpenseOverviewParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseOverview> => {
+  return http<ExpenseOverview>(getGetExpenseOverviewUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetExpenseOverviewQueryKey = (
+  params?: GetExpenseOverviewParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/overview`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getExpenseOverview>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetExpenseOverviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseOverviewParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseOverview>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetExpenseOverviewQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseOverview>>
+  > = ({ signal }) => getExpenseOverview(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseOverview>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseOverview>>,
+      TError
+    >
+  }
+}
+
+export type GetExpenseOverviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseOverview>>
+>
+export type GetExpenseOverviewQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A month: what was spent and earned, by category and by day, against the month before,
+ * the last 12 months, the payments that come every month and the open questions.
+ * @summary Get My Overview
+ */
+export function useGetExpenseOverview<
+  TData = Awaited<ReturnType<typeof getExpenseOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | GetExpenseOverviewParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseOverview>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseOverview>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseOverview>>,
+    TError
+  >
+}
+/**
+ * A month: what was spent and earned, by category and by day, against the month before,
+ * the last 12 months, the payments that come every month and the open questions.
+ * @summary Get My Overview
+ */
+export function useGetExpenseOverview<
+  TData = Awaited<ReturnType<typeof getExpenseOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseOverviewParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseOverview>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseOverview>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseOverview>>,
+    TError
+  >
+}
+/**
+ * A month: what was spent and earned, by category and by day, against the month before,
+ * the last 12 months, the payments that come every month and the open questions.
+ * @summary Get My Overview
+ */
+export function useGetExpenseOverview<
+  TData = Awaited<ReturnType<typeof getExpenseOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseOverviewParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseOverview>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseOverview>>,
+    TError
+  >
+}
+/**
+ * A month: what was spent and earned, by category and by day, against the month before,
+ * the last 12 months, the payments that come every month and the open questions.
+ * @summary Get My Overview
+ */
+export function useGetExpenseOverview<
+  TData = Awaited<ReturnType<typeof getExpenseOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseOverviewParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseOverview>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseOverview>>,
+    TError
+  >
+} {
+  const queryOptions = getGetExpenseOverviewQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseOverview>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAddExpenseReceiptUrl = () => {
+  return `/api/v1/expenses/receipts`
+}
+
+/**
+ * Add a fiscal receipt by the link in its QR code. It joins the purchase of a statement
+ * with the same sum near its date; without one, or paid in cash, it becomes a purchase of
+ * its own, which a later statement takes over.
+ * @summary Add My Receipt
+ */
+export const addExpenseReceipt = async (
+  expenseReceiptCreate: ExpenseReceiptCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseReceiptAdded> => {
+  return http<ExpenseReceiptAdded>(getAddExpenseReceiptUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseReceiptCreate),
+  })
+}
+
+export const getAddExpenseReceiptMutationKey = () =>
+  ['addExpenseReceipt'] as const
+
+export const getAddExpenseReceiptMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addExpenseReceipt>>,
+    TError,
+    AddExpenseReceiptMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addExpenseReceipt>>,
+  TError,
+  AddExpenseReceiptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddExpenseReceiptMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addExpenseReceipt>>,
+    AddExpenseReceiptMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return addExpenseReceipt(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddExpenseReceiptMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addExpenseReceipt>>
+>
+export type AddExpenseReceiptMutationBody = ExpenseReceiptCreate
+export type AddExpenseReceiptMutationError = ErrorType<ErrorResponse>
+export type AddExpenseReceiptMutationVariables = { data: ExpenseReceiptCreate }
+
+/**
+ * Add a fiscal receipt by the link in its QR code. It joins the purchase of a statement
+ * with the same sum near its date; without one, or paid in cash, it becomes a purchase of
+ * its own, which a later statement takes over.
+ * @summary Add My Receipt
+ */
+export const useAddExpenseReceipt = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addExpenseReceipt>>,
+      TError,
+      AddExpenseReceiptMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addExpenseReceipt>>,
+  TError,
+  AddExpenseReceiptMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddExpenseReceiptMutationOptions(options), queryClient)
+}
+
+export const getGetExpenseReceiptsRequestUrl = () => {
+  return `/api/v1/expenses/receipts/assistant-request`
+}
+
+/**
+ * A text, in the member's language, that asks any assistant to read receipts: the
+ * member copies it there, sends the receipts with it and brings the answer back to
+ * `POST /expenses/receipts/check`.
+ * @summary Get My Receipts Request
+ */
+export const getExpenseReceiptsRequest = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseReceiptsRequest> => {
+  return http<ExpenseReceiptsRequest>(getGetExpenseReceiptsRequestUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetExpenseReceiptsRequestQueryKey = () => {
+  const queryKey = [`/api/v1/expenses/receipts/assistant-request`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetExpenseReceiptsRequestQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetExpenseReceiptsRequestQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseReceiptsRequest>>
+  > = ({ signal }) => getExpenseReceiptsRequest({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+      TError
+    >
+  }
+}
+
+export type GetExpenseReceiptsRequestQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseReceiptsRequest>>
+>
+export type GetExpenseReceiptsRequestQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A text, in the member's language, that asks any assistant to read receipts: the
+ * member copies it there, sends the receipts with it and brings the answer back to
+ * `POST /expenses/receipts/check`.
+ * @summary Get My Receipts Request
+ */
+export function useGetExpenseReceiptsRequest<
+  TData = Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseReceiptsRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to read receipts: the
+ * member copies it there, sends the receipts with it and brings the answer back to
+ * `POST /expenses/receipts/check`.
+ * @summary Get My Receipts Request
+ */
+export function useGetExpenseReceiptsRequest<
+  TData = Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseReceiptsRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to read receipts: the
+ * member copies it there, sends the receipts with it and brings the answer back to
+ * `POST /expenses/receipts/check`.
+ * @summary Get My Receipts Request
+ */
+export function useGetExpenseReceiptsRequest<
+  TData = Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant to read receipts: the
+ * member copies it there, sends the receipts with it and brings the answer back to
+ * `POST /expenses/receipts/check`.
+ * @summary Get My Receipts Request
+ */
+export function useGetExpenseReceiptsRequest<
+  TData = Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+    TError
+  >
+} {
+  const queryOptions = getGetExpenseReceiptsRequestQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseReceiptsRequest>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCheckExpenseReceiptsUrl = () => {
+  return `/api/v1/expenses/receipts/check`
+}
+
+/**
+ * Read an assistant's answer with one or many receipts, with or without words around
+ * the JSON, without storing any of it: the member looks it through first.
+ * @summary Check My Receipts
+ */
+export const checkExpenseReceipts = async (
+  expenseReceiptsText: ExpenseReceiptsText,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseReceiptsCheck> => {
+  return http<ExpenseReceiptsCheck>(getCheckExpenseReceiptsUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseReceiptsText),
+  })
+}
+
+export const getCheckExpenseReceiptsMutationKey = () =>
+  ['checkExpenseReceipts'] as const
+
+export const getCheckExpenseReceiptsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkExpenseReceipts>>,
+    TError,
+    CheckExpenseReceiptsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkExpenseReceipts>>,
+  TError,
+  CheckExpenseReceiptsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckExpenseReceiptsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkExpenseReceipts>>,
+    CheckExpenseReceiptsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkExpenseReceipts(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckExpenseReceiptsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkExpenseReceipts>>
+>
+export type CheckExpenseReceiptsMutationBody = ExpenseReceiptsText
+export type CheckExpenseReceiptsMutationError = ErrorType<ErrorResponse>
+export type CheckExpenseReceiptsMutationVariables = {
+  data: ExpenseReceiptsText
+}
+
+/**
+ * Read an assistant's answer with one or many receipts, with or without words around
+ * the JSON, without storing any of it: the member looks it through first.
+ * @summary Check My Receipts
+ */
+export const useCheckExpenseReceipts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkExpenseReceipts>>,
+      TError,
+      CheckExpenseReceiptsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkExpenseReceipts>>,
+  TError,
+  CheckExpenseReceiptsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCheckExpenseReceiptsMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getAddExpenseReceiptsUrl = () => {
+  return `/api/v1/expenses/receipts/batch`
+}
+
+/**
+ * Add the receipts an assistant has read and the member has looked through, all or
+ * none. Each joins the purchase of a statement like a receipt added by its link.
+ * @summary Add My Receipts
+ */
+export const addExpenseReceipts = async (
+  expenseReceiptsCreate: ExpenseReceiptsCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseReceiptsAdded> => {
+  return http<ExpenseReceiptsAdded>(getAddExpenseReceiptsUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseReceiptsCreate),
+  })
+}
+
+export const getAddExpenseReceiptsMutationKey = () =>
+  ['addExpenseReceipts'] as const
+
+export const getAddExpenseReceiptsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addExpenseReceipts>>,
+    TError,
+    AddExpenseReceiptsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addExpenseReceipts>>,
+  TError,
+  AddExpenseReceiptsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddExpenseReceiptsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addExpenseReceipts>>,
+    AddExpenseReceiptsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return addExpenseReceipts(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddExpenseReceiptsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addExpenseReceipts>>
+>
+export type AddExpenseReceiptsMutationBody = ExpenseReceiptsCreate
+export type AddExpenseReceiptsMutationError = ErrorType<ErrorResponse>
+export type AddExpenseReceiptsMutationVariables = {
+  data: ExpenseReceiptsCreate
+}
+
+/**
+ * Add the receipts an assistant has read and the member has looked through, all or
+ * none. Each joins the purchase of a statement like a receipt added by its link.
+ * @summary Add My Receipts
+ */
+export const useAddExpenseReceipts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addExpenseReceipts>>,
+      TError,
+      AddExpenseReceiptsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addExpenseReceipts>>,
+  TError,
+  AddExpenseReceiptsMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddExpenseReceiptsMutationOptions(options), queryClient)
+}
+
+export const getDeleteExpenseReceiptUrl = (receiptId: string) => {
+  return `/api/v1/expenses/receipts/${receiptId}`
+}
+
+/**
+ * Remove a receipt. Its purchase stays when a statement has it.
+ * @summary Delete My Receipt
+ */
+export const deleteExpenseReceipt = async (
+  receiptId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteExpenseReceiptUrl(receiptId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteExpenseReceiptMutationKey = () =>
+  ['deleteExpenseReceipt'] as const
+
+export const getDeleteExpenseReceiptMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpenseReceipt>>,
+    TError,
+    DeleteExpenseReceiptMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpenseReceipt>>,
+  TError,
+  DeleteExpenseReceiptMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseReceiptMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpenseReceipt>>,
+    DeleteExpenseReceiptMutationVariables
+  > = (props) => {
+    const { receiptId } = props ?? {}
+
+    return deleteExpenseReceipt(receiptId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteExpenseReceiptMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpenseReceipt>>
+>
+
+export type DeleteExpenseReceiptMutationError = ErrorType<ErrorResponse>
+export type DeleteExpenseReceiptMutationVariables = { receiptId: string }
+
+/**
+ * Remove a receipt. Its purchase stays when a statement has it.
+ * @summary Delete My Receipt
+ */
+export const useDeleteExpenseReceipt = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpenseReceipt>>,
+      TError,
+      DeleteExpenseReceiptMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpenseReceipt>>,
+  TError,
+  DeleteExpenseReceiptMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteExpenseReceiptMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListExpenseTransactionsUrl = (
+  params?: ListExpenseTransactionsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/transactions?${stringifiedParams}`
+    : `/api/v1/expenses/transactions`
+}
+
+/**
+ * The member's transactions, newest first.
+ * @summary List My Transactions
+ */
+export const listExpenseTransactions = async (
+  params?: ListExpenseTransactionsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseTransactionPage> => {
+  return http<ExpenseTransactionPage>(getListExpenseTransactionsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseTransactionsQueryKey = (
+  params?: ListExpenseTransactionsParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/transactions`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseTransactions>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseTransactionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseTransactions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseTransactionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseTransactions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListExpenseTransactionsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseTransactions>>
+  > = ({ signal }) =>
+    listExpenseTransactions(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseTransactions>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseTransactions>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseTransactionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseTransactions>>
+>
+export type ListExpenseTransactionsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's transactions, newest first.
+ * @summary List My Transactions
+ */
+export function useListExpenseTransactions<
+  TData = Awaited<ReturnType<typeof listExpenseTransactions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListExpenseTransactionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseTransactions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseTransactions>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseTransactions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseTransactions>>,
+    TError
+  >
+}
+/**
+ * The member's transactions, newest first.
+ * @summary List My Transactions
+ */
+export function useListExpenseTransactions<
+  TData = Awaited<ReturnType<typeof listExpenseTransactions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseTransactionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseTransactions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseTransactions>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseTransactions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseTransactions>>,
+    TError
+  >
+}
+/**
+ * The member's transactions, newest first.
+ * @summary List My Transactions
+ */
+export function useListExpenseTransactions<
+  TData = Awaited<ReturnType<typeof listExpenseTransactions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseTransactionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseTransactions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseTransactions>>,
+    TError
+  >
+}
+/**
+ * The member's transactions, newest first.
+ * @summary List My Transactions
+ */
+export function useListExpenseTransactions<
+  TData = Awaited<ReturnType<typeof listExpenseTransactions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseTransactionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseTransactions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseTransactions>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseTransactionsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseTransactions>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateExpenseTransactionUrl = () => {
+  return `/api/v1/expenses/transactions`
+}
+
+/**
+ * Add a transaction no statement has, such as a purchase in cash. The section turns on
+ * by itself.
+ * @summary Create My Transaction
+ */
+export const createExpenseTransaction = async (
+  expenseTransactionCreate: ExpenseTransactionCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseTransactionDetails> => {
+  return http<ExpenseTransactionDetails>(getCreateExpenseTransactionUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseTransactionCreate),
+  })
+}
+
+export const getCreateExpenseTransactionMutationKey = () =>
+  ['createExpenseTransaction'] as const
+
+export const getCreateExpenseTransactionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createExpenseTransaction>>,
+    TError,
+    CreateExpenseTransactionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createExpenseTransaction>>,
+  TError,
+  CreateExpenseTransactionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateExpenseTransactionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createExpenseTransaction>>,
+    CreateExpenseTransactionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createExpenseTransaction(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateExpenseTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createExpenseTransaction>>
+>
+export type CreateExpenseTransactionMutationBody = ExpenseTransactionCreate
+export type CreateExpenseTransactionMutationError = ErrorType<ErrorResponse>
+export type CreateExpenseTransactionMutationVariables = {
+  data: ExpenseTransactionCreate
+}
+
+/**
+ * Add a transaction no statement has, such as a purchase in cash. The section turns on
+ * by itself.
+ * @summary Create My Transaction
+ */
+export const useCreateExpenseTransaction = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createExpenseTransaction>>,
+      TError,
+      CreateExpenseTransactionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createExpenseTransaction>>,
+  TError,
+  CreateExpenseTransactionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateExpenseTransactionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getGetExpenseSuggestionsUrl = (
+  params?: GetExpenseSuggestionsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/suggestions?${stringifiedParams}`
+    : `/api/v1/expenses/suggestions`
+}
+
+/**
+ * Places and items to choose from while a transaction is written down by hand. One that
+ * is not here is simply sent as typed, and is here the next time.
+ * @summary Get My Suggestions
+ */
+export const getExpenseSuggestions = async (
+  params?: GetExpenseSuggestionsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseSuggestions> => {
+  return http<ExpenseSuggestions>(getGetExpenseSuggestionsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetExpenseSuggestionsQueryKey = (
+  params?: GetExpenseSuggestionsParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/suggestions`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getExpenseSuggestions>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetExpenseSuggestionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseSuggestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseSuggestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSuggestions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetExpenseSuggestionsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseSuggestions>>
+  > = ({ signal }) =>
+    getExpenseSuggestions(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseSuggestions>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseSuggestions>>,
+      TError
+    >
+  }
+}
+
+export type GetExpenseSuggestionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseSuggestions>>
+>
+export type GetExpenseSuggestionsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Places and items to choose from while a transaction is written down by hand. One that
+ * is not here is simply sent as typed, and is here the next time.
+ * @summary Get My Suggestions
+ */
+export function useGetExpenseSuggestions<
+  TData = Awaited<ReturnType<typeof getExpenseSuggestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | GetExpenseSuggestionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSuggestions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseSuggestions>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseSuggestions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSuggestions>>,
+    TError
+  >
+}
+/**
+ * Places and items to choose from while a transaction is written down by hand. One that
+ * is not here is simply sent as typed, and is here the next time.
+ * @summary Get My Suggestions
+ */
+export function useGetExpenseSuggestions<
+  TData = Awaited<ReturnType<typeof getExpenseSuggestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseSuggestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSuggestions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseSuggestions>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseSuggestions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSuggestions>>,
+    TError
+  >
+}
+/**
+ * Places and items to choose from while a transaction is written down by hand. One that
+ * is not here is simply sent as typed, and is here the next time.
+ * @summary Get My Suggestions
+ */
+export function useGetExpenseSuggestions<
+  TData = Awaited<ReturnType<typeof getExpenseSuggestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseSuggestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSuggestions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSuggestions>>,
+    TError
+  >
+}
+/**
+ * Places and items to choose from while a transaction is written down by hand. One that
+ * is not here is simply sent as typed, and is here the next time.
+ * @summary Get My Suggestions
+ */
+export function useGetExpenseSuggestions<
+  TData = Awaited<ReturnType<typeof getExpenseSuggestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetExpenseSuggestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSuggestions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSuggestions>>,
+    TError
+  >
+} {
+  const queryOptions = getGetExpenseSuggestionsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseSuggestions>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetExpenseTransactionUrl = (transactionId: string) => {
+  return `/api/v1/expenses/transactions/${transactionId}`
+}
+
+/**
+ * One transaction with its card and its receipt.
+ * @summary Get My Transaction
+ */
+export const getExpenseTransaction = async (
+  transactionId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseTransactionDetails> => {
+  return http<ExpenseTransactionDetails>(
+    getGetExpenseTransactionUrl(transactionId),
+    {
+      ...options,
+      method: 'GET',
+    },
+  )
+}
+
+export const getGetExpenseTransactionQueryKey = (transactionId: string) => {
+  const queryKey = [`/api/v1/expenses/transactions/${transactionId}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getExpenseTransaction>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetExpenseTransactionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseTransaction>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  transactionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseTransaction>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetExpenseTransactionQueryKey(transactionId)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseTransaction>>
+  > = ({ signal }) =>
+    getExpenseTransaction(transactionId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: transactionId !== null && transactionId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseTransaction>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseTransaction>>,
+      TError
+    >
+  }
+}
+
+export type GetExpenseTransactionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseTransaction>>
+>
+export type GetExpenseTransactionQueryError = ErrorType<ErrorResponse>
+
+/**
+ * One transaction with its card and its receipt.
+ * @summary Get My Transaction
+ */
+export function useGetExpenseTransaction<
+  TData = Awaited<ReturnType<typeof getExpenseTransaction>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  transactionId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseTransaction>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseTransaction>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseTransaction>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseTransaction>>,
+    TError
+  >
+}
+/**
+ * One transaction with its card and its receipt.
+ * @summary Get My Transaction
+ */
+export function useGetExpenseTransaction<
+  TData = Awaited<ReturnType<typeof getExpenseTransaction>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  transactionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseTransaction>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseTransaction>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseTransaction>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseTransaction>>,
+    TError
+  >
+}
+/**
+ * One transaction with its card and its receipt.
+ * @summary Get My Transaction
+ */
+export function useGetExpenseTransaction<
+  TData = Awaited<ReturnType<typeof getExpenseTransaction>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  transactionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseTransaction>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseTransaction>>,
+    TError
+  >
+}
+/**
+ * One transaction with its card and its receipt.
+ * @summary Get My Transaction
+ */
+export function useGetExpenseTransaction<
+  TData = Awaited<ReturnType<typeof getExpenseTransaction>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  transactionId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseTransaction>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseTransaction>>,
+    TError
+  >
+} {
+  const queryOptions = getGetExpenseTransactionQueryOptions(
+    transactionId,
+    options,
+  )
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseTransaction>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateExpenseTransactionUrl = (transactionId: string) => {
+  return `/api/v1/expenses/transactions/${transactionId}`
+}
+
+/**
+ * Correct a transaction. With `remember` the section learns it for the same shop or
+ * person; what it has settled already changes only with `past`.
+ * @summary Update My Transaction
+ */
+export const updateExpenseTransaction = async (
+  transactionId: string,
+  expenseTransactionUpdate: ExpenseTransactionUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseTransactionDetails> => {
+  return http<ExpenseTransactionDetails>(
+    getUpdateExpenseTransactionUrl(transactionId),
+    {
+      ...options,
+      method: 'PATCH',
+      headers: getHeaders(
+        { 'Content-Type': 'application/json' },
+        options?.headers,
+      ),
+      body: JSON.stringify(expenseTransactionUpdate),
+    },
+  )
+}
+
+export const getUpdateExpenseTransactionMutationKey = () =>
+  ['updateExpenseTransaction'] as const
+
+export const getUpdateExpenseTransactionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpenseTransaction>>,
+    TError,
+    UpdateExpenseTransactionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpenseTransaction>>,
+  TError,
+  UpdateExpenseTransactionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateExpenseTransactionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpenseTransaction>>,
+    UpdateExpenseTransactionMutationVariables
+  > = (props) => {
+    const { transactionId, data } = props ?? {}
+
+    return updateExpenseTransaction(transactionId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateExpenseTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpenseTransaction>>
+>
+export type UpdateExpenseTransactionMutationBody = ExpenseTransactionUpdate
+export type UpdateExpenseTransactionMutationError = ErrorType<ErrorResponse>
+export type UpdateExpenseTransactionMutationVariables = {
+  transactionId: string
+  data: ExpenseTransactionUpdate
+}
+
+/**
+ * Correct a transaction. With `remember` the section learns it for the same shop or
+ * person; what it has settled already changes only with `past`.
+ * @summary Update My Transaction
+ */
+export const useUpdateExpenseTransaction = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateExpenseTransaction>>,
+      TError,
+      UpdateExpenseTransactionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpenseTransaction>>,
+  TError,
+  UpdateExpenseTransactionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateExpenseTransactionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteExpenseTransactionUrl = (transactionId: string) => {
+  return `/api/v1/expenses/transactions/${transactionId}`
+}
+
+/**
+ * Delete a transaction and its receipt.
+ * @summary Delete My Transaction
+ */
+export const deleteExpenseTransaction = async (
+  transactionId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteExpenseTransactionUrl(transactionId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteExpenseTransactionMutationKey = () =>
+  ['deleteExpenseTransaction'] as const
+
+export const getDeleteExpenseTransactionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpenseTransaction>>,
+    TError,
+    DeleteExpenseTransactionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpenseTransaction>>,
+  TError,
+  DeleteExpenseTransactionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseTransactionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpenseTransaction>>,
+    DeleteExpenseTransactionMutationVariables
+  > = (props) => {
+    const { transactionId } = props ?? {}
+
+    return deleteExpenseTransaction(transactionId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteExpenseTransactionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpenseTransaction>>
+>
+
+export type DeleteExpenseTransactionMutationError = ErrorType<ErrorResponse>
+export type DeleteExpenseTransactionMutationVariables = {
+  transactionId: string
+}
+
+/**
+ * Delete a transaction and its receipt.
+ * @summary Delete My Transaction
+ */
+export const useDeleteExpenseTransaction = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpenseTransaction>>,
+      TError,
+      DeleteExpenseTransactionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpenseTransaction>>,
+  TError,
+  DeleteExpenseTransactionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteExpenseTransactionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListExpenseQuestionsUrl = (
+  params?: ListExpenseQuestionsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/questions?${stringifiedParams}`
+    : `/api/v1/expenses/questions`
+}
+
+/**
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
+ * @summary List My Questions
+ */
+export const listExpenseQuestions = async (
+  params?: ListExpenseQuestionsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseQuestionPage> => {
+  return http<ExpenseQuestionPage>(getListExpenseQuestionsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseQuestionsQueryKey = (
+  params?: ListExpenseQuestionsParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/questions`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseQuestions>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseQuestionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseQuestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseQuestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseQuestions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListExpenseQuestionsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseQuestions>>
+  > = ({ signal }) =>
+    listExpenseQuestions(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseQuestions>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseQuestions>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseQuestionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseQuestions>>
+>
+export type ListExpenseQuestionsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
+ * @summary List My Questions
+ */
+export function useListExpenseQuestions<
+  TData = Awaited<ReturnType<typeof listExpenseQuestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListExpenseQuestionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseQuestions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseQuestions>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseQuestions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseQuestions>>,
+    TError
+  >
+}
+/**
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
+ * @summary List My Questions
+ */
+export function useListExpenseQuestions<
+  TData = Awaited<ReturnType<typeof listExpenseQuestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseQuestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseQuestions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseQuestions>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseQuestions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseQuestions>>,
+    TError
+  >
+}
+/**
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
+ * @summary List My Questions
+ */
+export function useListExpenseQuestions<
+  TData = Awaited<ReturnType<typeof listExpenseQuestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseQuestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseQuestions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseQuestions>>,
+    TError
+  >
+}
+/**
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
+ * @summary List My Questions
+ */
+export function useListExpenseQuestions<
+  TData = Awaited<ReturnType<typeof listExpenseQuestions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseQuestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseQuestions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseQuestions>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseQuestionsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseQuestions>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAnswerExpenseQuestionUrl = () => {
+  return `/api/v1/expenses/answers`
+}
+
+/**
+ * Say what a shop, a person or an operation is. Every open transaction with the key
+ * changes, or only the named one, and the ones to come are settled the same way without
+ * asking.
+ * @summary Answer My Question
+ */
+export const answerExpenseQuestion = async (
+  expenseAnswer: ExpenseAnswer,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseAnswered> => {
+  return http<ExpenseAnswered>(getAnswerExpenseQuestionUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseAnswer),
+  })
+}
+
+export const getAnswerExpenseQuestionMutationKey = () =>
+  ['answerExpenseQuestion'] as const
+
+export const getAnswerExpenseQuestionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof answerExpenseQuestion>>,
+    TError,
+    AnswerExpenseQuestionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof answerExpenseQuestion>>,
+  TError,
+  AnswerExpenseQuestionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAnswerExpenseQuestionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof answerExpenseQuestion>>,
+    AnswerExpenseQuestionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return answerExpenseQuestion(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AnswerExpenseQuestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof answerExpenseQuestion>>
+>
+export type AnswerExpenseQuestionMutationBody = ExpenseAnswer
+export type AnswerExpenseQuestionMutationError = ErrorType<ErrorResponse>
+export type AnswerExpenseQuestionMutationVariables = { data: ExpenseAnswer }
+
+/**
+ * Say what a shop, a person or an operation is. Every open transaction with the key
+ * changes, or only the named one, and the ones to come are settled the same way without
+ * asking.
+ * @summary Answer My Question
+ */
+export const useAnswerExpenseQuestion = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof answerExpenseQuestion>>,
+      TError,
+      AnswerExpenseQuestionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof answerExpenseQuestion>>,
+  TError,
+  AnswerExpenseQuestionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAnswerExpenseQuestionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getUndoExpenseAnswerUrl = (answerId: string) => {
+  return `/api/v1/expenses/answers/${answerId}`
+}
+
+/**
+ * Take an answer back: its transactions are open questions again, and what it taught the
+ * section is forgotten.
+ * @summary Undo My Answer
+ */
+export const undoExpenseAnswer = async (
+  answerId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getUndoExpenseAnswerUrl(answerId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getUndoExpenseAnswerMutationKey = () =>
+  ['undoExpenseAnswer'] as const
+
+export const getUndoExpenseAnswerMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof undoExpenseAnswer>>,
+    TError,
+    UndoExpenseAnswerMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof undoExpenseAnswer>>,
+  TError,
+  UndoExpenseAnswerMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUndoExpenseAnswerMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof undoExpenseAnswer>>,
+    UndoExpenseAnswerMutationVariables
+  > = (props) => {
+    const { answerId } = props ?? {}
+
+    return undoExpenseAnswer(answerId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UndoExpenseAnswerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof undoExpenseAnswer>>
+>
+
+export type UndoExpenseAnswerMutationError = ErrorType<ErrorResponse>
+export type UndoExpenseAnswerMutationVariables = { answerId: string }
+
+/**
+ * Take an answer back: its transactions are open questions again, and what it taught the
+ * section is forgotten.
+ * @summary Undo My Answer
+ */
+export const useUndoExpenseAnswer = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof undoExpenseAnswer>>,
+      TError,
+      UndoExpenseAnswerMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof undoExpenseAnswer>>,
+  TError,
+  UndoExpenseAnswerMutationVariables,
+  TContext
+> => {
+  return useMutation(getUndoExpenseAnswerMutationOptions(options), queryClient)
+}
+
+export const getListExpenseRulesUrl = (params?: ListExpenseRulesParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/rules?${stringifiedParams}`
+    : `/api/v1/expenses/rules`
+}
+
+/**
+ * What the section has learned, the latest first.
+ * @summary List My Rules
+ */
+export const listExpenseRules = async (
+  params?: ListExpenseRulesParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseRulePage> => {
+  return http<ExpenseRulePage>(getListExpenseRulesUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseRulesQueryKey = (
+  params?: ListExpenseRulesParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/rules`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseRules>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseRulesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseRules>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListExpenseRulesQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseRules>>
+  > = ({ signal }) => listExpenseRules(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseRules>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseRules>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseRulesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseRules>>
+>
+export type ListExpenseRulesQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What the section has learned, the latest first.
+ * @summary List My Rules
+ */
+export function useListExpenseRules<
+  TData = Awaited<ReturnType<typeof listExpenseRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListExpenseRulesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseRules>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseRules>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseRules>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseRules>>,
+    TError
+  >
+}
+/**
+ * What the section has learned, the latest first.
+ * @summary List My Rules
+ */
+export function useListExpenseRules<
+  TData = Awaited<ReturnType<typeof listExpenseRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseRules>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseRules>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseRules>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseRules>>,
+    TError
+  >
+}
+/**
+ * What the section has learned, the latest first.
+ * @summary List My Rules
+ */
+export function useListExpenseRules<
+  TData = Awaited<ReturnType<typeof listExpenseRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseRules>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseRules>>,
+    TError
+  >
+}
+/**
+ * What the section has learned, the latest first.
+ * @summary List My Rules
+ */
+export function useListExpenseRules<
+  TData = Awaited<ReturnType<typeof listExpenseRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseRules>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseRules>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseRulesQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseRules>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateExpenseRuleUrl = (ruleId: string) => {
+  return `/api/v1/expenses/rules/${ruleId}`
+}
+
+/**
+ * Change an answer for the transactions to come, and with `past` also for those that
+ * hold the old one. A transaction the member has corrected by hand keeps its own.
+ * @summary Update My Rule
+ */
+export const updateExpenseRule = async (
+  ruleId: string,
+  expenseRuleUpdate: ExpenseRuleUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseRuleChanged> => {
+  return http<ExpenseRuleChanged>(getUpdateExpenseRuleUrl(ruleId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseRuleUpdate),
+  })
+}
+
+export const getUpdateExpenseRuleMutationKey = () =>
+  ['updateExpenseRule'] as const
+
+export const getUpdateExpenseRuleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpenseRule>>,
+    TError,
+    UpdateExpenseRuleMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpenseRule>>,
+  TError,
+  UpdateExpenseRuleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateExpenseRuleMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpenseRule>>,
+    UpdateExpenseRuleMutationVariables
+  > = (props) => {
+    const { ruleId, data } = props ?? {}
+
+    return updateExpenseRule(ruleId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateExpenseRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpenseRule>>
+>
+export type UpdateExpenseRuleMutationBody = ExpenseRuleUpdate
+export type UpdateExpenseRuleMutationError = ErrorType<ErrorResponse>
+export type UpdateExpenseRuleMutationVariables = {
+  ruleId: string
+  data: ExpenseRuleUpdate
+}
+
+/**
+ * Change an answer for the transactions to come, and with `past` also for those that
+ * hold the old one. A transaction the member has corrected by hand keeps its own.
+ * @summary Update My Rule
+ */
+export const useUpdateExpenseRule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateExpenseRule>>,
+      TError,
+      UpdateExpenseRuleMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpenseRule>>,
+  TError,
+  UpdateExpenseRuleMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateExpenseRuleMutationOptions(options), queryClient)
+}
+
+export const getDeleteExpenseRuleUrl = (ruleId: string) => {
+  return `/api/v1/expenses/rules/${ruleId}`
+}
+
+/**
+ * Forget an answer: the section asks again next time. Settled transactions stay.
+ * @summary Delete My Rule
+ */
+export const deleteExpenseRule = async (
+  ruleId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteExpenseRuleUrl(ruleId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteExpenseRuleMutationKey = () =>
+  ['deleteExpenseRule'] as const
+
+export const getDeleteExpenseRuleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpenseRule>>,
+    TError,
+    DeleteExpenseRuleMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpenseRule>>,
+  TError,
+  DeleteExpenseRuleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseRuleMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpenseRule>>,
+    DeleteExpenseRuleMutationVariables
+  > = (props) => {
+    const { ruleId } = props ?? {}
+
+    return deleteExpenseRule(ruleId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteExpenseRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpenseRule>>
+>
+
+export type DeleteExpenseRuleMutationError = ErrorType<ErrorResponse>
+export type DeleteExpenseRuleMutationVariables = { ruleId: string }
+
+/**
+ * Forget an answer: the section asks again next time. Settled transactions stay.
+ * @summary Delete My Rule
+ */
+export const useDeleteExpenseRule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpenseRule>>,
+      TError,
+      DeleteExpenseRuleMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpenseRule>>,
+  TError,
+  DeleteExpenseRuleMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteExpenseRuleMutationOptions(options), queryClient)
+}
+
+export const getListExpenseCategoriesUrl = () => {
+  return `/api/v1/expenses/categories`
+}
+
+/**
+ * Every category of the member's, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export const listExpenseCategories = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseCategoryList> => {
+  return http<ExpenseCategoryList>(getListExpenseCategoriesUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseCategoriesQueryKey = () => {
+  const queryKey = [`/api/v1/expenses/categories`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseCategories>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseCategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof listExpenseCategories>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListExpenseCategoriesQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseCategories>>
+  > = ({ signal }) => listExpenseCategories({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseCategories>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseCategories>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseCategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseCategories>>
+>
+export type ListExpenseCategoriesQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Every category of the member's, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListExpenseCategories<
+  TData = Awaited<ReturnType<typeof listExpenseCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseCategories>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseCategories>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseCategories>>,
+    TError
+  >
+}
+/**
+ * Every category of the member's, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListExpenseCategories<
+  TData = Awaited<ReturnType<typeof listExpenseCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseCategories>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseCategories>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseCategories>>,
+    TError
+  >
+}
+/**
+ * Every category of the member's, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListExpenseCategories<
+  TData = Awaited<ReturnType<typeof listExpenseCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseCategories>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseCategories>>,
+    TError
+  >
+}
+/**
+ * Every category of the member's, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListExpenseCategories<
+  TData = Awaited<ReturnType<typeof listExpenseCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseCategories>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseCategories>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseCategories>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateExpenseCategoryUrl = () => {
+  return `/api/v1/expenses/categories`
+}
+
+/**
+ * @summary Create My Category
+ */
+export const createExpenseCategory = async (
+  expenseCategoryCreate: ExpenseCategoryCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseCategoryResponse> => {
+  return http<ExpenseCategoryResponse>(getCreateExpenseCategoryUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseCategoryCreate),
+  })
+}
+
+export const getCreateExpenseCategoryMutationKey = () =>
+  ['createExpenseCategory'] as const
+
+export const getCreateExpenseCategoryMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createExpenseCategory>>,
+    TError,
+    CreateExpenseCategoryMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createExpenseCategory>>,
+  TError,
+  CreateExpenseCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateExpenseCategoryMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createExpenseCategory>>,
+    CreateExpenseCategoryMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createExpenseCategory(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateExpenseCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createExpenseCategory>>
+>
+export type CreateExpenseCategoryMutationBody = ExpenseCategoryCreate
+export type CreateExpenseCategoryMutationError = ErrorType<ErrorResponse>
+export type CreateExpenseCategoryMutationVariables = {
+  data: ExpenseCategoryCreate
+}
+
+/** @summary Create My Category */
+export const useCreateExpenseCategory = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createExpenseCategory>>,
+      TError,
+      CreateExpenseCategoryMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createExpenseCategory>>,
+  TError,
+  CreateExpenseCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateExpenseCategoryMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getUpdateExpenseCategoryUrl = (categoryId: string) => {
+  return `/api/v1/expenses/categories/${categoryId}`
+}
+
+/**
+ * @summary Update My Category
+ */
+export const updateExpenseCategory = async (
+  categoryId: string,
+  expenseCategoryUpdate: ExpenseCategoryUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseCategoryResponse> => {
+  return http<ExpenseCategoryResponse>(
+    getUpdateExpenseCategoryUrl(categoryId),
+    {
+      ...options,
+      method: 'PATCH',
+      headers: getHeaders(
+        { 'Content-Type': 'application/json' },
+        options?.headers,
+      ),
+      body: JSON.stringify(expenseCategoryUpdate),
+    },
+  )
+}
+
+export const getUpdateExpenseCategoryMutationKey = () =>
+  ['updateExpenseCategory'] as const
+
+export const getUpdateExpenseCategoryMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpenseCategory>>,
+    TError,
+    UpdateExpenseCategoryMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpenseCategory>>,
+  TError,
+  UpdateExpenseCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateExpenseCategoryMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpenseCategory>>,
+    UpdateExpenseCategoryMutationVariables
+  > = (props) => {
+    const { categoryId, data } = props ?? {}
+
+    return updateExpenseCategory(categoryId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateExpenseCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpenseCategory>>
+>
+export type UpdateExpenseCategoryMutationBody = ExpenseCategoryUpdate
+export type UpdateExpenseCategoryMutationError = ErrorType<ErrorResponse>
+export type UpdateExpenseCategoryMutationVariables = {
+  categoryId: string
+  data: ExpenseCategoryUpdate
+}
+
+/** @summary Update My Category */
+export const useUpdateExpenseCategory = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateExpenseCategory>>,
+      TError,
+      UpdateExpenseCategoryMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpenseCategory>>,
+  TError,
+  UpdateExpenseCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateExpenseCategoryMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteExpenseCategoryUrl = (categoryId: string) => {
+  return `/api/v1/expenses/categories/${categoryId}`
+}
+
+/**
+ * Delete a category. Its transactions stay without one, and the section asks about its
+ * shops again.
+ * @summary Delete My Category
+ */
+export const deleteExpenseCategory = async (
+  categoryId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteExpenseCategoryUrl(categoryId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteExpenseCategoryMutationKey = () =>
+  ['deleteExpenseCategory'] as const
+
+export const getDeleteExpenseCategoryMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpenseCategory>>,
+    TError,
+    DeleteExpenseCategoryMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpenseCategory>>,
+  TError,
+  DeleteExpenseCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseCategoryMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpenseCategory>>,
+    DeleteExpenseCategoryMutationVariables
+  > = (props) => {
+    const { categoryId } = props ?? {}
+
+    return deleteExpenseCategory(categoryId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteExpenseCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpenseCategory>>
+>
+
+export type DeleteExpenseCategoryMutationError = ErrorType<ErrorResponse>
+export type DeleteExpenseCategoryMutationVariables = { categoryId: string }
+
+/**
+ * Delete a category. Its transactions stay without one, and the section asks about its
+ * shops again.
+ * @summary Delete My Category
+ */
+export const useDeleteExpenseCategory = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpenseCategory>>,
+      TError,
+      DeleteExpenseCategoryMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpenseCategory>>,
+  TError,
+  DeleteExpenseCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteExpenseCategoryMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListExpenseProductsUrl = (
+  params?: ListExpenseProductsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/products?${stringifiedParams}`
+    : `/api/v1/expenses/products`
+}
+
+/**
+ * Products of the member's receipts and manual entries: how much was spent on each in a
+ * period.
+ * @summary List My Products
+ */
+export const listExpenseProducts = async (
+  params?: ListExpenseProductsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseProductPage> => {
+  return http<ExpenseProductPage>(getListExpenseProductsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseProductsQueryKey = (
+  params?: ListExpenseProductsParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/products`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseProducts>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseProductsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseProducts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseProductsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseProducts>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListExpenseProductsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseProducts>>
+  > = ({ signal }) => listExpenseProducts(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseProducts>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseProducts>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseProductsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseProducts>>
+>
+export type ListExpenseProductsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Products of the member's receipts and manual entries: how much was spent on each in a
+ * period.
+ * @summary List My Products
+ */
+export function useListExpenseProducts<
+  TData = Awaited<ReturnType<typeof listExpenseProducts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListExpenseProductsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseProducts>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseProducts>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseProducts>>,
+    TError
+  >
+}
+/**
+ * Products of the member's receipts and manual entries: how much was spent on each in a
+ * period.
+ * @summary List My Products
+ */
+export function useListExpenseProducts<
+  TData = Awaited<ReturnType<typeof listExpenseProducts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseProductsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseProducts>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseProducts>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseProducts>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseProducts>>,
+    TError
+  >
+}
+/**
+ * Products of the member's receipts and manual entries: how much was spent on each in a
+ * period.
+ * @summary List My Products
+ */
+export function useListExpenseProducts<
+  TData = Awaited<ReturnType<typeof listExpenseProducts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseProductsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseProducts>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseProducts>>,
+    TError
+  >
+}
+/**
+ * Products of the member's receipts and manual entries: how much was spent on each in a
+ * period.
+ * @summary List My Products
+ */
+export function useListExpenseProducts<
+  TData = Awaited<ReturnType<typeof listExpenseProducts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseProductsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseProducts>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseProducts>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseProductsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseProducts>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetExpenseProductUrl = (productId: string) => {
+  return `/api/v1/expenses/products/${productId}`
+}
+
+/**
+ * A product for all time, with its purchases.
+ * @summary Get My Product
+ */
+export const getExpenseProduct = async (
+  productId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseProductDetails> => {
+  return http<ExpenseProductDetails>(getGetExpenseProductUrl(productId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetExpenseProductQueryKey = (productId: string) => {
+  const queryKey = [`/api/v1/expenses/products/${productId}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getExpenseProduct>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetExpenseProductQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseProduct>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseProduct>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetExpenseProductQueryKey(productId)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseProduct>>
+  > = ({ signal }) =>
+    getExpenseProduct(productId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: productId !== null && productId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseProduct>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseProduct>>,
+      TError
+    >
+  }
+}
+
+export type GetExpenseProductQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseProduct>>
+>
+export type GetExpenseProductQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A product for all time, with its purchases.
+ * @summary Get My Product
+ */
+export function useGetExpenseProduct<
+  TData = Awaited<ReturnType<typeof getExpenseProduct>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  productId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseProduct>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseProduct>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseProduct>>,
+    TError
+  >
+}
+/**
+ * A product for all time, with its purchases.
+ * @summary Get My Product
+ */
+export function useGetExpenseProduct<
+  TData = Awaited<ReturnType<typeof getExpenseProduct>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseProduct>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseProduct>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseProduct>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseProduct>>,
+    TError
+  >
+}
+/**
+ * A product for all time, with its purchases.
+ * @summary Get My Product
+ */
+export function useGetExpenseProduct<
+  TData = Awaited<ReturnType<typeof getExpenseProduct>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseProduct>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseProduct>>,
+    TError
+  >
+}
+/**
+ * A product for all time, with its purchases.
+ * @summary Get My Product
+ */
+export function useGetExpenseProduct<
+  TData = Awaited<ReturnType<typeof getExpenseProduct>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  productId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseProduct>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseProduct>>,
+    TError
+  >
+} {
+  const queryOptions = getGetExpenseProductQueryOptions(productId, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseProduct>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateExpenseProductUrl = (productId: string) => {
+  return `/api/v1/expenses/products/${productId}`
+}
+
+/**
+ * Name a product or give it a category of its own. The next receipt with its bar code
+ * or its printed name finds it.
+ * @summary Update My Product
+ */
+export const updateExpenseProduct = async (
+  productId: string,
+  expenseProductUpdate: ExpenseProductUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseProductDetails> => {
+  return http<ExpenseProductDetails>(getUpdateExpenseProductUrl(productId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseProductUpdate),
+  })
+}
+
+export const getUpdateExpenseProductMutationKey = () =>
+  ['updateExpenseProduct'] as const
+
+export const getUpdateExpenseProductMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpenseProduct>>,
+    TError,
+    UpdateExpenseProductMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpenseProduct>>,
+  TError,
+  UpdateExpenseProductMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateExpenseProductMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpenseProduct>>,
+    UpdateExpenseProductMutationVariables
+  > = (props) => {
+    const { productId, data } = props ?? {}
+
+    return updateExpenseProduct(productId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateExpenseProductMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpenseProduct>>
+>
+export type UpdateExpenseProductMutationBody = ExpenseProductUpdate
+export type UpdateExpenseProductMutationError = ErrorType<ErrorResponse>
+export type UpdateExpenseProductMutationVariables = {
+  productId: string
+  data: ExpenseProductUpdate
+}
+
+/**
+ * Name a product or give it a category of its own. The next receipt with its bar code
+ * or its printed name finds it.
+ * @summary Update My Product
+ */
+export const useUpdateExpenseProduct = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateExpenseProduct>>,
+      TError,
+      UpdateExpenseProductMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpenseProduct>>,
+  TError,
+  UpdateExpenseProductMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateExpenseProductMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getMergeExpenseProductsUrl = (productId: string) => {
+  return `/api/v1/expenses/products/${productId}/merge`
+}
+
+/**
+ * Say that two products are one: the purchases of the other move here, and its names
+ * are recognized as this product from now on.
+ * @summary Merge My Products
+ */
+export const mergeExpenseProducts = async (
+  productId: string,
+  expenseProductMerge: ExpenseProductMerge,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseProductDetails> => {
+  return http<ExpenseProductDetails>(getMergeExpenseProductsUrl(productId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseProductMerge),
+  })
+}
+
+export const getMergeExpenseProductsMutationKey = () =>
+  ['mergeExpenseProducts'] as const
+
+export const getMergeExpenseProductsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mergeExpenseProducts>>,
+    TError,
+    MergeExpenseProductsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof mergeExpenseProducts>>,
+  TError,
+  MergeExpenseProductsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMergeExpenseProductsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof mergeExpenseProducts>>,
+    MergeExpenseProductsMutationVariables
+  > = (props) => {
+    const { productId, data } = props ?? {}
+
+    return mergeExpenseProducts(productId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type MergeExpenseProductsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof mergeExpenseProducts>>
+>
+export type MergeExpenseProductsMutationBody = ExpenseProductMerge
+export type MergeExpenseProductsMutationError = ErrorType<ErrorResponse>
+export type MergeExpenseProductsMutationVariables = {
+  productId: string
+  data: ExpenseProductMerge
+}
+
+/**
+ * Say that two products are one: the purchases of the other move here, and its names
+ * are recognized as this product from now on.
+ * @summary Merge My Products
+ */
+export const useMergeExpenseProducts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof mergeExpenseProducts>>,
+      TError,
+      MergeExpenseProductsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof mergeExpenseProducts>>,
+  TError,
+  MergeExpenseProductsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getMergeExpenseProductsMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListExpenseSellersUrl = (params?: ListExpenseSellersParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/sellers?${stringifiedParams}`
+    : `/api/v1/expenses/sellers`
+}
+
+/**
+ * Shops: how much was spent at each in a period, the most first.
+ * @summary List My Sellers
+ */
+export const listExpenseSellers = async (
+  params?: ListExpenseSellersParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseSellerPage> => {
+  return http<ExpenseSellerPage>(getListExpenseSellersUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseSellersQueryKey = (
+  params?: ListExpenseSellersParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/sellers`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseSellers>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseSellersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseSellers>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseSellersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseSellers>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListExpenseSellersQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseSellers>>
+  > = ({ signal }) => listExpenseSellers(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseSellers>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseSellers>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseSellersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseSellers>>
+>
+export type ListExpenseSellersQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Shops: how much was spent at each in a period, the most first.
+ * @summary List My Sellers
+ */
+export function useListExpenseSellers<
+  TData = Awaited<ReturnType<typeof listExpenseSellers>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListExpenseSellersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseSellers>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseSellers>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseSellers>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseSellers>>,
+    TError
+  >
+}
+/**
+ * Shops: how much was spent at each in a period, the most first.
+ * @summary List My Sellers
+ */
+export function useListExpenseSellers<
+  TData = Awaited<ReturnType<typeof listExpenseSellers>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseSellersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseSellers>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseSellers>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseSellers>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseSellers>>,
+    TError
+  >
+}
+/**
+ * Shops: how much was spent at each in a period, the most first.
+ * @summary List My Sellers
+ */
+export function useListExpenseSellers<
+  TData = Awaited<ReturnType<typeof listExpenseSellers>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseSellersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseSellers>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseSellers>>,
+    TError
+  >
+}
+/**
+ * Shops: how much was spent at each in a period, the most first.
+ * @summary List My Sellers
+ */
+export function useListExpenseSellers<
+  TData = Awaited<ReturnType<typeof listExpenseSellers>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseSellersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseSellers>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseSellers>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseSellersQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseSellers>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetExpenseSellerUrl = (sellerId: string) => {
+  return `/api/v1/expenses/sellers/${sellerId}`
+}
+
+/**
+ * A seller for all time: by month, what was bought there and the purchases.
+ * @summary Get My Seller
+ */
+export const getExpenseSeller = async (
+  sellerId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseSellerDetails> => {
+  return http<ExpenseSellerDetails>(getGetExpenseSellerUrl(sellerId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetExpenseSellerQueryKey = (sellerId: string) => {
+  const queryKey = [`/api/v1/expenses/sellers/${sellerId}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getExpenseSeller>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetExpenseSellerQueryOptions = <
+  TData = Awaited<ReturnType<typeof getExpenseSeller>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  sellerId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSeller>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetExpenseSellerQueryKey(sellerId)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getExpenseSeller>>
+  > = ({ signal }) => getExpenseSeller(sellerId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: sellerId !== null && sellerId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getExpenseSeller>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseSeller>>,
+      TError
+    >
+  }
+}
+
+export type GetExpenseSellerQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getExpenseSeller>>
+>
+export type GetExpenseSellerQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A seller for all time: by month, what was bought there and the purchases.
+ * @summary Get My Seller
+ */
+export function useGetExpenseSeller<
+  TData = Awaited<ReturnType<typeof getExpenseSeller>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  sellerId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSeller>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseSeller>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseSeller>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSeller>>,
+    TError
+  >
+}
+/**
+ * A seller for all time: by month, what was bought there and the purchases.
+ * @summary Get My Seller
+ */
+export function useGetExpenseSeller<
+  TData = Awaited<ReturnType<typeof getExpenseSeller>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  sellerId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSeller>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExpenseSeller>>,
+          TError,
+          Awaited<ReturnType<typeof getExpenseSeller>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSeller>>,
+    TError
+  >
+}
+/**
+ * A seller for all time: by month, what was bought there and the purchases.
+ * @summary Get My Seller
+ */
+export function useGetExpenseSeller<
+  TData = Awaited<ReturnType<typeof getExpenseSeller>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  sellerId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSeller>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSeller>>,
+    TError
+  >
+}
+/**
+ * A seller for all time: by month, what was bought there and the purchases.
+ * @summary Get My Seller
+ */
+export function useGetExpenseSeller<
+  TData = Awaited<ReturnType<typeof getExpenseSeller>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  sellerId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getExpenseSeller>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getExpenseSeller>>,
+    TError
+  >
+} {
+  const queryOptions = getGetExpenseSellerQueryOptions(sellerId, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getExpenseSeller>>,
       TError
     >
   }

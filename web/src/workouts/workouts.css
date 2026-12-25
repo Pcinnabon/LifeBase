@@ -408,29 +408,3 @@
   color: var(--on-surface-variant);
   font-size: 0.8125rem;
 }
-
-/* A numbered step of an instruction. */
-.step {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: 16px;
-}
-.step > span {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--shape-element);
-  background: var(--tone-container);
-  color: var(--on-tone-container);
-  font: 700 0.9375rem/1 var(--font-heading);
-}
-.step > div {
-  display: grid;
-  gap: 8px;
-}
-.step h2 {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 2rem;
-}

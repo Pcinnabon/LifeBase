@@ -9,6 +9,7 @@ describe('navigation', () => {
       '/watchlist',
       '/workouts',
       '/health',
+      '/expenses',
       '/sections',
       '/profile',
     ])

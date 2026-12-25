@@ -7,7 +7,7 @@
     ".hm-item, .hm-line, .hm-sort, .sc-card, .card, .jr-label, .pf-row, .events, .rm-row, .rm-setting";
   const own =
     ".jr-panel, .jr-record, .pf-card, .pf-group, .pf-read, .cin-block, .cin-part, .pf-grid";
-  const apart = "dialog, .ds-toast, .hm-summary, .stack > .pf-exit, .pf-versions";
+  const apart = "dialog, .ds-toast, .hm-summary, .ex-ask, .stack > .pf-exit, .pf-versions";
   const wraps = ".jr-split, .jr-editor";
   // Loose text and buttons join the block above them.
   const starts = (el, last) => {

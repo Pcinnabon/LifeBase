@@ -160,6 +160,14 @@ const tabs = [
     "DLight",
     "DDark",
   ],
+  [
+    "Новый раздел «Траты»",
+    "C1.expenses · Новый раздел «Траты»",
+    14,
+    "M27",
+    "DLight",
+    "DDark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('sections', tabs);

@@ -21,6 +21,12 @@ svg[data-ds="art.Trophy"] {
   --art-tone: var(--workouts);
   --art-detail: var(--on-workouts-container);
 }
+.jr-layout.expenses,
+[data-tone="expenses"],
+svg:is([data-ds="art.Statement"], [data-ds="art.StatementProblem"], [data-ds="art.Receipt"]) {
+  --art-tone: var(--expenses);
+  --art-detail: var(--on-expenses-container);
+}
 .jr-layout.health,
 [data-tone="health"],
 svg[data-ds="art.Balance"] {
@@ -84,6 +90,15 @@ svg[data-ds="art.Balance"] {
   [data-ds="art.Balance"] > path:last-child {
     stroke-dasharray: 42;
     animation: trace-check var(--gesture) var(--beat);
+  }
+  /* The statement is read: a tick, or a mark that blinks when something is missing. */
+  :is([data-ds="art.Statement"], [data-ds="art.Receipt"]) .mark {
+    stroke-dasharray: 42;
+    animation: trace-check var(--gesture) var(--beat);
+  }
+  [data-ds="art.StatementProblem"] .mark {
+    animation: signal calc(var(--scene) * 0.8) var(--motion-ease-draw)
+      calc(var(--scene) * 0.4) 2 backwards;
   }
   [data-ds="art.Lift"] > g {
     animation: lift-bar var(--gesture);

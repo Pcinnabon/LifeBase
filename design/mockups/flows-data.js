@@ -642,6 +642,186 @@ flow(
   "Z.weight.loading|Сбой|Z.weight.error",
   "Z.weight.loading|Нет сети|Z.weight.offline",
 );
+section("Траты: выписка", "wallet");
+flow(
+  "statement",
+  "Загрузить выписку",
+  "EXP.overview.first EXP.upload.first EXP.upload.reading EXP.result EXP.sort.transfer EXP.sort.done EXP.overview.past",
+  "EXP.upload.reading|Вопросов нет|EXP.result.clear",
+  "EXP.upload.reading|Всё уже было|EXP.result.repeat",
+  "EXP.result|Позже|EXP.overview.questions",
+);
+flow(
+  "statement-again",
+  "Следующая выписка",
+  "EXP.overview EXP.upload EXP.upload.reading EXP.result.clear",
+  "EXP.upload|Свой банк|EXP.upload.own",
+);
+flow(
+  "statement-partly",
+  "Прочиталось не всё",
+  "EXP.upload.reading EXP.result.partly EXP.fix EXP.fix.copied EXP.fix.checking EXP.fix.right EXP.result",
+  "EXP.upload.reading|Строка неизвестна|EXP.result.sums",
+  "EXP.result.partly|Добавить как есть|EXP.result.added EXP.overview.past",
+  "EXP.result.partly|Не добавлять|EXP.upload",
+  "EXP.fix.copied|Вставить текст|EXP.fix.paste",
+  "EXP.fix.checking|Ответ не подошёл|EXP.fix.wrong",
+);
+flow(
+  "statement-failed",
+  "Выписка не прочиталась",
+  "EXP.upload.reading EXP.failed EXP.upload",
+  "EXP.upload.reading|Пароль|EXP.failed.locked",
+  "EXP.upload.reading|Сбой сети|EXP.failed.network",
+);
+flow(
+  "sort",
+  "Разобрать непонятные операции",
+  "EXP.sort.transfer EXP.sort.aside EXP.sort.saving EXP.sort.saved EXP.sort.money EXP.sort.cash EXP.sort.done",
+  "EXP.sort.transfer|Считать тратой|EXP.sort.spent",
+  "EXP.sort.transfer|Пропустить|EXP.sort.later EXP.overview.questions",
+  "EXP.sort.saving|Сбой|EXP.sort.error",
+  "EXP.sort.saved|Сообщение исчезло|EXP.sort",
+  "EXP.sort.saved|Раскрыть операции|EXP.sort.opened",
+);
+flow(
+  "sort-several",
+  "Несколько переводов одному человеку",
+  "EXP.sort.several EXP.sort.saved",
+  "EXP.sort.several|Они разные|EXP.sort.transfer",
+);
+flow(
+  "bank",
+  "Моего банка нет в списке",
+  "EXP.upload.first EXP.bank EXP.bank.file EXP.bank.copied EXP.bank.checking EXP.bank.right EXP.result.clear",
+  "EXP.bank.copied|Вставить текст|EXP.bank.paste",
+  "EXP.bank.checking|Ответ не подошёл|EXP.bank.wrong",
+  "EXP.bank.right|Выйти без сохранения|EXP.bank.leave",
+);
+flow(
+  "uploads",
+  "Загруженные выписки",
+  "EXP.upload EXP.upload.one EXP.upload.undo EXP.upload.undone",
+  "EXP.upload|Показать все|EXP.upload.all",
+  "EXP.upload|Удалить свой банк|EXP.upload.own EXP.upload.delete",
+);
+flow(
+  "expenses-loading",
+  "Загрузка страниц",
+  "EXP.upload.loading EXP.upload",
+  "EXP.upload.loading|Сбой|EXP.upload.error",
+  "EXP.upload.loading|Нет сети|EXP.upload.offline",
+);
+flow(
+  "sort-loading",
+  "Загрузка вопросов",
+  "EXP.sort.loading EXP.sort.transfer",
+  "EXP.sort.loading|Сбой|EXP.sort.failed",
+);
+section("Траты: раздел", "wallet");
+flow(
+  "expenses-first",
+  "Включить раздел",
+  "C1.expenses EXP.overview.first EXP.upload.first",
+  "EXP.overview.first|Записать вручную|EXP.add",
+);
+flow(
+  "expenses-month",
+  "Посмотреть месяц",
+  "EXP.overview EXP.list EXP.item EXP.item.saved",
+  "EXP.overview|Прошлый месяц|EXP.overview.past",
+  "EXP.overview|В этом месяце пусто|EXP.overview.empty EXP.overview.past",
+  "EXP.list|Перевод|EXP.item.transfer",
+  "EXP.item|Выйти без сохранения|EXP.item.leave",
+);
+flow(
+  "expenses-find",
+  "Найти операцию",
+  "EXP.list EXP.list.found EXP.item.receipt",
+  "EXP.list|Не нашлось|EXP.list.nothing",
+  "EXP.list|Пустой месяц|EXP.list.empty",
+  "EXP.item.receipt|Убрать чек|EXP.item.receiptDelete",
+);
+flow(
+  "expenses-shops",
+  "Сколько уходит в магазине",
+  "EXP.shops EXP.shop EXP.good",
+  "EXP.shops|Чеков ещё нет|EXP.shop.bare EXP.add",
+  "EXP.shops|Не нашлось|EXP.shops.nothing",
+  "EXP.shops|Операций ещё нет|EXP.shops.empty",
+);
+flow(
+  "expenses-goods",
+  "Сколько стоит товар",
+  "EXP.goods EXP.good EXP.good.merge EXP.good.merged",
+  "EXP.goods|Не нашлось|EXP.goods.nothing",
+  "EXP.goods|Чеков ещё нет|EXP.goods.empty",
+);
+flow(
+  "receipt",
+  "Добавить чек по QR-коду",
+  "EXP.add EXP.add.scan EXP.add.reading EXP.add.added EXP.item.receipt",
+  "EXP.add|По ссылке|EXP.add.link EXP.add.reading",
+  "EXP.add.scan|Камера закрыта|EXP.add.denied EXP.add.reading",
+  "EXP.add.reading|QR-код не виден|EXP.add.noCode",
+  "EXP.add.reading|Другой оператор|EXP.add.foreign EXP.ai",
+  "EXP.add.reading|Чека у оператора нет|EXP.add.missing",
+  "EXP.add.added|Покупки в выписках ещё нет|EXP.item.alone",
+);
+flow(
+  "manual",
+  "Записать трату вручную",
+  "EXP.add.manual EXP.add.typing EXP.add.saved EXP.item.manual",
+  "EXP.add.manual|Нового места ещё нет|EXP.add.fresh",
+  "EXP.add.manual|Доход|EXP.add.income",
+  "EXP.add.manual|Не всё заполнено|EXP.add.wrong",
+  "EXP.item.manual|Удалить|EXP.item.delete",
+);
+flow(
+  "receipts-ai",
+  "Чеки через нейросеть",
+  "EXP.add EXP.ai EXP.ai.copied EXP.ai.checking EXP.ai.found EXP.ai.one EXP.ai.fixed EXP.ai.added",
+  "EXP.ai.copied|Вставить текст|EXP.ai.paste",
+  "EXP.ai.checking|Ответ не подошёл|EXP.ai.wrong",
+  "EXP.ai.fixed|Выйти без сохранения|EXP.ai.leave",
+);
+flow(
+  "expenses-categories",
+  "Категории и лимиты",
+  "EXP.settings EXP.categories EXP.categories.edit",
+  "EXP.categories|Новая|EXP.categories.new EXP.categories.leave",
+  "EXP.categories.edit|Удалить|EXP.categories.delete",
+);
+flow(
+  "expenses-rules",
+  "Поправить свой ответ",
+  "EXP.settings EXP.rules EXP.rules.one EXP.rules.past EXP.rules.changed",
+  "EXP.rules.one|Забыть ответ|EXP.rules.forget",
+  "EXP.rules|Ответ о человеке|EXP.rules.person",
+  "EXP.rules|Не нашлось|EXP.rules.nothing",
+  "EXP.rules|Ответов ещё нет|EXP.rules.empty",
+);
+flow(
+  "expenses-reminders",
+  "Напоминания о чеках и выписке",
+  "H1.expenses EXP.upload EXP.result",
+  "H1.expenses|Добавить чек|EXP.add",
+  "H1.expenses|Настроить|EXP.reminders EXP.reminders.statement",
+  "EXP.reminders|Срок для чеков|EXP.reminders.receipts",
+  "EXP.reminders|Отключить|EXP.reminders.off",
+);
+flow(
+  "expenses-loading-all",
+  "Загрузка страниц раздела",
+  "EXP.overview.loading EXP.overview",
+  "EXP.overview.loading|Сбой|EXP.overview.error",
+  "EXP.overview.loading|Нет сети|EXP.overview.offline",
+  "EXP.overview.loading|Операции|EXP.list.loading EXP.list.error",
+  "EXP.overview.loading|Магазины|EXP.shops.loading EXP.shops.error",
+  "EXP.overview.loading|Товары|EXP.goods.loading EXP.goods.error",
+  "EXP.overview.loading|Категории|EXP.categories.loading EXP.categories.error",
+  "EXP.overview.loading|Ответы|EXP.rules.loading EXP.rules.error",
+);
 section("Система", "monitor");
 flow(
   "install",

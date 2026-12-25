@@ -13,7 +13,9 @@ const tone =
       ? "workouts"
       : step === 22
         ? "health"
-        : "primary");
+        : step === 26
+          ? "expenses"
+          : "primary");
 const h = DS.home,
   j = (key, ...args) => h("journey." + key, ...args);
 // A single letter never starts a new line on its own.
@@ -209,6 +211,11 @@ if (tab >= 0)
   Object.assign(head, {
     tabs: workoutTabs.map(([name, to]) => [t(name), to]),
     on: tab,
+  });
+if (shown.tabs)
+  Object.assign(head, {
+    tabs: shown.tabs.map(([name, to]) => [t(name), to]),
+    on: shown.on,
   });
 if (fullscreen && shown.previous === head.close) head.back = "";
 // Without a list the page has its own main button.

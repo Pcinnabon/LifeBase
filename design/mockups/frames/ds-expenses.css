@@ -1,0 +1,327 @@
+/* Expenses: rows with money, a statement and the questions about it. */
+.expenses,
+.jr-layout.expenses {
+  --tone: var(--expenses);
+  --ink: var(--on-expenses);
+  --tint: var(--expenses-container);
+  --deep: var(--on-expenses-container);
+}
+/* A sum stands at the end of its row and never wraps. */
+.ex-sum {
+  flex: none;
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ex-sum.in {
+  color: var(--on-label-green-container);
+}
+.ex-row.hm-item > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ex-row.hm-item > svg {
+  flex: none;
+}
+/* A category fills its line up to the limit, over it the line turns red. */
+.ex-meter {
+  display: block;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: var(--surface-variant);
+  overflow: hidden;
+}
+.ex-meter b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tone);
+}
+.ex-row.over small {
+  color: var(--error);
+}
+.ex-row.over .ex-meter b {
+  background: var(--error);
+}
+/* What needs an answer: one band above the month. */
+.ex-ask {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  background: var(--tint);
+  color: var(--deep);
+}
+.ex-ask p {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+  color: inherit;
+  font-weight: 600;
+}
+.ex-ask small {
+  display: block;
+  margin-top: 2px;
+  font: 400 14px/20px "Golos Text";
+}
+.jr-layout .ex-ask .primary {
+  width: auto;
+  height: 48px;
+  margin: 0;
+  padding-inline: 24px;
+}
+@media (min-width: 760px) {
+  .ex-ask {
+    padding-inline: 28px;
+  }
+}
+/* The chosen file. */
+.ex-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ex-file svg {
+  flex: none;
+  color: var(--deep);
+}
+.ex-file small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+/* What the camera sees while it looks for a QR code. */
+.ex-camera {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  border-radius: var(--r-control);
+  background: var(--outline);
+}
+.ex-camera i {
+  width: 46%;
+  aspect-ratio: 1;
+  border: 12px solid #fff;
+  background: repeating-conic-gradient(#222 0 25%, #fff 0 50%) 0 0 / 14px 14px;
+}
+/* A line of the statement as the bank has printed it. */
+.ex-line {
+  padding: 12px 0;
+  font-size: 15px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+.ex-line small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.ex-line + .ex-line {
+  margin-top: -14px;
+  border-top: 1px solid var(--outline-variant);
+}
+.ex-remember {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--outline-variant);
+}
+.ex-remember > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+.ex-remember small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+/* Options line up with the text of their block, the fill reaches further out. */
+.jr-panel > .ds-choices {
+  margin: 0 -12px;
+}
+.jr-panel > .ds-choices .ds-choice {
+  padding-inline: 12px;
+}
+.ds-choice:disabled {
+  opacity: 0.55;
+}
+/* A question is a sentence, so it is smaller than a sum. */
+.ex-question .app-lead h2 {
+  font-size: 24px;
+  line-height: 1.25;
+}
+.ex-question {
+  gap: 16px;
+}
+/* The title of a choice is told from its options by the display face, not by weight alone. */
+.ex-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+}
+/* The search of a page looks the same on every one of them. */
+.ex-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--on-surface-variant);
+  box-shadow: none;
+}
+.ex-search svg {
+  flex: none;
+}
+.ex-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface);
+  font: 400 16px/24px "Golos Text";
+}
+/* What was typed before stands right under the field. */
+.ex-suggest {
+  display: grid;
+}
+.ex-suggest [role="listbox"] {
+  display: grid;
+  border-radius: 0 0 var(--r-control) var(--r-control);
+  background: var(--surface);
+}
+.ex-suggest [role="option"] {
+  justify-content: flex-start;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+}
+.ex-suggest p {
+  margin: 6px 0 0;
+}
+.ex-read {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ex-read + .ex-read {
+  margin-top: -12px;
+  border-top: 1px solid var(--outline-variant);
+}
+.ex-tick {
+  flex: none;
+  width: 28px;
+  min-width: 28px;
+  height: 48px;
+  padding: 0;
+  background: none;
+}
+.ex-tick i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-control);
+  box-shadow: inset 0 0 0 2px var(--outline);
+}
+.ex-tick[aria-checked="true"] i {
+  background: var(--tone);
+  color: var(--ink);
+  box-shadow: none;
+}
+.ex-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: auto;
+  min-height: 60px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  line-height: 22px;
+  text-align: left;
+  white-space: normal;
+}
+.ex-open span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ex-open small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.ex-open small.wrong {
+  color: var(--error);
+}
+.ex-open small.note {
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.ex-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 -10px;
+}
+.app-sheet .ex-icons button,
+.ex-icons button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+}
+.app-sheet .ex-icons button[aria-pressed="true"],
+.ex-icons button[aria-pressed="true"] {
+  background: var(--tone);
+  color: var(--ink);
+}
+/* On a page of one colour the search is a card of that page. */
+body.one-colour .ex-search {
+  background: var(--calm-card);
+}
+@media (min-width: 760px) {
+  body.one-colour .ex-search {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+}
+/* The rows that could not be read, between the drawing and the ways out. */
+body.one-colour .ex-line {
+  padding: 12px 14px;
+  border-radius: var(--r-control);
+  background: var(--calm-card);
+}
+@media (min-width: 760px) {
+  .app-moment ~ .ex-line {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+}

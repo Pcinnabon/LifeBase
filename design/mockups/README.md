@@ -93,3 +93,14 @@ per-frame control in the enlarged view. Selection previews never write an
 onboarding draft. Illustration gestures use the shared motion tokens and
 settle back to the unmodified SVG. The flag of a finished day waves in an
 endless loop. Reduced motion leaves the drawing still.
+
+### Expenses
+
+`expenses-variants.html` stands apart from the boards: three variants of the main screen of
+the section Expenses, on a phone and on a computer. The author chose the first, the overview
+of a month.
+
+The boards are on the journey canvas under `EXP.*`, their notes in
+`9.26.html`. `frames/expenses.js` holds the way of a bank statement, `frames/expenses-more.js`
+everything around it. The card of the catalogue is `C1.expenses`, the reminders on Today are
+`H1.expenses`. The menu and the catalogue of the other boards show the section too.

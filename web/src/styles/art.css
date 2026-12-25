@@ -119,7 +119,8 @@
   }
 }
 
-[data-scene='unavailable'] [data-part='mark'] {
+:is([data-scene='unavailable'], [data-scene='statement-problem'])
+  [data-part='mark'] {
   animation: attention var(--gesture);
 }
 @keyframes attention {
@@ -135,12 +136,13 @@
   }
 }
 
-/* The first weight: the tick is drawn on the scales. The colour is the one made for charts,
+/* The first weight, a statement or a receipt: the tick is drawn on them. The colour is the one made for charts,
    as on the board: the fill of the section's bar is too dark for a drawing. */
 [data-section='health'] [data-scene='balance'] {
   --scene-fill: var(--health);
 }
-[data-scene='balance'] [data-part='tick'] {
+:is([data-scene='balance'], [data-scene='statement'], [data-scene='receipt'])
+  [data-part='tick'] {
   stroke-dasharray: 1;
   animation: trace-tick var(--gesture);
 }

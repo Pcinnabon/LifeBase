@@ -158,6 +158,37 @@ class ErrorCode(StrEnum):
     # This kind has no such setting or answer, or the first date is in the past.
     REMINDER_CHANGE_INVALID = "reminder_change_invalid"
 
+    # Expenses.
+    # No such transaction, receipt, product, rule or upload of the member's.
+    EXPENSE_NOT_FOUND = "expense_not_found"
+    # No such category of the member's.
+    EXPENSE_CATEGORY_NOT_FOUND = "expense_category_not_found"
+    # The member already has a category with this name (letter case ignored).
+    EXPENSE_CATEGORY_EXISTS = "expense_category_exists"
+    # The member has as many categories as allowed.
+    EXPENSE_CATEGORY_LIMIT_REACHED = "expense_category_limit_reached"
+    # A day that has not come yet in the member's time zone.
+    EXPENSE_FUTURE_DATE = "expense_future_date"
+    # The date and the sum of a transaction from a statement or a receipt do not change.
+    EXPENSE_FIELD_NOT_EDITABLE = "expense_field_not_editable"
+    # Not a PDF statement of a bank the section knows.
+    STATEMENT_UNKNOWN = "statement_unknown"
+    EXPENSE_BANK_LIMIT_REACHED = "expense_bank_limit_reached"
+    # The PDF is protected with a password.
+    STATEMENT_LOCKED = "statement_locked"
+    # A scan or a photo: the PDF has pictures of pages and no text.
+    STATEMENT_NO_TEXT = "statement_no_text"
+    # A statement of this bank with no operations in it.
+    STATEMENT_EMPTY = "statement_empty"
+    # Not a link from the QR code of a fiscal operator the section knows.
+    RECEIPT_LINK_UNKNOWN = "receipt_link_unknown"
+    # The operator has no such receipt; a till can send it hours later.
+    RECEIPT_MISSING = "receipt_missing"
+    # The operator did not answer, or its answer has changed.
+    RECEIPT_UNAVAILABLE = "receipt_unavailable"
+    # The member has added this receipt before.
+    RECEIPT_EXISTS = "receipt_exists"
+
 
 class ErrorDetail(BaseModel):
     """One problem in the request, for example a missing or invalid field."""

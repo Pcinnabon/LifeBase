@@ -97,11 +97,11 @@ def test_a_language_without_its_own_text_falls_back_to_english(
         (tmp_path / name).write_text((TEXTS_DIR / name).read_text("utf-8"), "utf-8")
     english = create_request(Locale.EN)
     monkeypatch.setattr(assistant_requests, "TEXTS_DIR", tmp_path)
-    assistant_requests._text.cache_clear()
+    assistant_requests.text_of_locale.cache_clear()
     try:
         assert create_request(Locale.RU) == english
     finally:
-        assistant_requests._text.cache_clear()
+        assistant_requests.text_of_locale.cache_clear()
 
 
 def test_the_request_for_a_first_program(client: TestClient, user_a: SignedInUser) -> None:

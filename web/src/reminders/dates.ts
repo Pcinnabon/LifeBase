@@ -9,6 +9,10 @@ const STEP_DAYS = { daily: 1, weekly: 7, biweekly: 14 }
 const parse = (day: string) => new Date(`${day}T00:00:00Z`)
 const format = (date: Date) => date.toISOString().slice(0, 10)
 
+/** How many days have passed since a day. */
+export const daysSince = (day: string, today: string): number =>
+  Math.round((parse(today).getTime() - parse(day).getTime()) / DAY)
+
 /** The date so many times after the first one. The 29th to 31st become the last day of a
  * shorter month and come back in a longer one. */
 export function occurrence(

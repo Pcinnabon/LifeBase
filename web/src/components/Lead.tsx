@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 
 /** What a working page is about, in large type: the workout of today, how far a program
  * has gone. It stands in a block. Rare moments have a drawing instead (Summary). */
 export function Lead({
   title,
   caption,
+  long = false,
   children,
 }: {
   title: string
+  /** A question or another whole sentence: a smaller type. */
+  long?: boolean
   /** Over the title, in the colour of the section. */
   caption?: ReactNode
   /** Under the title. */
@@ -18,7 +22,14 @@ export function Lead({
       {caption ? (
         <p className="font-semibold text-on-tone-container">{caption}</p>
       ) : null}
-      <h2 className="font-heading text-[2.125rem]/[1.15] font-bold wrap-anywhere lg:text-[2.75rem]/[1.15]">
+      <h2
+        className={cn(
+          'font-heading font-bold wrap-anywhere',
+          long
+            ? 'text-2xl/[1.25]'
+            : 'text-[2.125rem]/[1.15] lg:text-[2.75rem]/[1.15]',
+        )}
+      >
         {title}
       </h2>
       {children ? (

@@ -5,18 +5,26 @@ below WARNING would go nowhere. `configure_logging` gives them a handler at INFO
 example the reason a sign-in was refused is in the log.
 
 Request addresses can carry one-time secrets: an invite token (`?invite=`, `/invite/<token>`
-on the website, `/invites/<token>` in the API) and Google's `code` and `state`. The access
-log replaces them with REDACTED. The same rule is applied by Caddy (deploy/caddy/Caddyfile).
+on the website, `/invites/<token>` in the API) and Google's `code` and `state`. They can also
+carry private words: what a member looks for (`q`) or the shop and the person a question of
+Expenses is about (`key`). The access log replaces them with REDACTED. The same rule is
+applied by Caddy (deploy/caddy/Caddyfile).
+
+A library that reads PDF files can quote a damaged one in its messages, and this file is a
+bank statement: these loggers are silent.
 """
 
 import logging
 import re
 
 REDACTED = "REDACTED"
-# A query value of invite, code or state (Google's code contains "/").
-SECRET_IN_QUERY = re.compile(r"([?&](?:invite|code|state)=)[^&#\s\"]+")
+# A value of the query that is a secret or private (Google's code contains "/").
+SECRET_IN_QUERY = re.compile(r"([?&](?:invite|code|state|q|key)=)[^&#\s\"]+")
 # The path segment after /invite/ (website) or /invites/ (API).
 SECRET_IN_PATH = re.compile(r"(/invites?/)[^/?#\s\"]+")
+
+# Loggers that can print what is inside a member's file.
+QUOTES_FILES = ("pdfminer", "pdfplumber")
 
 _HANDLER_NAME = "lifebase"
 
@@ -51,3 +59,5 @@ def configure_logging() -> None:
     access_logger = logging.getLogger("uvicorn.access")
     if not any(isinstance(item, RedactUrlSecrets) for item in access_logger.filters):
         access_logger.addFilter(RedactUrlSecrets())
+    for name in QUOTES_FILES:
+        logging.getLogger(name).setLevel(logging.CRITICAL + 1)

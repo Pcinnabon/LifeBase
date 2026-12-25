@@ -22,6 +22,7 @@
         ["watchlist", "Киносписки", "Watchlists", "Clapperboard", "W1"],
         ["workouts", "Тренировки", "Workouts", "Dumbbell", "TRAIN.today"],
         ["health", "Здоровье", "Health", "Activity", "Z.weight"],
+        ["expenses", "Траты", "Expenses", "Wallet", "EXP.overview"],
         ["sections", "Разделы", "Sections", "Inbox", "C1"],
         ["profile", "Профиль", "Profile", "UserRound", "PROFILE.root"],
       ]

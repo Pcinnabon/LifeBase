@@ -5,6 +5,7 @@ import {
   useListReminders,
   useUpdateReminder,
   type ReminderResponse,
+  type Section as SectionId,
 } from '@/api/generated'
 import { Block, Row, RowButton } from '@/components/Block'
 import { PageLoading } from '@/components/PageLoading'
@@ -20,16 +21,19 @@ import { SECTIONS } from '@/sections'
 import { useStoreReminder } from './cache'
 import { REMINDER_KINDS } from './kinds'
 import { ReminderSheet } from './ReminderSheet'
-import { canChange, RHYTHMS, rhythmOf } from './rules'
+import { canChange, RHYTHMS, rhythmOf, type Rhythm } from './rules'
 import { useReminderWords } from './useReminderWords'
 
 /** A kind of reminder: when it comes, a tap to change that, and its switch. */
 function ReminderSettingRow({
   reminder,
   today,
+  own,
 }: {
   reminder: ReminderResponse
   today: string
+  /** On a page of its section, which goes without saying there. */
+  own: boolean
 }) {
   const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')
@@ -53,7 +57,10 @@ function ReminderSettingRow({
       <>
         <span className="block">{words.rule(shown)}</span>
         <span className="block">
-          {[section && t(section.title), enabled && words.level(reminder)]
+          {[
+            !own && section && t(section.title),
+            enabled && words.level(reminder),
+          ]
             .filter(Boolean)
             .join(' · ')}
         </span>
@@ -103,6 +110,84 @@ function ReminderSettingRow({
   )
 }
 
+/** The ones on a schedule apart from the ones after an event. */
+function Rhythms({
+  reminders,
+  today,
+  texts,
+}: {
+  reminders: ReminderResponse[]
+  today: string
+  /** The words of a section about its own ones. */
+  texts?: Record<Rhythm, string>
+}) {
+  const { t: r } = useTranslation('reminders')
+  return RHYTHMS.map((rhythm) => {
+    const items = reminders.filter((one) => rhythmOf(one) === rhythm)
+    return items.length > 0 ? (
+      <Block
+        key={rhythm}
+        rows
+        heading={
+          <div className="grid gap-1 pt-3 pb-1">
+            <h2 className="font-sans text-base/5.5 font-bold tracking-normal">
+              {r(`${rhythm}.title`)}
+            </h2>
+            <p className="text-sm/5 font-semibold text-muted-foreground">
+              {texts?.[rhythm] ?? r(`${rhythm}.text`)}
+            </p>
+          </div>
+        }
+      >
+        {items.map((reminder) => (
+          <ReminderSettingRow
+            key={reminder.kind}
+            reminder={reminder}
+            today={today}
+            own={texts !== undefined}
+          />
+        ))}
+      </Block>
+    ) : null
+  })
+}
+
+/** The reminders of one section, for its own settings. */
+export function SectionReminders({
+  section,
+  texts,
+}: {
+  section: SectionId
+  texts: Record<Rhythm, string>
+}) {
+  const { t } = useTranslation()
+  const { t: r } = useTranslation('reminders')
+  const { data, isError, refetch } = useListReminders()
+  if (!data) {
+    return isError ? (
+      <Summary
+        alert
+        art={<UnavailableArt />}
+        title={r('failed')}
+        text={r('failedText')}
+      >
+        <Button onClick={() => void refetch()}>{t('common.retry')}</Button>
+      </Summary>
+    ) : (
+      <PageLoading shape="cards" />
+    )
+  }
+  return (
+    <Rhythms
+      reminders={data.items.filter(
+        (one) => one.section === section && REMINDER_KINDS[one.kind],
+      )}
+      today={data.today}
+      texts={texts}
+    />
+  )
+}
+
 /** The panel of the profile: the reminders of every section, the ones on a schedule apart
  * from the ones after an event. */
 export function RemindersPanel({ heading }: PanelProps) {
@@ -138,33 +223,7 @@ export function RemindersPanel({ heading }: PanelProps) {
       <Block heading={heading}>
         <p className="text-sm/5 text-muted-foreground">{r('text')}</p>
       </Block>
-      {RHYTHMS.map((rhythm) => {
-        const items = known.filter((one) => rhythmOf(one) === rhythm)
-        return items.length > 0 ? (
-          <Block
-            key={rhythm}
-            rows
-            heading={
-              <div className="grid gap-1 pt-3 pb-1">
-                <h2 className="font-sans text-base/5.5 font-bold tracking-normal">
-                  {r(`${rhythm}.title`)}
-                </h2>
-                <p className="text-sm/5 font-semibold text-muted-foreground">
-                  {r(`${rhythm}.text`)}
-                </p>
-              </div>
-            }
-          >
-            {items.map((reminder) => (
-              <ReminderSettingRow
-                key={reminder.kind}
-                reminder={reminder}
-                today={data.today}
-              />
-            ))}
-          </Block>
-        ) : null
-      })}
+      <Rhythms reminders={known} today={data.today} />
     </>
   )
 }

@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     max_programs_per_user: int = Field(default=100, ge=1)
     # Programs one person trains by at the same time, short routines included.
     max_active_programs_per_user: int = Field(default=15, ge=1)
+    # Expense categories of one person, the starting set included.
+    max_expense_categories: int = Field(default=60, ge=1)
     # Unused, unexpired links and waiting invitations of one watchlist at a time.
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
@@ -124,6 +126,10 @@ class Settings(BaseSettings):
     rate_limit_feedback: RateLimit = Limit(10, timedelta(days=1))
     # Title searches per user (the site searches while the user types, with a pause).
     rate_limit_media_search: RateLimit = Limit(60, timedelta(minutes=1))
+    # Bank statements read per user, tries included: a long PDF takes seconds.
+    rate_limit_statements: RateLimit = Limit(60, timedelta(hours=1))
+    # Receipts asked from a fiscal operator per user.
+    rate_limit_receipts: RateLimit = Limit(60, timedelta(hours=1))
 
     @field_validator(
         "secret_key",

@@ -14,6 +14,8 @@ Rules:
 
 Files:
 - `watchlist.json`: demo people, watchlists, entries (well-known films with their public TMDB IDs), labels and ratings.
+- `expenses/statement-freedom.json`: a made-up card statement of Freedom Bank; `make_statement.py` draws it as `statement-freedom.pdf` (needs `reportlab`, not a dependency of the project). Its `transfers` are more rows for the tests only, not in the PDF. `receipt-wofd.json`: a made-up fiscal receipt of one of its purchases.
+- `expenses/demo.json`: made-up months of spending for the section Expenses.
 
 Load into the local database (from the repository root, after applying migrations; demo people cannot sign in, so `--member` adds your own local account to the demo watchlists):
 
@@ -21,4 +23,10 @@ Load into the local database (from the repository root, after applying migration
 .\.venv\Scripts\python.exe scripts\load_demo.py --member you@example.test
 ```
 
-The script refuses to run with `APP_ENV=production` and refuses to load the data twice. Workout demo logs come with the later steps of the workouts stage.
+The script refuses to run with `APP_ENV=production` and refuses to load the data twice. Months of spending go into your own local account (sign in once first):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\load_demo_expenses.py you@example.test
+```
+
+Workout demo logs come with the later steps of the workouts stage.

@@ -201,27 +201,29 @@ function render() {
             "Choose what you want to use. You can leave them all off.",
           ) +
           "</p><div>" +
-          ["watchlist", "workouts", "health"]
+          ["watchlist", "workouts", "health", "expenses"]
             .map((k, i) => {
               const on = d.selected.includes(i);
               return DS.card(
                 "card" + i,
                 k,
-                [art.Clapperboard, art.Dumbbell, art.Activity][i],
+                [art.Clapperboard, art.Dumbbell, art.Activity, art.Wallet][i],
                 r(
-                  ["Киносписки", "Тренировки", "Здоровье"],
-                  ["Watchlists", "Workouts", "Health"],
+                  ["Киносписки", "Тренировки", "Здоровье", "Траты"],
+                  ["Watchlists", "Workouts", "Health", "Expenses"],
                 )[i],
                 r(
                   [
                     "Фильмы и сериалы для себя и друзей",
                     "Занятия, расписание и прогресс",
                     "Вес, цель и история",
+                    "Выписки, чеки и на что уходят деньги",
                   ],
                   [
                     "Movies and shows for you and friends",
                     "Sessions, schedule and progress",
                     "Weight, goal and history",
+                    "Statements, receipts and where the money goes",
                   ],
                 )[i],
                 on,

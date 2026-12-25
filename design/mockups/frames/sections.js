@@ -43,8 +43,14 @@
       "Activity",
       r("Вес, цель и история измерений", "Weight, goal and history"),
     ],
+    [
+      "expenses",
+      r("Траты", "Expenses"),
+      "Wallet",
+      r("Выписки, чеки и на что уходят деньги", "Statements, receipts and where the money goes"),
+    ],
   ];
-  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26].includes(s);
+  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26, 27].includes(s);
   const enabled =
     s === 1
       ? []
@@ -54,10 +60,12 @@
           ? [0, 2]
           : [0, 10, 15, 16].includes(s)
             ? [0, 1]
-            : [0, 1, 2];
+            : s === 27
+              ? [0, 1, 2]
+              : [0, 1, 2, 3];
   const menu = [
     [today, "House"],
-    ...[1, 0, 2]
+    ...[1, 0, 2, 3]
       .filter((i) => enabled.includes(i))
       .map((i) => data[i].slice(1, 3)),
     [catalog, "Inbox"],
@@ -119,7 +127,10 @@
           resume = s === 10 && !i;
         return h(
           (resume || on ? "enabled" : "available") + "." + tone,
-          name,
+          name +
+            (tone === "expenses"
+              ? " " + h("badge.trial", r("Тестовый режим", "Beta"))
+              : ""),
           resume ? r("Продолжить настройку", "Continue setup") : desc,
           r("Включить", "Enable"),
           off,

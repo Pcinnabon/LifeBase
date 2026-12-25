@@ -17,6 +17,7 @@
     "skip": "Skip",
     "mine": "My sections",
     "available": "Available",
+    "trial": "Beta",
     "enableFailed": "Could not enable {{name}}.",
     "disableFailed": "Could not disable section.",
     "reconnect": "Reconnect to enable a section"
@@ -36,6 +37,11 @@
       "title": "Health",
       "summary": "Weight, goal and history",
       "disabled": "Your weight history and goal will be kept."
+    },
+    "expenses": {
+      "title": "Expenses",
+      "summary": "Statements, receipts and limits",
+      "disabled": "Your transactions, receipts and answers will be kept."
     }
   },
   "invite": {
@@ -173,7 +179,7 @@
     },
     "collected": {
       "title": "What we store",
-      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, the invitations you create and your answers to them.\n\nWho invited whom: whose link you joined LifeBase by.\n\nFeedback you send from the profile: its text and photos (without the place and other hidden data of the photo file), the LifeBase version and your device details: browser, system, model, screen size and whether the app is installed.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
+      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, the invitations you create and your answers to them.\n\nIn Expenses, if you use it: the transactions of the statements you upload (date, sum, shop or name of the recipient, the last 4 digits of the card), the expenses you write down, the products of your receipts, the templates of your banks, your categories and answers. The statement file, its password and the lines that could not be read are not kept. LifeBase does not send statements or receipts to AI assistants: if you decide to use one, you give it the files yourself, under the terms of that service.\n\nWho invited whom: whose link you joined LifeBase by.\n\nFeedback you send from the profile: its text and photos (without the place and other hidden data of the photo file), the LifeBase version and your device details: browser, system, model, screen size and whether the app is installed.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
     },
     "purposes": {
       "title": "Why, and on what basis",
@@ -181,7 +187,7 @@
     },
     "visible": {
       "title": "Who can see what",
-      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name, username and avatar on the invitation; whoever holds a link you sent sees your username even before signing in.\n\nAny member of LifeBase who enters your exact username sees your name, username and avatar, and can invite you to their watchlist. There are no hints or lists of members. People you share a watchlist with, and you and the person whose link brought one of you here, see each other without a search; the person who invited you also sees the day you joined.\n\nFeedback is read only by the operator, who may use an AI assistant to work on it. It carries your display name, username, language and theme, never your email address or anything from your sections.\n\nYour personal sections, such as workouts, are visible only to you."
+      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name, username and avatar on the invitation; whoever holds a link you sent sees your username even before signing in.\n\nAny member of LifeBase who enters your exact username sees your name, username and avatar, and can invite you to their watchlist. There are no hints or lists of members. People you share a watchlist with, and you and the person whose link brought one of you here, see each other without a search; the person who invited you also sees the day you joined.\n\nFeedback is read only by the operator, who may use an AI assistant to work on it. It carries your display name, username, language and theme, never your email address or anything from your sections.\n\nYour personal sections, such as workouts and expenses, are visible only to you."
     },
     "storage": {
       "title": "Where it is kept",
@@ -189,7 +195,7 @@
     },
     "sharing": {
       "title": "Who else gets it",
-      "text": "We do not sell or pass your data to anyone for their own use. OVHcloud stores the server and its copies for us and does not use the data. Cloudflare stores the backups, which are encrypted before they leave the server, so it cannot read them.\n\nFeedback reaches the operator as an email: Cloudflare delivers it, and the operator’s mail provider keeps it. To fix a problem, the operator may show its text and photos to an AI assistant, Claude by Anthropic.\n\nGoogle only confirms who you are when you sign in. When you search for a movie or a show, the server sends TMDB (The Movie Database) only the search text and the language, nothing about you. Your browser loads posters directly from TMDB's image server, so TMDB sees your IP address, as any website you open does."
+      "text": "We do not sell or pass your data to anyone for their own use. OVHcloud stores the server and its copies for us and does not use the data. Cloudflare stores the backups, which are encrypted before they leave the server, so it cannot read them.\n\nFeedback reaches the operator as an email: Cloudflare delivers it, and the operator’s mail provider keeps it. To fix a problem, the operator may show its text and photos to an AI assistant, Claude by Anthropic.\n\nGoogle only confirms who you are when you sign in. When you search for a movie or a show, the server sends TMDB (The Movie Database) only the search text and the language, nothing about you. When you add a receipt, the server asks the fiscal data operator for it by the receipt's number and says nothing about you. Your browser loads posters directly from TMDB's image server, so TMDB sees your IP address, as any website you open does."
     },
     "cookies": {
       "title": "Cookies and data on the device",
@@ -227,7 +233,7 @@
     "intro": "These are the simple rules of LifeBase. By using the site, you accept them.",
     "about": {
       "title": "What LifeBase is",
-      "text": "A personal, non-commercial project for friends and family: shared watchlists, workouts and body weight. It is free and has no ads."
+      "text": "A personal, non-commercial project for friends and family: shared watchlists, workouts, body weight and expenses. It is free and has no ads."
     },
     "access": {
       "title": "Who can use it",
@@ -338,7 +344,22 @@
     "workout_choice_invalid": "The program has changed and no longer has this workout. Open it again.",
     "reminder_not_found": "There is no such reminder any more.",
     "reminder_change_invalid": "This reminder cannot be set like that.",
-    "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong."
+    "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong.",
+    "expense_not_found": "There is no such record. It may have been deleted.",
+    "expense_category_not_found": "There is no such category. Refresh the page.",
+    "expense_category_exists": "There is already a category with this name.",
+    "expense_category_limit_reached": "You have as many categories as allowed. Delete one you do not need.",
+    "expense_future_date": "This day has not come yet.",
+    "expense_field_not_editable": "The date and the sum of a statement or a receipt cannot be changed.",
+    "statement_unknown": "This does not look like a statement of this bank. Check that the bank is right and the file is a PDF.",
+    "expense_bank_limit_reached": "You already have as many banks of your own as allowed. Delete one you do not need.",
+    "statement_locked": "The file is protected by a password. Save the statement without one.",
+    "receipt_link_unknown": "I can’t read receipts of this operator yet. An assistant can.",
+    "receipt_missing": "The operator has no such receipt. A new one can take a while to appear.",
+    "receipt_unavailable": "The receipt service does not answer now. Try again later.",
+    "receipt_exists": "This receipt is already added.",
+    "statement_no_text": "The file has no text: it is a scan or a photo. Order a PDF statement in the bank’s app.",
+    "statement_empty": "The statement has no transactions. Order one for another period."
   },
   "weight": {
     "none": "No weight recorded yet",

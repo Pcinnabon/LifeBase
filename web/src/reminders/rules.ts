@@ -3,8 +3,9 @@ import type { ReminderResponse } from '@/api/generated'
 /** The two ways reminders come, and the settings show them apart: by the calendar, or by
  * something that waits or has not been done for a while. */
 export const RHYTHMS = ['calendar', 'event'] as const
+export type Rhythm = (typeof RHYTHMS)[number]
 
-export function rhythmOf({ trigger }: ReminderResponse) {
+export function rhythmOf({ trigger }: ReminderResponse): Rhythm {
   return trigger === 'repeating' ? 'calendar' : 'event'
 }
 

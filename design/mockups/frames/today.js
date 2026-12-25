@@ -21,6 +21,7 @@ const menu = [
   [watch, "Clapperboard"],
   [work, "Dumbbell"],
   [health, "Activity"],
+  [r("Траты", "Expenses"), "Wallet"],
   [sections, "Inbox"],
 ];
 const main = document.querySelector("main");
@@ -451,6 +452,15 @@ if (order) {
             r("Не удалось отложить. Проверьте сеть.", "Couldn’t put it off. Check your connection."),
             { glyph: "CircleAlert", tone: "health", action: r("Повторить", "Retry") },
           ) + cards;
+      break;
+    // Expenses remind of the statement on its day and of receipts after a pause.
+    case 51:
+      hero = plan();
+      cards =
+        title(r("Напоминания", "Reminders")) +
+        reminders.weight() +
+        h("reminder.row", "expenses", r("Загрузить выписку", "Upload a statement"), r("Последняя загружена 2 мая", "The last one was uploaded on May 2"), "FileUp", act, "journey.html#EXP.upload", menuOf) +
+        h("reminder.row", "expenses", r("Добавить новые чеки", "Add new receipts"), r("Последний добавлен 7 дней назад", "The last one was added 7 days ago"), "Camera", act, "journey.html#EXP.add", menuOf);
       break;
     case 43:
       hero = leading(

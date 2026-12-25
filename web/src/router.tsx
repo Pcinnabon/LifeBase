@@ -1,4 +1,4 @@
-import { health, watchlist, workouts } from '@/sections'
+import { expenses, health, watchlist, workouts } from '@/sections'
 import { lazy } from 'react'
 import {
   createBrowserRouter,
@@ -43,6 +43,15 @@ function workoutsPage(name: keyof typeof import('@/workouts/pages')) {
 function healthPage(name: keyof typeof import('@/health/pages')) {
   const Page = lazy(async () => {
     const pages = await loadPages(import('@/health/pages'))
+    return { default: pages[name] }
+  })
+  return <Page />
+}
+
+/** A page of Expenses, loaded the same way. */
+function expensesPage(name: keyof typeof import('@/expenses/pages')) {
+  const Page = lazy(async () => {
+    const pages = await loadPages(import('@/expenses/pages'))
     return { default: pages[name] }
   })
   return <Page />
@@ -166,6 +175,44 @@ const pages: RouteObject[] = [
             children: [
               { index: true, element: healthPage('HealthPage') },
               { path: 'before', element: healthPage('BeforePage') },
+            ],
+          },
+          {
+            path: expenses.path,
+            element: (
+              <SectionFrame
+                section={expenses}
+                shape="chart"
+                className="max-w-260 md:px-8"
+              />
+            ),
+            errorElement: <SectionFailed section={expenses} />,
+            children: [
+              { index: true, element: expensesPage('OverviewPage') },
+              {
+                path: 'transactions',
+                element: expensesPage('TransactionsPage'),
+              },
+              { path: 'sellers', element: expensesPage('SellersPage') },
+              {
+                path: 'sellers/:sellerId',
+                element: expensesPage('SellerPage'),
+              },
+              { path: 'products', element: expensesPage('ProductsPage') },
+              {
+                path: 'products/:productId',
+                element: expensesPage('ProductPage'),
+              },
+              { path: 'questions', element: expensesPage('QuestionsPage') },
+              { path: 'upload', element: expensesPage('UploadPage') },
+              { path: 'uploads', element: expensesPage('UploadsPage') },
+              { path: 'banks/new', element: expensesPage('BankPage') },
+              { path: 'add', element: expensesPage('AddPage') },
+              { path: 'assistant', element: expensesPage('AssistantPage') },
+              { path: 'settings', element: expensesPage('SettingsPage') },
+              { path: 'categories', element: expensesPage('CategoriesPage') },
+              { path: 'rules', element: expensesPage('RulesPage') },
+              { path: 'reminders', element: expensesPage('RemindersPage') },
             ],
           },
         ],

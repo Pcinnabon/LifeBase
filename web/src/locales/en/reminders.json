@@ -112,6 +112,27 @@
         "rule": "While a watched title has no rating",
         "about": "It comes while a watched title has no rating of yours. Rate them all, and it leaves by itself."
       }
+    },
+    "expenses": {
+      "receipts": {
+        "name": "New receipts",
+        "title": "Add new receipts",
+        "first": "Add the first receipt",
+        "action": "Add",
+        "last": "The last one was added {{day}}",
+        "none": "Receipts show which products the money goes to",
+        "rule_one": "After {{count}} day without a receipt",
+        "rule_other": "After {{count}} days without a receipt",
+        "ask": "Remind me after no receipts for",
+        "again": "The count goes from the last receipt added."
+      },
+      "statement": {
+        "name": "Upload a statement",
+        "title": "Upload a statement",
+        "action": "Upload",
+        "last": "The last one was uploaded {{day}}",
+        "none": "No statements yet"
+      }
     }
   }
 }

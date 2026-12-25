@@ -75,6 +75,7 @@
       [r("Киносписки", "Watchlists"), "Clapperboard"],
       [r("Тренировки", "Workouts"), "Dumbbell"],
       [r("Здоровье", "Health"), "Activity"],
+      [r("Траты", "Expenses"), "Wallet"],
       [sections, "Inbox"],
     ];
   const main = document.querySelector("main");

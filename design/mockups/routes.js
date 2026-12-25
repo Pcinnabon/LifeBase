@@ -81,6 +81,25 @@ const graph = {
     "CAL.bulk Отметить период|TRAIN.result Открыть запись",
   "Z.weight":
     "Z.goal Изменить цель|Z.history.edit Изменить запись|T5 Продолжить к тренировке",
+  "EXP.overview": "EXP.upload Загрузить выписку|EXP.sort Ответить на вопросы|EXP.add Добавить чек или трату|EXP.ai Чеки через нейросеть|EXP.list Операции|EXP.shops Магазины|EXP.goods Товары|EXP.settings Настройка",
+  "EXP.list": "EXP.item Открыть операцию",
+  "EXP.item": "EXP.shop Все покупки в магазине",
+  "EXP.shops": "EXP.shop Открыть магазин",
+  "EXP.shop": "EXP.good Открыть товар|EXP.item Открыть покупку|EXP.add Добавить чек",
+  "EXP.goods": "EXP.good Открыть товар|EXP.add Чеков ещё нет",
+  "EXP.good": "EXP.goods Объединить",
+  "EXP.add": "EXP.item Посмотреть покупку|EXP.ai Другой чек|EXP.overview Сохранить",
+  "EXP.ai": "EXP.sort Есть вопросы|EXP.overview К обзору",
+  "EXP.settings": "EXP.categories Категории|EXP.rules Ответы|EXP.reminders Напоминания|EXP.upload Выписки и банки",
+  "EXP.categories": "EXP.settings Назад",
+  "EXP.rules": "EXP.settings Назад",
+  "EXP.reminders": "EXP.settings Назад",
+  "EXP.upload": "EXP.result Файл прочитан|EXP.failed Файл не прочитан|EXP.bank Моего банка нет",
+  "EXP.result": "EXP.sort Есть вопросы|EXP.overview К обзору|EXP.fix Исправить через нейросеть|EXP.add Записать вручную",
+  "EXP.fix": "EXP.result Добавить",
+  "EXP.failed": "EXP.upload Другой файл или банк",
+  "EXP.sort": "EXP.overview Всё разобрано или позже",
+  "EXP.bank": "EXP.result Сохранить банк",
   "PWA.lost.unknown": "H1 На «Сегодня»",
 };
 graph.C1 +=
@@ -124,6 +143,7 @@ const starts = {
   Программы: "PROG.list",
   Календарь: "CAL.day",
   Здоровье: "Z.weight",
+  Траты: "EXP.overview",
   "Нет страницы": "PWA.lost.unknown",
 };
 const parents = {
@@ -168,6 +188,7 @@ const tone = (id) =>
     20: "#254ddc",
     21: "#254ddc",
     22: "#00777d",
+    26: "#6a2bb3",
   })[screens[id][0]] || "#416614";
 const link = (path, text, cls = "") =>
   '<a class="' + cls + '" href="#' + path.join("~") + '">' + text + "</a>";
@@ -258,6 +279,8 @@ const categories = [
   "Здоровье",
   "Системные сценарии",
   "Системные сценарии",
+  "Системные сценарии",
+  "Траты",
 ];
 for (const name of new Set(categories)) {
   const group = document.createElement("optgroup");
