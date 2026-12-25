@@ -43,6 +43,18 @@ const mainPage = (on) => ({
   tools: () => jump(DS.barIcon("settings", "Settings", t("Настройка трат|Expenses settings")), "EXP.settings"),
 });
 
+// A month without transactions, the switch stays to leave it.
+const emptyMonth = () =>
+  j("period", t("Октябрь 2026|October 2026"), t("Предыдущий месяц|Previous month"), t("Следующий месяц|Next month")) +
+  outcome(
+    "Receipt",
+    "За октябрь операций нет|Nothing in October",
+    "",
+    "Загрузите выписку за этот месяц или запишите трату вручную.|Upload a statement of this month or write an expense down.",
+    go("Загрузить выписку|Upload a statement", "EXP.upload"),
+    alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
+  );
+
 groupOf(26, "EXP.overview", "", (p) => {
   const title = "Траты|Expenses";
   const nav = mainPage(0);
@@ -120,6 +132,7 @@ groupOf(26, "EXP.overview", "", (p) => {
         ),
     );
   p("", title, () => month(false), "", nav);
+  p("empty", title, emptyMonth, "", nav);
   p("loading", title, () => j("loading.chart"), "", nav);
   p("error", title, () => retry("Проверьте подключение.|Check your connection.", "EXP.overview"), "", nav);
   p("offline", title, () => offline("Показана сохранённая копия|This is a saved copy") + month(false), "", nav);

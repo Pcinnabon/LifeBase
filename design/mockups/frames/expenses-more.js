@@ -3,7 +3,9 @@
 const CATS = "Продукты/Кафе/Топливо/Дом/Здоровье/Подарки/Развлечения/Другое|Groceries/Cafes/Fuel/Home/Health/Gifts/Entertainment/Other";
 const category = (on = 0) => pickTitle("Категория|Category") + choice(CATS, on);
 const search = (label, value = "") => h("expense.search", t(label), t(value));
-const nothing = (text) => panel(note(text));
+// Nothing found is a page of one colour, like every empty one: the search stays to correct it.
+const nothing = (label, value, detail, ...buttons) =>
+  search(label, value) + outcome("Inbox", "Ничего не нашлось|Nothing was found", "", detail, ...buttons);
 const PERIODS = "Месяц/Квартал/Год/Всё|Month/Quarter/Year/All";
 const saveBar = (to, back) => [go("Сохранить|Save", to), ghost("Отмена|Cancel", back)];
 
@@ -50,8 +52,14 @@ groupOf(26, "EXP.list", "", (p) => {
     "",
     nav,
   );
-  p("nothing", title, () => top({ found: "велосипед|bicycle" }) + nothing("Ничего не нашлось.|Nothing was found."), "", nav);
-  p("empty", title, () => top({ kind: 2 }) + nothing("За этот месяц операций нет.|Nothing in this month."), "", nav);
+  p("nothing", title, () =>
+    nothing(
+      "Найти операцию или товар|Find a transaction or a product",
+      "велосипед|bicycle",
+      "Искали по всем месяцам. Измените запрос или сбросьте условия.|All months were searched. Change your search or clear the filters.",
+      go("Сбросить|Clear", "EXP.list"),
+    ), "", nav);
+  p("empty", title, () => emptyMonth(), "", nav);
   p("loading", title, () => top() + j("loading"), "", nav);
   p("error", title, () => retry("Проверьте подключение.|Check your connection.", "EXP.list"), "", nav);
 });
@@ -166,7 +174,14 @@ groupOf(26, "EXP.shops", "", (p) => {
     "",
     nav,
   );
-  p("nothing", title, () => top("книжный|bookshop") + nothing("Ничего не нашлось.|Nothing was found."), "", nav);
+  p("nothing", title, () =>
+    nothing(
+      "Найти магазин|Find a shop",
+      "книжный|bookshop",
+      "За этот месяц такого магазина нет.|There is no such shop in this month.",
+      go("Искать за всё время|Search all time", "EXP.shops"),
+      ghost("Очистить поиск|Clear the search", "EXP.shops"),
+    ), "", nav);
   p(
     "empty",
     title,
@@ -260,7 +275,14 @@ groupOf(26, "EXP.goods", "", (p) => {
     "",
     nav,
   );
-  p("nothing", title, () => top("чай|tea") + nothing("Ничего не нашлось.|Nothing was found."), "", nav);
+  p("nothing", title, () =>
+    nothing(
+      "Найти товар|Find a product",
+      "чай|tea",
+      "За этот месяц такого товара нет.|There is no such product in this month.",
+      go("Искать за всё время|Search all time", "EXP.goods"),
+      ghost("Очистить поиск|Clear the search", "EXP.goods"),
+    ), "", nav);
   p(
     "empty",
     title,
@@ -601,6 +623,14 @@ groupOf(26, "EXP.rules", "EXP.settings", (p) => {
       "Забыть|Forget",
       "EXP.rules",
       "EXP.rules",
+    ),
+  );
+  p("nothing", title, () =>
+    nothing(
+      "Найти магазин или человека|Find a shop or a person",
+      "аптека|pharmacy",
+      "О таком магазине или человеке раздел ещё не спрашивал.|You haven’t been asked about such a shop or person yet.",
+      go("Очистить поиск|Clear the search", "EXP.rules"),
     ),
   );
   p("empty", title, () =>

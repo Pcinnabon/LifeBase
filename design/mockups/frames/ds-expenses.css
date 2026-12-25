@@ -286,3 +286,14 @@
   background: var(--tone);
   color: var(--ink);
 }
+/* On a page of one colour the search is a card of that page. */
+body.one-colour .ex-search {
+  background: var(--calm-card);
+}
+@media (min-width: 760px) {
+  body.one-colour .ex-search {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+}

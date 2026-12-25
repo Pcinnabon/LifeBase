@@ -739,6 +739,7 @@ flow(
   "expenses-month",
   "Посмотреть месяц",
   "EXP.overview EXP.list EXP.item EXP.item.saved",
+  "EXP.overview|Месяц без операций|EXP.overview.empty",
   "EXP.list|Перевод|EXP.item.transfer",
   "EXP.item|Выйти без сохранения|EXP.item.leave",
 );
@@ -802,6 +803,7 @@ flow(
   "expenses-rules",
   "Поправить ответ раздела",
   "EXP.settings EXP.rules EXP.rules.one EXP.rules.forget",
+  "EXP.rules|Не нашлось|EXP.rules.nothing",
   "EXP.rules|Ответов ещё нет|EXP.rules.empty",
 );
 flow(
