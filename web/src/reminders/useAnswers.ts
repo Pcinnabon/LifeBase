@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   answerReminder,
@@ -8,7 +9,6 @@ import {
 } from '@/api/generated'
 import { showToast } from '@/components/toastStore'
 import { errorMessage } from '@/i18n/errors'
-import { useMutation } from '@tanstack/react-query'
 import { useRefreshReminders } from './cache'
 import { useReminderWords } from './useReminderWords'
 
@@ -17,7 +17,6 @@ import { useReminderWords } from './useReminderWords'
 export function useAnswers(
   { kind, ref, section }: OpenReminderResponse,
   today: string,
-  onDone: () => void,
 ) {
   const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')
@@ -25,23 +24,15 @@ export function useAnswers(
   const words = useReminderWords()
   const refresh = useRefreshReminders()
 
-  const undoable = (text: string, takeBack: () => Promise<unknown>) => {
-    const undo = () =>
-      void takeBack()
-        .then(refresh)
-        .catch((error: unknown) =>
-          showToast({
-            text: errorMessage(t, error),
-            failed: true,
-            action: { label: t('common.retry'), onSelect: undo },
-          }),
-        )
-    onDone()
+  const failed = (retry: () => void) => (error: unknown) =>
     showToast({
-      text,
-      section,
-      action: { label: day('undo'), onSelect: undo },
+      text: errorMessage(t, error),
+      failed: true,
+      action: { label: t('common.retry'), onSelect: retry },
     })
+  const done = (text: string, takeBack: () => Promise<unknown>) => {
+    const undo = () => void takeBack().then(refresh).catch(failed(undo))
+    showToast({ text, section, action: { label: day('undo'), onSelect: undo } })
     return refresh()
   }
 
@@ -49,14 +40,16 @@ export function useAnswers(
     mutationFn: (data: ReminderAnswerPut) =>
       answerReminder(kind, { ...data, ref }),
     onSuccess: ({ hidden_until: until }) =>
-      undoable(until ? words.until(until, today) : r('muted'), () =>
+      done(until ? words.until(until, today) : r('muted'), () =>
         takeBackReminderAnswer(kind, { ref }),
       ),
+    onError: (error, data) => failed(() => answer.mutate(data))(error),
   })
   const off = useMutation({
     mutationFn: () => updateReminder(kind, { enabled: false }),
     onSuccess: () =>
-      undoable(r('offDone'), () => updateReminder(kind, { enabled: true })),
+      done(r('offDone'), () => updateReminder(kind, { enabled: true })),
+    onError: (error) => failed(() => off.mutate())(error),
   })
   return { answer, off }
 }

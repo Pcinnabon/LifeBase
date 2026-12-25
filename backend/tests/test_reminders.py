@@ -41,6 +41,7 @@ class Facts:
     waiting: dict[str, int] = field(default_factory=dict)
     foods: dict[str, list[ReminderRecord]] = field(default_factory=dict)
     errands: dict[str, list[ReminderRecord]] = field(default_factory=dict)
+    ready: bool = True
 
 
 @pytest.fixture
@@ -75,7 +76,11 @@ def facts(monkeypatch: pytest.MonkeyPatch) -> Facts:
         ReminderKind("demo.food", section, ByRecords(records=foods, days_before=1)),
         ReminderKind("demo.errand", section, ByRecords(records=errands)),
         ReminderKind(
-            "demo.quiet", section, SinceLast(days=1, last=last_receipt, never=True), enabled=False
+            "demo.quiet",
+            section,
+            SinceLast(days=1, last=last_receipt, never=True),
+            enabled=False,
+            ready=lambda _session, _user: known.ready,
         ),
     )
     monkeypatch.setattr(service, "all_kinds", lambda: (*registry.all_kinds(), *kinds))
@@ -341,6 +346,13 @@ def test_a_kind_may_start_switched_off(
     assert change(client, member, "demo.quiet", days=2)["enabled"] is False
     assert change(client, member, "demo.quiet", enabled=True)["open"] is True
     assert shown(client, member) == ["demo.quiet"]
+
+
+def test_an_empty_section_is_silent(client: TestClient, member: SignedInUser, facts: Facts) -> None:
+    facts.ready = False
+    changed = change(client, member, "demo.quiet", enabled=True)
+    assert (changed["enabled"], changed["open"], changed["next_on"]) == (True, False, None)
+    assert shown(client, member) == []
 
 
 def test_a_section_that_is_off_is_silent_and_keeps_its_settings(

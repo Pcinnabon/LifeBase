@@ -90,3 +90,5 @@ class ReminderKind:
     # Among the open ones; records bring their own.
     importance: ReminderImportance = ReminderImportance.NORMAL
     enabled: bool = True
+    # False: the section is still empty, its own first use speaks to the member. None: always.
+    ready: Callable[[Session, User], bool] | None = None

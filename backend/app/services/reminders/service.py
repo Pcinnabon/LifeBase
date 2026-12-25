@@ -206,7 +206,7 @@ def _overview(
 ) -> tuple[list[OpenReminder], date | None]:
     """What the kind shows today, and when it comes next if it does not."""
     kind, trigger = state.kind, state.kind.trigger
-    if not state.enabled:
+    if not state.enabled or (kind.ready is not None and not kind.ready(session, user)):
         return [], None
     if isinstance(trigger, ByRecords):
         return _records(session, user, state, trigger, hidden, today), None

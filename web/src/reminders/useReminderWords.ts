@@ -6,7 +6,8 @@ import type {
 } from '@/api/generated'
 import { dayMonthText, pastDayText } from '@/workouts/format'
 
-type Part = 'name' | 'title' | 'action' | 'last' | 'none' | 'count' | 'due'
+type Part =
+  'name' | 'title' | 'first' | 'action' | 'last' | 'none' | 'count' | 'due'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -92,7 +93,17 @@ export function useReminderWords() {
   return {
     name: (kind: string) => word(kind, 'name'),
     /** A record is called by its own name. */
-    title: (one: OpenReminderResponse) => one.title ?? word(one.kind, 'title'),
+    title: (one: OpenReminderResponse) =>
+      one.title ??
+      word(
+        one.kind,
+        // It was never done: "for a while" would not be true.
+        one.trigger === 'since_last' &&
+          !one.last_on &&
+          i18n.exists(`reminders:kinds.${one.kind}.first`)
+          ? 'first'
+          : 'title',
+      ),
     action: (kind: string) => word(kind, 'action'),
     detail,
     rule,

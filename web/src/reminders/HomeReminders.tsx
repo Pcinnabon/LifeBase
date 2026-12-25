@@ -1,5 +1,5 @@
 import { Ellipsis } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { OpenReminderResponse } from '@/api/generated'
@@ -8,8 +8,8 @@ import { Tone } from '@/components/Tone'
 import { Button } from '@/components/ui/button'
 import { HERO_BUTTON, HomeHero } from '@/pages/HomeHero'
 import { SECTIONS } from '@/sections'
-import { AnswerSheet } from './AnswerSheet'
 import { REMINDER_KINDS, type ReminderLook } from './kinds'
+import { ReminderMenu } from './ReminderMenu'
 import { reminderKey } from './useOpenReminders'
 import { useReminderWords } from './useReminderWords'
 
@@ -26,10 +26,28 @@ function addressOf({ to }: ReminderLook, reminder: OpenReminderResponse) {
   return typeof to === 'function' ? to(reminder) : (to ?? '')
 }
 
+/** The button of the menu, a trigger of it: it hands its own properties on. */
+function Dots({
+  label,
+  ...props
+}: ComponentProps<'button'> & { label: string }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-11"
+      aria-label={label}
+      {...props}
+    >
+      <Ellipsis />
+    </Button>
+  )
+}
+
 function ReminderRow({ reminder, today }: ReminderProps) {
   const { t } = useTranslation('reminders')
   const words = useReminderWords()
-  const [open, setOpen] = useState<'thing' | 'answers' | null>(null)
+  const [open, setOpen] = useState(false)
   const look = REMINDER_KINDS[reminder.kind]
   if (!look) return null
   const { icon, Window } = look
@@ -47,32 +65,22 @@ function ReminderRow({ reminder, today }: ReminderProps) {
           <RowButton
             {...content}
             aria-haspopup="dialog"
-            onClick={() => setOpen('thing')}
+            onClick={() => setOpen(true)}
           />
         ) : (
           <RowLink {...content} to={addressOf(look, reminder)} />
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-3"
-          aria-label={t('options', { name: words.title(reminder) })}
-          aria-haspopup="dialog"
-          onClick={() => setOpen('answers')}
-        >
-          <Ellipsis />
-        </Button>
+        <span className="-mr-3 shrink-0">
+          <ReminderMenu
+            reminder={reminder}
+            today={today}
+            trigger={
+              <Dots label={t('options', { name: words.title(reminder) })} />
+            }
+          />
+        </span>
       </div>
-      {Window ? (
-        <Window open={open === 'thing'} onClose={() => setOpen(null)} />
-      ) : null}
-      {open === 'answers' ? (
-        <AnswerSheet
-          reminder={reminder}
-          today={today}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
+      {Window ? <Window open={open} onClose={() => setOpen(false)} /> : null}
     </Tone>
   )
 }
@@ -118,31 +126,22 @@ export function ReminderHero({ reminder, today }: ReminderProps) {
   const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')
   const words = useReminderWords()
-  const [open, setOpen] = useState<'thing' | 'answers' | null>(null)
+  const [open, setOpen] = useState(false)
   const look = REMINDER_KINDS[reminder.kind]
   const section = SECTIONS.find(({ id }) => id === reminder.section)
   if (!look || !section) return null
   const { icon, Window, Lead } = look
   const action = words.action(reminder.kind)
-  const put = {
-    'aria-haspopup': 'dialog',
-    onClick: () => setOpen('answers'),
-  } as const
-  const more = (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="size-11"
-      aria-label={r('options', { name: words.title(reminder) })}
-      {...put}
-    >
-      <Ellipsis />
-    </Button>
+  const menu = (trigger: ReactNode) => (
+    <ReminderMenu reminder={reminder} today={today} trigger={trigger} />
   )
-  const later = (
-    <Button variant="secondary" className="max-md:hidden" {...put}>
+  const more = menu(
+    <Dots label={r('options', { name: words.title(reminder) })} />,
+  )
+  const later = menu(
+    <Button variant="secondary" className="max-md:hidden">
       {r('later')}
-    </Button>
+    </Button>,
   )
   return (
     <Tone section={reminder.section}>
@@ -160,7 +159,7 @@ export function ReminderHero({ reminder, today }: ReminderProps) {
             <Button
               className={HERO_BUTTON}
               aria-haspopup="dialog"
-              onClick={() => setOpen('thing')}
+              onClick={() => setOpen(true)}
             >
               {action}
             </Button>
@@ -172,16 +171,7 @@ export function ReminderHero({ reminder, today }: ReminderProps) {
           {later}
         </HomeHero>
       )}
-      {Window ? (
-        <Window open={open === 'thing'} onClose={() => setOpen(null)} />
-      ) : null}
-      {open === 'answers' ? (
-        <AnswerSheet
-          reminder={reminder}
-          today={today}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
+      {Window ? <Window open={open} onClose={() => setOpen(false)} /> : null}
     </Tone>
   )
 }
