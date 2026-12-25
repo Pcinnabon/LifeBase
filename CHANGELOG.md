@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/Pcinnabon/LifeBase/compare/v0.12.0...v0.13.0) (2026-12-25)
+
+
+### Features
+
+* Add a feedback form to the profile ([#350](https://github.com/Pcinnabon/LifeBase/issues/350)) ([1758e02](https://github.com/Pcinnabon/LifeBase/commit/1758e02b5f18993f3aa0faabad8a9b1d355796ca))
+
 ## [0.12.0](https://github.com/Pcinnabon/LifeBase/compare/v0.11.1...v0.12.0) (2026-12-25)
 
 
