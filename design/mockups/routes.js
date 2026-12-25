@@ -81,6 +81,12 @@ const graph = {
     "CAL.bulk Отметить период|TRAIN.result Открыть запись",
   "Z.weight":
     "Z.goal Изменить цель|Z.history.edit Изменить запись|T5 Продолжить к тренировке",
+  "EXP.overview": "EXP.upload Загрузить выписку|EXP.sort Ответить на вопросы",
+  "EXP.upload": "EXP.result Файл прочитан|EXP.failed Файл не прочитан|EXP.bank Моего банка нет",
+  "EXP.result": "EXP.sort Есть вопросы|EXP.overview К обзору|EXP.upload Отменить загрузку|EXP.bank Обновить шаблон",
+  "EXP.failed": "EXP.upload Другой файл или банк|EXP.bank Моего банка нет",
+  "EXP.sort": "EXP.overview Всё разобрано или позже",
+  "EXP.bank": "EXP.result Сохранить банк",
   "PWA.lost.unknown": "H1 На «Сегодня»",
 };
 graph.C1 +=
@@ -124,6 +130,7 @@ const starts = {
   Программы: "PROG.list",
   Календарь: "CAL.day",
   Здоровье: "Z.weight",
+  Траты: "EXP.overview",
   "Нет страницы": "PWA.lost.unknown",
 };
 const parents = {
@@ -168,6 +175,7 @@ const tone = (id) =>
     20: "#254ddc",
     21: "#254ddc",
     22: "#00777d",
+    26: "#6a2bb3",
   })[screens[id][0]] || "#416614";
 const link = (path, text, cls = "") =>
   '<a class="' + cls + '" href="#' + path.join("~") + '">' + text + "</a>";
@@ -258,6 +266,8 @@ const categories = [
   "Здоровье",
   "Системные сценарии",
   "Системные сценарии",
+  "Системные сценарии",
+  "Траты",
 ];
 for (const name of new Set(categories)) {
   const group = document.createElement("optgroup");

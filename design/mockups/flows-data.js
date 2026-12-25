@@ -642,6 +642,85 @@ flow(
   "Z.weight.loading|Сбой|Z.weight.error",
   "Z.weight.loading|Нет сети|Z.weight.offline",
 );
+section("Траты: выписка", "wallet");
+flow(
+  "statement",
+  "Загрузить выписку",
+  "EXP.overview.first EXP.upload.first EXP.upload.reading EXP.result EXP.sort.transfer EXP.sort.done EXP.overview",
+  "EXP.upload.reading|Вопросов нет|EXP.result.clear",
+  "EXP.upload.reading|Всё уже было|EXP.result.repeat",
+  "EXP.result|Позже|EXP.overview.questions",
+);
+flow(
+  "statement-again",
+  "Следующая выписка",
+  "EXP.overview EXP.upload EXP.upload.reading EXP.result.clear",
+  "EXP.upload|Свой банк|EXP.upload.own",
+);
+flow(
+  "statement-partly",
+  "Прочиталось не всё",
+  "EXP.upload.reading EXP.result.partly EXP.result.rows EXP.overview",
+  "EXP.result.partly|Отменить загрузку|EXP.result.undo EXP.upload.undone",
+  "EXP.upload.reading|Суммы не сошлись|EXP.result.sums EXP.overview",
+  "EXP.upload.reading|Свой банк|EXP.result.own EXP.bank.fix EXP.bank.fixed",
+);
+flow(
+  "statement-failed",
+  "Выписка не прочиталась",
+  "EXP.upload.reading EXP.failed EXP.upload",
+  "EXP.upload.reading|Пароль|EXP.failed.locked",
+  "EXP.upload.reading|Скан или фото|EXP.failed.scan",
+  "EXP.upload.reading|Больше 10 МБ|EXP.failed.size",
+  "EXP.upload.reading|Пустая выписка|EXP.failed.empty",
+  "EXP.upload.reading|Сбой сети|EXP.failed.network",
+);
+flow(
+  "sort",
+  "Разобрать непонятные операции",
+  "EXP.sort.transfer EXP.sort.aside EXP.sort.saving EXP.sort.saved EXP.sort.money EXP.sort.cash EXP.sort.done",
+  "EXP.sort.transfer|Считать тратой|EXP.sort.spent",
+  "EXP.sort.transfer|Пропустить|EXP.sort.later EXP.overview.questions",
+  "EXP.sort.saving|Сбой|EXP.sort.error",
+  "EXP.sort.saved|Сообщение исчезло|EXP.sort",
+);
+flow(
+  "sort-several",
+  "Несколько переводов одному человеку",
+  "EXP.sort.several EXP.sort.saved",
+  "EXP.sort.several|Они разные|EXP.sort.transfer",
+);
+flow(
+  "bank",
+  "Моего банка нет в списке",
+  "EXP.upload.first EXP.bank EXP.bank.file EXP.bank.copied EXP.bank.checking EXP.bank.right EXP.result.clear",
+  "EXP.bank|Скан или фото|EXP.bank.scan",
+  "EXP.bank.copied|Вставить текст|EXP.bank.paste",
+  "EXP.bank.checking|Прочитано не всё|EXP.bank.wrong",
+  "EXP.bank.checking|Ошибка в шаблоне|EXP.bank.invalid",
+  "EXP.bank.checking|Это не шаблон|EXP.bank.foreign",
+  "EXP.bank.right|Выйти без сохранения|EXP.bank.leave",
+);
+flow(
+  "uploads",
+  "Загруженные выписки",
+  "EXP.upload EXP.upload.one EXP.upload.undo EXP.upload.undone",
+  "EXP.upload|Показать все|EXP.upload.all",
+  "EXP.upload|Удалить свой банк|EXP.upload.own EXP.upload.delete",
+);
+flow(
+  "expenses-loading",
+  "Загрузка страниц",
+  "EXP.upload.loading EXP.upload",
+  "EXP.upload.loading|Сбой|EXP.upload.error",
+  "EXP.upload.loading|Нет сети|EXP.upload.offline",
+);
+flow(
+  "sort-loading",
+  "Загрузка вопросов",
+  "EXP.sort.loading EXP.sort.transfer",
+  "EXP.sort.loading|Сбой|EXP.sort.failed",
+);
 section("Система", "monitor");
 flow(
   "install",

@@ -51,5 +51,11 @@ const screens = {
   "Z.weight": [22, "Вес", "health"],
   "Z.goal": [22, "Цель", ""],
   "Z.history.edit": [22, "Запись веса", ""],
+  "EXP.overview": [26, "Траты, обзор", "expenses"],
+  "EXP.upload": [26, "Загрузить выписку", "expenses/upload"],
+  "EXP.result": [26, "Итог загрузки", ""],
+  "EXP.failed": [26, "Выписка не прочиталась", ""],
+  "EXP.sort": [26, "Вопросы", "expenses/questions"],
+  "EXP.bank": [26, "Новый банк", "expenses/banks/:bankId"],
   "PWA.lost.unknown": [23, "Страница не найдена", "*"],
 };

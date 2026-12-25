@@ -42,7 +42,7 @@ window.addEventListener("message", (e) => {
     a.href =
       "frames/components.html?theme=" +
       (e.data.theme === "dark" ? "dark" : "light") +
-      (["watchlist", "workouts", "health", "primary"].includes(e.data.tone)
+      (["watchlist", "workouts", "health", "expenses", "primary"].includes(e.data.tone)
         ? "&tone=" + e.data.tone
         : "") +
       "#DS." +

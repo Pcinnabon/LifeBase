@@ -17,6 +17,10 @@
   --color-on-health: var(--on-health);
   --color-health-container: var(--health-container);
   --color-on-health-container: var(--on-health-container);
+  --color-expenses: var(--expenses);
+  --color-on-expenses: var(--on-expenses);
+  --color-expenses-container: var(--expenses-container);
+  --color-on-expenses-container: var(--on-expenses-container);
   --color-rating-1: var(--rating-1);
   --color-on-rating-1: var(--on-rating-1);
   --color-rating-1-container: var(--rating-1-container);
@@ -135,6 +139,10 @@
   --on-health-container: #00686C;
   --health-strong: #00686C;
   --on-health-strong: #FFFFFF;
+  --expenses: #7A35C9;
+  --on-expenses: #FFFFFF;
+  --expenses-container: #F1E6FF;
+  --on-expenses-container: #6A2BB3;
   --rating-1: #6B6F78;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #ECEDF0;
@@ -237,6 +245,10 @@
   --on-health-container: #5CE9F0;
   --health-strong: #00686C;
   --on-health-strong: #FFFFFF;
+  --expenses: #8A4AD6;
+  --on-expenses: #FFFFFF;
+  --expenses-container: #2F1D47;
+  --on-expenses-container: #D0ABFF;
   --rating-1: #70747E;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #2A2D33;
@@ -327,4 +339,11 @@
   --on-tone: var(--on-health-strong);
   --tone-container: var(--health-container);
   --on-tone-container: var(--on-health-container);
+}
+
+[data-section='expenses'] {
+  --tone: var(--expenses);
+  --on-tone: var(--on-expenses);
+  --tone-container: var(--expenses-container);
+  --on-tone-container: var(--on-expenses-container);
 }
