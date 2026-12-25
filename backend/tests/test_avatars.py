@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models import User
 from app.models.common import utc_now
-from app.services.avatars import MAX_UPLOAD_BYTES
+from app.services.pictures import MAX_UPLOAD_BYTES
 from tests.conftest import SignedInUser
 
 ME = "/api/v1/auth/me"

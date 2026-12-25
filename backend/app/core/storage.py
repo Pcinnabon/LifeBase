@@ -1,4 +1,4 @@
-"""File storage for files users upload (avatars now; photos and more later).
+"""File storage for files users upload (avatars, photos of feedback; more later).
 
 The rest of the backend uses only `FileStorage`, so the place files live is a matter of
 configuration: a directory on the server now (`LocalFileStorage`, inside the backed-up
@@ -49,8 +49,12 @@ class LocalFileStorage:
         path.parent.mkdir(parents=True, exist_ok=True)
         # Write to a temporary file first, so a reader never sees half a file.
         temporary = path.with_name(path.name + ".tmp")
-        temporary.write_bytes(data)
-        temporary.replace(path)
+        try:
+            temporary.write_bytes(data)
+            temporary.replace(path)
+        except OSError:
+            temporary.unlink(missing_ok=True)
+            raise
 
     def load(self, key: str) -> bytes | None:
         path = self._path(key)

@@ -119,6 +119,25 @@ export interface BodyWeightStats {
   to_goal_kg: number | null
 }
 
+export type FeedbackKind = (typeof FeedbackKind)[keyof typeof FeedbackKind]
+
+export const FeedbackKind = {
+  problem: 'problem',
+  idea: 'idea',
+} as const
+
+export interface BodySendFeedback {
+  kind: FeedbackKind
+  /**
+   * @minLength 1
+   * @maxLength 4000
+   */
+  text: string
+  app_version?: string | null
+  device?: string | null
+  photos?: (Blob | File)[] | null
+}
+
 export interface BodyUploadAvatar {
   file: Blob | File
 }
@@ -448,6 +467,14 @@ export interface ErrorBody {
 
 export interface ErrorResponse {
   error: ErrorBody
+}
+
+/**
+ * The message has arrived. It cannot be read back through the API.
+ */
+export interface FeedbackReceipt {
+  id: string
+  created_at: string
 }
 
 /**
@@ -14444,4 +14471,127 @@ export function useGetWorkoutStats<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getSendFeedbackUrl = () => {
+  return `/api/v1/feedback`
+}
+
+/**
+ * Tell the people who run this server about a problem or an idea.
+ *
+ * Up to three photos (JPEG, PNG or WebP, up to 5 MB each); they are made smaller and lose
+ * their metadata. `app_version` and `device` describe the client. The message goes out as
+ * a letter with the member's display name and nickname, and a copy stays on the server.
+ * @summary Send
+ */
+export const sendFeedback = async (
+  bodySendFeedback: BodySendFeedback,
+  options?: Parameters<typeof http>[1],
+): Promise<FeedbackReceipt> => {
+  const formData = new FormData()
+  formData.append(`kind`, bodySendFeedback.kind)
+  formData.append(`text`, bodySendFeedback.text)
+  if (
+    bodySendFeedback.app_version !== undefined &&
+    bodySendFeedback.app_version !== null
+  ) {
+    formData.append(`app_version`, bodySendFeedback.app_version)
+  }
+  if (
+    bodySendFeedback.device !== undefined &&
+    bodySendFeedback.device !== null
+  ) {
+    formData.append(`device`, bodySendFeedback.device)
+  }
+  if (
+    bodySendFeedback.photos !== undefined &&
+    bodySendFeedback.photos !== null
+  ) {
+    bodySendFeedback.photos.forEach((value) => formData.append(`photos`, value))
+  }
+
+  return http<FeedbackReceipt>(getSendFeedbackUrl(), {
+    ...options,
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export const getSendFeedbackMutationKey = () => ['sendFeedback'] as const
+
+export const getSendFeedbackMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendFeedback>>,
+    TError,
+    SendFeedbackMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendFeedback>>,
+  TError,
+  SendFeedbackMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSendFeedbackMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendFeedback>>,
+    SendFeedbackMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return sendFeedback(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type SendFeedbackMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendFeedback>>
+>
+export type SendFeedbackMutationBody = BodySendFeedback
+export type SendFeedbackMutationError = ErrorType<ErrorResponse>
+export type SendFeedbackMutationVariables = { data: BodySendFeedback }
+
+/**
+ * Tell the people who run this server about a problem or an idea.
+ *
+ * Up to three photos (JPEG, PNG or WebP, up to 5 MB each); they are made smaller and lose
+ * their metadata. `app_version` and `device` describe the client. The message goes out as
+ * a letter with the member's display name and nickname, and a copy stays on the server.
+ * @summary Send
+ */
+export const useSendFeedback = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sendFeedback>>,
+      TError,
+      SendFeedbackMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendFeedback>>,
+  TError,
+  SendFeedbackMutationVariables,
+  TContext
+> => {
+  return useMutation(getSendFeedbackMutationOptions(options), queryClient)
 }

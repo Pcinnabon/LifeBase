@@ -275,6 +275,17 @@ flow(
   "PROFILE.about|Нет сети|PROFILE.about.offline",
 );
 flow(
+  "feedback",
+  "Сообщить об ошибке или идее",
+  "PROFILE.root PROFILE.feedback PROFILE.feedback.pending PROFILE.feedback.sent",
+  "PROFILE.feedback|Идея|PROFILE.feedback.idea",
+  "PROFILE.feedback|Фото не подходит|PROFILE.feedback.photo",
+  "PROFILE.feedback|Уйти без отправки|PROFILE.feedback.leave",
+  "PROFILE.feedback|Нет сети|PROFILE.feedback.offline",
+  "PROFILE.feedback.pending|Сбой|PROFILE.feedback.error",
+  "PROFILE.feedback.pending|Лимит|PROFILE.feedback.limit",
+);
+flow(
   "profile",
   "Открыть профиль",
   "PROFILE.root.loading PROFILE.root",

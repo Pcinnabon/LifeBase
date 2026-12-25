@@ -22,12 +22,23 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 # NoDecode: the value is plain text, not JSON (the default for structured types).
 RateLimit = Annotated[Limit, NoDecode, BeforeValidator(parse_limit)]
 
+# Set together or not at all.
+MAIL_SETTINGS = (
+    "smtp_host",
+    "smtp_username",
+    "smtp_password",
+    "feedback_email_from",
+    "feedback_email_to",
+)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # An error about a setting never shows the values: they include secrets.
+        hide_input_in_errors=True,
     )
 
     # Application name: shown in /docs and returned by /health.
@@ -58,7 +69,7 @@ class Settings(BaseSettings):
     # Days between a user's request to delete their account and the deletion itself;
     # until then they can cancel it by signing in again.
     account_deletion_grace_days: int = Field(default=30, ge=1, le=365)
-    # Directory for files users upload (avatars). A relative path is resolved from the
+    # Directory for files users upload (avatars, photos). A relative path is resolved from the
     # repository root. Keep it inside the backed-up data directory on the server.
     storage_dir: Path = Path("data/files")
     # Per-user limits: generous for real use, they stop runaway clients and abuse.
@@ -82,6 +93,20 @@ class Settings(BaseSettings):
     max_invitations_per_person: int = Field(default=3, ge=1)
     # How long an invite link works and an invitation waits for an answer.
     invite_lifetime_days: int = Field(default=7, ge=1, le=90)
+    # Outgoing mail (SMTP over TLS): letters with the members' feedback. Without these
+    # settings the messages are only kept on the server. All of them are set, or none.
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    # The address the letters come from, the mailbox they go to and their language.
+    feedback_email_from: str | None = None
+    feedback_email_to: str | None = None
+    feedback_email_locale: Literal["en", "ru"] = "en"
+    # Days a feedback message is kept on the server if nobody closes it earlier.
+    feedback_keep_days: int = Field(default=365, ge=1, le=3650)
+    # Feedback messages kept per person; a new one replaces the oldest.
+    max_feedback_per_user: int = Field(default=100, ge=1)
     # Rate limits ("<count>/<number><s|m|h|d>"); a request over one answers 429.
     # Google sign-in per client address; one attempt makes two requests (start, callback).
     rate_limit_sign_in: RateLimit = Limit(30, timedelta(minutes=15))
@@ -95,11 +120,22 @@ class Settings(BaseSettings):
     rate_limit_people_search: RateLimit = Limit(20, timedelta(hours=1))
     # Who sent an invite link, asked before sign-in; per client address.
     rate_limit_invite_views: RateLimit = Limit(60, timedelta(minutes=1))
+    # Feedback messages sent per user.
+    rate_limit_feedback: RateLimit = Limit(10, timedelta(days=1))
     # Title searches per user (the site searches while the user types, with a pause).
     rate_limit_media_search: RateLimit = Limit(60, timedelta(minutes=1))
 
     @field_validator(
-        "secret_key", "google_client_id", "google_client_secret", "tmdb_api_token", mode="before"
+        "secret_key",
+        "google_client_id",
+        "google_client_secret",
+        "tmdb_api_token",
+        "smtp_host",
+        "smtp_username",
+        "smtp_password",
+        "feedback_email_from",
+        "feedback_email_to",
+        mode="before",
     )
     @classmethod
     def _empty_means_unset(cls, value: object) -> object:
@@ -131,6 +167,19 @@ class Settings(BaseSettings):
         if problems:
             raise ValueError("Production settings missing or invalid: " + ", ".join(problems))
         return self
+
+    @model_validator(mode="after")
+    def _mail_is_set_up_completely(self) -> Self:
+        """Half of the mail settings would lose letters silently. Names only, no values."""
+        values = {name: getattr(self, name) for name in MAIL_SETTINGS}
+        missing = [name.upper() for name, value in values.items() if value is None]
+        if missing and len(missing) < len(values):
+            raise ValueError("Mail settings missing: " + ", ".join(missing))
+        return self
+
+    @property
+    def sends_mail(self) -> bool:
+        return self.smtp_host is not None
 
     @field_validator("storage_dir")
     @classmethod

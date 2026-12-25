@@ -10,6 +10,8 @@ const groups = {
     "Аккаунт|expand Удаление|invalid Неверная почта|ready Почта совпадает|pending Обработка|error Ошибка удаления|offline Аккаунт без сети",
   about:
     "О приложении|tmdb TMDB|offline Версия без сети",
+  feedback:
+    "Обратная связь|idea Идея|pending Отправка|sent Сообщение отправлено|photo Фото не подошло|limit Лимит на сегодня|error Сообщение не отправлено|leave Отправить сообщение?|offline Обратная связь без сети",
 };
 const profileStates = Object.entries(groups).flatMap(([group, list]) =>
   list.split("|").map((item, i) => {

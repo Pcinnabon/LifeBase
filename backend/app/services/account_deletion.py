@@ -20,6 +20,7 @@ from app.models.common import utc_now
 from app.models.user import normalize_email
 from app.services.auth_sessions import revoke_user_sessions
 from app.services.avatars import remove_uploaded_avatar
+from app.services.feedback import remove_photos_of
 from app.services.watchlists import hand_over_watchlists
 
 
@@ -101,6 +102,7 @@ def purge_due_accounts(
     emails = [user.email for user in due]
     for user in due:
         remove_uploaded_avatar(storage, user)
+        remove_photos_of(session, storage, user.id)
         hand_over_watchlists(session, user)
         session.delete(user)
     session.flush()

@@ -47,7 +47,7 @@ Real data for import lives only in `private/` on the administrator's machine.
 
 ## 2. Scheduled jobs
 
-`deploy/server/lifebase-purge.service` and `lifebase-purge.timer` go to `/etc/systemd/system/`. Every day at 21:00 UTC they run `manage_users.py purge-deleted` inside the backend container, which deletes the accounts whose deletion grace period has ended, the expired rate-limit counters, the used or expired invites and the closed invitations. A run missed while the server was off happens at the next boot.
+`deploy/server/lifebase-purge.service` and `lifebase-purge.timer` go to `/etc/systemd/system/`. Every day at 21:00 UTC they run `manage_users.py purge-deleted` inside the backend container, which deletes the accounts whose deletion grace period has ended, the expired rate-limit counters, the used or expired invites, the closed invitations and old feedback, and sends the feedback letters that still wait. It fails (and alerts) if the mail server does not take them; the deletions are done anyway. A run missed while the server was off happens at the next boot.
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now lifebase-purge.timer
@@ -65,7 +65,7 @@ systemctl list-timers lifebase-tmdb.timer
 
 Every day at 20:30 UTC `lifebase-backup` (`deploy/server/`, installed to `/usr/local/bin/`, run by `lifebase-backup.timer`) saves:
 - a consistent copy of the database, made with SQLite's online backup API while the app runs;
-- uploaded files (avatars);
+- uploaded files (avatars, feedback photos);
 - the server's `.env` and `release.env`, so a new server can be set up from the backup alone.
 
 [restic](https://restic.net/) encrypts everything on the server and sends it to a private Cloudflare R2 bucket (S3-compatible storage; the free tier covers 10 GB, and a budget alert in the Cloudflare account warns if anything is ever billed). restic stores only changes and keeps **7 daily, 4 weekly and 3 monthly snapshots, about three months**; the privacy policy states this period, so both change together. Once a week a tenth of the stored data is read back and verified.
@@ -102,3 +102,22 @@ The ping URLs live in `/etc/lifebase/monitoring.env` (`SITE_URL`, `HC_SITE_URL`,
 **Logs.** Container logs are capped in `docker-compose.yml` (3 files of 10 MB per container); the system journal is capped by the server setup (infra repository). Read them with `docker compose ... logs` in `~/lifebase` and `journalctl -u lifebase-backup` (or another unit).
 
 **Updates of the images.** Dependabot proposes new base images (`python`, `node`, `caddy`) weekly; the images are rebuilt on every merge to `main` and reach the server with the next deployment.
+
+## 5. Feedback
+
+Members write from the profile ("Feedback"). The server keeps every message and sends it as a letter. Without the settings below messages are only kept, and the commands show them.
+
+**Outgoing mail** (once). Any SMTP server with TLS on port 465 works. With Cloudflare Email Sending, which is free for letters to a verified address of your own:
+1. In the Cloudflare dashboard, add the mailbox that should receive the letters as a destination address (Email Routing) and confirm it.
+2. Email Service → Email Sending: onboard the domain. Cloudflare adds the DNS records that prove the letters are yours.
+3. Create an API token with the single permission "Email Sending: Edit".
+4. In the server's `.env` set `FEEDBACK_EMAIL_FROM` (an address of that domain), `FEEDBACK_EMAIL_TO` (the confirmed mailbox itself, not an address that forwards to it), `FEEDBACK_EMAIL_LOCALE`, `SMTP_HOST=smtp.mx.cloudflare.net`, `SMTP_USERNAME=api_token` and `SMTP_PASSWORD` (the token). All or none: the backend refuses to start with a part of them.
+5. Recreate the backend container, send a message from the website and check that it arrived.
+
+**Review** (on the server, from `~/lifebase`). A message has the short number that its letter shows:
+```bash
+docker compose --env-file .env --env-file release.env exec backend python scripts/manage_feedback.py list
+docker compose --env-file .env --env-file release.env exec -T backend python scripts/manage_feedback.py photo <number> 1 > photo.webp
+docker compose --env-file .env --env-file release.env exec backend python scripts/manage_feedback.py close <number>
+```
+What needs work becomes a GitHub issue in your own words: the repository is public, so an issue never holds a member's name, text or photos. `close` deletes the message with its photos from the server; the letter stays in the mailbox until you delete it.

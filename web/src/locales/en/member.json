@@ -132,5 +132,26 @@
     "safariText": "Open File and choose Add to Dock.",
     "firefox": "Firefox on Windows",
     "firefoxText": "Click the web app icon in the address bar."
+  },
+  "feedback": {
+    "title": "Feedback",
+    "kind": "What the message is about",
+    "problem": "Problem",
+    "idea": "Idea",
+    "problemLabel": "What happened",
+    "problemHint": "What you were doing and what went wrong.",
+    "ideaLabel": "Your idea",
+    "ideaHint": "What is missing or could be easier.",
+    "addPhoto": "Add a photo",
+    "removePhoto": "Remove photo {{number}}",
+    "photoLimit": "Up to {{max}} photos fit in one message.",
+    "also": "Sent with your message: your name and username, the LifeBase version, language, theme and device details (browser, system, model, screen size).",
+    "send": "Send",
+    "sent": "Thank you, your message is sent",
+    "failed": "Couldn’t send. Your text and photos are still here, try again.",
+    "limit": "That is enough messages for today. Your text stays here until you close the page.",
+    "leaveTitle": "Send the message?",
+    "leaveText": "You haven’t sent it yet.",
+    "leaveDiscard": "Don’t send"
   }
 }
