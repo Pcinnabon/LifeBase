@@ -646,7 +646,7 @@ section("Траты: выписка", "wallet");
 flow(
   "statement",
   "Загрузить выписку",
-  "EXP.overview.first EXP.upload.first EXP.upload.reading EXP.result EXP.sort.transfer EXP.sort.done EXP.overview",
+  "EXP.overview.first EXP.upload.first EXP.upload.reading EXP.result EXP.sort.transfer EXP.sort.done EXP.overview.past",
   "EXP.upload.reading|Вопросов нет|EXP.result.clear",
   "EXP.upload.reading|Всё уже было|EXP.result.repeat",
   "EXP.result|Позже|EXP.overview.questions",
@@ -660,7 +660,7 @@ flow(
 flow(
   "statement-partly",
   "Прочиталось не всё",
-  "EXP.upload.reading EXP.result.partly EXP.result.added EXP.overview",
+  "EXP.upload.reading EXP.result.partly EXP.result.added EXP.overview.past",
   "EXP.result.partly|Посмотреть строки|EXP.result.rows",
   "EXP.result.partly|Не добавлять|EXP.upload",
   "EXP.upload.reading|Сумма не совпала|EXP.result.sums EXP.result.added",
@@ -739,7 +739,8 @@ flow(
   "expenses-month",
   "Посмотреть месяц",
   "EXP.overview EXP.list EXP.item EXP.item.saved",
-  "EXP.overview|Месяц без операций|EXP.overview.empty",
+  "EXP.overview|Прошлый месяц|EXP.overview.past",
+  "EXP.overview|В этом месяце пусто|EXP.overview.empty EXP.overview.past",
   "EXP.list|Перевод|EXP.item.transfer",
   "EXP.item|Выйти без сохранения|EXP.item.leave",
 );
@@ -802,7 +803,8 @@ flow(
 flow(
   "expenses-rules",
   "Поправить ответ раздела",
-  "EXP.settings EXP.rules EXP.rules.one EXP.rules.forget",
+  "EXP.settings EXP.rules EXP.rules.one EXP.rules.past EXP.rules.changed",
+  "EXP.rules.one|Забыть ответ|EXP.rules.forget",
   "EXP.rules|Не нашлось|EXP.rules.nothing",
   "EXP.rules|Ответов ещё нет|EXP.rules.empty",
 );

@@ -27,6 +27,12 @@ const latest = [
   ["Fuel", "АЗС «Север»|North Fuel", "30 мая · Топливо|May 30 · Fuel", "−15 000 ₸|−₸15,000"],
   ["Swap", "Лена К.|Lena K.", "29 мая · Не считается|May 29 · Not counted", "−10 000 ₸|−₸10,000", "EXP.item.transfer"],
 ];
+const recent = [
+  ["Cart", "Зелёная лавка|Green Shop", "Сегодня · Продукты · 9 товаров|Today · Groceries · 9 items", "−4 260 ₸|−₸4,260", "EXP.item.receipt"],
+  ["Coffee", "Кофейня «Утро»|Morning Cafe", "Сегодня · Кафе и рестораны|Today · Cafes and restaurants", "−1 890 ₸|−₸1,890"],
+  ["Fuel", "АЗС «Север»|North Fuel", "Вчера · Топливо · в обработке|Yesterday · Fuel · pending", "−15 000 ₸|−₸15,000"],
+  ["Gift", "Цветы|Flowers", "Вчера · Подарки · наличные|Yesterday · Gifts · cash", "−6 000 ₸|−₸6,000", "EXP.item.manual"],
+];
 // Everything that fails or ends is a page with a drawing: what happened, then what to do.
 const outcome = (image, title, caption, detail, ...buttons) =>
   summary(title, caption, detail, image) + actions(...buttons);
@@ -43,9 +49,14 @@ const mainPage = (on) => ({
   tools: () => jump(DS.barIcon("settings", "Settings", t("Настройка трат|Expenses settings")), "EXP.settings"),
 });
 
+const period = (name, before) =>
+  j("period", t(name), t("Предыдущий месяц|Previous month"), t("Следующий месяц|Next month")).replace(
+    "<button",
+    before ? '<button data-jump="' + before + '"' : "<button",
+  );
 // A month without transactions, the switch stays to leave it.
 const emptyMonth = () =>
-  j("period", t("Октябрь 2026|October 2026"), t("Предыдущий месяц|Previous month"), t("Следующий месяц|Next month")) +
+  period("Октябрь 2026|October 2026") +
   outcome(
     "Receipt",
     "За октябрь операций нет|Nothing in October",
@@ -58,14 +69,29 @@ const emptyMonth = () =>
 groupOf(26, "EXP.overview", "", (p) => {
   const title = "Траты|Expenses";
   const nav = mainPage(0);
-  const month = (questions) =>
+  // The section always opens on the current month. A statement leads to its own month.
+  const june = [
+    ["Cart", "Продукты|Groceries", "58 900 ₸|₸58,900", "Осталось 61 100 ₸ из 120 000 ₸|₸61,100 left of ₸120,000", 49],
+    ["Fuel", "Топливо|Fuel", "34 500 ₸|₸34,500", "Осталось 5 500 ₸ из 40 000 ₸|₸5,500 left of ₸40,000", 86],
+    ["Coffee", "Кафе и рестораны|Cafes and restaurants", "21 100 ₸|₸21,100", "Осталось 28 900 ₸ из 50 000 ₸|₸28,900 left of ₸50,000", 42],
+    ["Gift", "Подарки|Gifts", "6 000 ₸|₸6,000", "5 % трат|5% of spending", 5],
+    ["House", "Дом|Home", "4 450 ₸|₸4,450", "3 % трат|3% of spending", 3],
+    ["Heart", "Здоровье|Health", "3 450 ₸|₸3,450", "3 % трат|3% of spending", 3],
+  ];
+  const month = ({ questions = false, may = questions } = {}) =>
     panel(
-      j("period", t(MAY), t("Предыдущий месяц|Previous month"), t("Следующий месяц|Next month")),
-      summary(
-        "214 600 ₸|₸214,600",
-        "",
-        "На 18 400 ₸ меньше, чем месяцем раньше. Доход 480 000 ₸.|₸18,400 less than the month before. Income ₸480,000.",
-      ),
+      period(may ? MAY : "Июнь 2027|June 2027", may ? "" : "EXP.overview.past"),
+      may
+        ? summary(
+            "214 600 ₸|₸214,600",
+            "",
+            "На 18 400 ₸ меньше, чем месяцем раньше. Доход 480 000 ₸.|₸18,400 less than the month before. Income ₸480,000.",
+          )
+        : summary(
+            "128 400 ₸|₸128,400",
+            "",
+            "На 12 600 ₸ меньше, чем к 14 мая. Доход 40 000 ₸.|₸12,600 less than by May 14. Income ₸40,000.",
+          ),
       actions(
         go("Загрузить выписку|Upload a statement", "EXP.upload"),
         alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
@@ -85,7 +111,7 @@ groupOf(26, "EXP.overview", "", (p) => {
       "split",
       panel(
         heading("Категории|Categories"),
-        ...[
+        ...(!may ? june : [
           questions
             ? ["Cart", "Продукты|Groceries", "86 620 ₸|₸86,620", "Осталось 33 380 ₸ из 120 000 ₸|₸33,380 left of ₸120,000", 72]
             : ["Cart", "Продукты|Groceries", "98 400 ₸|₸98,400", "Осталось 21 600 ₸ из 120 000 ₸|₸21,600 left of ₸120,000", 82],
@@ -96,7 +122,7 @@ groupOf(26, "EXP.overview", "", (p) => {
           ...(questions
             ? [["Tag", "Без категории|Without a category", "11 780 ₸|₸11,780", "Ждёт вашего ответа|Waits for your answer", 5]]
             : []),
-        ].map(([glyph, name, value, detail, share, over]) =>
+        ]).map(([glyph, name, value, detail, share, over]) =>
           h("expense.category", glyph, t(name), t(value), t(detail), share, over),
         ),
       ) +
@@ -109,9 +135,11 @@ groupOf(26, "EXP.overview", "", (p) => {
         heading("По дням|By day"),
         j(
           "bars",
-          [6, 11, 0, 4, 9, 21, 14, 3, 0, 8, 5, 17, 25, 7, 2, 0, 12, 6, 30, 10, 4, 9, 19, 14, 3, 6, 0, 8, 12, 5, 9],
-          ["1", "15", "31"],
-          t("До 23 200 ₸|Up to ₸23,200"),
+          may
+            ? [6, 11, 0, 4, 9, 21, 14, 3, 0, 8, 5, 17, 25, 7, 2, 0, 12, 6, 30, 10, 4, 9, 19, 14, 3, 6, 0, 8, 12, 5, 9]
+            : [5, 14, 3, 0, 7, 2, 4, 18, 9, 6, 8, 5, 21, 6, ...Array(16).fill(0)],
+          may ? ["1", "15", "31"] : ["1", "15", "30"],
+          t(may ? "До 23 200 ₸|Up to ₸23,200" : "До 24 700 ₸|Up to ₸24,700"),
           t("Траты по дням|Spending by day"),
         ),
       ) +
@@ -119,24 +147,41 @@ groupOf(26, "EXP.overview", "", (p) => {
           heading("По месяцам|By month"),
           j(
             "bars",
-            [205, 241, 188, 226, 233, 214.6],
-            t("Дек/Мар/Май|Dec/Mar/May").split("/"),
+            may ? [205, 241, 188, 226, 233, 214.6] : [241, 188, 226, 233, 214.6, 128.4],
+            t(may ? "Дек/Мар/Май|Dec/Mar/May" : "Янв/Мар/Июн|Jan/Mar/Jun").split("/"),
             t("До 241 000 ₸|Up to ₸241,000"),
             t("Траты по месяцам|Spending by month"),
           ),
         ) +
         panel(
           heading("Последние операции|Latest transactions"),
-          ...latest.slice(0, 4).map((row) => operation(...row)),
+          ...(may ? latest : recent).map((row) => operation(...row)),
           alt("Все операции|All transactions", "EXP.list"),
         ),
     );
-  p("", title, () => month(false), "", nav);
-  p("empty", title, emptyMonth, "", nav);
+  p("", title, () => month(), "", nav);
+  p("past", title, () => month({ may: true }), "", nav);
+  p(
+    "empty",
+    title,
+    () =>
+      period("Июнь 2027|June 2027", "EXP.overview.past") +
+      outcome(
+        "Receipt",
+        "За июнь операций пока нет|Nothing in June yet",
+        "",
+        "Последняя выписка загружена за май. Июньские траты появятся с новой выпиской, чеком или записью.|The last statement is for May. June’s spending comes with a new statement, a receipt or a note of yours.",
+        go("Посмотреть май|See May", "EXP.overview.past"),
+        alt("Загрузить выписку|Upload a statement", "EXP.upload"),
+        alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
+      ),
+    "",
+    nav,
+  );
   p("loading", title, () => j("loading.chart"), "", nav);
   p("error", title, () => retry("Проверьте подключение.|Check your connection.", "EXP.overview"), "", nav);
-  p("offline", title, () => offline("Показана сохранённая копия|This is a saved copy") + month(false), "", nav);
-  p("questions", title, () => month(true), "", nav);
+  p("offline", title, () => offline("Показана сохранённая копия|This is a saved copy") + month(), "", nav);
+  p("questions", title, () => month({ questions: true }), "", nav);
   p(
     "first",
     title,
@@ -303,7 +348,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Выписка загружена|Statement uploaded",
       about,
       "Добавлено 42 операции, их сумма совпала с итогом банка в конце выписки. Все разложены по категориям.|42 transactions added, their sum matches the total the bank has printed at the end. All of them are sorted by category.",
-      go("К обзору за май|To May’s overview", "EXP.overview"),
+      go("К обзору за май|To May’s overview", "EXP.overview.past"),
       alt("Загрузить ещё одну|Upload another one", "EXP.upload"),
     ),
   );
@@ -313,7 +358,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Новых операций нет|Nothing new",
       about,
       "Все 42 операции этой выписки уже есть в разделе. Второй раз они не добавились.|All 42 transactions of this statement are here already. They were not added twice.",
-      go("К обзору за май|To May’s overview", "EXP.overview"),
+      go("К обзору за май|To May’s overview", "EXP.overview.past"),
       alt("Выбрать другой файл|Choose another file", "EXP.upload"),
     ),
   );
@@ -345,7 +390,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Операции добавлены|Transactions added",
       about,
       "Добавлено всё, что прочиталось. Остальное можно записать вручную.|Everything that was read is added. The rest can be written down by hand.",
-      go("К обзору за май|To May’s overview", "EXP.overview"),
+      go("К обзору за май|To May’s overview", "EXP.overview.past"),
       alt("Записать вручную|Write them down", "EXP.add"),
     ),
   );
@@ -554,7 +599,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       "Всё разобрано|All sorted",
       "",
       "Траты за май посчитаны целиком: 214 600 ₸.|May is counted in full: ₸214,600.",
-      go("К обзору за май|To May’s overview", "EXP.overview"),
+      go("К обзору за май|To May’s overview", "EXP.overview.past"),
     ),
   );
   p("later", title, () =>

@@ -589,20 +589,20 @@ groupOf(26, "EXP.categories", "EXP.settings", (p) => {
 });
 groupOf(26, "EXP.rules", "EXP.settings", (p) => {
   const title = "Чему научился раздел|What the section has learned";
-  const page = () =>
+  const page = (shop = "Продукты|Groceries") =>
     panel(
       note("По этим ответам раздел сам раскладывает новые операции.|By these answers new transactions are sorted."),
       search("Найти магазин или человека|Find a shop or a person"),
     ) +
     panel(
       ...[
-        ["Cart", "Зелёная лавка|Green Shop", "Продукты|Groceries"],
+        ["Cart", "Зелёная лавка|Green Shop", shop],
         ["Coffee", "Кофейня «Утро»|Morning Cafe", "Кафе и рестораны|Cafes and restaurants"],
         ["Swap", "Лена К.|Lena K.", "Не считать|Not counted"],
         ["Plus", "Марат С.|Marat S.", "Доход|Income"],
       ].map(([glyph, name, detail]) => operation(glyph, name, detail, "", "EXP.rules.one")),
     );
-  p("", title, page);
+  p("", title, () => page());
   // An answer can be changed, not only forgotten.
   p("one", title, () =>
     sheet(
@@ -610,12 +610,22 @@ groupOf(26, "EXP.rules", "EXP.settings", (p) => {
       "Зелёная лавка|Green Shop",
       note("Ответ дан 12 мая. По нему разложено 11 операций.|Answered on May 12. It has sorted 11 transactions."),
       category(0),
-      note("Новый ответ действует на следующие операции.|A new answer works for the next transactions."),
-      go("Сохранить|Save", "EXP.rules"),
+      go("Сохранить|Save", "EXP.rules.past"),
       del("Забыть ответ|Forget the answer", "EXP.rules.forget"),
       ghost("Отмена|Cancel", "EXP.rules"),
     ),
   );
+  // A new answer always works for the next ones, the past ones wait for a word.
+  p("past", title, () =>
+    ask(
+      "EXP.rules",
+      "Поменять и прошлые покупки?|Change past purchases too?",
+      "11 покупок в «Зелёная лавка» лежат в «Продуктах». Новые в любом случае попадут в «Дом».|11 purchases at Green Shop are in Groceries. New ones go to Home either way.",
+      go("Поменять 11 покупок|Change 11 purchases", "EXP.rules.changed"),
+      ghost("Только новые|Only new ones", "EXP.rules"),
+    ),
+  );
+  p("changed", title, () => DS.toast(t("Поменяли 11 покупок|11 purchases changed"), { tone: "expenses" }) + page("Дом|Home"));
   p("forget", title, () =>
     confirmAction(
       "Забыть «Зелёная лавка»?|Forget “Green Shop”?",
