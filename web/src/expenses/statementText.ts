@@ -20,7 +20,7 @@ export function periodText(
   return periodOf(period_first, period_last, language)
 }
 
-/** "Freedom Bank · •• 1234"; a template may not say where the number is. */
+/** "Freedom · •• 1234"; a template may not say where the number is. */
 function cardText(name: string, digits: string[]): string {
   const cards = digits.filter(Boolean).map((one) => `•• ${one}`)
   return [name, cards.join(', ')].filter(Boolean).join(' · ')
@@ -44,7 +44,7 @@ export function statementTitle(
     : periodText(statement, language) || statement.account_name
 }
 
-/** "Freedom Bank · •• 1234 · 1–31 May": the statement on the page about its upload. */
+/** "Freedom · •• 1234 · 1–31 May": the statement on the page about its upload. */
 export function aboutText(
   { account_name, last_digits, first, last }: ExpenseImportResponse,
   language: string,

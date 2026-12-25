@@ -150,6 +150,7 @@
   "list": {
     "search": "Find a transaction or a product",
     "everywhere": "All months are searched",
+    "day": "{{weekday}}, {{day}}",
     "all": "All",
     "expense": "Spending",
     "income": "Income",
@@ -443,7 +444,7 @@
     "pasteText": "Copy the whole answer. Words around the JSON do no harm.",
     "pasteLabel": "The assistant’s answer",
     "check": "Check",
-    "copyNote": "Copy the notes for the assistant",
+    "copyNote": "Copy the notes",
     "noteText": "The notes hold the start of the statement, for the assistant to see the mistake. Long numbers in it are hidden.",
     "tooBig": "The file is too big for an answer of an assistant. Check that it is the right one.",
     "other": "Load another answer",

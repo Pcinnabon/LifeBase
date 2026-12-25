@@ -62,7 +62,7 @@ export const BANK_REQUEST = 'Describe this statement.'
 
 export const FREEDOM: ExpenseBankResponse = {
   id: 'freedom',
-  name: 'Freedom Bank',
+  name: 'Freedom',
   own: false,
 }
 
@@ -147,7 +147,7 @@ export function fakeImport(
 ): ExpenseImportResponse {
   return {
     status: 'added',
-    account_name: 'Freedom Bank',
+    account_name: 'Freedom',
     last_digits: ['1234'],
     first: '2026-11-01',
     last: '2026-11-30',

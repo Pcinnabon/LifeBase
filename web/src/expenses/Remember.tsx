@@ -30,6 +30,7 @@ export function Remember({
       </div>
       <Switch
         id={id}
+        size="lg"
         aria-describedby={`${id}-text`}
         checked={checked}
         onCheckedChange={onChange}

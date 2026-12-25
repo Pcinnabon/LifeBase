@@ -10,7 +10,7 @@ import {
   type ExpenseBankCheck,
   type ExpenseImportResponse,
 } from '@/api/generated'
-import { Block, Row } from '@/components/Block'
+import { Block } from '@/components/Block'
 import { Field } from '@/components/Field'
 import { Lead } from '@/components/Lead'
 import { LeaveGuard } from '@/components/LeaveGuard'
@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { rangeText } from '@/workouts/statsFormat'
+import { Facts } from './Facts'
 import { OVERVIEW, UPLOAD } from './addresses'
 import { bankFailure } from './assistantNotes'
 import { AssistantSteps } from './AssistantSteps'
@@ -272,13 +273,12 @@ function Right({
         >
           {s(isEqual ? 'banks.right' : 'banks.look')}
         </Lead>
-        <div className="divide-y divide-(--outline-variant)">
-          <Row title={s('banks.spent')} value={money(found.spent_minor)} />
-          <Row
-            title={s('banks.received')}
-            value={money(found.received_minor)}
-          />
-        </div>
+        <Facts
+          facts={[
+            [s('banks.spent'), money(found.spent_minor)],
+            [s('banks.received'), money(found.received_minor)],
+          ]}
+        />
         <Field
           label={s('banks.name')}
           value={name}

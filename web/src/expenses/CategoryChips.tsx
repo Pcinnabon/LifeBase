@@ -19,7 +19,7 @@ export function CategoryChips({
     <div
       role="group"
       aria-label={t('fields.category')}
-      className="-mx-2 flex flex-wrap gap-1"
+      className="flex flex-wrap gap-1"
     >
       {none ? (
         <ChoiceChip selected={value === null} onSelect={() => onChange(null)}>

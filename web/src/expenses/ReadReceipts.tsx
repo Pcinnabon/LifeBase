@@ -179,12 +179,15 @@ function DraftRow({
         aria-haspopup="dialog"
         title={name}
         value={
-          total
-            ? moneyText(receipt.refund ? total : -total, currency, language, {
+          total ? (
+            <b className="text-base font-semibold text-foreground">
+              {moneyText(receipt.refund ? total : -total, currency, language, {
                 signed: true,
-              })
-            : null
+              })}
+            </b>
+          ) : null
         }
+        end={null}
         detail={
           <>
             {[

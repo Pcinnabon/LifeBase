@@ -66,15 +66,15 @@ describe('the overview', () => {
 
     // The wine of the receipt is not groceries.
     expect(
-      await link(/Groceries.*₸2,000.*₸2,000 left of ₸4,000/),
+      await link(/Groceries.*₸2,000 left of ₸4,000.*₸2,000/),
     ).toHaveAttribute(
       'href',
       `/expenses/transactions?month=2026-12&category=${GROCERIES.id}`,
     )
-    expect(await link(/Alcohol.*₸3,000.*43% of spending/)).toBeInTheDocument()
+    expect(await link(/Alcohol.*43% of spending.*₸3,000/)).toBeInTheDocument()
     expect(await link(/Cafes.*₸500 over the limit/)).toBeInTheDocument()
     expect(
-      await link(/Without a category.*₸500.*Waits for your answer/),
+      await link(/Without a category.*Waits for your answer.*₸500/),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('img', { name: 'Spending by day, December 2026' }),
@@ -147,7 +147,7 @@ describe('the overview', () => {
     expect(
       await screen.findByRole('heading', { name: 'Every month · ₸349.50' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Next on January 12, 2027')).toBeInTheDocument()
+    expect(screen.getByText('Next on January 12')).toBeInTheDocument()
     expect(screen.getByText('And $19.99 more.')).toBeInTheDocument()
   })
 

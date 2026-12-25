@@ -21,7 +21,7 @@ import { ReceiptArt } from '@/illustrations/ReceiptArt'
 import { openedFrom } from '@/layout/goBack'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
-import { dayMonthText, pastDayText } from '@/workouts/format'
+import { dayMonthText } from '@/workouts/format'
 import {
   ADD,
   ASSISTANT,
@@ -294,14 +294,7 @@ function CategoryTotal({
     <RowLink
       to={categoryAddress(month, id)}
       icon={category?.icon ?? Tag}
-      title={
-        <span className="flex justify-between gap-3">
-          <span className="min-w-0 break-words">
-            {category?.name ?? t('category.none')}
-          </span>
-          <b className="shrink-0 font-semibold tabular-nums">{money(spent)}</b>
-        </span>
-      }
+      title={category?.name ?? t('category.none')}
       detail={
         <>
           <span className={cn(over && 'text-destructive')}>{detail}</span>
@@ -309,6 +302,11 @@ function CategoryTotal({
             <i style={{ width: `${Math.min(1, share) * 100}%` }} />
           </span>
         </>
+      }
+      value={
+        <b className="text-base font-semibold text-foreground">
+          {money(spent)}
+        </b>
       }
       end={null}
     />
@@ -389,7 +387,7 @@ function Recurring({ data }: { data: ExpenseOverview }) {
             icon={of(category_id)?.icon ?? Tag}
             title={name}
             detail={t('recurring.next', {
-              day: pastDayText(next_date, data.today, language),
+              day: dayMonthText(next_date, language),
             })}
             value={
               <b className="text-base font-semibold text-foreground">

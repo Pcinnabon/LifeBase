@@ -56,7 +56,7 @@ describe('a statement', () => {
     await choose(events)
     expect(await findTitle('Statement uploaded')).toBeInTheDocument()
     expect(
-      screen.getByText(/^Freedom Bank · •• 1234 · November 1/),
+      screen.getByText(/^Freedom · •• 1234 · November 1/),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
@@ -208,7 +208,7 @@ describe('a statement', () => {
             name: 'Pine shop',
           },
         ],
-        seen: 'Freedom Bank',
+        seen: 'Freedom',
       },
       '₸600 is still missing',
     ],
@@ -221,7 +221,7 @@ describe('a statement', () => {
     await events.click(await findButton('Fix it with an assistant'))
     await events.upload(picker('Choose the answer file'), ANSWER)
     expect(await screen.findByRole('alert')).toHaveTextContent(text)
-    await events.click(button('Copy the notes for the assistant'))
+    await events.click(button('Copy the notes'))
     expect(copied[0]).toContain(text)
     for (const { name } of [...(found.found ?? []), ...(found.refused ?? [])]) {
       expect(copied[0]).toContain(name)
@@ -237,7 +237,7 @@ describe('a statement', () => {
     const { events, router } = openExpenses(PAGE)
     await choose(events)
     expect(
-      await findTitle('This is not a statement of Freedom Bank'),
+      await findTitle('This is not a statement of Freedom'),
     ).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Nothing was added.')
     // Back returns to the form, not to the overview.

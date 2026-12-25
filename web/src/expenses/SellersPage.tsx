@@ -94,6 +94,7 @@ function SellerRow({ seller }: { seller: ExpenseSellerResponse }) {
           })}
         </b>
       }
+      end={null}
     />
   )
 }

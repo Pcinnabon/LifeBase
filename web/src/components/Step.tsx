@@ -20,11 +20,13 @@ export function Step({
       >
         {number}
       </span>
-      <div className="grid gap-2">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
         <h2 className="text-[1.0625rem]/8 font-bold">{title}</h2>
         {text ? <p className="text-muted-foreground">{text}</p> : null}
         {children ? (
-          <div className="grid gap-2 pt-1 md:flex md:flex-wrap">{children}</div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2 pt-1 md:flex md:flex-wrap">
+            {children}
+          </div>
         ) : null}
       </div>
     </li>

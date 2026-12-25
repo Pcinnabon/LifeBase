@@ -13,3 +13,11 @@ export function recentDayText(
   }).format(ago, 'day')
   return sentence(word, language)
 }
+
+/** "Monday". */
+export function weekdayText(isoDate: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
+    weekday: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`))
+}

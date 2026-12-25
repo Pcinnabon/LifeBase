@@ -1,4 +1,4 @@
-import { Bell, BookOpenCheck, FileText, Shapes } from 'lucide-react'
+import { Bell, BookOpenCheck, FileUp, Shapes } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { Block, RowLink } from '@/components/Block'
@@ -37,7 +37,7 @@ export function SettingsPage() {
         <RowLink
           to={UPLOAD}
           state={state}
-          icon={FileText}
+          icon={FileUp}
           title={t('settings.statements')}
           detail={t('settings.statementsText')}
         />

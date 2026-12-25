@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -52,7 +52,7 @@ export function SectionPage({
             state={openedFrom(location)}
             aria-label={s('settings.title')}
           >
-            <Settings2 />
+            <Settings />
           </Link>
         </Button>
       }

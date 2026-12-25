@@ -65,12 +65,14 @@ export function ProductsPage() {
 function ProductRow({ product }: { product: ExpenseProductResponse }) {
   const { t, i18n } = useTranslation('expenses')
   const state = openedFrom(useLocation())
-  const category = useCategories().of(product.category_id)
+  const category = useCategories().of(
+    product.category_id ?? product.purchase_category_id,
+  )
   return (
     <RowLink
       to={productAddress(product.id)}
       state={state}
-      icon={category?.icon ?? Package}
+      icon={(product.name && category?.icon) || Package}
       title={product.name ?? t('products.unnamed')}
       detail={[
         category?.name,
@@ -85,6 +87,7 @@ function ProductRow({ product }: { product: ExpenseProductResponse }) {
           })}
         </b>
       }
+      end={null}
     />
   )
 }

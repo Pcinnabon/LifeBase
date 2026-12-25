@@ -10,7 +10,6 @@ import {
   type ExpenseTransactionResponse,
 } from '@/api/generated'
 import { Block } from '@/components/Block'
-import { Choices } from '@/components/Choices'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { SearchField } from '@/components/SearchField'
@@ -19,7 +18,9 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { ChooseArt } from '@/illustrations/ChooseArt'
-import { fullDayText, sentence } from '@/workouts/format'
+import { dayMonthText, sentence } from '@/workouts/format'
+import { ChipChoice } from './ChipChoice'
+import { weekdayText } from './days'
 import { useCategories } from './categories'
 import { EmptyMonth } from './EmptyMonth'
 import { askedMonth } from './money'
@@ -141,7 +142,7 @@ function Transactions({ overview }: { overview: ExpenseOverview }) {
         )}
         {notFound ? null : (
           <>
-            <Choices
+            <ChipChoice
               label={t('fields.kind')}
               options={KINDS.map((value) => ({
                 value,
@@ -242,10 +243,14 @@ function Day({
   rows: ExpenseTransactionResponse[]
   onOpen: (id: string) => void
 }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation('expenses')
   const { language } = i18n
+  const title = t('list.day', {
+    day: dayMonthText(day, language),
+    weekday: weekdayText(day, language),
+  })
   return (
-    <Block rows title={sentence(fullDayText(day, language), language)}>
+    <Block rows title={sentence(title, language)}>
       {rows.map((transaction) => (
         <TransactionRow
           key={transaction.id}

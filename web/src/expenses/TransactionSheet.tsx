@@ -13,8 +13,6 @@ import {
   type ExpenseTransactionDetails,
   type ExpenseTransactionUpdate,
 } from '@/api/generated'
-import { Row } from '@/components/Block'
-import { Choices } from '@/components/Choices'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
@@ -33,6 +31,8 @@ import { errorMessage } from '@/i18n/errors'
 import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
+import { ChipChoice } from './ChipChoice'
+import { Facts } from './Facts'
 import { sellerAddress } from './addresses'
 import { boughtText } from './bought'
 import { useCategories } from './categories'
@@ -278,7 +278,7 @@ function Form({
             />
           </>
         ) : manual || receipt ? null : (
-          <Choices
+          <ChipChoice
             label={s('fields.kind')}
             options={(came ? CAME : OUT).map((value) => ({
               value,
@@ -400,16 +400,14 @@ function Bought({ receipt }: { receipt: ExpenseReceiptResponse }) {
   return (
     <section>
       <h3 className="pb-1 text-base font-bold">{s('sheet.receipt')}</h3>
-      <div className="divide-y divide-(--outline-variant)">
-        {items.slice(0, all ? undefined : FIRST).map((item, index) => (
-          <Row
-            key={index}
-            className="min-h-12"
-            title={boughtText(s, item, currency, language)}
-            value={moneyText(item.total_minor, currency, language)}
-          />
-        ))}
-      </div>
+      <Facts
+        facts={items
+          .slice(0, all ? undefined : FIRST)
+          .map((item) => [
+            boughtText(s, item, currency, language),
+            moneyText(item.total_minor, currency, language),
+          ])}
+      />
       {all ? null : (
         <Button
           type="button"

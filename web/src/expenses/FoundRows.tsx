@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ExpenseFoundRow, ExpenseKind } from '@/api/generated'
 import { Row } from '@/components/Block'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { dayMonthText } from '@/workouts/format'
 import { moneyText } from './money'
 
@@ -40,7 +41,12 @@ export function FoundRows({
               .filter(Boolean)
               .join(' · ')}
             value={
-              <b className="text-base font-semibold text-foreground">
+              <b
+                className={cn(
+                  'text-base font-semibold text-foreground',
+                  row.kind === 'income' && 'text-on-label-green-container',
+                )}
+              >
                 {moneyText(row.amount_minor, row.currency, language, {
                   signed: true,
                 })}

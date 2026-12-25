@@ -52,7 +52,9 @@ export function TransactionRow({
           className={
             kind === 'transfer'
               ? 'text-base font-medium'
-              : 'text-base font-semibold text-foreground'
+              : kind === 'income'
+                ? 'text-base font-semibold text-on-label-green-container'
+                : 'text-base font-semibold text-foreground'
           }
         >
           {moneyText(

@@ -28,6 +28,7 @@ import {
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
+import { Facts } from './Facts'
 import { PRODUCTS } from './addresses'
 import { CategoryChips } from './CategoryChips'
 import { recentDayText } from './days'
@@ -72,6 +73,9 @@ export function ProductPage() {
   )
 }
 
+/** Purchases before "Show more". */
+const FIRST = 10
+
 function Product({
   product,
   product: { history, currency },
@@ -87,6 +91,7 @@ function Product({
     Math.round(total_minor / quantity),
   )
   const [lowest, highest] = [Math.min(...prices), Math.max(...prices)]
+  const [shown, setShown] = useState(FIRST)
   return (
     <>
       <Block>
@@ -104,20 +109,32 @@ function Product({
           ].join(' · ')}
         </Lead>
         {prices.length > 0 ? (
-          <div className="divide-y divide-(--outline-variant)">
-            <Row title={t('products.lastPrice')} value={money(prices[0])} />
-            {lowest === highest ? null : (
-              <Row
-                title={t('products.range')}
-                value={pricesText(lowest, highest, currency, language)}
-              />
-            )}
-          </div>
+          <Facts
+            facts={[
+              [t('products.lastPrice'), money(prices[0])],
+              [
+                t('products.range'),
+                lowest === highest
+                  ? ''
+                  : pricesText(lowest, highest, currency, language),
+              ],
+            ]}
+          />
         ) : null}
       </Block>
       <div className="split">
-        <Block rows title={t('products.history')}>
-          {history.map((one, index) => (
+        <Block
+          rows
+          title={t('products.history')}
+          actions={
+            history.length > shown ? (
+              <Button variant="secondary" onClick={() => setShown(shown + 30)}>
+                {t('list.more')}
+              </Button>
+            ) : null
+          }
+        >
+          {history.slice(0, shown).map((one, index) => (
             <Row
               key={index}
               title={recentDayText(one.date, today, language)}

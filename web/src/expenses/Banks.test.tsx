@@ -74,10 +74,7 @@ describe('the bank of a statement', () => {
       banks: [FREEDOM, OWN],
       uploads: [fakeImport()],
     })
-    expect(await findButton('Freedom Bank')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(await findButton('Freedom')).toHaveAttribute('aria-pressed', 'true')
     expect(
       screen.getByText('Open the card in the Freedom app'),
     ).toBeInTheDocument()

@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ExpenseReceiptRead } from '@/api/generated'
-import { Row } from '@/components/Block'
 import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { pastDayText } from '@/workouts/format'
+import { Facts } from './Facts'
 import { boughtText } from './bought'
 import { useCategories } from './categories'
 import { CategoryChips } from './CategoryChips'
@@ -127,16 +127,12 @@ export function ReadReceiptSheet({
           />
         )}
         {items.length > 0 ? (
-          <div className="divide-y divide-(--outline-variant)">
-            {items.map((item, index) => (
-              <Row
-                key={index}
-                className="min-h-12"
-                title={boughtText(s, item, currency, language)}
-                value={moneyText(item.total_minor, currency, language)}
-              />
-            ))}
-          </div>
+          <Facts
+            facts={items.map((item) => [
+              boughtText(s, item, currency, language),
+              moneyText(item.total_minor, currency, language),
+            ])}
+          />
         ) : null}
         <DialogFooter>
           <Button type="submit">{t('common.save')}</Button>

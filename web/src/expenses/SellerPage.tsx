@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router'
 import { useGetExpenseSeller, type ExpenseSellerDetails } from '@/api/generated'
-import { Block, Row, RowButton, RowLink } from '@/components/Block'
+import { Block, RowButton, RowLink } from '@/components/Block'
 import { Lead } from '@/components/Lead'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { openedFrom } from '@/layout/goBack'
 import { pastDayText } from '@/workouts/format'
+import { Facts } from './Facts'
 import { ADD, productAddress, SELLERS } from './addresses'
 import { useCategories } from './categories'
 import { recentDayText } from './days'
@@ -73,26 +74,16 @@ function Seller({
             .filter(Boolean)
             .join(' · ')}
         </Lead>
-        <div className="divide-y divide-(--outline-variant)">
-          <Row
-            title={t('sellers.averageTitle')}
-            value={money(seller.average_minor)}
-          />
-          <Row
-            title={t('sellers.last')}
-            value={recentDayText(seller.last_date, today, language)}
-          />
-          {addresses.length > 0 ? (
-            <Row
-              title={t('sellers.address')}
-              value={
-                <span className="block max-w-44 text-right wrap-anywhere md:max-w-100">
-                  {addresses.join('; ')}
-                </span>
-              }
-            />
-          ) : null}
-        </div>
+        <Facts
+          facts={[
+            [t('sellers.averageTitle'), money(seller.average_minor)],
+            [
+              t('sellers.last'),
+              recentDayText(seller.last_date, today, language),
+            ],
+            [t('sellers.address'), addresses.join('; ')],
+          ]}
+        />
       </Block>
       <div className="split">
         <div className="grid content-start gap-3">
@@ -180,6 +171,7 @@ function Products({
               })}
             </b>
           }
+          end={null}
         />
       ))}
     </Block>

@@ -8,7 +8,6 @@ import {
   type ExpenseReceiptAdded,
 } from '@/api/generated'
 import { Block } from '@/components/Block'
-import { Choices } from '@/components/Choices'
 import { Field } from '@/components/Field'
 import { LoadFailed } from '@/components/LoadFailed'
 import { NoteField } from '@/components/NoteField'
@@ -19,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { StatementArt } from '@/illustrations/StatementArt'
 import { useOnline } from '@/pwa/online'
+import { ChipChoice } from './ChipChoice'
 import { ASSISTANT, OVERVIEW } from './addresses'
 import { CategoryChips } from './CategoryChips'
 import { HiddenFile } from './HiddenFile'
@@ -283,7 +283,7 @@ function Manual({ today, currency }: { today: string; currency: string }) {
           })
         }}
       >
-        <Choices
+        <ChipChoice
           label={s('fields.kind')}
           options={KINDS.map((value) => ({ value, label: s(`kind.${value}`) }))}
           value={kind}

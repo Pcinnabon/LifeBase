@@ -5,7 +5,7 @@ import {
   useDeleteExpenseStatement,
   type ExpenseStatementResponse,
 } from '@/api/generated'
-import { Row, RowButton } from '@/components/Block'
+import { RowButton } from '@/components/Block'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
@@ -18,7 +18,8 @@ import {
 } from '@/components/ui/dialog'
 import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
-import { dateText } from '@/workouts/format'
+import { pastDayText, todayIn } from '@/workouts/format'
+import { Facts } from './Facts'
 import { monthTransactions, TRANSACTIONS } from './addresses'
 import { moneyText } from './money'
 import { accountText, periodText, statementTitle } from './statementText'
@@ -105,10 +106,13 @@ function Details({
   const state = openedFrom(useLocation())
   const { gap_minor: gap, currency, period_last: last } = statement
   const sum = moneyText(Math.abs(gap ?? 0), currency, language)
-  const rows = [
+  const rows: [string, string][] = [
     [s('upload.period'), periodText(statement, language)],
     [s('upload.card'), accountText(statement)],
-    [s('upload.date'), dateText(statement.created_at.slice(0, 10), language)],
+    [
+      s('upload.date'),
+      pastDayText(statement.created_at.slice(0, 10), todayIn(null), language),
+    ],
     [s('upload.operations'), String(statement.added)],
     [
       s('upload.total'),
@@ -129,11 +133,7 @@ function Details({
     >
       <DialogContent sheet aria-describedby={undefined}>
         <DialogTitle>{statementTitle(statement, language)}</DialogTitle>
-        <div className="divide-y divide-(--outline-variant)">
-          {rows.map(([title, value]) =>
-            value ? <Row key={title} title={title} value={value} /> : null,
-          )}
-        </div>
+        <Facts facts={rows} />
         <DialogFooter>
           <Button asChild variant="secondary">
             <Link

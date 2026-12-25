@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useGetExpenseOverview } from '@/api/generated'
 import { Block } from '@/components/Block'
-import { Choices } from '@/components/Choices'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { SearchField } from '@/components/SearchField'
@@ -11,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ChooseArt } from '@/illustrations/ChooseArt'
 import { ReceiptArt } from '@/illustrations/ReceiptArt'
 import { PERIODS } from '@/workouts/statsFormat'
+import { ChipChoice } from './ChipChoice'
 import type { usePeriodSearch } from './usePeriodSearch'
 
 /** The shops or the products of a period: the search over them, their rows, and what to
@@ -57,7 +57,7 @@ export function PeriodList({
       {none === 'ever' ? null : (
         <Block className={notFound ? 'bg-transparent pb-0' : 'gap-3'}>
           {notFound ? null : (
-            <Choices
+            <ChipChoice
               label={t('products.period')}
               options={PERIODS.map((value) => ({
                 value,

@@ -50,11 +50,8 @@
   border-radius: 4px 4px 0 0;
   background: var(--tone);
 }
-.money-bars a:not([aria-current]) {
-  opacity: 0.55;
-}
-.money-bars a:is(:hover, :focus-visible) {
-  opacity: 1;
+.money-bars a:is(:hover, :focus-visible)::after {
+  filter: brightness(0.88);
 }
 .money-bars p {
   display: flex;

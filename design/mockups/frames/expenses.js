@@ -417,7 +417,7 @@ const assistant = (id, { before = "", request, sendTitle, send, upload, asIs }, 
       failed ? "" : t(upload),
       (failed ? h("text.error", t(failed)) : "") +
         actions(
-          failed ? go("Скопировать замечания для нейросети|Copy the notes for the assistant", id + ".wrong") : "",
+          failed ? go("Скопировать замечания|Copy the notes", id + ".wrong") : "",
           checking
             ? busy("Проверяю ответ…|Checking the answer…")
             : (copied && !failed ? go : alt)("Выбрать файл с ответом|Choose the answer file", id + ".checking"),

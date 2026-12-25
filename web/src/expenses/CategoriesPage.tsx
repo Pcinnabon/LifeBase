@@ -59,16 +59,19 @@ export function CategoriesPage() {
                   : t('categories.limit')
               }
               value={
-                category.source.limit_minor === null
-                  ? undefined
-                  : t('categories.upTo', {
+                category.source.limit_minor === null ? undefined : (
+                  <b className="text-base font-semibold text-foreground">
+                    {t('categories.upTo', {
                       sum: moneyText(
                         category.source.limit_minor,
                         currency,
                         i18n.language,
                       ),
-                    })
+                    })}
+                  </b>
+                )
               }
+              {...(category.source.limit_minor === null ? {} : { end: null })}
               disabled={!online}
               aria-haspopup="dialog"
               onClick={() => edit(category)}
