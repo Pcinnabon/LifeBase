@@ -361,6 +361,14 @@ const tabs = [
     "D50Light",
     "D50Dark",
   ],
+  [
+    "Напоминания «Трат»",
+    "H1.expenses · Напоминания «Трат»",
+    13,
+    "M51",
+    "D51Light",
+    "D51Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

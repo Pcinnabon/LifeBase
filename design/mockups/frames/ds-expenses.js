@@ -26,6 +26,13 @@
     Fuel: svg(
       '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18m10-9h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/>',
     ),
+    Store: svg('<path d="M4 9v11h16V9M2 9l3-6h14l3 6a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2M9 20v-5h6v5"/>'),
+    Package: svg('<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.500 4.500l9 5"/>'),
+    Gift: svg('<path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8c-6 0-6-6-3-6 2 0 3 6 3 6s1-6 3-6c3 0 3 6-3 6"/>'),
+    Heart: svg('<path d="M12 21 4 13C-1 7 7 1 12 7c5-6 13 0 8 6z"/>'),
+    Shapes: svg('<path d="m8 3 5 8H3zM14 14h7v7h-7z"/><circle cx="7" cy="17.500" r="3.500"/>'),
+    Book: svg('<path d="M12 7v14M3 18V4h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6v14h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3zM15 9l2 2 3-3"/>'),
+    Camera: svg('<path d="M8 5l2-2h4l2 2h5v15H3V5z"/><circle cx="12" cy="12.500" r="3.500"/>'),
     Swap: svg('<path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/>'),
     FileUp: svg('<path d="M14 3H6v18h12V7zM14 3v4h4M12 17v-6m-3 3 3-3 3 3"/>'),
     FileCheck: svg('<path d="M14 3H6v18h12V7zM14 3v4h4m-9 7 2 2 4-4"/>'),
@@ -101,6 +108,100 @@
         (key === "statement" ? art.ChevronRight : "") +
         "</button>",
     );
+  add(
+    "expense.operation",
+    "Операция со значком категории",
+    (
+      glyph = "Cart",
+      name = "Зелёная лавка",
+      detail = "Продукты · 9 товаров",
+      value = "−4 260 ₸",
+      next = "",
+    ) =>
+      '<button class="hm-item ex-row expenses"' +
+      to(next) +
+      "><i>" +
+      art[glyph] +
+      "</i><span>" +
+      name +
+      (detail ? "<small>" + detail + "</small>" : "") +
+      "</span>" +
+      (value ? sum(value) : art.ChevronRight) +
+      "</button>",
+  );
+  add(
+    "expense.search",
+    "Поиск на странице",
+    (label = "Найти операцию или товар", value = "") =>
+      '<label class="ex-search">' +
+      art.Search +
+      '<input type="search" readonly aria-label="' +
+      label +
+      '" placeholder="' +
+      label +
+      '" value="' +
+      value +
+      '"></label>',
+    2,
+  );
+  add(
+    "expense.suggest",
+    "Поле с подсказками",
+    (field = DS.field("where", "Где", 200), names = ["Зелёная лавка"], hint = "") =>
+      '<div class="ex-suggest">' +
+      field +
+      (names.length
+        ? '<div role="listbox">' +
+          names.map((name) => '<button role="option">' + name + "</button>").join("") +
+          "</div>"
+        : "") +
+      (hint ? "<p>" + hint + "</p>" : "") +
+      "</div>",
+    2,
+  );
+  // A receipt an assistant has read: the tick takes it, the row opens it.
+  add(
+    "expense.read",
+    "Прочитанный чек",
+    (
+      name = "Зелёная лавка",
+      detail = "12 июня · Продукты · 9 товаров",
+      value = "−4 260 ₸",
+      on = true,
+      wrong = "",
+      note = "",
+      next = "",
+    ) =>
+      '<div class="ex-read expenses"><button class="ex-tick" role="checkbox" aria-checked="' +
+      on +
+      '" aria-label="' +
+      name +
+      '"><i>' +
+      (on ? art.Check : "") +
+      '</i></button><button class="ex-open"' +
+      to(next) +
+      "><span>" +
+      name +
+      "<small>" +
+      detail +
+      "</small>" +
+      (wrong ? '<small class="wrong">' + wrong + "</small>" : "") +
+      (note ? '<small class="note">' + note + "</small>" : "") +
+      "</span>" +
+      sum(value) +
+      "</button></div>",
+  );
+  add(
+    "expense.icons",
+    "Значок категории",
+    (glyphs = ["Cart", "Coffee", "Fuel", "House"], on = 0) =>
+      '<div class="ex-icons expenses">' +
+      glyphs
+        .map((glyph, i) => '<button aria-pressed="' + (i === on) + '">' + art[glyph] + "</button>")
+        .join("") +
+      "</div>",
+    2,
+  );
   add(
     "expense.title",
     "Заголовок выбора",

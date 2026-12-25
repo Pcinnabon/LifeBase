@@ -18,21 +18,34 @@ const inert = (name) =>
 const pickTitle = (name) => h("expense.title", t(name));
 const move = (name, detail, value) =>
   h("expense.move", t(name), t(detail), t(value));
+// A row of the list: the category is its icon, what needs an answer says so.
+const operation = (glyph, name, detail, value, to = "EXP.item") =>
+  h("expense.operation", glyph, t(name), t(detail), t(value), to);
+const latest = [
+  ["Cart", "Зелёная лавка|Green Shop", "31 мая · Продукты · 9 товаров|May 31 · Groceries · 9 items", "−4 260 ₸|−₸4,260", "EXP.item.receipt"],
+  ["Coffee", "Кофейня «Утро»|Morning Cafe", "31 мая · Кафе и рестораны|May 31 · Cafes and restaurants", "−1 890 ₸|−₸1,890"],
+  ["Fuel", "АЗС «Север»|North Fuel", "30 мая · Топливо|May 30 · Fuel", "−15 000 ₸|−₸15,000"],
+  ["Swap", "Лена К.|Lena K.", "29 мая · Не считается|May 29 · Not counted", "−10 000 ₸|−₸10,000", "EXP.item.transfer"],
+];
 // Everything that fails or ends is a page with a drawing: what happened, then what to do.
 const outcome = (image, title, caption, detail, ...buttons) =>
   summary(title, caption, detail, image) + actions(...buttons);
 
+// Four main pages share the tabs, the settings of the section are a button in the bar.
+const mainPage = (on) => ({
+  on,
+  tabs: [
+    ["Обзор|Overview", "EXP.overview"],
+    ["Операции|Transactions", "EXP.list"],
+    ["Магазины|Shops", "EXP.shops"],
+    ["Товары|Products", "EXP.goods"],
+  ],
+  tools: () => jump(DS.barIcon("settings", "Settings", t("Настройка трат|Expenses settings")), "EXP.settings"),
+});
+
 groupOf(26, "EXP.overview", "", (p) => {
   const title = "Траты|Expenses";
-  const nav = {
-    on: 0,
-    tabs: [
-      ["Обзор|Overview", "EXP.overview"],
-      ["Операции|Transactions", ""],
-      ["Товары|Products", ""],
-      ["Магазины|Shops", ""],
-    ],
-  };
+  const nav = mainPage(0);
   const month = (questions) =>
     panel(
       j("period", t(MAY), t("Предыдущий месяц|Previous month"), t("Следующий месяц|Next month")),
@@ -43,7 +56,8 @@ groupOf(26, "EXP.overview", "", (p) => {
       ),
       actions(
         go("Загрузить выписку|Upload a statement", "EXP.upload"),
-        alt("Добавить чек или трату|Add a receipt or an expense"),
+        alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
+        alt("Чеки через нейросеть|Receipts with an assistant", "EXP.ai"),
       ),
     ) +
     (questions
@@ -73,7 +87,12 @@ groupOf(26, "EXP.overview", "", (p) => {
         ].map(([glyph, name, value, detail, share, over]) =>
           h("expense.category", glyph, t(name), t(value), t(detail), share, over),
         ),
-      ),
+      ) +
+        panel(
+          heading("Каждый месяц · 23 490 ₸|Every month · ₸23,490"),
+          move("Аренда гаража|Garage rent", "Следующий раз 1 июля|Next on July 1", "20 000 ₸|₸20,000"),
+          move("Музыка по подписке|Music subscription", "Следующий раз 18 июня|Next on June 18", "3 490 ₸|₸3,490"),
+        ),
       panel(
         heading("По дням|By day"),
         j(
@@ -83,9 +102,27 @@ groupOf(26, "EXP.overview", "", (p) => {
           t("До 23 200 ₸|Up to ₸23,200"),
           t("Траты по дням|Spending by day"),
         ),
-      ),
+      ) +
+        panel(
+          heading("По месяцам|By month"),
+          j(
+            "bars",
+            [205, 241, 188, 226, 233, 214.6],
+            t("Дек/Мар/Май|Dec/Mar/May").split("/"),
+            t("До 241 000 ₸|Up to ₸241,000"),
+            t("Траты по месяцам|Spending by month"),
+          ),
+        ) +
+        panel(
+          heading("Последние операции|Latest transactions"),
+          ...latest.slice(0, 4).map((row) => operation(...row)),
+          alt("Все операции|All transactions", "EXP.list"),
+        ),
     );
   p("", title, () => month(false), "", nav);
+  p("loading", title, () => j("loading.chart"), "", nav);
+  p("error", title, () => retry("Проверьте подключение.|Check your connection.", "EXP.overview"), "", nav);
+  p("offline", title, () => offline("Показана сохранённая копия|This is a saved copy") + month(false), "", nav);
   p("questions", title, () => month(true), "", nav);
   p(
     "first",
@@ -97,7 +134,8 @@ groupOf(26, "EXP.overview", "", (p) => {
         "",
         "Загрузите выписку банка: раздел разложит траты по категориям, а о непонятном спросит один раз.|Upload a bank statement: your spending is sorted by category, and anything unclear is asked about once.",
         go("Загрузить выписку|Upload a statement", "EXP.upload.first"),
-        alt("Добавить чек или трату|Add a receipt or an expense"),
+        alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
+        alt("Чеки через нейросеть|Receipts with an assistant", "EXP.ai"),
       ),
     "",
     nav,
@@ -206,7 +244,7 @@ groupOf(26, "EXP.upload", "EXP.overview", (p) => {
       row("Загружена|Uploaded", "2 мая|May 2"),
       row("Операции|Transactions", "38"),
       row("Сумма и итог банка|Sum and the bank’s total", "Совпали|Match"),
-      alt("Показать операции|Show the transactions"),
+      alt("Показать операции|Show the transactions", "EXP.list"),
       del("Отменить загрузку|Undo the upload", "EXP.upload.undo"),
       ghost("Закрыть|Close", "EXP.upload"),
     ),
@@ -266,26 +304,36 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       alt("Выбрать другой файл|Choose another file", "EXP.upload"),
     ),
   );
+  // Not everything was read: nothing goes into the section until the member says so.
   p("partly", title, () =>
     outcome(
       "StatementProblem",
       "Прочиталось не всё|Not everything was read",
       about,
-      "Добавлено 40 операций, 2 строки прочитать не удалось. Их можно записать вручную.|40 transactions added, 2 rows could not be read. You can write them down by hand.",
-      go("Посмотреть 2 строки|See the 2 rows", "EXP.result.rows"),
-      alt("Дальше|Continue", "EXP.overview"),
-      del("Отменить загрузку|Undo the upload", "EXP.result.undo"),
+      "Прочитано 40 операций, 2 строки прочитать не удалось. Пока ничего не добавлено.|40 transactions were read, 2 rows could not be. Nothing is added yet.",
+      go("Добавить 40 операций|Add 40 transactions", "EXP.result.added"),
+      alt("Посмотреть 2 строки|See the 2 rows", "EXP.result.rows"),
+      ghost("Не добавлять|Don’t add", "EXP.upload"),
     ),
   );
   p("rows", title, () =>
     sheet(
       "EXP.result.partly",
       "Что не прочиталось|What was not read",
-      note("Так эти строки напечатаны в выписке.|This is how the statement has them."),
+      note("Так эти строки напечатаны в выписке. Записать их вручную можно после добавления остальных.|This is how the statement has them. You can write them down by hand after the rest is added."),
       h("expense.line", "18.05.2027 POKUPKA SEVER-7", t("Не нашлась сумма|No sum was found")),
       h("expense.line", "31.05.2027 POKUPKA 3 9OO,OO KZT", t("Сумма напечатана с ошибкой|The sum is misprinted")),
-      go("Записать вручную|Write them down"),
       ghost("Закрыть|Close", "EXP.result.partly"),
+    ),
+  );
+  p("added", title, () =>
+    outcome(
+      "Statement",
+      "Операции добавлены|Transactions added",
+      about,
+      "Добавлено всё, что прочиталось. Остальное можно записать вручную.|Everything that was read is added. The rest can be written down by hand.",
+      go("К обзору за май|To May’s overview", "EXP.overview"),
+      alt("Записать вручную|Write them down", "EXP.add"),
     ),
   );
   p("sums", title, () =>
@@ -293,9 +341,9 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "StatementProblem",
       "Сумма не совпала с итогом банка|The sum differs from the bank’s total",
       about,
-      "В конце выписки банк напечатал: списано 243 500 ₸. У 42 прочитанных операций вышло 239 600 ₸. Не хватает 3 900 ₸: скорее всего, одна строка не прочиталась.|At the end of the statement the bank has printed: spent ₸243,500. The 42 transactions that were read make ₸239,600. ₸3,900 is missing: most likely one row was not read.",
-      go("Оставить и продолжить|Keep and continue", "EXP.overview"),
-      del("Отменить загрузку|Undo the upload", "EXP.result.undo"),
+      "В конце выписки банк напечатал: списано 243 500 ₸. У 42 прочитанных операций вышло 239 600 ₸. Не хватает 3 900 ₸: скорее всего, одна строка не прочиталась. Пока ничего не добавлено.|At the end of the statement the bank has printed: spent ₸243,500. The 42 transactions that were read make ₸239,600. ₸3,900 is missing: most likely one row was not read. Nothing is added yet.",
+      go("Добавить 42 операции|Add 42 transactions", "EXP.result.added"),
+      ghost("Не добавлять|Don’t add", "EXP.upload"),
     ),
   );
   p("own", title, () =>
@@ -303,20 +351,11 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "StatementProblem",
       "Прочиталось не всё|Not everything was read",
       "Пример Банк · 1–31 мая|Sample Bank · May 1–31",
-      "Добавлено 25 операций, 6 строк прочитать не удалось. Похоже, банк изменил вид выписки.|25 transactions added, 6 rows could not be read. The bank may have changed its statement.",
+      "Прочитано 25 операций, 6 строк прочитать не удалось. Похоже, банк изменил вид выписки. Пока ничего не добавлено.|25 transactions were read, 6 rows could not be. The bank may have changed its statement. Nothing is added yet.",
       go("Обновить шаблон|Update the template", "EXP.bank.fixFile"),
-      alt("Посмотреть 6 строк|See the 6 rows", "EXP.result.rows"),
-      ghost("Дальше|Continue", "EXP.overview"),
-      del("Отменить загрузку|Undo the upload", "EXP.result.undo"),
-    ),
-  );
-  p("undo", title, () =>
-    ask(
-      "EXP.result.partly",
-      "Отменить загрузку?|Undo the upload?",
-      "Удалятся 40 операций этой выписки. Покупки с чеками останутся.|40 transactions of this statement will be deleted. Purchases with receipts stay.",
-      del("Отменить загрузку|Undo the upload", "EXP.upload.undone"),
-      ghost("Оставить|Keep", "EXP.result.partly"),
+      alt("Добавить 25 операций|Add 25 transactions", "EXP.result.added"),
+      ghost("Посмотреть 6 строк|See the 6 rows", "EXP.result.rows"),
+      ghost("Не добавлять|Don’t add", "EXP.upload.own"),
     ),
   );
 });
@@ -378,7 +417,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
     ["Да, это трата|Yes, it is spending", "Покупка, услуга, подарок|A purchase, a service, a gift", "EXP.sort.spent"],
     ["Нет, не считать|No, do not count it", "Свой счёт, в долг, вернули долг|Your own account, a loan, a loan paid back", "EXP.sort.aside"],
   ];
-  const categories = "Продукты/Кафе/Транспорт/Дом/Здоровье/Подарки/Развлечения/Другое|Groceries/Cafes/Transport/Home/Health/Gifts/Entertainment/Other";
+  const categories = "Продукты/Кафе/Топливо/Дом/Здоровье/Подарки/Развлечения/Другое|Groceries/Cafes/Fuel/Home/Health/Gifts/Entertainment/Other";
   const question = ({ n, name, detail, bank, body, save, remember, to = "EXP.sort.saved", error = "" }) =>
     panel(
       summary(name, n + " из 4|" + n + " of 4", detail),
@@ -621,7 +660,7 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
         : actions(
             go("Скопировать замечания|Copy the notes", "EXP.bank.wrong"),
             alt("Загрузить новый ответ|Load a new answer", "EXP.bank.copied"),
-            ghost("Всё равно сохранить|Save anyway", "EXP.result.own"),
+            ghost("Всё равно сохранить|Save anyway", "EXP.result.added"),
           ),
       right ? "" : note("В замечаниях есть начало выписки. Длинные номера в нём скрыты.|The notes hold the start of the statement. Long numbers in it are hidden."),
     ) +
@@ -653,12 +692,12 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
           "Прежний шаблон прочитал 25. Теперь прочитано всё, сумма совпала с итогом банка в конце выписки.|The old template read 25. Now everything is read, and the sum matches the total the bank has printed at the end.",
         ),
         actions(
-          go("Сохранить и добавить 6 операций|Save and add 6 transactions", "EXP.result.clear"),
+          go("Сохранить и добавить 31 операцию|Save and add 31 transactions", "EXP.result.clear"),
           ghost("Загрузить другой ответ|Load another answer", "EXP.bank.fixFile"),
         ),
       ) +
       panel(
-        heading("Новые операции|New transactions"),
+        heading("Раньше не читались|Not read before"),
         move("Аптека «Мята»|Mint Pharmacy", "29 мая|May 29", "−3 450 ₸|−₸3,450"),
         move("Автобус|Bus", "27 мая|May 27", "−200 ₸|−₸200"),
         move("Лена К.|Lena K.", "24 мая · Перевод|May 24 · Transfer", "−10 000 ₸|−₸10,000"),

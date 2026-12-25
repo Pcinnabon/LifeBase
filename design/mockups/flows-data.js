@@ -660,9 +660,10 @@ flow(
 flow(
   "statement-partly",
   "Прочиталось не всё",
-  "EXP.upload.reading EXP.result.partly EXP.result.rows EXP.overview",
-  "EXP.result.partly|Отменить загрузку|EXP.result.undo EXP.upload.undone",
-  "EXP.upload.reading|Суммы не сошлись|EXP.result.sums EXP.overview",
+  "EXP.upload.reading EXP.result.partly EXP.result.added EXP.overview",
+  "EXP.result.partly|Посмотреть строки|EXP.result.rows",
+  "EXP.result.partly|Не добавлять|EXP.upload",
+  "EXP.upload.reading|Сумма не совпала|EXP.result.sums EXP.result.added",
   "EXP.upload.reading|Свой банк|EXP.result.own EXP.bank.fixFile EXP.bank.fixRight EXP.result.clear",
 );
 flow(
@@ -726,6 +727,103 @@ flow(
   "Загрузка вопросов",
   "EXP.sort.loading EXP.sort.transfer",
   "EXP.sort.loading|Сбой|EXP.sort.failed",
+);
+section("Траты: раздел", "wallet");
+flow(
+  "expenses-first",
+  "Включить раздел",
+  "C1.expenses EXP.overview.first EXP.upload.first",
+  "EXP.overview.first|Записать вручную|EXP.add",
+);
+flow(
+  "expenses-month",
+  "Посмотреть месяц",
+  "EXP.overview EXP.list EXP.item EXP.item.saved",
+  "EXP.list|Перевод|EXP.item.transfer",
+  "EXP.item|Выйти без сохранения|EXP.item.leave",
+);
+flow(
+  "expenses-find",
+  "Найти операцию",
+  "EXP.list EXP.list.found EXP.item.receipt",
+  "EXP.list|Не нашлось|EXP.list.nothing",
+  "EXP.list|Пустой месяц|EXP.list.empty",
+  "EXP.item.receipt|Убрать чек|EXP.item.receiptDelete",
+);
+flow(
+  "expenses-shops",
+  "Сколько уходит в магазине",
+  "EXP.shops EXP.shop EXP.good",
+  "EXP.shops|Чеков ещё нет|EXP.shop.bare EXP.add",
+  "EXP.shops|Не нашлось|EXP.shops.nothing",
+  "EXP.shops|Операций ещё нет|EXP.shops.empty",
+);
+flow(
+  "expenses-goods",
+  "Сколько стоит товар",
+  "EXP.goods EXP.good EXP.good.merge EXP.good.merged",
+  "EXP.goods|Не нашлось|EXP.goods.nothing",
+  "EXP.goods|Чеков ещё нет|EXP.goods.empty",
+);
+flow(
+  "receipt",
+  "Добавить чек по QR-коду",
+  "EXP.add EXP.add.reading EXP.add.added EXP.item.receipt",
+  "EXP.add.reading|Покупки ещё нет|EXP.add.alone",
+  "EXP.add.reading|QR-код не виден|EXP.add.noCode",
+  "EXP.add.reading|Другой оператор|EXP.add.foreign EXP.ai",
+);
+flow(
+  "manual",
+  "Записать трату вручную",
+  "EXP.add EXP.add.typing EXP.add.saved EXP.item.manual",
+  "EXP.add|Нового места ещё нет|EXP.add.fresh",
+  "EXP.add|Доход|EXP.add.income",
+  "EXP.add|Не всё заполнено|EXP.add.wrong",
+  "EXP.item.manual|Удалить|EXP.item.delete",
+);
+flow(
+  "receipts-ai",
+  "Чеки через нейросеть",
+  "EXP.ai EXP.ai.copied EXP.ai.checking EXP.ai.found EXP.ai.one EXP.ai.fixed EXP.ai.added",
+  "EXP.ai.copied|Вставить текст|EXP.ai.paste",
+  "EXP.ai.checking|Ответ обрывается|EXP.ai.cut",
+  "EXP.ai.checking|Чеков нет|EXP.ai.foreign",
+  "EXP.ai.fixed|Выйти без сохранения|EXP.ai.leave",
+);
+flow(
+  "expenses-categories",
+  "Категории и лимиты",
+  "EXP.settings EXP.categories EXP.categories.edit",
+  "EXP.categories|Новая|EXP.categories.new EXP.categories.leave",
+  "EXP.categories.edit|Удалить|EXP.categories.delete",
+);
+flow(
+  "expenses-rules",
+  "Поправить ответ раздела",
+  "EXP.settings EXP.rules EXP.rules.one EXP.rules.forget",
+  "EXP.rules|Ответов ещё нет|EXP.rules.empty",
+);
+flow(
+  "expenses-reminders",
+  "Напоминания о чеках и выписке",
+  "H1.expenses EXP.upload EXP.result",
+  "H1.expenses|Добавить чек|EXP.add",
+  "H1.expenses|Настроить|EXP.reminders EXP.reminders.statement",
+  "EXP.reminders|Срок для чеков|EXP.reminders.receipts",
+  "EXP.reminders|Отключить|EXP.reminders.off",
+);
+flow(
+  "expenses-loading-all",
+  "Загрузка страниц раздела",
+  "EXP.overview.loading EXP.overview",
+  "EXP.overview.loading|Сбой|EXP.overview.error",
+  "EXP.overview.loading|Нет сети|EXP.overview.offline",
+  "EXP.overview.loading|Операции|EXP.list.loading EXP.list.error",
+  "EXP.overview.loading|Магазины|EXP.shops.loading EXP.shops.error",
+  "EXP.overview.loading|Товары|EXP.goods.loading EXP.goods.error",
+  "EXP.overview.loading|Категории|EXP.categories.loading EXP.categories.error",
+  "EXP.overview.loading|Ответы|EXP.rules.loading EXP.rules.error",
 );
 section("Система", "monitor");
 flow(

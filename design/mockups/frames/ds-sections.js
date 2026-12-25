@@ -17,6 +17,7 @@
     ["workouts", "Dumbbell", "Тренировки"],
     ["watchlist", "Clapperboard", "Киносписки"],
     ["health", "Activity", "Здоровье"],
+    ["expenses", "Wallet", "Траты"],
   ]) {
     for (const mode of ["enabled", "available"]) {
       add(

@@ -100,7 +100,7 @@ endless loop. Reduced motion leaves the drawing still.
 the section Expenses, on a phone and on a computer. The author chose the first, the overview
 of a month.
 
-The boards are on the journey canvas under `EXP.*` (`frames/expenses.js`), their notes in
-`9.26.html`. The first part is the way of a bank statement: upload, result, questions and a
-bank of the member's own. The other pages of the section come next. Until they are approved,
-only the boards of the section show it in the menu.
+The boards are on the journey canvas under `EXP.*`, their notes in
+`9.26.html`. `frames/expenses.js` holds the way of a bank statement, `frames/expenses-more.js`
+everything around it. The card of the catalogue is `C1.expenses`, the reminders on Today are
+`H1.expenses`. Until the boards are approved, only they show the section in the menu.

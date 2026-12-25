@@ -44,7 +44,15 @@
       r("Вес, цель и история измерений", "Weight, goal and history"),
     ],
   ];
-  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26].includes(s);
+  // The other states get the card once the boards of Expenses are approved.
+  if (s === 27)
+    data.push([
+      "expenses",
+      r("Траты", "Expenses"),
+      "Wallet",
+      r("Выписки, чеки и на что уходят деньги", "Statements, receipts and where the money goes"),
+    ]);
+  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26, 27].includes(s);
   const enabled =
     s === 1
       ? []
