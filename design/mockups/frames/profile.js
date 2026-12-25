@@ -885,7 +885,7 @@
         'class="app-sheet"',
         'class="app-sheet rm-form ' + tone + '"',
       );
-    const when = r("Когда напомнить", "When to remind");
+    const when = r("Первое напоминание", "First reminder");
     if (is("daily"))
       modal = form(
         "health",
@@ -926,8 +926,8 @@
               ))
             : p(
                 r(
-                  "Понедельник. Дальше каждую неделю в этот же день.",
-                  "A Monday. Then every week on the same day.",
+                  "Дальше каждый понедельник: 28 июня, 5 июля.",
+                  "Then every Monday: June 28, July 5.",
                 ),
               )) +
           level(2),
