@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { checkServer } from '@/api/connection'
 import {
-  useGetBodyWeightStats,
   useGetWorkoutCalendar,
   useGetWorkoutsToday,
-  useListWatchlists,
+  type OpenReminderResponse,
   type TodayProgram,
 } from '@/api/generated'
 import { useCurrentUser } from '@/auth/session'
@@ -19,17 +18,18 @@ import { Button } from '@/components/ui/button'
 import { ChooseArt } from '@/illustrations/ChooseArt'
 import { DoneArt } from '@/illustrations/DoneArt'
 import { OfflineArt } from '@/illustrations/OfflineArt'
-import { HomeWeight } from '@/health/HomeWeight'
-import { isDue, RECENT } from '@/health/weight'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { Page } from '@/layout/Page'
 import type { PageTone } from '@/layout/PageBar'
 import { useOnline } from '@/pwa/online'
 import { UpdateBanner } from '@/pwa/UpdateBanner'
+import { Adjusting } from '@/reminders/Adjusting'
+import { HomeReminders, ReminderHero } from '@/reminders/HomeReminders'
+import { WATCHING } from '@/reminders/kinds'
+import { reminderKey, useOpenReminders } from '@/reminders/useOpenReminders'
 import { enabledSections } from '@/sections'
 import { TimeZoneBanner } from '@/timezone/TimeZoneBanner'
 import { InviteDialog } from '@/watchlist/InviteDialog'
-import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { isMissed } from '@/workouts/calendarStatus'
 import { isInTurn } from '@/workouts/plan'
 import { nextDay } from '@/workouts/format'
@@ -38,9 +38,8 @@ import { useInOrder } from '@/workouts/programOrder'
 import { RefusedChanges } from '@/workouts/RefusedChanges'
 import { HomeInvitation } from './HomeInvitation'
 import { isFirstVisit } from './HomeVisit'
-import { HomeUnrated, HomeWatching } from './HomeWatch'
 import { useWaitingInvitation } from './useWaitingInvitation'
-import { useWatchTiles } from './useWatchTiles'
+import { useWatching } from './useWatchTiles'
 
 /** The main task of the day, in its section's colour. */
 interface Hero {
@@ -126,7 +125,11 @@ export function HomePage() {
       </Today>
     )
   }
-  return <TodayTasks />
+  return (
+    <Adjusting>
+      <TodayTasks />
+    </Adjusting>
+  )
 }
 
 /** An open workout goes first, then the first of today's in the member's order. */
@@ -153,7 +156,6 @@ function TodayTasks() {
   const inOrder = useInOrder()
   const workouts = enabled.includes('workouts')
   const watch = enabled.includes('watchlist')
-  const health = enabled.includes('health')
 
   const today = useGetWorkoutsToday({ query: { enabled: workouts } })
   // Today's plan does not know about skipped days: the calendar does.
@@ -162,19 +164,23 @@ function TodayTasks() {
     { from: date, to: date },
     { query: { enabled: workouts && !!date } },
   )
-  const weights = useGetBodyWeightStats(RECENT, { query: { enabled: health } })
-  const lists = useListWatchlists(WATCHLISTS_PAGE, {
-    query: { enabled: watch },
-  })
-  const available = watch ? (lists.data?.items ?? []) : []
-  const films = useWatchTiles(available)
   const { invitation, isLoading: asking } = useWaitingInvitation()
+  const open = useOpenReminders()
+  const cinema = ({ section }: OpenReminderResponse) => section === 'watchlist'
+  const {
+    lists,
+    entry: film,
+    ...watching
+  } = useWatching(watch && (open.query.isPending || open.items.some(cinema)))
+  // Without the title itself, or the watchlists, there is nothing to open.
+  const reminders = open.items.filter((one) =>
+    one.kind === WATCHING ? film : !cinema(one) || lists.length > 0,
+  )
 
   const queries = [
     ...(workouts ? [today] : []),
-    ...(health ? [weights] : []),
-    ...(watch ? [lists] : []),
-    ...films.queries,
+    ...watching.queries,
+    open.query,
   ]
   const loading =
     asking || calendar.isLoading || queries.some((query) => query.isLoading)
@@ -188,23 +194,20 @@ function TodayTasks() {
       .map((entry) => entry.program_id),
   )
   const active = workouts ? inOrder(today.data?.programs ?? []) : []
-  const open = calendar.isLoading
+  const possible = calendar.isLoading
     ? []
     : active.filter(
         (item) => item.session?.open || !skipped.has(item.program_id),
       )
   // One workout in turn and one routine at a time; the one already started goes first.
   const planned = [true, false]
-    .map((turn) => nextTask(open.filter((item) => isInTurn(item) === turn)))
+    .map((turn) => nextTask(possible.filter((item) => isInTurn(item) === turn)))
     .filter((item) => item !== undefined)
     .sort((a, b) => Number(!!b.session) - Number(!!a.session))
   const [workout] = planned
 
-  const weigh =
-    health && weights.data && isDue(weights.data) ? weights.data : undefined
-  const film = films.entry
-
   let hero: Hero | undefined
+  let others = reminders
   if (workout) {
     hero = {
       section: 'workouts',
@@ -217,14 +220,22 @@ function TodayTasks() {
     hero = undefined
   } else if (invitation) {
     hero = invitationHero(invitation)
-  } else if (weigh) {
-    hero = { section: 'health', task: <HomeWeight stats={weigh} lead /> }
-  } else if (film) {
+  } else if (reminders.length > 0) {
+    // The most important one leads a day without tasks, whatever it is.
+    const [first, ...rest] = reminders
+    others = rest
     hero = {
-      section: 'watchlist',
-      task: <HomeWatching lists={available} entry={film} lead />,
+      section: first.section,
+      task: (
+        <ReminderHero
+          key={reminderKey(first)}
+          reminder={first}
+          today={open.today}
+        />
+      ),
     }
   }
+  if (loading) others = []
   const rows = loading
     ? []
     : [
@@ -236,20 +247,11 @@ function TodayTasks() {
           .map((item) => (
             <HomeWorkout key={item.program_id} item={item} date={date} />
           )),
-        film && (hero?.section !== 'watchlist' || invitation) && (
-          <HomeWatching key="film" lists={available} entry={film} />
-        ),
-        weigh && hero?.section !== 'health' && (
-          <HomeWeight key="weight" stats={weigh} />
-        ),
-        films.count > 0 && (
-          <HomeUnrated key="unrated" lists={available} count={films.count} />
-        ),
       ]
         .filter(Boolean)
         .slice(0, 2)
 
-  if (!hero && rows.length === 0) {
+  if (!hero && rows.length === 0 && others.length === 0) {
     return (
       <Today>
         {loading ? (
@@ -268,6 +270,7 @@ function TodayTasks() {
   return (
     <Today hero={hero}>
       {rows.length > 0 ? <Block rows>{rows}</Block> : null}
+      <HomeReminders reminders={others} today={open.today} />
       {loading ? <Skeleton shape="cards" count={1} /> : null}
       {failed ? <PartFailed /> : null}
     </Today>

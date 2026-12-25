@@ -63,6 +63,7 @@ export function useRefreshEntries() {
       predicate: ({ queryKey }) =>
         typeof queryKey[0] === 'string' &&
         (queryKey[0].startsWith('/api/v1/titles') ||
+          queryKey[0].startsWith('/api/v1/reminders') ||
           queryKey[0].startsWith('/api/v1/watchlists')),
     })
 }

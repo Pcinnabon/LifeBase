@@ -92,3 +92,33 @@
 .app-bar:has(.app-offline) + .pf-layout .pf-about {
   min-height: calc(100dvh - 216px);
 }
+
+/* The same summary on a page beside the menu: a card on a computer, the whole page on a phone. */
+.pf-layout:has(> .stack:last-child > .hm-summary) {
+  grid-template-columns: minmax(300px, 360px) minmax(0, 540px);
+}
+.pf-layout:has(> .stack:last-child > .hm-summary) > .stack:last-child {
+  display: grid;
+  padding: 16px 28px 28px;
+  border-radius: var(--r-card);
+  background: var(--surface-container);
+}
+.pf-layout > .stack:last-child:has(> .hm-summary) > h1 {
+  display: none;
+}
+@media (min-width: 760px) {
+  body:has(.pf-layout > .stack:last-child > .hm-summary) {
+    background: var(--background);
+  }
+}
+@media (max-width: 1040px) {
+  .pf-layout:has(> .stack:last-child > .hm-summary) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+}
+@media (max-width: 759px) {
+  .pf-layout:has(> .stack:last-child > .hm-summary) > .stack:last-child {
+    padding: 16px;
+    background: none;
+  }
+}

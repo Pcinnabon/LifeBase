@@ -188,6 +188,16 @@ export function fakeApi(
         }
         return answer
       }
+      // Nothing to be reminded of, unless a test says otherwise (fakeReminders.ts).
+      if (path.startsWith('/api/v1/reminders') && method === 'GET') {
+        return json(200, {
+          today: '2026-03-04',
+          items: [],
+          total: 0,
+          limit: 50,
+          offset: 0,
+        })
+      }
       return json(404, { error: { code: 'not_found' } })
     }),
   )

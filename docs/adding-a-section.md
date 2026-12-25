@@ -26,6 +26,8 @@ which sections a member has enabled and which setups they have completed.
    defaults to /{id}. Navigation, home, onboarding and profile use this list.
    A task on Today is a component that draws itself as the main task (HomeHero)
    or as a row (RowButton, RowLink); add it in HomePage in its place of the order.
+   Whatever only reminds ("not done for a while", "time to", "expires tomorrow") is
+   not a task: declare a reminder, step 8.
 5. Register the landing page in [router.tsx](../web/src/router.tsx) under
    SessionGate and AppLayout using the descriptor's path. Use emptyTitle and
    emptyText after a successful empty response. Handle loading and errors
@@ -43,3 +45,15 @@ which sections a member has enabled and which setups they have completed.
    Verify enabled and disabled states, both languages, themes and screen sizes.
    Check the build budget, compare the screens with their mockups and update
    the architecture.
+8. Reminders need no table, switch or block of the section's own. Declare its kinds as
+   `REMINDERS` (backend/app/services/reminders/kinds.py explains the four triggers)
+   and add them to registry.py there. The functions a kind gets only tell facts and
+   filter by the member; test that with a second user. Give a kind an importance: it
+   decides the place on Today until the member changes it. On the website add each kind
+   to web/src/reminders/kinds.ts, and `/api/v1/reminders` to what the section refetches
+   after the change that closes the reminder. Its words are in
+   locales/{en,ru}/reminders.json: `name`, `title` and `action` for every kind; `last`
+   and `none` for one that knows the last time; `daily` for a repeating one; `count`,
+   `rule` and `about` for a waiting one; `rule`, `ask` and `again` for a `since_last`
+   one (what is counted and what starts the count again); `due` for records. The rules:
+   [backend.md](architecture/backend.md), "Reminders".

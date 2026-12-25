@@ -152,6 +152,12 @@ class ErrorCode(StrEnum):
     # The program has no such workout or variant, or no short version.
     WORKOUT_CHOICE_INVALID = "workout_choice_invalid"
 
+    # Reminders.
+    # No such kind of reminder, or no such record to be reminded of.
+    REMINDER_NOT_FOUND = "reminder_not_found"
+    # This kind has no such setting or answer, or the first date is in the past.
+    REMINDER_CHANGE_INVALID = "reminder_change_invalid"
+
 
 class ErrorDetail(BaseModel):
     """One problem in the request, for example a missing or invalid field."""

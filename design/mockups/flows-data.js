@@ -115,13 +115,13 @@ flow(
   "H1 H1.practice H1.version TRAIN.practice",
   "H1|Продолжить|H1.resume T5",
   "H1|Пропустить|H1.skip H1.skipped",
-  "H1|Взвеситься|H1.weight",
+  "H1|Взвеситься|H1.remind",
 );
 flow(
   "film",
   "Фильм и оценка",
-  "H1 H1.movies H1.film",
-  "H1.movies|Оценить|H1.rating",
+  "H1 H1.remindFilm",
+  "H1.remindFilm|Оценить|H1.rating",
 );
 flow(
   "incoming",
@@ -150,6 +150,53 @@ flow(
   "Неотправленные записи",
   "H1.waiting H1",
   "H1.waiting|Сервер не принял|H1.refused CAL.day",
+);
+section("Напоминания", "bell");
+flow(
+  "remind-do",
+  "Сделать по напоминанию",
+  "H1.reminders Z.history.add H1.remindDone",
+  "H1.reminders|Нет тренировки|H1.remind",
+);
+flow(
+  "remind-lead",
+  "Самое важное становится главным",
+  "H1.remind Z.history.add H1.remindDone",
+  "H1.remind|Важнее просмотр|H1.remindFilm",
+);
+flow(
+  "remind-later",
+  "Отложить",
+  "H1.reminders H1.remindMenu H1.remindLater",
+  "H1.reminders|Не каждый день|H1.remindWeekly",
+  "H1.remindMenu|Сбой|H1.remindFailed",
+);
+flow(
+  "remind-off",
+  "Отключить и вернуть",
+  "H1.remindMenu H1.remindOff PROFILE.root PROFILE.reminders.off PROFILE.reminders",
+);
+flow(
+  "remind-set",
+  "Настроить частоту и важность",
+  "PROFILE.root PROFILE.reminders PROFILE.reminders.daily PROFILE.reminders.weekly PROFILE.reminders.saved",
+  "PROFILE.reminders|По событию|PROFILE.reminders.event",
+  "PROFILE.reminders.weekly|Вернуть базовые настройки|PROFILE.reminders.daily",
+  "PROFILE.reminders.weekly|Неверная дата|PROFILE.reminders.date",
+  "PROFILE.reminders.weekly|Сбой|PROFILE.reminders.error",
+);
+flow(
+  "remind-since",
+  "Срок после события, заготовка для разделов",
+  "PROFILE.reminders PROFILE.reminders.since",
+);
+flow(
+  "remind-open",
+  "Открыть список напоминаний",
+  "PROFILE.reminders.loading PROFILE.reminders",
+  "PROFILE.reminders.loading|Сбой|PROFILE.reminders.failed",
+  "PROFILE.reminders.loading|Нет сети|PROFILE.reminders.offline",
+  "PROFILE.reminders.loading|Нет разделов|PROFILE.reminders.empty C1.empty",
 );
 section("Разделы", "grid");
 flow(

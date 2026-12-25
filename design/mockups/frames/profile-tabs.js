@@ -12,6 +12,8 @@ const groups = {
     "О приложении|tmdb TMDB|offline Версия без сети",
   feedback:
     "Обратная связь|idea Идея|pending Отправка|sent Сообщение отправлено|photo Фото не подошло|limit Лимит на сегодня|error Сообщение не отправлено|leave Отправить сообщение?|offline Обратная связь без сети",
+  reminders:
+    "Все напоминания|off Одно отключено|daily Каждый день|weekly Раз в неделю|date Неверная дата|event Пока что-то ждёт|since Заготовка: срок после события|error Изменение не сохранено|empty Напоминаний пока нет|loading Загрузка напоминаний|failed Напоминания не загрузились|offline Напоминания без сети|saved Новая частота",
 };
 const profileStates = Object.entries(groups).flatMap(([group, list]) =>
   list.split("|").map((item, i) => {

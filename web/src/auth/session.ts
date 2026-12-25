@@ -4,6 +4,8 @@ import { createContext, useContext } from 'react'
 import { useNavigate } from 'react-router'
 import {
   getGetCurrentUserQueryKey,
+  getListOpenRemindersQueryKey,
+  getListRemindersQueryKey,
   useGetCurrentUser,
   useSignOut,
   useUpdateCurrentUser,
@@ -51,6 +53,13 @@ export function useStoreProfile(): (user: UserResponse) => void {
   const queryClient = useQueryClient()
   return (user) => {
     queryClient.setQueryData(getGetCurrentUserQueryKey(), user)
+    // They follow the enabled sections and the member's day.
+    for (const queryKey of [
+      getListRemindersQueryKey(),
+      getListOpenRemindersQueryKey(),
+    ]) {
+      void queryClient.invalidateQueries({ queryKey })
+    }
   }
 }
 

@@ -9,6 +9,8 @@ import arrivalen from '../locales/en/arrival.json'
 import arrivalru from '../locales/ru/arrival.json'
 import memberen from '../locales/en/member.json'
 import memberru from '../locales/ru/member.json'
+import remindersen from '../locales/en/reminders.json'
+import remindersru from '../locales/ru/reminders.json'
 import todayen from '../locales/en/today.json'
 import todayru from '../locales/ru/today.json'
 import en from '../locales/en/translation.json'
@@ -20,8 +22,20 @@ import {
 } from './locale'
 
 export const resources = {
-  en: { translation: en, arrival: arrivalen, member: memberen, today: todayen },
-  ru: { translation: ru, arrival: arrivalru, member: memberru, today: todayru },
+  en: {
+    translation: en,
+    arrival: arrivalen,
+    member: memberen,
+    reminders: remindersen,
+    today: todayen,
+  },
+  ru: {
+    translation: ru,
+    arrival: arrivalru,
+    member: memberru,
+    reminders: remindersru,
+    today: todayru,
+  },
 } as const
 
 export const defaultLocale = configuredDefaultLocale(
