@@ -190,7 +190,7 @@ groupOf(26, "EXP.overview", "", (p) => {
         "Receipt",
         "Куда уходят деньги?|Where does the money go?",
         "",
-        "Загрузите выписку банка: раздел разложит траты по категориям, а о непонятном спросит один раз.|Upload a bank statement: your spending is sorted by category, and anything unclear is asked about once.",
+        "Загрузите выписку банка: я разложу траты по категориям, а о непонятном спрошу один раз.|Upload a bank statement: I’ll sort your spending by category and ask once about anything unclear.",
         go("Загрузить выписку|Upload a statement", "EXP.upload.first"),
         alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
         alt("Чеки через нейросеть|Receipts with an assistant", "EXP.ai"),
@@ -239,21 +239,18 @@ groupOf(26, "EXP.upload", "EXP.overview", (p) => {
             "step",
             3,
             t("Выберите файл|Choose the file"),
-            t("Повторы раздел пропустит сам.|Repeated transactions are skipped."),
+            t("Повторы пропущу.|I’ll skip repeated transactions."),
             actions(
               reading
-                ? busy("Читаем выписку…|Reading the statement…")
+                ? busy("Читаю выписку…|Reading the statement…")
                 : offline
                   ? inert("Выбрать файл|Choose a file")
                   : go("Выбрать файл|Choose a file", "EXP.upload.reading"),
             ),
           ),
-          note("Файл не хранится: раздел берёт из него только операции и последние 4 цифры карты.|The file is not kept: only the transactions and the last 4 digits of the card are taken from it."),
+          note("Файл не храню: беру из него только операции и последние 4 цифры карты.|I don’t keep the file: I take only the transactions and the last 4 digits of the card."),
           own
-            ? actions(
-                ghost("Обновить шаблон|Update the template", "EXP.bank.fix"),
-                ghost("Удалить банк|Delete the bank", "EXP.upload.delete"),
-              )
+            ? actions(ghost("Удалить банк|Delete the bank", "EXP.upload.delete"))
             : "",
         ),
       ) +
@@ -337,7 +334,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Statement",
       "Выписка загружена|Statement uploaded",
       about,
-      "Добавлено 42 операции, их сумма совпала с итогом банка в конце выписки. 36 раздел разложил сам, об остальных спросит: например, считать ли перевод тратой.|42 transactions added, their sum matches the total the bank has printed at the end. 36 are sorted already. You’ll be asked about the rest: whether a transfer counts as spending, for example.",
+      "Добавлено 42 операции, сумма совпала с итогом банка. По категориям уже разложено 36, про остальные спрошу: например, считать ли перевод тратой.|42 transactions added, the sum matches the bank’s total. 36 are sorted by category already, I’ll ask about the rest: whether a transfer counts as spending, for example.",
       go("Ответить на 4 вопроса|Answer 4 questions", "EXP.sort.transfer"),
       alt("Позже, к обзору|Later, to the overview", "EXP.overview.questions"),
     ),
@@ -347,7 +344,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Statement",
       "Выписка загружена|Statement uploaded",
       about,
-      "Добавлено 42 операции, их сумма совпала с итогом банка в конце выписки. Все разложены по категориям.|42 transactions added, their sum matches the total the bank has printed at the end. All of them are sorted by category.",
+      "Добавлено 42 операции, сумма совпала с итогом банка. Все разложены по категориям.|42 transactions added, the sum matches the bank’s total. All of them are sorted by category.",
       go("К обзору за май|To May’s overview", "EXP.overview.past"),
       alt("Загрузить ещё одну|Upload another one", "EXP.upload"),
     ),
@@ -357,31 +354,30 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       "Statement",
       "Новых операций нет|Nothing new",
       about,
-      "Все 42 операции этой выписки уже есть в разделе. Второй раз они не добавились.|All 42 transactions of this statement are here already. They were not added twice.",
+      "Все операции этой выписки уже были загружены раньше. Второй раз я их не добавляю.|All transactions of this statement were uploaded before. I don’t add them twice.",
       go("К обзору за май|To May’s overview", "EXP.overview.past"),
       alt("Выбрать другой файл|Choose another file", "EXP.upload"),
     ),
   );
-  // Not everything was read: nothing goes into the section until the member says so.
-  p("partly", title, () =>
-    outcome(
-      "StatementProblem",
-      "Прочиталось не всё|Not everything was read",
-      about,
-      "Прочитано 40 операций, 2 строки прочитать не удалось. Пока ничего не добавлено.|40 transactions were read, 2 rows could not be. Nothing is added yet.",
-      go("Добавить 40 операций|Add 40 transactions", "EXP.result.added"),
-      alt("Посмотреть 2 строки|See the 2 rows", "EXP.result.rows"),
+  // One page for everything that was read in part, whatever the reason and the bank: what is
+  // wrong in a sentence, the rows if they are known, and the same two ways out.
+  const partly = (detail, ...rows) =>
+    summary("Прочиталось не всё|Not everything was read", about, detail, "StatementProblem") +
+    rows.map(([text, reason]) => h("expense.line", text, t(reason))).join("") +
+    actions(
+      go("Исправить через нейросеть|Fix it with an assistant", "EXP.fix"),
+      alt("Добавить как есть|Add it as it is", "EXP.result.added"),
       ghost("Не добавлять|Don’t add", "EXP.upload"),
+    );
+  p("partly", title, () =>
+    partly(
+      "До итога банка не хватает 3 900 ₸. Вот что не получилось прочитать.|₸3,900 is missing from the bank’s total. This is what could not be read.",
+      ["24.05.2027 OPLATA KOFE 3 3 9OO,OO KZT", "Сумма напечатана с ошибкой|The sum is misprinted"],
     ),
   );
-  p("rows", title, () =>
-    sheet(
-      "EXP.result.partly",
-      "Что не прочиталось|What was not read",
-      note("Так эти строки напечатаны в выписке. Записать их вручную можно после добавления остальных.|This is how the statement has them. You can write them down by hand after the rest is added."),
-      h("expense.line", "18.05.2027 POKUPKA SEVER-7", t("Не нашлась сумма|No sum was found")),
-      h("expense.line", "31.05.2027 POKUPKA 3 9OO,OO KZT", t("Сумма напечатана с ошибкой|The sum is misprinted")),
-      ghost("Закрыть|Close", "EXP.result.partly"),
+  p("sums", title, () =>
+    partly(
+      "До итога банка не хватает 3 900 ₸, но какой операции нет, в выписке не видно.|₸3,900 is missing from the bank’s total, but the statement does not show which transaction it is.",
     ),
   );
   p("added", title, () =>
@@ -391,79 +387,123 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       about,
       "Добавлено всё, что прочиталось. Остальное можно записать вручную.|Everything that was read is added. The rest can be written down by hand.",
       go("К обзору за май|To May’s overview", "EXP.overview.past"),
-      alt("Записать вручную|Write them down", "EXP.add"),
-    ),
-  );
-  p("sums", title, () =>
-    outcome(
-      "StatementProblem",
-      "Сумма не совпала с итогом банка|The sum differs from the bank’s total",
-      about,
-      "В конце выписки банк напечатал: списано 243 500 ₸. У 42 прочитанных операций вышло 239 600 ₸. Не хватает 3 900 ₸: скорее всего, одна строка не прочиталась. Пока ничего не добавлено.|At the end of the statement the bank has printed: spent ₸243,500. The 42 transactions that were read make ₸239,600. ₸3,900 is missing: most likely one row was not read. Nothing is added yet.",
-      go("Добавить 42 операции|Add 42 transactions", "EXP.result.added"),
-      ghost("Не добавлять|Don’t add", "EXP.upload"),
-    ),
-  );
-  p("own", title, () =>
-    outcome(
-      "StatementProblem",
-      "Прочиталось не всё|Not everything was read",
-      "Пример Банк · 1–31 мая|Sample Bank · May 1–31",
-      "Прочитано 25 операций, 6 строк прочитать не удалось. Похоже, банк изменил вид выписки. Пока ничего не добавлено.|25 transactions were read, 6 rows could not be. The bank may have changed its statement. Nothing is added yet.",
-      go("Обновить шаблон|Update the template", "EXP.bank.fixFile"),
-      alt("Добавить 25 операций|Add 25 transactions", "EXP.result.added"),
-      ghost("Посмотреть 6 строк|See the 6 rows", "EXP.result.rows"),
-      ghost("Не добавлять|Don’t add", "EXP.upload.own"),
+      alt("Записать вручную|Write it down", "EXP.add"),
     ),
   );
 });
 
-// Nothing was added: the title says why, the first button is the way on.
-groupOf(26, "EXP.failed", "EXP.upload", (p) => {
-  const title = "Загрузить выписку|Upload a statement";
-  const again = () => go("Выбрать другой файл|Choose another file", "EXP.upload.reading");
-  p("", title, () =>
-    outcome(
-      "StatementProblem",
-      "Это не выписка Freedom|This is not a Freedom statement",
-      "",
-      "Проверьте, тот ли банк выбран и тот ли файл. Ничего не добавлено.|Check the bank and the file. Nothing was added.",
-      again(),
-      alt("Выбрать другой банк|Choose another bank", "EXP.upload"),
-      ghost("Моего банка нет в списке|My bank is not in the list", "EXP.bank"),
+// The same three steps wherever an assistant helps: a new bank, a statement read in part,
+// receipts. An answer that does not fit always looks the same: why, and notes to send back.
+const assistant = (id, { before = "", request, sendTitle, send, upload, asIs }, state = {}) => {
+  const { ready = true, copied = false, checking = false, failed = "" } = state;
+  const first = before ? 2 : 1;
+  return panel(
+    before,
+    j(
+      "step",
+      first,
+      t("Скопируйте запрос|Copy the request"),
+      t(request),
+      actions(
+        (ready && !copied ? go : alt)(copied ? "Скопировано|Copied" : "Скопировать запрос|Copy the request", id + ".copied"),
+        alt("Скачать файлом|Download as a file", id + ".copied"),
+      ),
+    ),
+    j("step", first + 1, t(sendTitle), t(send) + " " + t("Я ничего нейросети не отправляю, это делаете вы.|I send the assistant nothing, you do.")),
+    j(
+      "step",
+      first + 2,
+      t("Загрузите ответ|Upload the answer"),
+      failed ? "" : t(upload),
+      (failed ? h("text.error", t(failed)) : "") +
+        actions(
+          failed ? go("Скопировать замечания для нейросети|Copy the notes for the assistant", id + ".wrong") : "",
+          checking
+            ? busy("Проверяю ответ…|Checking the answer…")
+            : (copied && !failed ? go : alt)("Выбрать файл с ответом|Choose the answer file", id + ".checking"),
+          alt("Вставить текст|Paste the text", id + ".paste"),
+          failed && asIs ? ghost("Добавить как есть|Add it as it is", asIs) : "",
+        ),
     ),
   );
-  for (const [key, name, detail] of [
-    [
-      "locked",
+};
+const pasteAnswer = (id, format) =>
+  sheet(
+    id + ".copied",
+    "Вставить текст|Paste the text",
+    note("Скопируйте ответ нейросети целиком. Слова вокруг JSON не мешают.|Copy the whole answer. Words around the JSON do no harm."),
+    field("Ответ нейросети|The assistant’s answer", "{ &quot;format&quot;: &quot;lifebase." + format + "&quot;, …"),
+    go("Проверить|Check", id + ".checking"),
+    ghost("Отмена|Cancel", id + ".copied"),
+  );
+const SEND_STATEMENT = {
+  sendTitle: "Отправьте его нейросети вместе с выпиской|Send it to an assistant with the statement",
+  send: "Подойдёт любая, которая открывает PDF. О непонятных строках она спросит вас. В выписке есть ваше имя и номер счёта, их можно закрасить.|Any assistant that opens a PDF will do. It asks you about rows it does not understand. The statement has your name and account number, you can black them out.",
+};
+
+// The statement is still open, nobody chooses it again. For a bank of the member's own the
+// answer also corrects its template.
+groupOf(26, "EXP.fix", "EXP.result.partly", (p) => {
+  const title = "Исправить через нейросеть|Fix with an assistant";
+  const page = (state) =>
+    assistant(
+      "EXP.fix",
+      {
+        request: "В нём сказано, чего не хватает и что уже прочитано.|It says what is missing and what has been read.",
+        ...SEND_STATEMENT,
+        upload: "Сверю его с выпиской и покажу, что нашлось. Без вас ничего не добавлю.|I’ll check it against the statement and show what was found. Nothing is added without you.",
+        asIs: "EXP.result.added",
+      },
+      state,
+    );
+  p("", title, () => page());
+  p("copied", title, () => page({ copied: true }));
+  p("paste", title, () => pasteAnswer("EXP.fix", "statement"));
+  p("checking", title, () => page({ copied: true, checking: true }));
+  p("wrong", title, () =>
+    page({ copied: true, failed: "До итога банка всё ещё не хватает 1 200 ₸. Отправьте замечания нейросети, и она поищет ещё.|₸1,200 is still missing from the bank’s total. Send the notes to the assistant, and it will look again." }),
+  );
+  p("right", title, () =>
+    panel(
+      summary(
+        "Всё сошлось|Everything adds up",
+        CARD + " · 1–31 мая|" + CARD + " · May 1–31",
+        "Вместе с тем, что нашлось, сумма совпала с итогом банка.|With what was found, the sum matches the bank’s total.",
+      ),
+      heading("Нашлось|Found"),
+      move("KOFE 3", "24 мая|May 24", "−3 900 ₸|−₸3,900"),
+      actions(
+        go("Добавить операции|Add the transactions", "EXP.result"),
+        ghost("Загрузить другой ответ|Load another answer", "EXP.fix.copied"),
+      ),
+    ),
+  );
+});
+
+// One page for every file that does not fit. Only the title and the sentence differ, their
+// list is on the sheet 9.26.
+groupOf(26, "EXP.failed", "EXP.upload", (p) => {
+  const title = "Загрузить выписку|Upload a statement";
+  const failed = (name, detail, image = "StatementProblem", first = go("Выбрать другой файл|Choose another file", "EXP.upload.reading")) =>
+    outcome(image, name, "", detail, first, alt("Выбрать другой банк|Choose another bank", "EXP.upload"));
+  p("", title, () =>
+    failed(
+      "Это не выписка Freedom|This is not a Freedom statement",
+      "Проверьте, тот ли банк выбран и тот ли файл. Ничего не добавлено.|Check the bank and the file. Nothing was added.",
+    ),
+  );
+  p("locked", title, () =>
+    failed(
       "Файл защищён паролем|The file has a password",
-      "Сохраните выписку без пароля и выберите её снова. Пароль LifeBase не спрашивает.|Save the statement without a password and choose it again. LifeBase never asks for the password.",
-    ],
-    [
-      "scan",
-      "В файле нет текста|The file has no text",
-      "Это скан или фото. Закажите выписку в PDF в приложении банка.|It is a scan or a photo. Order a statement in PDF in the bank’s app.",
-    ],
-    [
-      "size",
-      "Файл слишком большой|The file is too big",
-      "Подойдёт PDF до 10 МБ. Закажите выписку за меньший период.|A PDF up to 10 MB will do. Order a statement for a shorter period.",
-    ],
-    [
-      "empty",
-      "В выписке нет операций|No transactions in the statement",
-      "Банк ничего не напечатал за этот период. Закажите выписку за другой.|The bank has printed nothing for this period. Order a statement for another one.",
-    ],
-  ])
-    p(key, title, () => outcome("StatementProblem", name, "", detail, again(), alt("К загрузке|Back to uploading", "EXP.upload")));
+      "Сохраните выписку без пароля и выберите её снова. Пароль я не спрашиваю.|Save the statement without a password and choose it again. I never ask for the password.",
+    ),
+  );
   p("network", title, () =>
-    outcome(
-      "WifiOff",
+    failed(
       "Не получилось загрузить|The upload failed",
-      "",
       "Проверьте подключение. Файл выбран, выбирать его снова не нужно.|Check your connection. The file is chosen, no need to choose it again.",
+      "WifiOff",
       go("Повторить|Try again", "EXP.upload.reading"),
-      alt("К загрузке|Back to uploading", "EXP.upload"),
     ),
   );
 });
@@ -506,7 +546,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
         (chosen === 1
           ? note("Перевод останется в операциях, но в траты и доходы не войдёт.|The transfer stays among the transactions but counts neither as spending nor as income.")
           : ""),
-      remember: chosen < 0 ? "" : "Следующие переводы «Лена К.» раздел отметит так же.|The next transfers to “Lena K.” will be marked the same way.",
+      remember: chosen < 0 ? "" : "Следующие переводы «Лена К.» отмечу так же.|I’ll mark the next transfers to “Lena K.” the same way.",
       save: chosen >= 0,
       ...extra,
     });
@@ -521,7 +561,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
         choice(categories, 0) +
         field("Как называть|What to call it", "Зелёная лавка|Green Shop") +
         ghost("Это не трата|This is not spending", "EXP.sort.aside"),
-      remember: "Об этом магазине раздел больше не спросит.|You won’t be asked about this shop again.",
+      remember: "Об этом магазине больше не спрошу.|I won’t ask about this shop again.",
       save: true,
       to: "EXP.sort.money",
     });
@@ -567,7 +607,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
         ],
         2,
       ),
-      remember: "Следующие деньги от «Марат С.» раздел отметит так же.|The next money from “Marat S.” will be marked the same way.",
+      remember: "Следующие деньги от «Марат С.» отмечу так же.|I’ll mark the next money from “Marat S.” the same way.",
       save: true,
       to: "EXP.sort.cash",
     }),
@@ -619,108 +659,49 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
 // A bank the section does not know. An assistant describes its statement once.
 groupOf(26, "EXP.bank", "EXP.upload", (p) => {
   const title = "Новый банк|New bank";
-  const steps = ({ file = false, copied = false, checking = false, failed = "", noted = false, scan = false, fix = false } = {}) =>
-    panel(
-      note(
-        fix
-          ? "Нейросеть получит прежний шаблон и поправит в нём только то, что изменил банк. Пока вы не сохраните новый, работает прежний.|The assistant gets the old template and corrects only what the bank has changed. The old one works until you save the new one."
-          : "Нейросеть один раз опишет, как устроена выписка вашего банка. Дальше раздел читает эти выписки сам.|An assistant describes once how the statement of your bank is laid out. From then on the section reads these statements itself.",
-      ),
-      j(
-        "step",
-        1,
-        t("Выберите выписку|Choose a statement"),
-        file || scan ? "" : t("PDF из приложения банка. На ней раздел проверит шаблон.|A PDF from the bank’s app. The template is tried on it."),
-        (scan ? h("text.error", t("В файле нет текста: это скан или фото. Закажите выписку в PDF в приложении банка.|The file has no text: it is a scan or a photo. Order a statement in PDF in the bank’s app.")) : "") +
-          (file ? h("expense.file", "vypiska-may.pdf", t("184 КБ|184 KB")) : "") +
-          actions(
-            file
-              ? alt("Выбрать другую|Choose another", "EXP.bank.file")
-              : go("Выбрать выписку|Choose a statement", "EXP.bank.file"),
+  const page = ({ file = true, ...state } = {}) =>
+    assistant(
+      "EXP.bank",
+      {
+        before:
+          note("Нейросеть один раз опишет, как устроена выписка вашего банка. Дальше я буду читать такие выписки без неё.|An assistant describes once how the statement of your bank is laid out. From then on I read these statements without it.") +
+          j(
+            "step",
+            1,
+            t("Выберите выписку|Choose a statement"),
+            file ? "" : t("PDF из приложения банка. На ней я проверю шаблон.|A PDF from the bank’s app. I’ll try the template on it."),
+            (file ? h("expense.file", "vypiska-may.pdf", t("184 КБ|184 KB")) : "") +
+              actions((file ? alt : go)(file ? "Выбрать другую|Choose another" : "Выбрать выписку|Choose a statement", "EXP.bank.file")),
           ),
-      ),
-      j(
-        "step",
-        2,
-        t("Скопируйте запрос|Copy the request"),
-        t(
-          fix
-            ? "В нём правила и прежний шаблон: операции, которых нет в этой выписке, не потеряются.|It holds the rules and the old template, so transactions missing from this statement are not lost."
-            : "В нём правила: что описать и в каком виде прислать.|It holds the rules: what to describe and how to answer.",
-        ),
-        actions(
-          (file && !copied ? go : alt)(copied ? "Скопировано|Copied" : "Скопировать запрос|Copy the request", "EXP.bank.copied"),
-          alt("Скачать файлом|Download as a file", "EXP.bank.copied"),
-        ),
-      ),
-      j(
-        "step",
-        3,
-        t("Отправьте его нейросети вместе с выпиской|Send it to an assistant with the statement"),
-        t("Подойдёт любая, которая открывает PDF. О непонятных строках она спросит вас. В выписке есть ваше имя и номер счёта, их можно закрасить. LifeBase нейросети ничего не отправляет, это делаете вы.|Any assistant that opens a PDF will do. It asks you about rows it does not understand. The statement has your name and account number, you can black them out. LifeBase sends the assistant nothing, you do."),
-      ),
-      j(
-        "step",
-        4,
-        t("Загрузите ответ|Upload the answer"),
-        failed ? "" : t("Раздел прочитает по нему выписку и покажет, что получилось. Пока ничего не сохраняется.|The section reads the statement by it and shows what it found. Nothing is saved yet."),
-        (failed ? h("text.error", t(failed)) : "") +
-          actions(
-            noted ? go("Скопировать замечания для нейросети|Copy the notes for the assistant", "EXP.bank.invalid") : "",
-            checking
-              ? busy("Читаем выписку…|Reading the statement…")
-              : (copied && !noted ? go : alt)("Выбрать файл с ответом|Choose the answer file", "EXP.bank.checking"),
-            alt("Вставить текст|Paste the text", "EXP.bank.paste"),
-          ),
-      ),
+        request: "В нём правила: что описать и в каком виде прислать.|It holds the rules: what to describe and how to answer.",
+        ...SEND_STATEMENT,
+        upload: "Прочитаю по нему выписку и покажу, что получилось. Без вас ничего не сохраню.|I’ll read the statement by it and show what I found. Nothing is saved without you.",
+        asIs: "EXP.result.added",
+      },
+      { ready: file, ...state },
     );
-  p("", title, () => steps());
-  p("file", title, () => steps({ file: true }));
-  p("copied", title, () => steps({ file: true, copied: true }));
-  p("checking", title, () => steps({ file: true, copied: true, checking: true }));
-  p("scan", title, () => steps({ scan: true }));
-  p("paste", title, () =>
-    sheet(
-      "EXP.bank.copied",
-      "Вставить текст|Paste the text",
-      note("Скопируйте ответ нейросети целиком. Слова вокруг JSON не мешают.|Copy the whole answer. Words around the JSON do no harm."),
-      field("Ответ нейросети|The assistant’s answer", '{ "format": "lifebase.bank", …'.replaceAll('"', "&quot;")),
-      go("Проверить|Check", "EXP.bank.checking"),
-      ghost("Отмена|Cancel", "EXP.bank.copied"),
-    ),
+  p("", title, () => page({ file: false }));
+  p("file", title, () => page());
+  p("copied", title, () => page({ copied: true }));
+  p("paste", title, () => pasteAnswer("EXP.bank", "bank"));
+  p("checking", title, () => page({ copied: true, checking: true }));
+  p("wrong", title, () =>
+    page({ copied: true, failed: "До итога банка не хватает 15 350 ₸. Отправьте замечания нейросети, и она поправит шаблон.|₸15,350 is missing from the bank’s total. Send the notes to the assistant, and it will correct the template." }),
   );
-  p("foreign", title, () =>
-    steps({ file: true, copied: true, failed: "Шаблона банка здесь нет. Отправьте нейросети запрос из шага 2.|There is no template of a bank here. Send the assistant the request from step 2." }),
-  );
-  p("invalid", title, () =>
-    steps({ file: true, copied: true, noted: true, failed: "По этому шаблону не нашлось ни одной операции. Отправьте замечания нейросети, и она пришлёт исправленный.|No transactions were found by this template. Send the notes to the assistant, and it will correct the template." }),
-  );
-  const found = (right) =>
+  p("right", title, () =>
     panel(
       summary(
-        right ? "44 операции|44 transactions" : "39 операций|39 transactions",
+        "Всё сошлось|Everything adds up",
         "1–31 мая|May 1–31",
-        right
-          ? "Их сумма совпала с итогом банка в конце выписки: шаблон читает правильно.|Their sum matches the total the bank has printed at the end: the template reads right."
-          : "",
+        "Сумма операций совпала с итогом банка: шаблон читает правильно.|The sum matches the bank’s total: the template reads right.",
       ),
-      right
-        ? ""
-        : h("text.error", t("5 строк не прочитались, поэтому сумма меньше итога банка в конце выписки на 15 350 ₸. Отправьте замечания нейросети, и она поправит шаблон.|5 rows could not be read, so the sum is ₸15,350 less than the total at the end of the statement. Send the notes to the assistant, and it will correct the template.")),
-      row("Списано|Spent", right ? "187 300 ₸|₸187,300" : "171 950 ₸|₸171,950"),
+      row("Списано|Spent", "187 300 ₸|₸187,300"),
       row("Зачислено|Received", "480 000 ₸|₸480,000"),
       field("Название банка|Name of the bank", "Пример Банк|Sample Bank"),
-      right
-        ? actions(
-            go("Сохранить банк и добавить операции|Save the bank and add them", "EXP.result.clear"),
-            ghost("Загрузить другой ответ|Load another answer", "EXP.bank.copied"),
-          )
-        : actions(
-            go("Скопировать замечания|Copy the notes", "EXP.bank.wrong"),
-            alt("Загрузить новый ответ|Load a new answer", "EXP.bank.copied"),
-            ghost("Всё равно сохранить|Save anyway", "EXP.result.added"),
-          ),
-      right ? "" : note("В замечаниях есть начало выписки. Длинные номера в нём скрыты.|The notes hold the start of the statement. Long numbers in it are hidden."),
+      actions(
+        go("Сохранить банк и добавить операции|Save the bank and add them", "EXP.result.clear"),
+        ghost("Загрузить другой ответ|Load another answer", "EXP.bank.copied"),
+      ),
     ) +
     panel(
       heading("Операции из выписки|Transactions of the statement"),
@@ -728,49 +709,10 @@ groupOf(26, "EXP.bank", "EXP.upload", (p) => {
       move("Кофейня «Утро»|Morning Cafe", "31 мая|May 31", "−1 890 ₸|−₸1,890"),
       move("Лена К.|Lena K.", "30 мая · Перевод|May 30 · Transfer", "−10 000 ₸|−₸10,000"),
       move("Зарплата|Salary", "28 мая|May 28", "+480 000 ₸|+₸480,000"),
-      alt("Показать ещё|Show more", right ? "EXP.bank.right" : "EXP.bank.wrong"),
-    );
-  p("right", title, () => found(true));
-  p("wrong", title, () => found(false));
+      alt("Показать ещё|Show more", "EXP.bank.right"),
+    ),
+  );
   p("leave", title, () =>
     leaving("EXP.bank.right", "Банк ещё не сохранён.|The bank is not saved yet.", "EXP.result.clear", "EXP.upload"),
-  );
-  const update = "Обновить шаблон|Update the template";
-  p("fix", update, () => steps({ fix: true }), "EXP.upload.own");
-  // Straight from the result: the statement is still here, nobody chooses it again.
-  p("fixFile", update, () => steps({ fix: true, file: true }), "EXP.result.own");
-  p(
-    "fixRight",
-    update,
-    () =>
-      panel(
-        summary(
-          "31 операция|31 transactions",
-          "1–31 мая · Пример Банк|May 1–31 · Sample Bank",
-          "Прежний шаблон прочитал 25. Теперь прочитано всё, сумма совпала с итогом банка в конце выписки.|The old template read 25. Now everything is read, and the sum matches the total the bank has printed at the end.",
-        ),
-        actions(
-          go("Сохранить и добавить 31 операцию|Save and add 31 transactions", "EXP.result.clear"),
-          ghost("Загрузить другой ответ|Load another answer", "EXP.bank.fixFile"),
-        ),
-      ) +
-      panel(
-        heading("Раньше не читались|Not read before"),
-        move("Аптека «Мята»|Mint Pharmacy", "29 мая|May 29", "−3 450 ₸|−₸3,450"),
-        move("Автобус|Bus", "27 мая|May 27", "−200 ₸|−₸200"),
-        move("Лена К.|Lena K.", "24 мая · Перевод|May 24 · Transfer", "−10 000 ₸|−₸10,000"),
-        alt("Показать ещё 3|Show 3 more", "EXP.bank.fixRight"),
-      ),
-    "EXP.bank.fixFile",
-  );
-  p("fixed", "Обновить шаблон|Update the template", () =>
-    outcome(
-      "Statement",
-      "Шаблон обновлён|Template updated",
-      "Пример Банк|Sample Bank",
-      "Уже загруженные операции не изменятся. Если они прочитаны неверно, отмените ту загрузку и загрузите выписку снова.|Transactions uploaded earlier do not change. If they were read wrong, undo that upload and upload the statement again.",
-      go("К загрузке выписок|To uploading", "EXP.upload.own"),
-    ),
-    "EXP.upload.own",
   );
 });

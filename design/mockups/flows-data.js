@@ -660,20 +660,18 @@ flow(
 flow(
   "statement-partly",
   "Прочиталось не всё",
-  "EXP.upload.reading EXP.result.partly EXP.result.added EXP.overview.past",
-  "EXP.result.partly|Посмотреть строки|EXP.result.rows",
+  "EXP.upload.reading EXP.result.partly EXP.fix EXP.fix.copied EXP.fix.checking EXP.fix.right EXP.result",
+  "EXP.upload.reading|Строка неизвестна|EXP.result.sums",
+  "EXP.result.partly|Добавить как есть|EXP.result.added EXP.overview.past",
   "EXP.result.partly|Не добавлять|EXP.upload",
-  "EXP.upload.reading|Сумма не совпала|EXP.result.sums EXP.result.added",
-  "EXP.upload.reading|Свой банк|EXP.result.own EXP.bank.fixFile EXP.bank.fixRight EXP.result.clear",
+  "EXP.fix.copied|Вставить текст|EXP.fix.paste",
+  "EXP.fix.checking|Ответ не подошёл|EXP.fix.wrong",
 );
 flow(
   "statement-failed",
   "Выписка не прочиталась",
   "EXP.upload.reading EXP.failed EXP.upload",
   "EXP.upload.reading|Пароль|EXP.failed.locked",
-  "EXP.upload.reading|Скан или фото|EXP.failed.scan",
-  "EXP.upload.reading|Больше 10 МБ|EXP.failed.size",
-  "EXP.upload.reading|Пустая выписка|EXP.failed.empty",
   "EXP.upload.reading|Сбой сети|EXP.failed.network",
 );
 flow(
@@ -695,18 +693,9 @@ flow(
   "bank",
   "Моего банка нет в списке",
   "EXP.upload.first EXP.bank EXP.bank.file EXP.bank.copied EXP.bank.checking EXP.bank.right EXP.result.clear",
-  "EXP.bank|Скан или фото|EXP.bank.scan",
   "EXP.bank.copied|Вставить текст|EXP.bank.paste",
-  "EXP.bank.checking|Прочитано не всё|EXP.bank.wrong",
-  "EXP.bank.checking|Ошибка в шаблоне|EXP.bank.invalid",
-  "EXP.bank.checking|Это не шаблон|EXP.bank.foreign",
+  "EXP.bank.checking|Ответ не подошёл|EXP.bank.wrong",
   "EXP.bank.right|Выйти без сохранения|EXP.bank.leave",
-);
-flow(
-  "bank-update",
-  "Обновить шаблон своего банка",
-  "EXP.upload.own EXP.bank.fix EXP.bank.fixed",
-  "EXP.upload.own|Выписка прочиталась не вся|EXP.result.own EXP.bank.fixFile EXP.bank.fixRight",
 );
 flow(
   "uploads",
@@ -789,8 +778,7 @@ flow(
   "Чеки через нейросеть",
   "EXP.ai EXP.ai.copied EXP.ai.checking EXP.ai.found EXP.ai.one EXP.ai.fixed EXP.ai.added",
   "EXP.ai.copied|Вставить текст|EXP.ai.paste",
-  "EXP.ai.checking|Ответ обрывается|EXP.ai.cut",
-  "EXP.ai.checking|Чеков нет|EXP.ai.foreign",
+  "EXP.ai.checking|Ответ не подошёл|EXP.ai.wrong",
   "EXP.ai.fixed|Выйти без сохранения|EXP.ai.leave",
 );
 flow(
@@ -802,7 +790,7 @@ flow(
 );
 flow(
   "expenses-rules",
-  "Поправить ответ раздела",
+  "Поправить свой ответ",
   "EXP.settings EXP.rules EXP.rules.one EXP.rules.past EXP.rules.changed",
   "EXP.rules.one|Забыть ответ|EXP.rules.forget",
   "EXP.rules|Не нашлось|EXP.rules.nothing",

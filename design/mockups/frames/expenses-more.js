@@ -329,7 +329,7 @@ groupOf(26, "EXP.good", "EXP.goods", (p) => {
     sheet(
       "EXP.good",
       "Какой товар тот же самый?|Which product is the same?",
-      note("Его покупки перейдут сюда, а в новых чеках раздел узнает товар под обоими названиями.|Its purchases move here, and new receipts are recognized by both names."),
+      note("Его покупки перейдут сюда, а в новых чеках я узнаю товар под обоими названиями.|Its purchases move here, and I’ll know it by both names on new receipts."),
       search("Найти товар|Find a product", "кофе|coffee"),
       choices(
         [
@@ -353,10 +353,10 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
   const receipt = ({ reading = false, error = "" } = {}) =>
     panel(
       pickTitle("Чек по QR-коду|A receipt by its QR code"),
-      note("Сфотографируйте QR-код на чеке. Раздел найдёт покупку в выписке и покажет, из каких товаров она состоит.|Take a photo of the QR code. The section finds the purchase on your statement and shows what it was made of."),
-      actions(reading ? busy("Читаем чек…|Reading the receipt…") : go("Фото QR-кода|Photo of the QR code", "EXP.add.reading")),
+      note("Сфотографируйте QR-код на чеке. Найду покупку в выписке и покажу, из каких товаров она состоит.|Take a photo of the QR code. I’ll find the purchase on your statement and show what it was made of."),
+      actions(reading ? busy("Читаю чек…|Reading the receipt…") : go("Фото QR-кода|Photo of the QR code", "EXP.add.reading")),
       field("Или ссылка из QR-кода|Or the link of the QR code"),
-      note("Пока читаются чеки оператора WOFD (cabinet.wofd.kz).|For now, receipts of the operator WOFD are read (cabinet.wofd.kz)."),
+      note("Пока читаю чеки оператора WOFD (cabinet.wofd.kz).|For now, I read receipts of the operator WOFD (cabinet.wofd.kz)."),
       error ? h("text.error", t(error)) : "",
       alt("Другой чек через нейросеть|Another receipt with an assistant", "EXP.ai"),
     );
@@ -384,7 +384,7 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
   p("", title, () => page());
   p("reading", title, () => page({ reading: true }));
   p("noCode", title, () => page({ error: "На фото не нашёлся QR-код. Снимите его ближе и без бликов.|No QR code on the photo. Take it closer and without glare." }));
-  p("foreign", title, () => page({ error: "Чеки этого оператора раздел пока не читает. Их прочитает нейросеть.|Receipts of this operator are not read yet. An assistant can read them." }));
+  p("foreign", title, () => page({ error: "Чеки этого оператора я пока не читаю. Их прочитает нейросеть.|I can’t read receipts of this operator yet. An assistant can." }));
   p("typing", title, () => page({}, { filled: true, typing: true }));
   p("fresh", title, () => page({}, { fresh: true }));
   p("income", title, () => page({}, { income: true }));
@@ -405,7 +405,7 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
       "Statement",
       "Чек добавлен|Receipt added",
       "Лавка на углу · 2 990 ₸|Corner Store · ₸2,990",
-      "Такой покупки в выписках пока нет. Когда загрузите выписку, раздел соединит их, и она не посчитается дважды.|No statement has this purchase yet. Once you upload one, the two are joined, and it is not counted twice.",
+      "Такой покупки в выписках пока нет. Когда загрузите выписку, соединю их, чтобы не посчитать дважды.|No statement has this purchase yet. Once you upload one, I’ll join the two and count it once.",
       go("Добавить ещё один|Add another one", "EXP.add"),
       ghost("К обзору|To the overview", "EXP.overview"),
     ),
@@ -422,55 +422,23 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
 // Receipts through any assistant: the request goes out, the answer comes back.
 groupOf(26, "EXP.ai", "EXP.overview", (p) => {
   const title = "Чеки через нейросеть|Receipts with an assistant";
-  const steps = ({ copied = false, failed = "", fixable = true, checking = false } = {}) =>
-    panel(
-      j(
-        "step",
-        1,
-        t("Скопируйте запрос|Copy the request"),
-        t("В нём правила и названия ваших категорий. Подойдёт любая нейросеть, которая понимает фото.|It holds the rules and the names of your categories. Any assistant that understands photos will do."),
-        actions(
-          (copied ? alt : go)(copied ? "Скопировано|Copied" : "Скопировать запрос|Copy the request", "EXP.ai.copied"),
-          alt("Скачать файлом|Download as a file", "EXP.ai.copied"),
-        ),
-      ),
-      j(
-        "step",
-        2,
-        t("Отправьте его вместе с чеками|Send it with the receipts"),
-        t("Фото, снимки экрана или PDF, сразу до 100 чеков. LifeBase нейросети ничего не отправляет, это делаете вы.|Photos, screenshots or PDF, up to 100 receipts at once. LifeBase sends the assistant nothing, you do."),
-      ),
-      j(
-        "step",
-        3,
-        t("Загрузите ответ|Upload the answer"),
-        failed ? "" : t("Перед сохранением всё можно проверить и поправить.|You can check and correct everything before it is saved."),
-        (failed ? h("text.error", t(failed)) : "") +
-          actions(
-            checking ? busy("Читаем ответ…|Reading the answer…") : (copied ? go : alt)("Выбрать файл с ответом|Choose the answer file", "EXP.ai.found"),
-            alt("Вставить текст|Paste the text", "EXP.ai.paste"),
-            failed && fixable ? ghost("Скопировать ошибку для нейросети|Copy the error for the assistant", "EXP.ai.cut") : "",
-          ),
-      ),
+  const page = (state) =>
+    assistant(
+      "EXP.ai",
+      {
+        request: "В нём правила и названия ваших категорий.|It holds the rules and the names of your categories.",
+        sendTitle: "Отправьте его нейросети вместе с чеками|Send it to an assistant with the receipts",
+        send: "Подойдёт любая, которая понимает фото. Можно отправить фото, снимки экрана или PDF, сразу до 100 чеков.|Any assistant that understands photos will do. Send photos, screenshots or PDF, up to 100 receipts at once.",
+        upload: "Перед сохранением всё можно проверить и поправить.|You can check and correct everything before it is saved.",
+      },
+      state,
     );
-  p("", title, () => steps());
-  p("copied", title, () => steps({ copied: true }));
-  p("checking", title, () => steps({ copied: true, checking: true }));
-  p("cut", title, () =>
-    steps({ copied: true, failed: "Ответ обрывается на чеке «Зелёная лавка». Попросите нейросеть прислать его целиком, лучше файлом.|The answer breaks off at the receipt of Green Shop. Ask the assistant to send all of it, best as a file." }),
-  );
-  p("foreign", title, () =>
-    steps({ copied: true, fixable: false, failed: "Чеков здесь нет. Проверьте, что нейросеть получила запрос из шага 1 и сами фото.|There are no receipts here. Check that the assistant got the request from step 1 and the photos." }),
-  );
-  p("paste", title, () =>
-    sheet(
-      "EXP.ai.copied",
-      "Вставить текст|Paste the text",
-      note("Скопируйте ответ нейросети целиком. Слова вокруг JSON не мешают.|Copy the whole answer. Words around the JSON do no harm."),
-      field("Ответ нейросети|The assistant’s answer", '{ &quot;format&quot;: &quot;lifebase.receipts&quot;, …'),
-      go("Проверить|Check", "EXP.ai.found"),
-      ghost("Отмена|Cancel", "EXP.ai.copied"),
-    ),
+  p("", title, () => page());
+  p("copied", title, () => page({ copied: true }));
+  p("paste", title, () => pasteAnswer("EXP.ai", "receipts"));
+  p("checking", title, () => page({ copied: true, checking: true }));
+  p("wrong", title, () =>
+    page({ copied: true, failed: "Ответ обрывается на чеке «Зелёная лавка». Отправьте замечания нейросети, и она пришлёт его целиком.|The answer breaks off at the receipt of Green Shop. Send the notes to the assistant, and it will send all of it." }),
   );
   const read = (...args) => h("expense.read", ...args.map((x) => (typeof x === "string" ? t(x) : x)), "EXP.ai.one");
   const found = (fixed) =>
@@ -512,7 +480,7 @@ groupOf(26, "EXP.ai", "EXP.overview", (p) => {
       "Statement",
       "Чеки загружены|Receipts uploaded",
       "",
-      "Добавлено 3 чека, 2 из них привязаны к покупкам из выписки. Об одном магазине раздел ещё спросит.|3 receipts added, 2 of them are attached to purchases of the statement. You’ll be asked about one shop.",
+      "Добавлено 3 чека, 2 из них привязаны к покупкам из выписки. Про один магазин ещё спрошу.|3 receipts added, 2 of them are attached to purchases of the statement. I’ll ask about one shop.",
       go("Ответить на 1 вопрос|Answer 1 question", "EXP.sort"),
       alt("Позже, к обзору|Later, to the overview", "EXP.overview.questions"),
       ghost("Загрузить ещё чеки|Upload more receipts", "EXP.ai"),
@@ -524,7 +492,7 @@ groupOf(26, "EXP.settings", "EXP.overview", (p) =>
   p("", "Настройка трат|Expenses settings", () =>
     panel(
       operation("Shapes", "Категории и лимиты|Categories and limits", "Названия, значки и сколько тратить в месяц|Names, icons and how much to spend a month", "", "EXP.categories"),
-      operation("Book", "Чему научился раздел|What the section has learned", "Ваши ответы о магазинах и людях|Your answers about shops and people", "", "EXP.rules"),
+      operation("Book", "Ваши ответы|Your answers", "Как раскладывать покупки и переводы|How to sort purchases and transfers", "", "EXP.rules"),
       operation("Bell", "Напоминания|Reminders", "О новых чеках и о загрузке выписки|About new receipts and the statement", "", "EXP.reminders"),
       operation("FileUp", "Выписки и банки|Statements and banks", "Что загружено, отмена, шаблоны банков|What is uploaded, undo, bank templates", "", "EXP.upload"),
     ),
@@ -578,7 +546,7 @@ groupOf(26, "EXP.categories", "EXP.settings", (p) => {
   p("delete", title, () =>
     confirmAction(
       "Удалить «Кафе и рестораны»?|Delete “Cafes and restaurants”?",
-      "Операции останутся без категории, и раздел снова спросит об этих магазинах.|Its transactions stay without a category, and you’ll be asked about these shops again.",
+      "Операции останутся без категории, и я снова спрошу об этих магазинах.|Its transactions stay without a category, and I’ll ask about these shops again.",
       "Удалить|Delete",
       "EXP.categories",
       "EXP.categories",
@@ -588,10 +556,10 @@ groupOf(26, "EXP.categories", "EXP.settings", (p) => {
   p("error", title, () => retry("Проверьте подключение.|Check your connection.", "EXP.categories"));
 });
 groupOf(26, "EXP.rules", "EXP.settings", (p) => {
-  const title = "Чему научился раздел|What the section has learned";
+  const title = "Ваши ответы|Your answers";
   const page = (shop = "Продукты|Groceries") =>
     panel(
-      note("По этим ответам раздел сам раскладывает новые операции.|By these answers new transactions are sorted."),
+      note("По этим ответам я раскладываю новые операции.|I sort new transactions by these answers."),
       search("Найти магазин или человека|Find a shop or a person"),
     ) +
     panel(
@@ -629,7 +597,7 @@ groupOf(26, "EXP.rules", "EXP.settings", (p) => {
   p("forget", title, () =>
     confirmAction(
       "Забыть «Зелёная лавка»?|Forget “Green Shop”?",
-      "Прошлые операции не изменятся. О следующей раздел спросит заново.|Past transactions do not change. You’ll be asked about the next one.",
+      "Прошлые операции не изменятся. О следующей спрошу заново.|Past transactions do not change. I’ll ask about the next one.",
       "Забыть|Forget",
       "EXP.rules",
       "EXP.rules",
@@ -639,7 +607,7 @@ groupOf(26, "EXP.rules", "EXP.settings", (p) => {
     nothing(
       "Найти магазин или человека|Find a shop or a person",
       "аптека|pharmacy",
-      "О таком магазине или человеке раздел ещё не спрашивал.|You haven’t been asked about such a shop or person yet.",
+      "Ответа о таком магазине или человеке пока нет.|There is no answer about such a shop or person yet.",
       go("Очистить поиск|Clear the search", "EXP.rules"),
     ),
   );

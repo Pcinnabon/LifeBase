@@ -297,3 +297,14 @@ body.one-colour .ex-search {
     justify-self: center;
   }
 }
+/* The rows that could not be read, between the drawing and the ways out. */
+body.one-colour .ex-line {
+  background: var(--calm-card);
+}
+@media (min-width: 760px) {
+  .app-moment ~ .ex-line {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+}
