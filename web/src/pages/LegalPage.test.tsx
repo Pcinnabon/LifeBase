@@ -32,7 +32,7 @@ describe('PrivacyPage', () => {
     renderRoute('/privacy')
 
     expect(
-      await screen.findByText('Last updated: December 24, 2026'),
+      await screen.findByText('Last updated: December 25, 2026'),
     ).toBeInTheDocument()
     for (const heading of [
       'Who is responsible',

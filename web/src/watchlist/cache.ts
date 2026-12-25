@@ -42,14 +42,16 @@ export function useWatchlistCache() {
   }
 }
 
-/** Refetches everything cached about watchlists: details, members, invites. */
+/** Refetches everything cached about watchlists: details, members, links, invitations. */
 export function useRefreshWatchlists() {
   const queryClient = useQueryClient()
   return () =>
     queryClient.invalidateQueries({
       predicate: ({ queryKey }) =>
         typeof queryKey[0] === 'string' &&
-        queryKey[0].startsWith('/api/v1/watchlists'),
+        (queryKey[0].startsWith('/api/v1/watchlists') ||
+          // Joining by a link answers a waiting invitation too.
+          queryKey[0].startsWith('/api/v1/invitations')),
     })
 }
 

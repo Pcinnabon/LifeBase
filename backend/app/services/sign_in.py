@@ -5,8 +5,9 @@
    e.g. the first admin created by scripts/manage_users.py.
 3. Otherwise a new user is created if the registration mode allows it:
    "allowlist" needs the email in allowed_emails, "open" lets anyone in, "invite"
-   needs an open watchlist invite: the new person joins that watchlist at once, which
-   uses the invite up, so one link signs up one person.
+   needs an open link to LifeBase or to a watchlist. Signing up uses the link up, so one
+   link signs up one person; with a watchlist link they join that watchlist at once.
+   Whose link it was is remembered in `User.invited_by`.
 Disabled users are refused in every case. A user who asked to delete their account keeps
 it by signing in before the deletion is due. Functions do not commit.
 """
@@ -17,19 +18,17 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AllowedEmail, Provider, User, UserIdentity
+from app.models import AllowedEmail, AppInvite, Provider, User, UserIdentity, WatchlistInvite
+from app.models.common import utc_now
 from app.models.user import normalize_email
 from app.schemas.errors import ErrorCode
 from app.services.account_deletion import DeletionDueError, cancel_on_sign_in
 from app.services.google_oidc import SignInError
-from app.services.invites import (
-    InviteNotFoundError,
-    MemberLimitError,
-    accept_invite,
-    find_open_invite,
-)
+from app.services.invites import accept_invite
+from app.services.one_time_links import InviteNotFoundError, find_open_link, use
 from app.services.usernames import suggest_username
 from app.services.users import DISPLAY_NAME_MAX_LENGTH, get_user_by_email
+from app.services.watchlists import MemberLimitError
 
 RegistrationMode = Literal["allowlist", "invite", "open"]
 
@@ -41,18 +40,17 @@ class SignedIn:
     deletion_cancelled: bool = False
 
 
-def _has_open_invite(session: Session, invite_token: str | None) -> bool:
+def _open_link(session: Session, invite_token: str | None) -> AppInvite | WatchlistInvite | None:
     if invite_token is None:
-        return False
+        return None
     try:
-        find_open_invite(session, invite_token)
+        return find_open_link(session, invite_token)
     except InviteNotFoundError:
-        return False
-    return True
+        return None
 
 
 def _may_register(
-    session: Session, email: str, mode: RegistrationMode, invite_token: str | None
+    session: Session, email: str, mode: RegistrationMode, link: AppInvite | WatchlistInvite | None
 ) -> bool:
     match mode:
         case "open":
@@ -60,7 +58,7 @@ def _may_register(
         case "allowlist":
             return session.get(AllowedEmail, email) is not None
         case "invite":
-            return _has_open_invite(session, invite_token)
+            return link is not None
 
 
 def _display_name(name: str | None, email: str) -> str:
@@ -82,9 +80,9 @@ def resolve_user(
 ) -> SignedIn:
     """Sign in the user of a confirmed identity, creating or linking as allowed.
 
-    `invite_token` is the watchlist invite the person arrived with, if any. In the
-    "invite" mode a new person is signed up only with an open invite and joins its
-    watchlist at once (`max_members` applies). In other cases the invite is left for the
+    `invite_token` is the link the person arrived with, if any. In the "invite" mode a new
+    person is signed up only with an open link and joins its watchlist, if it leads to
+    one, at once (`max_members` applies). In other cases a watchlist link is left for the
     person to accept on the website.
     """
     email = normalize_email(email)
@@ -101,6 +99,7 @@ def resolve_user(
         return _signed_in(session, user)
 
     created = False
+    link = _open_link(session, invite_token)
     user_or_none = get_user_by_email(session, email)
     if user_or_none is not None:
         user = user_or_none
@@ -109,12 +108,13 @@ def resolve_user(
         if any(i.provider == provider for i in user.identities):
             # Same email, but a different account at this provider is already linked.
             raise SignInError(ErrorCode.ACCOUNT_CONFLICT)
-    elif _may_register(session, email, mode, invite_token):
+    elif _may_register(session, email, mode, link):
         display_name = _display_name(name, email)
         user = User(
             email=email,
             display_name=display_name,
             username=suggest_username(session, display_name),
+            invited_by=None if link is None else link.created_by,
         )
         session.add(user)
         created = True
@@ -123,8 +123,11 @@ def resolve_user(
 
     user.identities.append(UserIdentity(provider=provider, subject=subject))
     session.flush()
-    if created and mode == "invite" and invite_token is not None:
-        _join_by_invite(session, user, invite_token, max_members)
+    if created and link is not None:
+        if isinstance(link, AppInvite):
+            _use_app_invite(session, user, link)
+        elif mode == "invite" and invite_token is not None:
+            _join_by_invite(session, user, invite_token, max_members)
     return _signed_in(session, user)
 
 
@@ -133,6 +136,13 @@ def _signed_in(session: Session, user: User) -> SignedIn:
         return SignedIn(user, deletion_cancelled=cancel_on_sign_in(session, user))
     except DeletionDueError:
         raise SignInError(ErrorCode.ACCOUNT_PENDING_DELETION) from None
+
+
+def _use_app_invite(session: Session, user: User, invite: AppInvite) -> None:
+    try:
+        use(session, invite, user.id, utc_now())
+    except InviteNotFoundError:
+        raise SignInError(ErrorCode.INVITE_NOT_FOUND) from None
 
 
 def _join_by_invite(session: Session, user: User, invite_token: str, max_members: int) -> None:

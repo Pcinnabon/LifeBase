@@ -28,21 +28,67 @@ function preview(changes: Partial<InvitePreview> = {}): InvitePreview {
 }
 
 describe('the invite page', () => {
-  it('asks a visitor to sign in and keeps the invite through sign-in', async () => {
+  it.each([
+    ['a watchlist', { previews: { abc123: preview() } }],
+    ['LifeBase', { appLinks: { abc123: 'demo_friend' } }],
+  ])(
+    'tells a visitor who invites them to %s and keeps the link through sign-in',
+    async (_name, data) => {
+      const calls = fakeApi(null, fakeWatchlists([], data))
+      renderRoute('/invite/abc123')
+      expect(
+        await screen.findByText('@demo_friend invites you'),
+      ).toBeInTheDocument()
+      // What the watchlist is called is told after sign-in.
+      expect(calls.map(({ path }) => path)).not.toContain(
+        '/api/v1/invites/abc123',
+      )
+      expect(
+        screen.getByRole('link', { name: 'Sign in with Google' }),
+      ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
+      const events = userEvent.setup()
+      await events.click(screen.getByRole('link', { name: 'Privacy Policy' }))
+      await events.click(screen.getAllByRole('button', { name: 'Back' })[0])
+      expect(
+        await screen.findByRole('link', { name: 'Sign in with Google' }),
+      ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
+    },
+  )
+
+  it('tells a visitor that a link does not work, and still lets them sign in', async () => {
     fakeApi(null)
-    renderRoute('/invite/abc123')
-    expect(
-      await screen.findByText('Sign in to view your invitation'),
-    ).toBeInTheDocument()
+    renderRoute('/invite/expired')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This invite link does not work',
+    )
+    expect(screen.queryByText(/invites you/)).not.toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Sign in with Google' }),
-    ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
+    ).toBeInTheDocument()
+  })
+
+  it('tells a member that a link to LifeBase is for new people', async () => {
+    const calls = fakeApi(
+      demoUser(),
+      fakeWatchlists([], {
+        appLinks: { abc123: 'demo_friend', own: demoUser().username },
+      }),
+    )
     const events = userEvent.setup()
-    await events.click(screen.getByRole('link', { name: 'Privacy Policy' }))
-    await events.click(screen.getAllByRole('button', { name: 'Back' })[0])
-    expect(
-      await screen.findByRole('link', { name: 'Sign in with Google' }),
-    ).toHaveAttribute('href', '/api/v1/auth/google/start?invite=abc123')
+    const { unmount } = renderRoute('/invite/abc123')
+    const name = 'You’re already in LifeBase'
+    const dialog = await screen.findByRole('dialog', { name })
+    expect(dialog).toHaveTextContent('@demo_friend invites you')
+    expect(dialog).toHaveTextContent('The link still works')
+    await events.click(within(dialog).getByRole('button', { name: 'Got it' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(calls.filter(({ method }) => method !== 'GET')).toEqual([])
+    unmount()
+
+    renderRoute('/invite/own')
+    expect(await screen.findByRole('dialog', { name })).not.toHaveTextContent(
+      'invites you',
+    )
   })
 
   it('asks over Today who invites where, and joining says so', async () => {

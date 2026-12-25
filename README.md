@@ -10,7 +10,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 
 **Watchlist**
 - Movies, series, cartoons, anime.
-- Create your own watchlists and invite other people with a one-time link or its QR code; a new person can sign up through the invite. The owner manages the members and can hand the watchlist over; anyone can leave.
+- Create your own watchlists and invite people you know, a member by the exact nickname, or anyone with a one-time link or its QR code; a new person can sign up through the link. Any member can also invite a person to the portal itself. The owner manages the members and can hand the watchlist over; anyone can leave.
 - Shared entry status (want to watch, watching, paused, watched), series progress, watch date and a note; genres and the watchlist's own coloured labels.
 - Each member rates entries 1-10; everyone in the watchlist sees each other's ratings and the average. Quick rating goes through the watched entries you have not rated, one at a time.
 - Adding starts with TMDB search: posters, year and names in English and Russian, so every member sees titles in their own language. Entries can also be added by hand.
@@ -176,7 +176,7 @@ Useful commands:
 
 ### Managing users and signing in
 
-Who can sign up is set by `REGISTRATION_MODE`: `allowlist` (the default: only emails an administrator added), `invite` (only with a watchlist invite link; the production server uses this) or `open`. An administrator manages access with a script (it uses the same `DATABASE_URL` as the server; apply migrations first).
+Who can sign up is set by `REGISTRATION_MODE`: `allowlist` (the default: only emails an administrator added), `invite` (only with an invite link, to a watchlist or to the portal; the production server uses this) or `open`. An administrator manages access with a script (it uses the same `DATABASE_URL` as the server; apply migrations first).
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\manage_users.py create-admin admin@example.test --name "Admin"

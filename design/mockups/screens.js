@@ -29,7 +29,7 @@ const screens = {
   "TITLE.delete": [16, "Удаление", ""],
   "SHARE.list": [18, "Создание и настройки", ""],
   "SHARE.people": [18, "Роли и передача", ""],
-  "SHARE.invite": [18, "Ссылка и отзыв", ""],
+  "SHARE.invite": [18, "Приглашение в список", ""],
   "SHARE.labels": [18, "Метки", ""],
   "SHARE.leave": [18, "Выход", ""],
   "TRAIN.today": [19, "Сегодня", "workouts"],

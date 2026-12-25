@@ -399,6 +399,10 @@ export const ErrorCode = {
   watchlist_member_limit_reached: 'watchlist_member_limit_reached',
   invite_limit_reached: 'invite_limit_reached',
   invite_not_found: 'invite_not_found',
+  person_not_found: 'person_not_found',
+  already_watchlist_member: 'already_watchlist_member',
+  person_invited_too_often: 'person_invited_too_often',
+  invitation_not_found: 'invitation_not_found',
   title_not_found: 'title_not_found',
   title_already_in_watchlist: 'title_already_in_watchlist',
   title_limit_reached: 'title_limit_reached',
@@ -465,8 +469,51 @@ export interface HealthResponse {
   build: string
 }
 
+export interface InvitationCreate {
+  /** The member of LifeBase to invite. */
+  user_id: string
+}
+
 /**
- * An open invite, as the watchlist's owner sees it. The link is not shown again.
+ * The person who created the invite. Never the email.
+ */
+export interface Inviter {
+  display_name: string
+  username: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+}
+
+/**
+ * An invitation addressed to the signed-in user.
+ */
+export interface InvitationResponse {
+  id: string
+  watchlist_id: string
+  watchlist_name: string
+  member_count: number
+  inviter: Inviter
+  created_at: string
+  expires_at: string
+}
+
+export interface InvitationPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: InvitationResponse[]
+}
+
+export type InviteKind = (typeof InviteKind)[keyof typeof InviteKind]
+
+export const InviteKind = {
+  app: 'app',
+  watchlist: 'watchlist',
+} as const
+
+/**
+ * An open link, as the person who manages it sees it. The link is not shown again.
  */
 export interface InviteResponse {
   id: string
@@ -483,16 +530,6 @@ export interface InvitePage {
 }
 
 /**
- * The person who created the invite. Never the email.
- */
-export interface Inviter {
-  display_name: string
-  username: string
-  default_avatar: DefaultAvatar | null
-  avatar_url: string | null
-}
-
-/**
  * What a signed-in person sees before accepting an invite.
  */
 export interface InvitePreview {
@@ -504,6 +541,34 @@ export interface InvitePreview {
   expires_at: string
   /** The signed-in user is already in the watchlist. */
   already_member: boolean
+}
+
+/**
+ * What anybody who holds a working link sees, also before sign-in.
+ */
+export interface InviteSender {
+  /** The nickname of the person who sent the link. */
+  username: string
+  kind: InviteKind
+}
+
+/**
+ * A person who signed up with one of your links. Never the email.
+ */
+export interface InvitedPerson {
+  display_name: string
+  username: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+  joined_at: string
+}
+
+export interface InvitedPersonPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: InvitedPerson[]
 }
 
 /**
@@ -690,6 +755,40 @@ export const MistakeCode = {
 export interface OwnerTransfer {
   /** The member who becomes the owner. */
   user_id: string
+}
+
+/**
+ * An invitation that waits for the person's answer, as the owner sees it.
+ */
+export interface SentInvitation {
+  id: string
+  created_at: string
+  expires_at: string
+}
+
+/**
+ * A member of LifeBase whom the owner may invite to the watchlist. Never the email.
+ */
+export interface PersonToInviteResponse {
+  user_id: string
+  display_name: string
+  username: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+  /** You share a watchlist, or one of you signed up with the other's link. */
+  is_known: boolean
+  /** Already in this watchlist. */
+  is_member: boolean
+  /** The invitation to this watchlist that waits for an answer; null if none. */
+  invitation: SentInvitation | null
+}
+
+export interface PersonToInvitePage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: PersonToInviteResponse[]
 }
 
 export interface Phase {
@@ -1753,6 +1852,70 @@ export type ListWatchlistInvitesParams = {
   offset?: number
 }
 
+export type ListAppInvitesParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListInvitedPeopleParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListPeopleToInviteParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type FindPersonToInviteParams = {
+  /**
+   * Latin letters, digits and underscores, 3-30 characters; case is ignored.
+   * @pattern ^[A-Za-z0-9_]{3,30}$
+   */
+  username: string
+}
+
+export type ListMyInvitationsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
 export type ListTitlesParams = {
   watchlist_id: string
   /** Any of these statuses. */
@@ -2108,11 +2271,11 @@ export const getStartGoogleSignInUrl = (params?: StartGoogleSignInParams) => {
 /**
  * Send the browser to Google's sign-in page.
  *
- * `invite`: the token of a watchlist invite the visitor arrived with. It is kept
- * through the sign-in: in the "invite" registration mode it lets a new person sign up
- * (they join the watchlist at once); otherwise the browser comes back to the invite
- * page to accept it. Too many attempts from one address return to the site with
- * `?sign_in_error=rate_limited`.
+ * `invite`: the token of the link the visitor arrived with, to LifeBase or to a
+ * watchlist. It is kept through the sign-in: in the "invite" registration mode it lets a
+ * new person sign up (with a watchlist link they join the watchlist at once); otherwise
+ * the browser comes back to the invite page to accept it. Too many attempts from one
+ * address return to the site with `?sign_in_error=rate_limited`.
  * @summary Start
  */
 export const startGoogleSignIn = async (
@@ -2185,11 +2348,11 @@ export type StartGoogleSignInQueryError = ErrorType<void | ErrorResponse>
 /**
  * Send the browser to Google's sign-in page.
  *
- * `invite`: the token of a watchlist invite the visitor arrived with. It is kept
- * through the sign-in: in the "invite" registration mode it lets a new person sign up
- * (they join the watchlist at once); otherwise the browser comes back to the invite
- * page to accept it. Too many attempts from one address return to the site with
- * `?sign_in_error=rate_limited`.
+ * `invite`: the token of the link the visitor arrived with, to LifeBase or to a
+ * watchlist. It is kept through the sign-in: in the "invite" registration mode it lets a
+ * new person sign up (with a watchlist link they join the watchlist at once); otherwise
+ * the browser comes back to the invite page to accept it. Too many attempts from one
+ * address return to the site with `?sign_in_error=rate_limited`.
  * @summary Start
  */
 export function useStartGoogleSignIn<
@@ -2226,11 +2389,11 @@ export function useStartGoogleSignIn<
 /**
  * Send the browser to Google's sign-in page.
  *
- * `invite`: the token of a watchlist invite the visitor arrived with. It is kept
- * through the sign-in: in the "invite" registration mode it lets a new person sign up
- * (they join the watchlist at once); otherwise the browser comes back to the invite
- * page to accept it. Too many attempts from one address return to the site with
- * `?sign_in_error=rate_limited`.
+ * `invite`: the token of the link the visitor arrived with, to LifeBase or to a
+ * watchlist. It is kept through the sign-in: in the "invite" registration mode it lets a
+ * new person sign up (with a watchlist link they join the watchlist at once); otherwise
+ * the browser comes back to the invite page to accept it. Too many attempts from one
+ * address return to the site with `?sign_in_error=rate_limited`.
  * @summary Start
  */
 export function useStartGoogleSignIn<
@@ -2267,11 +2430,11 @@ export function useStartGoogleSignIn<
 /**
  * Send the browser to Google's sign-in page.
  *
- * `invite`: the token of a watchlist invite the visitor arrived with. It is kept
- * through the sign-in: in the "invite" registration mode it lets a new person sign up
- * (they join the watchlist at once); otherwise the browser comes back to the invite
- * page to accept it. Too many attempts from one address return to the site with
- * `?sign_in_error=rate_limited`.
+ * `invite`: the token of the link the visitor arrived with, to LifeBase or to a
+ * watchlist. It is kept through the sign-in: in the "invite" registration mode it lets a
+ * new person sign up (with a watchlist link they join the watchlist at once); otherwise
+ * the browser comes back to the invite page to accept it. Too many attempts from one
+ * address return to the site with `?sign_in_error=rate_limited`.
  * @summary Start
  */
 export function useStartGoogleSignIn<
@@ -2300,11 +2463,11 @@ export function useStartGoogleSignIn<
 /**
  * Send the browser to Google's sign-in page.
  *
- * `invite`: the token of a watchlist invite the visitor arrived with. It is kept
- * through the sign-in: in the "invite" registration mode it lets a new person sign up
- * (they join the watchlist at once); otherwise the browser comes back to the invite
- * page to accept it. Too many attempts from one address return to the site with
- * `?sign_in_error=rate_limited`.
+ * `invite`: the token of the link the visitor arrived with, to LifeBase or to a
+ * watchlist. It is kept through the sign-in: in the "invite" registration mode it lets a
+ * new person sign up (with a watchlist link they join the watchlist at once); otherwise
+ * the browser comes back to the invite page to accept it. Too many attempts from one
+ * address return to the site with `?sign_in_error=rate_limited`.
  * @summary Start
  */
 export function useStartGoogleSignIn<
@@ -2957,6 +3120,220 @@ export function useGetAvatar<
     TError
   > & {
     queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAvatar>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetInviteSenderUrl = (token: string) => {
+  return `/api/v1/invites/${token}/sender`
+}
+
+/**
+ * Whose link this is and what it is for. Opening it does not use the link up.
+ * @summary Get Sender
+ */
+export const getInviteSender = async (
+  token: string,
+  options?: Parameters<typeof http>[1],
+): Promise<InviteSender> => {
+  return http<InviteSender>(getGetInviteSenderUrl(token), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetInviteSenderQueryKey = (token: string) => {
+  const queryKey = [`/api/v1/invites/${token}/sender`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getInviteSender>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetInviteSenderQueryOptions = <
+  TData = Awaited<ReturnType<typeof getInviteSender>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getInviteSender>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetInviteSenderQueryKey(token)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getInviteSender>>> = ({
+    signal,
+  }) => getInviteSender(token, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: token !== null && token !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getInviteSender>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getInviteSender>>,
+      TError
+    >
+  }
+}
+
+export type GetInviteSenderQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getInviteSender>>
+>
+export type GetInviteSenderQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Whose link this is and what it is for. Opening it does not use the link up.
+ * @summary Get Sender
+ */
+export function useGetInviteSender<
+  TData = Awaited<ReturnType<typeof getInviteSender>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getInviteSender>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInviteSender>>,
+          TError,
+          Awaited<ReturnType<typeof getInviteSender>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getInviteSender>>,
+    TError
+  >
+}
+/**
+ * Whose link this is and what it is for. Opening it does not use the link up.
+ * @summary Get Sender
+ */
+export function useGetInviteSender<
+  TData = Awaited<ReturnType<typeof getInviteSender>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getInviteSender>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInviteSender>>,
+          TError,
+          Awaited<ReturnType<typeof getInviteSender>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getInviteSender>>,
+    TError
+  >
+}
+/**
+ * Whose link this is and what it is for. Opening it does not use the link up.
+ * @summary Get Sender
+ */
+export function useGetInviteSender<
+  TData = Awaited<ReturnType<typeof getInviteSender>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getInviteSender>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getInviteSender>>,
+    TError
+  >
+}
+/**
+ * Whose link this is and what it is for. Opening it does not use the link up.
+ * @summary Get Sender
+ */
+export function useGetInviteSender<
+  TData = Awaited<ReturnType<typeof getInviteSender>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getInviteSender>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getInviteSender>>,
+    TError
+  >
+} {
+  const queryOptions = getGetInviteSenderQueryOptions(token, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getInviteSender>>,
+      TError
+    >
   }
 
   return withQueryKey(query, queryOptions.queryKey)
@@ -5715,6 +6092,1762 @@ export const useAcceptInvite = <
   TContext
 > => {
   return useMutation(getAcceptInviteMutationOptions(options), queryClient)
+}
+
+export const getListAppInvitesUrl = (params?: ListAppInvitesParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/app-invites?${stringifiedParams}`
+    : `/api/v1/app-invites`
+}
+
+/**
+ * Your open links to LifeBase, newest first. The links themselves are not shown again.
+ * @summary List Mine
+ */
+export const listAppInvites = async (
+  params?: ListAppInvitesParams,
+  options?: Parameters<typeof http>[1],
+): Promise<InvitePage> => {
+  return http<InvitePage>(getListAppInvitesUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListAppInvitesQueryKey = (params?: ListAppInvitesParams) => {
+  const queryKey = [`/api/v1/app-invites`, ...(params ? [params] : [])] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listAppInvites>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListAppInvitesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAppInvites>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAppInvitesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAppInvites>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListAppInvitesQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAppInvites>>> = ({
+    signal,
+  }) => listAppInvites(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAppInvites>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAppInvites>>,
+      TError
+    >
+  }
+}
+
+export type ListAppInvitesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAppInvites>>
+>
+export type ListAppInvitesQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Your open links to LifeBase, newest first. The links themselves are not shown again.
+ * @summary List Mine
+ */
+export function useListAppInvites<
+  TData = Awaited<ReturnType<typeof listAppInvites>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListAppInvitesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAppInvites>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAppInvites>>,
+          TError,
+          Awaited<ReturnType<typeof listAppInvites>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAppInvites>>,
+    TError
+  >
+}
+/**
+ * Your open links to LifeBase, newest first. The links themselves are not shown again.
+ * @summary List Mine
+ */
+export function useListAppInvites<
+  TData = Awaited<ReturnType<typeof listAppInvites>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAppInvitesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAppInvites>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAppInvites>>,
+          TError,
+          Awaited<ReturnType<typeof listAppInvites>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAppInvites>>,
+    TError
+  >
+}
+/**
+ * Your open links to LifeBase, newest first. The links themselves are not shown again.
+ * @summary List Mine
+ */
+export function useListAppInvites<
+  TData = Awaited<ReturnType<typeof listAppInvites>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAppInvitesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAppInvites>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAppInvites>>,
+    TError
+  >
+}
+/**
+ * Your open links to LifeBase, newest first. The links themselves are not shown again.
+ * @summary List Mine
+ */
+export function useListAppInvites<
+  TData = Awaited<ReturnType<typeof listAppInvites>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAppInvitesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAppInvites>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAppInvites>>,
+    TError
+  >
+} {
+  const queryOptions = getListAppInvitesQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAppInvites>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateAppInviteUrl = () => {
+  return `/api/v1/app-invites`
+}
+
+/**
+ * Create a one-time link that lets one new person sign up.
+ *
+ * It works for INVITE_LIFETIME_DAYS days. The link is in this response only: the server
+ * keeps just a hash of it.
+ * @summary Create
+ */
+export const createAppInvite = async (
+  options?: Parameters<typeof http>[1],
+): Promise<CreatedInviteResponse> => {
+  return http<CreatedInviteResponse>(getCreateAppInviteUrl(), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getCreateAppInviteMutationKey = () => ['createAppInvite'] as const
+
+export const getCreateAppInviteMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAppInvite>>,
+    TError,
+    void,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAppInvite>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getCreateAppInviteMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAppInvite>>,
+    void
+  > = () => {
+    return createAppInvite(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateAppInviteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAppInvite>>
+>
+
+export type CreateAppInviteMutationError = ErrorType<ErrorResponse>
+
+/**
+ * Create a one-time link that lets one new person sign up.
+ *
+ * It works for INVITE_LIFETIME_DAYS days. The link is in this response only: the server
+ * keeps just a hash of it.
+ * @summary Create
+ */
+export const useCreateAppInvite = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createAppInvite>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createAppInvite>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getCreateAppInviteMutationOptions(options), queryClient)
+}
+
+export const getListInvitedPeopleUrl = (params?: ListInvitedPeopleParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/app-invites/people?${stringifiedParams}`
+    : `/api/v1/app-invites/people`
+}
+
+/**
+ * People who signed up with your links, to LifeBase or to a watchlist, newest first.
+ * @summary List People
+ */
+export const listInvitedPeople = async (
+  params?: ListInvitedPeopleParams,
+  options?: Parameters<typeof http>[1],
+): Promise<InvitedPersonPage> => {
+  return http<InvitedPersonPage>(getListInvitedPeopleUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListInvitedPeopleQueryKey = (
+  params?: ListInvitedPeopleParams,
+) => {
+  const queryKey = [
+    `/api/v1/app-invites/people`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listInvitedPeople>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListInvitedPeopleQueryOptions = <
+  TData = Awaited<ReturnType<typeof listInvitedPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListInvitedPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitedPeople>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListInvitedPeopleQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listInvitedPeople>>
+  > = ({ signal }) => listInvitedPeople(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listInvitedPeople>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listInvitedPeople>>,
+      TError
+    >
+  }
+}
+
+export type ListInvitedPeopleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listInvitedPeople>>
+>
+export type ListInvitedPeopleQueryError = ErrorType<ErrorResponse>
+
+/**
+ * People who signed up with your links, to LifeBase or to a watchlist, newest first.
+ * @summary List People
+ */
+export function useListInvitedPeople<
+  TData = Awaited<ReturnType<typeof listInvitedPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListInvitedPeopleParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitedPeople>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvitedPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listInvitedPeople>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitedPeople>>,
+    TError
+  >
+}
+/**
+ * People who signed up with your links, to LifeBase or to a watchlist, newest first.
+ * @summary List People
+ */
+export function useListInvitedPeople<
+  TData = Awaited<ReturnType<typeof listInvitedPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListInvitedPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitedPeople>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvitedPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listInvitedPeople>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitedPeople>>,
+    TError
+  >
+}
+/**
+ * People who signed up with your links, to LifeBase or to a watchlist, newest first.
+ * @summary List People
+ */
+export function useListInvitedPeople<
+  TData = Awaited<ReturnType<typeof listInvitedPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListInvitedPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitedPeople>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitedPeople>>,
+    TError
+  >
+}
+/**
+ * People who signed up with your links, to LifeBase or to a watchlist, newest first.
+ * @summary List People
+ */
+export function useListInvitedPeople<
+  TData = Awaited<ReturnType<typeof listInvitedPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListInvitedPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listInvitedPeople>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listInvitedPeople>>,
+    TError
+  >
+} {
+  const queryOptions = getListInvitedPeopleQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listInvitedPeople>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getRevokeAppInviteUrl = (inviteId: string) => {
+  return `/api/v1/app-invites/${inviteId}`
+}
+
+/**
+ * Revoke your open link: it stops working.
+ * @summary Revoke
+ */
+export const revokeAppInvite = async (
+  inviteId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getRevokeAppInviteUrl(inviteId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getRevokeAppInviteMutationKey = () => ['revokeAppInvite'] as const
+
+export const getRevokeAppInviteMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeAppInvite>>,
+    TError,
+    RevokeAppInviteMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revokeAppInvite>>,
+  TError,
+  RevokeAppInviteMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRevokeAppInviteMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revokeAppInvite>>,
+    RevokeAppInviteMutationVariables
+  > = (props) => {
+    const { inviteId } = props ?? {}
+
+    return revokeAppInvite(inviteId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type RevokeAppInviteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revokeAppInvite>>
+>
+
+export type RevokeAppInviteMutationError = ErrorType<ErrorResponse>
+export type RevokeAppInviteMutationVariables = { inviteId: string }
+
+/**
+ * Revoke your open link: it stops working.
+ * @summary Revoke
+ */
+export const useRevokeAppInvite = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof revokeAppInvite>>,
+      TError,
+      RevokeAppInviteMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof revokeAppInvite>>,
+  TError,
+  RevokeAppInviteMutationVariables,
+  TContext
+> => {
+  return useMutation(getRevokeAppInviteMutationOptions(options), queryClient)
+}
+
+export const getListPeopleToInviteUrl = (
+  watchlistId: string,
+  params?: ListPeopleToInviteParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/watchlists/${watchlistId}/people-to-invite?${stringifiedParams}`
+    : `/api/v1/watchlists/${watchlistId}/people-to-invite`
+}
+
+/**
+ * Whom you may invite to the watchlist without searching, by name (owner only).
+ *
+ * The people you know who are not in it, and everyone whose invitation to it waits for
+ * an answer.
+ * @summary List People
+ */
+export const listPeopleToInvite = async (
+  watchlistId: string,
+  params?: ListPeopleToInviteParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PersonToInvitePage> => {
+  return http<PersonToInvitePage>(
+    getListPeopleToInviteUrl(watchlistId, params),
+    {
+      ...options,
+      method: 'GET',
+    },
+  )
+}
+
+export const getListPeopleToInviteQueryKey = (
+  watchlistId: string,
+  params?: ListPeopleToInviteParams,
+) => {
+  const queryKey = [
+    `/api/v1/watchlists/${watchlistId}/people-to-invite`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listPeopleToInvite>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListPeopleToInviteQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPeopleToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params?: ListPeopleToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPeopleToInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListPeopleToInviteQueryKey(watchlistId, params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listPeopleToInvite>>
+  > = ({ signal }) =>
+    listPeopleToInvite(watchlistId, params, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: watchlistId !== null && watchlistId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPeopleToInvite>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPeopleToInvite>>,
+      TError
+    >
+  }
+}
+
+export type ListPeopleToInviteQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPeopleToInvite>>
+>
+export type ListPeopleToInviteQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Whom you may invite to the watchlist without searching, by name (owner only).
+ *
+ * The people you know who are not in it, and everyone whose invitation to it waits for
+ * an answer.
+ * @summary List People
+ */
+export function useListPeopleToInvite<
+  TData = Awaited<ReturnType<typeof listPeopleToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params: undefined | ListPeopleToInviteParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPeopleToInvite>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPeopleToInvite>>,
+          TError,
+          Awaited<ReturnType<typeof listPeopleToInvite>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPeopleToInvite>>,
+    TError
+  >
+}
+/**
+ * Whom you may invite to the watchlist without searching, by name (owner only).
+ *
+ * The people you know who are not in it, and everyone whose invitation to it waits for
+ * an answer.
+ * @summary List People
+ */
+export function useListPeopleToInvite<
+  TData = Awaited<ReturnType<typeof listPeopleToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params?: ListPeopleToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPeopleToInvite>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPeopleToInvite>>,
+          TError,
+          Awaited<ReturnType<typeof listPeopleToInvite>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPeopleToInvite>>,
+    TError
+  >
+}
+/**
+ * Whom you may invite to the watchlist without searching, by name (owner only).
+ *
+ * The people you know who are not in it, and everyone whose invitation to it waits for
+ * an answer.
+ * @summary List People
+ */
+export function useListPeopleToInvite<
+  TData = Awaited<ReturnType<typeof listPeopleToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params?: ListPeopleToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPeopleToInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPeopleToInvite>>,
+    TError
+  >
+}
+/**
+ * Whom you may invite to the watchlist without searching, by name (owner only).
+ *
+ * The people you know who are not in it, and everyone whose invitation to it waits for
+ * an answer.
+ * @summary List People
+ */
+export function useListPeopleToInvite<
+  TData = Awaited<ReturnType<typeof listPeopleToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params?: ListPeopleToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listPeopleToInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPeopleToInvite>>,
+    TError
+  >
+} {
+  const queryOptions = getListPeopleToInviteQueryOptions(
+    watchlistId,
+    params,
+    options,
+  )
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPeopleToInvite>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getFindPersonToInviteUrl = (
+  watchlistId: string,
+  params: FindPersonToInviteParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/watchlists/${watchlistId}/people-to-invite/search?${stringifiedParams}`
+    : `/api/v1/watchlists/${watchlistId}/people-to-invite/search`
+}
+
+/**
+ * The member with exactly this nickname (owner only). Parts of a nickname find nobody.
+ * @summary Find Person
+ */
+export const findPersonToInvite = async (
+  watchlistId: string,
+  params: FindPersonToInviteParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PersonToInviteResponse> => {
+  return http<PersonToInviteResponse>(
+    getFindPersonToInviteUrl(watchlistId, params),
+    {
+      ...options,
+      method: 'GET',
+    },
+  )
+}
+
+export const getFindPersonToInviteQueryKey = (
+  watchlistId: string,
+  params?: FindPersonToInviteParams,
+) => {
+  const queryKey = [
+    `/api/v1/watchlists/${watchlistId}/people-to-invite/search`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof findPersonToInvite>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getFindPersonToInviteQueryOptions = <
+  TData = Awaited<ReturnType<typeof findPersonToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params: FindPersonToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findPersonToInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getFindPersonToInviteQueryKey(watchlistId, params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof findPersonToInvite>>
+  > = ({ signal }) =>
+    findPersonToInvite(watchlistId, params, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: watchlistId !== null && watchlistId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof findPersonToInvite>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findPersonToInvite>>,
+      TError
+    >
+  }
+}
+
+export type FindPersonToInviteQueryResult = NonNullable<
+  Awaited<ReturnType<typeof findPersonToInvite>>
+>
+export type FindPersonToInviteQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member with exactly this nickname (owner only). Parts of a nickname find nobody.
+ * @summary Find Person
+ */
+export function useFindPersonToInvite<
+  TData = Awaited<ReturnType<typeof findPersonToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params: FindPersonToInviteParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findPersonToInvite>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findPersonToInvite>>,
+          TError,
+          Awaited<ReturnType<typeof findPersonToInvite>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findPersonToInvite>>,
+    TError
+  >
+}
+/**
+ * The member with exactly this nickname (owner only). Parts of a nickname find nobody.
+ * @summary Find Person
+ */
+export function useFindPersonToInvite<
+  TData = Awaited<ReturnType<typeof findPersonToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params: FindPersonToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findPersonToInvite>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findPersonToInvite>>,
+          TError,
+          Awaited<ReturnType<typeof findPersonToInvite>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findPersonToInvite>>,
+    TError
+  >
+}
+/**
+ * The member with exactly this nickname (owner only). Parts of a nickname find nobody.
+ * @summary Find Person
+ */
+export function useFindPersonToInvite<
+  TData = Awaited<ReturnType<typeof findPersonToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params: FindPersonToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findPersonToInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findPersonToInvite>>,
+    TError
+  >
+}
+/**
+ * The member with exactly this nickname (owner only). Parts of a nickname find nobody.
+ * @summary Find Person
+ */
+export function useFindPersonToInvite<
+  TData = Awaited<ReturnType<typeof findPersonToInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  watchlistId: string,
+  params: FindPersonToInviteParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findPersonToInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findPersonToInvite>>,
+    TError
+  >
+} {
+  const queryOptions = getFindPersonToInviteQueryOptions(
+    watchlistId,
+    params,
+    options,
+  )
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findPersonToInvite>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getInvitePersonToWatchlistUrl = (watchlistId: string) => {
+  return `/api/v1/watchlists/${watchlistId}/invitations`
+}
+
+/**
+ * Invite a member of LifeBase to the watchlist (owner only).
+ *
+ * They see it in their account for INVITE_LIFETIME_DAYS days. If their invitation is
+ * already waiting, it is returned and nothing changes.
+ * @summary Invite
+ */
+export const invitePersonToWatchlist = async (
+  watchlistId: string,
+  invitationCreate: InvitationCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<SentInvitation> => {
+  return http<SentInvitation>(getInvitePersonToWatchlistUrl(watchlistId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(invitationCreate),
+  })
+}
+
+export const getInvitePersonToWatchlistMutationKey = () =>
+  ['invitePersonToWatchlist'] as const
+
+export const getInvitePersonToWatchlistMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof invitePersonToWatchlist>>,
+    TError,
+    InvitePersonToWatchlistMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof invitePersonToWatchlist>>,
+  TError,
+  InvitePersonToWatchlistMutationVariables,
+  TContext
+> => {
+  const mutationKey = getInvitePersonToWatchlistMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof invitePersonToWatchlist>>,
+    InvitePersonToWatchlistMutationVariables
+  > = (props) => {
+    const { watchlistId, data } = props ?? {}
+
+    return invitePersonToWatchlist(watchlistId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type InvitePersonToWatchlistMutationResult = NonNullable<
+  Awaited<ReturnType<typeof invitePersonToWatchlist>>
+>
+export type InvitePersonToWatchlistMutationBody = InvitationCreate
+export type InvitePersonToWatchlistMutationError = ErrorType<ErrorResponse>
+export type InvitePersonToWatchlistMutationVariables = {
+  watchlistId: string
+  data: InvitationCreate
+}
+
+/**
+ * Invite a member of LifeBase to the watchlist (owner only).
+ *
+ * They see it in their account for INVITE_LIFETIME_DAYS days. If their invitation is
+ * already waiting, it is returned and nothing changes.
+ * @summary Invite
+ */
+export const useInvitePersonToWatchlist = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof invitePersonToWatchlist>>,
+      TError,
+      InvitePersonToWatchlistMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof invitePersonToWatchlist>>,
+  TError,
+  InvitePersonToWatchlistMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getInvitePersonToWatchlistMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getRevokeWatchlistInvitationUrl = (
+  watchlistId: string,
+  invitationId: string,
+) => {
+  return `/api/v1/watchlists/${watchlistId}/invitations/${invitationId}`
+}
+
+/**
+ * Take back a waiting invitation (owner only): the person no longer sees it.
+ * @summary Revoke
+ */
+export const revokeWatchlistInvitation = async (
+  watchlistId: string,
+  invitationId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(
+    getRevokeWatchlistInvitationUrl(watchlistId, invitationId),
+    {
+      ...options,
+      method: 'DELETE',
+    },
+  )
+}
+
+export const getRevokeWatchlistInvitationMutationKey = () =>
+  ['revokeWatchlistInvitation'] as const
+
+export const getRevokeWatchlistInvitationMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeWatchlistInvitation>>,
+    TError,
+    RevokeWatchlistInvitationMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revokeWatchlistInvitation>>,
+  TError,
+  RevokeWatchlistInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRevokeWatchlistInvitationMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revokeWatchlistInvitation>>,
+    RevokeWatchlistInvitationMutationVariables
+  > = (props) => {
+    const { watchlistId, invitationId } = props ?? {}
+
+    return revokeWatchlistInvitation(watchlistId, invitationId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type RevokeWatchlistInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revokeWatchlistInvitation>>
+>
+
+export type RevokeWatchlistInvitationMutationError = ErrorType<ErrorResponse>
+export type RevokeWatchlistInvitationMutationVariables = {
+  watchlistId: string
+  invitationId: string
+}
+
+/**
+ * Take back a waiting invitation (owner only): the person no longer sees it.
+ * @summary Revoke
+ */
+export const useRevokeWatchlistInvitation = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof revokeWatchlistInvitation>>,
+      TError,
+      RevokeWatchlistInvitationMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof revokeWatchlistInvitation>>,
+  TError,
+  RevokeWatchlistInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRevokeWatchlistInvitationMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListMyInvitationsUrl = (params?: ListMyInvitationsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/invitations?${stringifiedParams}`
+    : `/api/v1/invitations`
+}
+
+/**
+ * Invitations that wait for your answer, the first to expire first.
+ * @summary List Mine
+ */
+export const listMyInvitations = async (
+  params?: ListMyInvitationsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<InvitationPage> => {
+  return http<InvitationPage>(getListMyInvitationsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListMyInvitationsQueryKey = (
+  params?: ListMyInvitationsParams,
+) => {
+  const queryKey = [`/api/v1/invitations`, ...(params ? [params] : [])] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMyInvitations>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListMyInvitationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyInvitations>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMyInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyInvitations>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListMyInvitationsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listMyInvitations>>
+  > = ({ signal }) => listMyInvitations(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyInvitations>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyInvitations>>,
+      TError
+    >
+  }
+}
+
+export type ListMyInvitationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyInvitations>>
+>
+export type ListMyInvitationsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Invitations that wait for your answer, the first to expire first.
+ * @summary List Mine
+ */
+export function useListMyInvitations<
+  TData = Awaited<ReturnType<typeof listMyInvitations>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListMyInvitationsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listMyInvitations>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitations>>,
+    TError
+  >
+}
+/**
+ * Invitations that wait for your answer, the first to expire first.
+ * @summary List Mine
+ */
+export function useListMyInvitations<
+  TData = Awaited<ReturnType<typeof listMyInvitations>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMyInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyInvitations>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyInvitations>>,
+          TError,
+          Awaited<ReturnType<typeof listMyInvitations>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitations>>,
+    TError
+  >
+}
+/**
+ * Invitations that wait for your answer, the first to expire first.
+ * @summary List Mine
+ */
+export function useListMyInvitations<
+  TData = Awaited<ReturnType<typeof listMyInvitations>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMyInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyInvitations>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitations>>,
+    TError
+  >
+}
+/**
+ * Invitations that wait for your answer, the first to expire first.
+ * @summary List Mine
+ */
+export function useListMyInvitations<
+  TData = Awaited<ReturnType<typeof listMyInvitations>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMyInvitationsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listMyInvitations>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listMyInvitations>>,
+    TError
+  >
+} {
+  const queryOptions = getListMyInvitationsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listMyInvitations>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAcceptInvitationUrl = (invitationId: string) => {
+  return `/api/v1/invitations/${invitationId}/accept`
+}
+
+/**
+ * Join the watchlist; the watchlist section is enabled for you.
+ * @summary Accept
+ */
+export const acceptInvitation = async (
+  invitationId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<WatchlistResponse> => {
+  return http<WatchlistResponse>(getAcceptInvitationUrl(invitationId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getAcceptInvitationMutationKey = () =>
+  ['acceptInvitation'] as const
+
+export const getAcceptInvitationMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptInvitation>>,
+    TError,
+    AcceptInvitationMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptInvitation>>,
+  TError,
+  AcceptInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAcceptInvitationMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptInvitation>>,
+    AcceptInvitationMutationVariables
+  > = (props) => {
+    const { invitationId } = props ?? {}
+
+    return acceptInvitation(invitationId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AcceptInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptInvitation>>
+>
+
+export type AcceptInvitationMutationError = ErrorType<ErrorResponse>
+export type AcceptInvitationMutationVariables = { invitationId: string }
+
+/**
+ * Join the watchlist; the watchlist section is enabled for you.
+ * @summary Accept
+ */
+export const useAcceptInvitation = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof acceptInvitation>>,
+      TError,
+      AcceptInvitationMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof acceptInvitation>>,
+  TError,
+  AcceptInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(getAcceptInvitationMutationOptions(options), queryClient)
+}
+
+export const getDeclineInvitationUrl = (invitationId: string) => {
+  return `/api/v1/invitations/${invitationId}/decline`
+}
+
+/**
+ * Decline an invitation. The owner is not told, they only see that it is gone.
+ * @summary Decline
+ */
+export const declineInvitation = async (
+  invitationId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeclineInvitationUrl(invitationId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getDeclineInvitationMutationKey = () =>
+  ['declineInvitation'] as const
+
+export const getDeclineInvitationMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof declineInvitation>>,
+    TError,
+    DeclineInvitationMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof declineInvitation>>,
+  TError,
+  DeclineInvitationMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeclineInvitationMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof declineInvitation>>,
+    DeclineInvitationMutationVariables
+  > = (props) => {
+    const { invitationId } = props ?? {}
+
+    return declineInvitation(invitationId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeclineInvitationMutationResult = NonNullable<
+  Awaited<ReturnType<typeof declineInvitation>>
+>
+
+export type DeclineInvitationMutationError = ErrorType<ErrorResponse>
+export type DeclineInvitationMutationVariables = { invitationId: string }
+
+/**
+ * Decline an invitation. The owner is not told, they only see that it is gone.
+ * @summary Decline
+ */
+export const useDeclineInvitation = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof declineInvitation>>,
+      TError,
+      DeclineInvitationMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof declineInvitation>>,
+  TError,
+  DeclineInvitationMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeclineInvitationMutationOptions(options), queryClient)
 }
 
 export const getListGenresUrl = () => {

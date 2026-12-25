@@ -55,7 +55,7 @@ const graph = {
   "TITLE.delete": "W2 Подтвердить",
   "SHARE.list":
     "W2 Создано|SHARE.people Меню участника|SHARE.invite Пригласить|SHARE.labels Метки|SHARE.leave Покинуть",
-  "SHARE.invite": "A4 У получателя ссылки",
+  "SHARE.invite": "A4 У получателя ссылки|H1 У приглашённого участника",
   "SHARE.leave": "W1 Подтвердить выход",
   "TRAIN.today":
     "T5 Начать|TRAIN.practice Зарядка|Z.weight Перед занятием|PROG.list Вкладка «Программы»|CAL.day Вкладка «Календарь»|CAL.stats Вкладка «Статистика»|PROG.ai После перерыва",

@@ -80,10 +80,18 @@ class ErrorCode(StrEnum):
     WATCHLIST_MEMBER_NOT_FOUND = "watchlist_member_not_found"
     # The watchlist has as many members as allowed; nobody else can join.
     WATCHLIST_MEMBER_LIMIT_REACHED = "watchlist_member_limit_reached"
-    # The watchlist has as many open invites as allowed; revoke one first.
+    # As many open links (and invitations, for a watchlist) as allowed; revoke one first.
     INVITE_LIMIT_REACHED = "invite_limit_reached"
     # No open invite with this link: unknown, already used, revoked or expired.
     INVITE_NOT_FOUND = "invite_not_found"
+    # Nobody has this nickname, or the account is disabled or about to be deleted.
+    PERSON_NOT_FOUND = "person_not_found"
+    # The person is in this watchlist already.
+    ALREADY_WATCHLIST_MEMBER = "already_watchlist_member"
+    # The same person was invited as often as allowed within the last days.
+    PERSON_INVITED_TOO_OFTEN = "person_invited_too_often"
+    # No invitation waits under this ID: answered, revoked, expired or not yours.
+    INVITATION_NOT_FOUND = "invitation_not_found"
     # No such entry, or the user is not a member of its watchlist.
     TITLE_NOT_FOUND = "title_not_found"
     # This TMDB title is already in the watchlist.

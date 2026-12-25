@@ -61,6 +61,24 @@ def limit_per_user(bucket: str, limit_of: Callable[[Settings], Limit]) -> Callab
     return dependency
 
 
+def _client_key(request: Request, settings: Settings, bucket: str) -> str:
+    host = request.client.host if request.client else None
+    return f"{bucket}:{client_subject(host, _hash_secret(settings))}"
+
+
+def limit_per_client(bucket: str, limit_of: Callable[[Settings], Limit]) -> Callable[..., None]:
+    """A dependency counting requests by client address, for public endpoints."""
+
+    def dependency(
+        request: Request,
+        db: Annotated[Session, Depends(get_db)],
+        settings: Annotated[Settings, Depends(get_settings)],
+    ) -> None:
+        _count(db, _client_key(request, settings, bucket), limit_of(settings))
+
+    return dependency
+
+
 def within_limit_per_client(
     request: Request, db: Session, settings: Settings, bucket: str, limit: Limit
 ) -> bool:
@@ -68,10 +86,8 @@ def within_limit_per_client(
 
     For endpoints that answer with a redirect instead of an error (browser navigation).
     """
-    host = request.client.host if request.client else None
-    key = f"{bucket}:{client_subject(host, _hash_secret(settings))}"
     try:
-        _count(db, key, limit)
+        _count(db, _client_key(request, settings, bucket), limit)
     except ApiError:
         return False
     return True

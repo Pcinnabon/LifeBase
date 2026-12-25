@@ -47,7 +47,7 @@ Real data for import lives only in `private/` on the administrator's machine.
 
 ## 2. Scheduled jobs
 
-`deploy/server/lifebase-purge.service` and `lifebase-purge.timer` go to `/etc/systemd/system/`. Every day at 21:00 UTC they run `manage_users.py purge-deleted` inside the backend container, which deletes the accounts whose deletion grace period has ended the expired rate-limit counters and the used or expired invites. A run missed while the server was off happens at the next boot.
+`deploy/server/lifebase-purge.service` and `lifebase-purge.timer` go to `/etc/systemd/system/`. Every day at 21:00 UTC they run `manage_users.py purge-deleted` inside the backend container, which deletes the accounts whose deletion grace period has ended, the expired rate-limit counters, the used or expired invites and the closed invitations. A run missed while the server was off happens at the next boot.
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now lifebase-purge.timer

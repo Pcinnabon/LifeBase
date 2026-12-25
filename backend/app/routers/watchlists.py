@@ -25,16 +25,10 @@ from app.schemas.watchlists import (
     WatchlistResponse,
     WatchlistUpdate,
 )
-from app.services.invites import (
-    INVITE_PAGE_PATH,
-    InviteLimitError,
-    InviteNotFoundError,
-    MemberLimitError,
-    create_invite,
-    list_open_invites,
-    revoke_invite,
-)
+from app.services.invites import create_invite, list_open_invites, revoke_invite
+from app.services.one_time_links import INVITE_PAGE_PATH, InviteLimitError, InviteNotFoundError
 from app.services.watchlists import (
+    MemberLimitError,
     MemberNotFoundError,
     WatchlistLimitError,
     create_watchlist,
@@ -89,6 +83,15 @@ Membership = Annotated[WatchlistMember, Depends(_membership)]
 def _require_owner(membership: WatchlistMember) -> None:
     if membership.role != WatchlistRole.OWNER:
         raise ApiError(403, ErrorCode.WATCHLIST_OWNER_ONLY)
+
+
+def _ownership(membership: Membership) -> WatchlistMember:
+    """The signed-in user's membership in a watchlist they own; 403 for other members."""
+    _require_owner(membership)
+    return membership
+
+
+Ownership = Annotated[WatchlistMember, Depends(_ownership)]
 
 
 @router.get("", response_model=WatchlistPage, operation_id="list_watchlists")
@@ -276,7 +279,7 @@ def list_watchlist_invites(
         **OWNER_ONLY_RESPONSE,
         409: {
             "model": ErrorResponse,
-            "description": "Too many open invites (code: invite_limit_reached); "
+            "description": "Too many open links and invitations (code: invite_limit_reached); "
             "the watchlist is full (code: watchlist_member_limit_reached)",
         },
         **RATE_LIMIT_RESPONSE,

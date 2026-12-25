@@ -36,8 +36,10 @@ import { nextDay } from '@/workouts/format'
 import { HomeWorkout } from '@/workouts/HomeWorkout'
 import { useInOrder } from '@/workouts/programOrder'
 import { RefusedChanges } from '@/workouts/RefusedChanges'
+import { HomeInvitation } from './HomeInvitation'
 import { isFirstVisit } from './HomeVisit'
 import { HomeUnrated, HomeWatching } from './HomeWatch'
+import { useWaitingInvitation } from './useWaitingInvitation'
 import { useWatchTiles } from './useWatchTiles'
 
 /** The main task of the day, in its section's colour. */
@@ -73,16 +75,31 @@ function Notices() {
   )
 }
 
+/** Joining a watchlist turns its section on, so an invitation is there without it too. */
+function invitationHero(
+  invitation: ReturnType<typeof useWaitingInvitation>['invitation'],
+): Hero | undefined {
+  return invitation
+    ? {
+        section: 'watchlist',
+        task: (
+          <HomeInvitation key={invitation.id} invitation={invitation} lead />
+        ),
+      }
+    : undefined
+}
+
 export function HomePage() {
   const user = useCurrentUser()
   const { t } = useTranslation('today')
+  const { invitation } = useWaitingInvitation()
   const sections = enabledSections(user.enabled_sections)
   const setups = isFirstVisit(user.id)
     ? sections.filter((s) => !user.completed_section_setups.includes(s.id))
     : []
   if (setups.length > 0) {
     return (
-      <Today>
+      <Today hero={invitationHero(invitation)}>
         <Block rows title={t('first')}>
           {setups.map(({ id, path, icon }) => (
             <RowLink
@@ -100,7 +117,7 @@ export function HomePage() {
   }
   if (sections.length === 0) {
     return (
-      <Today>
+      <Today hero={invitationHero(invitation)}>
         <Summary art={<ChooseArt />} title={t('choose')} text={t('chooseText')}>
           <Button asChild>
             <Link to="/sections">{t('openSections')}</Link>
@@ -151,6 +168,7 @@ function TodayTasks() {
   })
   const available = watch ? (lists.data?.items ?? []) : []
   const films = useWatchTiles(available)
+  const { invitation, isLoading: asking } = useWaitingInvitation()
 
   const queries = [
     ...(workouts ? [today] : []),
@@ -158,7 +176,8 @@ function TodayTasks() {
     ...(watch ? [lists] : []),
     ...films.queries,
   ]
-  const loading = calendar.isLoading || queries.some((query) => query.isLoading)
+  const loading =
+    asking || calendar.isLoading || queries.some((query) => query.isLoading)
   const failed = queries.some((query) => query.isLoadingError)
   // Waits for the network, so it is not on the device.
   const missing = queries.some((query) => query.isPending && !query.isLoading)
@@ -196,6 +215,8 @@ function TodayTasks() {
   } else if (loading) {
     // What comes next may be more important than what is here already.
     hero = undefined
+  } else if (invitation) {
+    hero = invitationHero(invitation)
   } else if (weigh) {
     hero = { section: 'health', task: <HomeWeight stats={weigh} lead /> }
   } else if (film) {
@@ -207,12 +228,15 @@ function TodayTasks() {
   const rows = loading
     ? []
     : [
+        invitation && workout && (
+          <HomeInvitation key={invitation.id} invitation={invitation} />
+        ),
         ...planned
           .slice(1)
           .map((item) => (
             <HomeWorkout key={item.program_id} item={item} date={date} />
           )),
-        film && hero?.section !== 'watchlist' && (
+        film && (hero?.section !== 'watchlist' || invitation) && (
           <HomeWatching key="film" lists={available} entry={film} />
         ),
         weigh && hero?.section !== 'health' && (

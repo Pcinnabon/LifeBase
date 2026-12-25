@@ -11,12 +11,15 @@ from app.core.errors import AUTH_ERROR_RESPONSES, COMMON_ERROR_RESPONSES, regist
 from app.core.log_setup import configure_logging
 from app.core.security import require_auth
 from app.routers import (
+    app_invites,
     auth,
     auth_google,
     auth_tokens,
     avatars,
     body_weights,
     health,
+    invitations,
+    invite_senders,
     invites,
     labels,
     media,
@@ -41,11 +44,15 @@ PUBLIC_ROUTERS: list[APIRouter] = [
     auth_tokens.router,
     # Uploaded avatars by unguessable address (agreed in stage 4, step 8).
     avatars.router,
+    # Whose invite link it is, before sign-in (agreed after stage 11).
+    invite_senders.router,
 ]
 PROTECTED_ROUTERS: list[APIRouter] = [
     auth.router,
     watchlists.router,
     invites.router,
+    app_invites.router,
+    invitations.router,
     titles.router,
     labels.router,
     media.router,

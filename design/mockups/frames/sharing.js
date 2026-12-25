@@ -28,7 +28,12 @@ groupOf(18, "SHARE.list", "W2", (p) => {
   const form = (value) =>
       field("Название|Name", value) +
       members(true) +
-      task("Пригласить|Invite", "По ссылке|By link", "SHARE.invite", "Link") +
+      task(
+        "Пригласить|Invite",
+        "Знакомых или по ссылке|People you know or by link",
+        "SHARE.invite",
+        "UserRound",
+      ) +
       task("Метки|Labels", "2", "SHARE.labels", "Tag") +
       task(
         "Новый список|New watchlist",
@@ -151,23 +156,114 @@ groupOf(18, "SHARE.people", "SHARE.list", (p) => {
   );
 });
 groupOf(18, "SHARE.invite", "SHARE.list", (p) => {
-  const until = "До 21 июня, 18:00|Until June 21, 18:00";
-  p(
-    "",
-    "Приглашение|Invitation",
-    () =>
+  const until = "До 21 июня, 18:00|Until June 21, 18:00",
+    title = "Пригласить|Invite";
+  const invite = (name, nick, image, to) =>
+    j("memberInvite", t(name), nick, image, t("Пригласить|Invite")).replace(
+      "<button",
+      '<button data-jump="' + to + '"',
+    );
+  const waiting = (name, nick, image, to = "SHARE.invite") =>
+    j(
+      "memberWaiting",
+      t(name),
+      nick,
+      image,
+      t("Ждёт ответа|Waiting"),
+      t("Отозвать|Revoke"),
+    ).replace("<button", '<button data-jump="' + to + '"');
+  // People the owner shares a list with or brought to LifeBase, minus the members.
+  const known = (sent = false) =>
+    panel(
+      heading("Знакомые|People you know"),
       note(
-        "По одноразовой ссылке к списку присоединится один человек.|One person can join the watchlist with this link.",
-      ) +
-      go("Создать ссылку|Create link", "SHARE.invite.link") +
-      heading("Активные|Active") +
-      h(
-        "member.group",
-        jump(
-          h("member.exit", t("Отозвать|Revoke"), "X", t(until)),
-          "SHARE.invite.revoke",
-        ),
+        "С кем у вас общие списки или кто пришёл в LifeBase по вашему приглашению.|You share a list with them, or they joined LifeBase by your invitation.",
       ),
+      sent
+        ? waiting("Лев|Leo", "@lev_o", 7)
+        : invite("Лев|Leo", "@lev_o", 7, "SHARE.invite.sent"),
+      invite("Нина|Nina", "@nina_r", 2, "SHARE.invite.sent"),
+      waiting("Олег|Owen", "@oleg_p", 6),
+    );
+  const nobodyKnown = () =>
+    panel(
+      heading("Знакомые|People you know"),
+      note(
+        "Здесь появятся люди, с которыми у вас общие списки, и те, кто придёт в LifeBase по вашему приглашению.|People you share lists with, and those who join LifeBase by your invitation, will appear here.",
+      ),
+    );
+  // Only the exact username finds a person, without suggestions.
+  const search = (value = "", error = "", ...found) =>
+    panel(
+      heading("По никнейму|By username"),
+      field("Никнейм|Username", value, error),
+      error
+        ? ""
+        : note("Введите никнейм целиком.|Enter the full username."),
+      alt("Найти|Find", "SHARE.invite.found"),
+      ...found,
+    );
+  const byLink = (active = false, limit = false) =>
+    panel(
+      heading("По ссылке|By link"),
+      note(
+        "К списку присоединится один человек. Подойдёт и тому, кого ещё нет в LifeBase.|One person can join. It also works for someone new to LifeBase.",
+      ),
+      limit
+        ? notice(
+            "Сейчас открыто 20 приглашений, больше нельзя. Отзовите ненужное, чтобы пригласить ещё.|20 invitations are open, the most allowed. Revoke one to invite more people.",
+          )
+        : alt("Создать ссылку|Create link", "SHARE.invite.link"),
+      active
+        ? h(
+            "member.group",
+            jump(
+              h("member.exit", t("Отозвать|Revoke"), "X", t(until)),
+              "SHARE.invite.revoke",
+            ),
+          )
+        : "",
+    );
+  const nick = "@oleg_petrov",
+    typed = "oleg_petrov",
+    owen = "Олег Петров|Owen Peters";
+  p("", title, () => known() + search() + byLink(true));
+  p("sent", title, () =>
+    known(true) +
+    search() +
+    byLink(true) +
+    toast("Приглашение отправлено|Invitation sent"),
+  );
+  p("found", title, () =>
+    known() +
+    search(typed, "", invite(owen, nick, 6, "SHARE.invite.waiting")) +
+    byLink(true),
+  );
+  p("waiting", title, () =>
+    known() + search("", "", waiting(owen, nick, 6)) + byLink(true),
+  );
+  p("nobody", title, () =>
+    known() +
+    search(
+      "oleg_petrof",
+      "Никого с таким никнеймом. Проверьте каждую букву.|Nobody has this username. Check every letter.",
+    ) +
+    byLink(true),
+  );
+  p("already", title, () =>
+    known() +
+    search(
+      "lena_k",
+      "",
+      j("member", t("Лена|Lena"), "@lena_k", 4, t("Уже в списке|Already a member")),
+    ) +
+    byLink(true),
+  );
+  p("empty", title, () =>
+    nobodyKnown() + search() + byLink(),
+  );
+  p("limit", title, () =>
+    known() + search() + byLink(true, true),
   );
   // The server keeps only a hash of the link, so it is shown once: right after creation.
   p("link", "Новая ссылка|New link", () =>

@@ -25,6 +25,8 @@ PUBLIC_ENDPOINTS = {
     ("POST", "/api/v1/auth/logout"),
     # Uploaded avatars by unguessable address (stage 4, step 8).
     ("GET", "/api/v1/avatars/{token}"),
+    # The nickname behind a working invite link (after stage 11).
+    ("GET", "/api/v1/invites/{token}/sender"),
 }
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 

@@ -15,7 +15,7 @@ from app.cli.manage_users import main as manage_users
 from app.core.config import get_settings
 from app.models import Section, User, WatchlistInvite, WatchlistMember
 from app.models.common import utc_now
-from app.services.invites import hash_token
+from app.services.one_time_links import find_open, hash_token
 from tests.conftest import SignedInUser
 
 WATCHLISTS = "/api/v1/watchlists"
@@ -281,6 +281,27 @@ def test_an_invite_works_once(
     ):
         assert response.status_code == 404
         assert response.json() == {"error": {"code": "invite_not_found"}}
+
+
+def test_joining_twice_at_the_same_moment_is_refused_not_broken(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    created = invite(client, create_watchlist(client, user_a), user_a)
+    # Both requests read the link and the members before either of them wrote.
+    link: list[WatchlistInvite] = []
+
+    def read_early(*args: Any) -> Any:
+        link.append(find_open(*args) if not link else link[0])
+        return link[-1]
+
+    monkeypatch.setattr("app.services.invites.find_open", read_early)
+    monkeypatch.setattr("app.services.invites.get_membership", lambda *_args: None)
+    assert accept(client, created["token"], user_b).status_code == 200
+
+    response = accept(client, created["token"], user_b)
+
+    assert response.status_code == 404
+    assert response.json() == {"error": {"code": "invite_not_found"}}
 
 
 def test_an_existing_member_does_not_use_up_the_invite(

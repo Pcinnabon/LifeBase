@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 import { checkServer } from '@/api/connection'
-import { ErrorCode } from '@/api/generated'
+import { ErrorCode, useGetInviteSender } from '@/api/generated'
+import { ApiError } from '@/api/http'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
@@ -47,7 +48,7 @@ interface Notice {
 }
 
 /** The one thing worth saying above the button: the most urgent of what is known. */
-function useNotice(invited: boolean): Notice | null {
+function useNotice(ended: boolean): Notice | null {
   const { t, i18n } = useTranslation()
   const { t: s } = useTranslation('arrival')
   const [params] = useSearchParams()
@@ -69,7 +70,7 @@ function useNotice(invited: boolean): Notice | null {
     return { text: t('deletion.scheduled', { date }) }
   }
   if (state?.expired) return { text: s('expired') }
-  return invited ? { text: s('invited') } : null
+  return ended ? { text: t('errors.invite_not_found'), bad: true } : null
 }
 
 /** Whether the browser is on its way to Google. Coming back with "Back" shows the page as
@@ -84,7 +85,7 @@ function useLeaving() {
   return [leaving, () => setLeaving(true)] as const
 }
 
-function SignIn({ invite, failed }: { invite?: string; failed: boolean }) {
+function SignIn({ invite }: { invite?: string }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('arrival')
   const [params] = useSearchParams()
@@ -100,8 +101,9 @@ function SignIn({ invite, failed }: { invite?: string; failed: boolean }) {
   const address = invite
     ? `${GOOGLE_SIGN_IN_URL}?${new URLSearchParams({ invite }).toString()}`
     : GOOGLE_SIGN_IN_URL
-  const refused =
-    params.get(SIGN_IN_ERROR_PARAM) === ErrorCode.registration_closed
+  const code = params.get(SIGN_IN_ERROR_PARAM)
+  const refused = code === ErrorCode.registration_closed
+  const failed = code !== null && code !== ErrorCode.sign_in_cancelled
   return (
     <Button
       asChild
@@ -126,7 +128,14 @@ function SignIn({ invite, failed }: { invite?: string; failed: boolean }) {
 
 export function WelcomeContent({ invite }: { invite?: string }) {
   const { t: s } = useTranslation('arrival')
-  const notice = useNotice(invite !== undefined)
+  // Anyone who holds the link may see whose it is; where it leads is told after sign-in.
+  const sender = useGetInviteSender(invite ?? '', {
+    query: { enabled: invite !== undefined, retry: false },
+  })
+  const notice = useNotice(
+    sender.error instanceof ApiError &&
+      sender.error.code === ErrorCode.invite_not_found,
+  )
   const link = 'underline underline-offset-3'
   return (
     <Entry end={<LanguageMenu />}>
@@ -141,6 +150,11 @@ export function WelcomeContent({ invite }: { invite?: string }) {
           <Door />
         </div>
         <div>
+          {sender.data ? (
+            <p className="mb-2 text-[0.9375rem]/5 font-semibold break-words text-on-primary-container">
+              {s('invitedBy', { username: sender.data.username })}
+            </p>
+          ) : null}
           <h1 className="mb-4.5 text-2xl/7.5 font-bold text-balance md:text-[2.125rem]/10.5">
             {s('headline')}
           </h1>
@@ -170,7 +184,7 @@ export function WelcomeContent({ invite }: { invite?: string }) {
               {notice.text}
             </p>
           ) : null}
-          <SignIn invite={invite} failed={notice?.bad ?? false} />
+          <SignIn invite={invite} />
           <p className="mt-3 text-center text-[0.8125rem]/4.5 text-muted-foreground">
             <Trans
               t={s}

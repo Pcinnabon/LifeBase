@@ -3,6 +3,7 @@
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
+from app.models.invite import AppInvite
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
 from app.models.title import (
@@ -29,7 +30,13 @@ from app.models.user import (
     UserSection,
     UserSectionSetup,
 )
-from app.models.watchlist import Watchlist, WatchlistInvite, WatchlistMember, WatchlistRole
+from app.models.watchlist import (
+    Watchlist,
+    WatchlistInvitation,
+    WatchlistInvite,
+    WatchlistMember,
+    WatchlistRole,
+)
 from app.models.workout import (
     SKIP_STATUSES,
     WorkoutSession,
@@ -39,6 +46,7 @@ from app.models.workout import (
 
 __all__ = [
     "AllowedEmail",
+    "AppInvite",
     "AuthSession",
     "Base",
     "BodyWeight",
@@ -67,6 +75,7 @@ __all__ = [
     "UserSection",
     "UserSectionSetup",
     "Watchlist",
+    "WatchlistInvitation",
     "WatchlistInvite",
     "WatchlistLabel",
     "WatchlistMember",

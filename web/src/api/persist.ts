@@ -39,14 +39,16 @@ const SAVE_INTERVAL = 1000
 const SIGNED_OUT_CHANNEL = 'lifebase-session'
 const SIGNED_OUT_MESSAGE = 'signed-out'
 
-/** Answers not worth keeping offline: TMDB search results, nickname checks and invite
- * previews and lists (an invite works only online). */
+/** Answers not worth keeping offline: TMDB search results, nickname checks, invite links
+ * and whom to invite (that works only online). */
 function isNotSaved(path: string): boolean {
   return (
     path === getSearchMediaQueryKey()[0] ||
     path === getCheckUsernameAvailabilityQueryKey()[0] ||
     path.startsWith('/api/v1/invites/') ||
-    path.endsWith('/invites')
+    path.startsWith('/api/v1/app-invites') ||
+    path.endsWith('/invites') ||
+    path.endsWith('/people-to-invite')
   )
 }
 

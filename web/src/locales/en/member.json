@@ -92,6 +92,21 @@
   "leaveText": "Sign back in to access your data.",
   "leaveWaiting": "Unsynced changes will be lost. Stay signed in until sync finishes to keep them.",
   "stay": "Stay signed in",
+  "invite": {
+    "title": "Invite to LifeBase",
+    "text": "One person can use this link to join LifeBase. It doesn’t give access to watchlists.",
+    "create": "Create invite",
+    "full_one": "{{count}} link is open, the most allowed. Revoke it to create another.",
+    "full_other": "{{count}} links are open, the most allowed. Revoke one to create another.",
+    "active": "Active",
+    "noLinks": "No active links",
+    "revoked": "Invite revoked",
+    "joined": "Joined by your invitation",
+    "nobody": "Nobody yet",
+    "latest_one": "The latest is shown.",
+    "latest_other": "The latest {{count}} are shown.",
+    "linkTitle": "Invitation to LifeBase"
+  },
   "install": {
     "title": "Install the app",
     "done": "LifeBase is installed",

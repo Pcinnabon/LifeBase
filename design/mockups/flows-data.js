@@ -65,7 +65,7 @@ flow(
   "A1.loading|Первый вход|ON.start",
   "A1.loading|Уже в списке|H1.member W2",
   "A1.loading|Ссылка истекла|H1.expired",
-  "A4|В LifeBase|A4.app ON.start",
+  "A1.loading|Ссылка в LifeBase|H1.already",
 );
 section("Онбординг", "spark");
 flow(
@@ -126,8 +126,9 @@ flow(
 flow(
   "incoming",
   "Принять приглашение",
-  "H2 H1.invite H1.join H1.accepted",
-  "H1.invite|Ссылка истекла|H1.expired",
+  "H2 H1.invited H1.answer H1.accepted",
+  "H1.answer|Отклонить|H1.declined",
+  "H2|Нет тренировки|H1.invite",
 );
 flow(
   "order",
@@ -373,7 +374,13 @@ flow(
 flow(
   "share",
   "Пригласить в список",
-  "SHARE.list SHARE.invite SHARE.invite.link H1.join",
+  "SHARE.list SHARE.invite SHARE.invite.sent H1.answer",
+  "SHARE.invite|По никнейму|SHARE.invite.found SHARE.invite.waiting",
+  "SHARE.invite.found|Опечатка|SHARE.invite.nobody",
+  "SHARE.invite.found|Уже в списке|SHARE.invite.already",
+  "SHARE.invite|Знакомых нет|SHARE.invite.empty",
+  "SHARE.invite|Лимит|SHARE.invite.limit",
+  "SHARE.invite|По ссылке|SHARE.invite.link H1.join",
   "SHARE.invite|Отозвать|SHARE.invite.revoke",
   "SHARE.invite.link|Ссылка истекла|H1.expired",
 );

@@ -1,29 +1,20 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { Mail } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import {
   ErrorCode,
-  getGetCurrentUserQueryKey,
+  InviteKind,
   useAcceptInvite,
+  useGetInviteSender,
   usePreviewInvite,
   type InvitePreview,
 } from '@/api/generated'
 import { ApiError } from '@/api/http'
-import { Tone } from '@/components/Tone'
-import { showToast } from '@/components/toastStore'
+import { useCurrentUser } from '@/auth/session'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { UserAvatar } from '@/profile/UserAvatar'
-import { useRefreshWatchlists } from './cache'
+import { InviteWindow } from './InviteWindow'
+import { useJoined } from './useJoined'
 
 /** Router state of Today: the invitation to show over it. */
 export interface InviteState {
@@ -33,61 +24,6 @@ export interface InviteState {
 /** The link is used, revoked or too old, or the watchlist is gone. */
 function hasEnded(error: unknown): boolean {
   return error instanceof ApiError && error.code === ErrorCode.invite_not_found
-}
-
-function InviteWindow({
-  picture,
-  title,
-  who,
-  text,
-  error,
-  onClose,
-  children,
-}: {
-  picture?: ReactNode
-  title: string
-  who?: string
-  text?: string
-  error?: string
-  onClose: () => void
-  /** Buttons. */
-  children: ReactNode
-}) {
-  return (
-    <Tone section="watchlist">
-      <Dialog open onOpenChange={onClose}>
-        <DialogContent
-          className="text-center"
-          {...(who || text ? {} : { 'aria-describedby': undefined })}
-        >
-          {picture ?? (
-            <span className="mx-auto grid size-18 place-items-center rounded-full bg-tone-container text-on-tone-container">
-              <Mail aria-hidden="true" className="size-7" />
-            </span>
-          )}
-          <DialogTitle>{title}</DialogTitle>
-          {who || text ? (
-            <DialogDescription asChild>
-              <div className="-mt-2 grid gap-3">
-                {who ? (
-                  <p className="font-semibold break-words text-foreground">
-                    {who}
-                  </p>
-                ) : null}
-                {text ? <p>{text}</p> : null}
-              </div>
-            </DialogDescription>
-          ) : null}
-          {error ? (
-            <p role="alert" className="text-sm/5 text-destructive">
-              {error}
-            </p>
-          ) : null}
-          <DialogFooter>{children}</DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Tone>
-  )
 }
 
 function Invitation({
@@ -101,27 +37,9 @@ function Invitation({
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const refresh = useRefreshWatchlists()
   const { inviter, watchlist_name: name } = invite
-  const accept = useAcceptInvite({
-    mutation: {
-      onSuccess: async () => {
-        // Joining enables the watchlist section in the profile.
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: getGetCurrentUserQueryKey(),
-          }),
-          refresh(),
-        ])
-        onClose()
-        showToast({
-          section: 'watchlist',
-          text: t('invite.joined', { name }),
-        })
-      },
-    },
-  })
+  const joined = useJoined(name, onClose)
+  const accept = useAcceptInvite({ mutation: { onSuccess: joined } })
   const picture = inviter ? (
     <UserAvatar user={inviter} className="mx-auto size-18 text-2xl" />
   ) : undefined
@@ -186,6 +104,34 @@ function Ended({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** A link to LifeBase itself brings in new people only: a member does not use it up. */
+function AlreadyIn({
+  sender,
+  onClose,
+}: {
+  sender: string
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const { username } = useCurrentUser()
+  return (
+    <InviteWindow
+      brand
+      title={t('invite.alreadyIn')}
+      // Members try their own links too.
+      who={
+        sender === username
+          ? undefined
+          : t('invite.sender', { username: sender })
+      }
+      text={t('invite.stillWorks')}
+      onClose={onClose}
+    >
+      <Button onClick={onClose}>{t('invite.gotIt')}</Button>
+    </InviteWindow>
+  )
+}
+
 function OpenInvite({
   token,
   onClose,
@@ -194,19 +140,27 @@ function OpenInvite({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const preview = usePreviewInvite(token, { query: { retry: false } })
+  const sender = useGetInviteSender(token, { query: { retry: false } })
+  const toWatchlist = sender.data?.kind === InviteKind.watchlist
+  const preview = usePreviewInvite(token, {
+    query: { retry: false, enabled: toWatchlist },
+  })
+  const failed = sender.isError ? sender : preview.isError ? preview : null
+  if (sender.data?.kind === InviteKind.app) {
+    return <AlreadyIn sender={sender.data.username} onClose={onClose} />
+  }
   if (preview.data) {
     return <Invitation token={token} invite={preview.data} onClose={onClose} />
   }
-  if (hasEnded(preview.error)) return <Ended onClose={onClose} />
-  if (preview.isError) {
+  if (hasEnded(failed?.error)) return <Ended onClose={onClose} />
+  if (failed) {
     return (
       <InviteWindow
         title={t('loadFailed.title')}
-        text={errorMessage(t, preview.error)}
+        text={errorMessage(t, failed.error)}
         onClose={onClose}
       >
-        <Button onClick={() => void preview.refetch()}>
+        <Button onClick={() => void failed.refetch()}>
           {t('common.retry')}
         </Button>
         <Button variant="ghost" onClick={onClose}>
@@ -219,8 +173,7 @@ function OpenInvite({
   return null
 }
 
-/** An invitation to a watchlist over Today: who invites where, joining, or why the link
- * does not work. */
+/** An opened link over Today: who invites where, joining, or why the link does not work. */
 export function InviteDialog() {
   const navigate = useNavigate()
   const { search, state } = useLocation()

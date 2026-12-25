@@ -25,7 +25,7 @@ from app.schemas.errors import ErrorCode, ErrorResponse
 from app.services import google_oidc
 from app.services.auth_sessions import create_session
 from app.services.google_oidc import SignInError
-from app.services.invites import INVITE_PAGE_PATH, TOKEN_PATTERN, used_by
+from app.services.one_time_links import INVITE_PAGE_PATH, TOKEN_PATTERN, used_by
 from app.services.sign_in import resolve_user
 
 logger = logging.getLogger(__name__)
@@ -84,11 +84,11 @@ def start(
 ) -> RedirectResponse:
     """Send the browser to Google's sign-in page.
 
-    `invite`: the token of a watchlist invite the visitor arrived with. It is kept
-    through the sign-in: in the "invite" registration mode it lets a new person sign up
-    (they join the watchlist at once); otherwise the browser comes back to the invite
-    page to accept it. Too many attempts from one address return to the site with
-    `?sign_in_error=rate_limited`.
+    `invite`: the token of the link the visitor arrived with, to LifeBase or to a
+    watchlist. It is kept through the sign-in: in the "invite" registration mode it lets a
+    new person sign up (with a watchlist link they join the watchlist at once); otherwise
+    the browser comes back to the invite page to accept it. Too many attempts from one
+    address return to the site with `?sign_in_error=rate_limited`.
     """
     config = _configured(settings)
     if config is None:

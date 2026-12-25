@@ -8,19 +8,23 @@ them, always together. Functions do not commit: the caller does.
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Section,
     Title,
     TitleRating,
     TitleStatus,
     User,
     Watchlist,
+    WatchlistInvitation,
     WatchlistMember,
     WatchlistRole,
 )
+from app.services.profile import open_section
 
 # How many posters stand for a watchlist in the list of watchlists.
 RECENT_POSTERS = 3
@@ -28,6 +32,10 @@ RECENT_POSTERS = 3
 
 class WatchlistLimitError(Exception):
     """The user already owns as many watchlists as the settings allow."""
+
+
+class MemberLimitError(Exception):
+    """The watchlist already has as many members as the settings allow."""
 
 
 class MemberNotFoundError(Exception):
@@ -172,6 +180,46 @@ def list_watchlists(
         for watchlist, role, count in rows
     ]
     return views, total
+
+
+def is_waiting(moment: datetime) -> list[ColumnElement[bool]]:
+    """The invitation has no answer yet, has not expired and still leads somewhere."""
+    return [
+        WatchlistInvitation.closed_at.is_(None),
+        WatchlistInvitation.expires_at > moment,
+        WatchlistInvitation.watchlist_id.is_not(None),
+    ]
+
+
+def join_watchlist(
+    session: Session, watchlist_id: uuid.UUID, user: User, *, max_members: int, moment: datetime
+) -> WatchlistMember:
+    """Make an invited person a member and turn the watchlist section on for them.
+
+    A member stays as they are. An invitation to the same watchlist that still waits is
+    closed: whichever way they came in, there is nothing left to answer.
+    """
+    membership = get_membership(session, watchlist_id, user.id)
+    if membership is None:
+        if member_count(session, watchlist_id) >= max_members:
+            raise MemberLimitError
+        membership = WatchlistMember(
+            watchlist_id=watchlist_id, user_id=user.id, role=WatchlistRole.MEMBER
+        )
+        session.add(membership)
+        open_section(session, user, Section.WATCHLIST)
+    session.execute(
+        update(WatchlistInvitation)
+        .where(
+            WatchlistInvitation.watchlist_id == watchlist_id,
+            WatchlistInvitation.user_id == user.id,
+            WatchlistInvitation.closed_at.is_(None),
+        )
+        .values(closed_at=moment)
+        .execution_options(synchronize_session=False)
+    )
+    session.flush()
+    return membership
 
 
 def leave_watchlist(session: Session, watchlist: Watchlist, user_id: uuid.UUID) -> None:
