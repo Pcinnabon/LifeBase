@@ -86,3 +86,8 @@ per-frame control in the enlarged view. Selection previews never write an
 onboarding draft. Illustration gestures use the shared motion tokens and
 settle back to the unmodified SVG. The flag of a finished day waves in an
 endless loop. Reduced motion leaves the drawing still.
+
+### Planner
+
+`planner-variants.html` stands apart from the boards: four variants of the main screen of
+the section Planner, on a phone and on a computer. The first is built as a test version.
