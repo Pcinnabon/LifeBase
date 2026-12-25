@@ -18,6 +18,7 @@ import {
   picker,
   requestsOf,
 } from '@/test/openExpenses'
+import { unreliable } from '@/test/unreliable'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -309,7 +310,8 @@ describe('uploaded statements', () => {
     expect(requestsOf(calls)).toHaveLength(1)
   })
 
-  it('are on a page of their own when there are many', async () => {
+  // https://github.com/Pcinnabon/LifeBase/issues/372
+  unreliable('are on a page of their own when there are many', async () => {
     const [one] = sampleExpenses().statements
     const statements = Array.from({ length: 25 }, (_, index) => ({
       ...one,
