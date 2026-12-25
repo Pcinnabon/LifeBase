@@ -17,6 +17,7 @@
     "skip": "Skip",
     "mine": "My sections",
     "available": "Available",
+    "trial": "Beta",
     "enableFailed": "Could not enable {{name}}.",
     "disableFailed": "Could not disable section.",
     "reconnect": "Reconnect to enable a section"

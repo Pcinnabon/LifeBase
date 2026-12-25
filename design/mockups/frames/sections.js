@@ -127,7 +127,10 @@
           resume = s === 10 && !i;
         return h(
           (resume || on ? "enabled" : "available") + "." + tone,
-          name,
+          name +
+            (tone === "expenses"
+              ? " " + h("badge.trial", r("Тестовый режим", "Beta"))
+              : ""),
           resume ? r("Продолжить настройку", "Continue setup") : desc,
           r("Включить", "Enable"),
           off,

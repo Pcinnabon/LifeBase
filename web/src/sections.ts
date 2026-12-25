@@ -9,6 +9,8 @@ import type { Section as SectionId } from '@/api/generated'
 
 interface SectionOptions {
   icon: LucideIcon
+  /** Still tried out by the members: the lists of sections say so. */
+  trial?: boolean
 }
 
 /** The API id also selects the design token scope and translation namespace. */
@@ -18,6 +20,7 @@ function defineSection<T extends SectionId>(id: T, options: SectionOptions) {
     id,
     path,
     icon: options.icon,
+    trial: options.trial ?? false,
     title: `sections.${id}.title` as const,
     summary: `sections.${id}.summary` as const,
     /** What stays after the section is disabled. */
@@ -35,7 +38,10 @@ export const workouts = {
 
 export const health = defineSection('health', { icon: Activity })
 
-export const expenses = defineSection('expenses', { icon: Wallet })
+export const expenses = defineSection('expenses', {
+  icon: Wallet,
+  trial: true,
+})
 
 export const SECTIONS = [watchlist, workouts, health, expenses] as const
 export type Section = (typeof SECTIONS)[number]

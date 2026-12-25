@@ -72,3 +72,18 @@
 .sc-days button[aria-pressed="true"]:focus-visible {
   outline-color: var(--focus);
 }
+/* A section the members still try out. */
+.sc-trial {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin-left: 4px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 600;
+  font-style: normal;
+  white-space: nowrap;
+}
