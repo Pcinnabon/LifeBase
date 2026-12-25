@@ -6,7 +6,7 @@ Money that left an account is negative, money that came is positive.
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -26,7 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
-from app.models.common import Timestamps, UUIDPrimaryKey, str_enum
+from app.models.common import Timestamps, UTCDateTime, UUIDPrimaryKey, str_enum, utc_now
 
 EXPENSE_NAME_MAX_LENGTH = 200
 EXPENSE_NOTE_MAX_LENGTH = 500
@@ -59,12 +59,14 @@ class ExpenseReview(StrEnum):
     PERSON = "person"
     # Money that came from somebody new: is it income?
     SENDER = "sender"
+    # Cash from an ATM: is it spent at once, or are the purchases written down?
+    CASH = "cash"
     # The parser does not know this operation of the bank.
     OPERATION = "operation"
 
 
 class ExpenseBank(UUIDPrimaryKey, Timestamps, Base):
-    """A bank a member has taught the section: how its statements are laid out."""
+    """A bank a member has added: how its statements are laid out."""
 
     __tablename__ = "expense_banks"
 
@@ -95,7 +97,10 @@ class ExpenseStatement(UUIDPrimaryKey, Timestamps, Base):
     """An uploaded statement: what came of it. The file itself is not kept."""
 
     __tablename__ = "expense_statements"
-    __table_args__ = (Index("ix_expense_statements_user_id_created_at", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_expense_statements_user_id_created_at", "user_id", "created_at"),
+        Index("ix_expense_statements_user_id_period_last", "user_id", "period_last"),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     account_id: Mapped[uuid.UUID] = mapped_column(
@@ -106,10 +111,12 @@ class ExpenseStatement(UUIDPrimaryKey, Timestamps, Base):
     added: Mapped[int] = mapped_column(Integer)
     # Rows that were here already, from an overlapping statement.
     repeated: Mapped[int] = mapped_column(Integer)
-    # Rows with a date that the parser could not read.
+    # Rows that could not be read when the member chose to add it as it was.
     unread: Mapped[int] = mapped_column(Integer)
-    # The bank's own totals agree with the rows; null when the statement has none.
-    totals_match: Mapped[bool | None] = mapped_column(Boolean)
+    # How far the rows are from the bank's own total: zero when they agree, above zero when
+    # so much is missing. Null when the statement has no totals.
+    gap_minor: Mapped[int | None] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3))
 
 
 class ExpenseCategory(UUIDPrimaryKey, Timestamps, Base):
@@ -136,6 +143,7 @@ class ExpenseTransaction(UUIDPrimaryKey, Timestamps, Base):
         Index("ix_expense_transactions_user_id_date", "user_id", "date"),
         Index("ix_expense_transactions_user_id_key", "user_id", "key"),
         Index("ix_expense_transactions_user_id_review", "user_id", "review"),
+        Index("ix_expense_transactions_user_id_answer_id", "user_id", "answer_id"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
@@ -170,6 +178,8 @@ class ExpenseTransaction(UUIDPrimaryKey, Timestamps, Base):
     pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     cash: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     fingerprint: Mapped[str | None] = mapped_column(String(64))
+    # The answer that settled it last, so the answer can be taken back. Not a key of a table.
+    answer_id: Mapped[uuid.UUID | None] = mapped_column()
 
 
 class ExpenseRule(UUIDPrimaryKey, Timestamps, Base):
@@ -187,6 +197,10 @@ class ExpenseRule(UUIDPrimaryKey, Timestamps, Base):
     category_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("expense_categories.id", ondelete="SET NULL"), index=True
     )
+    # When the member gave this answer or changed it.
+    answered_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # The answer that made it: taken back, it takes the rule with it.
+    answer_id: Mapped[uuid.UUID | None] = mapped_column()
 
 
 class ExpenseReceipt(UUIDPrimaryKey, Timestamps, Base):

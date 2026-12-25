@@ -34,7 +34,7 @@ LINE_LENGTH = 120
 
 
 @cache
-def _text(name: str, locale: Locale) -> str:
+def text_of_locale(name: str, locale: Locale) -> str:
     path = TEXTS_DIR / name.format(locale=locale)
     if not path.exists():
         path = TEXTS_DIR / name.format(locale=FALLBACK_LOCALE)
@@ -42,8 +42,11 @@ def _text(name: str, locale: Locale) -> str:
 
 
 def filled_text(name: str, locale: Locale, **parts: str) -> str:
-    text = _text(name, locale)
-    for key, part in {"format_rules": _text("format.{locale}.md", locale), **parts}.items():
+    text = text_of_locale(name, locale)
+    for key, part in {
+        "format_rules": text_of_locale("format.{locale}.md", locale),
+        **parts,
+    }.items():
         text = text.replace("{{" + key + "}}", part)
     return text + "\n"
 
@@ -81,19 +84,19 @@ def _program_json(program: Program) -> str:
             for stage in variant["stages"]:
                 # Left out in a stored document, but the rules speak about it.
                 stage["required"] = stage.get("required", True)
-    return _lines(data, "")
+    return json_lines(data, "")
 
 
-def _lines(value: Any, indent: str) -> str:
+def json_lines(value: Any, indent: str) -> str:
     """JSON with short pieces on one line: an exercise takes one or two."""
     line = json.dumps(value, ensure_ascii=False)
     if len(line) + len(indent) <= LINE_LENGTH or not isinstance(value, dict | list):
         return line
     deeper = indent + "  "
     if isinstance(value, dict):
-        parts = [f"{json.dumps(key)}: {_lines(item, deeper)}" for key, item in value.items()]
+        parts = [f"{json.dumps(key)}: {json_lines(item, deeper)}" for key, item in value.items()]
     else:
-        parts = [_lines(item, deeper) for item in value]
+        parts = [json_lines(item, deeper) for item in value]
     inside = ",\n".join(deeper + part for part in parts)
     opening, closing = "{}" if isinstance(value, dict) else "[]"
     return f"{opening}\n{inside}\n{indent}{closing}"
@@ -137,7 +140,7 @@ def _results(session: Session, program: Program, today: date) -> _Results:
 
 
 def _results_text(program: Program, results: _Results, locale: Locale) -> str:
-    words = json.loads(_text("results.{locale}.json", locale))
+    words = json.loads(text_of_locale("results.{locale}.json", locale))
     document = document_of(program.current)
 
     def day(value: date) -> str:

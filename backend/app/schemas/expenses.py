@@ -18,6 +18,7 @@ from app.models.expense import (
 )
 from app.schemas.bank_template import BankTemplate
 from app.schemas.pagination import PageInfo
+from app.services.expenses.statements import LineProblem
 
 # A limit no real purchase reaches; it keeps the sums far from the size of the column.
 MAX_MINOR = 10**13
@@ -26,6 +27,8 @@ MAX_QUANTITY = 10**6
 MAX_RECEIPTS = 100
 MAX_RECEIPT_ITEMS = 500
 MAX_ANSWER_LENGTH = 1_000_000
+# It travels in a form together with the statement, where a field holds 1 MB.
+MAX_FIX_LENGTH = 300_000
 
 Name = Annotated[
     str,
@@ -67,6 +70,12 @@ class ExpenseIcon(StrEnum):
     SPORT = "sport"
     TOOLS = "tools"
     DOTS = "dots"
+
+
+_GAP = (
+    "How far the operations are from the bank's own total: 0 when they agree, above 0 when so "
+    "much is missing, below when so much was read twice or wrong. Null: it printed none."
+)
 
 
 class ExpenseCategoryResponse(BaseModel):
@@ -122,6 +131,11 @@ class ExpenseTransactionResponse(BaseModel):
     pending: bool = Field(description="The bank has not confirmed it yet.")
     cash: bool
     items_count: int = Field(default=0, description="Products of its receipt.")
+    found_product: str | None = Field(
+        default=None,
+        description="With `q`: the product of its receipt it was found by, when nothing else "
+        "of it has the words.",
+    )
 
 
 class ExpenseTransactionPage(PageInfo):
@@ -153,6 +167,10 @@ class ExpenseReceiptResponse(BaseModel):
 
 
 class ExpenseTransactionDetails(ExpenseTransactionResponse):
+    alike: int = Field(
+        description="Other transactions of the same shop or person that hold the same answer: "
+        "`past` changes them too."
+    )
     account_name: str | None
     account_digits: str | None
     receipt: ExpenseReceiptResponse | None
@@ -200,8 +218,9 @@ class ExpenseSuggestions(BaseModel):
 class ExpenseTransactionUpdate(BaseModel):
     """Only the fields sent change. The date, the sum and the item change only in a manual
     one, and only there the name can be emptied, when there is an item. With
-    `remember` the kind, the category and the name also become the rule for the same shop or
-    person."""
+    `remember` the kind, the category and the name also become the answer about the same shop
+    or person, for open transactions and the ones to come; with `past` as well, also for those
+    that hold the answer this one had."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -213,6 +232,7 @@ class ExpenseTransactionUpdate(BaseModel):
     date: Date | None = None
     amount_minor: PositiveMinor | None = None
     remember: bool = False
+    past: bool = Field(default=False, description="Only together with `remember`.")
 
 
 class ExpenseStatementResponse(BaseModel):
@@ -224,21 +244,101 @@ class ExpenseStatementResponse(BaseModel):
     period_last: Date | None
     added: int
     repeated: int = Field(description="Rows an earlier statement had already.")
-    unread: int = Field(description="Rows the parser could not read.")
-    totals_match: bool | None = Field(
-        description="The bank's own totals agree with the rows; null: it printed none."
-    )
+    unread: int = Field(description="Rows that could not be read when it was added as it was.")
+    gap_minor: int | None = Field(description=_GAP)
+    currency: str
 
 
 class ExpenseStatementPage(PageInfo):
     items: list[ExpenseStatementResponse]
 
 
-class ExpenseImportResponse(BaseModel):
-    """One upload can hold statements of several cards."""
+class ExpenseImportStatus(StrEnum):
+    ADDED = "added"
+    # Not everything was read: nothing is stored until the member decides.
+    PARTLY = "partly"
 
-    statements: list[ExpenseStatementResponse]
-    to_review: int = Field(description="Added rows the member is asked about.")
+
+class ExpenseUnreadLine(BaseModel):
+    """A line of the statement that is not among the operations. It is never stored."""
+
+    text: str = Field(description="As printed, without long numbers.")
+    problem: LineProblem
+
+
+class ExpenseImportResponse(BaseModel):
+    """What came of a file. One file can hold statements of several cards."""
+
+    status: ExpenseImportStatus
+    account_name: str
+    last_digits: list[str]
+    first: Date | None
+    last: Date | None
+    count: int = Field(description="Operations that were read.")
+    added: int = Field(description="New ones; 0: everything was here already.")
+    repeated: int
+    to_review: int = Field(description="Added ones the member is asked about.")
+    questions: int = Field(description="Questions that are open now.")
+    gap_minor: int | None = Field(description=_GAP)
+    currency: str
+    lines: list[ExpenseUnreadLine] = Field(description="What could not be read, the first 100.")
+    lines_total: int
+    request: str | None = Field(
+        description="A text for any assistant, in the member's language, that asks to find what "
+        "is missing: `POST /expenses/statements/check` reads the answer. Null when everything "
+        "was read, or when an assistant cannot help."
+    )
+
+
+class ExpenseFixProblem(StrEnum):
+    NO_JSON = "no_json"
+    CUT = "cut"
+    BROKEN = "broken"
+    # JSON without operations or a template.
+    FOREIGN = "foreign"
+    # A template with `mistakes`.
+    INVALID = "invalid"
+    TOO_MANY = "too_many"
+    # The answer has nothing that was not read already, or nothing the statement has.
+    NOTHING_NEW = "nothing_new"
+
+
+class ExpenseFoundRow(BaseModel):
+    """An operation of an assistant's answer."""
+
+    date: Date
+    amount_minor: int
+    currency: str
+    name: str
+
+
+class ExpenseStatementCheck(BaseModel):
+    """What an assistant's answer adds to a statement. Nothing of it is stored."""
+
+    problem: ExpenseFixProblem | None = None
+    line: int | None = Field(default=None, description="The line of broken JSON, from 1.")
+    mistakes: list[str] = Field(
+        default=[], description="Where and what is wrong in the template, for the assistant."
+    )
+    whole: bool = Field(default=False, description="Nothing is missing any more.")
+    found: list[ExpenseFoundRow] = Field(default=[], description="The first 100.")
+    found_total: int = 0
+    refused: list[ExpenseFoundRow] = Field(
+        default=[],
+        description="Operations the statement does not have, or that lead away from the "
+        "bank's total. The first 100.",
+    )
+    gap_minor: int | None = Field(default=None, description=_GAP)
+    currency: str = "KZT"
+    lines: list[ExpenseUnreadLine] = Field(
+        default=[], description="What still could not be read, the first 100."
+    )
+    lines_total: int = 0
+    seen: str = Field(
+        default="",
+        description="For a bank of the member's own: the start of the file as the section sees "
+        "it, without long numbers.",
+    )
 
 
 class ExpenseBankResponse(BaseModel):
@@ -302,10 +402,12 @@ class ExpenseBankCheck(BaseModel):
     currency: str = "KZT"
     first: Date | None = None
     last: Date | None = None
-    unread: int = Field(default=0, description="Rows with a date but without a sum.")
-    totals_match: bool | None = Field(
-        default=None, description="Agrees with the bank's own totals; null: none were found."
+    whole: bool = Field(default=False, description="Everything was read and adds up.")
+    lines: list[ExpenseUnreadLine] = Field(
+        default=[], description="What could not be read, the first 100."
     )
+    lines_total: int = 0
+    gap_minor: int | None = Field(default=None, description=_GAP)
     seen: str = Field(
         default="",
         description="The start of the file as the section sees it, without long numbers: an "
@@ -442,6 +544,12 @@ class ExpenseReceiptsAdded(BaseModel):
     to_review: int = Field(description="Questions of the section that are open now.")
 
 
+class ExpenseAskedTransaction(BaseModel):
+    id: uuid.UUID
+    date: Date
+    amount_minor: int
+
+
 class ExpenseQuestionResponse(BaseModel):
     about: ExpenseReview
     key: str
@@ -452,47 +560,42 @@ class ExpenseQuestionResponse(BaseModel):
     currency: str
     last_date: Date
     suggested_category_id: uuid.UUID | None
-
-
-class ExpenseProductQuestion(BaseModel):
-    product_id: uuid.UUID
-    seller: str
-    date: Date
-    total_minor: int
-    currency: str
+    transactions: list[ExpenseAskedTransaction] = Field(
+        description="The latest 50, the earliest of them first. Each can be answered alone."
+    )
 
 
 class ExpenseQuestionPage(PageInfo):
     items: list[ExpenseQuestionResponse]
-    products: list[ExpenseProductQuestion] = Field(
-        description="Products whose receipt has no name; all of them, on every page."
-    )
 
 
 class ExpenseAnswer(BaseModel):
-    """What to do with everything that has this key, now and later."""
+    """What to do with every open transaction that has this key, and with the next ones."""
 
     model_config = ConfigDict(extra="forbid")
 
     key: Key
     kind: ExpenseKind
-    category_id: uuid.UUID | None = None
+    category_id: uuid.UUID | None = Field(
+        default=None, description="Needed for spending, but not for cash."
+    )
     name: Name | None = Field(default=None, description="Instead of the bank's name.")
+    note: Note | None = Field(default=None, description="What for: a note on these transactions.")
     remember: bool = Field(default=True, description="False: ask again next time.")
-
-    @model_validator(mode="after")
-    def _category_of_spending(self) -> Self:
-        if self.kind is ExpenseKind.EXPENSE and self.category_id is None:
-            raise ValueError("spending needs a category")
-        return self
+    transaction_id: uuid.UUID | None = Field(
+        default=None, description="Answer about this one only; the others stay open."
+    )
 
 
 class ExpenseAnswered(BaseModel):
+    id: uuid.UUID = Field(description="`DELETE /expenses/answers/{answer_id}` takes it back.")
     updated: int = Field(description="Transactions that changed.")
     left: int = Field(description="Questions that remain.")
 
 
 class ExpenseRuleResponse(BaseModel):
+    """An answer the section remembers."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -501,6 +604,25 @@ class ExpenseRuleResponse(BaseModel):
     name: str
     kind: ExpenseKind
     category_id: uuid.UUID | None
+    answered_at: datetime
+    settled: int = Field(default=0, description="Transactions that hold this answer.")
+
+
+class ExpenseRuleUpdate(BaseModel):
+    """Another answer about the same shop or person."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: ExpenseKind
+    category_id: uuid.UUID | None = None
+    past: bool = Field(
+        default=False, description="Also change the transactions that hold the old answer."
+    )
+
+
+class ExpenseRuleChanged(BaseModel):
+    rule: ExpenseRuleResponse
+    updated: int = Field(description="Past transactions that changed.")
 
 
 class ExpenseRulePage(PageInfo):
@@ -549,7 +671,12 @@ class ExpenseOverview(BaseModel):
     recurring: list[ExpenseRecurring]
     other_currencies: list[ExpenseOtherCurrency]
     questions: int = Field(description="How many things the member is asked about.")
+    transactions: int = Field(
+        description="How many the month has, with transfers and open questions."
+    )
     empty: bool = Field(description="The member has nothing in the section yet.")
+    last_month: Month | None = Field(description="The last one with transactions.")
+    statement_month: Month | None = Field(description="The last one a statement is for.")
 
 
 class ExpenseProductPeriod(StrEnum):
@@ -567,6 +694,8 @@ class ExpenseProductResponse(BaseModel):
     quantity: float
     purchases: int
     last_date: Date
+    last_seller: str = Field(description="Empty after a manual entry without a place.")
+    last_price_minor: int = Field(description="Of one, the last time it was bought.")
     currency: str
 
 

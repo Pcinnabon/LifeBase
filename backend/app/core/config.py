@@ -126,8 +126,8 @@ class Settings(BaseSettings):
     rate_limit_feedback: RateLimit = Limit(10, timedelta(days=1))
     # Title searches per user (the site searches while the user types, with a pause).
     rate_limit_media_search: RateLimit = Limit(60, timedelta(minutes=1))
-    # Bank statements uploaded per user: reading a long PDF takes seconds.
-    rate_limit_statements: RateLimit = Limit(30, timedelta(hours=1))
+    # Bank statements read per user, tries included: a long PDF takes seconds.
+    rate_limit_statements: RateLimit = Limit(60, timedelta(hours=1))
     # Receipts asked from a fiscal operator per user.
     rate_limit_receipts: RateLimit = Limit(60, timedelta(hours=1))
 

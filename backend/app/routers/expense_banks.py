@@ -11,9 +11,16 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import ApiError
-from app.core.rate_limiting import RATE_LIMIT_RESPONSE, limit_per_user
 from app.core.security import CurrentUser
 from app.models import ExpenseBank
+from app.routers.expense_statements import (
+    FILE_RESPONSES,
+    MAX_SHOWN,
+    file_error,
+    limit_statements,
+    read_file,
+    shown_lines,
+)
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.expenses import (
     ExpenseBankCheck,
@@ -26,11 +33,7 @@ from app.schemas.expenses import (
 )
 from app.services.expenses import banks
 from app.services.expenses.learning import meaning_of
-from app.services.expenses.statements import (
-    MAX_STATEMENT_BYTES,
-    StatementError,
-    StatementLockedError,
-)
+from app.services.expenses.statements import StatementError
 from app.services.json_answers import UnreadableError
 
 router = APIRouter(prefix="/expenses/banks", tags=["expenses"])
@@ -40,10 +43,6 @@ Responses = dict[int | str, dict[str, Any]]
 
 # Far more than the longest template.
 MAX_TEMPLATE_LENGTH = 50_000
-_SHOWN = 100
-
-# Reading a file costs the same as an upload, so both share one limit.
-_limit_statements = limit_per_user("statements", lambda settings: settings.rate_limit_statements)
 
 NOT_FOUND: Responses = {
     404: {
@@ -89,16 +88,8 @@ def get_my_bank_request(user: CurrentUser) -> ExpenseBankRequest:
     "/check",
     response_model=ExpenseBankCheck,
     operation_id="check_expense_bank",
-    dependencies=[Depends(_limit_statements)],
-    responses={
-        400: {
-            "model": ErrorResponse,
-            "description": "Not a PDF (code: statement_unknown), or it asks for a password "
-            "(code: statement_locked)",
-        },
-        413: {"model": ErrorResponse, "description": "Over 10 MB (code: file_too_large)"},
-        **RATE_LIMIT_RESPONSE,
-    },
+    dependencies=[Depends(limit_statements)],
+    responses=FILE_RESPONSES,
 )
 async def check_my_bank(
     file: UploadFile,
@@ -115,17 +106,14 @@ async def check_my_bank(
         return ExpenseBankCheck(problem=ExpenseBankProblem.FOREIGN)
     except banks.InvalidError as error:
         return ExpenseBankCheck(problem=ExpenseBankProblem.INVALID, mistakes=error.mistakes)
-    data = await file.read(MAX_STATEMENT_BYTES + 1)
-    if len(data) > MAX_STATEMENT_BYTES:
-        raise ApiError(413, ErrorCode.FILE_TOO_LARGE)
+    data = await read_file(file)
     try:
         tried = await run_in_threadpool(banks.try_template, read, data)
-    except StatementLockedError:
-        raise ApiError(400, ErrorCode.STATEMENT_LOCKED) from None
-    except StatementError:
-        raise ApiError(400, ErrorCode.STATEMENT_UNKNOWN) from None
+    except StatementError as error:
+        raise file_error(error) from None
     parsed = tried.parsed
-    meanings = [(row, meaning_of(parsed.bank, row)) for row in parsed.rows[:_SHOWN]]
+    lines, lines_total = shown_lines([parsed])
+    meanings = [(row, meaning_of(parsed.bank, row)) for row in parsed.rows[:MAX_SHOWN]]
     return ExpenseBankCheck(
         problem=None if parsed.rows else ExpenseBankProblem.NOTHING_READ,
         template=tried.template,
@@ -145,8 +133,10 @@ async def check_my_bank(
         currency=tried.template.currency,
         first=parsed.first,
         last=parsed.last,
-        unread=parsed.unread,
-        totals_match=parsed.totals_match,
+        whole=bool(parsed.rows) and parsed.is_whole,
+        lines=lines,
+        lines_total=lines_total,
+        gap_minor=parsed.gap_minor,
         seen=tried.seen,
     )
 
@@ -169,22 +159,6 @@ def add_my_bank(body: ExpenseBankWrite, user: CurrentUser, db: Db) -> ExpenseBan
         bank = banks.add_bank(db, user, body.template)
     except banks.BankLimitError:
         raise ApiError(409, ErrorCode.EXPENSE_BANK_LIMIT_REACHED) from None
-    db.commit()
-    return _bank(bank)
-
-
-@router.put(
-    "/{bank_id}",
-    response_model=ExpenseBankResponse,
-    operation_id="change_expense_bank",
-    responses=NOT_FOUND,
-)
-def change_my_bank(
-    bank_id: uuid.UUID, body: ExpenseBankWrite, user: CurrentUser, db: Db
-) -> ExpenseBankResponse:
-    """Put another template in place of the bank's: its statements look different now."""
-    bank = _own(db, user, bank_id)
-    banks.change_bank(db, user, bank, body.template)
     db.commit()
     return _bank(bank)
 

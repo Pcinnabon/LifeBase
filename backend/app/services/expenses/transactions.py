@@ -14,7 +14,6 @@ from app.models import (
     ExpenseProduct,
     ExpenseReceipt,
     ExpenseReceiptItem,
-    ExpenseReview,
     ExpenseTransaction,
     User,
 )
@@ -113,6 +112,33 @@ def items_counts(session: Session, user: User, ids: Sequence[uuid.UUID]) -> dict
     return {transaction_id: count for transaction_id, count in rows}
 
 
+def found_products(
+    session: Session, user: User, rows: Sequence[ExpenseTransaction], search: str
+) -> dict[uuid.UUID, str]:
+    """The product a search has found a transaction by, when its own words do not say why it
+    is there."""
+    words = search.lower()
+    silent = [
+        row.id
+        for row in rows
+        if not any(words in (text or "").lower() for text in (row.name, row.details, row.note))
+    ]
+    if not silent:
+        return {}
+    found = session.execute(
+        select(ExpenseReceipt.transaction_id, func.min(ExpenseProduct.name))
+        .join(ExpenseReceiptItem, ExpenseReceiptItem.receipt_id == ExpenseReceipt.id)
+        .join(ExpenseProduct, ExpenseProduct.id == ExpenseReceiptItem.product_id)
+        .where(
+            ExpenseReceipt.user_id == user.id,
+            ExpenseReceipt.transaction_id.in_(silent),
+            func.lower(ExpenseProduct.name).like(_pattern(search), escape="\\"),
+        )
+        .group_by(ExpenseReceipt.transaction_id)
+    )
+    return {transaction_id: name for transaction_id, name in found if name}
+
+
 def item_names(
     session: Session, user: User, rows: Sequence[ExpenseTransaction]
 ) -> dict[uuid.UUID, str | None]:
@@ -173,13 +199,3 @@ def account_of(
 def signed(kind: ExpenseKind, amount_minor: int) -> int:
     """A sum the member typed, without a sign: which way the money went follows the kind."""
     return amount_minor if kind in {ExpenseKind.INCOME, ExpenseKind.REFUND} else -amount_minor
-
-
-def about_of(transaction: ExpenseTransaction) -> ExpenseReview:
-    """What a rule made from this transaction is about, by its key."""
-    prefix = (transaction.key or "").partition(":")[0]
-    return {
-        "to": ExpenseReview.PERSON,
-        "from": ExpenseReview.SENDER,
-        "word": ExpenseReview.OPERATION,
-    }.get(prefix, ExpenseReview.MERCHANT)

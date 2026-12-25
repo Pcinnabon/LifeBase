@@ -32,6 +32,11 @@ def key_of(prefix: str, text: str) -> str:
     return f"{prefix}:{' '.join(words)}"[:250]
 
 
+def shop_key(name: str) -> str:
+    """The same shop with its address on the internet and without it: "Shop.com"."""
+    return key_of("shop", re.sub(r"\.(?:com|kz|ru|net|org)\b", " ", name, flags=re.IGNORECASE))
+
+
 @cache
 def _hints(of: str) -> list[tuple[str, re.Pattern[str]]]:
     # A shop is hinted by the start of a word, a product only by a whole one: a grape begins

@@ -9,10 +9,11 @@ operation nobody knows yet, and the member is asked about it once.
 import io
 import re
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
+from functools import partial
 from time import monotonic
 from typing import Any
 
@@ -21,12 +22,19 @@ from pdfminer.pdfdocument import PDFPasswordIncorrect
 from pdfplumber.page import Page as PdfPage
 from pdfplumber.utils.exceptions import PdfminerException
 
-from app.services.expenses.formats import load_format, squeeze
+from app.services.expenses.formats import cut, load_format, squeeze
+from app.services.expenses.sums import hide_numbers, is_misprinted, sums_in
+from app.services.expenses.totals import total_gap as compare_totals
 
 MAX_STATEMENT_BYTES = 10 * 1024 * 1024
 MAX_PAGES = 200
 MAX_SECONDS = 40
 FORMATS = ("freedom",)
+MAX_LINE = 200
+CUT = "\0"
+SIGNS = {"\u20b8": "KZT", "$": "USD", "\u20ac": "EUR", "\u20bd": "RUB"}
+# More lines with one sum say nothing about the one that is missing.
+MAX_LACKING = 3
 
 DATE = r"\d{2}\.\d{2}\.\d{4}"
 AMOUNT = re.compile(r"([+\-\u2212])\s*(\d[\d\s,]*(?:\.\d{1,2})?)")
@@ -41,6 +49,14 @@ class StatementError(Exception):
 
 class StatementLockedError(StatementError):
     """The file asks for a password."""
+
+
+class StatementNoTextError(StatementError):
+    """A scan or a photo: pictures of pages, no words."""
+
+
+class StatementEmptyError(StatementError):
+    """A statement of this bank, with no operations in it."""
 
 
 class Operation(StrEnum):
@@ -70,6 +86,27 @@ class StatementRow:
     details: str
 
 
+class LineProblem(StrEnum):
+    """Why a line of a statement is not among its operations."""
+
+    # Letters among the digits of its sum.
+    MISPRINTED = "misprinted"
+    NO_SUM = "no_sum"
+    # A day the calendar does not have.
+    NO_DATE = "no_date"
+    # Its sum is exactly what the bank's total lacks.
+    LACKING = "lacking"
+
+
+@dataclass(frozen=True)
+class UnreadLine:
+    """Shown to the member once and never stored or logged."""
+
+    text: str
+    problem: LineProblem
+    day: date | None = None
+
+
 @dataclass
 class ParsedStatement:
     bank: str
@@ -78,9 +115,33 @@ class ParsedStatement:
     first: date | None
     last: date | None
     rows: list[StatementRow] = field(default_factory=list)
-    # Rows that start with a date but have no amount the parser can read.
-    unread: int = 0
-    totals_match: bool | None = None
+    lines: list[UnreadLine] = field(default_factory=list)
+    # How far the rows are from the bank's own totals: above zero, so much is missing; below,
+    # so much was read twice or wrong. Null when the bank printed no totals.
+    gap_minor: int | None = None
+    # The same for other rows of this statement: what an assistant has found is tried by it.
+    gap_of: Callable[[Sequence[StatementRow]], int | None] = field(
+        default=lambda rows: None, repr=False
+    )
+    # The currency of the bank's totals, when it is known: the gap is in it.
+    total_currency: str = ""
+    # Its words, while the request lasts: what an assistant has found must be among them.
+    text: str = field(default="", repr=False)
+
+    @property
+    def is_whole(self) -> bool:
+        return not self.lines and not self.gap_minor
+
+    @property
+    def period(self) -> tuple[date | None, date | None]:
+        """What the bank printed, or the days of the operations."""
+        days = [row.date for row in self.rows]
+        return self.first or min(days, default=None), self.last or max(days, default=None)
+
+    @property
+    def currency(self) -> str:
+        """Of its sums as a whole."""
+        return self.total_currency or (self.rows[0].currency if self.rows else "KZT")
 
 
 @dataclass(frozen=True)
@@ -110,7 +171,7 @@ def parse_day(text: str) -> date | None:
 def to_minor(text: str) -> int | None:
     """ "-7,560.00" as -756000. The bank parts thousands with commas."""
     match = AMOUNT.search(text)
-    if match is None:
+    if match is None or is_misprinted(text, cell=True):
         return None
     whole, _, part = re.sub(r"[\s,]", "", match[2]).partition(".")
     value = int(whole) * 100 + int(part.ljust(2, "0") or 0)
@@ -146,6 +207,8 @@ def read_pdf(data: bytes) -> list[Page]:
         if any(isinstance(cause, PDFPasswordIncorrect) for cause in error.args):
             raise StatementLockedError from None
         raise StatementError from None
+    if not any(page.text.strip() for page in pages):
+        raise StatementNoTextError
     return pages
 
 
@@ -156,8 +219,10 @@ def parse_statements(data: bytes, name: str = FORMATS[0]) -> list[ParsedStatemen
     words = load_format(name)
     if any(mark in text for mark in words["marks"]) and words["statement"] in text:
         found = parse_text(words, text, pages)
-        if any(card.rows or card.first for card in found):
-            return found
+        if with_rows := [card for card in found if card.rows or card.lines]:
+            return with_rows
+        if found:
+            raise StatementEmptyError
     raise StatementError
 
 
@@ -169,7 +234,7 @@ def parse_text(
     cards = [(card, part) for part in parts if (card := _header(words, part)) is not None]
     result = []
     for card, part in cards:
-        listed = _text_rows(words, part, card)
+        listed = _text_rows(words, part)
         if pages and len(cards) == 1:
             # Cells keep long details with their row; plain text can mix the rows. The way
             # that finds the most rows is the one that suits this file.
@@ -177,9 +242,65 @@ def parse_text(
             columns = list(_rows_of(words, _aligned(words, pages)))
             listed = max(tables, columns, listed, key=len)
         card.rows = listed
-        card.totals_match = _check_totals(words, part, card.rows)
+        card.text = part
+        printed, sign = _printed(words, part)
+        card.total_currency = sign
+        card.gap_of = partial(_gap, printed, card.currency)
+        card.gap_minor = card.gap_of(listed)
+        body = re.split(r"\s+".join(map(re.escape, words["columns"])), part, maxsplit=1)[-1]
+        card.lines = _unread(words, body, card.gap_minor)
+        if not card.lines:
+            card.lines = lacking_lines(body.splitlines(), card.gap_minor, listed)
         result.append(card)
     return result
+
+
+def total_gap(cards: Sequence[ParsedStatement]) -> int | None:
+    """Of every card of a file together. What one lacks another cannot make up for."""
+    gaps = [card.gap_minor for card in cards if card.gap_minor is not None]
+    return (sum(max(gap, 0) for gap in gaps) or sum(gaps)) if gaps else None
+
+
+def _unread(words: dict[str, Any], body: str, gap: int | None) -> list[UnreadLine]:
+    """Lines that start with a date like an operation and are none. When the bank's totals
+    agree, a line without a sum is only the end of long details."""
+    found = []
+    known = re.compile("|".join(map(re.escape, words["operations"])), re.IGNORECASE)
+    for line in map(squeeze, body.splitlines()):
+        day = re.match(DATE, line)
+        if day is None:
+            continue
+        row = ROW.match(f"{line} ")
+        if row and parse_day(row[1]) and to_minor(row[2]) is not None:
+            continue
+        rest = line[day.end() :]
+        if is_misprinted(rest):
+            problem = LineProblem.MISPRINTED
+        elif gap == 0 or not (known.search(rest) or re.search(r"\b[A-Z]{3}\b", rest)):
+            continue
+        elif row or parse_day(day[0]) is None:
+            problem = LineProblem.NO_DATE
+        else:
+            problem = LineProblem.NO_SUM
+        found.append(unread_line(line, problem, parse_day(day[0])))
+    return found
+
+
+def unread_line(text: str, problem: LineProblem, day: date | None = None) -> UnreadLine:
+    return UnreadLine(cut(hide_numbers(squeeze(text)), MAX_LINE), problem, day)
+
+
+def lacking_lines(
+    lines: Iterable[str], gap: int | None, rows: Sequence[StatementRow]
+) -> list[UnreadLine]:
+    """Lines whose sum is exactly what is missing. When an operation with the same sum was
+    read, its line would be one of them, so none is named."""
+    if not gap or gap < 0 or any(abs(row.amount_minor) == gap for row in rows):
+        return []
+    found = [line for line in lines if gap in sums_in(line)]
+    if len(found) > MAX_LACKING:
+        return []
+    return [unread_line(line, LineProblem.LACKING) for line in found]
 
 
 def _header(words: dict[str, Any], part: str) -> ParsedStatement | None:
@@ -272,13 +393,18 @@ def _row_of(words: dict[str, Any], cells: list[str]) -> StatementRow | None:
     return _row(words, day, amount, currency, f"{cells[3]} {cells[4]}")
 
 
-def _text_rows(words: dict[str, Any], part: str, card: ParsedStatement) -> list[StatementRow]:
+def _text_rows(words: dict[str, Any], part: str) -> list[StatementRow]:
     """Rows from plain text: each starts with a date, an amount and a currency."""
     header = r"\s+".join(map(re.escape, words["columns"]))
     begin = re.search(header, part)
     if begin is None:
         return []
-    body = squeeze(re.sub(header, " ", part[begin.end() :]))
+    # A row that cannot be read ends the details of the one before it.
+    lines = (
+        CUT if re.match(DATE, line) and is_misprinted(line) else line
+        for line in part[begin.end() :].splitlines()
+    )
+    body = squeeze(re.sub(header, " ", "\n".join(lines)))
     for noise in words["noise"]:
         body = re.sub(noise, " ", body)
     starts = list(ROW.finditer(body))
@@ -286,10 +412,9 @@ def _text_rows(words: dict[str, Any], part: str, card: ParsedStatement) -> list[
     rows = []
     for match, end in zip(starts, ends, strict=True):
         day, amount = parse_day(match[1]), to_minor(match[2])
-        if day is None or amount is None:
-            card.unread += 1
-            continue
-        rows.append(_row(words, day, amount, match[4], body[match.end() : end]))
+        if day is not None and amount is not None:
+            details = body[match.end() : end].partition(CUT)[0]
+            rows.append(_row(words, day, amount, match[4], details))
     return rows
 
 
@@ -305,29 +430,23 @@ def _row(words: dict[str, Any], day: date, amount: int, currency: str, rest: str
     return StatementRow(day, amount, currency, word, Operation.UNKNOWN, squeeze(details))
 
 
-def _check_totals(words: dict[str, Any], part: str, rows: list[StatementRow]) -> bool | None:
-    """Whether the rows add up to the bank's summary of operations. The bank prints one sum
-    per operation without saying whether money that came back is taken off, so both ways of
-    adding count as right."""
-    _, found, summary = part.partition(words["summary"])
-    if not found:
-        return None
+def _printed(words: dict[str, Any], part: str) -> tuple[dict[str, int], str]:
+    """The bank's summary of operations, one sum for each kind, and its currency."""
+    _, _, summary = part.partition(words["summary"])
     summary = squeeze(re.split(r"\s+".join(map(re.escape, words["columns"])), summary)[0])
-    sums: dict[str, list[int]] = defaultdict(list)
-    for row in rows:
-        sums[row.word].append(row.amount_minor)
-    printed = {}
+    printed, currency = {}, ""
     # The longest words first: "Payment" is a part of "Payment of a loan".
     for word in sorted(words["operations"], key=len, reverse=True):
-        pattern = rf"{re.escape(word)}:?\s*([+\-\u2212]?\s*\d[\d,]*\.\d{{2}})"
+        pattern = rf"{re.escape(word)}:?\s*([+\-\u2212]?\s*\d[\d,]*\.\d{{2}})\s*(\W?)"
         if match := re.search(pattern, summary, re.IGNORECASE):
             printed[word] = int(re.sub(r"\D", "", match[1]))
+            currency = currency or SIGNS.get(match[2], "")
             summary = summary.replace(match[0], " ")
-    if not printed:
-        return None
-    for word, total in printed.items():
-        out = -sum(value for value in sums[word] if value < 0)
-        came = sum(value for value in sums[word] if value > 0)
-        if total not in {out, came, out + came, abs(came - out)}:
-            return False
-    return True
+    return printed, currency
+
+
+def _gap(printed: dict[str, int], currency: str, rows: Sequence[StatementRow]) -> int | None:
+    moves = defaultdict(list)
+    for row in rows:
+        moves[row.word].append((row.amount_minor, row.currency))
+    return compare_totals(printed, moves, currency) if printed else None

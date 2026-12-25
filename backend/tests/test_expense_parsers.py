@@ -10,20 +10,24 @@ import pytest
 from app.core.config import REPO_ROOT
 from app.models import ExpenseKind, ExpenseReview
 from app.services.expenses import statements
-from app.services.expenses.formats import cut, hint_category, hint_product, load_format
+from app.services.expenses.formats import cut, hint_category, hint_product, key_of, load_format
 from app.services.expenses.learning import meaning_of
 from app.services.expenses.ofd import ReceiptUnavailableError, parse_wofd
 from app.services.expenses.statements import (
+    LineProblem,
     Operation,
     Page,
+    StatementEmptyError,
     StatementError,
     StatementLockedError,
+    StatementNoTextError,
     StatementRow,
     Word,
     parse_statements,
     parse_text,
     to_minor,
 )
+from app.services.expenses.sums import sums_in
 
 SEED = REPO_ROOT / "seed" / "expenses"
 WORDS = load_format("freedom")
@@ -48,12 +52,20 @@ def test_every_row_of_the_example() -> None:
     assert [(f"{row.date:%d.%m.%Y}", row.amount_minor) for row in card.rows] == [
         (day, amount) for day, amount, _, _ in EXAMPLE["rows"]
     ]
-    assert card.totals_match is True
+    assert (card.gap_minor, card.lines, card.is_whole) == (0, [], True)
 
 
 @pytest.mark.parametrize(
     ("text", "minor"),
-    [("-7,560.00", -756000), ("+ 1,300,000.5", 130000050), ("\u221212", -1200), ("7.00", None)],
+    [
+        ("-7,560.00", -756000),
+        ("+ 1,300,000.5", 130000050),
+        ("\u221212", -1200),
+        ("7.00", None),
+        # Letters in place of zeros: a wrong sum is worse than none.
+        ("-3,9OO.00", None),
+        ("-39OO,OO", None),
+    ],
 )
 def test_amounts(text: str, minor: int | None) -> None:
     assert to_minor(text) == minor
@@ -68,15 +80,92 @@ def test_plain_text_and_totals() -> None:
     ]
     [card] = parse_text(WORDS, text_of(rows, summary))
     assert [row.details for row in card.rows] == ["SHOP ONE ALMATY KZ", "SHOP TWO KZ"]
-    assert card.totals_match is True
+    assert (card.gap_minor, card.is_whole) == (0, True)
 
     [short] = parse_text(WORDS, text_of(rows[:1], summary))
-    assert short.totals_match is False
+    assert (short.gap_minor, short.is_whole) == (2000, False)
+    [extra] = parse_text(WORDS, text_of([*rows, rows[0].replace("24.", "22.")], summary))
+    assert extra.gap_minor == -1000
+    # Far less than was read is too much, not nothing at all.
+    [less] = parse_text(WORDS, text_of(rows, summary.replace("30", "4")))
+    assert less.gap_minor == -2600
     [none] = parse_text(WORDS, text_of(rows))
-    assert none.totals_match is None
-    # A day that does not exist is counted, not dropped in silence.
+    assert (none.gap_minor, none.is_whole) == (None, True)
+    # A day that does not exist is named, not dropped in silence.
     [odd] = parse_text(WORDS, text_of([rows[0].replace("24.12", "42.12")]))
-    assert (odd.rows, odd.unread) == ([], 1)
+    assert odd.rows == []
+    [line] = odd.lines
+    assert (line.problem, line.day, line.text[:10]) == (LineProblem.NO_DATE, None, "42.12.2026")
+
+
+def test_totals_of_a_card_with_two_currencies() -> None:
+    """The bank adds dollars to its totals by a rate it does not print: 500 here."""
+    purchase, transfer = word_for(Operation.PURCHASE), word_for(Operation.TRANSFER)
+    summary = f"{WORDS['summary']}: {purchase} -7,010.00\u20b8 {transfer} -1,020.00\u20b8"
+    rows = [
+        f"24.12.2026 -10.00 $ USD {purchase} SHOP ONE",
+        f"23.12.2026 -2,000.00 \u20b8 KZT {purchase} SHOP TWO",
+        f"22.12.2026 -10.00 \u20b8 KZT {purchase} SHOP THREE",
+        f"21.12.2026 -2.00 $ USD {transfer} SOMEONE",
+        f"20.12.2026 -20.00 \u20b8 KZT {transfer} SOMEONE",
+    ]
+    [card] = parse_text(WORDS, text_of(rows, summary))
+    # The first operation is in dollars, the gap is in the currency of the totals.
+    assert (card.gap_minor, card.is_whole, card.currency) == (0, True, "KZT")
+    assert card.gap_of([row for row in card.rows if row.amount_minor != -200000]) == 200000
+    # One total with dollars proves nothing: any rate would explain it.
+    [one] = parse_text(WORDS, text_of(rows[:3], summary.partition(f" {transfer}")[0]))
+    assert (one.gap_minor, one.is_whole) == (None, True)
+    # The totals without dollars are compared as always.
+    [lacking] = parse_text(WORDS, text_of(rows[:3], summary))
+    assert lacking.gap_minor == 102000
+    # Two rates cannot be told apart.
+    euro = rows[3].replace("$ USD", "\u20ac EUR")
+    [three] = parse_text(WORDS, text_of([*rows[:3], euro, rows[4]], summary))
+    assert three.gap_minor is None
+
+
+def test_lines_that_are_not_operations() -> None:
+    purchase = word_for(Operation.PURCHASE)
+    summary = f"{WORDS['summary']}: {purchase} -3,910.00\u20b8"
+    good = f"24.12.2026 -10.00 \u20b8 KZT {purchase} SHOP ONE"
+    wrong = f"23.12.2026 -3,9OO.OO \u20b8 KZT {purchase} KOFE 3 0000111122223333"
+    [card] = parse_text(WORDS, text_of([good, wrong], summary))
+    assert [row.amount_minor for row in card.rows] == [-1000]
+    assert card.gap_minor == 390000
+    [line] = card.lines
+    assert (line.problem, line.day) == (LineProblem.MISPRINTED, date(2026, 12, 23))
+    # A long number is nobody's business, not even on the member's own screen.
+    assert line.text.endswith("KOFE 3 ***")
+
+    # The bank's total lacks a sum, and one line has just this sum.
+    lost = "Something of the bank's: 3,900.00 without a day"
+    [card] = parse_text(WORDS, text_of([lost, good], summary))
+    assert [line.problem for line in card.lines] == [LineProblem.LACKING]
+    [card] = parse_text(WORDS, text_of([lost, lost, lost, lost, good], summary))
+    assert (card.lines, card.gap_minor) == ([], 390000)
+
+    # Everything adds up: a day without a sum is the end of long details.
+    whole = summary.replace("3,910", "10")
+    [card] = parse_text(WORDS, text_of([good, "24.12.2026 KZT a note"], whole))
+    assert card.is_whole
+    # Nothing to compare with: such a row is named.
+    [card] = parse_text(WORDS, text_of([good, "24.12.2026 KZT a note"]))
+    assert [line.problem for line in card.lines] == [LineProblem.NO_SUM]
+
+
+@pytest.mark.parametrize(
+    ("line", "sums"),
+    [
+        ("24.05.2027 OPLATA KOFE 3 3 9OO,OO KZT", {300, 390000, 90000}),
+        ("-1,250,000.00KZT", {125000000}),
+        ("KZ000000000000000001 7", {700}),
+        ("no sums 0,00", set()),
+        ("1.2.3", set()),
+    ],
+)
+def test_sums_of_a_line(line: str, sums: set[int]) -> None:
+    assert sums_in(line) == sums
 
 
 def test_several_cards_of_one_file() -> None:
@@ -163,6 +252,14 @@ def test_files_that_are_not_statements(monkeypatch: pytest.MonkeyPatch) -> None:
     from pdfplumber.utils.exceptions import PdfminerException
 
     data = (SEED / "statement-freedom.pdf").read_bytes()
+    # Pictures of pages without a word, and a card that was not used.
+    with monkeypatch.context() as patch:
+        patch.setattr(statements, "_page", lambda page: Page(" \n", [], []))
+        with pytest.raises(StatementNoTextError):
+            parse_statements(data)
+        patch.setattr(statements, "read_pdf", lambda data: [Page(text_of([]), [], [])])
+        with pytest.raises(StatementEmptyError):
+            parse_statements(data)
     with monkeypatch.context() as patch:
         patch.setattr(statements, "MAX_PAGES", 1)
         with pytest.raises(StatementError):
@@ -202,11 +299,12 @@ def test_what_the_words_of_the_bank_mean() -> None:
     assert reviews.count(ExpenseReview.PERSON) == 2
     assert reviews.count(ExpenseReview.SENDER) == 2
     assert reviews.count(ExpenseReview.OPERATION) == 1
-    # A deposit paid out, money between own accounts and cash are not income or spending.
-    assert (
-        sum(one.kind is ExpenseKind.TRANSFER and one.review is None for one in by_word.values())
-        == 3
-    )  # noqa: E501
+    # Every withdrawal of cash is one question, and it is not spending before the answer.
+    [cash] = [one for one in by_word.values() if one.review is ExpenseReview.CASH]
+    assert (cash.kind, cash.key, cash.cash) == (ExpenseKind.TRANSFER, "cash:", True)
+    # Money between own accounts is neither income nor spending, and nobody is asked.
+    own = [one for one in by_word.values() if one.kind is ExpenseKind.TRANSFER and not one.review]
+    assert len(own) == 2
 
 
 def test_money_to_oneself_is_a_transfer() -> None:
@@ -224,6 +322,11 @@ def test_a_shop_is_its_name_without_the_place() -> None:
         "IP IVANOV, Astana": ("IVANOV", "shop:ivanov"),
         "ALMATY KZ": ("ALMATY", "shop:almaty"),
         "": ("word", "shop:word"),
+        "SHOP G.ALMATY": ("SHOP", "shop:shop"),
+        "Shop.com HONG KONG HK": ("Shop.com", "shop:shop"),
+        # Money back is about the shop it came from, when the bank names it.
+        f"{WORDS['back'][0]} SHOP": ("SHOP", "shop:shop"),
+        WORDS["back"][1]: (WORDS["back"][1], key_of("shop", WORDS["back"][1])),
     }
     for details, expected in names.items():
         meaning = meaning_of("freedom", row(Operation.PURCHASE, -100, details))

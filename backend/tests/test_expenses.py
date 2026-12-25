@@ -117,22 +117,26 @@ def test_a_statement_is_read_and_added_once(
     client: TestClient, user_a: SignedInUser, pdf: bytes
 ) -> None:
     first = upload(client, user_a, pdf)
-    assert first.status_code == 201
-    [statement] = first.json()["statements"]
-    assert statement["last_digits"] == "1234"
-    assert (statement["period_first"], statement["period_last"]) == ("2026-12-01", "2026-12-24")
-    assert (statement["added"], statement["repeated"], statement["unread"]) == (24, 0, 0)
-    assert statement["totals_match"] is True
-    assert first.json()["to_review"] == 20
+    assert first.status_code == 200
+    statement = first.json()
+    assert (statement["status"], statement["last_digits"]) == ("added", ["1234"])
+    assert (statement["first"], statement["last"]) == ("2026-12-01", "2026-12-24")
+    assert (statement["count"], statement["added"], statement["repeated"]) == (24, 24, 0)
+    assert (statement["gap_minor"], statement["lines"], statement["request"]) == (0, [], None)
+    assert statement["to_review"] == 21
+    assert statement["questions"] == get(client, user_a, "questions")["total"]
 
     # The section turned on by itself.
     me = client.get("/api/v1/auth/me", headers=user_a.headers).json()
     assert "expenses" in me["enabled_sections"]
 
-    [again] = upload(client, user_a, pdf).json()["statements"]
-    assert (again["added"], again["repeated"]) == (0, 24)
+    again = upload(client, user_a, pdf).json()
+    assert (again["status"], again["added"], again["repeated"]) == ("added", 0, 24)
     assert get(client, user_a, "transactions")["total"] == 24
-    assert get(client, user_a, "statements")["total"] == 2
+    # It brought nothing, so there is nothing to take back.
+    [kept] = get(client, user_a, "statements")["items"]
+    assert (kept["added"], kept["gap_minor"], kept["currency"]) == (24, 0, "KZT")
+    assert (kept["period_first"], kept["period_last"]) == ("2026-12-01", "2026-12-24")
 
 
 def test_only_statements_are_read(client: TestClient, user_a: SignedInUser) -> None:
@@ -142,14 +146,27 @@ def test_only_statements_are_read(client: TestClient, user_a: SignedInUser) -> N
     assert (big.status_code, code_of(big)) == (413, "file_too_large")
 
 
-def test_a_locked_file_says_so(
-    client: TestClient, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (statements.StatementLockedError, "statement_locked"),
+        (statements.StatementNoTextError, "statement_no_text"),
+        (statements.StatementEmptyError, "statement_empty"),
+    ],
+)
+def test_a_file_says_why_it_does_not_fit(
+    client: TestClient,
+    user_a: SignedInUser,
+    monkeypatch: pytest.MonkeyPatch,
+    error: type[Exception],
+    code: str,
 ) -> None:
-    def locked(data: bytes, bank: str) -> list[ParsedStatement]:
-        raise statements.StatementLockedError
+    def fails(data: bytes, bank: str) -> list[ParsedStatement]:
+        raise error
 
-    monkeypatch.setattr("app.services.expenses.banks.parse_statements", locked)
-    assert code_of(upload(client, user_a, b"%PDF")) == "statement_locked"
+    monkeypatch.setattr("app.services.expenses.banks.parse_statements", fails)
+    response = upload(client, user_a, b"%PDF")
+    assert (response.status_code, code_of(response)) == (400, code)
 
 
 def test_one_answer_settles_a_shop_for_good(
@@ -173,7 +190,7 @@ def test_one_answer_settles_a_shop_for_good(
     assert shop["suggested_category_id"] == categories(client, user_a)["groceries"]
 
     answered = reply(client, user_a, shop["key"], "groceries", name="Berezka").json()
-    assert answered == {"updated": 2, "left": 1}
+    assert (answered["updated"], answered["left"]) == (2, 1)
 
     # The next statement does not ask.
     result = upload(
@@ -184,10 +201,10 @@ def test_one_answer_settles_a_shop_for_good(
     assert (row["name"], row["review"]) == ("Berezka", None)
     assert row["category_id"] == categories(client, user_a)["groceries"]
 
-    # Another answer changes what the first one settled.
-    assert reply(client, user_a, shop["key"], "home").json()["updated"] == 3
+    # Answered: there is no question any more, and the answer says what it has settled.
+    assert code_of(reply(client, user_a, shop["key"], "home")) == "expense_not_found"
     [rule] = get(client, user_a, "rules", q="berez")["items"]
-    assert rule["category_id"] == categories(client, user_a)["home"]
+    assert (rule["settled"], rule["answered_at"][:4]) == (3, str(utc_now().year))
 
     # Forgotten: asked again, what is settled stays.
     gone = client.delete(f"{API}/rules/{rule['id']}", headers=user_a.headers)
@@ -203,14 +220,16 @@ def test_an_answer_for_once_makes_no_rule(
 ) -> None:
     upload(client, user_a, card(("2026-11-02", -5000, PURCHASE, "KIOSK KZ")))
     key = get(client, user_a, "questions")["items"][0]["key"]
-    assert reply(client, user_a, key, "other", remember=False).json() == {"updated": 1, "left": 0}
+    answered = reply(client, user_a, key, "other", remember=False).json()
+    assert (answered["updated"], answered["left"]) == (1, 0)
     assert get(client, user_a, "rules")["total"] == 0
     assert code_of(reply(client, user_a, key, "other")) == "expense_not_found"
     # Spending needs a category.
+    upload(client, user_a, card(("2026-11-03", -5000, PURCHASE, "KIOSK KZ")))
     bad = client.post(
         f"{API}/answers", json={"key": key, "kind": "expense"}, headers=user_a.headers
     )
-    assert bad.status_code == 422
+    assert (bad.status_code, get(client, user_a, "questions")["total"]) == (422, 1)
 
 
 def test_transfers_do_not_count_until_the_member_says_so(
@@ -229,17 +248,17 @@ def test_transfers_do_not_count_until_the_member_says_so(
         ),
     )
     month = get(client, user_a, "overview", month="2026-11")
-    # Only the unknown operation: money that left, until the member says what it was.
-    assert (month["spent_minor"], month["income_minor"]) == (60, 30)
+    # Interest is income. Nothing else counts until the member says what it was.
+    assert (month["spent_minor"], month["income_minor"], month["questions"]) == (0, 30, 4)
     about = {row["about"]: row["key"] for row in get(client, user_a, "questions")["items"]}
-    assert set(about) == {"person", "sender", "operation"}
+    assert list(about) == ["sender", "person", "cash", "operation"]
 
     reply(client, user_a, about["person"], "home")
     client.post(
         f"{API}/answers", json={"key": about["sender"], "kind": "income"}, headers=user_a.headers
     )
     month = get(client, user_a, "overview", month="2026-11")
-    assert (month["spent_minor"], month["income_minor"]) == (5060, 90030)
+    assert (month["spent_minor"], month["income_minor"]) == (5000, 90030)
 
 
 def test_a_purchase_in_process_becomes_final(
@@ -249,9 +268,7 @@ def test_a_purchase_in_process_becomes_final(
     [row] = get(client, user_a, "transactions")["items"]
     assert row["pending"] is True
 
-    [final] = upload(client, user_a, card(("2026-11-04", -5000, PURCHASE, "KIOSK KZ"))).json()[
-        "statements"
-    ]
+    final = upload(client, user_a, card(("2026-11-04", -5000, PURCHASE, "KIOSK KZ"))).json()
     assert (final["added"], final["repeated"]) == (0, 1)
     [row] = get(client, user_a, "transactions")["items"]
     assert (row["pending"], row["date"]) == (False, "2026-11-04")
@@ -268,8 +285,150 @@ def test_equal_purchases_of_one_day_are_two(
 ) -> None:
     coffee = ("2026-11-02", -500, PURCHASE, "KIOSK KZ")
     upload(client, user_a, card(coffee))
-    [second] = upload(client, user_a, card(coffee, coffee)).json()["statements"]
+    second = upload(client, user_a, card(coffee, coffee)).json()
     assert (second["added"], second["repeated"]) == (1, 1)
+    # A row the reader names differently this time is still the same purchase.
+    other = upload(client, user_a, card(coffee, ("2026-11-02", -500, PURCHASE, "KI0SK"))).json()
+    assert (other["added"], other["repeated"]) == (0, 2)
+
+
+def test_an_answer_is_taken_back(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-11-02", -5000, PURCHASE, "KIOSK KZ"),
+            ("2026-11-03", 400, Operation.REFUND, "KIOSK KZ"),
+            ("2026-11-04", -9000, TRANSFER, "Anna K."),
+        ),
+    )
+    asked = get(client, user_a, "questions")["items"]
+    # What does not count yet goes before a purchase that does.
+    assert [one["about"] for one in asked] == ["person", "merchant"]
+    before = get(client, user_a, "transactions")["items"]
+    given = [
+        reply(client, user_a, asked[0]["key"], "gifts", note="For mom", name="Anna").json(),
+        reply(client, user_a, asked[1]["key"], "cafes", name="The kiosk").json(),
+    ]
+    person = get(client, user_a, "transactions", q="for mom")["items"][0]
+    assert (person["name"], person["kind"], person["note"]) == ("Anna", "expense", "For mom")
+    assert get(client, user_a, "rules")["total"] == 2
+
+    # Only the member who gave an answer takes it back.
+    for answered in given:
+        path = f"{API}/answers/{answered['id']}"
+        assert client.delete(path, headers=user_b.headers).status_code == 404
+        assert client.delete(path, headers=user_a.headers).status_code == 204
+        assert client.delete(path, headers=user_a.headers).status_code == 404
+    assert get(client, user_a, "rules")["total"] == 0
+    after = get(client, user_a, "transactions")["items"]
+    # A note is the member's own words: it stays.
+    assert after[0].pop("note") == "For mom" and before[0].pop("note") is None
+    assert after == before
+    again = get(client, user_a, "questions")["items"]
+    assert [one["key"] for one in again] == [one["key"] for one in asked]
+
+
+def test_transfers_to_one_person_can_differ(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-11-04", -1500, TRANSFER, "Anna K."),
+            ("2026-11-12", -2500, TRANSFER, "Anna K."),
+            ("2026-11-27", -2000, TRANSFER, "Anna K."),
+        ),
+    )
+    [question] = get(client, user_a, "questions")["items"]
+    listed = question["transactions"]
+    assert [(one["date"], one["amount_minor"]) for one in listed] == [
+        ("2026-11-04", -1500),
+        ("2026-11-12", -2500),
+        ("2026-11-27", -2000),
+    ]
+    one = {"transaction_id": listed[1]["id"], "remember": False}
+    answered = reply(client, user_a, question["key"], "gifts", **one).json()
+    assert (answered["updated"], answered["left"]) == (1, 1)
+    assert code_of(reply(client, user_a, question["key"], "gifts", **one)) == "expense_not_found"
+    assert code_of(reply(client, user_b, question["key"], None, **one)) == "expense_not_found"
+    [question] = get(client, user_a, "questions")["items"]
+    assert (question["count"], question["amount_minor"]) == (2, -3500)
+    assert get(client, user_a, "overview", month="2026-11")["spent_minor"] == 2500
+    # Nothing is remembered: the next transfer is asked about too.
+    result = upload(client, user_a, card(("2026-12-04", -700, TRANSFER, "Anna K."))).json()
+    assert (result["to_review"], get(client, user_a, "rules")["total"]) == (1, 0)
+
+
+def test_cash_is_spent_only_when_the_member_says_so(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    cash = Operation.CASH
+    upload(
+        client,
+        user_a,
+        card(("2026-11-08", -20000, cash, "ATM 1"), ("2026-11-09", -300, cash, "ATM 2")),
+    )
+    [question] = get(client, user_a, "questions")["items"]
+    assert (question["about"], question["count"]) == ("cash", 2)
+    body = {"key": question["key"], "kind": "expense"}
+    assert client.post(f"{API}/answers", json=body, headers=user_a.headers).status_code == 200
+    month = get(client, user_a, "overview", month="2026-11")
+    [total] = month["categories"]
+    assert total == {
+        "category_id": categories(client, user_a)["other"],
+        "spent_minor": 20300,
+        "limit_minor": None,
+    }
+    # One answer for every withdrawal, and each keeps its own name.
+    rows = get(client, user_a, "transactions")["items"]
+    assert [row["name"] for row in rows] == ["ATM 2", "ATM 1"]
+    # The category can be gone: cash still counts.
+    gone = f"{API}/categories/{total['category_id']}"
+    client.delete(gone, headers=user_a.headers)
+    assert client.post(f"{API}/answers", json=body, headers=user_a.headers).status_code == 200
+    assert get(client, user_a, "overview", month="2026-11")["spent_minor"] == 20300
+
+
+def test_an_answer_can_be_changed(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    kiosk = [(f"2026-11-0{day}", -100 * day, PURCHASE, "KIOSK KZ") for day in range(1, 5)]
+    upload(client, user_a, card(*kiosk))
+    codes = categories(client, user_a)
+    reply(client, user_a, "shop:kiosk", "cafes")
+    rows = get(client, user_a, "transactions")["items"]
+    by_hand = f"{API}/transactions/{rows[0]['id']}"
+    client.patch(by_hand, json={"category_id": codes["gifts"]}, headers=user_a.headers)
+    [rule] = get(client, user_a, "rules")["items"]
+    # The one corrected by hand does not hold the answer any more.
+    assert rule["settled"] == 3
+    path = f"{API}/rules/{rule['id']}"
+
+    def change(code: str | None, **more: Any) -> Any:
+        body = {"kind": "expense", "category_id": code and codes[code], **more}
+        return client.patch(path, json=body, headers=user_a.headers)
+
+    def held() -> list[str]:
+        names = {value: code for code, value in codes.items()}
+        items = get(client, user_a, "transactions")["items"]
+        return [names[row["category_id"]] for row in items]
+
+    only_new = change("home").json()
+    assert (only_new["updated"], only_new["rule"]["settled"]) == (0, 0)
+    assert held() == ["gifts", "cafes", "cafes", "cafes"]
+    # What it held before is not its answer now, so nothing is left to move.
+    assert change("fun", past=True).json()["updated"] == 0
+    change("cafes")
+    moved = change("groceries", past=True).json()
+    assert (moved["updated"], moved["rule"]["settled"]) == (3, 3)
+    assert held() == ["gifts", "groceries", "groceries", "groceries"]
+    assert change(None).status_code == 422
+    assert change(None, kind="transfer", past=True).json()["updated"] == 3
+    assert get(client, user_a, "overview", month="2026-11")["spent_minor"] == 400
 
 
 def test_refunds_reduce_spending(
@@ -326,7 +485,12 @@ def test_a_receipt_joins_its_purchase_and_splits_it(
     found = get(client, user_a, "transactions", category_id=codes["alcohol"])
     assert [row["items_count"] for row in found["items"]] == [4]
     apple = receipt["items"][1]["name"].split()[0].upper()
-    assert get(client, user_a, "transactions", q=apple)["total"] == 1
+    # It says which one, when the purchase itself does not have the word.
+    [by_product] = get(client, user_a, "transactions", q=apple)["items"]
+    assert by_product["found_product"] == receipt["items"][1]["name"]
+    by_name = get(client, user_a, "transactions", q=by_product["name"])["items"]
+    assert by_product["id"] in {row["id"] for row in by_name}
+    assert {row["found_product"] for row in by_name} == {None}
 
     again = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
     assert (again.status_code, code_of(again)) == (409, "receipt_exists")
@@ -439,23 +603,25 @@ def test_the_operator_can_fail(
 
 def test_a_product_is_named_once(client: TestClient, user_a: SignedInUser, tapes: Tapes) -> None:
     client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
-    [unnamed] = get(client, user_a, "questions")["products"]
-    assert unnamed["total_minor"] == 93000
-    path = f"{API}/products/{unnamed['product_id']}"
+    # It is named on its own page: the questions are about money only.
+    unnamed = next(
+        one for one in get(client, user_a, "products", period="all")["items"] if not one["name"]
+    )
+    assert (unnamed["spent_minor"], get(client, user_a, "questions")["total"]) == (93000, 1)
+    path = f"{API}/products/{unnamed['id']}"
     named = client.patch(
         path,
         json={"name": "Nectar", "category_id": categories(client, user_a)["groceries"]},
         headers=user_a.headers,
     )
     assert named.json()["name"] == "Nectar"
-    assert get(client, user_a, "questions")["products"] == []
 
     # The next receipt with the same bar code knows it.
     tapes["100000000002"] = tapes["100000000001"]
     second = LINK.replace("i=100000000001", "i=100000000002")
     receipt = client.post(f"{API}/receipts", json={"url": second}, headers=user_a.headers).json()
     assert receipt["receipt"]["items"][2]["name"] == "Nectar"
-    product = get(client, user_a, f"products/{unnamed['product_id']}")
+    product = get(client, user_a, f"products/{unnamed['id']}")
     assert (product["purchases"], product["spent_minor"]) == (2, 186000)
     assert len(product["history"]) == 2
 
@@ -469,6 +635,10 @@ def test_products_are_listed_and_merged(client: TestClient, user_a: SignedInUser
     assert page["total"] == 4
     assert [item["spent_minor"] for item in page["items"]] == [134000, 118400, 93000, 51000]
     wine, apples, unnamed, drink = page["items"]
+    # Where it was bought the last time, and for how much one.
+    history = get(client, user_a, f"products/{apples['id']}")["history"]
+    assert apples["last_seller"] == history[0]["seller"]
+    assert apples["last_price_minor"] == round(118400 / history[0]["quantity"])
     codes = categories(client, user_a)
     assert get(client, user_a, "products", period="all", category_id=codes["alcohol"])["total"] == 1
     assert get(client, user_a, "products", period="all", q=apples["name"][:4])["total"] == 1
@@ -545,12 +715,31 @@ def test_a_correction_can_teach(
     assert once["review"] is None
     assert get(client, user_a, "questions")["total"] == 2
 
-    client.patch(
+    taught = client.patch(
         path,
         json={"category_id": codes["cafes"], "name": "Kiosk", "remember": True},
         headers=user_a.headers,
+    ).json()
+    # The other one was a question still: the answer settles it.
+    assert get(client, user_a, f"transactions/{second['id']}")["category_id"] == codes["cafes"]
+    assert taught["alike"] == 1
+    # What is settled already changes only when the member says so.
+    client.patch(
+        path, json={"category_id": codes["home"], "remember": True}, headers=user_a.headers
     )
     assert get(client, user_a, f"transactions/{second['id']}")["category_id"] == codes["cafes"]
+    for code in ("cafes", "groceries"):
+        client.patch(
+            path,
+            json={"category_id": codes[code], "remember": True, "past": True},
+            headers=user_a.headers,
+        )
+    moved = get(client, user_a, f"transactions/{second['id']}")
+    assert (moved["category_id"], moved["alike"]) == (codes["groceries"], 1)
+    unknown = client.patch(
+        path, json={"category_id": None, "remember": True}, headers=user_a.headers
+    )
+    assert unknown.status_code == 422
     assert get(client, user_a, "transactions", key="shop:kiosk")["total"] == 2
     client.patch(
         f"{API}/transactions/{person['id']}",
@@ -621,7 +810,8 @@ def test_as_many_categories_as_allowed(
 
 def test_the_overview_compares_fairly(client: TestClient, user_a: SignedInUser) -> None:
     empty = get(client, user_a, "overview")
-    assert empty["empty"] is True
+    assert (empty["empty"], empty["last_month"], empty["statement_month"]) == (True, None, None)
+    assert empty["transactions"] == 0
     assert (empty["currency"], empty["before_minor"], len(empty["months"])) == ("KZT", None, 1)
 
     today = date.today()
@@ -639,7 +829,9 @@ def test_the_overview_compares_fairly(client: TestClient, user_a: SignedInUser) 
     assert now["days"][0] == 700
     assert [row["spent_minor"] for row in now["months"]] == [1050, 700]
     assert now["other_currencies"] == [{"currency": "USD", "spent_minor": 300}]
-    assert now["empty"] is False
+    assert (now["empty"], now["last_month"]) == (False, now["month"])
+    # Other currencies count as transactions too.
+    assert now["transactions"] == 2
 
 
 def test_monthly_payments_are_noticed(
@@ -668,7 +860,7 @@ def test_nobody_else_reaches_the_records(
 ) -> None:
     upload(client, user_a, pdf)
     added = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers).json()
-    reply(client, user_a, "shop:city taxi", "transport")
+    answered = reply(client, user_a, "shop:city taxi", "transport").json()["id"]
     receipt = added["receipt"]
     row = receipt["transaction_id"]
     product = receipt["items"][0]["product_id"]
@@ -678,7 +870,6 @@ def test_nobody_else_reaches_the_records(
 
     for path in ("transactions", "statements", "rules", "products", "questions"):
         assert get(client, user_b, path)["total"] == 0
-    assert get(client, user_b, "questions")["products"] == []
     overview = get(client, user_b, "overview", month="2026-12")
     assert (overview["empty"], overview["spent_minor"], overview["questions"]) == (True, 0, 0)
 
@@ -694,6 +885,8 @@ def test_nobody_else_reaches_the_records(
         client.delete(f"{API}/receipts/{receipt['id']}", headers=user_b.headers),
         client.delete(f"{API}/statements/{statement}", headers=user_b.headers),
         client.delete(f"{API}/rules/{rule}", headers=user_b.headers),
+        client.patch(f"{API}/rules/{rule}", json={"kind": "transfer"}, headers=user_b.headers),
+        client.delete(f"{API}/answers/{answered}", headers=user_b.headers),
         client.get(f"{API}/products/{product}", headers=user_b.headers),
         client.patch(f"{API}/products/{product}", json={"name": "x"}, headers=user_b.headers),
         client.post(
@@ -717,6 +910,7 @@ def test_nobody_else_reaches_the_records(
     assert [response.status_code for response in refused] == [404] * len(refused)
     assert get(client, user_a, "transactions")["total"] == 24
     assert get(client, user_a, f"transactions/{row}")["note"] is None
+    assert get(client, user_a, "rules")["items"][0]["kind"] == "expense"
 
 
 def test_sellers(
@@ -755,8 +949,8 @@ def test_sellers(
     assert get(client, user_a, "sellers", period="all", q="berez")["total"] == 1
 
     # The same name joins them, and the purchase leads to its seller.
-    reply(client, user_a, "shop:berezka market", "groceries", name="Kiosk")
-    reply(client, user_a, "shop:kiosk", "groceries", name="KIOSK")
+    for key, name in (("shop:berezka market", "Kiosk"), ("shop:kiosk", "KIOSK")):
+        assert reply(client, user_a, key, "groceries", name=name).status_code == 200
     [joined, _] = get(client, user_a, "sellers", period="all")["items"]
     assert (joined["spent_minor"], joined["purchases"]) == (20001, 3)
     assert joined["category_id"] == categories(client, user_a)["groceries"]
@@ -839,7 +1033,8 @@ def test_demo_months(
     # Old enough for the reminders on Today.
     assert reminders(client, user_a) == ["expenses.receipts", "expenses.statement"]
     assert get(client, user_a, "questions")["total"] == 5
-    assert len(get(client, user_a, "questions")["products"]) == 1
+    # A statement a month.
+    assert get(client, user_a, "statements")["total"] == 6
 
 
 def reminders(client: TestClient, user: SignedInUser) -> list[str]:

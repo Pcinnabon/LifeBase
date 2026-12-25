@@ -11,9 +11,10 @@ import argparse
 import json
 import random
 import sys
+from calendar import monthrange
 from collections.abc import Callable, Sequence
 from datetime import date, timedelta
-from itertools import cycle
+from itertools import cycle, groupby
 from pathlib import Path
 from typing import Any
 
@@ -130,10 +131,16 @@ def _receipts(session: Session, user: User, spec: dict[str, Any]) -> int:
 
 def fill(session: Session, user: User, data: dict[str, Any], today: date) -> tuple[int, int]:
     """Returns how many transactions and receipts were added."""
-    parsed = ParsedStatement(BANK, data["title"], data["last_digits"], None, today)
-    parsed.rows = _rows(data, today)
-    parsed.totals_match = True
-    added = import_statement(session, user, parsed).statement.added
+    added = 0
+    # A statement a month, like a member orders them.
+    rows = sorted(_rows(data, today), key=lambda row: row.date)
+    for first, listed in groupby(rows, key=lambda row: row.date.replace(day=1)):
+        end = first.replace(day=monthrange(first.year, first.month)[1])
+        parsed = ParsedStatement(
+            BANK, data["title"], data["last_digits"], first, min(end, today), rows=list(listed)
+        )
+        parsed.gap_minor = 0
+        added += import_statement(session, user, parsed).added
     categories = ensure_categories(session, user)
     for category in categories:
         category.limit_minor = data["limits"].get(category.code)

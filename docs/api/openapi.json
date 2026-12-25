@@ -7149,7 +7149,7 @@
             }
           },
           "400": {
-            "description": "Not a PDF (code: statement_unknown), or it asks for a password (code: statement_locked)",
+            "description": "Not a statement of this bank (code: statement_unknown), a password (statement_locked), a scan without text (statement_no_text) or no operations in it (statement_empty)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7190,106 +7190,6 @@
       }
     },
     "/api/v1/expenses/banks/{bank_id}": {
-      "put": {
-        "tags": [
-          "expenses"
-        ],
-        "summary": "Change My Bank",
-        "description": "Put another template in place of the bank's: its statements look different now.",
-        "operationId": "change_expense_bank",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "bank_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Bank Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseBankWrite"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExpenseBankResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such bank of the member's (code: expense_not_found)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
       "delete": {
         "tags": [
           "expenses"
@@ -7374,104 +7274,13 @@
         }
       }
     },
-    "/api/v1/expenses/overview": {
-      "get": {
-        "tags": [
-          "expenses"
-        ],
-        "summary": "Get My Overview",
-        "description": "A month: what was spent and earned, by category and by day, against the month before,\nthe last 12 months, the payments that come every month and the open questions.",
-        "operationId": "get_expense_overview",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "month",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "For example 2026-12; by default the member's month.",
-              "title": "Month"
-            },
-            "description": "For example 2026-12; by default the member's month."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExpenseOverview"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/expenses/statements": {
       "post": {
         "tags": [
           "expenses"
         ],
         "summary": "Upload My Statement",
-        "description": "Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows that are\nhere already are not added again. The file is not kept. The section turns on by\nitself.",
+        "description": "Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows\nthat are here already are not added again. When a line could not be read or the sum is\nnot the bank's total, nothing is stored and the status is `partly`: the member fixes it\nwith an assistant, adds it as it is, or leaves it. The file is not kept. The section\nturns on by itself.",
         "operationId": "upload_expense_statement",
         "security": [
           {
@@ -7492,7 +7301,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -7543,17 +7352,7 @@
             }
           },
           "400": {
-            "description": "Not a statement of this bank (code: statement_unknown), or it asks for a password (code: statement_locked)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such bank of the member's (code: expense_not_found)",
+            "description": "Not a statement of this bank (code: statement_unknown), a password (statement_locked), a scan without text (statement_no_text) or no operations in it (statement_empty)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7581,6 +7380,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "No such record of the member's (code: expense_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -7589,7 +7398,7 @@
           "expenses"
         ],
         "summary": "List My Statements",
-        "description": "The member's uploads, newest first.",
+        "description": "The statements the member has added, the latest period first.",
         "operationId": "list_expense_statements",
         "security": [
           {
@@ -7682,6 +7491,126 @@
         }
       }
     },
+    "/api/v1/expenses/statements/check": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Check My Statement",
+        "description": "Compare an assistant's answer with the statement it was asked about, without storing\neither. An operation counts only when the statement has its day and its sum; for a bank\nof the member's own the answer can also correct its template.",
+        "operationId": "check_expense_statement",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_check_expense_statement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseStatementCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a statement of this bank (code: statement_unknown), a password (statement_locked), a scan without text (statement_no_text) or no operations in it (statement_empty)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Over 10 MB (code: file_too_large)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited); the Retry-After header says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the member's (code: expense_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/expenses/statements/{statement_id}": {
       "delete": {
         "tags": [
@@ -7755,7 +7684,98 @@
             }
           },
           "404": {
-            "description": "No such record of the member's (code: expense_not_found) or no such category (code: expense_category_not_found)",
+            "description": "No such record of the member's (code: expense_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/expenses/overview": {
+      "get": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Get My Overview",
+        "description": "A month: what was spent and earned, by category and by day, against the month before,\nthe last 12 months, the payments that come every month and the open questions.",
+        "operationId": "get_expense_overview",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "For example 2026-12; by default the member's month.",
+              "title": "Month"
+            },
+            "description": "For example 2026-12; by default the member's month."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseOverview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8692,7 +8712,7 @@
           "expenses"
         ],
         "summary": "Update My Transaction",
-        "description": "Correct a transaction. With `remember` the section learns it for the same shop or\nperson, and what it had settled the other way changes too.",
+        "description": "Correct a transaction. With `remember` the section learns it for the same shop or\nperson; what it has settled already changes only with `past`.",
         "operationId": "update_expense_transaction",
         "security": [
           {
@@ -8877,7 +8897,7 @@
           "expenses"
         ],
         "summary": "List My Questions",
-        "description": "What the section does not know: new shops, people, senders and operations, each once\nhowever many transactions it has, the biggest sums first; and products without a name.",
+        "description": "What the section does not know, each thing once however many transactions it has.\nPeople, senders, cash and unknown operations go first: they count only when the member\nsays so. New shops follow. The biggest sums lead in both.",
         "operationId": "list_expense_questions",
         "security": [
           {
@@ -8976,7 +8996,7 @@
           "expenses"
         ],
         "summary": "Answer My Question",
-        "description": "Say what a shop, a person or an operation is. Every open transaction with the key\nchanges, and the ones to come are settled the same way without asking.",
+        "description": "Say what a shop, a person or an operation is. Every open transaction with the key\nchanges, or only the named one, and the ones to come are settled the same way without\nasking.",
         "operationId": "answer_expense_question",
         "requestBody": {
           "content": {
@@ -9058,6 +9078,91 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/expenses/answers/{answer_id}": {
+      "delete": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Undo My Answer",
+        "description": "Take an answer back: its transactions are open questions again, and what it taught the\nsection is forgotten.",
+        "operationId": "undo_expense_answer",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "answer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Answer Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the member's (code: expense_not_found) or no such category (code: expense_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/expenses/rules": {
@@ -9177,6 +9282,106 @@
       }
     },
     "/api/v1/expenses/rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Update My Rule",
+        "description": "Change an answer for the transactions to come, and with `past` also for those that\nhold the old one. A transaction the member has corrected by hand keeps its own.",
+        "operationId": "update_expense_rule",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseRuleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseRuleChanged"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the member's (code: expense_not_found) or no such category (code: expense_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "expenses"
@@ -12498,6 +12703,34 @@
         ],
         "title": "Body_check_expense_bank"
       },
+      "Body_check_expense_statement": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 300000,
+            "title": "Answer"
+          },
+          "bank": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Bank",
+            "description": "An id of `GET /expenses/banks`.",
+            "default": "freedom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "answer"
+        ],
+        "title": "Body_check_expense_statement"
+      },
       "Body_send_feedback": {
         "properties": {
           "kind": {
@@ -12587,6 +12820,25 @@
             "title": "Bank",
             "description": "An id of `GET /expenses/banks`.",
             "default": "freedom"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer",
+            "description": "An assistant's answer that `POST /expenses/statements/check` has taken: what it has found is added too."
+          },
+          "as_is": {
+            "type": "boolean",
+            "title": "As Is",
+            "description": "Add what was read though something is missing.",
+            "default": false
           }
         },
         "type": "object",
@@ -13144,6 +13396,8 @@
           "statement_unknown",
           "expense_bank_limit_reached",
           "statement_locked",
+          "statement_no_text",
+          "statement_empty",
           "receipt_link_unknown",
           "receipt_missing",
           "receipt_unavailable",
@@ -13246,7 +13500,8 @@
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Id",
+            "description": "Needed for spending, but not for cash."
           },
           "name": {
             "anyOf": [
@@ -13262,11 +13517,37 @@
             "title": "Name",
             "description": "Instead of the bank's name."
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "What for: a note on these transactions."
+          },
           "remember": {
             "type": "boolean",
             "title": "Remember",
             "description": "False: ask again next time.",
             "default": true
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id",
+            "description": "Answer about this one only; the others stay open."
           }
         },
         "additionalProperties": false,
@@ -13276,10 +13557,16 @@
           "kind"
         ],
         "title": "ExpenseAnswer",
-        "description": "What to do with everything that has this key, now and later."
+        "description": "What to do with every open transaction that has this key, and with the next ones."
       },
       "ExpenseAnswered": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "`DELETE /expenses/answers/{answer_id}` takes it back."
+          },
           "updated": {
             "type": "integer",
             "title": "Updated",
@@ -13293,10 +13580,36 @@
         },
         "type": "object",
         "required": [
+          "id",
           "updated",
           "left"
         ],
         "title": "ExpenseAnswered"
+      },
+      "ExpenseAskedTransaction": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "amount_minor"
+        ],
+        "title": "ExpenseAskedTransaction"
       },
       "ExpenseBankCheck": {
         "properties": {
@@ -13395,23 +13708,37 @@
             ],
             "title": "Last"
           },
-          "unread": {
+          "whole": {
+            "type": "boolean",
+            "title": "Whole",
+            "description": "Everything was read and adds up.",
+            "default": false
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseUnreadLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "What could not be read, the first 100.",
+            "default": []
+          },
+          "lines_total": {
             "type": "integer",
-            "title": "Unread",
-            "description": "Rows with a date but without a sum.",
+            "title": "Lines Total",
             "default": 0
           },
-          "totals_match": {
+          "gap_minor": {
             "anyOf": [
               {
-                "type": "boolean"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Totals Match",
-            "description": "Agrees with the bank's own totals; null: none were found."
+            "title": "Gap Minor",
+            "description": "How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none."
           },
           "seen": {
             "type": "string",
@@ -13729,6 +14056,49 @@
         "title": "ExpenseCategoryUpdate",
         "description": "Only the fields sent change; `limit_minor: null` removes the limit."
       },
+      "ExpenseFixProblem": {
+        "type": "string",
+        "enum": [
+          "no_json",
+          "cut",
+          "broken",
+          "foreign",
+          "invalid",
+          "too_many",
+          "nothing_new"
+        ],
+        "title": "ExpenseFixProblem"
+      },
+      "ExpenseFoundRow": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "title": "Amount Minor"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "amount_minor",
+          "currency",
+          "name"
+        ],
+        "title": "ExpenseFoundRow",
+        "description": "An operation of an assistant's answer."
+      },
       "ExpenseIcon": {
         "type": "string",
         "enum": [
@@ -13759,26 +14129,137 @@
       },
       "ExpenseImportResponse": {
         "properties": {
-          "statements": {
+          "status": {
+            "$ref": "#/components/schemas/ExpenseImportStatus"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "last_digits": {
             "items": {
-              "$ref": "#/components/schemas/ExpenseStatementResponse"
+              "type": "string"
             },
             "type": "array",
-            "title": "Statements"
+            "title": "Last Digits"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Operations that were read."
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added",
+            "description": "New ones; 0: everything was here already."
+          },
+          "repeated": {
+            "type": "integer",
+            "title": "Repeated"
           },
           "to_review": {
             "type": "integer",
             "title": "To Review",
-            "description": "Added rows the member is asked about."
+            "description": "Added ones the member is asked about."
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions",
+            "description": "Questions that are open now."
+          },
+          "gap_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Minor",
+            "description": "How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseUnreadLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "What could not be read, the first 100."
+          },
+          "lines_total": {
+            "type": "integer",
+            "title": "Lines Total"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request",
+            "description": "A text for any assistant, in the member's language, that asks to find what is missing: `POST /expenses/statements/check` reads the answer. Null when everything was read, or when an assistant cannot help."
           }
         },
         "type": "object",
         "required": [
-          "statements",
-          "to_review"
+          "status",
+          "account_name",
+          "last_digits",
+          "first",
+          "last",
+          "count",
+          "added",
+          "repeated",
+          "to_review",
+          "questions",
+          "gap_minor",
+          "currency",
+          "lines",
+          "lines_total",
+          "request"
         ],
         "title": "ExpenseImportResponse",
-        "description": "One upload can hold statements of several cards."
+        "description": "What came of a file. One file can hold statements of several cards."
+      },
+      "ExpenseImportStatus": {
+        "type": "string",
+        "enum": [
+          "added",
+          "partly"
+        ],
+        "title": "ExpenseImportStatus"
       },
       "ExpenseKind": {
         "type": "string",
@@ -13912,10 +14393,41 @@
             "title": "Questions",
             "description": "How many things the member is asked about."
           },
+          "transactions": {
+            "type": "integer",
+            "title": "Transactions",
+            "description": "How many the month has, with transfers and open questions."
+          },
           "empty": {
             "type": "boolean",
             "title": "Empty",
             "description": "The member has nothing in the section yet."
+          },
+          "last_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Month",
+            "description": "The last one with transactions."
+          },
+          "statement_month": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Month",
+            "description": "The last one a statement is for."
           }
         },
         "type": "object",
@@ -13932,7 +14444,10 @@
           "recurring",
           "other_currencies",
           "questions",
-          "empty"
+          "transactions",
+          "empty",
+          "last_month",
+          "statement_month"
         ],
         "title": "ExpenseOverview"
       },
@@ -13983,6 +14498,16 @@
             "format": "date",
             "title": "Last Date"
           },
+          "last_seller": {
+            "type": "string",
+            "title": "Last Seller",
+            "description": "Empty after a manual entry without a place."
+          },
+          "last_price_minor": {
+            "type": "integer",
+            "title": "Last Price Minor",
+            "description": "Of one, the last time it was bought."
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -14010,6 +14535,8 @@
           "quantity",
           "purchases",
           "last_date",
+          "last_seller",
+          "last_price_minor",
           "currency",
           "first_date",
           "history"
@@ -14127,41 +14654,6 @@
         ],
         "title": "ExpenseProductPurchase"
       },
-      "ExpenseProductQuestion": {
-        "properties": {
-          "product_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Product Id"
-          },
-          "seller": {
-            "type": "string",
-            "title": "Seller"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "title": "Date"
-          },
-          "total_minor": {
-            "type": "integer",
-            "title": "Total Minor"
-          },
-          "currency": {
-            "type": "string",
-            "title": "Currency"
-          }
-        },
-        "type": "object",
-        "required": [
-          "product_id",
-          "seller",
-          "date",
-          "total_minor",
-          "currency"
-        ],
-        "title": "ExpenseProductQuestion"
-      },
       "ExpenseProductResponse": {
         "properties": {
           "id": {
@@ -14209,6 +14701,16 @@
             "format": "date",
             "title": "Last Date"
           },
+          "last_seller": {
+            "type": "string",
+            "title": "Last Seller",
+            "description": "Empty after a manual entry without a place."
+          },
+          "last_price_minor": {
+            "type": "integer",
+            "title": "Last Price Minor",
+            "description": "Of one, the last time it was bought."
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -14223,6 +14725,8 @@
           "quantity",
           "purchases",
           "last_date",
+          "last_seller",
+          "last_price_minor",
           "currency"
         ],
         "title": "ExpenseProductResponse"
@@ -14281,14 +14785,6 @@
             },
             "type": "array",
             "title": "Items"
-          },
-          "products": {
-            "items": {
-              "$ref": "#/components/schemas/ExpenseProductQuestion"
-            },
-            "type": "array",
-            "title": "Products",
-            "description": "Products whose receipt has no name; all of them, on every page."
           }
         },
         "type": "object",
@@ -14296,8 +14792,7 @@
           "total",
           "limit",
           "offset",
-          "items",
-          "products"
+          "items"
         ],
         "title": "ExpenseQuestionPage"
       },
@@ -14353,6 +14848,14 @@
               }
             ],
             "title": "Suggested Category Id"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseAskedTransaction"
+            },
+            "type": "array",
+            "title": "Transactions",
+            "description": "The latest 50, the earliest of them first. Each can be answered alone."
           }
         },
         "type": "object",
@@ -14365,7 +14868,8 @@
           "amount_minor",
           "currency",
           "last_date",
-          "suggested_category_id"
+          "suggested_category_id",
+          "transactions"
         ],
         "title": "ExpenseQuestionResponse"
       },
@@ -15061,10 +15565,29 @@
           "merchant",
           "person",
           "sender",
+          "cash",
           "operation"
         ],
         "title": "ExpenseReview",
         "description": "What the member has to say about a transaction before it is settled. The answer is\nkept as a rule, so the same thing is asked only once."
+      },
+      "ExpenseRuleChanged": {
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/ExpenseRuleResponse"
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated",
+            "description": "Past transactions that changed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "updated"
+        ],
+        "title": "ExpenseRuleChanged"
       },
       "ExpenseRulePage": {
         "properties": {
@@ -15130,6 +15653,17 @@
               }
             ],
             "title": "Category Id"
+          },
+          "answered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Answered At"
+          },
+          "settled": {
+            "type": "integer",
+            "title": "Settled",
+            "description": "Transactions that hold this answer.",
+            "default": 0
           }
         },
         "type": "object",
@@ -15139,9 +15673,43 @@
           "key",
           "name",
           "kind",
-          "category_id"
+          "category_id",
+          "answered_at"
         ],
-        "title": "ExpenseRuleResponse"
+        "title": "ExpenseRuleResponse",
+        "description": "An answer the section remembers."
+      },
+      "ExpenseRuleUpdate": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ExpenseKind"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "past": {
+            "type": "boolean",
+            "title": "Past",
+            "description": "Also change the transactions that hold the old answer.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ExpenseRuleUpdate",
+        "description": "Another answer about the same shop or person."
       },
       "ExpenseSellerDetails": {
         "properties": {
@@ -15415,6 +15983,110 @@
         ],
         "title": "ExpenseSource"
       },
+      "ExpenseStatementCheck": {
+        "properties": {
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseFixProblem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line",
+            "description": "The line of broken JSON, from 1."
+          },
+          "mistakes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mistakes",
+            "description": "Where and what is wrong in the template, for the assistant.",
+            "default": []
+          },
+          "whole": {
+            "type": "boolean",
+            "title": "Whole",
+            "description": "Nothing is missing any more.",
+            "default": false
+          },
+          "found": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseFoundRow"
+            },
+            "type": "array",
+            "title": "Found",
+            "description": "The first 100.",
+            "default": []
+          },
+          "found_total": {
+            "type": "integer",
+            "title": "Found Total",
+            "default": 0
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseFoundRow"
+            },
+            "type": "array",
+            "title": "Refused",
+            "description": "Operations the statement does not have, or that lead away from the bank's total. The first 100.",
+            "default": []
+          },
+          "gap_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Minor",
+            "description": "How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "KZT"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseUnreadLine"
+            },
+            "type": "array",
+            "title": "Lines",
+            "description": "What still could not be read, the first 100.",
+            "default": []
+          },
+          "lines_total": {
+            "type": "integer",
+            "title": "Lines Total",
+            "default": 0
+          },
+          "seen": {
+            "type": "string",
+            "title": "Seen",
+            "description": "For a bank of the member's own: the start of the file as the section sees it, without long numbers.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ExpenseStatementCheck",
+        "description": "What an assistant's answer adds to a statement. Nothing of it is stored."
+      },
       "ExpenseStatementPage": {
         "properties": {
           "total": {
@@ -15503,19 +16175,23 @@
           "unread": {
             "type": "integer",
             "title": "Unread",
-            "description": "Rows the parser could not read."
+            "description": "Rows that could not be read when it was added as it was."
           },
-          "totals_match": {
+          "gap_minor": {
             "anyOf": [
               {
-                "type": "boolean"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Totals Match",
-            "description": "The bank's own totals agree with the rows; null: it printed none."
+            "title": "Gap Minor",
+            "description": "How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none."
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
           }
         },
         "type": "object",
@@ -15529,7 +16205,8 @@
           "added",
           "repeated",
           "unread",
-          "totals_match"
+          "gap_minor",
+          "currency"
         ],
         "title": "ExpenseStatementResponse"
       },
@@ -15780,6 +16457,23 @@
             "description": "Products of its receipt.",
             "default": 0
           },
+          "found_product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found Product",
+            "description": "With `q`: the product of its receipt it was found by, when nothing else of it has the words."
+          },
+          "alike": {
+            "type": "integer",
+            "title": "Alike",
+            "description": "Other transactions of the same shop or person that hold the same answer: `past` changes them too."
+          },
           "account_name": {
             "anyOf": [
               {
@@ -15841,6 +16535,7 @@
           "key",
           "pending",
           "cash",
+          "alike",
           "account_name",
           "account_digits",
           "receipt",
@@ -15996,6 +16691,18 @@
             "title": "Items Count",
             "description": "Products of its receipt.",
             "default": 0
+          },
+          "found_product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found Product",
+            "description": "With `q`: the product of its receipt it was found by, when nothing else of it has the words."
           }
         },
         "type": "object",
@@ -16107,12 +16814,37 @@
             "type": "boolean",
             "title": "Remember",
             "default": false
+          },
+          "past": {
+            "type": "boolean",
+            "title": "Past",
+            "description": "Only together with `remember`.",
+            "default": false
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "ExpenseTransactionUpdate",
-        "description": "Only the fields sent change. The date, the sum and the item change only in a manual\none, and only there the name can be emptied, when there is an item. With\n`remember` the kind, the category and the name also become the rule for the same shop or\nperson."
+        "description": "Only the fields sent change. The date, the sum and the item change only in a manual\none, and only there the name can be emptied, when there is an item. With\n`remember` the kind, the category and the name also become the answer about the same shop\nor person, for open transactions and the ones to come; with `past` as well, also for those\nthat hold the answer this one had."
+      },
+      "ExpenseUnreadLine": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "As printed, without long numbers."
+          },
+          "problem": {
+            "$ref": "#/components/schemas/LineProblem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "problem"
+        ],
+        "title": "ExpenseUnreadLine",
+        "description": "A line of the statement that is not among the operations. It is never stored."
       },
       "FeedbackKind": {
         "type": "string",
@@ -16738,6 +17470,17 @@
         "additionalProperties": false,
         "type": "object",
         "title": "LabelUpdate"
+      },
+      "LineProblem": {
+        "type": "string",
+        "enum": [
+          "misprinted",
+          "no_sum",
+          "no_date",
+          "lacking"
+        ],
+        "title": "LineProblem",
+        "description": "Why a line of a statement is not among its operations."
       },
       "Load": {
         "properties": {

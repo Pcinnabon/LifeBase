@@ -5,7 +5,7 @@ learns; the new section is allowed in the lists of sections.
 
 Revision ID: 951d84a604ae
 Revises: 683a7cb7a7a6
-Create Date: 2026-12-24 20:38:09.255401
+Create Date: 2026-12-25 18:39:50.136499
 
 """
 
@@ -64,6 +64,25 @@ def upgrade() -> None:
         ),
     )
     op.create_table(
+        "expense_banks",
+        sa.Column("user_id", sa.Uuid(), nullable=False),
+        sa.Column("name", sa.String(length=60), nullable=False),
+        sa.Column("template", sa.JSON(), nullable=False),
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["user_id"],
+            ["users.id"],
+            name=op.f("fk_expense_banks_user_id_users"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_expense_banks")),
+    )
+    with op.batch_alter_table("expense_banks", schema=None) as batch_op:
+        batch_op.create_index(batch_op.f("ix_expense_banks_user_id"), ["user_id"], unique=False)
+
+    op.create_table(
         "expense_categories",
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("code", sa.String(length=30), nullable=True),
@@ -121,6 +140,7 @@ def upgrade() -> None:
                 "merchant",
                 "person",
                 "sender",
+                "cash",
                 "operation",
                 name="expense_rule_about",
                 native_enum=False,
@@ -143,6 +163,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("category_id", sa.Uuid(), nullable=True),
+        sa.Column("answered_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("answer_id", sa.Uuid(), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -175,7 +197,8 @@ def upgrade() -> None:
         sa.Column("added", sa.Integer(), nullable=False),
         sa.Column("repeated", sa.Integer(), nullable=False),
         sa.Column("unread", sa.Integer(), nullable=False),
-        sa.Column("totals_match", sa.Boolean(), nullable=True),
+        sa.Column("gap_minor", sa.BigInteger(), nullable=True),
+        sa.Column("currency", sa.String(length=3), nullable=False),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -196,6 +219,9 @@ def upgrade() -> None:
     with op.batch_alter_table("expense_statements", schema=None) as batch_op:
         batch_op.create_index(
             "ix_expense_statements_user_id_created_at", ["user_id", "created_at"], unique=False
+        )
+        batch_op.create_index(
+            "ix_expense_statements_user_id_period_last", ["user_id", "period_last"], unique=False
         )
 
     op.create_table(
@@ -232,6 +258,7 @@ def upgrade() -> None:
         sa.Column("account_id", sa.Uuid(), nullable=True),
         sa.Column("statement_id", sa.Uuid(), nullable=True),
         sa.Column("category_id", sa.Uuid(), nullable=True),
+        sa.Column("product_id", sa.Uuid(), nullable=True),
         sa.Column("date", sa.Date(), nullable=False),
         sa.Column("amount_minor", sa.BigInteger(), nullable=False),
         sa.Column("currency", sa.String(length=3), nullable=False),
@@ -266,6 +293,7 @@ def upgrade() -> None:
                 "merchant",
                 "person",
                 "sender",
+                "cash",
                 "operation",
                 name="expense_review",
                 native_enum=False,
@@ -277,9 +305,10 @@ def upgrade() -> None:
         sa.Column("key", sa.String(length=250), nullable=True),
         sa.Column("details", sa.String(length=1000), nullable=True),
         sa.Column("note", sa.String(length=500), nullable=True),
-        sa.Column("pending", sa.Boolean(), server_default=sa.false(), nullable=False),
-        sa.Column("cash", sa.Boolean(), server_default=sa.false(), nullable=False),
+        sa.Column("pending", sa.Boolean(), server_default=sa.text("0"), nullable=False),
+        sa.Column("cash", sa.Boolean(), server_default=sa.text("0"), nullable=False),
         sa.Column("fingerprint", sa.String(length=64), nullable=True),
+        sa.Column("answer_id", sa.Uuid(), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -293,6 +322,12 @@ def upgrade() -> None:
             ["category_id"],
             ["expense_categories.id"],
             name=op.f("fk_expense_transactions_category_id_expense_categories"),
+            ondelete="SET NULL",
+        ),
+        sa.ForeignKeyConstraint(
+            ["product_id"],
+            ["expense_products.id"],
+            name=op.f("fk_expense_transactions_product_id_expense_products"),
             ondelete="SET NULL",
         ),
         sa.ForeignKeyConstraint(
@@ -317,7 +352,13 @@ def upgrade() -> None:
             batch_op.f("ix_expense_transactions_category_id"), ["category_id"], unique=False
         )
         batch_op.create_index(
+            batch_op.f("ix_expense_transactions_product_id"), ["product_id"], unique=False
+        )
+        batch_op.create_index(
             batch_op.f("ix_expense_transactions_statement_id"), ["statement_id"], unique=False
+        )
+        batch_op.create_index(
+            "ix_expense_transactions_user_id_answer_id", ["user_id", "answer_id"], unique=False
         )
         batch_op.create_index(
             "ix_expense_transactions_user_id_date", ["user_id", "date"], unique=False
@@ -421,7 +462,9 @@ def downgrade() -> None:
         batch_op.drop_index("ix_expense_transactions_user_id_review")
         batch_op.drop_index("ix_expense_transactions_user_id_key")
         batch_op.drop_index("ix_expense_transactions_user_id_date")
+        batch_op.drop_index("ix_expense_transactions_user_id_answer_id")
         batch_op.drop_index(batch_op.f("ix_expense_transactions_statement_id"))
+        batch_op.drop_index(batch_op.f("ix_expense_transactions_product_id"))
         batch_op.drop_index(batch_op.f("ix_expense_transactions_category_id"))
 
     op.drop_table("expense_transactions")
@@ -430,6 +473,7 @@ def downgrade() -> None:
 
     op.drop_table("expense_product_aliases")
     with op.batch_alter_table("expense_statements", schema=None) as batch_op:
+        batch_op.drop_index("ix_expense_statements_user_id_period_last")
         batch_op.drop_index("ix_expense_statements_user_id_created_at")
 
     op.drop_table("expense_statements")
@@ -443,6 +487,10 @@ def downgrade() -> None:
 
     op.drop_table("expense_products")
     op.drop_table("expense_categories")
+    with op.batch_alter_table("expense_banks", schema=None) as batch_op:
+        batch_op.drop_index(batch_op.f("ix_expense_banks_user_id"))
+
+    op.drop_table("expense_banks")
     op.drop_table("expense_accounts")
     for table, name in SECTION_TABLES:
         rows = sa.table(table, sa.column("section", sa.String))

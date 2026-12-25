@@ -12,7 +12,6 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -21,8 +20,9 @@ from app.models import ExpenseCategory, User
 from app.models.expense import EXPENSE_NAME_MAX_LENGTH
 from app.schemas.expenses import MAX_MINOR, MAX_QUANTITY, MAX_RECEIPT_ITEMS, MAX_RECEIPTS
 from app.services.assistant_requests import filled_text
+from app.services.expenses.answers import day_of, number_of, text_of
 from app.services.expenses.categories import ensure_categories
-from app.services.expenses.formats import cut, hint_category, squeeze
+from app.services.expenses.formats import hint_category, squeeze
 from app.services.expenses.learning import rules_of
 from app.services.expenses.ofd import ParsedItem, ParsedReceipt
 from app.services.expenses.products import codes_of
@@ -146,12 +146,12 @@ def _items_of(raw: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _receipt(raw: dict[str, Any], words: dict[str, uuid.UUID]) -> ReadReceipt:
     total = _minor(raw.get("total"))
-    currency = (_text(raw.get("currency"), 3) or "").upper()
+    currency = (text_of(raw.get("currency"), 3) or "").upper()
     return ReadReceipt(
-        seller=_text(raw.get("seller"), EXPENSE_NAME_MAX_LENGTH),
+        seller=text_of(raw.get("seller"), EXPENSE_NAME_MAX_LENGTH),
         seller_bin=_tax_number(raw.get("bin")),
-        address=_text(raw.get("address"), 300),
-        date=_day(raw.get("date")),
+        address=text_of(raw.get("address"), 300),
+        date=day_of(raw.get("date")),
         time=_time(raw.get("time")),
         # A receipt of nothing is a mistake of the assistant's.
         total_minor=total or None,
@@ -161,7 +161,7 @@ def _receipt(raw: dict[str, Any], words: dict[str, uuid.UUID]) -> ReadReceipt:
         category_id=_category(raw.get("category"), words),
         items=[
             ParsedItem(
-                name=_text(item.get("name"), EXPENSE_NAME_MAX_LENGTH),
+                name=text_of(item.get("name"), EXPENSE_NAME_MAX_LENGTH),
                 quantity=_quantity(item.get("quantity")),
                 # Without a sum of its own the products no longer add up, and it shows.
                 total_minor=_minor(item.get("total")) or 0,
@@ -173,32 +173,8 @@ def _receipt(raw: dict[str, Any], words: dict[str, uuid.UUID]) -> ReadReceipt:
     )
 
 
-def _text(value: Any, length: int) -> str | None:
-    if isinstance(value, bool) or not isinstance(value, str | int):
-        return None
-    # Half of a character that a cut escape leaves cannot be stored.
-    text = squeeze(str(value).encode("utf-8", "ignore").decode("utf-8").replace("\0", ""))
-    return cut(text, length) or None
-
-
-def _number(value: Any) -> Decimal | None:
-    """1020.5, "1 020,50" or "1,020.50 ₸"."""
-    if isinstance(value, bool) or not isinstance(value, str | int | float):
-        return None
-    text = re.sub(r"[^\d.,-]", "", str(value)) if isinstance(value, str) else str(value)
-    if isinstance(value, str):
-        part = re.search(r"[.,](\d{1,2})$", text)
-        whole = re.sub(r"[.,]", "", text[: part.start()] if part else text)
-        text = f"{whole or 0}.{part[1]}" if part else whole
-    try:
-        number = Decimal(text)
-    except InvalidOperation:
-        return None
-    return number if number.is_finite() else None
-
-
 def _minor(value: Any) -> int | None:
-    number = _number(value)
+    number = number_of(value)
     if number is None or not 0 <= number <= MAX_MINOR // 100:
         return None
     return round(number * 100)
@@ -209,23 +185,8 @@ def _quantity(value: Any) -> float:
         # A weight has three digits after the comma: "0,512 kg".
         found = re.match(r"\s*(\d{1,9}(?:[.,]\d{1,6})?)", value)
         value = float(found[1].replace(",", ".")) if found else None
-    number = _number(value)
+    number = number_of(value)
     return float(number) if number is not None and 0 < number <= MAX_QUANTITY else 1.0
-
-
-def _day(value: Any) -> date | None:
-    if not isinstance(value, str):
-        return None
-    if found := re.match(r"\s*(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)", value):
-        year, month, day = found.groups()
-    elif found := re.match(r"\s*(\d{1,2})[./](\d{1,2})[./](\d{4})(?!\d)", value):
-        day, month, year = found.groups()
-    else:
-        return None
-    try:
-        return date(int(year), int(month), int(day))
-    except ValueError:
-        return None
 
 
 def _time(value: Any) -> str | None:

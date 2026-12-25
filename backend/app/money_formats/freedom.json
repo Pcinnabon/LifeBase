@@ -37,10 +37,14 @@
   "payee": "Получатель:\\s*(.+?)(?=\\s*(?:Плательщик:|Назначение:|Вкладчик:|$))",
   "place": "место выполнени[ея] транзакции:\\s*(.+?)(?=,\\s*номер РРН|$)",
   "people": ["Перевод клиенту", "Перевод с карты на карту", "Перевод по номеру телефона", "Перевод на карту", "Перевод от"],
+  "back": ["Возврат. Отмена покупки", "Отмена покупки", "Возврат покупки", "Возврат."],
   "cities": [
     "ALMATY", "ASTANA", "NUR-SULTAN", "SHYMKENT", "KARAGANDA", "KARAGANDY", "AKTOBE", "TARAZ", "PAVLODAR",
     "UST-KAMENOGORSK", "OSKEMEN", "SEMEY", "ATYRAU", "KOSTANAY", "KYZYLORDA", "URALSK", "ORAL", "PETROPAVLOVSK",
     "PETROPAVL", "AKTAU", "TEMIRTAU", "TURKESTAN", "KOKSHETAU", "TALDYKORGAN", "EKIBASTUZ", "KONAEV",
+    "HONG KONG", "SAN FRANCISCO", "NEW YORK", "SEATTLE", "MONTREAL", "LONDON", "DUBLIN", "PARIS", "BERLIN",
+    "AMSTERDAM", "LUXEMBOURG", "STOCKHOLM", "PRAGUE", "ISTANBUL", "ANTALYA", "DUBAI", "SINGAPORE", "BANGKOK",
+    "BEIJING", "SHANGHAI", "SHENZHEN", "MOSCOW", "TASHKENT", "BISHKEK", "TBILISI", "LIMASSOL",
     "Алматы", "Астана", "Шымкент", "Караганда", "Актобе", "Тараз", "Павлодар", "Атырау", "Костанай"
   ],
   "legal": ["ТОО", "ИП", "АО", "TOO", "IP", "LLP", "AO", "TOO.", "ЖШС"]

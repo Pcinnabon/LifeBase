@@ -70,6 +70,8 @@ class ProductTotal:
     last_date: date
     first_date: date
     currency: str
+    last_seller: str
+    last_price_minor: int
 
 
 def list_products(
@@ -121,6 +123,7 @@ def list_products(
     rows = session.execute(
         query.order_by(spent.desc(), ExpenseProduct.id).limit(limit).offset(offset)
     ).all()
+    last = _last_purchases(session, user, [found[0] for found in rows])
     return [
         ProductTotal(
             id=found[0],
@@ -132,9 +135,28 @@ def list_products(
             last_date=found[6],
             first_date=found[7],
             currency=found[8],
+            last_seller=last[found[0]].seller,
+            last_price_minor=round(last[found[0]].total_minor / last[found[0]].quantity),
         )
         for found in rows
     ], total
+
+
+def _last_purchases(
+    session: Session, user: User, ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, Row[Any]]:
+    """Of each product: where it was bought the last time, and for how much."""
+    row = bought(user)
+    order = (row.c.date.desc(), row.c.time.desc(), row.c.transaction_id)
+    ranked = (
+        select(
+            row, func.row_number().over(partition_by=row.c.product_id, order_by=order).label("rank")
+        )
+        .where(row.c.product_id.in_(ids))
+        .subquery()
+    )
+    found = session.execute(select(ranked).where(ranked.c.rank == 1))
+    return {one.product_id: one for one in found}
 
 
 def purchases_of(

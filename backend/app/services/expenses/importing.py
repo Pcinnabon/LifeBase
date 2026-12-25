@@ -1,6 +1,8 @@
 """Adding a parsed statement: the same purchase never counts twice.
 
-- A row of an overlapping statement has the fingerprint of the one already here.
+- A row of an overlapping statement has the fingerprint of the one already here. A day of
+  both statements has the same operations in both, so one of the same sum that is left over
+  in each is one operation too, printed or read with other words this time.
 - A purchase the bank was still processing gets its final row from the next statement.
 - A receipt that came before its statement waits as a transaction of its own; the row of
   the statement takes its place.
@@ -11,7 +13,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -36,9 +38,12 @@ PENDING_NEAR = timedelta(days=10)
 
 @dataclass
 class Imported:
-    statement: ExpenseStatement
     account: ExpenseAccount
-    # Rows the member has to say something about.
+    # Null when every row was here already: nothing to keep, nothing to take back.
+    statement: ExpenseStatement | None
+    added: int
+    repeated: int
+    # Added rows the member has to say something about.
     to_review: int
 
 
@@ -74,35 +79,40 @@ def import_statement(session: Session, user: User, parsed: ParsedStatement) -> I
     open_section(session, user, Section.EXPENSES)
     ensure_categories(session, user)
     account = _account(session, user, parsed)
+    days = {row.date for row in parsed.rows}
+    first, last = parsed.period
     statement = ExpenseStatement(
         user_id=user.id,
         account_id=account.id,
-        period_first=parsed.first or min((row.date for row in parsed.rows), default=None),
-        period_last=parsed.last or max((row.date for row in parsed.rows), default=None),
+        period_first=first,
+        period_last=last,
         added=0,
         repeated=0,
-        unread=parsed.unread,
-        totals_match=parsed.totals_match,
+        unread=len(parsed.lines),
+        gap_minor=parsed.gap_minor,
+        currency=parsed.currency,
     )
     session.add(statement)
     session.flush()
 
+    seen: Counter[tuple[object, ...]] = Counter()
+    rows = []
+    for row in parsed.rows:
+        meaning = meaning_of(parsed.bank, row)
+        same = (row.date, row.amount_minor, row.currency, meaning.key or row.details)
+        seen[same] += 1
+        rows.append((row, meaning, _fingerprint(account, row, meaning, seen[same])))
+    prints = {fingerprint for _, _, fingerprint in rows}
+
     mine = select(ExpenseTransaction).where(ExpenseTransaction.user_id == user.id)
-    known = set(
-        session.scalars(
-            select(ExpenseTransaction.fingerprint).where(
-                ExpenseTransaction.user_id == user.id,
-                ExpenseTransaction.account_id == account.id,
-            )
-        )
-    )
-    in_process = list(
-        session.scalars(
-            mine.where(
-                ExpenseTransaction.account_id == account.id, ExpenseTransaction.pending.is_(True)
-            )
-        )
-    )
+    here = list(session.scalars(mine.where(ExpenseTransaction.account_id == account.id)))
+    known = {one.fingerprint for one in here}
+    in_process = [one for one in here if one.pending]
+    renamed = [
+        one
+        for one in here
+        if one.fingerprint and one.fingerprint not in prints and one.date in days
+    ]
     waiting = list(
         session.scalars(
             mine.where(
@@ -112,16 +122,14 @@ def import_statement(session: Session, user: User, parsed: ParsedStatement) -> I
         )
     )
     rules = rules_of(session, user)
-    seen: Counter[tuple[object, ...]] = Counter()
     to_review = 0
-    for row in parsed.rows:
-        meaning = meaning_of(parsed.bank, row)
-        same = (row.date, row.amount_minor, row.currency, meaning.key or row.details)
-        seen[same] += 1
-        fingerprint = _fingerprint(account, row, meaning, seen[same])
+    for row, meaning, fingerprint in rows:
         if fingerprint in known:
             statement.repeated += 1
             _confirm(in_process, fingerprint, meaning)
+            continue
+        if _is_renamed(renamed, row):
+            statement.repeated += 1
             continue
         known.add(fingerprint)
         transaction = _take(in_process, row, meaning) or _take_receipt(waiting, row)
@@ -157,7 +165,33 @@ def import_statement(session: Session, user: User, parsed: ParsedStatement) -> I
         if transaction.review is not None:
             to_review += 1
     session.flush()
-    return Imported(statement, account, to_review)
+    result = Imported(account, statement, statement.added, statement.repeated, to_review)
+    if not statement.added:
+        result.statement = None
+        session.execute(
+            update(ExpenseTransaction)
+            .where(
+                ExpenseTransaction.user_id == user.id,
+                ExpenseTransaction.statement_id == statement.id,
+            )
+            .values(statement_id=None)
+        )
+        session.delete(statement)
+        session.flush()
+    return result
+
+
+def _is_renamed(left: list[ExpenseTransaction], row: StatementRow) -> bool:
+    for transaction in left:
+        if (
+            not transaction.pending
+            and transaction.date == row.date
+            and transaction.amount_minor == row.amount_minor
+            and transaction.currency == row.currency
+        ):
+            left.remove(transaction)
+            return True
+    return False
 
 
 def _confirm(in_process: list[ExpenseTransaction], fingerprint: str, meaning: Meaning) -> None:

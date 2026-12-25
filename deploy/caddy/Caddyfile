@@ -31,6 +31,16 @@
 		-Server
 	}
 
+	# Only these addresses take a bank statement: up to 10 MB by the backend, and the rest of
+	# the form beside it. They stand before the common limit of the API.
+	@statements path /api/v1/expenses/statements /api/v1/expenses/statements/check /api/v1/expenses/banks/check
+	handle @statements {
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy backend:8000
+	}
+
 	# The API. Only /api reaches the backend: its /docs and /openapi.json stay private.
 	handle /api/* {
 		# Avatars are limited to 5 MB by the backend; larger bodies stop here.

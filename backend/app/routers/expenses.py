@@ -1,6 +1,6 @@
-"""The section Expenses: bank statements, receipts, transactions, questions the section
-learns from, categories, products and the overview of a month. Personal: only the member
-sees them."""
+"""The section Expenses: receipts, transactions, questions the section learns from, categories,
+products and the overview of a month. Its statements and banks have routers of their own.
+Personal: only the member sees them."""
 
 import calendar
 import uuid
@@ -9,8 +9,7 @@ from datetime import date, timedelta
 from typing import Annotated, Any
 
 import httpx2
-from fastapi import APIRouter, Depends, Form, Path, Query, Response, UploadFile
-from fastapi.concurrency import run_in_threadpool
+from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -21,14 +20,12 @@ from app.core.http import get_http_client
 from app.core.rate_limiting import RATE_LIMIT_RESPONSE, limit_per_user
 from app.core.security import CurrentUser
 from app.models import (
-    ExpenseAccount,
     ExpenseCategory,
     ExpenseKind,
     ExpenseProduct,
     ExpenseReceipt,
     ExpenseRule,
     ExpenseSource,
-    ExpenseStatement,
     ExpenseTransaction,
     Section,
     User,
@@ -42,7 +39,6 @@ from app.schemas.expenses import (
     ExpenseCategoryResponse,
     ExpenseCategoryTotal,
     ExpenseCategoryUpdate,
-    ExpenseImportResponse,
     ExpenseMonthTotal,
     ExpenseOtherCurrency,
     ExpenseOverview,
@@ -51,7 +47,6 @@ from app.schemas.expenses import (
     ExpenseProductPage,
     ExpenseProductPeriod,
     ExpenseProductPurchase,
-    ExpenseProductQuestion,
     ExpenseProductResponse,
     ExpenseProductUpdate,
     ExpenseQuestionPage,
@@ -68,15 +63,15 @@ from app.schemas.expenses import (
     ExpenseReceiptsRequest,
     ExpenseReceiptsText,
     ExpenseRecurring,
+    ExpenseRuleChanged,
     ExpenseRulePage,
     ExpenseRuleResponse,
+    ExpenseRuleUpdate,
     ExpenseSellerDetails,
     ExpenseSellerMonth,
     ExpenseSellerPage,
     ExpenseSellerProduct,
     ExpenseSellerResponse,
-    ExpenseStatementPage,
-    ExpenseStatementResponse,
     ExpenseSuggestion,
     ExpenseSuggestions,
     ExpenseTransactionCreate,
@@ -89,7 +84,6 @@ from app.schemas.expenses import (
 from app.schemas.pagination import Pagination
 from app.services.expenses import (
     assistant_receipts,
-    banks,
     learning,
     ofd,
     product_stats,
@@ -101,13 +95,6 @@ from app.services.expenses import (
 )
 from app.services.expenses import categories as categories_service
 from app.services.expenses import overview as overview_service
-from app.services.expenses.importing import delete_statement, import_statement
-from app.services.expenses.statements import (
-    FORMATS,
-    MAX_STATEMENT_BYTES,
-    StatementError,
-    StatementLockedError,
-)
 from app.services.json_answers import UnreadableError
 from app.services.local_dates import user_today
 from app.services.profile import open_section
@@ -117,7 +104,6 @@ router = APIRouter(prefix="/expenses", tags=["expenses"])
 Db = Annotated[Session, Depends(get_db)]
 Responses = dict[int | str, dict[str, Any]]
 
-_limit_statements = limit_per_user("statements", lambda settings: settings.rate_limit_statements)
 _limit_receipts = limit_per_user("receipts", lambda settings: settings.rate_limit_receipts)
 
 NOT_FOUND: Responses = {
@@ -169,12 +155,7 @@ def get_my_overview(
     for category_id, limit in limits.items():
         if limit is not None:
             totals.setdefault(category_id, 0)
-    empty = (
-        db.scalar(
-            select(ExpenseTransaction.id).where(ExpenseTransaction.user_id == user.id).limit(1)
-        )
-        is None
-    )
+    last_month, statement_month = overview_service.last_months(db, user)
     return ExpenseOverview(
         month=f"{first:%Y-%m}",
         today=today,
@@ -209,121 +190,11 @@ def get_my_overview(
             for code, total in result.other_currencies.items()
         ],
         questions=learning.count_questions(db, user),
-        empty=empty,
+        transactions=overview_service.count_transactions(db, user, first),
+        empty=last_month is None,
+        last_month=last_month and f"{last_month:%Y-%m}",
+        statement_month=statement_month and f"{statement_month:%Y-%m}",
     )
-
-
-# --- Statements ---
-
-
-def _statement(row: ExpenseStatement, account: ExpenseAccount) -> ExpenseStatementResponse:
-    return ExpenseStatementResponse(
-        id=row.id,
-        created_at=row.created_at,
-        account_name=account.name,
-        last_digits=account.last_digits,
-        period_first=row.period_first,
-        period_last=row.period_last,
-        added=row.added,
-        repeated=row.repeated,
-        unread=row.unread,
-        totals_match=row.totals_match,
-    )
-
-
-@router.post(
-    "/statements",
-    response_model=ExpenseImportResponse,
-    status_code=201,
-    operation_id="upload_expense_statement",
-    dependencies=[Depends(_limit_statements)],
-    responses={
-        400: {
-            "model": ErrorResponse,
-            "description": "Not a statement of this bank (code: statement_unknown), or it "
-            "asks for a password (code: statement_locked)",
-        },
-        404: {
-            "model": ErrorResponse,
-            "description": "No such bank of the member's (code: expense_not_found)",
-        },
-        413: {"model": ErrorResponse, "description": "Over 10 MB (code: file_too_large)"},
-        **RATE_LIMIT_RESPONSE,
-    },
-)
-async def upload_my_statement(
-    file: UploadFile,
-    user: CurrentUser,
-    db: Db,
-    bank: Annotated[
-        str, Form(max_length=40, description="An id of `GET /expenses/banks`.")
-    ] = FORMATS[0],
-) -> ExpenseImportResponse:
-    """Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows that are
-    here already are not added again. The file is not kept. The section turns on by
-    itself."""
-    data = await file.read(MAX_STATEMENT_BYTES + 1)
-    if len(data) > MAX_STATEMENT_BYTES:
-        raise ApiError(413, ErrorCode.FILE_TOO_LARGE)
-    try:
-        template, code = banks.bank_of(db, user, bank)
-        # Reading a long PDF takes seconds: other requests go on meanwhile.
-        parsed = await run_in_threadpool(banks.read_statement, template, code, data)
-    except banks.BankMissingError:
-        raise ApiError(404, ErrorCode.EXPENSE_NOT_FOUND) from None
-    except StatementLockedError:
-        raise ApiError(400, ErrorCode.STATEMENT_LOCKED) from None
-    except StatementError:
-        raise ApiError(400, ErrorCode.STATEMENT_UNKNOWN) from None
-    imported = [import_statement(db, user, card) for card in parsed]
-    db.commit()
-    return ExpenseImportResponse(
-        statements=[_statement(one.statement, one.account) for one in imported],
-        to_review=sum(one.to_review for one in imported),
-    )
-
-
-@router.get(
-    "/statements", response_model=ExpenseStatementPage, operation_id="list_expense_statements"
-)
-def list_my_statements(user: CurrentUser, page: Pagination, db: Db) -> ExpenseStatementPage:
-    """The member's uploads, newest first."""
-    mine = ExpenseStatement.user_id == user.id
-    total = db.scalar(select(func.count()).select_from(ExpenseStatement).where(mine)) or 0
-    rows = db.execute(
-        select(ExpenseStatement, ExpenseAccount)
-        .join(ExpenseAccount, ExpenseAccount.id == ExpenseStatement.account_id)
-        .where(mine)
-        .order_by(ExpenseStatement.created_at.desc(), ExpenseStatement.id)
-        .limit(page.limit)
-        .offset(page.offset)
-    ).all()
-    return ExpenseStatementPage(
-        items=[_statement(row, account) for row, account in rows],
-        total=total,
-        limit=page.limit,
-        offset=page.offset,
-    )
-
-
-@router.delete(
-    "/statements/{statement_id}",
-    status_code=204,
-    operation_id="delete_expense_statement",
-    responses=NOT_FOUND,
-)
-def delete_my_statement(statement_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
-    """Take an upload back with the transactions it added. Those with a receipt stay."""
-    statement = db.scalars(
-        select(ExpenseStatement).where(
-            ExpenseStatement.user_id == user.id, ExpenseStatement.id == statement_id
-        )
-    ).one_or_none()
-    if statement is None:
-        raise ApiError(404, ErrorCode.EXPENSE_NOT_FOUND)
-    delete_statement(db, user, statement)
-    db.commit()
-    return Response(status_code=204)
 
 
 # --- Receipts ---
@@ -552,6 +423,7 @@ def list_my_transactions(
 ) -> ExpenseTransactionPage:
     """The member's transactions, newest first."""
     first = _month(month) if month else None
+    search = (q or "").strip() or None
     rows, total = transactions.list_transactions(
         db,
         user,
@@ -564,15 +436,17 @@ def list_my_transactions(
             category_id=category_id,
             without_category=without_category,
             key=key,
-            search=(q or "").strip() or None,
+            search=search,
         ),
         limit=page.limit,
         offset=page.offset,
     )
     counts = transactions.items_counts(db, user, [row.id for row in rows])
+    found = transactions.found_products(db, user, rows, search) if search else {}
     items = _shown(db, user, rows)
     for item in items:
         item.items_count = counts.get(item.id, 0)
+        item.found_product = found.get(item.id)
     return ExpenseTransactionPage(items=items, total=total, limit=page.limit, offset=page.offset)
 
 
@@ -597,6 +471,7 @@ def _details(db: Session, user: User, row: ExpenseTransaction) -> ExpenseTransac
     return ExpenseTransactionDetails(
         **base,
         items_count=len(shown.items) if shown else 0,
+        alike=learning.count_alike(db, user, row),
         account_name=account.name if account else None,
         account_digits=account.last_digits if account else None,
         receipt=shown,
@@ -714,9 +589,10 @@ def update_my_transaction(
     transaction_id: uuid.UUID, body: ExpenseTransactionUpdate, user: CurrentUser, db: Db
 ) -> ExpenseTransactionDetails:
     """Correct a transaction. With `remember` the section learns it for the same shop or
-    person, and what it had settled the other way changes too."""
+    person; what it has settled already changes only with `past`."""
     row = _transaction(db, user, transaction_id)
-    values = body.model_dump(exclude_unset=True, exclude={"remember"})
+    before = (row.kind, row.category_id)
+    values = body.model_dump(exclude_unset=True, exclude={"remember", "past"})
     if values.get("category_id") is not None:
         _category(db, user, values["category_id"])
     item = values.pop("item", None)
@@ -752,21 +628,14 @@ def update_my_transaction(
         row.category_id = None
     if "kind" in values or "category_id" in values:
         row.review = None
+    # It is corrected by hand now: taking an answer back leaves it alone.
+    row.answer_id = None
     db.flush()
     if body.remember and row.key is not None:
-        rule = learning.rules_of(db, user).get(row.key) or learning.learn(
-            db, user, row.key, transactions.about_of(row), row
-        )
-        db.flush()
-        learning.answer(
-            db,
-            user,
-            key=rule.key,
-            kind=ExpenseKind.EXPENSE if row.kind is ExpenseKind.REFUND else row.kind,
-            category_id=row.category_id,
-            name=row.name,
-            remember=True,
-        )
+        try:
+            learning.learn_from(db, user, row, before=before, past=body.past)
+        except learning.NoCategoryError:
+            raise ApiError(422, ErrorCode.VALIDATION_ERROR) from None
     db.commit()
     return _details(db, user, row)
 
@@ -789,24 +658,18 @@ def delete_my_transaction(transaction_id: uuid.UUID, user: CurrentUser, db: Db) 
 
 @router.get("/questions", response_model=ExpenseQuestionPage, operation_id="list_expense_questions")
 def list_my_questions(user: CurrentUser, page: Pagination, db: Db) -> ExpenseQuestionPage:
-    """What the section does not know: new shops, people, senders and operations, each once
-    however many transactions it has, the biggest sums first; and products without a name."""
+    """What the section does not know, each thing once however many transactions it has.
+    People, senders, cash and unknown operations go first: they count only when the member
+    says so. New shops follow. The biggest sums lead in both."""
     categories = categories_service.ensure_categories(db, user)
     db.commit()
     questions, total = learning.list_questions(
         db, user, categories, limit=page.limit, offset=page.offset
     )
     return ExpenseQuestionPage(
-        items=[ExpenseQuestionResponse(**vars(question)) for question in questions],
-        products=[
-            ExpenseProductQuestion(
-                product_id=one.product_id,
-                seller=one.seller,
-                date=one.date,
-                total_minor=one.total_minor,
-                currency=one.currency,
-            )
-            for one in learning.unnamed_products(db, user)
+        items=[
+            ExpenseQuestionResponse.model_validate(question, from_attributes=True)
+            for question in questions
         ],
         total=total,
         limit=page.limit,
@@ -822,23 +685,37 @@ def list_my_questions(user: CurrentUser, page: Pagination, db: Db) -> ExpenseQue
 )
 def answer_my_question(body: ExpenseAnswer, user: CurrentUser, db: Db) -> ExpenseAnswered:
     """Say what a shop, a person or an operation is. Every open transaction with the key
-    changes, and the ones to come are settled the same way without asking."""
+    changes, or only the named one, and the ones to come are settled the same way without
+    asking."""
     if body.category_id is not None:
         _category(db, user, body.category_id)
     try:
-        updated = learning.answer(
-            db,
-            user,
-            key=body.key,
-            kind=body.kind,
-            category_id=body.category_id,
-            name=body.name,
-            remember=body.remember,
-        )
+        answered = learning.answer(db, user, **body.model_dump())
+    except learning.NothingAskedError:
+        raise ApiError(404, ErrorCode.EXPENSE_NOT_FOUND) from None
+    except learning.NoCategoryError:
+        raise ApiError(422, ErrorCode.VALIDATION_ERROR) from None
+    db.commit()
+    return ExpenseAnswered(
+        id=answered.id, updated=answered.updated, left=learning.count_questions(db, user)
+    )
+
+
+@router.delete(
+    "/answers/{answer_id}",
+    status_code=204,
+    operation_id="undo_expense_answer",
+    responses=NOT_FOUND,
+)
+def undo_my_answer(answer_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
+    """Take an answer back: its transactions are open questions again, and what it taught the
+    section is forgotten."""
+    try:
+        learning.take_back(db, user, answer_id)
     except learning.NothingAskedError:
         raise ApiError(404, ErrorCode.EXPENSE_NOT_FOUND) from None
     db.commit()
-    return ExpenseAnswered(updated=updated, left=learning.count_questions(db, user))
+    return Response(status_code=204)
 
 
 @router.get("/rules", response_model=ExpenseRulePage, operation_id="list_expense_rules")
@@ -856,16 +733,55 @@ def list_my_rules(
     rows = db.scalars(
         select(ExpenseRule)
         .where(*where)
-        .order_by(ExpenseRule.updated_at.desc(), ExpenseRule.id)
+        .order_by(ExpenseRule.answered_at.desc(), ExpenseRule.id)
         .limit(page.limit)
         .offset(page.offset)
     ).all()
+    settled = learning.settled_by(db, user, rows)
     return ExpenseRulePage(
-        items=[ExpenseRuleResponse.model_validate(row) for row in rows],
+        items=[_rule(row, settled) for row in rows],
         total=total,
         limit=page.limit,
         offset=page.offset,
     )
+
+
+def _rule(rule: ExpenseRule, settled: dict[uuid.UUID, int]) -> ExpenseRuleResponse:
+    shown = ExpenseRuleResponse.model_validate(rule)
+    shown.settled = settled[rule.id]
+    return shown
+
+
+def _own_rule(db: Session, user: User, rule_id: uuid.UUID) -> ExpenseRule:
+    rule = db.scalars(
+        select(ExpenseRule).where(ExpenseRule.user_id == user.id, ExpenseRule.id == rule_id)
+    ).one_or_none()
+    if rule is None:
+        raise ApiError(404, ErrorCode.EXPENSE_NOT_FOUND)
+    return rule
+
+
+@router.patch(
+    "/rules/{rule_id}",
+    response_model=ExpenseRuleChanged,
+    operation_id="update_expense_rule",
+    responses=NOT_FOUND,
+)
+def update_my_rule(
+    rule_id: uuid.UUID, body: ExpenseRuleUpdate, user: CurrentUser, db: Db
+) -> ExpenseRuleChanged:
+    """Change an answer for the transactions to come, and with `past` also for those that
+    hold the old one. A transaction the member has corrected by hand keeps its own."""
+    rule = _own_rule(db, user, rule_id)
+    if body.category_id is not None:
+        _category(db, user, body.category_id)
+    try:
+        updated = learning.change_rule(db, user, rule, **body.model_dump())
+    except learning.NoCategoryError:
+        raise ApiError(422, ErrorCode.VALIDATION_ERROR) from None
+    db.commit()
+    shown = _rule(rule, learning.settled_by(db, user, [rule]))
+    return ExpenseRuleChanged(rule=shown, updated=updated)
 
 
 @router.delete(
@@ -873,12 +789,7 @@ def list_my_rules(
 )
 def delete_my_rule(rule_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
     """Forget an answer: the section asks again next time. Settled transactions stay."""
-    rule = db.scalars(
-        select(ExpenseRule).where(ExpenseRule.user_id == user.id, ExpenseRule.id == rule_id)
-    ).one_or_none()
-    if rule is None:
-        raise ApiError(404, ErrorCode.EXPENSE_NOT_FOUND)
-    learning.forget(db, user, rule)
+    learning.forget(db, user, _own_rule(db, user, rule_id))
     db.commit()
     return Response(status_code=204)
 

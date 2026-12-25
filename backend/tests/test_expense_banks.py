@@ -13,11 +13,18 @@ from pydantic import ValidationError
 from app.core.config import REPO_ROOT
 from app.models import Locale
 from app.schemas.bank_template import BankTemplate, Holds
-from app.services.assistant_requests import TEXTS_DIR
+from app.services.assistant_requests import filled_text
 from app.services.expenses import bank_reader, statements
 from app.services.expenses.bank_reader import read_by_template, signed_sum
-from app.services.expenses.banks import MAX_BANKS, read_template
-from app.services.expenses.statements import Operation, Page, StatementError, Word, read_pdf
+from app.services.expenses.banks import MAX_BANKS, bank_fields, read_template
+from app.services.expenses.statements import (
+    LineProblem,
+    Operation,
+    Page,
+    StatementError,
+    Word,
+    read_pdf,
+)
 from tests.conftest import SignedInUser
 
 SEED = REPO_ROOT / "seed" / "expenses"
@@ -74,7 +81,7 @@ def test_every_row_of_another_bank() -> None:
         Operation.INCOMING,
         Operation.CASH,
     }
-    assert (parsed.last_digits, parsed.unread, parsed.totals_match) == ("7788", 0, True)
+    assert (parsed.last_digits, parsed.lines, parsed.gap_minor) == ("7788", [], 0)
     assert (parsed.first, parsed.last) == (date(2026, 12, 3), date(2026, 12, 24))
 
 
@@ -104,7 +111,11 @@ def test_plain_text() -> None:
         ("2026-12-24", 750, "incoming", "ANNA P."),
     ]
     parsed = read_by_template(found, "own", [Page(text, [], [])])
-    assert (parsed.last_digits, parsed.unread, parsed.totals_match) == ("1234", 1, True)
+    # The total agrees: a day without a sum is no operation.
+    assert (parsed.last_digits, parsed.lines, parsed.gap_minor) == ("1234", [], 0)
+    unchecked = found.model_copy(update={"totals": found.totals.model_copy(update={"spent": None})})
+    [line] = read_by_template(unchecked, "own", [Page(text, [], [])]).lines
+    assert (line.problem, line.text) == (LineProblem.NO_SUM, "24.12.2026 without a sum")
 
 
 def test_the_head_and_the_foot_of_every_page_are_nobodys_details() -> None:
@@ -141,7 +152,8 @@ def test_ruled_table_with_two_sums() -> None:
         # Without a word the section knows, the side of the money tells.
         ("2026-12-23", 50000, "incoming", "Salary"),
     ]
-    assert read_by_template(found, "own", [Page("", [table], [])]).unread == 2
+    lines = read_by_template(found, "own", [Page("", [table], [])]).lines
+    assert [line.problem for line in lines] == [LineProblem.NO_SUM, LineProblem.NO_DATE]
 
 
 def test_ruled_table_without_titles() -> None:
@@ -253,27 +265,49 @@ def test_the_last_digits(after: str, digits: str) -> None:
         template(*SIMPLE, account_after="Card number"), "own", [Page(after, [], [])]
     )
     assert parsed.last_digits == digits
-    assert (parsed.rows, parsed.totals_match) == ([], None)
+    assert (parsed.rows, parsed.gap_minor) == ([], None)
 
 
 @pytest.mark.parametrize(
-    ("totals", "printed", "match"),
+    ("totals", "printed", "gap"),
     [
-        ({"spent": "Out", "received": "In"}, "Out: 5,00 In: 7,00", True),
-        ({"spent": "Out"}, "out \u2212 5,00 \u20b8", True),
-        ({"spent": "Out"}, "Out: 6,00", False),
-        ({"opening": "Start", "closing": "End"}, "Start 10,00 End 12,00", True),
-        ({"opening": "Start", "closing": "End"}, "Start -1,00 End 12,00", False),
+        ({"spent": "Out", "received": "In"}, "Out: 5,00 In: 7,00", 0),
+        ({"spent": "Out"}, "out \u2212 5,00 \u20b8", 0),
+        ({"spent": "Out"}, "Out: 6,00", 100),
+        ({"spent": "Out"}, "Out: 4,00", -100),
+        ({"spent": "Out", "received": "In"}, "Out: 6,00 In: 5,00", 100),
+        ({"opening": "Start", "closing": "End"}, "Start 10,00 End 12,00", 0),
+        ({"opening": "Start", "closing": "End"}, "Start -1,00 End 12,00", 1100),
         ({"opening": "Start"}, "Start 10,00", None),
         ({"spent": "Never printed"}, "", None),
     ],
 )
-def test_totals(totals: dict[str, str], printed: str, match: bool | None) -> None:
+def test_totals(totals: dict[str, str], printed: str, gap: int | None) -> None:
     rows = "24.12.2026 -5,00 Purchase X\n24.12.2026 +7,00 Deposit Y"
     parsed = read_by_template(
         template(*SIMPLE, totals=totals), "own", [Page(f"{printed}\n{rows}", [], [])]
     )
-    assert parsed.totals_match is match
+    assert parsed.gap_minor == gap
+
+
+@pytest.mark.parametrize("printed", ["-1O,OO", "-3 9OO,OO", "- 1O.O0"])
+def test_a_misprinted_sum_is_not_guessed(printed: str) -> None:
+    text = f"24.12.2026 -5,00 Purchase SHOP\n23.12.2026 {printed} Purchase KIOSK\nand its street"
+    parsed = read_by_template(template(*SIMPLE), "own", [Page(text, [], [])])
+    assert [(row.amount_minor, row.details) for row in parsed.rows] == [(-500, "SHOP")]
+    [line] = parsed.lines
+    assert (line.problem, line.text) == (
+        LineProblem.MISPRINTED,
+        f"23.12.2026 {printed} Purchase KIOSK",
+    )
+    table: list[list[str | None]] = [
+        ["Date", "Amount", "Type", "Details"],
+        ["24.12.2026", "-5,00", "Purchase", "SHOP"],
+        ["23.12.2026", printed, "Purchase", "KIOSK"],
+    ]
+    parsed = read_by_template(template(*SIMPLE), "own", [Page("", [table], [])])
+    assert [row.amount_minor for row in parsed.rows] == [-500]
+    assert [one.problem for one in parsed.lines] == [LineProblem.MISPRINTED]
 
 
 def test_text_that_takes_too_long(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -334,7 +368,7 @@ def test_words_of_a_template_are_not_expressions() -> None:
 
 @pytest.mark.parametrize("locale", list(Locale))
 def test_the_example_of_the_request_is_a_template(locale: Locale) -> None:
-    text = (TEXTS_DIR / f"bank.{locale}.md").read_text(encoding="utf-8")
+    text = filled_text("bank.{locale}.md", locale, bank_fields=bank_fields(locale))
     found = read_template(text)
     assert len(found.columns) == 5
     # Every value the section takes is explained.
@@ -372,7 +406,7 @@ def test_a_bank_from_the_request_to_the_next_statement(
     assert "lifebase.bank" in text and "{{" not in text
 
     tried = try_it(client, user_a, f"Here it is:\n```json\n{TEMPLATE}\n```").json()
-    assert (tried["problem"], tried["count"], tried["totals_match"]) == (None, 44, True)
+    assert (tried["problem"], tried["count"], tried["whole"]) == (None, 44, True)
     assert tried["spent_minor"] == -sum(row[1] for row in EXAMPLE["rows"] if row[1] < 0)
     assert (tried["first"], tried["last"]) == ("2026-12-03", "2026-12-24")
     # The start of the file, for the assistant: the number of the account is hidden.
@@ -396,11 +430,11 @@ def test_a_bank_from_the_request_to_the_next_statement(
             f"{API}/statements", files=files(data), data={"bank": chosen}, headers=user.headers
         )
 
-    [statement] = upload(user_a, bank).json()["statements"]
-    assert (statement["added"], statement["totals_match"]) == (44, True)
-    assert (statement["account_name"], statement["last_digits"]) == (name, "7788")
+    statement = upload(user_a, bank).json()
+    assert (statement["status"], statement["added"], statement["gap_minor"]) == ("added", 44, 0)
+    assert (statement["account_name"], statement["last_digits"]) == (name, ["7788"])
     # The same file again adds nothing.
-    [again] = upload(user_a, bank).json()["statements"]
+    again = upload(user_a, bank).json()
     assert (again["added"], again["repeated"]) == (0, 44)
     # A shop is a question like in any statement, cash is not spending.
     kinds = {
@@ -418,25 +452,14 @@ def test_a_bank_from_the_request_to_the_next_statement(
     # A template is its member's own.
     assert upload(user_b, bank).status_code == 404
     assert upload(user_a, "another").status_code == 404
-    for call in (
-        client.put(
-            f"{API}/banks/{bank}", json={"template": tried["template"]}, headers=user_b.headers
-        ),
-        client.delete(f"{API}/banks/{bank}", headers=user_b.headers),
-    ):
-        assert call.status_code == 404
-
-    changed = {**tried["template"], "bank": "Renamed"}
-    client.put(f"{API}/banks/{bank}", json={"template": changed}, headers=user_a.headers)
-    statements_now = client.get(f"{API}/statements", headers=user_a.headers).json()["items"]
-    assert {one["account_name"] for one in statements_now} == {"Renamed"}
+    assert client.delete(f"{API}/banks/{bank}", headers=user_b.headers).status_code == 404
 
     assert client.delete(f"{API}/banks/{bank}", headers=user_a.headers).status_code == 204
     assert names(client, user_a) == [("Freedom Bank", False)]
     assert client.get(f"{API}/transactions", headers=user_a.headers).json()["total"] == 44
     # Taught again under the same name, it knows its card and adds nothing twice.
-    back = client.post(f"{API}/banks", json={"template": changed}, headers=user_a.headers)
-    [known] = upload(user_a, back.json()["id"]).json()["statements"]
+    back = client.post(f"{API}/banks", json={"template": tried["template"]}, headers=user_a.headers)
+    known = upload(user_a, back.json()["id"]).json()
     assert (known["added"], known["repeated"]) == (0, 44)
 
 

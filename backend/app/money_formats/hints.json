@@ -1,18 +1,18 @@
 {
   "shops": {
-    "groceries": ["MAGNUM", "SMALL", "GALMART", "METRO", "SUPERMARKET", "MINIMARKET", "MARKET", "INTERFOOD", "ANVAR", "SKIF", "PRODUKTY", "ПРОДУКТ", "СУПЕРМАРКЕТ", "ГАСТРОНОМ"],
-    "alcohol": ["ВИНО", "ВИННЫЙ", "ПИВО", "WINE", "ARBAT", "ALCO", "VINNYI", "VINO"],
-    "cafes": ["COFFEE", "KOFE", "CAFE", "KAFE", "RESTORAN", "RESTAURANT", "PIZZA", "BURGER", "DONER", "SUSHI", "BOBA", "WOLT", "GLOVO", "КОФЕ", "КАФЕ", "РЕСТОРАН", "СТОЛОВАЯ"],
+    "groceries": ["MAGNUM", "SMALL", "GALMART", "METRO", "SUPERMARKET", "MINIMARKET", "MINI-MARKET", "SUPERMA", "KOLBAS", "KULINAR", "MARKET", "INTERFOOD", "ANVAR", "SKIF", "PRODUKTY", "ПРОДУКТ", "СУПЕРМАРКЕТ", "ГАСТРОНОМ"],
+    "alcohol": ["ВИНО", "ВИННЫЙ", "ПИВО", "WINE", "ARBAT", "ALCO", "VINNYI", "PIVO", "BREWERY", "VINO"],
+    "cafes": ["COFFEE", "KOFE", "CAFE", "KAFE", "RESTORAN", "RESTAURANT", "PIZZA", "BURGER", "DONER", "SUSHI", "BOBA", "WOLT", "GLOVO", "YANDEX.EDA", "YANDEX EDA", "КОФЕ", "КАФЕ", "РЕСТОРАН", "СТОЛОВАЯ"],
     "transport": ["YANDEX.GO", "YANDEX GO", "TAXI", "INDRIVE", "UBER", "ONAY", "AVTOBUS", "ТАКСИ"],
     "fuel": ["AZS", "GAS STATION", "SINOOIL", "HELIOS", "QAZAQ OIL", "QAZAQOIL", "GAZPROMNEFT", "АЗС", "БЕНЗИН"],
     "car": ["AVTO", "PARKING", "SHINOMONTAZH", "MOIKA", "АВТО", "ПАРКОВК"],
     "home": ["LEROY", "IKEA", "MEBEL", "HOZTOVARY", "МЕБЕЛЬ", "ХОЗТОВАР"],
-    "bills": ["BEELINE", "KCELL", "ACTIV", "TELE2", "ALTEL", "KAZAKHTELECOM", "ERC", "KSK", "КОММУНАЛ", "ОСИ "],
+    "bills": ["BEELINE", "KCELL", "ACTIV", "TELE2", "ALTEL", "KAZAKHTELECOM", "TELECOM", "TELEKOM", "ERC", "KSK", "КОММУНАЛ", "ОСИ "],
     "health": ["APTEKA", "PHARM", "EUROPHARMA", "BIOSFERA", "CLINIC", "KLINIKA", "STOMAT", "INVIVO", "KDL", "OLYMP", "АПТЕКА", "КЛИНИКА"],
     "beauty": ["BEAUTY", "SALON", "BARBER", "KOSMETIK", "SEPHORA", "GOLD APPLE", "САЛОН", "ПАРИКМАХЕР"],
     "clothes": ["ZARA", "H&M", "LC WAIKIKI", "ADIDAS", "NIKE", "SPORTMASTER", "DEFACTO", "ОДЕЖДА", "ОБУВЬ"],
     "fun": ["KINO", "CINEMA", "TICKETON", "STEAM", "PLAYSTATION", "TEATR", "BOWLING", "КИНО", "ТЕАТР"],
-    "subscriptions": ["NETFLIX", "SPOTIFY", "YOUTUBE", "APPLE.COM", "ITUNES", "GOOGLE", "ICLOUD", "YANDEX.PLUS", "YANDEX PLUS", "OPENAI", "CLAUDE", "KINOPOISK"],
+    "subscriptions": ["NETFLIX", "SPOTIFY", "YOUTUBE", "APPLE.COM", "ITUNES", "GOOGLE", "ICLOUD", "YANDEX.PLUS", "YANDEX PLUS", "OPENAI", "CLAUDE", "ANTHROPIC", "CHATGPT", "MIDJOURNEY", "GITHUB", "JETBRAINS", "FIGMA", "NOTION", "CLOUDFLARE", "DIGITALOCEAN", "HETZNER", "OVH", "NAMECHEAP", "GODADDY", "KINOPOISK"],
     "travel": ["AIR ASTANA", "FLYARYSTAN", "AVIATA", "BOOKING", "AIRBNB", "HOTEL", "RAILWAYS", "ГОСТИНИЦ"],
     "gifts": ["FLOWERS", "CVETY", "TSVETY", "ЦВЕТЫ", "ПОДАР"]
   },

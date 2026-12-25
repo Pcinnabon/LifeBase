@@ -5,22 +5,29 @@ the table, by the places of the words and by the plain text, and the one whose r
 with the bank's own totals, or else the one that finds the most, is taken.
 """
 
+import contextlib
 import re
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from functools import partial
 from time import monotonic
 from typing import NamedTuple
 
 from app.schemas.bank_template import BankTemplate, Holds
 from app.services.expenses.formats import cut, load_format, squeeze
 from app.services.expenses.statements import (
+    LineProblem,
     Operation,
     Page,
     ParsedStatement,
     StatementRow,
+    UnreadLine,
     Word,
+    lacking_lines,
+    unread_line,
 )
+from app.services.expenses.sums import is_misprinted
 
 _NUMBER = (
     r"(?:\d{1,3}(?:[ \u00a0\u202f,.'\u2019]\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))"
@@ -60,7 +67,7 @@ class Chunk(NamedTuple):
 @dataclass
 class _Found:
     rows: list[StatementRow] = field(default_factory=list)
-    unread: int = 0
+    lines: list[UnreadLine] = field(default_factory=list)
 
 
 def read_by_template(template: BankTemplate, code: str, pages: Sequence[Page]) -> ParsedStatement:
@@ -73,25 +80,41 @@ def read_by_template(template: BankTemplate, code: str, pages: Sequence[Page]) -
             _by_text(template, pages),
         )
     ]
-    checks = [_check_totals(template, text, way.rows) for way in ways]
+    gaps = [_gap(template, text, way.rows) for way in ways]
     best = max(
         range(len(ways)),
         key=lambda index: (
-            bool(ways[index].rows) and checks[index] is True,
+            bool(ways[index].rows) and gaps[index] == 0,
             len(ways[index].rows),
-            -ways[index].unread,
+            -len(ways[index].lines),
         ),
     )
-    days = [row.date for row in ways[best].rows]
+    rows = ways[best].rows
+    gap = gaps[best] if rows else None
+    # When the bank's totals agree, a date without a sum is no operation.
+    lines = [
+        line for line in ways[best].lines if gap != 0 or line.problem is LineProblem.MISPRINTED
+    ]
+    if not lines:
+        labels = [squeeze(label).lower() for _, label in template.totals if label]
+        printed = (
+            line
+            for line in map(squeeze, text.splitlines())
+            if not any(label in line.lower() for label in labels)
+        )
+        lines = lacking_lines(printed, gap, rows)
+    days = [row.date for row in rows]
     return ParsedStatement(
         bank=code,
         title=template.bank,
         last_digits=_last_digits(template, text),
         first=min(days, default=None),
         last=max(days, default=None),
-        rows=ways[best].rows,
-        unread=ways[best].unread,
-        totals_match=checks[best] if ways[best].rows else None,
+        rows=rows,
+        lines=lines,
+        gap_minor=gap,
+        gap_of=partial(_gap, template, text),
+        text=text,
     )
 
 
@@ -166,7 +189,7 @@ def _collect(template: BankTemplate, found: Iterable[Cells]) -> _Found:
             return
         row = _row(template, pattern, current)
         if row is None:
-            result.unread += 1
+            result.lines.append(_line(pattern, current))
         elif row.amount_minor:
             result.rows.append(row)
 
@@ -182,10 +205,24 @@ def _collect(template: BankTemplate, found: Iterable[Cells]) -> _Found:
     return result
 
 
+def _line(pattern: re.Pattern[str], cells: Cells) -> UnreadLine:
+    """What of the statement stands in a row that is no operation."""
+    match = pattern.search(cells[Holds.DATE])
+    text = " ".join(cells[holds] for holds in Holds if cells.get(holds))
+    day = _day(match) if match else None
+    if day is None:
+        return unread_line(text, LineProblem.NO_DATE)
+    if is_misprinted(text) or any(is_misprinted(cells.get(one, ""), cell=True) for one in _MONEY):
+        return unread_line(text, LineProblem.MISPRINTED, day)
+    return unread_line(text, LineProblem.NO_SUM, day)
+
+
 def _row(template: BankTemplate, pattern: re.Pattern[str], cells: Cells) -> StatementRow | None:
     match = pattern.search(cells[Holds.DATE])
     day = _day(match) if match else None
     if day is None:
+        return None
+    if any(is_misprinted(cells.get(holds, ""), cell=True) for holds in _MONEY):
         return None
     amount = 0
     sign = 0
@@ -518,25 +555,39 @@ def _by_text(template: BankTemplate, pages: Sequence[Page]) -> Iterator[Cells]:
                 continue
             if any(label in line.lower() for label in labels):
                 left = 0
-            elif match := line_pattern.match(line.strip()):
+            elif (match := line_pattern.match(line.strip())) and not _is_cut(match):
                 found = match.groupdict()
                 yield {holds: found[holds.value] or "" for holds in Holds if found.get(holds.value)}
                 left = 2
-            elif pattern.match(line.strip()):
-                yield {Holds.DATE: line.strip()[:40]}
-                left = 2
+            elif found_day := pattern.match(line.strip()):
+                yield {
+                    Holds.DATE: found_day[0],
+                    Holds.DETAILS: line.strip()[found_day.end() :].strip(),
+                }
+                left = 0
             elif left > 0:
                 # Long details go on for a line or two, the foot of the table is not theirs.
                 yield {Holds.DETAILS: line}
                 left -= 1
 
 
+def _is_cut(match: re.Match[str]) -> bool:
+    """The sum goes on with letters: "-1O,OO" is not one."""
+    if "amount" not in match.re.groupindex:
+        return False
+    start, end = match.span("amount")
+    rest = re.match(r"\s*\S*", match.string[end:])
+    return is_misprinted(match.string[start:end] + (rest[0] if rest else ""))
+
+
 # ---- The bank's own totals ----
 
 
-def _check_totals(template: BankTemplate, text: str, rows: Sequence[StatementRow]) -> bool | None:
-    """Whether the rows add up to what the bank printed; null when it printed nothing the
-    template names."""
+def _gap(template: BankTemplate, text: str, rows: Sequence[StatementRow]) -> int | None:
+    """How far the rows are from what the bank printed (`ParsedStatement.gap_minor`)."""
+    if len({row.currency for row in rows}) > 1:
+        # The totals are in one of the currencies, by a rate nobody knows.
+        return None
     flat = squeeze(text).lower()
     printed: dict[str, int] = {}
     for name in ("spent", "received", "opening", "closing"):
@@ -548,11 +599,33 @@ def _check_totals(template: BankTemplate, text: str, rows: Sequence[StatementRow
             printed[name] = -total[0] if minus else total[0]
     out = -sum(row.amount_minor for row in rows if row.amount_minor < 0)
     came = sum(row.amount_minor for row in rows if row.amount_minor > 0)
-    checks = [
-        printed[name] == value
+    gaps = [
+        printed[name] - value
         for name, value in (("spent", out), ("received", came))
         if name in printed
     ]
     if "opening" in printed and "closing" in printed:
-        checks.append(printed["closing"] - printed["opening"] == came - out)
-    return all(checks) if checks else None
+        # The balance cannot say whether an operation is missing or was read twice.
+        gaps.append(abs(printed["closing"] - printed["opening"] - came + out) * (not any(gaps)))
+    if not gaps:
+        return None
+    return sum(max(gap, 0) for gap in gaps) or sum(gaps)
+
+
+# ---- What an assistant may add ----
+
+
+def days_printed(template: BankTemplate, text: str, rows: Sequence[StatementRow]) -> set[date]:
+    """Every day of the statement's text. A narrow column prints the year below its day, so
+    a day without one is read with the years of the operations."""
+    days = {row.date for row in rows}
+    days |= {day for match in _date_pattern(template).finditer(text) if (day := _day(match))}
+    parts = [part for part in re.split(r"[ ./,-]+", template.date_format) if part[0] != "Y"]
+    short = re.compile(r"(?<!\d)" + r"[\s./,-]*".join(_DATE_PARTS[part] for part in parts))
+    for year in {day.year for day in days}:
+        for match in short.finditer(text):
+            month = match["M"]
+            number = int(month) if month.isdigit() else _month(month)
+            with contextlib.suppress(ValueError):
+                days.add(date(year, number, int(match["D"])))
+    return days

@@ -99,7 +99,7 @@ def upload(
     monkeypatch.setattr("app.services.expenses.banks.parse_statements", lambda data, bank: [parsed])
     files = {"file": ("statement.pdf", b"%PDF", "application/pdf")}
     response = client.post(f"{API}/statements", files=files, headers=user.headers)
-    assert response.status_code == 201, response.text
+    assert response.status_code == 200, response.text
 
 
 # ---- The request ----

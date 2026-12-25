@@ -8,27 +8,35 @@ same key, the ones already here and the ones to come.
 
 import re
 import uuid
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import (
     ExpenseCategory,
     ExpenseKind,
-    ExpenseProduct,
     ExpenseReceipt,
-    ExpenseReceiptItem,
     ExpenseReview,
     ExpenseRule,
+    ExpenseSource,
     ExpenseTransaction,
     User,
 )
 from app.models.common import utc_now
-from app.services.expenses.formats import cut, hint_category, key_of, load_format, squeeze
+from app.services.expenses.categories import ensure_categories
+from app.services.expenses.formats import cut, hint_category, key_of, load_format, shop_key, squeeze
 from app.services.expenses.statements import FORMATS, Operation, StatementRow
+
+# Every withdrawal is one question: the answer is a habit, not a place.
+CASH_KEY = "cash:"
+SPENDING = (ExpenseKind.EXPENSE, ExpenseKind.REFUND)
+# Transactions a question shows one by one; more than that nobody compares.
+MAX_ASKED = 50
 
 
 @dataclass(frozen=True)
@@ -43,22 +51,38 @@ class Meaning:
     cash: bool = False
 
 
-def _shop(words: dict[str, list[str]], details: str) -> str:
+def _shop(words: dict[str, Any], details: str) -> str:
     """ "TOO COFFEE POINT 12 ALMATY KZ" as "COFFEE POINT 12": the city, the country and the
-    legal form say nothing about the shop."""
+    legal form say nothing about the shop. Money back is about the shop it came from."""
+    for prefix in words["back"]:
+        if details.lower().startswith(prefix.lower()):
+            details = details[len(prefix) :].strip(" .,:") or details
+            break
     forms = "|".join(map(re.escape, words["legal"]))
     if quoted := re.search(rf"\b(?:{forms})\s+[\"\u00ab](.+?)[\"\u00bb]", details):
         return squeeze(quoted[1])
     name = squeeze(re.sub(r"[\"'\u00ab\u00bb\u201c\u201d]", " ", details))
     shorter = re.sub(r"\s+[A-Z]{2}$", "", name)
     for city in words["cities"]:
-        cityless = re.sub(rf"[\s,>]+{re.escape(city)}\.?$", "", shorter, flags=re.IGNORECASE)
+        cityless = re.sub(
+            rf"[\s,>]+(?:[Gg\u0413\u0433]\.\s?)?{re.escape(city)}\.?$",
+            "",
+            shorter,
+            flags=re.IGNORECASE,
+        )
         if cityless != shorter:
             shorter = cityless
             break
     for form in words["legal"]:
         shorter = re.sub(rf"^{re.escape(form)}\s+", "", shorter)
     return shorter.strip(" .,>") or name
+
+
+def _person(words: dict[str, Any], details: str, out: bool) -> str:
+    """Who was paid, or who paid."""
+    known = re.search(words["payee" if out else "payer"], details)
+    place = re.search(words["place"], details)
+    return _clean_person(known[1] if known else place[1] if place else details)
 
 
 def _clean_person(text: str) -> str:
@@ -86,12 +110,13 @@ def meaning_of(bank: str, row: StatementRow) -> Meaning:
         return Meaning(
             kind,
             cut(name, 200),
-            key_of("shop", name),
+            shop_key(name),
             ExpenseReview.MERCHANT,
             pending=row.operation is Operation.PENDING,
         )
     if row.operation is Operation.CASH:
-        return Meaning(ExpenseKind.TRANSFER, label, None, None, cash=True)
+        # Spent at once, or written down purchase by purchase? The member says.
+        return Meaning(ExpenseKind.TRANSFER, label, CASH_KEY, ExpenseReview.CASH, cash=True)
     if row.operation is Operation.OWN:
         return Meaning(ExpenseKind.TRANSFER, label, None, None)
     payer = re.search(words["payer"], details)
@@ -104,21 +129,15 @@ def meaning_of(bank: str, row: StatementRow) -> Meaning:
     if has("own"):
         return Meaning(ExpenseKind.TRANSFER, label, None, None)
     if row.operation is Operation.UNKNOWN:
-        kind = ExpenseKind.EXPENSE if out else ExpenseKind.INCOME
+        # Nothing is spent or earned by a word the section does not know until it is told.
         name = cut(squeeze(f"{row.word} {details}"), 200)
-        return Meaning(kind, name, key_of("word", row.word), ExpenseReview.OPERATION)
+        key = key_of("word", row.word)
+        return Meaning(ExpenseKind.TRANSFER, name, key, ExpenseReview.OPERATION)
     if row.operation in {Operation.TRANSFER, Operation.INCOMING, Operation.OTHER}:
-        place = re.search(words["place"], details)
-        known = payee if out else payer
-        source = known[1] if known else place[1] if place else details
-        person = _clean_person(source) or row.word
+        person = _person(words, details, out) or row.word
         # The same friend pays and is paid: these are two questions.
-        prefix, review, kind = (
-            ("to", ExpenseReview.PERSON, ExpenseKind.TRANSFER)
-            if out
-            else ("from", ExpenseReview.SENDER, ExpenseKind.TRANSFER)
-        )
-        return Meaning(kind, cut(person, 200), key_of(prefix, person), review)
+        prefix, review = ("to", ExpenseReview.PERSON) if out else ("from", ExpenseReview.SENDER)
+        return Meaning(ExpenseKind.TRANSFER, cut(person, 200), key_of(prefix, person), review)
     raise AssertionError(row.operation)  # pragma: no cover
 
 
@@ -129,10 +148,23 @@ def rules_of(session: Session, user: User) -> dict[str, ExpenseRule]:
     }
 
 
+def about_of(key: str | None) -> ExpenseReview:
+    """What a question or a rule with this key is about."""
+    prefix = (key or "").partition(":")[0]
+    return {
+        "to": ExpenseReview.PERSON,
+        "from": ExpenseReview.SENDER,
+        "word": ExpenseReview.OPERATION,
+        "cash": ExpenseReview.CASH,
+    }.get(prefix, ExpenseReview.MERCHANT)
+
+
 def settle(transaction: ExpenseTransaction, rule: ExpenseRule) -> None:
     """Apply what the member said. A refund stays one: it goes back into the category."""
     transaction.review = None
-    transaction.name = rule.name
+    if rule.about not in {ExpenseReview.CASH, ExpenseReview.OPERATION}:
+        # Those keys hold many different operations; each keeps its own name.
+        transaction.name = rule.name
     transaction.category_id = rule.category_id
     if transaction.kind is not ExpenseKind.REFUND or rule.kind is ExpenseKind.TRANSFER:
         transaction.kind = rule.kind
@@ -155,6 +187,15 @@ def learn(
     return rule
 
 
+@dataclass(frozen=True)
+class Asked:
+    """A transaction of a question."""
+
+    id: uuid.UUID
+    date: date
+    amount_minor: int
+
+
 @dataclass
 class Question:
     about: ExpenseReview
@@ -166,18 +207,7 @@ class Question:
     currency: str
     last_date: date
     suggested_category_id: uuid.UUID | None
-
-
-@dataclass
-class ProductQuestion:
-    """A product without a name on the receipt."""
-
-    product_id: uuid.UUID
-    seller: str
-    date: date
-    total_minor: int
-    currency: str
-    code: str | None
+    transactions: list[Asked]
 
 
 def _by_code(categories: Sequence[ExpenseCategory]) -> dict[str, uuid.UUID]:
@@ -192,13 +222,15 @@ def list_questions(
     limit: int,
     offset: int,
 ) -> tuple[list[Question], int]:
-    """What the member has not answered yet, the biggest sums first."""
+    """What the member has not answered yet: first what does not count until it is answered,
+    then the shops, each from the biggest sum."""
     row = ExpenseTransaction
     mine = (row.user_id == user.id, row.review.is_not(None), row.key.is_not(None))
     groups = (
         select(
             row.key,
             row.currency,
+            func.max(case((row.review == ExpenseReview.MERCHANT, 1), else_=0)).label("counted"),
             func.count().label("times"),
             func.sum(row.amount_minor).label("amount"),
             func.max(row.date).label("last"),
@@ -210,20 +242,26 @@ def list_questions(
     total = session.scalar(select(func.count()).select_from(groups)) or 0
     found = session.execute(
         select(groups)
-        .order_by(func.abs(groups.c.amount).desc(), groups.c.key, groups.c.currency)
+        .order_by(
+            groups.c.counted,
+            func.abs(groups.c.amount).desc(),
+            groups.c.key,
+            groups.c.currency,
+        )
         .limit(limit)
         .offset(offset)
     ).all()
     keys = {group.key for group in found}
-    latest: dict[str, ExpenseTransaction] = {}
-    for example in session.scalars(
-        select(row).where(*mine, row.key.in_(keys)).order_by(row.date, row.created_at)
+    open_rows: dict[tuple[str | None, str], list[ExpenseTransaction]] = defaultdict(list)
+    for one in session.scalars(
+        select(row).where(*mine, row.key.in_(keys)).order_by(row.date, row.created_at, row.id)
     ):
-        latest[example.key or ""] = example
+        open_rows[one.key, one.currency].append(one)
     codes = _by_code(categories)
     questions = []
     for group in found:
-        example = latest[group.key]
+        rows = open_rows[group.key, group.currency]
+        example = rows[-1]
         assert example.review is not None
         hint = hint_category(example.name)
         questions.append(
@@ -237,6 +275,9 @@ def list_questions(
                 currency=group.currency,
                 last_date=group.last,
                 suggested_category_id=codes.get(hint) if hint else None,
+                transactions=[
+                    Asked(one.id, one.date, one.amount_minor) for one in rows[-MAX_ASKED:]
+                ],
             )
         )
     return questions, total
@@ -250,30 +291,48 @@ def count_questions(session: Session, user: User) -> int:
         .distinct()
         .subquery()
     )
-    return (session.scalar(select(func.count()).select_from(pairs)) or 0) + len(
-        unnamed_products(session, user)
-    )
-
-
-def unnamed_products(session: Session, user: User) -> list[ProductQuestion]:
-    rows = session.execute(
-        select(ExpenseProduct.id, ExpenseReceipt, ExpenseReceiptItem.total_minor)
-        .join(ExpenseReceiptItem, ExpenseReceiptItem.product_id == ExpenseProduct.id)
-        .join(ExpenseReceipt, ExpenseReceipt.id == ExpenseReceiptItem.receipt_id)
-        .where(ExpenseProduct.user_id == user.id, ExpenseProduct.name.is_(None))
-        .order_by(ExpenseReceipt.date)
-        .limit(500)
-    ).all()
-    last: dict[uuid.UUID, ProductQuestion] = {}
-    for product_id, receipt, total in rows:
-        last[product_id] = ProductQuestion(
-            product_id, receipt.seller, receipt.date, total, receipt.currency, None
-        )
-    return list(last.values())
+    return session.scalar(select(func.count()).select_from(pairs)) or 0
 
 
 class NothingAskedError(Exception):
-    """No transaction and no rule of the member's has this key."""
+    """No open question of the member's has this key, or no answer this id."""
+
+
+class NoCategoryError(Exception):
+    """Spending needs a category."""
+
+
+@dataclass(frozen=True)
+class Answered:
+    id: uuid.UUID
+    updated: int
+
+
+def _rule_of(session: Session, user: User, key: str) -> ExpenseRule | None:
+    return session.scalars(
+        select(ExpenseRule).where(ExpenseRule.user_id == user.id, ExpenseRule.key == key)
+    ).one_or_none()
+
+
+def _set_rule(
+    session: Session,
+    user: User,
+    rule: ExpenseRule,
+    kind: ExpenseKind,
+    category_id: uuid.UUID | None,
+    name: str | None,
+) -> None:
+    """Put an answer into a rule, also into one that is not kept."""
+    if kind is ExpenseKind.EXPENSE and category_id is None:
+        if rule.about is not ExpenseReview.CASH:
+            raise NoCategoryError
+        # What cash was spent on nobody knows; a member can have deleted this category.
+        category_id = _by_code(ensure_categories(session, user)).get("other")
+    rule.kind = kind
+    # Transfers and income have no category of spending.
+    rule.category_id = category_id if kind in SPENDING else None
+    rule.name = name or rule.name
+    rule.answered_at = rule.updated_at = utc_now()
 
 
 def answer(
@@ -283,38 +342,183 @@ def answer(
     key: str,
     kind: ExpenseKind,
     category_id: uuid.UUID | None,
-    name: str | None,
-    remember: bool,
-) -> int:
-    """Settle every open row with the key; with `remember` also the ones to come, and the
-    ones an earlier answer settled. Returns how many rows changed."""
+    name: str | None = None,
+    note: str | None = None,
+    remember: bool = True,
+    transaction_id: uuid.UUID | None = None,
+) -> Answered:
+    """Settle every open row with the key, or only one of them. With `remember` the ones to
+    come are settled the same way. What was settled before never changes here."""
     row = ExpenseTransaction
-    rule = session.scalars(
-        select(ExpenseRule).where(ExpenseRule.user_id == user.id, ExpenseRule.key == key)
-    ).one_or_none()
-    query = select(row).where(row.user_id == user.id, row.key == key)
-    if rule is None or not remember:
-        query = query.where(row.review.is_not(None))
-    rows = list(session.scalars(query))
-    if not rows and rule is None:
+    query = select(row).where(row.user_id == user.id, row.key == key, row.review.is_not(None))
+    if transaction_id is not None:
+        query = query.where(row.id == transaction_id)
+    rows = list(session.scalars(query.order_by(row.date, row.created_at)))
+    if not rows:
         raise NothingAskedError
-    about = rule.about if rule else rows[0].review
-    assert about is not None
-    # Transfers and income have no category of spending.
-    if kind not in {ExpenseKind.EXPENSE, ExpenseKind.REFUND}:
-        category_id = None
+    answer_id = uuid.uuid4()
+    rule = _rule_of(session, user, key) if remember else None
     if rule is None:
-        rule = ExpenseRule(user_id=user.id, key=key, about=about, name=rows[0].name)
-    rule.kind = kind
-    rule.category_id = category_id
-    rule.name = name or rule.name
-    rule.updated_at = utc_now()
+        rule = ExpenseRule(user_id=user.id, key=key, about=about_of(key), name=rows[-1].name)
+    _set_rule(session, user, rule, kind, category_id, name)
     if remember:
+        rule.answer_id = answer_id
         session.add(rule)
     for transaction in rows:
         settle(transaction, rule)
+        transaction.answer_id = answer_id
+        transaction.note = note or transaction.note
     session.flush()
-    return len(rows)
+    return Answered(answer_id, len(rows))
+
+
+def take_back(session: Session, user: User, answer_id: uuid.UUID) -> None:
+    """Undo an answer: its transactions are asked about again, and what it taught is
+    forgotten. Those the member has corrected since then stay."""
+    row = ExpenseTransaction
+    rows = session.scalars(
+        select(row).where(row.user_id == user.id, row.answer_id == answer_id)
+    ).all()
+    rules = session.scalars(
+        select(ExpenseRule).where(
+            ExpenseRule.user_id == user.id, ExpenseRule.answer_id == answer_id
+        )
+    ).all()
+    if not rows and not rules:
+        raise NothingAskedError
+    for transaction in rows:
+        about = about_of(transaction.key)
+        transaction.review = about
+        transaction.category_id = None
+        transaction.answer_id = None
+        transaction.kind = ExpenseKind.TRANSFER
+        if about is ExpenseReview.MERCHANT:
+            is_refund = transaction.amount_minor > 0
+            transaction.kind = ExpenseKind.REFUND if is_refund else ExpenseKind.EXPENSE
+        transaction.name = _printed_name(session, user, transaction) or transaction.name
+    for rule in rules:
+        session.delete(rule)
+    session.flush()
+
+
+def _printed_name(session: Session, user: User, transaction: ExpenseTransaction) -> str:
+    """The name before the member gave another: from the statement, or from the receipt."""
+    words, about = load_format(FORMATS[0]), about_of(transaction.key)
+    if transaction.source is ExpenseSource.RECEIPT:
+        seller = select(ExpenseReceipt.seller).where(
+            ExpenseReceipt.user_id == user.id, ExpenseReceipt.transaction_id == transaction.id
+        )
+        return session.scalar(seller) or ""
+    details = transaction.details or ""
+    if about is ExpenseReview.MERCHANT:
+        return cut(_shop(words, details), 200)
+    if about in {ExpenseReview.PERSON, ExpenseReview.SENDER}:
+        return cut(_person(words, details, transaction.amount_minor < 0), 200)
+    return ""
+
+
+# ---- Answers that were given ----
+
+
+def _held(
+    user: User, key: str, kind: ExpenseKind, category_id: uuid.UUID | None
+) -> tuple[ColumnElement[bool], ...]:
+    """Settled transactions of the key that still hold this answer: one the member has
+    corrected by hand is not among them."""
+    row = ExpenseTransaction
+    return (
+        row.user_id == user.id,
+        row.key == key,
+        row.review.is_(None),
+        row.kind.in_(SPENDING if kind in SPENDING else (kind,)),
+        row.category_id == category_id,
+    )
+
+
+def count_alike(session: Session, user: User, transaction: ExpenseTransaction) -> int:
+    """Other transactions of the same shop or person with the same answer."""
+    row = ExpenseTransaction
+    if transaction.key is None or transaction.review is not None:
+        return 0
+    held = _held(user, transaction.key, transaction.kind, transaction.category_id)
+    alike = select(func.count()).select_from(row).where(*held, row.id != transaction.id)
+    return session.scalar(alike) or 0
+
+
+def learn_from(
+    session: Session,
+    user: User,
+    transaction: ExpenseTransaction,
+    *,
+    before: tuple[ExpenseKind, uuid.UUID | None],
+    past: bool,
+) -> None:
+    """The member has corrected a transaction and wants the same for the next ones."""
+    assert transaction.key is not None
+    rule = _rule_of(session, user, transaction.key) or learn(
+        session, user, transaction.key, about_of(transaction.key), transaction
+    )
+    change_rule(
+        session,
+        user,
+        rule,
+        kind=_one_kind(transaction.kind),
+        category_id=transaction.category_id,
+        name=transaction.name,
+        past=past,
+        before=before,
+    )
+
+
+def settled_by(session: Session, user: User, rules: Sequence[ExpenseRule]) -> dict[uuid.UUID, int]:
+    """How many transactions hold each answer."""
+    row = ExpenseTransaction
+    counts: Counter[tuple[str | None, ExpenseKind, uuid.UUID | None]] = Counter()
+    for key, kind, category_id, count in session.execute(
+        select(row.key, row.kind, row.category_id, func.count())
+        .where(
+            row.user_id == user.id,
+            row.key.in_([rule.key for rule in rules]),
+            row.review.is_(None),
+        )
+        .group_by(row.key, row.kind, row.category_id)
+    ):
+        counts[key, _one_kind(kind), category_id] += count
+    return {rule.id: counts[rule.key, _one_kind(rule.kind), rule.category_id] for rule in rules}
+
+
+def _one_kind(kind: ExpenseKind) -> ExpenseKind:
+    """A refund holds the same answer as the purchase."""
+    return ExpenseKind.EXPENSE if kind is ExpenseKind.REFUND else kind
+
+
+def change_rule(
+    session: Session,
+    user: User,
+    rule: ExpenseRule,
+    *,
+    kind: ExpenseKind,
+    category_id: uuid.UUID | None,
+    name: str | None = None,
+    past: bool = False,
+    before: tuple[ExpenseKind, uuid.UUID | None] | None = None,
+) -> int:
+    """Another answer. It works for open transactions and the ones to come; with `past` also
+    for those that hold the old one: the rule's, or `before`. Returns how many past ones
+    changed."""
+    row = ExpenseTransaction
+    held = _held(user, rule.key, *(before or (rule.kind, rule.category_id)))
+    changed = list(session.scalars(select(row).where(*held))) if past else []
+    _set_rule(session, user, rule, kind, category_id, name)
+    rule.answer_id = None
+    waiting = session.scalars(
+        select(row).where(row.user_id == user.id, row.key == rule.key, row.review.is_not(None))
+    )
+    for transaction in [*changed, *waiting]:
+        settle(transaction, rule)
+        transaction.answer_id = None
+    session.flush()
+    return len(changed)
 
 
 def forget(session: Session, user: User, rule: ExpenseRule) -> None:

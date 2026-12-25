@@ -176,6 +176,10 @@ class ErrorCode(StrEnum):
     EXPENSE_BANK_LIMIT_REACHED = "expense_bank_limit_reached"
     # The PDF is protected with a password.
     STATEMENT_LOCKED = "statement_locked"
+    # A scan or a photo: the PDF has pictures of pages and no text.
+    STATEMENT_NO_TEXT = "statement_no_text"
+    # A statement of this bank with no operations in it.
+    STATEMENT_EMPTY = "statement_empty"
     # Not a link from the QR code of a fiscal operator the section knows.
     RECEIPT_LINK_UNKNOWN = "receipt_link_unknown"
     # The operator has no such receipt; a till can send it hours later.

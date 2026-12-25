@@ -4,15 +4,14 @@ has taught it with a template made by an assistant of their choice.
 A template belongs to the member who brought it, and nobody else sees or uses it.
 """
 
-import re
 import uuid
 from dataclasses import dataclass, field
 
 from pydantic import ValidationError
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import ExpenseAccount, ExpenseBank, User
+from app.models import ExpenseAccount, ExpenseBank, Locale, User
 from app.models.common import utc_now
 from app.schemas.bank_template import BankTemplate
 from app.services.assistant_requests import filled_text
@@ -25,6 +24,7 @@ from app.services.expenses.statements import (
     parse_statements,
     read_pdf,
 )
+from app.services.expenses.sums import hide_numbers
 from app.services.json_answers import read_first
 
 # Name of a bank the section knows by its code.
@@ -33,11 +33,6 @@ MAX_BANKS = 20
 _MAX_MISTAKES = 20
 _SEEN_LINES = 60
 _SEEN_LENGTH = 4000
-_LONG_NUMBER = re.compile(
-    r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,}(?: ?[A-Z0-9]{1,3})?\b"  # an account, also in fours
-    r"|\b\d{4}(?: \d{4}){3}\b"  # a card
-    r"|\d{10,}"
-)
 
 
 class ForeignError(Exception):
@@ -95,11 +90,19 @@ def get_bank(session: Session, user: User, bank_id: uuid.UUID) -> ExpenseBank:
 
 
 def bank_request(user: User) -> str:
-    return filled_text("bank.{locale}.md", user.locale)
+    return filled_text("bank.{locale}.md", user.locale, bank_fields=bank_fields(user.locale))
+
+
+def bank_fields(locale: Locale) -> str:
+    """What the fields of a template mean: a part of every request that asks for one."""
+    return filled_text("bank_fields.{locale}.md", locale).strip()
 
 
 def read_template(text: str) -> BankTemplate:
-    data = read_first(text)
+    return template_of(read_first(text))
+
+
+def template_of(data: object) -> BankTemplate:
     if not isinstance(data, dict) or "columns" not in data:
         raise ForeignError
     try:
@@ -114,35 +117,44 @@ def read_template(text: str) -> BankTemplate:
 
 def try_template(template: BankTemplate, data: bytes) -> Tried:
     pages = read_pdf(data)
-    return Tried(template, read_by_template(template, "own", pages), _seen(pages))
+    return Tried(template, read_by_template(template, "own", pages), seen_by_reader(pages))
 
 
-def _seen(pages: list[Page]) -> str:
+def seen_by_reader(pages: list[Page]) -> str:
+    """The start of the file as the reader sees it, for the assistant: long numbers hidden."""
     lines = "\n".join(page.text for page in pages[:3]).splitlines()[:_SEEN_LINES]
     text = "\n".join(lines)[:_SEEN_LENGTH]
     # Numbers of accounts and documents say nothing about the layout.
-    return _LONG_NUMBER.sub("***", text)
+    return hide_numbers(text)
 
 
-def read_statement(template: BankTemplate | None, code: str, data: bytes) -> list[ParsedStatement]:
-    """Every card of the file, read as the statement of this bank."""
+def read_statement(
+    template: BankTemplate | None, code: str, data: bytes
+) -> tuple[list[ParsedStatement], list[Page]]:
+    """Every card of the file, read as the statement of this bank, and for a member's own
+    bank the pages, so a corrected template can be tried on them."""
     if template is None:
-        return parse_statements(data, code)
-    parsed = read_by_template(template, code, read_pdf(data))
+        return parse_statements(data, code), []
+    pages = read_pdf(data)
+    parsed = read_by_template(template, code, pages)
     if not parsed.rows:
         raise StatementError
-    return [parsed]
+    return [parsed], pages
 
 
-def bank_of(session: Session, user: User, bank: str) -> tuple[BankTemplate | None, str]:
-    """The template and the code of a bank chosen in the list."""
+def bank_of(session: Session, user: User, bank: str) -> tuple[ExpenseBank | None, str]:
+    """A bank chosen in the list: the member's own one, and its code."""
     if bank in FORMATS:
         return None, bank
     try:
         own = get_bank(session, user, uuid.UUID(bank))
     except ValueError:
         raise BankMissingError from None
-    return BankTemplate.model_validate(own.template), code_of(own)
+    return own, code_of(own)
+
+
+def saved_template(bank: ExpenseBank) -> BankTemplate:
+    return BankTemplate.model_validate(bank.template)
 
 
 def add_bank(session: Session, user: User, template: BankTemplate) -> ExpenseBank:
@@ -176,14 +188,8 @@ def _take_cards_back(session: Session, bank: ExpenseBank, others: set[str]) -> N
     session.flush()
 
 
-def change_bank(session: Session, user: User, bank: ExpenseBank, template: BankTemplate) -> None:
-    """The bank has a new layout: earlier statements stay, the next ones are read anew."""
-    bank.name = template.bank
+def change_template(bank: ExpenseBank, template: BankTemplate) -> None:
+    """The template read a statement better after an assistant corrected it. Statements that
+    are here already stay as they are."""
     bank.template = template.model_dump(mode="json")
     bank.updated_at = utc_now()
-    session.execute(
-        update(ExpenseAccount)
-        .where(ExpenseAccount.user_id == user.id, ExpenseAccount.bank == code_of(bank))
-        .values(name=template.bank)
-    )
-    session.flush()

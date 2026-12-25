@@ -17,7 +17,7 @@ from app.models import (
     User,
 )
 from app.services.expenses.categories import ensure_categories
-from app.services.expenses.formats import cut, key_of
+from app.services.expenses.formats import cut, shop_key
 from app.services.expenses.learning import answer, learn, rules_of, settle
 from app.services.expenses.ofd import ParsedReceipt, ReceiptLink
 from app.services.expenses.products import codes_of, product_of
@@ -61,7 +61,7 @@ def same_receipt(
 
 def key_of_seller(seller: str, seller_bin: str | None) -> str:
     """The tax number names a shop better than its printed name."""
-    return f"bin:{seller_bin}" if seller_bin else key_of("shop", seller)
+    return f"bin:{seller_bin}" if seller_bin else shop_key(seller)
 
 
 def _purchase(

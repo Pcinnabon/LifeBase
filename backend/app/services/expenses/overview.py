@@ -20,6 +20,7 @@ from app.models import (
     ExpenseProduct,
     ExpenseReceipt,
     ExpenseReceiptItem,
+    ExpenseStatement,
     ExpenseTransaction,
     User,
 )
@@ -36,6 +37,30 @@ def month_of(day: date) -> date:
 def add_months(first: date, months: int) -> date:
     index = first.year * 12 + first.month - 1 + months
     return date(index // 12, index % 12 + 1, 1)
+
+
+def last_months(session: Session, user: User) -> tuple[date | None, date | None]:
+    """The last months with a transaction and with a statement."""
+    statement, row = ExpenseStatement, ExpenseTransaction
+    days = (
+        session.scalar(select(func.max(row.date)).where(row.user_id == user.id)),
+        session.scalar(select(func.max(statement.period_last)).where(statement.user_id == user.id)),
+    )
+    first, second = (month_of(day) if day else None for day in days)
+    return first, second
+
+
+def count_transactions(session: Session, user: User, month: date) -> int:
+    """Everything in the month, transfers and what is still asked about as well."""
+    row = ExpenseTransaction
+    return (
+        session.scalar(
+            select(func.count())
+            .select_from(row)
+            .where(row.user_id == user.id, row.date >= month, row.date < add_months(month, 1))
+        )
+        or 0
+    )
 
 
 def main_currency(session: Session, user: User) -> str:
