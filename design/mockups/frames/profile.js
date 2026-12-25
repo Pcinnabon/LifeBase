@@ -833,17 +833,26 @@
         "event",
       );
     if (is("empty"))
-      body = p(
-        r(
-          "Напоминания появятся, когда вы включите разделы.",
-          "Reminders come with the sections you enable.",
-        ),
-      ) + soft(r("Открыть разделы", "Browse sections"));
+      body =
+        h(
+          "summary.Inbox",
+          r("Напоминаний пока нет", "No reminders yet"),
+          r(
+            "Они появятся, когда вы включите разделы.",
+            "They come with the sections you enable.",
+          ),
+        ) + btn(r("Открыть разделы", "Browse sections"));
     if (is("loading")) body = h("task.loading").repeat(3);
     if (is("failed"))
       body =
-        bad(r("Напоминания не загрузились.", "Couldn’t load your reminders.")) +
-        soft(retry);
+        h(
+          "summary.CircleAlert",
+          r("Напоминания не загрузились", "Couldn’t load reminders"),
+          r(
+            "Проверьте подключение и попробуйте ещё раз.",
+            "Check your connection and try again.",
+          ),
+        ) + btn(retry);
 
     // Settings of one reminder open in a sheet: when it comes and how important it is.
     const question = (...args) => h("reminder.question", ...args);
