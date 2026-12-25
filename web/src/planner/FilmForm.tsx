@@ -1,4 +1,3 @@
-import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,6 +9,7 @@ import {
 import { Block } from '@/components/Block'
 import { ChoiceRow, Choices } from '@/components/Choices'
 import { Field } from '@/components/Field'
+import { SearchField } from '@/components/SearchField'
 import { Skeleton } from '@/components/Skeleton'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
@@ -75,17 +75,7 @@ export function FilmForm({
             options={items.map(({ id, name }) => ({ value: id, label: name }))}
           />
         ) : null}
-        <Field
-          type="search"
-          label={t('film.search')}
-          value={q}
-          onChange={({ target }) => setQ(target.value)}
-        >
-          <Search
-            aria-hidden="true"
-            className="absolute right-0 bottom-3 size-5 text-muted-foreground"
-          />
-        </Field>
+        <SearchField label={t('film.search')} value={q} onChange={setQ} />
         {titles.isLoading || lists.isLoading ? (
           <Skeleton shape="rows" count={3} className="-mx-4" />
         ) : titles.data?.items.length ? (

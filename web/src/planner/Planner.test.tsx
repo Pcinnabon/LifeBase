@@ -440,6 +440,13 @@ describe('adding and changing', () => {
     )
 
     await events.click(await card('A movie'))
+    const search = await screen.findByRole('searchbox', {
+      name: 'Find a title',
+    })
+    await events.type(search, 'nothing like it')
+    expect(await screen.findByText(/^Nothing found among/)).toBeInTheDocument()
+    await events.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(search).toHaveValue('')
     await events.click(await screen.findByText('Rivers'))
     await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
 

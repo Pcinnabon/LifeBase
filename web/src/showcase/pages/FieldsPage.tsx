@@ -1,8 +1,7 @@
 import * as React from 'react'
-import { SearchIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Field } from '@/components/Field'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/SearchField'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { Block, Page, PageHeader, Specimen } from '../parts'
@@ -13,6 +12,7 @@ export function FieldsPage() {
   const { t } = useTranslation('showcase')
   const { t: tApp } = useTranslation()
   const { t: tList } = useTranslation('watchlist')
+  const [search, setSearch] = React.useState('')
   // Red only once something wrong was typed, never before.
   const [weight, setWeight] = React.useState('0')
   const invalid =
@@ -35,15 +35,11 @@ export function FieldsPage() {
               defaultValue="alex@example.test"
               disabled
             />
-            <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                aria-label={t('fields.search')}
-                placeholder={t('fields.search')}
-                type="search"
-                className="pl-10"
-              />
-            </div>
+            <SearchField
+              label={t('fields.search')}
+              value={search}
+              onChange={setSearch}
+            />
           </Specimen>
         </Block>
         <Block title={t('fields.other.title')} note={t('fields.other.note')}>
