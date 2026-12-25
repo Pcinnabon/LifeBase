@@ -8392,7 +8392,7 @@
           "planner"
         ],
         "summary": "Create Item",
-        "description": "Write down an errand, or a step of an item. The section Planner turns on by itself.",
+        "description": "Write down an errand, or a step of an item.",
         "operationId": "create_plan_item",
         "security": [
           {
@@ -13952,7 +13952,7 @@
                   "$ref": "#/components/schemas/Section"
                 },
                 "type": "array",
-                "maxItems": 4
+                "maxItems": 3
               },
               {
                 "type": "null"
@@ -13980,7 +13980,7 @@
                   "$ref": "#/components/schemas/Section"
                 },
                 "type": "array",
-                "maxItems": 4
+                "maxItems": 3
               },
               {
                 "type": "null"
@@ -15299,8 +15299,7 @@
         "enum": [
           "watchlist",
           "workouts",
-          "health",
-          "planner"
+          "health"
         ],
         "title": "Section",
         "description": "The portal's sections (mini-apps). Each user enables the ones they use."

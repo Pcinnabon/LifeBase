@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import {
   useCreatePlanItem,
+  useGetWorkoutsToday,
   useUpdatePlanItem,
   type PlanItemResponse,
 } from '@/api/generated'
@@ -36,6 +37,7 @@ import { errorMessage } from '@/i18n/errors'
 import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { sentence } from '@/workouts/format'
+import { WorkoutRows } from '@/workouts/HomeWorkout'
 import { editAddress } from './addresses'
 import { useItemDetail } from './useItemDetail'
 import { useDayName } from './useDayName'
@@ -57,6 +59,7 @@ export function ItemSheet({
   const dayName = useDayName()
   const detail = useItemDetail()(item)
   const actions = useItemActions(onClose)
+  const workout = useWorkoutOf(item)
   const [adding, setAdding] = useState(false)
   const [declining, setDeclining] = useState(false)
   const open = item.status === 'planned'
@@ -115,6 +118,13 @@ export function ItemSheet({
         ) : (
           <>
             <div className="divide-y divide-(--outline-variant)">
+              {workout ? (
+                <WorkoutRows
+                  item={workout}
+                  date={item.day ?? ''}
+                  onSkipped={onClose}
+                />
+              ) : null}
               {item.link ? (
                 <RowLink
                   plain
@@ -176,14 +186,16 @@ export function ItemSheet({
                     />
                   ) : null}
                   <Hand item={item} onDone={onClose} />
-                  <RowButton
-                    plain
-                    icon={SkipForward}
-                    end={null}
-                    title={t('sheet.skip')}
-                    disabled={busy}
-                    onClick={() => actions.skip(item)}
-                  />
+                  {workout ? null : (
+                    <RowButton
+                      plain
+                      icon={SkipForward}
+                      end={null}
+                      title={t('sheet.skip')}
+                      disabled={busy}
+                      onClick={() => actions.skip(item)}
+                    />
+                  )}
                 </>
               ) : null}
               {open && !item.mine ? (
@@ -248,6 +260,20 @@ export function ItemSheet({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** The workout behind an item of today: it can be started right from the plan. */
+function useWorkoutOf(item: PlanItemResponse) {
+  const { data } = useGetWorkoutsToday({
+    query: {
+      enabled: item.source_section === 'workouts' && item.status === 'planned',
+    },
+  })
+  return item.day === data?.date
+    ? data?.programs.find(({ program_id }) =>
+        item.source_ref?.startsWith(`${program_id}:`),
+      )
+    : undefined
 }
 
 /** Who does it: the member or one of the people who agreed to exchange items. */

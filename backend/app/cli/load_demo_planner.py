@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import REPO_ROOT, Settings, get_settings
 from app.core.db import get_session_factory
-from app.models import PlanItem, Section, User
+from app.models import PlanItem, User
 from app.models.common import utc_now
 from app.models.planner import (
     PlanImportance,
@@ -35,7 +35,6 @@ from app.services.planner.clock import minutes_of, moment
 from app.services.planner.contract import Entry, find, publish, suggest
 from app.services.planner.people import give
 from app.services.planner.preferences import get_settings_of
-from app.services.profile import open_section
 from app.services.users import get_user_by_email
 
 SEED_FILE = REPO_ROOT / "seed" / "planner" / "demo.json"
@@ -86,7 +85,6 @@ def fill(session: Session, user: User, data: dict[str, Any]) -> int:
     first = data["items"][0]
     if find(session, user, PlanSource(first["section"]), "demo:0") is not None:
         raise DemoDataError("The demo plan is already loaded.")
-    open_section(session, user, Section.PLANNER)
     get_settings_of(session, user)
     person = _person(session, user, data["person"])
     by_ref: dict[str, PlanItem] = {}

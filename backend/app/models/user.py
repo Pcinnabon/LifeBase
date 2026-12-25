@@ -39,7 +39,6 @@ class Section(StrEnum):
     # Body weight and its goal.
     HEALTH = "health"
     # The plan of the day, put together from the other sections.
-    PLANNER = "planner"
 
 
 class Provider(StrEnum):

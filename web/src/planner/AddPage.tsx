@@ -7,11 +7,11 @@ import { Block } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { openerOf, useLeaveTo } from '@/layout/goBack'
 import { todayIn } from '@/workouts/format'
-import { dayAddress, PLANNER, SOMEDAY } from './addresses'
+import { dayAddress, TODAY, SOMEDAY } from './addresses'
 import { FilmForm } from './FilmForm'
 import { ItemForm } from './ItemForm'
 import { NEW } from './itemValues'
-import { InnerPage } from './SectionPage'
+import { InnerPage } from './PlanPage'
 import { useRefreshPlan } from './useRefreshPlan'
 
 /** Something new: an errand of one's own, or a movie from a watchlist. The other sections
@@ -26,14 +26,14 @@ export function AddPage() {
   const refresh = useRefreshPlan()
   const today = todayIn(user.timezone)
   const day = query.get('day')
-  const back = openerOf(location, PLANNER)
+  const back = openerOf(location, TODAY)
   /** To the page it was opened from, or to the day the new item stands on. */
   const done = (where: string | null) => {
     const from = back.split('?')[0]
     leave(
       where === null
         ? SOMEDAY
-        : from === PLANNER && where !== (day ?? today)
+        : from === TODAY && where !== (day ?? today)
           ? dayAddress(where === today ? undefined : where)
           : back,
     )

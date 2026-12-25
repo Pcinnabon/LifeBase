@@ -37,7 +37,7 @@ import { CALENDAR, dayAddress } from './addresses'
 import { minutesOf } from './clock'
 import { ItemCard } from './ItemCard'
 import { ItemSheet } from './ItemSheet'
-import { SectionPage } from './SectionPage'
+import { PlanPage } from './PlanPage'
 import { useItemActions } from './useItemActions'
 
 type View = 'month' | 'week'
@@ -80,7 +80,7 @@ export function CalendarPage() {
       ? sentence(monthTitle(month, language), language)
       : `${dayMonthText(first, language)} – ${dayMonthText(last, language)}`
   return (
-    <SectionPage tab="calendar" wide day={day}>
+    <PlanPage tab="calendar" title={t('tabs.calendar')} wide day={day}>
       <Block>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex min-w-60 flex-1 items-center gap-1">
@@ -152,7 +152,7 @@ export function CalendarPage() {
           ))
         : null}
       {item ? <ItemSheet item={item} onClose={() => setOpen(null)} /> : null}
-    </SectionPage>
+    </PlanPage>
   )
 }
 

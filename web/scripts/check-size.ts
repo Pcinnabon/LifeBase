@@ -18,7 +18,7 @@ const BUDGET = {
   // drawings arrive while the old pages keep their classes until steps 11.4 and 11.5.
   initialCss: 24,
   // Every script of the build, also pages loaded on demand (charts, editor). Raised from
-  // 440 for the planner, which loads with its section.
+  // 440 for the plan of the day.
   allJs: 460,
   // Font files stored on the device by the service worker (Latin and Cyrillic).
   precachedFonts: 155,

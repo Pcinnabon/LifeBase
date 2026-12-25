@@ -8,16 +8,16 @@ import {
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { openerOf, useLeaveTo } from '@/layout/goBack'
-import { PLANNER } from './addresses'
+import { TODAY } from './addresses'
 import { ItemForm } from './ItemForm'
-import { InnerPage } from './SectionPage'
+import { InnerPage } from './PlanPage'
 import { useRefreshPlan } from './useRefreshPlan'
 
 /** Changing an item: everything of an errand, the time of another section's item. */
 export function EditPage() {
   const { t } = useTranslation('planner')
   const { itemId = '' } = useParams()
-  const back = openerOf(useLocation(), PLANNER)
+  const back = openerOf(useLocation(), TODAY)
   const item = useGetPlanItem(itemId)
   return (
     <InnerPage

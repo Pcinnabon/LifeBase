@@ -6,12 +6,12 @@ This document is a map of the project: what each part is responsible for and why
 
 ## 1. Overview
 
-LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Four sections:
+LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Three sections and the plan that joins them:
 
 - **Watchlist** (shared by invitation): users create watchlists of movies, series, cartoons and anime and invite others into them; the status is shared within a watchlist, ratings are personal.
 - **Workouts** (personal): several training programs at once, each on its own days, from a morning routine to a strength plan, logged workouts with timers, missed days and statistics.
 - **Health** (personal): body weight with an optional goal, a chart and the history.
-- **Planner** (personal, a test version): the day by the hour with the items of every section, a calendar and what waits for free time.
+- **The plan of the day** (personal, a test version) is not a section but Today itself: the day by the hour with the items of every section, a calendar and what waits for free time.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -45,7 +45,7 @@ flowchart LR
 
 | Component | Status | Responsibility |
 |---|---|---|
-| Backend API | ✅ authentication, profile, Watchlist, Workouts, Health, Planner | Business logic, validation, access control, persistence |
+| Backend API | ✅ authentication, profile, Watchlist, Workouts, Health, the plan of the day | Business logic, validation, access control, persistence |
 | Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights | Stores all data; the only place real data lives |
 | Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts and Health sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
@@ -128,7 +128,7 @@ LifeBase/
 │       ├── watchlist/          Watchlists: the pages (all lists, a list, a title, adding, editing, settings, invitations, labels), their addresses, texts and styles; entries/ holds what titles are made of (tiles, the card, filters, quick rating, the form)
 │       ├── workouts/           Workouts: today/, session/ (an open workout, its timer and result), programs/ (the list, a program, a new one, the exchange with an assistant), editor/, calendar/, stats/ and the offline outbox
 │       ├── health/             Health: the weight with its chart, records and goal, the card on Today and the question before a workout
-│       ├── planner/            Planner: the day by the hour, the calendar, items without a day, adding, hours and chains, the row on Today
+│       ├── planner/            The plan of the day, which is Today: the day by the hour, the calendar, items without a day, adding, hours and chains
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop
 │       ├── pages/              Pages: home summary, onboarding, profile, privacy policy and terms, placeholders

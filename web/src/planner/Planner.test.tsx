@@ -26,18 +26,21 @@ afterEach(() => {
 })
 
 const member = demoUser({
-  enabled_sections: ['planner', 'watchlist'],
-  completed_section_setups: ['planner', 'watchlist'],
+  enabled_sections: ['watchlist'],
+  completed_section_setups: ['watchlist'],
 })
 const SATURDAY = '2026-12-26'
 
 function open(
   plan: Partial<FakePlan> = {},
-  path = '/planner',
+  path = '/',
   ...others: FakeRoutes[]
 ) {
   const state = demoPlan(plan)
-  const calls = fakeApi(member, combine(fakePlans(state), ...others))
+  const calls = fakeApi(
+    member,
+    combine(fakePlans(state), ...others, fakeWatchlists([])),
+  )
   const events = userEvent.setup()
   const { router } = renderRoute(path)
   return { state, calls, events, router }
@@ -363,7 +366,6 @@ describe('one item', () => {
     await events.click(sheet.getByRole('button', { name: 'Give it back' }))
 
     expect(await screen.findByText('Given back')).toBeInTheDocument()
-    expect(calls.at(-1)?.path).toContain('/plan/')
     expect(calls.map(({ body }) => body)).toContainEqual({
       take: false,
       note: 'At work',
@@ -400,7 +402,7 @@ describe('one item', () => {
 
 describe('adding and changing', () => {
   it('adds an errand at any hour, the night too', async () => {
-    const { state, events, router } = open({}, `/planner/add?day=${PLAN_TODAY}`)
+    const { state, events, router } = open({}, `/plan/add?day=${PLAN_TODAY}`)
 
     await events.click(await card('Add to the plan'))
     expect(screen.getByText('Say what to do')).toBeInTheDocument()
@@ -410,7 +412,7 @@ describe('adding and changing', () => {
     await events.click(screen.getByRole('button', { name: '1 h' }))
     await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/planner'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(byTitle(state, 'Meet the train')).toMatchObject({
       kind: 'event',
       day: PLAN_TODAY,
@@ -420,7 +422,7 @@ describe('adding and changing', () => {
   })
 
   it('needs a day for an hour', async () => {
-    const { calls, events } = open({}, '/planner/add')
+    const { calls, events } = open({}, '/plan/add')
 
     await events.type(await screen.findByLabelText('What to do'), 'Call')
     await events.type(screen.getByLabelText('Hour'), '12:00')
@@ -435,7 +437,7 @@ describe('adding and changing', () => {
     const film = demoTitle(list.id, 'Rivers')
     const { state, events } = open(
       { titles: { [film.id]: 'Rivers' } },
-      `/planner/add?day=${PLAN_TODAY}`,
+      `/plan/add?day=${PLAN_TODAY}`,
       fakeWatchlists([list], { titles: [film] }),
     )
 
@@ -470,7 +472,7 @@ describe('adding and changing', () => {
     })
     const { calls, events, router } = open(
       { items: [workout] },
-      `/planner/items/${workout.id}`,
+      `/plan/items/${workout.id}`,
     )
 
     expect(
@@ -483,7 +485,7 @@ describe('adding and changing', () => {
     await events.type(hour, '20:30')
     await events.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/planner'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(workout.start).toBe('20:30')
     const sent = calls.find(({ method }) => method === 'PATCH')?.body
     expect(sent).not.toHaveProperty('title')
@@ -499,7 +501,7 @@ describe('the calendar', () => {
   ]
 
   it('shows a month and the chosen day', async () => {
-    const { events, router } = open({ items }, '/planner/calendar')
+    const { events, router } = open({ items }, '/plan/calendar')
 
     await events.click(
       await screen.findByRole('link', { name: 'December 26, 3 items' }),
@@ -514,7 +516,7 @@ describe('the calendar', () => {
 
   it('lists the days of a week on a phone', async () => {
     screenIs(false)
-    open({ items }, `/planner/calendar?view=week&day=${PLAN_TODAY}`)
+    open({ items }, `/plan/calendar?view=week&day=${PLAN_TODAY}`)
 
     expect(await card(/^Tires/)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Open the day' })).toHaveLength(
@@ -526,7 +528,7 @@ describe('the calendar', () => {
     screenIs(true)
     const { events } = open(
       { items },
-      `/planner/calendar?view=week&day=${PLAN_TODAY}`,
+      `/plan/calendar?view=week&day=${PLAN_TODAY}`,
     )
 
     const lane = within(
@@ -544,10 +546,7 @@ describe('the calendar', () => {
 
 describe('some day', () => {
   it('lists what has no day', async () => {
-    const { events } = open(
-      { items: [demoItem('Wardrobe')] },
-      '/planner/someday',
-    )
+    const { events } = open({ items: [demoItem('Wardrobe')] }, '/plan/someday')
 
     await events.click(await card('Done: Wardrobe'))
     expect(
@@ -558,7 +557,7 @@ describe('some day', () => {
 
 describe('the settings', () => {
   it('save the hours, midnight included', async () => {
-    const { state, events } = open({}, '/planner/settings')
+    const { state, events } = open({}, '/plan/settings')
 
     const [end] = await screen.findAllByLabelText('until')
     await events.clear(end)
@@ -579,7 +578,7 @@ describe('the settings', () => {
   })
 
   it('keep what follows what', async () => {
-    const { state, events } = open({}, '/planner/settings')
+    const { state, events } = open({}, '/plan/settings')
 
     await events.click(await card('Add a pair'))
     let sheet = within(await screen.findByRole('dialog'))
@@ -603,37 +602,9 @@ describe('the settings', () => {
   it('list the friends who can help', async () => {
     const { state } = open(
       { people: [demoPlanPerson('Alex', 'alex_demo')] },
-      '/planner/settings',
+      '/plan/settings',
     )
     expect(state.people).toHaveLength(1)
     expect(await screen.findByText('@alex_demo')).toBeInTheDocument()
-  })
-})
-
-describe('Today', () => {
-  it('shows the progress and what comes next', async () => {
-    open(
-      {
-        items: [
-          demoItem('Exercises', {
-            day: PLAN_TODAY,
-            start: '08:15',
-            status: 'done',
-          }),
-          demoItem('Dinner', { day: PLAN_TODAY, start: '20:00' }),
-        ],
-      },
-      '/',
-      fakeWatchlists([]),
-    )
-
-    const row = await screen.findByRole('link', { name: /^Day plan ?20:00/ })
-    expect(row).toHaveAttribute('href', '/planner')
-    expect(row).toHaveTextContent('20:00 · Dinner')
-    expect(row).toHaveTextContent('1 of 2')
-    // Something is left: it is not "all done" yet.
-    await waitFor(() =>
-      expect(screen.queryByText('All done for today')).not.toBeInTheDocument(),
-    )
   })
 })

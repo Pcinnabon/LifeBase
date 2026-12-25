@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { UserResponse } from '@/api/generated'
+import { demoPlan, fakePlans } from './fakePlans'
 
 /**
  * A made-up signed-in user who finished onboarding, enabled Watchlists and Workouts and
@@ -63,6 +64,8 @@ export function fakeApi(
 ): ApiCall[] {
   const calls: ApiCall[] = []
   let current = user
+  // Today is the plan of the day: an empty one unless a test brings its own.
+  const plans = fakePlans(demoPlan())
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>(async (input, init) => {
@@ -188,7 +191,10 @@ export function fakeApi(
         }
         return answer
       }
-      return json(404, { error: { code: 'not_found' } })
+      return (
+        plans({ method, path, body }) ??
+        json(404, { error: { code: 'not_found' } })
+      )
     }),
   )
   return calls

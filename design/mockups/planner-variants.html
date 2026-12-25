@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../../web/src/styles/tokens.css">
 <link rel="stylesheet" href="frames/auth-font.css">
 <style>
-/* Four options of the main screen of the section Planner. Option A went to the website. */
+/* Four options of the plan of the day. Option A went to the website, as Today itself. */
 * { box-sizing: border-box; min-width: 0 }
 html { scroll-padding-top: 72px }
 body { margin: 0; background: #d5d8de; color: #101114; font: 16px/1.5 "Golos Text", sans-serif; overflow-x: clip }
@@ -24,9 +24,9 @@ main > section { padding: 34px 24px 26px; max-width: 1400px; margin: auto }
 h1, h2, .big, .bar strong { font-family: Unbounded, sans-serif; letter-spacing: -.03em; line-height: 1.2; margin: 0 }
 h1 { font-size: 28px } h2 { font-size: 22px }
 main > section > p { margin: 8px 0 0; max-width: 72ch }
-.chosen { font: 600 14px "Golos Text"; letter-spacing: 0; background: #2c3140; color: #fff; border-radius: 4px; padding: 4px 9px; vertical-align: 3px; margin-left: 8px; display: inline-block }
+.chosen { font: 600 14px "Golos Text"; letter-spacing: 0; background: #a1e645; color: #112000; border-radius: 4px; padding: 4px 9px; vertical-align: 3px; margin-left: 8px; display: inline-block }
 .pair { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start }
-.screen { --tone: var(--planner); --ink: var(--on-planner); --soft: var(--planner-container); --deep: var(--on-planner-container); background: var(--background); color: var(--on-background); border-radius: 6px; overflow: hidden; font-size: 16px; line-height: 1.4 }
+.screen { --tone: var(--primary); --ink: var(--on-primary); --soft: var(--primary-container); --deep: var(--on-primary-container); background: var(--background); color: var(--on-background); border-radius: 6px; overflow: hidden; font-size: 16px; line-height: 1.4 }
 .workouts { --fill: var(--workouts-container); --text: var(--on-workouts-container); --line: var(--workouts) }
 .watchlist { --fill: var(--watchlist-container); --text: var(--on-watchlist-container); --line: var(--watchlist) }
 .expenses { --fill: var(--label-purple-container); --text: var(--on-label-purple-container); --line: var(--on-label-purple-container) }
@@ -96,7 +96,7 @@ const DAY = [
   ["21:00", "watchlist", "Посмотреть «Северный маяк»", "Фильмы · 1 ч 50 мин", false],
 ];
 const WAIT = [["errands", "Разобрать шкаф", "Личные дела · 1 ч"], ["storage", "Проверить сроки годности", "Хранилище · 15 мин"], ["errands", "Записаться к стоматологу", "Личные дела · до пятницы"]];
-const bar = (on) => `<div class="bar"><div><strong>План дня</strong><span aria-hidden="true">✕</span></div><div class="tabs">${["День", "Календарь", "Без даты"].map((t, i) => `<span class="${i === on ? "on" : ""}">${t}</span>`).join("")}</div></div>`;
+const bar = (on) => `<div class="bar"><div><strong>Сегодня</strong></div><div class="tabs">${["День", "Календарь", "Без даты"].map((t, i) => `<span class="${i === on ? "on" : ""}">${t}</span>`).join("")}</div></div>`;
 const week = `<div class="week">${["пн 21", "вт 22", "ср 23", "чт 24", "пт 25", "сб 26", "вс 27"].map((d) => { const [name, n] = d.split(" "); return `<span class="${n === "25" ? "on" : ""}"><small>${name}</small>${n}<i></i></span>`; }).join("")}</div>`;
 const card = ([, tone, title, note, done]) => `<div class="card ${tone}${done ? " done" : ""}"><span>${title}<small>${note}</small></span>${tone === "work" ? "" : '<i class="tick"></i>'}</div>`;
 const slot = (row) => `<b>${row[0]}</b>${card(row)}`;
@@ -124,7 +124,7 @@ const SCREENS = [
   ["C", "В. Неделя", "Обычный календарь: вся неделя сразу, дела разных разделов своими цветами. Хорошо для планирования на компьютере, а на телефоне помещается только один день, и мелкие дела плохо читаются.", false, bar(1) + `<div class="body">${one}</div>`, bar(1) + `<div class="body">${grid}</div>`],
   ["D", "Г. Части дня", "Без точных часов: утро, день, вечер и «когда получится». Спокойнее и проще заполнять, но сложнее понять, что дела не помещаются.", false, bar(0) + `<div class="body">${progress}${parts.join("")}</div>`, bar(0) + `<div class="body"><div class="full">${progress}</div><div class="board full">${parts.join("")}</div></div>`],
 ];
-document.querySelector("main").innerHTML = `<section><h1>Менеджер задач: четыре варианта главного экрана</h1><p>День и дела выдуманы. Сам раздел тёмно-серый, чтобы на его фоне были видны цвета остальных разделов: у каждого дела в плане цвет того раздела, который его завёл.</p></section>` + SCREENS.map(([id, name, text, chosen, phone, wide]) => `<section id="${id}"><h2>${name}${chosen ? '<span class="chosen">Этот я и делаю</span>' : ""}</h2><p>${text}</p><div class="pair"><div class="screen">${phone}</div><div class="screen wide">${wide}</div></div></section>`).join("");
+document.querySelector("main").innerHTML = `<section><h1>Менеджер задач: четыре варианта главного экрана</h1><p>День и дела выдуманы. План открывается с «Сегодня» и окрашен в салатовый цвет самого lifebase, а у каждого дела цвет того раздела, который его завёл.</p></section>` + SCREENS.map(([id, name, text, chosen, phone, wide]) => `<section id="${id}"><h2>${name}${chosen ? '<span class="chosen">Этот я и делаю</span>' : ""}</h2><p>${text}</p><div class="pair"><div class="screen">${phone}</div><div class="screen wide">${wide}</div></div></section>`).join("");
 document.querySelector("fieldset").addEventListener("change", (event) => {
   for (const node of document.querySelectorAll(".screen")) node.classList.toggle("dark", event.target.value === "dark");
 });

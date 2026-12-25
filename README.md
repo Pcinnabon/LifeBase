@@ -27,8 +27,8 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Body weight with an optional goal, a chart for a month, a quarter, a year or all time, and the history of records.
 - A reminder on the home page and before a workout, only while today's weight is missing.
 
-**Day plan** (personal data, a test version)
-- The day by the hour with the items of every section: a workout, a movie, a trip to the shop, errands, work, and the free time between them with what fits into it.
+**Today, the plan of the day** (personal data, a test version)
+- The first screen of LifeBase: the day by the hour with the items of every section: a workout, a movie, a trip to the shop, errands, work, and the free time between them with what fits into it.
 - A draft of the day arranged by itself, at any hour; nothing moves until it is accepted. What was not marked is asked about.
 - A calendar by month and week, items without a day, steps, "after this do that", and handing an item to a friend.
 

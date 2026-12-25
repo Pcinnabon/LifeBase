@@ -5,52 +5,54 @@ import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { BarAction, FloatingAction } from '@/layout/BarAction'
 import { BarTabs } from '@/layout/BarTabs'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
-import { addAddress, CALENDAR, PLANNER, SETTINGS, SOMEDAY } from './addresses'
+import { addAddress, CALENDAR, SETTINGS, SOMEDAY, TODAY } from './addresses'
+import './planner.css'
 
 const TABS = [
-  ['day', PLANNER],
+  ['day', TODAY],
   ['calendar', CALENDAR],
   ['someday', SOMEDAY],
 ] as const
 
-/** Two columns on a computer. */
+/** Two columns on a wideBar. */
 export const WIDE = 'max-w-260 md:px-8'
 
-/** One of the three main pages of the section, with their tabs in the bar. */
-export function SectionPage({
+/** One of the three main pages of the plan, with their tabs in the bar. The plan is a
+ * part of LifeBase itself, not a section: it takes the colour of the brand. */
+export function PlanPage({
   tab,
+  title,
   day,
   wide = false,
   children,
 }: {
   tab: (typeof TABS)[number][0]
+  title: string
   /** The day something new is for. */
   day?: string
   wide?: boolean
   children: ReactNode
 }) {
-  const { t } = useTranslation()
   const { t: s } = useTranslation('planner')
   const location = useLocation()
   const online = useOnline()
-  const computer = useMediaQuery('(width >= 47.5rem)')
+  const wideBar = useMediaQuery('(width >= 60rem)')
   const add = { to: addAddress(day), state: openedFrom(location) }
   return (
     <Page
-      title={t('sections.planner.title')}
-      section="planner"
-      close={useCloseTarget()}
+      title={title}
+      section="brand"
+      profile
       offline={s('offline')}
       className={cn('pb-24', wide && WIDE)}
       tools={
         <>
-          {computer && online ? (
+          {wideBar && online ? (
             <BarAction main icon={Plus} label={s('add.button')} {...add} />
           ) : null}
           <Button asChild variant="ghost" size="icon">
@@ -73,7 +75,7 @@ export function SectionPage({
       }
     >
       {children}
-      {!computer && online ? (
+      {!wideBar && online ? (
         <FloatingAction icon={Plus} label={s('add.button')} {...add} />
       ) : null}
     </Page>
@@ -83,7 +85,7 @@ export function SectionPage({
 /** A page one level down, opened from one of the main ones. */
 export function InnerPage({
   title,
-  back = PLANNER,
+  back = TODAY,
   children,
 }: {
   title: string
@@ -92,13 +94,7 @@ export function InnerPage({
 }) {
   const { t: s } = useTranslation('planner')
   return (
-    <Page
-      title={title}
-      section="planner"
-      back={back}
-      close={useCloseTarget()}
-      offline={s('offline')}
-    >
+    <Page title={title} section="brand" back={back} offline={s('offline')}>
       {children}
     </Page>
   )

@@ -1,4 +1,4 @@
-"""The section Planner: the plan of a day, the calendar, items without a day, chains and
+"""The plan of the day, the calendar, items without a day, chains and
 the people one may hand items to. Personal: an item is reached by its owner and by the
 person it was handed to."""
 
@@ -13,7 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
-from app.models import PlanItem, PlanSettings, Section
+from app.models import PlanItem, PlanSettings
 from app.models.planner import PlanStatus, SuggestionStatus
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
@@ -44,7 +44,6 @@ from app.services.planner import items as plan
 from app.services.planner import people, preferences
 from app.services.planner.clock import local, minutes_of
 from app.services.planner.sections import WATCHLIST
-from app.services.profile import open_section
 from app.services.titles import get_title_for_member
 
 router = APIRouter(prefix="/plan", tags=["planner"])
@@ -202,8 +201,7 @@ def list_someday(user: CurrentUser, page: Pagination, db: Db) -> PlanItemPage:
 def create_item(
     body: PlanItemCreate, user: CurrentUser, db: Db, settings: Config
 ) -> PlanItemResponse:
-    """Write down an errand, or a step of an item. The section Planner turns on by itself."""
-    open_section(db, user, Section.PLANNER)
+    """Write down an errand, or a step of an item."""
     values = body.model_dump(exclude={"day", "start", "parent_id", "assignee_id"})
     with telling:
         item = plan.add_item(

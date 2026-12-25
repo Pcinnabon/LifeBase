@@ -4,7 +4,6 @@ export const TONES = [
   { key: 'watchlist', section: 'watchlist' },
   { key: 'workouts', section: 'workouts' },
   { key: 'health', section: 'health' },
-  { key: 'planner', section: 'planner' },
 ] as const
 
 export type ToneKey = (typeof TONES)[number]['key']

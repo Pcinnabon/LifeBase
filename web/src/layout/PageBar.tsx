@@ -8,8 +8,9 @@ import { useGoBack } from './goBack'
 import { syncStatusBar } from './statusBar'
 import { useFold } from './useFold'
 
-/** Whose colour a page takes. */
-export type PageTone = Section
+/** Whose colour a page takes: a section's, or the lime of LifeBase itself. No rule of
+ * tokens.css names `brand`, so it keeps the colours of `:root`. */
+export type PageTone = Section | 'brand'
 
 export interface PageBarProps {
   title: string

@@ -209,6 +209,12 @@
   outline: none;
   transition: scale var(--duration-press) var(--motion-ease-out);
 }
+/* Over the bottom bar where the page has one. */
+@media (width < 47.5rem) {
+  [data-app]:has(.bottom-bar) .floating-action {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
 .floating-action:active {
   scale: 1 0.95833;
 }

@@ -1,4 +1,5 @@
-"""The section Planner: the member's day, put together from the other sections.
+"""The plan of the day: the member's day, put together from the sections. It is a part of
+LifeBase itself, so nobody turns it on or off.
 
 A row of `plan_items` is one thing in the plan. It belongs to the section that made it
 (`source_section` and `source_ref`): the section keeps the record itself, its repeats and

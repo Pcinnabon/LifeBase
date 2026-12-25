@@ -1,10 +1,4 @@
-import {
-  Activity,
-  CalendarCheck2,
-  Clapperboard,
-  Dumbbell,
-  type LucideIcon,
-} from 'lucide-react'
+import { Activity, Clapperboard, Dumbbell, type LucideIcon } from 'lucide-react'
 import type { Section as SectionId } from '@/api/generated'
 
 interface SectionOptions {
@@ -35,9 +29,7 @@ export const workouts = {
 
 export const health = defineSection('health', { icon: Activity })
 
-export const planner = defineSection('planner', { icon: CalendarCheck2 })
-
-export const SECTIONS = [planner, watchlist, workouts, health] as const
+export const SECTIONS = [watchlist, workouts, health] as const
 export type Section = (typeof SECTIONS)[number]
 
 export function enabledSections(enabledIds?: readonly SectionId[]): Section[] {

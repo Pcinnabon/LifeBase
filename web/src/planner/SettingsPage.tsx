@@ -31,7 +31,7 @@ import { Switch } from '@/components/ui/switch'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { weekdayName, WEEKDAYS } from '@/workouts/format'
-import { InnerPage } from './SectionPage'
+import { InnerPage } from './PlanPage'
 import { ALL, usePeople } from './usePeople'
 import { useRefreshPlan } from './useRefreshPlan'
 
@@ -76,7 +76,7 @@ function Hours({ initial }: { initial: PlanHours }) {
   const save = usePutPlanHours({
     mutation: {
       onSuccess: () => {
-        showToast({ section: 'planner', text: t('hours.saved') })
+        showToast({ text: t('hours.saved') })
         return refresh()
       },
     },

@@ -18,6 +18,7 @@ import {
   fakeWatchlists,
 } from '@/test/fakeWatchlists'
 import { fakeWeights } from '@/test/fakeWeights'
+import { demoItem, demoPlan, fakePlans } from '@/test/fakePlans'
 import {
   demoRoutineToday,
   demoToday,
@@ -59,89 +60,187 @@ const rivers = demoTitle(weekend.id, 'Rivers', {
 const cinema = () => fakeWatchlists([weekend], { titles: [rivers] })
 const yesterday = { date: '2026-03-03', weight_kg: 72.4 }
 
-/** The titles of the rows under the main task. */
-const rows = () =>
-  [...document.querySelectorAll('[data-slot="block"] :is(button, a)')].map(
-    (row) => row.textContent,
+/** The rows of a block with this heading. */
+const rowsOf = async (name: string) => {
+  const block = (await screen.findByRole('heading', { name })).closest(
+    'section',
+  )
+  return [...block!.querySelectorAll('button, a')].map((row) => row.textContent)
+}
+const also = () => rowsOf('Also today')
+
+/** The plan of a day with one workout of the program `demoToday`. */
+const trains = () =>
+  fakePlans(
+    demoPlan({
+      today: CALENDAR_TODAY,
+      items: [
+        demoItem('Home basics', {
+          source_section: 'workouts',
+          source_ref: `${demoToday().program_id}:${CALENDAR_TODAY}`,
+          kind: 'routine',
+          day: CALENDAR_TODAY,
+          start: '19:30',
+          fixed_day: true,
+          editable: false,
+          completion: 'section',
+          link: '/workouts',
+        }),
+      ],
+    }),
   )
 
-describe('the main task', () => {
-  it('is the first workout in the member’s order, then come the other tasks', async () => {
-    const priority = demoToday({ name: 'Priority', program_id: 'priority' })
-    open(
-      { ...everything, workout_program_order: ['priority'] },
-      cinema(),
-      fakeWeights([yesterday]),
-      fakeWorkouts([
-        demoToday({ name: 'Other' }),
-        priority,
-        demoRoutineToday(),
-      ]),
-    )
+describe('Today', () => {
+  it('is the plan of the day in the colour of LifeBase', async () => {
+    open(onlyWorkouts, trains(), fakeWorkouts([demoToday()]))
     expect(
-      await screen.findByRole('heading', { name: 'Upper body A' }),
+      await screen.findByRole('button', { name: /^Home basics/ }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Priority')).toBeInTheDocument()
+    const title = screen.getByRole('heading', { name: 'Today', level: 1 })
+    const bar = title.closest('header')
+    expect(bar).toHaveAttribute('data-section', 'brand')
+    expect(bar).not.toHaveAttribute('data-plain')
     expect(
-      screen.getByText('3 exercises · 5 sets · 20 min'),
-    ).toBeInTheDocument()
-    await waitFor(() =>
-      // At most two more, the routine first.
-      expect(rows()).toEqual([
-        'Morning routine3 exercises · 3 sets · 20 min',
-        'Keep watching?Rivers · Season 1 · Episode 3',
-      ]),
-    )
-    expect(screen.queryByText(/Other/)).not.toBeInTheDocument()
+      within(screen.getByRole('navigation', { name: 'Planner pages' }))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/', '/plan/calendar', '/plan/someday'])
   })
 
-  it('is a started workout, also when it is a routine', async () => {
-    const routine = demoRoutineToday()
-    const session = newSession('00000000-0000-4000-9000-0000000000aa', routine)
-    open(
-      onlyWorkouts,
-      fakeWorkouts([demoToday(), { ...routine, session }]),
-      fakeWeights(),
-    )
+  it('stays open in the menu on the other pages of the plan', async () => {
+    fakeApi(demoUser(onlyWorkouts), fakeWorkouts([]))
+    renderRoute('/plan/calendar')
     expect(
-      await screen.findByRole('heading', { name: 'Morning routine' }),
+      await screen.findByRole('heading', { name: 'Calendar', level: 1 }),
     ).toBeInTheDocument()
-    expect(screen.getByText('0 of 3 sets complete')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute(
-      'href',
-      `/workouts/sessions/${session.id}`,
+    const [side, tabs] = screen.getAllByRole('navigation', {
+      name: 'Main navigation',
+    })
+    expect(within(side).getByRole('link', { name: 'Today' })).toHaveAttribute(
+      'aria-current',
+      'page',
     )
-    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
-    await waitFor(() =>
-      expect(rows()).toEqual([
-        'Home basicsUpper body A · 3 exercises · 5 sets · 20 min',
-      ]),
+    expect(within(tabs).getByRole('link', { name: 'Today' })).toHaveAttribute(
+      'data-open',
     )
-    // A row asks before it starts.
-    await userEvent.click(screen.getByRole('button', { name: /Home basics/ }))
+  })
+
+  it('works without a single section and offers to choose them', async () => {
+    open({ enabled_sections: [] })
+    expect(await screen.findByText('Work until 19:00')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Choose your sections/ }),
+    ).toHaveAttribute('href', '/sections')
+  })
+})
+
+describe('a workout of the plan', () => {
+  it('starts from its card', async () => {
+    const { calls } = open(onlyWorkouts, trains(), fakeWorkouts([demoToday()]))
+    const events = userEvent.setup()
+    await events.click(
+      await screen.findByRole('button', { name: /^Home basics/ }),
+    )
+    await events.click(await screen.findByRole('button', { name: 'Start' }))
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'Home basics' }),
+      (await screen.findAllByRole('dialog', { name: 'Home basics' })).at(-1)!,
     )
-    expect(
-      dialog.getByText('Upper body A · 3 exercises · 5 sets · 20 min'),
-    ).toBeInTheDocument()
-    await userEvent.click(dialog.getByRole('button', { name: 'Start' }))
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+    await events.click(dialog.getByRole('button', { name: 'Start' }))
     expect(await screen.findByText('0 / 5')).toBeInTheDocument()
   })
 
-  it('is the weight when nothing is trained today', async () => {
+  it('is skipped with a reason, and that can be taken back', async () => {
+    const workout = demoToday()
     const { calls } = open(
+      onlyWorkouts,
+      trains(),
+      fakeCalendar([
+        demoEntry(CALENDAR_TODAY, 'planned', {
+          program_id: workout.program_id,
+        }),
+      ]),
+      fakeWorkouts([workout]),
+    )
+    const events = userEvent.setup()
+    await events.click(
+      await screen.findByRole('button', { name: /^Home basics/ }),
+    )
+    await events.click(await screen.findByRole('button', { name: 'Skip' }))
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Why skip it?' }),
+    )
+    await events.click(dialog.getByRole('button', { name: /^I can’t/ }))
+    expect(await screen.findByText('Workout skipped')).toBeInTheDocument()
+    await events.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() =>
+      expect(
+        calls
+          .filter((call) => call.path === '/api/v1/sessions/bulk-status')
+          .map((call) => call.body),
+      ).toEqual(
+        ['skipped_unable', null].map((status) => ({
+          from: CALENDAR_TODAY,
+          to: CALENDAR_TODAY,
+          program_id: workout.program_id,
+          status,
+        })),
+      ),
+    )
+  })
+})
+
+describe('what the plan does not hold', () => {
+  it('is a workout that goes on, the weight and a film, in this order', async () => {
+    const routine = demoRoutineToday()
+    const session = newSession('00000000-0000-4000-9000-0000000000aa', routine)
+    open(
       everything,
       cinema(),
       fakeWeights([yesterday]),
-      fakeWorkouts([demoToday({ scheduled: false })]),
+      fakeWorkouts([demoToday(), { ...routine, session }]),
+    )
+    expect(await also()).toEqual([
+      'Morning routine0 of 3 sets complete',
+      'Log weightLast recorded yesterday',
+      'Keep watching?Rivers · Season 1 · Episode 3',
+    ])
+    expect(
+      screen.getByRole('link', { name: /Morning routine/ }),
+    ).toHaveAttribute('href', `/workouts/sessions/${session.id}`)
+  })
+
+  it('is no film on an evening that has one', async () => {
+    open(
+      { enabled_sections: ['watchlist'] },
+      fakePlans(
+        demoPlan({
+          items: [
+            demoItem('Seas', {
+              source_section: 'watchlist',
+              day: '2026-12-25',
+              start: '21:00',
+            }),
+          ],
+        }),
+      ),
+      cinema(),
+    )
+    expect(await screen.findByText('Seas')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByText('Keep watching?')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('takes the weight and leaves', async () => {
+    const { calls } = open(
+      { enabled_sections: ['health'] },
+      fakeWeights([yesterday]),
     )
     const events = userEvent.setup()
-    expect(
-      await screen.findByRole('heading', { name: 'Log weight' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Yesterday · 72.4 kg')).toBeInTheDocument()
-    await events.click(screen.getByRole('button', { name: 'Log weight' }))
+    await events.click(
+      await screen.findByRole('button', { name: /^Log weight/ }),
+    )
     const field = await screen.findByLabelText('Weight, kg')
     await events.type(field, '700{Enter}')
     expect(
@@ -154,33 +253,22 @@ describe('the main task', () => {
       path: '/api/v1/body-weights/2026-03-04',
       body: { weight_kg: 71.2 },
     })
-    // The film takes its place.
-    expect(
-      await screen.findByRole('heading', { name: 'Rivers' }),
-    ).toBeInTheDocument()
-  })
-
-  it('is the weight also before the first record', async () => {
-    open({ enabled_sections: ['health'] }, fakeWeights())
-    expect(
-      await screen.findByRole('heading', { name: 'Log weight' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('No weight recorded yet')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByText('Also today')).not.toBeInTheDocument(),
+    )
   })
 
   it('is never the weight without the Health section', async () => {
     const { calls } = open(
       onlyWorkouts,
       fakeWeights([yesterday]),
-      fakeWorkouts([demoToday({ scheduled: false })]),
+      fakeWorkouts([]),
     )
-    expect(
-      await screen.findByText('Nothing planned for tomorrow yet.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Work until 19:00')).toBeInTheDocument()
     expect(calls.some(({ path }) => path.includes('body-weight'))).toBe(false)
   })
 
-  it('is what the member is watching when there is nothing else', async () => {
+  it('opens what the member is watching', async () => {
     const movies = demoWatchlist('Movies', { title_counts: counts })
     const { calls } = open(
       { enabled_sections: ['watchlist'] },
@@ -196,10 +284,9 @@ describe('the main task', () => {
     )
     const events = userEvent.setup()
     // A series goes before a movie, whatever was changed last.
-    expect(
-      await screen.findByRole('heading', { name: 'Rivers' }),
-    ).toBeInTheDocument()
-    await events.click(screen.getByRole('button', { name: 'Open Watching' }))
+    await events.click(
+      await screen.findByRole('button', { name: /Keep watching\?.*Rivers/ }),
+    )
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Watching' }),
     )
@@ -228,63 +315,51 @@ describe('an invitation to a watchlist', () => {
   const invitation = demoInvitation()
   const film = () =>
     fakeWatchlists([weekend], { titles: [rivers], invitations: [invitation] })
-  const invited = 'Watchlist invitationDemo Friend · Movie night'
+  const row = () =>
+    screen.findByRole('button', { name: /^Watchlist invitation/ })
+  const noRow = () =>
+    waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /^Watchlist invitation/ }),
+      ).not.toBeInTheDocument(),
+    )
 
-  it('is the first row under a workout, and joining says so', async () => {
+  it('stands over the plan, and joining says so', async () => {
     const events = userEvent.setup()
-    const { calls } = open(
-      everything,
-      film(),
-      fakeWeights([yesterday]),
-      fakeWorkouts([demoToday()]),
-    )
-    await waitFor(() =>
-      expect(rows()).toEqual([
-        invited,
-        'Keep watching?Rivers · Season 1 · Episode 3',
-      ]),
-    )
-    await events.click(screen.getByRole('button', { name: /invitation/ }))
+    const { calls } = open(everything, film(), fakeWeights(), trains())
+    const waiting = await row()
+    const planned = await screen.findByRole('button', { name: /^Home basics/ })
+    expect(
+      waiting.compareDocumentPosition(planned) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await events.click(waiting)
     const dialog = await screen.findByRole('dialog', { name: 'Movie night' })
     expect(dialog).toHaveTextContent('Demo Friend invites you to a watchlist')
     expect(dialog).toHaveTextContent('Members will see your name')
     await events.click(within(dialog).getByRole('button', { name: 'Join' }))
     expect(await screen.findByText('You joined Movie night')).toBeVisible()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await waitFor(() => expect(rows()).not.toContain(invited))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    await noRow()
     // The profile is read again: joining enabled the watchlist section.
     expect(
       calls.filter((call) => call.path === '/api/v1/auth/me').length,
     ).toBeGreaterThan(1)
   })
 
-  it('is the main task without a workout; closing leaves it, declining does not', async () => {
+  it('stays when closed and leaves when declined', async () => {
     const events = userEvent.setup()
-    const { calls } = open(
-      everything,
-      film(),
-      fakeWeights([yesterday]),
-      fakeWorkouts([]),
-    )
-    expect(
-      await screen.findByRole('heading', { name: 'Movie night' }),
-    ).toBeInTheDocument()
-    await waitFor(() =>
-      expect(rows()).toEqual([
-        'Keep watching?Rivers · Season 1 · Episode 3',
-        'Log weightLast recorded yesterday',
-      ]),
-    )
-    await events.click(screen.getByRole('button', { name: 'Review' }))
+    const { calls } = open(everything, film(), fakeWeights(), fakeWorkouts([]))
+    await events.click(await row())
     await events.click(await screen.findByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await events.click(screen.getByRole('button', { name: 'Review' }))
+    await events.click(await row())
     await events.click(await screen.findByRole('button', { name: 'Decline' }))
     expect(await screen.findByText('Invitation declined')).toBeVisible()
-    expect(
-      screen.queryByRole('heading', { name: 'Movie night' }),
-    ).not.toBeInTheDocument()
+    await noRow()
     expect(calls.filter(({ method }) => method === 'POST')).toEqual([
       expect.objectContaining({
         path: `/api/v1/invitations/${invitation.id}/decline`,
@@ -295,9 +370,7 @@ describe('an invitation to a watchlist', () => {
   it('is there also when Watchlists or every section is turned off', async () => {
     for (const sections of [onlyWorkouts, { enabled_sections: [] }]) {
       const { unmount } = open(sections, film(), fakeWorkouts([]))
-      expect(
-        await screen.findByRole('heading', { name: 'Movie night' }),
-      ).toBeInTheDocument()
+      expect(await row()).toBeInTheDocument()
       unmount()
     }
   })
@@ -318,112 +391,20 @@ describe('an invitation to a watchlist', () => {
       },
       fakeWorkouts([]),
     )
-    await events.click(await screen.findByRole('button', { name: 'Review' }))
+    await events.click(await row())
     await events.click(await screen.findByRole('button', { name: 'Join' }))
     const dialog = await screen.findByRole('dialog', {
       name: 'This invitation has ended',
     })
     await events.click(within(dialog).getByRole('button', { name: 'Got it' }))
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('heading', { name: 'Movie night' }),
-      ).not.toBeInTheDocument(),
-    )
+    await noRow()
   })
 
   it('waits for the network', async () => {
     open(onlyWorkouts, film(), fakeWorkouts([demoToday()]))
-    await waitFor(() => expect(rows()).toEqual([invited]))
+    await row()
     onlineManager.setOnline(false)
-    await waitFor(() => expect(rows()).toEqual([]))
-  })
-})
-
-it('asks for the full or the short version before starting', async () => {
-  const { calls } = open(onlyWorkouts, fakeWorkouts([demoRoutineToday()]))
-  const events = userEvent.setup()
-  expect(await screen.findByText('Every day')).toBeInTheDocument()
-  await events.click(screen.getByRole('button', { name: 'Start' }))
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Morning routine' }),
-  )
-  expect(calls.some((call) => call.method === 'POST')).toBe(false)
-  await events.click(
-    dialog.getByRole('button', { name: 'Short version · 5 min' }),
-  )
-  expect(await screen.findByText('0 / 1')).toBeInTheDocument()
-  expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
-    workout_index: 0,
-    variant_index: 1,
-  })
-})
-
-it('skips a workout with a reason and takes it back', async () => {
-  const workout = demoToday()
-  const { calls } = open(
-    onlyWorkouts,
-    fakeCalendar([
-      demoEntry(CALENDAR_TODAY, 'planned', { program_id: workout.program_id }),
-    ]),
-    fakeWorkouts([workout]),
-    fakeWeights(),
-  )
-  const events = userEvent.setup()
-  const [skip] = await screen.findAllByRole('button', { name: 'Skip' })
-  await events.click(skip)
-  const dialog = within(
-    await screen.findByRole('dialog', { name: 'Why skip it?' }),
-  )
-  await events.click(dialog.getByRole('button', { name: /^I can’t/ }))
-  expect(await screen.findByText('All done for today')).toBeInTheDocument()
-  expect(screen.getByText('Workout skipped')).toBeInTheDocument()
-  await events.click(screen.getByRole('button', { name: 'Undo' }))
-  await waitFor(() =>
-    expect(
-      calls
-        .filter((call) => call.path === '/api/v1/sessions/bulk-status')
-        .map((call) => call.body),
-    ).toEqual(
-      ['skipped_unable', null].map((status) => ({
-        from: CALENDAR_TODAY,
-        to: CALENDAR_TODAY,
-        program_id: workout.program_id,
-        status,
-      })),
-    ),
-  )
-  expect(
-    await screen.findByRole('heading', { name: 'Upper body A' }),
-  ).toBeInTheDocument()
-})
-
-describe('a day without tasks', () => {
-  it('says what comes tomorrow, in the member’s order', async () => {
-    const rest = { scheduled: false, next_date: '2026-03-05' }
-    open(
-      { ...onlyWorkouts, workout_program_order: ['balance'] },
-      fakeWorkouts([
-        demoToday(rest),
-        demoToday({ ...rest, name: 'Balance', program_id: 'balance' }),
-        demoToday({ scheduled: false, name: 'Later', program_id: 'later' }),
-      ]),
-      fakeWeights(),
-    )
-    expect(await screen.findByText('Time to relax.')).toBeInTheDocument()
-    expect(
-      screen.getAllByRole('listitem').map((row) => row.textContent),
-    ).toEqual(['1Balance', '2Home basics'])
-  })
-
-  it('says that tomorrow is free', async () => {
-    open(
-      onlyWorkouts,
-      fakeWorkouts([demoToday({ scheduled: false })]),
-      fakeWeights(),
-    )
-    expect(
-      await screen.findByText('Nothing planned for tomorrow yet.'),
-    ).toBeInTheDocument()
+    await noRow()
   })
 })
 
@@ -476,34 +457,26 @@ describe('when something does not load', () => {
         ? json(503, { error: { code: 'internal_error' } })
         : undefined
 
-  it('offers to try again', async () => {
+  it('keeps the rest when the plan is missing, and loads it again', async () => {
     const state = { ok: false }
     open(
       { enabled_sections: ['watchlist'] },
-      broken('/api/v1/watchlists', state),
+      broken('/api/v1/plan', state),
       cinema(),
     )
     const events = userEvent.setup()
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load tasks',
-    )
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    expect(await also()).toEqual([
+      'Keep watching?Rivers · Season 1 · Episode 3',
+    ])
     state.ok = true
-    await events.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(
-      await screen.findByRole('heading', { name: 'Rivers' }),
-    ).toBeInTheDocument()
+    await events.click(retry)
+    expect(await screen.findByText('Work until 19:00')).toBeInTheDocument()
   })
 
-  it('shows the tasks that did load', async () => {
-    open(
-      both,
-      broken('/api/v1/watchlists', { ok: false }),
-      fakeWorkouts([demoToday()]),
-      fakeWeights(),
-    )
-    expect(
-      await screen.findByRole('heading', { name: 'Upper body A' }),
-    ).toBeInTheDocument()
+  it('shows the plan when a section is missing', async () => {
+    open(both, broken('/api/v1/watchlists', { ok: false }), fakeWorkouts([]))
+    expect(await screen.findByText('Work until 19:00')).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Some tasks did not load.',
     )

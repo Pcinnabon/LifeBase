@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import PlanItem, Section
+from app.models import PlanItem
 from app.models.planner import PlanKind, PlanSource
 from app.services import local_dates
 from app.services.planner import contract, items, preferences, reminders
@@ -105,8 +105,9 @@ def test_an_item_with_an_hour_and_without(client: TestClient, me: SignedInUser) 
     assert titles(plan["untimed"]) == ["Wardrobe"]
     someday = client.get(ITEMS, headers=me.headers).json()
     assert (titles(someday["items"]), someday["total"]) == (["Dentist"], 1)
+    # The plan is not a section: it works with none of them turned on.
     profile = client.get("/api/v1/auth/me", headers=me.headers).json()
-    assert "planner" in profile["enabled_sections"]
+    assert profile["enabled_sections"] == []
 
 
 def test_after_midnight_is_the_next_local_day(client: TestClient, me: SignedInUser) -> None:
@@ -337,9 +338,7 @@ def test_hours(client: TestClient, me: SignedInUser) -> None:
 
 
 def start_program(client: TestClient, user: SignedInUser, **values: Any) -> str:
-    client.patch(
-        "/api/v1/auth/me", json={"enabled_sections": ["workouts", "planner"]}, headers=user.headers
-    )
+    client.patch("/api/v1/auth/me", json={"enabled_sections": ["workouts"]}, headers=user.headers)
     body = {"document": document(), "weekdays": EVERY_DAY, **values}
     response = client.post("/api/v1/programs", json=body, headers=user.headers)
     assert response.status_code == 201, response.text
@@ -768,7 +767,7 @@ def test_a_section_turned_off_brings_nothing(
     start_program(client, me)
     assert len(read(client, me)["untimed"]) == 1
     db_session.refresh(me.user)
-    set_enabled_sections(db_session, me.user, [Section.PLANNER])
+    set_enabled_sections(db_session, me.user, [])
     db_session.commit()
 
     assert read(client, me)["untimed"] == []

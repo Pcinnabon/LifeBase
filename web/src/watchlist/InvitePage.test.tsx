@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { InvitePreview } from '@/api/generated'
@@ -106,7 +106,9 @@ describe('the invite page', () => {
 
     await events.click(within(dialog).getByRole('button', { name: 'Join' }))
     expect(await screen.findByText('You joined Movie night')).toBeVisible()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
     expect(calls).toContainEqual({
       method: 'POST',
       path: '/api/v1/invites/abc123/accept',

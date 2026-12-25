@@ -10,7 +10,7 @@ import { DoneArt } from '@/illustrations/DoneArt'
 import { useOnline } from '@/pwa/online'
 import { ItemCard } from './ItemCard'
 import { ItemSheet } from './ItemSheet'
-import { SectionPage } from './SectionPage'
+import { PlanPage } from './PlanPage'
 import { useItemActions } from './useItemActions'
 
 const PAGE = 50
@@ -28,7 +28,7 @@ export function SomedayPage() {
   const items = list.data?.items ?? []
   const shown = items.find(({ id }) => id === open)
   return (
-    <SectionPage tab="someday">
+    <PlanPage tab="someday" title={t('tabs.someday')}>
       {!list.data ? (
         list.isError ? (
           <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
@@ -63,6 +63,6 @@ export function SomedayPage() {
         </Block>
       )}
       {shown ? <ItemSheet item={shown} onClose={() => setOpen(null)} /> : null}
-    </SectionPage>
+    </PlanPage>
   )
 }

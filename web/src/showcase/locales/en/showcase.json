@@ -53,8 +53,7 @@
     "brand": "Brand",
     "watchlist": "Watchlist",
     "workouts": "Workouts",
-    "health": "Health",
-    "planner": "Day plan"
+    "health": "Health"
   },
   "demo": {
     "name": "Alex",
@@ -453,8 +452,7 @@
       "brand": "Home, Sections, the profile and sign-in.",
       "watchlist": "Movies, series and anime to watch together.",
       "workouts": "Programs, practices, sets and statistics.",
-      "health": "Body weight and its goal; sleep later.",
-      "planner": "Items from every section, by the hour."
+      "health": "Body weight and its goal; sleep later."
     }
   },
   "frame": {

@@ -1,4 +1,4 @@
-import { health, planner, watchlist, workouts } from '@/sections'
+import { health, watchlist, workouts } from '@/sections'
 import { lazy } from 'react'
 import {
   createBrowserRouter,
@@ -48,14 +48,16 @@ function healthPage(name: keyof typeof import('@/health/pages')) {
   return <Page />
 }
 
-/** A page of the Planner, loaded the same way. */
-function plannerPage(name: keyof typeof import('@/planner/pages')) {
+/** A page of the plan beside Today, loaded the same way. */
+function planPage(name: keyof typeof import('@/planner/pages')) {
   const Page = lazy(async () => {
     const pages = await loadPages(import('@/planner/pages'))
     return { default: pages[name] }
   })
   return <Page />
 }
+
+const PLAN = { id: 'brand', title: 'nav.today' } as const
 
 const pages: RouteObject[] = [
   // Open to everyone.
@@ -82,22 +84,22 @@ const pages: RouteObject[] = [
             ],
           },
           {
-            path: planner.path,
+            path: 'plan',
             element: (
               <SectionFrame
-                section={planner}
+                section={PLAN}
                 shape="cards"
                 className="max-w-260 md:px-8"
               />
             ),
-            errorElement: <SectionFailed section={planner} />,
+            errorElement: <SectionFailed section={PLAN} />,
             children: [
-              { index: true, element: plannerPage('DayPage') },
-              { path: 'calendar', element: plannerPage('CalendarPage') },
-              { path: 'someday', element: plannerPage('SomedayPage') },
-              { path: 'add', element: plannerPage('AddPage') },
-              { path: 'items/:itemId', element: plannerPage('EditPage') },
-              { path: 'settings', element: plannerPage('SettingsPage') },
+              { index: true, element: <Navigate to="/" replace /> },
+              { path: 'calendar', element: planPage('CalendarPage') },
+              { path: 'someday', element: planPage('SomedayPage') },
+              { path: 'add', element: planPage('AddPage') },
+              { path: 'items/:itemId', element: planPage('EditPage') },
+              { path: 'settings', element: planPage('SettingsPage') },
             ],
           },
           {

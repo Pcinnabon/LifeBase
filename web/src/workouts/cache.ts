@@ -5,6 +5,8 @@ const WORKOUT_PATHS = [
   '/api/v1/workouts',
   '/api/v1/sessions',
   '/api/v1/stats/workouts',
+  // A workout is an item of the plan of its day.
+  '/api/v1/plan',
 ]
 
 /** Refetches everything cached about programs (lists and single programs). */

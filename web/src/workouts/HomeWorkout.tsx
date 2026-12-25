@@ -1,4 +1,4 @@
-import { Ellipsis } from 'lucide-react'
+import { Ellipsis, Play, SkipForward } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -37,11 +37,13 @@ function SkipDialog({
   date,
   open,
   onOpenChange,
+  onSkipped,
 }: {
   item: TodayProgram
   date: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSkipped?: () => void
 }) {
   const { t } = useTranslation()
   const { t: day } = useTranslation('today')
@@ -67,6 +69,7 @@ function SkipDialog({
     mutation: {
       onSuccess: () => {
         onOpenChange(false)
+        onSkipped?.()
         showToast({
           text: day('skipped'),
           section: 'workouts',
@@ -230,6 +233,70 @@ export function HomeWorkout({
         ) : null}
       </HomeHero>
       {windows}
+    </>
+  )
+}
+
+/** The same workout where it is opened from the plan: to start or go on, or to skip with a
+ * reason. */
+export function WorkoutRows({
+  item,
+  date,
+  onSkipped,
+}: {
+  item: TodayProgram
+  /** The member's today. */
+  date: string
+  onSkipped: () => void
+}) {
+  const { t: day } = useTranslation('today')
+  const { start, begin } = useBegin(item)
+  const [dialog, setDialog] = useState<'start' | 'skip' | null>(null)
+  if (item.session) {
+    return (
+      <RowLink
+        plain
+        icon={Play}
+        end={null}
+        title={day('resume')}
+        to={sessionAddress(item.session.id)}
+      />
+    )
+  }
+  return (
+    <>
+      <RowButton
+        plain
+        icon={Play}
+        end={null}
+        title={day('start')}
+        aria-haspopup="dialog"
+        onClick={() => setDialog('start')}
+      />
+      <RowButton
+        plain
+        icon={SkipForward}
+        end={null}
+        title={day('skip')}
+        aria-haspopup="dialog"
+        onClick={() => setDialog('skip')}
+      />
+      <Tone section="workouts">
+        <StartDialog
+          item={item}
+          start={start}
+          begin={begin}
+          open={dialog === 'start'}
+          onOpenChange={(open) => setDialog(open ? 'start' : null)}
+        />
+        <SkipDialog
+          item={item}
+          date={date}
+          open={dialog === 'skip'}
+          onOpenChange={(open) => setDialog(open ? 'skip' : null)}
+          onSkipped={onSkipped}
+        />
+      </Tone>
     </>
   )
 }

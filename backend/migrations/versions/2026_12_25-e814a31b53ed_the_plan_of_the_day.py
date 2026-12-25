@@ -1,7 +1,6 @@
-"""the section Planner
+"""the plan of the day
 
-Items of the day, offers of the sections, chains, hours and the people one hands items to.
-Nobody gets the section by itself.
+Items of the day, offers of the sections, chains and hours.
 
 Revision ID: e814a31b53ed
 Revises: 0bfa657b2260
@@ -21,25 +20,7 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-# Table, the name of its CHECK constraint.
-SECTION_TABLES = (
-    ("user_sections", "user_section"),
-    ("user_section_setups", "user_section_setup_section"),
-)
-OLD = ("watchlist", "workouts", "health")
-NEW = (*OLD, "planner")
-
-
-def _allow(table: str, name: str, sections: Sequence[str]) -> None:
-    values = ", ".join(f"'{section}'" for section in sections)
-    with op.batch_alter_table(table) as batch_op:
-        batch_op.drop_constraint(name, type_="check")
-        batch_op.create_check_constraint(name, f"section IN ({values})")
-
-
 def upgrade() -> None:
-    for table, name in SECTION_TABLES:
-        _allow(table, name, NEW)
     op.create_table(
         "plan_chains",
         sa.Column("user_id", sa.Uuid(), nullable=False),
@@ -383,10 +364,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """The plans are deleted; the records of the other sections stay."""
-    for table, name in SECTION_TABLES:
-        rows = sa.table(table, sa.column("section", sa.String))
-        op.execute(sa.delete(rows).where(rows.c.section == "planner"))
-        _allow(table, name, OLD)
     with op.batch_alter_table("plan_suggestions", schema=None) as batch_op:
         batch_op.drop_index("ix_plan_suggestions_user_id_status")
 

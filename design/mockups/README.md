@@ -90,4 +90,5 @@ endless loop. Reduced motion leaves the drawing still.
 ### Planner
 
 `planner-variants.html` stands apart from the boards: four variants of the main screen of
-the section Planner, on a phone and on a computer. The first is built as a test version.
+the plan of the day, on a phone and on a computer. The first is built as a test version:
+Today itself, in the lime of LifeBase, not a section.

@@ -1356,7 +1356,6 @@ export const Section = {
   watchlist: 'watchlist',
   workouts: 'workouts',
   health: 'health',
-  planner: 'planner',
 } as const
 
 /**
@@ -15797,7 +15796,7 @@ export const getCreatePlanItemUrl = () => {
 }
 
 /**
- * Write down an errand, or a step of an item. The section Planner turns on by itself.
+ * Write down an errand, or a step of an item.
  * @summary Create Item
  */
 export const createPlanItem = async (
@@ -15863,7 +15862,7 @@ export type CreatePlanItemMutationError = ErrorType<ErrorResponse>
 export type CreatePlanItemMutationVariables = { data: PlanItemCreate }
 
 /**
- * Write down an errand, or a step of an item. The section Planner turns on by itself.
+ * Write down an errand, or a step of an item.
  * @summary Create Item
  */
 export const useCreatePlanItem = <

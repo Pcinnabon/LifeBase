@@ -36,11 +36,6 @@
       "title": "Health",
       "summary": "Weight, goal and history",
       "disabled": "Your weight history and goal will be kept."
-    },
-    "planner": {
-      "title": "Day plan",
-      "summary": "Tasks, calendar and free time",
-      "disabled": "Your plan, chains and hours will be kept."
     }
   },
   "invite": {

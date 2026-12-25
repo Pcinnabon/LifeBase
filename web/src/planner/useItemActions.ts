@@ -23,7 +23,6 @@ export function useItemActions(onDone?: () => void) {
   const dayName = useDayName()
   const say = (text: string, undo?: () => void) =>
     showToast({
-      section: 'planner',
       text,
       action: undo ? { label: s('undo'), onSelect: undo } : undefined,
     })
@@ -34,7 +33,6 @@ export function useItemActions(onDone?: () => void) {
     },
     onError: (error: unknown) => {
       showToast({
-        section: 'planner',
         failed: true,
         text: errorMessage(t, error),
       })

@@ -24,9 +24,16 @@ export function navItems(enabledIds?: readonly Section['id'][]): NavItem[] {
   ]
 }
 
+const isUnder = (path: string, pathname: string) =>
+  pathname === path || pathname.startsWith(`${path}/`)
+
+/** Whether a page stands under this item. The plan of the day is Today. */
+export const isOpen = (path: string, pathname: string): boolean =>
+  path === '/'
+    ? pathname === '/' || isUnder('/plan', pathname)
+    : isUnder(path, pathname)
+
 /** The section a page belongs to. */
 export function sectionAt(pathname: string): Section | undefined {
-  return SECTIONS.find(
-    ({ path }) => pathname === path || pathname.startsWith(`${path}/`),
-  )
+  return SECTIONS.find(({ path }) => isUnder(path, pathname))
 }
