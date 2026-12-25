@@ -18,6 +18,7 @@
     about: r("О приложении", "About"),
     invite: r("Пригласить в LifeBase", "Invite to LifeBase"),
     feedback: r("Обратная связь", "Feedback"),
+    reminders: r("Напоминания", "Reminders"),
   };
   const today = r("Сегодня", "Today"),
     sections = r("Разделы", "Sections"),
@@ -125,6 +126,7 @@
     m(
       "group",
       item("ui", "Settings", en ? "EN" : "RU") +
+        item("reminders", "Bell") +
         row(sections, "Inbox").replace(
           'class="pf-row',
           'class="desktop pf-row',
@@ -748,6 +750,200 @@
         r("Вы ещё не отправили его.", "You haven’t sent it yet."),
         send,
         r("Не отправлять", "Don’t send"),
+      );
+  }
+  if (g === "reminders") {
+    const health = r("Здоровье", "Health"),
+      lists = r("Киносписки", "Watchlists"),
+      weight = r("Вес", "Weight"),
+      day = r("День", "Day"),
+      week = r("Неделя", "Week"),
+      often = [day, week, r("2 недели", "2 weeks"), r("Месяц", "Month")],
+      levels = [r("Низкая", "Low"), r("Обычная", "Normal"), r("Высокая", "High")],
+      importance = (level) =>
+        [
+          r("Низкая важность", "Low importance"),
+          r("Обычная важность", "Normal importance"),
+          r("Высокая важность", "High importance"),
+        ][level],
+      setting = (tone, glyph, name, rule, level, on = true, to = "") =>
+        h(
+          "reminder.setting",
+          tone,
+          glyph,
+          name,
+          on ? rule : r("Отключено", "Off"),
+          (tone === "health" ? health : lists) + (on ? " · " + importance(level) : ""),
+          on,
+          offline,
+          to && "profile.html#PROFILE.reminders." + to,
+        );
+    const rowOf = (weekly) =>
+      setting(
+        "health",
+        "Scale",
+        weight,
+        weekly
+          ? r("Раз в неделю · следующее 21 июня", "Every week · next on June 21")
+          : r("Каждый день", "Every day"),
+        2,
+        true,
+        "daily",
+      );
+    body =
+      p(
+        r(
+          "Чем важнее напоминание, тем выше оно на «Сегодня». Любое можно отключить.",
+          "The more important a reminder, the higher it stands on Today. Any of them can be switched off.",
+        ),
+      ) +
+      h(
+        "reminder.group",
+        r("По расписанию", "On a schedule"),
+        r(
+          "Приходят в свой день. Сделали, и до следующего раза тихо.",
+          "They come on their day. Once done, they stay quiet until the next one.",
+        ),
+      ) +
+      rowOf(is("saved")) +
+      h(
+        "reminder.group",
+        r("По событию", "After an event"),
+        r(
+          "Приходят, когда что-то ждёт вас, и уходят сами, когда дело сделано.",
+          "They come when something waits for you and leave by themselves once it is done.",
+        ),
+      ) +
+      setting(
+        "watchlist",
+        "Play",
+        r("Продолжить просмотр", "Keep watching"),
+        r("Пока есть начатый фильм или сериал", "While a film or a series is started"),
+        1,
+        true,
+        "event",
+      ) +
+      setting(
+        "watchlist",
+        "Star",
+        r("Оценить просмотренное", "Rate watched titles"),
+        r("Пока есть фильмы без оценки", "While a watched title has no rating"),
+        0,
+        !is("off"),
+        "event",
+      );
+    if (is("empty"))
+      body = p(
+        r(
+          "Напоминания появятся, когда вы включите разделы.",
+          "Reminders come with the sections you enable.",
+        ),
+      ) + soft(r("Открыть разделы", "Browse sections"));
+    if (is("loading")) body = h("task.loading").repeat(3);
+    if (is("failed"))
+      body =
+        bad(r("Напоминания не загрузились.", "Couldn’t load your reminders.")) +
+        soft(retry);
+
+    // Settings of one reminder open in a sheet: when it comes and how important it is.
+    const question = (...args) => h("reminder.question", ...args);
+    const level = (n) =>
+      question(
+        r("Важность", "Importance"),
+        levels,
+        n,
+        r(
+          "Когда нет тренировки, самое важное становится главным.",
+          "Without a workout the most important one leads the day.",
+        ),
+      );
+    const form = (tone, name, content, last = btn(save) + ghost(cancel)) =>
+      h("sheet", name, content + last).replace(
+        'class="app-sheet"',
+        'class="app-sheet rm-form ' + tone + '"',
+      );
+    const when = r("Когда напомнить", "When to remind");
+    if (is("daily"))
+      modal = form(
+        "health",
+        weight,
+        question(
+          r("Как часто", "How often"),
+          often,
+          0,
+          r(
+            "Запишете вес, и до завтра напоминания не будет.",
+            "Log your weight, and it stays quiet until tomorrow.",
+          ),
+        ) + level(2),
+      );
+    if (is("weekly", "date", "error"))
+      modal = form(
+        "health",
+        weight,
+        (is("error")
+          ? bad(
+              r(
+                "Не удалось сохранить. Проверьте сеть и повторите.",
+                "Couldn’t save. Check your connection and try again.",
+              ),
+            )
+          : "") +
+          question(r("Как часто", "How often"), often, 1) +
+          field(
+            "start",
+            when,
+            is("date") ? r("7 июня 2027", "June 7, 2027") : r("21 июня 2027", "June 21, 2027"),
+            is("date"),
+          ) +
+          (is("date")
+            ? bad(r("Выберите сегодняшний день или позже.", "Choose today or a later day."))
+            : p(
+                r(
+                  "Понедельник. Дальше каждую неделю в этот же день.",
+                  "A Monday. Then every week on the same day.",
+                ),
+              )) +
+          level(2),
+        (is("date") ? btn(save, "primary", "off") : btn(save)) + ghost(cancel),
+      );
+    if (is("event"))
+      modal = form(
+        "watchlist",
+        r("Оценить просмотренное", "Rate watched titles"),
+        p(
+          r(
+            "Приходит, пока есть просмотренное без вашей оценки. Оцените всё, и напоминание уйдёт само.",
+            "It comes while a watched title has no rating of yours. Rate them all, and it leaves by itself.",
+          ),
+        ) + level(0),
+      );
+    // No section of today counts days after an event. The part waits for the new ones, and
+    // each brings its own words: what has not been done, and what starts the count again.
+    if (is("since"))
+      modal = form(
+        "",
+        r("Название напоминания", "Name of the reminder"),
+        h(
+          "reminder.days",
+          r("Напомнить, если этого не было", "Remind me if it hasn’t happened for"),
+          [
+            r("3 дня", "3 days"),
+            r("7 дней", "7 days"),
+            r("14 дней", "14 days"),
+            r("30 дней", "30 days"),
+            r("Свой срок", "Another"),
+          ],
+          1,
+          r(
+            "Сделаете, и отсчёт начнётся заново.",
+            "Once it’s done, the count starts again.",
+          ),
+        ) + level(1),
+      );
+    if (is("leave"))
+      modal = leaving(
+        r("Новые настройки напоминания ещё не сохранены.", "The new settings of the reminder aren’t saved yet."),
       );
   }
   const title = root ? titles.data : titles[g];

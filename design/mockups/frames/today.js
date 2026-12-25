@@ -138,6 +138,25 @@ const plan = (practice = false, resume = false) =>
     more,
     practice ? "Activity" : "Dumbbell",
   );
+// Reminders of the sections, the most important first. The dots of each open its actions.
+const act = r("Действия", "Actions"),
+  notNow = r("Не сейчас", "Not now"),
+  menuOf = "today.html#H1.remindMenu";
+const reminders = {
+  weight: (detail = r("Последняя запись вчера", "Last recorded yesterday")) =>
+    h("reminder.row", "health", body, detail, "Scale", act, "journey.html?from=today#Z.history.add", menuOf),
+  film: () =>
+    h("reminder.row", "watchlist", now, movie + " · " + season, "poster", act, "", menuOf),
+  rating: () =>
+    h("reminder.row", "watchlist", unrated, ratings, "Star", act, "today.html#H1.rating", menuOf),
+};
+const remind = (...names) =>
+  title(r("Напоминания", "Reminders")) +
+  names.map((name) => reminders[name]()).join("");
+const leading = (html) =>
+  html
+    .replace('class="hm-hero ', 'class="hm-hero reminder ')
+    .replace('id="hEllipsis"', 'id="hEllipsis" data-preview="' + menuOf + '"');
 const go = (tone, a, b, c, d = open, glyph) =>
   h("hero." + tone, a, b, c, d, "", more, glyph);
 const tryAgain = btn("retry", r("Повторить", "Retry"));
@@ -374,6 +393,113 @@ if (order) {
         cinema +
         weight;
       break;
+    // Reminders (states 42 and on). They stand under the tasks of the day. Without a task the
+    // most important one leads the page.
+    case 42:
+    case 45:
+    case 46:
+    case 47:
+    case 48:
+    case 49:
+      hero = plan();
+      cards = [47, 48].includes(s)
+        ? remind("film", "rating")
+        : title(r("Напоминания", "Reminders")) +
+          reminders.weight(
+            s === 46 ? r("Последняя запись 7 июня", "Last recorded June 7") : undefined,
+          ) +
+          reminders.film() +
+          reminders.rating();
+      if (s === 45 || s === 46) {
+        const weekly = s === 46;
+        dialog = h(
+          "sheet",
+          body,
+          h("reminder.menu", "health", [
+            [
+              "CalendarDays",
+              r("Напомнить завтра", "Remind me tomorrow"),
+              r("Вернётся 15 июня", "Back on June 15"),
+              "today.html#H1.remindLater",
+            ],
+            [
+              "CalendarDays",
+              r("Напомнить через неделю", "Remind me in a week"),
+              r("Вернётся 21 июня", "Back on June 21"),
+              "today.html#H1.remindLater",
+            ],
+            // A daily one has no "this time": it is the same as tomorrow.
+            ...(weekly
+              ? [
+                  [
+                    "SkipForward",
+                    r("Пропустить в этот раз", "Skip this time"),
+                    r("Следующее 21 июня, по расписанию", "Next on June 21, as scheduled"),
+                    "today.html#H1.remindLater",
+                  ],
+                ]
+              : []),
+            [
+              "Settings",
+              r("Настроить", "Adjust"),
+              weekly
+                ? r("Раз в неделю · Высокая важность", "Every week · High importance")
+                : r("Каждый день · Высокая важность", "Every day · High importance"),
+              "profile.html#PROFILE.reminders.daily",
+            ],
+            [
+              "BellOff",
+              r("Отключить", "Switch off"),
+              r("Включить можно в профиле", "Switch it on again in the profile"),
+              "today.html#H1.remindOff",
+            ],
+          ]) + DS.button("cancel", cancel, "ghost"),
+        );
+      }
+      if (s === 47 || s === 48)
+        cards =
+          DS.toast(
+            s === 47
+              ? r("Напомним завтра", "We’ll remind you tomorrow")
+              : r("Напоминание отключено", "Reminder switched off"),
+            {
+              glyph: s === 47 ? "Bell" : "BellOff",
+              tone: "health",
+              action: r("Отменить", "Undo"),
+            },
+          ) + cards;
+      if (s === 49)
+        cards =
+          DS.toast(
+            r("Не удалось отложить. Проверьте сеть.", "Couldn’t put it off. Check your connection."),
+            { glyph: "CircleAlert", tone: "health", action: r("Повторить", "Retry") },
+          ) + cards;
+      break;
+    case 43:
+      hero = leading(
+        h(
+          "hero.health",
+          health,
+          body,
+          r("Последняя запись вчера", "Last recorded yesterday"),
+          r("Записать", "Log weight"),
+          notNow,
+          act,
+          "Scale",
+        ),
+      );
+      cards = remind("film", "rating");
+      break;
+    case 44:
+    case 50:
+      hero = leading(
+        h("reminder.film", now, movie, season, r("Открыть «Смотрим»", "Open Watching"), notNow, act),
+      );
+      cards = remind("rating");
+      if (s === 50)
+        cards =
+          DS.toast(r("Вес записан", "Weight logged"), { tone: "health" }) + cards;
+      break;
     default:
       if (s !== 1) hero = plan(s === 6 || s === 8, s === 7);
       cards = cinema + (s === 6 ? inv : weight);
@@ -484,9 +610,9 @@ const tone = order
   ? "workouts"
   : !hero
     ? "plain"
-    : s === 10
+    : [10, 43].includes(s)
       ? "health"
-      : [11, 12, 13, 25, 29, 30, 35].includes(s)
+      : [11, 12, 13, 25, 29, 30, 35, 44, 50].includes(s)
         ? "watchlist"
         : "workouts";
 const words = [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")];

@@ -1,0 +1,159 @@
+/* A reminder is a row of its block with a button of its own at the end. */
+.rm-row,
+.rm-setting {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rm-row > .hm-item {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  padding: 12px 0;
+  background: none;
+  border-radius: 0;
+}
+.rm-row > .hm-watch .hm-poster {
+  width: 44px;
+  min-height: 66px;
+  border-radius: var(--r-control);
+}
+.rm-row > .icon {
+  flex: none;
+  width: 44px;
+  margin-right: -10px;
+  color: var(--on-surface-variant);
+}
+.app-block > .rm-row {
+  margin-block: 0;
+}
+.app-block > :is(.rm-row, .rm-setting) + :is(.rm-row, .rm-setting) {
+  margin-top: -14px;
+  border-top: 1px solid var(--outline-variant);
+}
+.app-block:has(> :is(.rm-row, .rm-setting):last-child) {
+  padding-bottom: 8px;
+}
+/* On a computer the dots of the main task stand there too: "Not now" is only a shortcut. */
+@media (min-width: 760px) {
+  .hm-hero.reminder .hm-more {
+    display: block;
+    margin-left: auto;
+  }
+}
+.hm-hero.reminder .hm-film > div {
+  flex: 1;
+  min-width: 0;
+}
+.rm-menu > .hm-item {
+  min-height: 60px;
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+}
+.rm-menu > .hm-item + .hm-item {
+  border-top: 1px solid var(--outline-variant);
+}
+
+/* Settings */
+.rm-group {
+  display: grid;
+  gap: 4px;
+}
+.rm-group h2 {
+  margin: 0;
+  font: 700 16px/22px "Golos Text";
+  letter-spacing: 0;
+}
+.rm-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  min-width: 0;
+  height: auto;
+  min-height: 60px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  line-height: 22px;
+  text-align: left;
+  white-space: normal;
+}
+.rm-open i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-control);
+  background: var(--tint);
+  color: var(--deep);
+}
+.rm-open span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rm-open small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.rm-switch,
+.pf-layout .stack .rm-switch {
+  flex: none;
+  justify-content: flex-start;
+  width: 56px;
+  height: 48px;
+  padding: 0 0 0 12px;
+  background: none;
+}
+.rm-switch i {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--outline-variant);
+}
+.rm-switch i::after {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 20px;
+  border-radius: 50%;
+  background: var(--surface-container);
+}
+.rm-switch[aria-checked="true"] i {
+  background: var(--tone, var(--primary));
+}
+.rm-switch[aria-checked="true"] i::after {
+  translate: 18px 0;
+}
+.rm-switch:disabled {
+  background: none;
+  opacity: 0.45;
+}
+.rm-question {
+  display: grid;
+  gap: 10px;
+}
+.rm-question b {
+  font-weight: 600;
+}
+.rm-question p {
+  margin: 0;
+}
+.rm-question .group {
+  margin: 0;
+}
+.app-sheet .rm-question .group button {
+  width: 100%;
+}
+.rm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
