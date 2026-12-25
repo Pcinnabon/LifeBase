@@ -80,8 +80,9 @@ describe('feedback', () => {
     expect(form.get('app_version')).toBe(APP_VERSION)
     expect(form.get('device')).toMatch(/screen \d+×\d+/)
     expect(form.getAll('photos')).toHaveLength(2)
-    // Nothing keeps the thumbnails in memory.
-    expect(revoked).toHaveBeenCalledTimes(2)
+    // Nothing keeps the thumbnails in memory. The address changes before the form is
+    // taken off the page, and only then are they given back.
+    await waitFor(() => expect(revoked).toHaveBeenCalledTimes(2))
   })
 
   it('takes an idea, and a text of spaces is not one', async () => {
