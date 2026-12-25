@@ -28,6 +28,7 @@ Read the named source **before** starting that kind of work, and only that one. 
 | Add or replace a dependency or technology | [stack.md](docs/architecture/stack.md), [decisions.md](docs/architecture/decisions.md) |
 | CI jobs, versions, GitHub settings | [deployment.md](docs/architecture/deployment.md) |
 | Deploy, roll back | skill `deploy-release`, [OPERATIONS.md](docs/OPERATIONS.md) |
+| Review members' feedback | [OPERATIONS.md](docs/OPERATIONS.md), section 5 |
 | The Wiki, after a merge that changed the stack, commands or operations | skill `wiki-update` |
 | Where something is in the repository | the map in [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 

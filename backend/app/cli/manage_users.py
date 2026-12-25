@@ -12,9 +12,17 @@ from collections.abc import Callable, Sequence
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.db import get_session_factory
 from app.core.storage import get_storage
-from app.services import account_deletion, invitations, one_time_links, rate_limits, users
+from app.services import (
+    account_deletion,
+    feedback,
+    invitations,
+    one_time_links,
+    rate_limits,
+    users,
+)
 
 # Human-readable explanations of the service error codes (this is a tool for admins,
 # not the portal UI, so plain English text is fine here).
@@ -49,14 +57,16 @@ def _build_parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "purge-deleted",
         help="delete accounts whose requested deletion is due, with all their data; "
-        "also clears expired rate-limit counters, closed invite links and invitations",
+        "also clears expired rate-limit counters, closed invite links and invitations, old "
+        "feedback, and sends the feedback letters that still wait",
     )
     commands.add_parser("list", help="list users")
     commands.add_parser("list-allowed", help="list the email allow-list")
     return parser
 
 
-def _run(args: argparse.Namespace, session: Session) -> None:
+def _run(args: argparse.Namespace, session: Session) -> int:
+    """Carry out the command. Returns the exit code."""
     match args.command:
         case "create-admin":
             user = users.create_admin(session, args.email, args.name)
@@ -82,6 +92,16 @@ def _run(args: argparse.Namespace, session: Session) -> None:
             # invitations.
             one_time_links.purge_closed(session)
             invitations.purge_closed(session)
+            settings, storage = get_settings(), get_storage()
+            feedback.purge_old(session, storage, keep_days=settings.feedback_keep_days)
+            # Whatever the mail server says, the deletions above are done.
+            session.commit()
+            if settings.sends_mail:
+                sent, waiting = feedback.send_waiting(session, storage, settings)
+                if sent or waiting:
+                    print(f"Feedback letters: {sent} sent, {waiting} waiting.")
+                # The exit code makes the monitoring tell about the mail server.
+                return 1 if waiting else 0
         case "list":
             rows = users.list_users(session)
             for user in rows:
@@ -96,6 +116,7 @@ def _run(args: argparse.Namespace, session: Session) -> None:
             for entry in allowed:
                 print(entry.email)
             print(f"{len(allowed)} email(s).")
+    return 0
 
 
 def main(
@@ -106,7 +127,7 @@ def main(
     make_session = session_factory or get_session_factory()
     try:
         with make_session() as session:
-            _run(args, session)
+            code = _run(args, session)
             session.commit()
     except users.UserAdminError as error:
         print(f"Error: {MESSAGES.get(error.code, error.code)}", file=sys.stderr)
@@ -120,4 +141,4 @@ def main(
             )
             return 1
         raise
-    return 0
+    return code

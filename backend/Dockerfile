@@ -20,6 +20,7 @@ COPY backend/migrations backend/migrations
 COPY backend/alembic.ini backend/alembic.ini
 COPY version.txt version.txt
 COPY scripts/manage_users.py scripts/manage_users.py
+COPY scripts/manage_feedback.py scripts/manage_feedback.py
 COPY scripts/refresh_tmdb.py scripts/refresh_tmdb.py
 COPY scripts/import_watchlist.py scripts/import_watchlist.py
 

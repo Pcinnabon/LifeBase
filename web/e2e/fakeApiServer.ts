@@ -30,6 +30,22 @@ const server = createServer((request, response) => {
       ? send(response, 200, demoUser)
       : send(response, 401, notAuthenticated)
   }
+  if (path === '/api/v1/feedback') {
+    // The form is taken only with a real JPEG: the website draws the photo anew.
+    const parts: Buffer[] = []
+    request.on('data', (part: Buffer) => parts.push(part))
+    request.on('end', () => {
+      const form = Buffer.concat(parts)
+      const photo = form.indexOf('Content-Type: image/jpeg\r\n\r\n')
+      const start = Buffer.from([0xff, 0xd8, 0xff])
+      const drawn = photo > 0 && form.indexOf(start, photo) === photo + 28
+      send(response, drawn ? 201 : 422, {
+        id: 'made-up',
+        created_at: '2026-01-01T00:00:00Z',
+      })
+    })
+    return
+  }
   if (path === '/api/v1/auth/refresh') {
     return send(response, 401, notAuthenticated)
   }

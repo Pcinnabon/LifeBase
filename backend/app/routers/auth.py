@@ -22,12 +22,8 @@ from app.schemas.users import (
     UserResponse,
 )
 from app.services.account_deletion import EmailMismatchError, cancel_deletion, request_deletion
-from app.services.avatars import (
-    MAX_UPLOAD_BYTES,
-    UnsupportedImageError,
-    remove_uploaded_avatar,
-    set_uploaded_avatar,
-)
+from app.services.avatars import remove_uploaded_avatar, set_uploaded_avatar
+from app.services.pictures import MAX_UPLOAD_BYTES, UnsupportedImageError
 from app.services.profile import (
     UnknownProgramError,
     set_completed_section_setups,

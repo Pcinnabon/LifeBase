@@ -40,7 +40,7 @@ const graph = {
   C1: "H1 Главная|PROFILE.root Аватар|SEC.setup Включить тренировки|SEC.disable Отключить|W1 Нет списков или несколько|W2 Единственный список|TRAIN.today Тренировки|Z.weight Здоровье",
 
   "PROFILE.root":
-    "PROFILE.avatar Аватар|PROFILE.data Личные данные|PROFILE.ui Тема, язык и часовой пояс|A1 Выйти|PROFILE.account Управление|PROFILE.about Справка|P11 Пригласить|C1 Только на компьютере",
+    "PROFILE.avatar Аватар|PROFILE.data Личные данные|PROFILE.ui Тема, язык и часовой пояс|A1 Выйти|PROFILE.account Управление|PROFILE.about Справка|PROFILE.feedback Ошибка или идея|P11 Пригласить|C1 Только на компьютере",
   "PROFILE.account": "A1 Удаление и выход",
   "PROFILE.data": "PROFILE.avatar Выбрать фото",
 
@@ -183,6 +183,7 @@ const current = {
   P11: 46,
   "PROFILE.account": 55,
   "PROFILE.about": 62,
+  "PROFILE.feedback": 65,
 
   C1: 0,
   "C1.empty": 1,

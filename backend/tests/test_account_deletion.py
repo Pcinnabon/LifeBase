@@ -370,6 +370,12 @@ def test_purge_removes_all_of_the_users_data(
         files={"file": ("b.png", png(), "image/png")},
         headers=user_b.headers,
     )
+    client.post(
+        "/api/v1/feedback",
+        data={"kind": "problem", "text": "Demo"},
+        files={"photos": ("a.png", png(), "image/png")},
+        headers=user_a.headers,
+    )
     # Workouts: programs, a logged workout, a body weight, a goal weight and a finished
     # section setup.
     program_of(client, user_a, document("Another"))
@@ -379,7 +385,7 @@ def test_purge_removes_all_of_the_users_data(
     client.patch(ME, json={"completed_section_setups": ["workouts"]}, headers=user_a.headers)
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
-    assert len(list(files.root.rglob("*.webp"))) == 2
+    assert len(list(files.root.rglob("*.webp"))) == 3
     a_id, b_id = user_a.user.id, user_b.user.id
     assert all(count > 0 for count in rows_of(db_session, a_id).values())
     b_rows = rows_of(db_session, b_id)

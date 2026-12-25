@@ -17,6 +17,7 @@
     account: r("Аккаунт", "Account"),
     about: r("О приложении", "About"),
     invite: r("Пригласить в LifeBase", "Invite to LifeBase"),
+    feedback: r("Обратная связь", "Feedback"),
   };
   const today = r("Сегодня", "Today"),
     sections = r("Разделы", "Sections"),
@@ -64,7 +65,8 @@
       )
       .replace(' aria-describedby="' + key + 'Hint"', "") +
     "</div>";
-  const root = g === "root",
+  // A sent message leads back to the profile.
+  const root = g === "root" || (g === "feedback" && is("sent")),
     details = root || g === "data",
     offline = is("offline"),
     rail = [
@@ -133,7 +135,12 @@
           ? ""
           : row(r("Установить приложение", "Install the app"), "Download")),
     ) +
-    m("group", item("account", "UserRound") + item("about", "CircleAlert")) +
+    m(
+      "group",
+      item("account", "UserRound") +
+        item("feedback", "MessageSquare") +
+        item("about", "CircleAlert"),
+    ) +
     row(leave, "LogOut", "", "exit");
   if (root) {
     if (is("loading")) menu = m("skeleton");
@@ -668,6 +675,81 @@
         "",
       );
   }
+  if (g === "feedback") {
+    const idea = is("idea"),
+      send = r("Отправить", "Send"),
+      add = r("Добавить фото", "Add a photo"),
+      remove = r("Убрать фото", "Remove the photo"),
+      off = offline || is("pending") ? "disabled" : "";
+    const again = {
+      photo: r(
+        "Этот файл не картинка. Подойдут картинки в формате JPEG, PNG или WebP.",
+        "This file is not a supported picture. Use JPEG, PNG or WebP.",
+      ),
+      limit: r(
+        "На сегодня сообщений достаточно. Текст останется здесь, пока вы не закроете страницу.",
+        "That is enough messages for today. Your text stays here until you close the page.",
+      ),
+      error: r(
+        "Не удалось отправить. Текст и фото на месте, попробуйте ещё раз.",
+        "Couldn’t send. Your text and photos are still here, try again.",
+      ),
+    }[s];
+    body =
+      '<div class="group">' +
+      [r("Ошибка", "Problem"), r("Идея", "Idea")]
+        .map((label, i) => DS.option("kind" + i, label, i === +idea))
+        .join("") +
+      "</div>" +
+      m(
+        "area",
+        idea ? r("Ваша идея", "Your idea") : r("Что случилось", "What happened"),
+        idea
+          ? ""
+          : r(
+              "Отметил подход, вышел из тренировки и вернулся. Отметки нет, хотя таймер шёл.",
+              "I ticked a set, left the workout and came back. The tick was gone, though the timer kept running.",
+            ),
+      ) +
+      p(
+        idea
+          ? r(
+              "Чего не хватает или что сделать удобнее.",
+              "What is missing or could be easier.",
+            )
+          : r(
+              "Что вы делали и что пошло не так.",
+              "What you were doing and what went wrong.",
+            ),
+        "pf-about-field",
+      ) +
+      m(
+        "photos",
+        idea
+          ? m("firstPhoto", add, off)
+          : m("photo", 1, remove) + m("photo", 2, remove) + m("addPhoto", add, off),
+      ) +
+      (is("photo") ? bad(again) : "") +
+      p(
+        r(
+          "С сообщением уйдут ваши имя и ник, версия LifeBase, язык, тема и сведения об устройстве: браузер, система, модель, размер экрана.",
+          "Sent with your message: your name and username, the LifeBase version, language, theme and device details (browser, system, model, screen size).",
+        ),
+        "pf-about-field",
+      ) +
+      (is("limit", "error") ? bad(again) : "") +
+      (is("pending")
+        ? pending(r("Отправляем…", "Sending…"))
+        : btn(send, "primary", off || idea ? "off" : ""));
+    if (is("leave"))
+      modal = m(
+        "save",
+        r("Отправить сообщение?", "Send the message?"),
+        r("Вы ещё не отправили его.", "You haven’t sent it yet."),
+        send,
+        r("Не отправлять", "Don’t send"),
+      );
+  }
   const title = root ? titles.data : titles[g];
   // Save sits in the bar and appears with the first change.
   let tools = "";
@@ -686,7 +768,8 @@
   main.innerHTML =
     DS.bar({
       tools,
-      title: matchMedia("(max-width: 759px)").matches ? titles[g] : titles.root,
+      title:
+        matchMedia("(max-width: 759px)").matches && !root ? titles[g] : titles.root,
       back: root ? "H1" : "PROFILE.root",
       words: [r("Назад", "Back")],
       me: false,
@@ -702,6 +785,9 @@
     '">' +
     (body ? '<h1 class="desktop">' + title + "</h1>" + body : "") +
     "</div></div>" +
+    (is("sent")
+      ? DS.toast(r("Спасибо, сообщение отправлено", "Thank you, your message is sent"))
+      : "") +
     modal;
   const d = document.querySelector("dialog");
   if (d) {
