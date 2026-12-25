@@ -1,0 +1,23 @@
+{
+  "person": { "email": "alex@example.test", "display_name": "Саша", "username": "sasha_demo" },
+  "items": [
+    { "section": "errands", "title": "Забрать посылку", "day": -1, "start": "18:30", "minutes": 20, "place": "city" },
+    { "section": "errands", "title": "Утренняя зарядка", "kind": "routine", "day": 0, "start": "08:15", "minutes": 15, "done": true },
+    { "section": "errands", "title": "Созвон с командой", "kind": "work", "day": 0, "start": "11:00", "minutes": 45 },
+    { "section": "errands", "title": "Позвонить в сервис", "kind": "reminder", "day": 0, "start": "12:30", "minutes": 10 },
+    { "section": "storage", "name": "dinner", "title": "Приготовить ужин", "note": "Паста с курицей, продукты почти все дома", "kind": "event", "day": 0, "start": "20:00", "minutes": 45, "place": "home" },
+    { "section": "storage", "title": "Докупить сливки и базилик", "note": "Для ужина", "day": 0, "minutes": 20, "place": "city", "step_of": "dinner", "due_before": 60, "handed": true },
+    { "section": "errands", "title": "Полить цветы", "day": 0, "minutes": 10, "place": "home", "window": "evening" },
+    { "section": "expenses", "title": "Загрузить выписку", "day": 0, "minutes": 10, "place": "home" },
+    { "section": "errands", "title": "Отвезти маму", "note": "На дачу", "kind": "event", "day": 1, "start": "11:00", "minutes": 90, "place": "city", "importance": "high" },
+    { "section": "storage", "title": "Поездка в магазин", "note": "14 товаров в списке", "kind": "event", "day": 1, "start": "14:00", "minutes": 60, "place": "city" },
+    { "section": "errands", "title": "Уборка в квартире", "kind": "routine", "day": 2, "start": "12:00", "minutes": 90, "place": "home" },
+    { "section": "errands", "title": "Поменять резину", "kind": "event", "day": 4, "start": "19:30", "minutes": 60, "place": "city" },
+    { "section": "errands", "title": "Разобрать шкаф", "minutes": 60, "place": "home" },
+    { "section": "errands", "title": "Записаться к стоматологу", "minutes": 10, "importance": "high", "due": 3 },
+    { "section": "storage", "title": "Проверить сроки годности", "minutes": 15, "place": "home", "importance": "low" }
+  ],
+  "suggestions": [
+    { "section": "storage", "title": "Поездка на рынок", "note": "Молоко и хлеб закончатся через два дня", "kind": "event", "day": 2, "start": "15:00", "minutes": 50, "place": "city" }
+  ]
+}

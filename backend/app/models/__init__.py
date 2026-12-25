@@ -4,6 +4,13 @@ from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
 from app.models.invite import AppInvite
+from app.models.planner import (
+    PlanChain,
+    PlanItem,
+    PlanPerson,
+    PlanSettings,
+    PlanSuggestion,
+)
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
 from app.models.title import (
@@ -55,6 +62,11 @@ __all__ = [
     "Genre",
     "LabelColor",
     "Locale",
+    "PlanChain",
+    "PlanItem",
+    "PlanPerson",
+    "PlanSettings",
+    "PlanSuggestion",
     "Program",
     "ProgramStatus",
     "ProgramVersion",

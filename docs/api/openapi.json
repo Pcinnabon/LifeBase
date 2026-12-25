@@ -7899,6 +7899,2630 @@
           }
         }
       }
+    },
+    "/api/v1/plan/day": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Day",
+        "description": "The plan of a day. Items of the other sections are brought up to date first.",
+        "operationId": "get_plan_day",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Today if not given.",
+              "title": "Day"
+            },
+            "description": "Today if not given."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDayResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/calendar": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Calendar",
+        "description": "The items of every day of a period, days without any included.",
+        "operationId": "get_plan_calendar",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "At most 42 days in all.",
+              "title": "To"
+            },
+            "description": "At most 42 days in all."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanCalendar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/day/{day}/draft": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Draft Day",
+        "description": "Find an hour for every item of the day that has none, and for what is important or\ndue soon among the items without a day. Changes nothing.",
+        "operationId": "draft_plan_day",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDraft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_past_day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/day/{day}/arrangement": {
+      "put": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Arrange Day",
+        "description": "Accept a draft, or the part of it the member kept: all of it or nothing.",
+        "operationId": "arrange_plan_day",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanArrangement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDayResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Codes: plan_not_owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_day_fixed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/items": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "List Someday",
+        "description": "Items without a day: important first, then those due sooner, then the oldest.",
+        "operationId": "list_someday_plan_items",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Create Item",
+        "description": "Write down an errand, or a step of an item. The section Planner turns on by itself.",
+        "operationId": "create_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanItemCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Codes: plan_not_owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found, plan_person_not_linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_item_limit_reached, plan_step_of_step",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/titles": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Plan Title",
+        "description": "Put a title of a watchlist into the plan. Planning it again moves it.",
+        "operationId": "plan_title",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanTitleAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: title_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/plan/items/{item_id}": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Item",
+        "operationId": "get_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Update Item",
+        "description": "Change an item, move it or hand it over.",
+        "operationId": "update_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Codes: plan_not_owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found, plan_person_not_linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_field_not_editable, plan_day_fixed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Delete Item",
+        "description": "Take an item off the plan. The record of its section stays.",
+        "operationId": "delete_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Codes: plan_not_owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/items/{item_id}/done": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Finish Item",
+        "description": "Mark it done. The section hears about it, and the member's chains go on.",
+        "operationId": "finish_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_done_in_section",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/items/{item_id}/reopen": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Reopen Item",
+        "description": "Take back \"done\" or \"not this time\".",
+        "operationId": "reopen_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_done_in_section",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/items/{item_id}/skip": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Skip Item",
+        "description": "Not this time. The series, if there is one, stays as it is.",
+        "operationId": "skip_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Codes: plan_not_owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/items/{item_id}/postpone": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Postpone Item",
+        "operationId": "postpone_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanPostpone"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Codes: plan_not_owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_day_fixed, plan_no_free_time",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/items/{item_id}/answer": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Answer Item",
+        "description": "Take an item that was handed to you, or give it back.",
+        "operationId": "answer_plan_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Codes: plan_not_owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_item_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/suggestions/{suggestion_id}/accept": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Accept Suggestion",
+        "operationId": "accept_plan_suggestion",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanSuggestionAccept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_suggestion_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/suggestions/{suggestion_id}/reject": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Reject Suggestion",
+        "description": "Not now: this offer does not come again.",
+        "operationId": "reject_plan_suggestion",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "suggestion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Suggestion Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_suggestion_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/hours": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Get Hours",
+        "operationId": "get_plan_hours",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanHours"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Put Hours",
+        "operationId": "put_plan_hours",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanHours"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanHours"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/plan/chains": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "List Chains",
+        "operationId": "list_plan_chains",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChainPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Create Chain",
+        "operationId": "create_plan_chain",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChainPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChainResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Codes: plan_chain_limit_reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/chains/{chain_id}": {
+      "put": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Put Chain",
+        "operationId": "put_plan_chain",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chain Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChainPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanChainResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Delete Chain",
+        "operationId": "delete_plan_chain",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "chain_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Chain Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/people": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "List People",
+        "description": "People you may hand items to, and questions about it that wait.",
+        "operationId": "list_plan_people",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanLinkPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Ask Person",
+        "description": "Ask a person you know to exchange items. They can hand items to you too.",
+        "operationId": "ask_plan_person",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanLinkCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: person_not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/people/known": {
+      "get": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "List Known People",
+        "description": "People you know and have not asked yet.",
+        "operationId": "list_known_plan_people",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanPersonPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/people/{person_id}/agree": {
+      "post": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Agree Person",
+        "operationId": "agree_plan_person",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "person_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Person Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_person_not_linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/plan/people/{person_id}": {
+      "delete": {
+        "tags": [
+          "planner"
+        ],
+        "summary": "Part Person",
+        "description": "Decline the question or end the exchange. Open items go back to their owners.",
+        "operationId": "part_plan_person",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "person_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Person Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Codes: plan_person_not_linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8725,7 +11349,19 @@
           "workout_skipped",
           "device_time_invalid",
           "workout_open",
-          "workout_choice_invalid"
+          "workout_choice_invalid",
+          "plan_item_not_found",
+          "plan_item_limit_reached",
+          "plan_field_not_editable",
+          "plan_day_fixed",
+          "plan_done_in_section",
+          "plan_not_owner",
+          "plan_step_of_step",
+          "plan_no_free_time",
+          "plan_past_day",
+          "plan_suggestion_not_found",
+          "plan_chain_limit_reached",
+          "plan_person_not_linked"
         ],
         "title": "ErrorCode",
         "description": "All error codes the API can return. Clients keep a translation for each."
@@ -9924,6 +12560,432 @@
         ],
         "title": "Phase"
       },
+      "PlanAnswer": {
+        "properties": {
+          "take": {
+            "type": "boolean",
+            "title": "Take"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Note",
+            "description": "Why not, for the owner.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "take"
+        ],
+        "title": "PlanAnswer"
+      },
+      "PlanArrangement": {
+        "properties": {
+          "placed": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPlacement"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Placed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "placed"
+        ],
+        "title": "PlanArrangement"
+      },
+      "PlanAuthor": {
+        "type": "string",
+        "enum": [
+          "member",
+          "section",
+          "assistant"
+        ],
+        "title": "PlanAuthor"
+      },
+      "PlanCalendar": {
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "hours": {
+            "$ref": "#/components/schemas/PlanHours"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCalendarDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "today",
+          "hours",
+          "days"
+        ],
+        "title": "PlanCalendar"
+      },
+      "PlanCalendarDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "items"
+        ],
+        "title": "PlanCalendarDay"
+      },
+      "PlanChainPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanChainResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "PlanChainPage"
+      },
+      "PlanChainPut": {
+        "properties": {
+          "after_section": {
+            "$ref": "#/components/schemas/PlanSource",
+            "description": "An item of this section starts it when done."
+          },
+          "after_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only of this kind; null: any."
+          },
+          "section": {
+            "$ref": "#/components/schemas/PlanSource",
+            "description": "Whose item appears."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Duration Min",
+            "description": "Minutes.",
+            "default": 15
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "after_section",
+          "section",
+          "title"
+        ],
+        "title": "PlanChainPut"
+      },
+      "PlanChainResponse": {
+        "properties": {
+          "after_section": {
+            "$ref": "#/components/schemas/PlanSource",
+            "description": "An item of this section starts it when done."
+          },
+          "after_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only of this kind; null: any."
+          },
+          "section": {
+            "$ref": "#/components/schemas/PlanSource",
+            "description": "Whose item appears."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Duration Min",
+            "description": "Minutes.",
+            "default": 15
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "after_section",
+          "section",
+          "title",
+          "id"
+        ],
+        "title": "PlanChainResponse"
+      },
+      "PlanCompletion": {
+        "type": "string",
+        "enum": [
+          "plan",
+          "section"
+        ],
+        "title": "PlanCompletion",
+        "description": "Where an item is marked done."
+      },
+      "PlanDayResponse": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "now": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Now",
+            "description": "Only for today."
+          },
+          "hours": {
+            "$ref": "#/components/schemas/PlanHours"
+          },
+          "work": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSpan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Working time of this day."
+          },
+          "timed": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Timed",
+            "description": "By the hour."
+          },
+          "untimed": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Untimed",
+            "description": "Of this day, without an hour."
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanGap"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Questions",
+            "description": "Today only: what should be over and is not marked, the latest first."
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSuggestionResponse"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "handed": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Handed",
+            "description": "Yours, but another person does it."
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Everything of the day that was not skipped."
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "today",
+          "now",
+          "hours",
+          "work",
+          "timed",
+          "untimed",
+          "gaps",
+          "questions",
+          "suggestions",
+          "handed",
+          "done",
+          "total"
+        ],
+        "title": "PlanDayResponse"
+      },
+      "PlanDone": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/PlanItemResponse"
+          },
+          "started": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Started",
+            "description": "What your chains put into the plan after it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "started"
+        ],
+        "title": "PlanDone"
+      },
+      "PlanDraft": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "placed": {
+            "items": {
+              "$ref": "#/components/schemas/PlanDraftEntry"
+            },
+            "type": "array",
+            "title": "Placed"
+          },
+          "left": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Left",
+            "description": "Did not fit into the day."
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "placed",
+          "left"
+        ],
+        "title": "PlanDraft",
+        "description": "Where the items without an hour would stand. Nothing is changed yet."
+      },
+      "PlanDraftEntry": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/PlanItemResponse"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "start"
+        ],
+        "title": "PlanDraftEntry"
+      },
       "PlanExercise": {
         "properties": {
           "name": {
@@ -9970,6 +13032,862 @@
           "sets"
         ],
         "title": "PlanExercise"
+      },
+      "PlanGap": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$",
+            "title": "End"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "fits_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fits Id",
+            "description": "An item without an hour that fits here, of this day or of some day."
+          },
+          "fits_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fits Title"
+          },
+          "fits_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fits Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "minutes",
+          "fits_id",
+          "fits_title",
+          "fits_start"
+        ],
+        "title": "PlanGap",
+        "description": "Free time in the day."
+      },
+      "PlanHandover": {
+        "type": "string",
+        "enum": [
+          "given",
+          "taken",
+          "declined"
+        ],
+        "title": "PlanHandover",
+        "description": "What the person an item was handed to said about it."
+      },
+      "PlanHours": {
+        "properties": {
+          "day_start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Day Start"
+          },
+          "day_end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$",
+            "title": "Day End"
+          },
+          "work_start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Work Start"
+          },
+          "work_end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$",
+            "title": "Work End"
+          },
+          "work_days": {
+            "items": {
+              "type": "integer",
+              "maximum": 7.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Work Days",
+            "description": "ISO weekdays, 1 is Monday; empty for no working days."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day_start",
+          "day_end",
+          "work_start",
+          "work_end",
+          "work_days"
+        ],
+        "title": "PlanHours",
+        "description": "When the member's day begins and ends, and their working hours."
+      },
+      "PlanImportance": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high"
+        ],
+        "title": "PlanImportance"
+      },
+      "PlanItemCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Note",
+            "default": ""
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlanKind",
+            "default": "task"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "Needs a day."
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Duration Min",
+            "description": "Minutes.",
+            "default": 30
+          },
+          "window": {
+            "$ref": "#/components/schemas/PlanWindow",
+            "default": "any"
+          },
+          "importance": {
+            "$ref": "#/components/schemas/PlanImportance",
+            "default": "normal"
+          },
+          "place": {
+            "$ref": "#/components/schemas/PlanPlace",
+            "default": "any"
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Day"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id",
+            "description": "Makes it a step of that item."
+          },
+          "due_before_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "description": "Minutes."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Before Min",
+            "description": "A step: due this long before the parent starts."
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id",
+            "description": "Hand it to a person who agreed to that."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "PlanItemCreate",
+        "description": "Something to do that belongs to no other section."
+      },
+      "PlanItemPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "PlanItemPage"
+      },
+      "PlanItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source_section": {
+            "$ref": "#/components/schemas/PlanSource",
+            "description": "The section the record belongs to."
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref",
+            "description": "The section's name of the record: the same record elsewhere (a reminder) has the same pair. Null for an item of another member."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlanKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "Null for some day."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "The hour on the member's clock; null without one."
+          },
+          "start_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          },
+          "duration_min": {
+            "type": "integer",
+            "title": "Duration Min"
+          },
+          "window": {
+            "$ref": "#/components/schemas/PlanWindow"
+          },
+          "importance": {
+            "$ref": "#/components/schemas/PlanImportance"
+          },
+          "place": {
+            "$ref": "#/components/schemas/PlanPlace"
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Day"
+          },
+          "due_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Time",
+            "description": "For a step that is due before its parent starts: until what hour."
+          },
+          "due_before_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Before Min"
+          },
+          "fixed_day": {
+            "type": "boolean",
+            "title": "Fixed Day",
+            "description": "The section plans the days itself: only the hour can be changed."
+          },
+          "completion": {
+            "$ref": "#/components/schemas/PlanCompletion",
+            "description": "`section`: it is marked done on the section's page, see `link`."
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link",
+            "description": "The section's page of the record on the website; null while it has none."
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/PlanAuthor"
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable",
+            "description": "Title, note and kind can be changed here."
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine",
+            "description": "False for an item another member handed to you."
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPersonBrief"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who handed it to you; null for your own."
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPersonBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanHandover"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handover_note": {
+            "type": "string",
+            "title": "Handover Note"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id",
+            "description": "Null also when the parent is not yours."
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "waits_for": {
+            "type": "integer",
+            "title": "Waits For",
+            "description": "Steps that are not done yet."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_section",
+          "source_ref",
+          "kind",
+          "title",
+          "note",
+          "status",
+          "day",
+          "start",
+          "start_at",
+          "duration_min",
+          "window",
+          "importance",
+          "place",
+          "due_day",
+          "due_time",
+          "due_before_min",
+          "fixed_day",
+          "completion",
+          "link",
+          "created_by",
+          "editable",
+          "mine",
+          "owner",
+          "assignee",
+          "handover",
+          "handover_note",
+          "parent_id",
+          "steps",
+          "waits_for"
+        ],
+        "title": "PlanItemResponse"
+      },
+      "PlanItemUpdate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Note",
+            "default": ""
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlanKind",
+            "default": "task"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Duration Min",
+            "description": "Minutes.",
+            "default": 30
+          },
+          "window": {
+            "$ref": "#/components/schemas/PlanWindow",
+            "default": "any"
+          },
+          "importance": {
+            "$ref": "#/components/schemas/PlanImportance",
+            "default": "normal"
+          },
+          "place": {
+            "$ref": "#/components/schemas/PlanPlace",
+            "default": "any"
+          },
+          "due_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Day"
+          },
+          "due_before_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "description": "Minutes."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Before Min"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "Null: some day."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start",
+            "description": "Null: without an hour. A new day keeps the hour if not given."
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id",
+            "description": "Hand it over; null takes it back."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlanItemUpdate",
+        "description": "Only the fields given change. `title`, `note` and `kind` only for an item of your\nown that no other section keeps."
+      },
+      "PlanKind": {
+        "type": "string",
+        "enum": [
+          "task",
+          "event",
+          "routine",
+          "work",
+          "reminder"
+        ],
+        "title": "PlanKind"
+      },
+      "PlanLink": {
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/PlanPersonBrief"
+          },
+          "agreed": {
+            "type": "boolean",
+            "title": "Agreed"
+          },
+          "asked_by_me": {
+            "type": "boolean",
+            "title": "Asked By Me"
+          }
+        },
+        "type": "object",
+        "required": [
+          "person",
+          "agreed",
+          "asked_by_me"
+        ],
+        "title": "PlanLink",
+        "description": "A person you may hand items to, or a question about it that waits."
+      },
+      "PlanLinkCreate": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "PlanLinkCreate"
+      },
+      "PlanLinkPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanLink"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "PlanLinkPage"
+      },
+      "PlanPersonBrief": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "default_avatar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DefaultAvatar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "username",
+          "default_avatar",
+          "avatar_url"
+        ],
+        "title": "PlanPersonBrief",
+        "description": "Another member, as the plan shows them. Never the email."
+      },
+      "PlanPersonPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPersonBrief"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "PlanPersonPage"
+      },
+      "PlanPlace": {
+        "type": "string",
+        "enum": [
+          "any",
+          "home",
+          "city"
+        ],
+        "title": "PlanPlace"
+      },
+      "PlanPlacement": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_id",
+          "start"
+        ],
+        "title": "PlanPlacement"
+      },
+      "PlanPostpone": {
+        "properties": {
+          "to": {
+            "$ref": "#/components/schemas/PostponeTo",
+            "description": "`later`: the next free time today; `tomorrow`: the same hour tomorrow; `someday`: without a day."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "to"
+        ],
+        "title": "PlanPostpone"
       },
       "PlanSet": {
         "properties": {
@@ -10033,6 +13951,39 @@
         "title": "PlanSet",
         "description": "One set: repetitions, a time, or to failure."
       },
+      "PlanSource": {
+        "type": "string",
+        "enum": [
+          "workouts",
+          "watchlist",
+          "health",
+          "expenses",
+          "storage",
+          "errands"
+        ],
+        "title": "PlanSource",
+        "description": "The section an item belongs to. Some are planned sections of their own and have no\npages yet: their items come through the same contract."
+      },
+      "PlanSpan": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "PlanSpan"
+      },
       "PlanStage": {
         "properties": {
           "name": {
@@ -10059,6 +14010,219 @@
           "exercises"
         ],
         "title": "PlanStage"
+      },
+      "PlanStatus": {
+        "type": "string",
+        "enum": [
+          "planned",
+          "done",
+          "skipped",
+          "removed"
+        ],
+        "title": "PlanStatus"
+      },
+      "PlanStep": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "source_section": {
+            "$ref": "#/components/schemas/PlanSource"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanPersonBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanHandover"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handover_note": {
+            "type": "string",
+            "title": "Handover Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "status",
+          "source_section",
+          "assignee",
+          "handover",
+          "handover_note"
+        ],
+        "title": "PlanStep",
+        "description": "A step of an item, in short."
+      },
+      "PlanSuggestionAccept": {
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day",
+            "description": "Another day than the one offered."
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlanSuggestionAccept"
+      },
+      "PlanSuggestionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source_section": {
+            "$ref": "#/components/schemas/PlanSource"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PlanKind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "duration_min": {
+            "type": "integer",
+            "title": "Duration Min"
+          },
+          "place": {
+            "$ref": "#/components/schemas/PlanPlace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_section",
+          "kind",
+          "title",
+          "note",
+          "day",
+          "start",
+          "duration_min",
+          "place"
+        ],
+        "title": "PlanSuggestionResponse",
+        "description": "Something a section offers to put into the plan."
+      },
+      "PlanTitleAdd": {
+        "properties": {
+          "title_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Title Id"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "Start"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title_id",
+          "day",
+          "start"
+        ],
+        "title": "PlanTitleAdd",
+        "description": "A title of one of your watchlists to watch on a day."
+      },
+      "PlanWindow": {
+        "type": "string",
+        "enum": [
+          "any",
+          "morning",
+          "day",
+          "evening"
+        ],
+        "title": "PlanWindow",
+        "description": "The part of the day an item without an hour is for."
+      },
+      "PostponeTo": {
+        "type": "string",
+        "enum": [
+          "later",
+          "tomorrow",
+          "someday"
+        ],
+        "title": "PostponeTo"
       },
       "PracticeDefinition": {
         "properties": {
@@ -10222,7 +14386,7 @@
                   "$ref": "#/components/schemas/Section"
                 },
                 "type": "array",
-                "maxItems": 3
+                "maxItems": 4
               },
               {
                 "type": "null"
@@ -10250,7 +14414,7 @@
                   "$ref": "#/components/schemas/Section"
                 },
                 "type": "array",
-                "maxItems": 3
+                "maxItems": 4
               },
               {
                 "type": "null"
@@ -11569,7 +15733,8 @@
         "enum": [
           "watchlist",
           "workouts",
-          "health"
+          "health",
+          "planner"
         ],
         "title": "Section",
         "description": "The portal's sections (mini-apps). Each user enables the ones they use."

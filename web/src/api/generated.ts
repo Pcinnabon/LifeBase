@@ -431,6 +431,18 @@ export const ErrorCode = {
   device_time_invalid: 'device_time_invalid',
   workout_open: 'workout_open',
   workout_choice_invalid: 'workout_choice_invalid',
+  plan_item_not_found: 'plan_item_not_found',
+  plan_item_limit_reached: 'plan_item_limit_reached',
+  plan_field_not_editable: 'plan_field_not_editable',
+  plan_day_fixed: 'plan_day_fixed',
+  plan_done_in_section: 'plan_done_in_section',
+  plan_not_owner: 'plan_not_owner',
+  plan_step_of_step: 'plan_step_of_step',
+  plan_no_free_time: 'plan_no_free_time',
+  plan_past_day: 'plan_past_day',
+  plan_suggestion_not_found: 'plan_suggestion_not_found',
+  plan_chain_limit_reached: 'plan_chain_limit_reached',
+  plan_person_not_linked: 'plan_person_not_linked',
 } as const
 
 /**
@@ -810,6 +822,354 @@ export interface Phase {
   weeks: number
 }
 
+export interface PlanAnswer {
+  take: boolean
+  /**
+   * Why not, for the owner.
+   * @maxLength 1000
+   */
+  note?: string
+}
+
+export interface PlanPlacement {
+  item_id: string
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  start: string
+}
+
+export interface PlanArrangement {
+  /** @maxItems 100 */
+  placed: PlanPlacement[]
+}
+
+export type PlanAuthor = (typeof PlanAuthor)[keyof typeof PlanAuthor]
+
+export const PlanAuthor = {
+  member: 'member',
+  section: 'section',
+  assistant: 'assistant',
+} as const
+
+/**
+ * When the member's day begins and ends, and their working hours.
+ */
+export interface PlanHours {
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  day_start: string
+  /** @pattern ^(([01]\d|2[0-3]):[0-5]\d|24:00)$ */
+  day_end: string
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  work_start: string
+  /** @pattern ^(([01]\d|2[0-3]):[0-5]\d|24:00)$ */
+  work_end: string
+  /**
+   * ISO weekdays, 1 is Monday; empty for no working days.
+   * @maxItems 7
+   * @items.minimum 1
+   * @items.maximum 7
+   */
+  work_days: number[]
+}
+
+/**
+ * The section an item belongs to. Some are planned sections of their own and have no
+ * pages yet: their items come through the same contract.
+ */
+export type PlanSource = (typeof PlanSource)[keyof typeof PlanSource]
+
+export const PlanSource = {
+  workouts: 'workouts',
+  watchlist: 'watchlist',
+  health: 'health',
+  expenses: 'expenses',
+  storage: 'storage',
+  errands: 'errands',
+} as const
+
+export type PlanKind = (typeof PlanKind)[keyof typeof PlanKind]
+
+export const PlanKind = {
+  task: 'task',
+  event: 'event',
+  routine: 'routine',
+  work: 'work',
+  reminder: 'reminder',
+} as const
+
+export type PlanStatus = (typeof PlanStatus)[keyof typeof PlanStatus]
+
+export const PlanStatus = {
+  planned: 'planned',
+  done: 'done',
+  skipped: 'skipped',
+  removed: 'removed',
+} as const
+
+/**
+ * The part of the day an item without an hour is for.
+ */
+export type PlanWindow = (typeof PlanWindow)[keyof typeof PlanWindow]
+
+export const PlanWindow = {
+  any: 'any',
+  morning: 'morning',
+  day: 'day',
+  evening: 'evening',
+} as const
+
+export type PlanImportance =
+  (typeof PlanImportance)[keyof typeof PlanImportance]
+
+export const PlanImportance = {
+  low: 'low',
+  normal: 'normal',
+  high: 'high',
+} as const
+
+export type PlanPlace = (typeof PlanPlace)[keyof typeof PlanPlace]
+
+export const PlanPlace = {
+  any: 'any',
+  home: 'home',
+  city: 'city',
+} as const
+
+/**
+ * Where an item is marked done.
+ */
+export type PlanCompletion =
+  (typeof PlanCompletion)[keyof typeof PlanCompletion]
+
+export const PlanCompletion = {
+  plan: 'plan',
+  section: 'section',
+} as const
+
+/**
+ * Another member, as the plan shows them. Never the email.
+ */
+export interface PlanPersonBrief {
+  user_id: string
+  display_name: string
+  username: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+}
+
+/**
+ * What the person an item was handed to said about it.
+ */
+export type PlanHandover = (typeof PlanHandover)[keyof typeof PlanHandover]
+
+export const PlanHandover = {
+  given: 'given',
+  taken: 'taken',
+  declined: 'declined',
+} as const
+
+/**
+ * A step of an item, in short.
+ */
+export interface PlanStep {
+  id: string
+  title: string
+  status: PlanStatus
+  source_section: PlanSource
+  assignee: PlanPersonBrief | null
+  handover: PlanHandover | null
+  handover_note: string
+}
+
+export interface PlanItemResponse {
+  id: string
+  /** The section the record belongs to. */
+  source_section: PlanSource
+  /** The section's name of the record: the same record elsewhere (a reminder) has the same pair. Null for an item of another member. */
+  source_ref: string | null
+  kind: PlanKind
+  title: string
+  note: string
+  status: PlanStatus
+  /** Null for some day. */
+  day: string | null
+  /** The hour on the member's clock; null without one. */
+  start: string | null
+  start_at: string | null
+  duration_min: number
+  window: PlanWindow
+  importance: PlanImportance
+  place: PlanPlace
+  due_day: string | null
+  /** For a step that is due before its parent starts: until what hour. */
+  due_time: string | null
+  due_before_min: number | null
+  /** The section plans the days itself: only the hour can be changed. */
+  fixed_day: boolean
+  /** `section`: it is marked done on the section's page, see `link`. */
+  completion: PlanCompletion
+  /** The section's page of the record on the website; null while it has none. */
+  link: string | null
+  created_by: PlanAuthor
+  /** Title, note and kind can be changed here. */
+  editable: boolean
+  /** False for an item another member handed to you. */
+  mine: boolean
+  /** Who handed it to you; null for your own. */
+  owner: PlanPersonBrief | null
+  assignee: PlanPersonBrief | null
+  handover: PlanHandover | null
+  handover_note: string
+  /** Null also when the parent is not yours. */
+  parent_id: string | null
+  steps: PlanStep[]
+  /** Steps that are not done yet. */
+  waits_for: number
+}
+
+export interface PlanCalendarDay {
+  day: string
+  items: PlanItemResponse[]
+}
+
+export interface PlanCalendar {
+  today: string
+  hours: PlanHours
+  days: PlanCalendarDay[]
+}
+
+export interface PlanChainResponse {
+  /** An item of this section starts it when done. */
+  after_section: PlanSource
+  /** Only of this kind; null: any. */
+  after_kind?: PlanKind | null
+  /** Whose item appears. */
+  section: PlanSource
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string
+  /**
+   * Minutes.
+   * @minimum 1
+   * @maximum 1440
+   */
+  duration_min?: number
+  enabled?: boolean
+  id: string
+}
+
+export interface PlanChainPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: PlanChainResponse[]
+}
+
+export interface PlanChainPut {
+  /** An item of this section starts it when done. */
+  after_section: PlanSource
+  /** Only of this kind; null: any. */
+  after_kind?: PlanKind | null
+  /** Whose item appears. */
+  section: PlanSource
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string
+  /**
+   * Minutes.
+   * @minimum 1
+   * @maximum 1440
+   */
+  duration_min?: number
+  enabled?: boolean
+}
+
+export interface PlanSpan {
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  start: string
+  /** @pattern ^(([01]\d|2[0-3]):[0-5]\d|24:00)$ */
+  end: string
+}
+
+/**
+ * Free time in the day.
+ */
+export interface PlanGap {
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  start: string
+  /** @pattern ^(([01]\d|2[0-3]):[0-5]\d|24:00)$ */
+  end: string
+  minutes: number
+  /** An item without an hour that fits here, of this day or of some day. */
+  fits_id: string | null
+  fits_title: string | null
+  fits_start: string | null
+}
+
+/**
+ * Something a section offers to put into the plan.
+ */
+export interface PlanSuggestionResponse {
+  id: string
+  source_section: PlanSource
+  kind: PlanKind
+  title: string
+  note: string
+  day: string | null
+  start: string | null
+  duration_min: number
+  place: PlanPlace
+}
+
+export interface PlanDayResponse {
+  day: string
+  today: string
+  /** Only for today. */
+  now: string | null
+  hours: PlanHours
+  /** Working time of this day. */
+  work: PlanSpan | null
+  /** By the hour. */
+  timed: PlanItemResponse[]
+  /** Of this day, without an hour. */
+  untimed: PlanItemResponse[]
+  gaps: PlanGap[]
+  /** Today only: what should be over and is not marked, the latest first. */
+  questions: PlanItemResponse[]
+  suggestions: PlanSuggestionResponse[]
+  /** Yours, but another person does it. */
+  handed: PlanItemResponse[]
+  done: number
+  /** Everything of the day that was not skipped. */
+  total: number
+}
+
+export interface PlanDone {
+  item: PlanItemResponse
+  /** What your chains put into the plan after it. */
+  started: PlanItemResponse[]
+}
+
+export interface PlanDraftEntry {
+  item: PlanItemResponse
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  start: string
+}
+
+/**
+ * Where the items without an hour would stand. Nothing is changed yet.
+ */
+export interface PlanDraft {
+  day: string
+  placed: PlanDraftEntry[]
+  /** Did not fit into the day. */
+  left: PlanItemResponse[]
+}
+
 /**
  * One set: repetitions, a time, or to failure.
  */
@@ -832,11 +1192,142 @@ export interface PlanExercise {
   sets: PlanSet[]
 }
 
+/**
+ * Something to do that belongs to no other section.
+ */
+export interface PlanItemCreate {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string
+  /** @maxLength 1000 */
+  note?: string
+  kind?: PlanKind
+  day?: string | null
+  /** Needs a day. */
+  start?: string | null
+  /**
+   * Minutes.
+   * @minimum 1
+   * @maximum 1440
+   */
+  duration_min?: number
+  window?: PlanWindow
+  importance?: PlanImportance
+  place?: PlanPlace
+  due_day?: string | null
+  /** Makes it a step of that item. */
+  parent_id?: string | null
+  /** A step: due this long before the parent starts. */
+  due_before_min?: number | null
+  /** Hand it to a person who agreed to that. */
+  assignee_id?: string | null
+}
+
+export interface PlanItemPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: PlanItemResponse[]
+}
+
+/**
+ * Only the fields given change. `title`, `note` and `kind` only for an item of your
+ * own that no other section keeps.
+ */
+export interface PlanItemUpdate {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title?: string
+  /** @maxLength 1000 */
+  note?: string
+  kind?: PlanKind
+  /**
+   * Minutes.
+   * @minimum 1
+   * @maximum 1440
+   */
+  duration_min?: number
+  window?: PlanWindow
+  importance?: PlanImportance
+  place?: PlanPlace
+  due_day?: string | null
+  due_before_min?: number | null
+  /** Null: some day. */
+  day?: string | null
+  /** Null: without an hour. A new day keeps the hour if not given. */
+  start?: string | null
+  /** Hand it over; null takes it back. */
+  assignee_id?: string | null
+}
+
+/**
+ * A person you may hand items to, or a question about it that waits.
+ */
+export interface PlanLink {
+  person: PlanPersonBrief
+  agreed: boolean
+  asked_by_me: boolean
+}
+
+export interface PlanLinkCreate {
+  user_id: string
+}
+
+export interface PlanLinkPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: PlanLink[]
+}
+
+export interface PlanPersonPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: PlanPersonBrief[]
+}
+
+export type PostponeTo = (typeof PostponeTo)[keyof typeof PostponeTo]
+
+export const PostponeTo = {
+  later: 'later',
+  tomorrow: 'tomorrow',
+  someday: 'someday',
+} as const
+
+export interface PlanPostpone {
+  /** `later`: the next free time today; `tomorrow`: the same hour tomorrow; `someday`: without a day. */
+  to: PostponeTo
+}
+
 export interface PlanStage {
   name?: string
   /** Its sets decide whether the workout counts. */
   required?: boolean
   exercises: PlanExercise[]
+}
+
+export interface PlanSuggestionAccept {
+  /** Another day than the one offered. */
+  day?: string | null
+  start?: string | null
+}
+
+/**
+ * A title of one of your watchlists to watch on a day.
+ */
+export interface PlanTitleAdd {
+  title_id: string
+  day: string
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  start: string
 }
 
 /**
@@ -887,6 +1378,7 @@ export const Section = {
   watchlist: 'watchlist',
   workouts: 'workouts',
   health: 'health',
+  planner: 'planner',
 } as const
 
 /**
@@ -2048,6 +2540,73 @@ export type GetWorkoutStatsParams = {
   period?: StatsPeriod
   /** Only this program, also an archived one. */
   program_id?: string | null
+}
+
+export type GetPlanDayParams = {
+  /** Today if not given. */
+  day?: string | null
+}
+
+export type GetPlanCalendarParams = {
+  from: string
+  /** At most 42 days in all. */
+  to: string
+}
+
+export type ListSomedayPlanItemsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListPlanChainsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListPlanPeopleParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListKnownPlanPeopleParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
 }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -14444,4 +15003,3461 @@ export function useGetWorkoutStats<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetPlanDayUrl = (params?: GetPlanDayParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/plan/day?${stringifiedParams}`
+    : `/api/v1/plan/day`
+}
+
+/**
+ * The plan of a day. Items of the other sections are brought up to date first.
+ * @summary Get Day
+ */
+export const getPlanDay = async (
+  params?: GetPlanDayParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanDayResponse> => {
+  return http<PlanDayResponse>(getGetPlanDayUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetPlanDayQueryKey = (params?: GetPlanDayParams) => {
+  const queryKey = [`/api/v1/plan/day`, ...(params ? [params] : [])] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getPlanDay>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetPlanDayQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlanDay>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetPlanDayParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanDay>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetPlanDayQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlanDay>>> = ({
+    signal,
+  }) => getPlanDay(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlanDay>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanDay>>, TError>
+  }
+}
+
+export type GetPlanDayQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlanDay>>
+>
+export type GetPlanDayQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The plan of a day. Items of the other sections are brought up to date first.
+ * @summary Get Day
+ */
+export function useGetPlanDay<
+  TData = Awaited<ReturnType<typeof getPlanDay>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | GetPlanDayParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanDay>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanDay>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanDay>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanDay>>, TError>
+}
+/**
+ * The plan of a day. Items of the other sections are brought up to date first.
+ * @summary Get Day
+ */
+export function useGetPlanDay<
+  TData = Awaited<ReturnType<typeof getPlanDay>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetPlanDayParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanDay>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanDay>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanDay>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanDay>>, TError>
+}
+/**
+ * The plan of a day. Items of the other sections are brought up to date first.
+ * @summary Get Day
+ */
+export function useGetPlanDay<
+  TData = Awaited<ReturnType<typeof getPlanDay>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetPlanDayParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanDay>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanDay>>, TError>
+}
+/**
+ * The plan of a day. Items of the other sections are brought up to date first.
+ * @summary Get Day
+ */
+export function useGetPlanDay<
+  TData = Awaited<ReturnType<typeof getPlanDay>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetPlanDayParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanDay>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanDay>>, TError>
+} {
+  const queryOptions = getGetPlanDayQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanDay>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetPlanCalendarUrl = (params: GetPlanCalendarParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/plan/calendar?${stringifiedParams}`
+    : `/api/v1/plan/calendar`
+}
+
+/**
+ * The items of every day of a period, days without any included.
+ * @summary Get Calendar
+ */
+export const getPlanCalendar = async (
+  params: GetPlanCalendarParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanCalendar> => {
+  return http<PlanCalendar>(getGetPlanCalendarUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetPlanCalendarQueryKey = (params?: GetPlanCalendarParams) => {
+  const queryKey = [
+    `/api/v1/plan/calendar`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getPlanCalendar>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetPlanCalendarQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlanCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetPlanCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlanCalendar>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetPlanCalendarQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlanCalendar>>> = ({
+    signal,
+  }) => getPlanCalendar(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlanCalendar>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getPlanCalendar>>,
+      TError
+    >
+  }
+}
+
+export type GetPlanCalendarQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlanCalendar>>
+>
+export type GetPlanCalendarQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The items of every day of a period, days without any included.
+ * @summary Get Calendar
+ */
+export function useGetPlanCalendar<
+  TData = Awaited<ReturnType<typeof getPlanCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetPlanCalendarParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlanCalendar>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanCalendar>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlanCalendar>>,
+    TError
+  >
+}
+/**
+ * The items of every day of a period, days without any included.
+ * @summary Get Calendar
+ */
+export function useGetPlanCalendar<
+  TData = Awaited<ReturnType<typeof getPlanCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetPlanCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlanCalendar>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanCalendar>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlanCalendar>>,
+    TError
+  >
+}
+/**
+ * The items of every day of a period, days without any included.
+ * @summary Get Calendar
+ */
+export function useGetPlanCalendar<
+  TData = Awaited<ReturnType<typeof getPlanCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetPlanCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlanCalendar>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlanCalendar>>,
+    TError
+  >
+}
+/**
+ * The items of every day of a period, days without any included.
+ * @summary Get Calendar
+ */
+export function useGetPlanCalendar<
+  TData = Awaited<ReturnType<typeof getPlanCalendar>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetPlanCalendarParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getPlanCalendar>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getPlanCalendar>>,
+    TError
+  >
+} {
+  const queryOptions = getGetPlanCalendarQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getPlanCalendar>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getDraftPlanDayUrl = (day: string) => {
+  return `/api/v1/plan/day/${day}/draft`
+}
+
+/**
+ * Find an hour for every item of the day that has none, and for what is important or
+ * due soon among the items without a day. Changes nothing.
+ * @summary Draft Day
+ */
+export const draftPlanDay = async (
+  day: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanDraft> => {
+  return http<PlanDraft>(getDraftPlanDayUrl(day), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getDraftPlanDayMutationKey = () => ['draftPlanDay'] as const
+
+export const getDraftPlanDayMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof draftPlanDay>>,
+    TError,
+    DraftPlanDayMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof draftPlanDay>>,
+  TError,
+  DraftPlanDayMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDraftPlanDayMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof draftPlanDay>>,
+    DraftPlanDayMutationVariables
+  > = (props) => {
+    const { day } = props ?? {}
+
+    return draftPlanDay(day, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DraftPlanDayMutationResult = NonNullable<
+  Awaited<ReturnType<typeof draftPlanDay>>
+>
+
+export type DraftPlanDayMutationError = ErrorType<ErrorResponse>
+export type DraftPlanDayMutationVariables = { day: string }
+
+/**
+ * Find an hour for every item of the day that has none, and for what is important or
+ * due soon among the items without a day. Changes nothing.
+ * @summary Draft Day
+ */
+export const useDraftPlanDay = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof draftPlanDay>>,
+      TError,
+      DraftPlanDayMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof draftPlanDay>>,
+  TError,
+  DraftPlanDayMutationVariables,
+  TContext
+> => {
+  return useMutation(getDraftPlanDayMutationOptions(options), queryClient)
+}
+
+export const getArrangePlanDayUrl = (day: string) => {
+  return `/api/v1/plan/day/${day}/arrangement`
+}
+
+/**
+ * Accept a draft, or the part of it the member kept: all of it or nothing.
+ * @summary Arrange Day
+ */
+export const arrangePlanDay = async (
+  day: string,
+  planArrangement: PlanArrangement,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanDayResponse> => {
+  return http<PlanDayResponse>(getArrangePlanDayUrl(day), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planArrangement),
+  })
+}
+
+export const getArrangePlanDayMutationKey = () => ['arrangePlanDay'] as const
+
+export const getArrangePlanDayMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof arrangePlanDay>>,
+    TError,
+    ArrangePlanDayMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof arrangePlanDay>>,
+  TError,
+  ArrangePlanDayMutationVariables,
+  TContext
+> => {
+  const mutationKey = getArrangePlanDayMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof arrangePlanDay>>,
+    ArrangePlanDayMutationVariables
+  > = (props) => {
+    const { day, data } = props ?? {}
+
+    return arrangePlanDay(day, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ArrangePlanDayMutationResult = NonNullable<
+  Awaited<ReturnType<typeof arrangePlanDay>>
+>
+export type ArrangePlanDayMutationBody = PlanArrangement
+export type ArrangePlanDayMutationError = ErrorType<ErrorResponse>
+export type ArrangePlanDayMutationVariables = {
+  day: string
+  data: PlanArrangement
+}
+
+/**
+ * Accept a draft, or the part of it the member kept: all of it or nothing.
+ * @summary Arrange Day
+ */
+export const useArrangePlanDay = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof arrangePlanDay>>,
+      TError,
+      ArrangePlanDayMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof arrangePlanDay>>,
+  TError,
+  ArrangePlanDayMutationVariables,
+  TContext
+> => {
+  return useMutation(getArrangePlanDayMutationOptions(options), queryClient)
+}
+
+export const getListSomedayPlanItemsUrl = (
+  params?: ListSomedayPlanItemsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/plan/items?${stringifiedParams}`
+    : `/api/v1/plan/items`
+}
+
+/**
+ * Items without a day: important first, then those due sooner, then the oldest.
+ * @summary List Someday
+ */
+export const listSomedayPlanItems = async (
+  params?: ListSomedayPlanItemsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemPage> => {
+  return http<PlanItemPage>(getListSomedayPlanItemsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListSomedayPlanItemsQueryKey = (
+  params?: ListSomedayPlanItemsParams,
+) => {
+  const queryKey = [`/api/v1/plan/items`, ...(params ? [params] : [])] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listSomedayPlanItems>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListSomedayPlanItemsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSomedayPlanItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListSomedayPlanItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSomedayPlanItems>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListSomedayPlanItemsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSomedayPlanItems>>
+  > = ({ signal }) =>
+    listSomedayPlanItems(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSomedayPlanItems>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSomedayPlanItems>>,
+      TError
+    >
+  }
+}
+
+export type ListSomedayPlanItemsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSomedayPlanItems>>
+>
+export type ListSomedayPlanItemsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Items without a day: important first, then those due sooner, then the oldest.
+ * @summary List Someday
+ */
+export function useListSomedayPlanItems<
+  TData = Awaited<ReturnType<typeof listSomedayPlanItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListSomedayPlanItemsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSomedayPlanItems>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSomedayPlanItems>>,
+          TError,
+          Awaited<ReturnType<typeof listSomedayPlanItems>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSomedayPlanItems>>,
+    TError
+  >
+}
+/**
+ * Items without a day: important first, then those due sooner, then the oldest.
+ * @summary List Someday
+ */
+export function useListSomedayPlanItems<
+  TData = Awaited<ReturnType<typeof listSomedayPlanItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListSomedayPlanItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSomedayPlanItems>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSomedayPlanItems>>,
+          TError,
+          Awaited<ReturnType<typeof listSomedayPlanItems>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSomedayPlanItems>>,
+    TError
+  >
+}
+/**
+ * Items without a day: important first, then those due sooner, then the oldest.
+ * @summary List Someday
+ */
+export function useListSomedayPlanItems<
+  TData = Awaited<ReturnType<typeof listSomedayPlanItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListSomedayPlanItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSomedayPlanItems>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSomedayPlanItems>>,
+    TError
+  >
+}
+/**
+ * Items without a day: important first, then those due sooner, then the oldest.
+ * @summary List Someday
+ */
+export function useListSomedayPlanItems<
+  TData = Awaited<ReturnType<typeof listSomedayPlanItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListSomedayPlanItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listSomedayPlanItems>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listSomedayPlanItems>>,
+    TError
+  >
+} {
+  const queryOptions = getListSomedayPlanItemsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listSomedayPlanItems>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreatePlanItemUrl = () => {
+  return `/api/v1/plan/items`
+}
+
+/**
+ * Write down an errand, or a step of an item. The section Planner turns on by itself.
+ * @summary Create Item
+ */
+export const createPlanItem = async (
+  planItemCreate: PlanItemCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getCreatePlanItemUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planItemCreate),
+  })
+}
+
+export const getCreatePlanItemMutationKey = () => ['createPlanItem'] as const
+
+export const getCreatePlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlanItem>>,
+    TError,
+    CreatePlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlanItem>>,
+  TError,
+  CreatePlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreatePlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlanItem>>,
+    CreatePlanItemMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createPlanItem(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreatePlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlanItem>>
+>
+export type CreatePlanItemMutationBody = PlanItemCreate
+export type CreatePlanItemMutationError = ErrorType<ErrorResponse>
+export type CreatePlanItemMutationVariables = { data: PlanItemCreate }
+
+/**
+ * Write down an errand, or a step of an item. The section Planner turns on by itself.
+ * @summary Create Item
+ */
+export const useCreatePlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createPlanItem>>,
+      TError,
+      CreatePlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createPlanItem>>,
+  TError,
+  CreatePlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreatePlanItemMutationOptions(options), queryClient)
+}
+
+export const getPlanTitleUrl = () => {
+  return `/api/v1/plan/titles`
+}
+
+/**
+ * Put a title of a watchlist into the plan. Planning it again moves it.
+ * @summary Plan Title
+ */
+export const planTitle = async (
+  planTitleAdd: PlanTitleAdd,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getPlanTitleUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planTitleAdd),
+  })
+}
+
+export const getPlanTitleMutationKey = () => ['planTitle'] as const
+
+export const getPlanTitleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof planTitle>>,
+    TError,
+    PlanTitleMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof planTitle>>,
+  TError,
+  PlanTitleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPlanTitleMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof planTitle>>,
+    PlanTitleMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return planTitle(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type PlanTitleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof planTitle>>
+>
+export type PlanTitleMutationBody = PlanTitleAdd
+export type PlanTitleMutationError = ErrorType<ErrorResponse>
+export type PlanTitleMutationVariables = { data: PlanTitleAdd }
+
+/**
+ * Put a title of a watchlist into the plan. Planning it again moves it.
+ * @summary Plan Title
+ */
+export const usePlanTitle = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof planTitle>>,
+      TError,
+      PlanTitleMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof planTitle>>,
+  TError,
+  PlanTitleMutationVariables,
+  TContext
+> => {
+  return useMutation(getPlanTitleMutationOptions(options), queryClient)
+}
+
+export const getGetPlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}`
+}
+
+/**
+ * @summary Get Item
+ */
+export const getPlanItem = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getGetPlanItemUrl(itemId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetPlanItemQueryKey = (itemId: string) => {
+  const queryKey = [`/api/v1/plan/items/${itemId}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getPlanItem>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetPlanItemQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlanItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanItem>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetPlanItemQueryKey(itemId)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlanItem>>> = ({
+    signal,
+  }) => getPlanItem(itemId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: itemId !== null && itemId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlanItem>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanItem>>, TError>
+  }
+}
+
+export type GetPlanItemQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlanItem>>
+>
+export type GetPlanItemQueryError = ErrorType<ErrorResponse>
+
+/** @summary Get Item */
+export function useGetPlanItem<
+  TData = Awaited<ReturnType<typeof getPlanItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanItem>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanItem>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanItem>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanItem>>, TError>
+}
+/** @summary Get Item */
+export function useGetPlanItem<
+  TData = Awaited<ReturnType<typeof getPlanItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanItem>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanItem>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanItem>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanItem>>, TError>
+}
+/** @summary Get Item */
+export function useGetPlanItem<
+  TData = Awaited<ReturnType<typeof getPlanItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanItem>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanItem>>, TError>
+}
+/** @summary Get Item */
+export function useGetPlanItem<
+  TData = Awaited<ReturnType<typeof getPlanItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanItem>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanItem>>, TError>
+} {
+  const queryOptions = getGetPlanItemQueryOptions(itemId, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanItem>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdatePlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}`
+}
+
+/**
+ * Change an item, move it or hand it over.
+ * @summary Update Item
+ */
+export const updatePlanItem = async (
+  itemId: string,
+  planItemUpdate: PlanItemUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getUpdatePlanItemUrl(itemId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planItemUpdate),
+  })
+}
+
+export const getUpdatePlanItemMutationKey = () => ['updatePlanItem'] as const
+
+export const getUpdatePlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updatePlanItem>>,
+    TError,
+    UpdatePlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updatePlanItem>>,
+  TError,
+  UpdatePlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdatePlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updatePlanItem>>,
+    UpdatePlanItemMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {}
+
+    return updatePlanItem(itemId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdatePlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updatePlanItem>>
+>
+export type UpdatePlanItemMutationBody = PlanItemUpdate
+export type UpdatePlanItemMutationError = ErrorType<ErrorResponse>
+export type UpdatePlanItemMutationVariables = {
+  itemId: string
+  data: PlanItemUpdate
+}
+
+/**
+ * Change an item, move it or hand it over.
+ * @summary Update Item
+ */
+export const useUpdatePlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updatePlanItem>>,
+      TError,
+      UpdatePlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updatePlanItem>>,
+  TError,
+  UpdatePlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdatePlanItemMutationOptions(options), queryClient)
+}
+
+export const getDeletePlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}`
+}
+
+/**
+ * Take an item off the plan. The record of its section stays.
+ * @summary Delete Item
+ */
+export const deletePlanItem = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeletePlanItemUrl(itemId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeletePlanItemMutationKey = () => ['deletePlanItem'] as const
+
+export const getDeletePlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlanItem>>,
+    TError,
+    DeletePlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlanItem>>,
+  TError,
+  DeletePlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeletePlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlanItem>>,
+    DeletePlanItemMutationVariables
+  > = (props) => {
+    const { itemId } = props ?? {}
+
+    return deletePlanItem(itemId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeletePlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlanItem>>
+>
+
+export type DeletePlanItemMutationError = ErrorType<ErrorResponse>
+export type DeletePlanItemMutationVariables = { itemId: string }
+
+/**
+ * Take an item off the plan. The record of its section stays.
+ * @summary Delete Item
+ */
+export const useDeletePlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlanItem>>,
+      TError,
+      DeletePlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlanItem>>,
+  TError,
+  DeletePlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeletePlanItemMutationOptions(options), queryClient)
+}
+
+export const getFinishPlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}/done`
+}
+
+/**
+ * Mark it done. The section hears about it, and the member's chains go on.
+ * @summary Finish Item
+ */
+export const finishPlanItem = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanDone> => {
+  return http<PlanDone>(getFinishPlanItemUrl(itemId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getFinishPlanItemMutationKey = () => ['finishPlanItem'] as const
+
+export const getFinishPlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof finishPlanItem>>,
+    TError,
+    FinishPlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof finishPlanItem>>,
+  TError,
+  FinishPlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getFinishPlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof finishPlanItem>>,
+    FinishPlanItemMutationVariables
+  > = (props) => {
+    const { itemId } = props ?? {}
+
+    return finishPlanItem(itemId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type FinishPlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof finishPlanItem>>
+>
+
+export type FinishPlanItemMutationError = ErrorType<ErrorResponse>
+export type FinishPlanItemMutationVariables = { itemId: string }
+
+/**
+ * Mark it done. The section hears about it, and the member's chains go on.
+ * @summary Finish Item
+ */
+export const useFinishPlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof finishPlanItem>>,
+      TError,
+      FinishPlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof finishPlanItem>>,
+  TError,
+  FinishPlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getFinishPlanItemMutationOptions(options), queryClient)
+}
+
+export const getReopenPlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}/reopen`
+}
+
+/**
+ * Take back "done" or "not this time".
+ * @summary Reopen Item
+ */
+export const reopenPlanItem = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getReopenPlanItemUrl(itemId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getReopenPlanItemMutationKey = () => ['reopenPlanItem'] as const
+
+export const getReopenPlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reopenPlanItem>>,
+    TError,
+    ReopenPlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reopenPlanItem>>,
+  TError,
+  ReopenPlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReopenPlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reopenPlanItem>>,
+    ReopenPlanItemMutationVariables
+  > = (props) => {
+    const { itemId } = props ?? {}
+
+    return reopenPlanItem(itemId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ReopenPlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reopenPlanItem>>
+>
+
+export type ReopenPlanItemMutationError = ErrorType<ErrorResponse>
+export type ReopenPlanItemMutationVariables = { itemId: string }
+
+/**
+ * Take back "done" or "not this time".
+ * @summary Reopen Item
+ */
+export const useReopenPlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reopenPlanItem>>,
+      TError,
+      ReopenPlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reopenPlanItem>>,
+  TError,
+  ReopenPlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getReopenPlanItemMutationOptions(options), queryClient)
+}
+
+export const getSkipPlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}/skip`
+}
+
+/**
+ * Not this time. The series, if there is one, stays as it is.
+ * @summary Skip Item
+ */
+export const skipPlanItem = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getSkipPlanItemUrl(itemId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getSkipPlanItemMutationKey = () => ['skipPlanItem'] as const
+
+export const getSkipPlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof skipPlanItem>>,
+    TError,
+    SkipPlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof skipPlanItem>>,
+  TError,
+  SkipPlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSkipPlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof skipPlanItem>>,
+    SkipPlanItemMutationVariables
+  > = (props) => {
+    const { itemId } = props ?? {}
+
+    return skipPlanItem(itemId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type SkipPlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof skipPlanItem>>
+>
+
+export type SkipPlanItemMutationError = ErrorType<ErrorResponse>
+export type SkipPlanItemMutationVariables = { itemId: string }
+
+/**
+ * Not this time. The series, if there is one, stays as it is.
+ * @summary Skip Item
+ */
+export const useSkipPlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof skipPlanItem>>,
+      TError,
+      SkipPlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof skipPlanItem>>,
+  TError,
+  SkipPlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getSkipPlanItemMutationOptions(options), queryClient)
+}
+
+export const getPostponePlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}/postpone`
+}
+
+/**
+ * @summary Postpone Item
+ */
+export const postponePlanItem = async (
+  itemId: string,
+  planPostpone: PlanPostpone,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getPostponePlanItemUrl(itemId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planPostpone),
+  })
+}
+
+export const getPostponePlanItemMutationKey = () =>
+  ['postponePlanItem'] as const
+
+export const getPostponePlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postponePlanItem>>,
+    TError,
+    PostponePlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postponePlanItem>>,
+  TError,
+  PostponePlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostponePlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postponePlanItem>>,
+    PostponePlanItemMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {}
+
+    return postponePlanItem(itemId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type PostponePlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postponePlanItem>>
+>
+export type PostponePlanItemMutationBody = PlanPostpone
+export type PostponePlanItemMutationError = ErrorType<ErrorResponse>
+export type PostponePlanItemMutationVariables = {
+  itemId: string
+  data: PlanPostpone
+}
+
+/** @summary Postpone Item */
+export const usePostponePlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postponePlanItem>>,
+      TError,
+      PostponePlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof postponePlanItem>>,
+  TError,
+  PostponePlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getPostponePlanItemMutationOptions(options), queryClient)
+}
+
+export const getAnswerPlanItemUrl = (itemId: string) => {
+  return `/api/v1/plan/items/${itemId}/answer`
+}
+
+/**
+ * Take an item that was handed to you, or give it back.
+ * @summary Answer Item
+ */
+export const answerPlanItem = async (
+  itemId: string,
+  planAnswer: PlanAnswer,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getAnswerPlanItemUrl(itemId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planAnswer),
+  })
+}
+
+export const getAnswerPlanItemMutationKey = () => ['answerPlanItem'] as const
+
+export const getAnswerPlanItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof answerPlanItem>>,
+    TError,
+    AnswerPlanItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof answerPlanItem>>,
+  TError,
+  AnswerPlanItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAnswerPlanItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof answerPlanItem>>,
+    AnswerPlanItemMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {}
+
+    return answerPlanItem(itemId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AnswerPlanItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof answerPlanItem>>
+>
+export type AnswerPlanItemMutationBody = PlanAnswer
+export type AnswerPlanItemMutationError = ErrorType<ErrorResponse>
+export type AnswerPlanItemMutationVariables = {
+  itemId: string
+  data: PlanAnswer
+}
+
+/**
+ * Take an item that was handed to you, or give it back.
+ * @summary Answer Item
+ */
+export const useAnswerPlanItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof answerPlanItem>>,
+      TError,
+      AnswerPlanItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof answerPlanItem>>,
+  TError,
+  AnswerPlanItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getAnswerPlanItemMutationOptions(options), queryClient)
+}
+
+export const getAcceptPlanSuggestionUrl = (suggestionId: string) => {
+  return `/api/v1/plan/suggestions/${suggestionId}/accept`
+}
+
+/**
+ * @summary Accept Suggestion
+ */
+export const acceptPlanSuggestion = async (
+  suggestionId: string,
+  planSuggestionAccept: PlanSuggestionAccept,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanItemResponse> => {
+  return http<PlanItemResponse>(getAcceptPlanSuggestionUrl(suggestionId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planSuggestionAccept),
+  })
+}
+
+export const getAcceptPlanSuggestionMutationKey = () =>
+  ['acceptPlanSuggestion'] as const
+
+export const getAcceptPlanSuggestionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptPlanSuggestion>>,
+    TError,
+    AcceptPlanSuggestionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptPlanSuggestion>>,
+  TError,
+  AcceptPlanSuggestionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAcceptPlanSuggestionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptPlanSuggestion>>,
+    AcceptPlanSuggestionMutationVariables
+  > = (props) => {
+    const { suggestionId, data } = props ?? {}
+
+    return acceptPlanSuggestion(suggestionId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AcceptPlanSuggestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptPlanSuggestion>>
+>
+export type AcceptPlanSuggestionMutationBody = PlanSuggestionAccept
+export type AcceptPlanSuggestionMutationError = ErrorType<ErrorResponse>
+export type AcceptPlanSuggestionMutationVariables = {
+  suggestionId: string
+  data: PlanSuggestionAccept
+}
+
+/** @summary Accept Suggestion */
+export const useAcceptPlanSuggestion = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof acceptPlanSuggestion>>,
+      TError,
+      AcceptPlanSuggestionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof acceptPlanSuggestion>>,
+  TError,
+  AcceptPlanSuggestionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAcceptPlanSuggestionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getRejectPlanSuggestionUrl = (suggestionId: string) => {
+  return `/api/v1/plan/suggestions/${suggestionId}/reject`
+}
+
+/**
+ * Not now: this offer does not come again.
+ * @summary Reject Suggestion
+ */
+export const rejectPlanSuggestion = async (
+  suggestionId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getRejectPlanSuggestionUrl(suggestionId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getRejectPlanSuggestionMutationKey = () =>
+  ['rejectPlanSuggestion'] as const
+
+export const getRejectPlanSuggestionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof rejectPlanSuggestion>>,
+    TError,
+    RejectPlanSuggestionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof rejectPlanSuggestion>>,
+  TError,
+  RejectPlanSuggestionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRejectPlanSuggestionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof rejectPlanSuggestion>>,
+    RejectPlanSuggestionMutationVariables
+  > = (props) => {
+    const { suggestionId } = props ?? {}
+
+    return rejectPlanSuggestion(suggestionId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type RejectPlanSuggestionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof rejectPlanSuggestion>>
+>
+
+export type RejectPlanSuggestionMutationError = ErrorType<ErrorResponse>
+export type RejectPlanSuggestionMutationVariables = { suggestionId: string }
+
+/**
+ * Not now: this offer does not come again.
+ * @summary Reject Suggestion
+ */
+export const useRejectPlanSuggestion = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof rejectPlanSuggestion>>,
+      TError,
+      RejectPlanSuggestionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof rejectPlanSuggestion>>,
+  TError,
+  RejectPlanSuggestionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getRejectPlanSuggestionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getGetPlanHoursUrl = () => {
+  return `/api/v1/plan/hours`
+}
+
+/**
+ * @summary Get Hours
+ */
+export const getPlanHours = async (
+  options?: Parameters<typeof http>[1],
+): Promise<PlanHours> => {
+  return http<PlanHours>(getGetPlanHoursUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetPlanHoursQueryKey = () => {
+  const queryKey = [`/api/v1/plan/hours`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getPlanHours>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetPlanHoursQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPlanHours>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getPlanHours>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetPlanHoursQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlanHours>>> = ({
+    signal,
+  }) => getPlanHours({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPlanHours>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getPlanHours>>,
+      TError
+    >
+  }
+}
+
+export type GetPlanHoursQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPlanHours>>
+>
+export type GetPlanHoursQueryError = ErrorType<ErrorResponse>
+
+/** @summary Get Hours */
+export function useGetPlanHours<
+  TData = Awaited<ReturnType<typeof getPlanHours>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanHours>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanHours>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanHours>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanHours>>, TError>
+}
+/** @summary Get Hours */
+export function useGetPlanHours<
+  TData = Awaited<ReturnType<typeof getPlanHours>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanHours>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanHours>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanHours>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanHours>>, TError>
+}
+/** @summary Get Hours */
+export function useGetPlanHours<
+  TData = Awaited<ReturnType<typeof getPlanHours>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanHours>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanHours>>, TError>
+}
+/** @summary Get Hours */
+export function useGetPlanHours<
+  TData = Awaited<ReturnType<typeof getPlanHours>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getPlanHours>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanHours>>, TError>
+} {
+  const queryOptions = getGetPlanHoursQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getPlanHours>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getPutPlanHoursUrl = () => {
+  return `/api/v1/plan/hours`
+}
+
+/**
+ * @summary Put Hours
+ */
+export const putPlanHours = async (
+  planHours: PlanHours,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanHours> => {
+  return http<PlanHours>(getPutPlanHoursUrl(), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planHours),
+  })
+}
+
+export const getPutPlanHoursMutationKey = () => ['putPlanHours'] as const
+
+export const getPutPlanHoursMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putPlanHours>>,
+    TError,
+    PutPlanHoursMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putPlanHours>>,
+  TError,
+  PutPlanHoursMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutPlanHoursMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putPlanHours>>,
+    PutPlanHoursMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return putPlanHours(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type PutPlanHoursMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putPlanHours>>
+>
+export type PutPlanHoursMutationBody = PlanHours
+export type PutPlanHoursMutationError = ErrorType<ErrorResponse>
+export type PutPlanHoursMutationVariables = { data: PlanHours }
+
+/** @summary Put Hours */
+export const usePutPlanHours = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putPlanHours>>,
+      TError,
+      PutPlanHoursMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof putPlanHours>>,
+  TError,
+  PutPlanHoursMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutPlanHoursMutationOptions(options), queryClient)
+}
+
+export const getListPlanChainsUrl = (params?: ListPlanChainsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/plan/chains?${stringifiedParams}`
+    : `/api/v1/plan/chains`
+}
+
+/**
+ * @summary List Chains
+ */
+export const listPlanChains = async (
+  params?: ListPlanChainsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanChainPage> => {
+  return http<PlanChainPage>(getListPlanChainsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListPlanChainsQueryKey = (params?: ListPlanChainsParams) => {
+  const queryKey = [`/api/v1/plan/chains`, ...(params ? [params] : [])] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listPlanChains>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListPlanChainsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlanChains>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanChainsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanChains>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListPlanChainsQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlanChains>>> = ({
+    signal,
+  }) => listPlanChains(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlanChains>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPlanChains>>,
+      TError
+    >
+  }
+}
+
+export type ListPlanChainsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlanChains>>
+>
+export type ListPlanChainsQueryError = ErrorType<ErrorResponse>
+
+/** @summary List Chains */
+export function useListPlanChains<
+  TData = Awaited<ReturnType<typeof listPlanChains>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListPlanChainsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanChains>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanChains>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanChains>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanChains>>,
+    TError
+  >
+}
+/** @summary List Chains */
+export function useListPlanChains<
+  TData = Awaited<ReturnType<typeof listPlanChains>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanChainsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanChains>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanChains>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanChains>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanChains>>,
+    TError
+  >
+}
+/** @summary List Chains */
+export function useListPlanChains<
+  TData = Awaited<ReturnType<typeof listPlanChains>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanChainsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanChains>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanChains>>,
+    TError
+  >
+}
+/** @summary List Chains */
+export function useListPlanChains<
+  TData = Awaited<ReturnType<typeof listPlanChains>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanChainsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanChains>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanChains>>,
+    TError
+  >
+} {
+  const queryOptions = getListPlanChainsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPlanChains>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreatePlanChainUrl = () => {
+  return `/api/v1/plan/chains`
+}
+
+/**
+ * @summary Create Chain
+ */
+export const createPlanChain = async (
+  planChainPut: PlanChainPut,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanChainResponse> => {
+  return http<PlanChainResponse>(getCreatePlanChainUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planChainPut),
+  })
+}
+
+export const getCreatePlanChainMutationKey = () => ['createPlanChain'] as const
+
+export const getCreatePlanChainMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createPlanChain>>,
+    TError,
+    CreatePlanChainMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createPlanChain>>,
+  TError,
+  CreatePlanChainMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreatePlanChainMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createPlanChain>>,
+    CreatePlanChainMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createPlanChain(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreatePlanChainMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createPlanChain>>
+>
+export type CreatePlanChainMutationBody = PlanChainPut
+export type CreatePlanChainMutationError = ErrorType<ErrorResponse>
+export type CreatePlanChainMutationVariables = { data: PlanChainPut }
+
+/** @summary Create Chain */
+export const useCreatePlanChain = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createPlanChain>>,
+      TError,
+      CreatePlanChainMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createPlanChain>>,
+  TError,
+  CreatePlanChainMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreatePlanChainMutationOptions(options), queryClient)
+}
+
+export const getPutPlanChainUrl = (chainId: string) => {
+  return `/api/v1/plan/chains/${chainId}`
+}
+
+/**
+ * @summary Put Chain
+ */
+export const putPlanChain = async (
+  chainId: string,
+  planChainPut: PlanChainPut,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanChainResponse> => {
+  return http<PlanChainResponse>(getPutPlanChainUrl(chainId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planChainPut),
+  })
+}
+
+export const getPutPlanChainMutationKey = () => ['putPlanChain'] as const
+
+export const getPutPlanChainMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putPlanChain>>,
+    TError,
+    PutPlanChainMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putPlanChain>>,
+  TError,
+  PutPlanChainMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutPlanChainMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putPlanChain>>,
+    PutPlanChainMutationVariables
+  > = (props) => {
+    const { chainId, data } = props ?? {}
+
+    return putPlanChain(chainId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type PutPlanChainMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putPlanChain>>
+>
+export type PutPlanChainMutationBody = PlanChainPut
+export type PutPlanChainMutationError = ErrorType<ErrorResponse>
+export type PutPlanChainMutationVariables = {
+  chainId: string
+  data: PlanChainPut
+}
+
+/** @summary Put Chain */
+export const usePutPlanChain = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putPlanChain>>,
+      TError,
+      PutPlanChainMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof putPlanChain>>,
+  TError,
+  PutPlanChainMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutPlanChainMutationOptions(options), queryClient)
+}
+
+export const getDeletePlanChainUrl = (chainId: string) => {
+  return `/api/v1/plan/chains/${chainId}`
+}
+
+/**
+ * @summary Delete Chain
+ */
+export const deletePlanChain = async (
+  chainId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeletePlanChainUrl(chainId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeletePlanChainMutationKey = () => ['deletePlanChain'] as const
+
+export const getDeletePlanChainMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deletePlanChain>>,
+    TError,
+    DeletePlanChainMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deletePlanChain>>,
+  TError,
+  DeletePlanChainMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeletePlanChainMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deletePlanChain>>,
+    DeletePlanChainMutationVariables
+  > = (props) => {
+    const { chainId } = props ?? {}
+
+    return deletePlanChain(chainId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeletePlanChainMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deletePlanChain>>
+>
+
+export type DeletePlanChainMutationError = ErrorType<ErrorResponse>
+export type DeletePlanChainMutationVariables = { chainId: string }
+
+/** @summary Delete Chain */
+export const useDeletePlanChain = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deletePlanChain>>,
+      TError,
+      DeletePlanChainMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deletePlanChain>>,
+  TError,
+  DeletePlanChainMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeletePlanChainMutationOptions(options), queryClient)
+}
+
+export const getListPlanPeopleUrl = (params?: ListPlanPeopleParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/plan/people?${stringifiedParams}`
+    : `/api/v1/plan/people`
+}
+
+/**
+ * People you may hand items to, and questions about it that wait.
+ * @summary List People
+ */
+export const listPlanPeople = async (
+  params?: ListPlanPeopleParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanLinkPage> => {
+  return http<PlanLinkPage>(getListPlanPeopleUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListPlanPeopleQueryKey = (params?: ListPlanPeopleParams) => {
+  const queryKey = [`/api/v1/plan/people`, ...(params ? [params] : [])] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listPlanPeople>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListPlanPeopleQueryOptions = <
+  TData = Awaited<ReturnType<typeof listPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanPeople>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListPlanPeopleQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlanPeople>>> = ({
+    signal,
+  }) => listPlanPeople(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listPlanPeople>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPlanPeople>>,
+      TError
+    >
+  }
+}
+
+export type ListPlanPeopleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listPlanPeople>>
+>
+export type ListPlanPeopleQueryError = ErrorType<ErrorResponse>
+
+/**
+ * People you may hand items to, and questions about it that wait.
+ * @summary List People
+ */
+export function useListPlanPeople<
+  TData = Awaited<ReturnType<typeof listPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListPlanPeopleParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanPeople>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanPeople>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanPeople>>,
+    TError
+  >
+}
+/**
+ * People you may hand items to, and questions about it that wait.
+ * @summary List People
+ */
+export function useListPlanPeople<
+  TData = Awaited<ReturnType<typeof listPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanPeople>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlanPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listPlanPeople>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanPeople>>,
+    TError
+  >
+}
+/**
+ * People you may hand items to, and questions about it that wait.
+ * @summary List People
+ */
+export function useListPlanPeople<
+  TData = Awaited<ReturnType<typeof listPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanPeople>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanPeople>>,
+    TError
+  >
+}
+/**
+ * People you may hand items to, and questions about it that wait.
+ * @summary List People
+ */
+export function useListPlanPeople<
+  TData = Awaited<ReturnType<typeof listPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listPlanPeople>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listPlanPeople>>,
+    TError
+  >
+} {
+  const queryOptions = getListPlanPeopleQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listPlanPeople>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAskPlanPersonUrl = () => {
+  return `/api/v1/plan/people`
+}
+
+/**
+ * Ask a person you know to exchange items. They can hand items to you too.
+ * @summary Ask Person
+ */
+export const askPlanPerson = async (
+  planLinkCreate: PlanLinkCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanLink> => {
+  return http<PlanLink>(getAskPlanPersonUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(planLinkCreate),
+  })
+}
+
+export const getAskPlanPersonMutationKey = () => ['askPlanPerson'] as const
+
+export const getAskPlanPersonMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof askPlanPerson>>,
+    TError,
+    AskPlanPersonMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof askPlanPerson>>,
+  TError,
+  AskPlanPersonMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAskPlanPersonMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof askPlanPerson>>,
+    AskPlanPersonMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return askPlanPerson(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AskPlanPersonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof askPlanPerson>>
+>
+export type AskPlanPersonMutationBody = PlanLinkCreate
+export type AskPlanPersonMutationError = ErrorType<ErrorResponse>
+export type AskPlanPersonMutationVariables = { data: PlanLinkCreate }
+
+/**
+ * Ask a person you know to exchange items. They can hand items to you too.
+ * @summary Ask Person
+ */
+export const useAskPlanPerson = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof askPlanPerson>>,
+      TError,
+      AskPlanPersonMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof askPlanPerson>>,
+  TError,
+  AskPlanPersonMutationVariables,
+  TContext
+> => {
+  return useMutation(getAskPlanPersonMutationOptions(options), queryClient)
+}
+
+export const getListKnownPlanPeopleUrl = (
+  params?: ListKnownPlanPeopleParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/plan/people/known?${stringifiedParams}`
+    : `/api/v1/plan/people/known`
+}
+
+/**
+ * People you know and have not asked yet.
+ * @summary List Known People
+ */
+export const listKnownPlanPeople = async (
+  params?: ListKnownPlanPeopleParams,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanPersonPage> => {
+  return http<PlanPersonPage>(getListKnownPlanPeopleUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListKnownPlanPeopleQueryKey = (
+  params?: ListKnownPlanPeopleParams,
+) => {
+  const queryKey = [
+    `/api/v1/plan/people/known`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listKnownPlanPeople>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListKnownPlanPeopleQueryOptions = <
+  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListKnownPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listKnownPlanPeople>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListKnownPlanPeopleQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listKnownPlanPeople>>
+  > = ({ signal }) => listKnownPlanPeople(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listKnownPlanPeople>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listKnownPlanPeople>>,
+      TError
+    >
+  }
+}
+
+export type ListKnownPlanPeopleQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listKnownPlanPeople>>
+>
+export type ListKnownPlanPeopleQueryError = ErrorType<ErrorResponse>
+
+/**
+ * People you know and have not asked yet.
+ * @summary List Known People
+ */
+export function useListKnownPlanPeople<
+  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListKnownPlanPeopleParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listKnownPlanPeople>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listKnownPlanPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listKnownPlanPeople>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listKnownPlanPeople>>,
+    TError
+  >
+}
+/**
+ * People you know and have not asked yet.
+ * @summary List Known People
+ */
+export function useListKnownPlanPeople<
+  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListKnownPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listKnownPlanPeople>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listKnownPlanPeople>>,
+          TError,
+          Awaited<ReturnType<typeof listKnownPlanPeople>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listKnownPlanPeople>>,
+    TError
+  >
+}
+/**
+ * People you know and have not asked yet.
+ * @summary List Known People
+ */
+export function useListKnownPlanPeople<
+  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListKnownPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listKnownPlanPeople>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listKnownPlanPeople>>,
+    TError
+  >
+}
+/**
+ * People you know and have not asked yet.
+ * @summary List Known People
+ */
+export function useListKnownPlanPeople<
+  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListKnownPlanPeopleParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listKnownPlanPeople>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listKnownPlanPeople>>,
+    TError
+  >
+} {
+  const queryOptions = getListKnownPlanPeopleQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listKnownPlanPeople>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAgreePlanPersonUrl = (personId: string) => {
+  return `/api/v1/plan/people/${personId}/agree`
+}
+
+/**
+ * @summary Agree Person
+ */
+export const agreePlanPerson = async (
+  personId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<PlanLink> => {
+  return http<PlanLink>(getAgreePlanPersonUrl(personId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getAgreePlanPersonMutationKey = () => ['agreePlanPerson'] as const
+
+export const getAgreePlanPersonMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof agreePlanPerson>>,
+    TError,
+    AgreePlanPersonMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof agreePlanPerson>>,
+  TError,
+  AgreePlanPersonMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAgreePlanPersonMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof agreePlanPerson>>,
+    AgreePlanPersonMutationVariables
+  > = (props) => {
+    const { personId } = props ?? {}
+
+    return agreePlanPerson(personId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AgreePlanPersonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof agreePlanPerson>>
+>
+
+export type AgreePlanPersonMutationError = ErrorType<ErrorResponse>
+export type AgreePlanPersonMutationVariables = { personId: string }
+
+/** @summary Agree Person */
+export const useAgreePlanPerson = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof agreePlanPerson>>,
+      TError,
+      AgreePlanPersonMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof agreePlanPerson>>,
+  TError,
+  AgreePlanPersonMutationVariables,
+  TContext
+> => {
+  return useMutation(getAgreePlanPersonMutationOptions(options), queryClient)
+}
+
+export const getPartPlanPersonUrl = (personId: string) => {
+  return `/api/v1/plan/people/${personId}`
+}
+
+/**
+ * Decline the question or end the exchange. Open items go back to their owners.
+ * @summary Part Person
+ */
+export const partPlanPerson = async (
+  personId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getPartPlanPersonUrl(personId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getPartPlanPersonMutationKey = () => ['partPlanPerson'] as const
+
+export const getPartPlanPersonMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof partPlanPerson>>,
+    TError,
+    PartPlanPersonMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof partPlanPerson>>,
+  TError,
+  PartPlanPersonMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPartPlanPersonMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof partPlanPerson>>,
+    PartPlanPersonMutationVariables
+  > = (props) => {
+    const { personId } = props ?? {}
+
+    return partPlanPerson(personId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type PartPlanPersonMutationResult = NonNullable<
+  Awaited<ReturnType<typeof partPlanPerson>>
+>
+
+export type PartPlanPersonMutationError = ErrorType<ErrorResponse>
+export type PartPlanPersonMutationVariables = { personId: string }
+
+/**
+ * Decline the question or end the exchange. Open items go back to their owners.
+ * @summary Part Person
+ */
+export const usePartPlanPerson = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof partPlanPerson>>,
+      TError,
+      PartPlanPersonMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof partPlanPerson>>,
+  TError,
+  PartPlanPersonMutationVariables,
+  TContext
+> => {
+  return useMutation(getPartPlanPersonMutationOptions(options), queryClient)
 }

@@ -1,0 +1,11 @@
+{
+  "chains": [
+    {
+      "after_section": "storage",
+      "after_kind": "event",
+      "section": "expenses",
+      "title": "Отсканировать чеки",
+      "duration_min": 10
+    }
+  ]
+}

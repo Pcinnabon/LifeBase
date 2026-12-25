@@ -152,6 +152,29 @@ class ErrorCode(StrEnum):
     # The program has no such workout or variant, or no short version.
     WORKOUT_CHOICE_INVALID = "workout_choice_invalid"
 
+    # The plan of the day.
+    # No such item in the member's plan, or it was handed back.
+    PLAN_ITEM_NOT_FOUND = "plan_item_not_found"
+    PLAN_ITEM_LIMIT_REACHED = "plan_item_limit_reached"
+    # The title, the note or the kind of another section's item.
+    PLAN_FIELD_NOT_EDITABLE = "plan_field_not_editable"
+    # The section plans the day of this item itself (a workout).
+    PLAN_DAY_FIXED = "plan_day_fixed"
+    # This item is marked done in its section, not in the plan.
+    PLAN_DONE_IN_SECTION = "plan_done_in_section"
+    # The person an item was handed to may only mark it.
+    PLAN_NOT_OWNER = "plan_not_owner"
+    PLAN_STEP_OF_STEP = "plan_step_of_step"
+    # No free hour is left today for an item of this length.
+    PLAN_NO_FREE_TIME = "plan_no_free_time"
+    # The day is over and cannot be arranged.
+    PLAN_PAST_DAY = "plan_past_day"
+    # The offer was answered or has expired.
+    PLAN_SUGGESTION_NOT_FOUND = "plan_suggestion_not_found"
+    PLAN_CHAIN_LIMIT_REACHED = "plan_chain_limit_reached"
+    # No link to this person, or they have not agreed yet.
+    PLAN_PERSON_NOT_LINKED = "plan_person_not_linked"
+
 
 class ErrorDetail(BaseModel):
     """One problem in the request, for example a missing or invalid field."""

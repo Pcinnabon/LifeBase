@@ -1,0 +1,144 @@
+"""The member's hours and chains ("after this, do that"). Functions do not commit."""
+
+import json
+import uuid
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import User
+from app.models.common import utc_now
+from app.models.planner import (
+    PlanChain,
+    PlanItem,
+    PlanKind,
+    PlanSettings,
+    PlanSource,
+    PlanStatus,
+)
+from app.services.planner.clock import local
+from app.services.planner.contract import Entry, find, publish
+
+TEXTS = Path(__file__).resolve().parents[2] / "planner_texts"
+
+
+class ChainLimitError(Exception):
+    """The member has as many chains as the settings allow."""
+
+
+@cache
+def _defaults(locale: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(
+        (TEXTS / f"defaults.{locale}.json").read_text(encoding="utf-8")
+    )
+    return data
+
+
+def get_settings_of(session: Session, user: User) -> PlanSettings:
+    """The member's hours; the first visit makes them, together with the first chains."""
+    row = session.get(PlanSettings, user.id)
+    if row is None:
+        row = PlanSettings(user_id=user.id)
+        session.add(row)
+        for chain in _defaults(user.locale.value)["chains"]:
+            session.add(
+                PlanChain(
+                    user_id=user.id,
+                    **{
+                        **chain,
+                        "after_section": PlanSource(chain["after_section"]),
+                        "after_kind": PlanKind(chain["after_kind"]),
+                        "section": PlanSource(chain["section"]),
+                    },
+                )
+            )
+        session.flush()
+    return row
+
+
+def list_chains(
+    session: Session, user: User, *, limit: int, offset: int
+) -> tuple[list[PlanChain], int]:
+    get_settings_of(session, user)
+    mine = PlanChain.user_id == user.id
+    rows = session.scalars(
+        select(PlanChain)
+        .where(mine)
+        .order_by(PlanChain.created_at, PlanChain.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    total = session.scalar(select(func.count()).select_from(PlanChain).where(mine)) or 0
+    return list(rows), total
+
+
+def add_chain(
+    session: Session, user: User, values: dict[str, Any], *, max_chains: int
+) -> PlanChain:
+    if list_chains(session, user, limit=1, offset=0)[1] >= max_chains:
+        raise ChainLimitError
+    row = PlanChain(user_id=user.id, **values)
+    session.add(row)
+    session.flush()
+    return row
+
+
+def get_chain(session: Session, user: User, chain_id: uuid.UUID) -> PlanChain | None:
+    return session.scalars(
+        select(PlanChain).where(PlanChain.id == chain_id, PlanChain.user_id == user.id)
+    ).one_or_none()
+
+
+def _ref(chain: PlanChain, item: PlanItem) -> str:
+    return f"chain:{chain.id}:{item.id}"
+
+
+def _chains_after(session: Session, user: User, item: PlanItem) -> list[PlanChain]:
+    return [
+        chain
+        for chain in session.scalars(
+            select(PlanChain).where(
+                PlanChain.user_id == user.id, PlanChain.after_section == item.source_section
+            )
+        )
+        if chain.after_kind is None or chain.after_kind is item.kind
+    ]
+
+
+def start_chains(session: Session, user: User, item: PlanItem) -> list[PlanItem]:
+    """What comes after a finished item. An item that itself came from a chain starts none,
+    so two chains cannot feed each other."""
+    if item.source_ref.startswith("chain:"):
+        return []
+    today, now = local(user, utc_now())
+    result = []
+    for chain in _chains_after(session, user, item):
+        if not chain.enabled:
+            continue
+        result.append(
+            publish(
+                session,
+                user,
+                chain.section,
+                _ref(chain, item),
+                Entry(
+                    title=chain.title,
+                    note=item.title,
+                    day=today,
+                    duration_min=chain.duration_min,
+                ),
+            )
+        )
+    return result
+
+
+def undo_chains(session: Session, user: User, item: PlanItem) -> None:
+    """The item was not done after all: what it started goes, unless it is done too."""
+    for chain in _chains_after(session, user, item):
+        started = find(session, user, chain.section, _ref(chain, item))
+        if started is not None and started.status is PlanStatus.PLANNED:
+            session.delete(started)
+    session.flush()

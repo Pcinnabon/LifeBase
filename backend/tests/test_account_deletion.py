@@ -19,6 +19,8 @@ from app.models import (
     AppInvite,
     AuthSession,
     Base,
+    PlanPerson,
+    PlanSuggestion,
     ProgramVersion,
     Provider,
     Title,
@@ -29,6 +31,7 @@ from app.models import (
     WorkoutSet,
 )
 from app.models.common import utc_now
+from app.models.planner import PlanKind, PlanSource
 from app.services.account_deletion import (
     DeletionDueError,
     cancel_on_sign_in,
@@ -323,6 +326,35 @@ def test_anonymous_requests_are_rejected(client: TestClient) -> None:
     assert client.delete(DELETION).status_code == 401
 
 
+def fill_plans(
+    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    """User A's plan: an item with a step, hours, a chain, an offer, a person. An item of
+    user B is handed to user A (it stays after the purge)."""
+    plan = "/api/v1/plan"
+    # Each asked the other: both sides of the table.
+    for one, two in ((user_a, user_b), (user_b, user_a)):
+        db_session.add(
+            PlanPerson(user_id=one.user.id, person_id=two.user.id, accepted_at=utc_now())
+        )
+    db_session.add(
+        PlanSuggestion(
+            user_id=user_a.user.id,
+            source_section=PlanSource.STORAGE,
+            source_ref="demo",
+            kind=PlanKind.EVENT,
+            title="Demo",
+        )
+    )
+    db_session.commit()
+    item = client.post(f"{plan}/items", json={"title": "Demo"}, headers=user_a.headers).json()
+    step = {"title": "Demo", "parent_id": item["id"]}
+    client.post(f"{plan}/items", json=step, headers=user_a.headers)
+    client.get(f"{plan}/chains", headers=user_a.headers)
+    handed = {"title": "Demo", "assignee_id": str(user_a.user.id)}
+    assert client.post(f"{plan}/items", json=handed, headers=user_b.headers).status_code == 201
+
+
 def test_purge_removes_all_of_the_users_data(
     client: TestClient,
     db_session: Session,
@@ -377,12 +409,14 @@ def test_purge_removes_all_of_the_users_data(
     client.put("/api/v1/body-weights/2026-01-05", json={"weight_kg": 70}, headers=user_a.headers)
     client.put("/api/v1/body-weight-goal", json={"weight_kg": 65}, headers=user_a.headers)
     client.patch(ME, json={"completed_section_setups": ["workouts"]}, headers=user_a.headers)
+    fill_plans(client, db_session, user_a, user_b)
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
     assert len(list(files.root.rglob("*.webp"))) == 2
     a_id, b_id = user_a.user.id, user_b.user.id
     assert all(count > 0 for count in rows_of(db_session, a_id).values())
-    b_rows = rows_of(db_session, b_id)
+    # The agreement with user A ends with the account.
+    b_rows = {**rows_of(db_session, b_id), "plan_people.user_id": 0, "plan_people.person_id": 0}
 
     request_deletion(client, user_a)
     assert purge_due_accounts(db_session, get_storage()) == []  # not due yet

@@ -23,6 +23,7 @@ from app.routers import (
     invites,
     labels,
     media,
+    planner,
     program_samples,
     programs,
     titles,
@@ -60,6 +61,7 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     program_samples.router,
     body_weights.router,
     workouts.router,
+    planner.router,
 ]
 
 

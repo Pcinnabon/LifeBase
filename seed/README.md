@@ -14,6 +14,7 @@ Rules:
 
 Files:
 - `watchlist.json`: demo people, watchlists, entries (well-known films with their public TMDB IDs), labels and ratings.
+- `planner/demo.json`: a plan of a few days: errands, shopping and dinner, a person who agreed to take items, one offer.
 
 Load into the local database (from the repository root, after applying migrations; demo people cannot sign in, so `--member` adds your own local account to the demo watchlists):
 
@@ -21,4 +22,10 @@ Load into the local database (from the repository root, after applying migration
 .\.venv\Scripts\python.exe scripts\load_demo.py --member you@example.test
 ```
 
-The script refuses to run with `APP_ENV=production` and refuses to load the data twice. Workout demo logs come with the later steps of the workouts stage.
+The plan of the day, for a member who signed in once:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\load_demo_planner.py you@example.test
+```
+
+Each script refuses to run with `APP_ENV=production` and refuses to load the data twice. Workout demo logs come with the later steps of the workouts stage.
