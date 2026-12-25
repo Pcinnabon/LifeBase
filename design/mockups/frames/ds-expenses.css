@@ -299,6 +299,8 @@ body.one-colour .ex-search {
 }
 /* The rows that could not be read, between the drawing and the ways out. */
 body.one-colour .ex-line {
+  padding: 12px 14px;
+  border-radius: var(--r-control);
   background: var(--calm-card);
 }
 @media (min-width: 760px) {
