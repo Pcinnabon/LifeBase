@@ -2,15 +2,16 @@
 
 This document is a map of the project: what each part is responsible for and why it is built this way. Day-to-day rules and conventions live in [AGENTS.md](../AGENTS.md); setup instructions are in the [README](../README.md#getting-started).
 
-> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring), the Watchlist section (shared watchlists, invites and invitations, TMDB, the website's pages, import), the Workouts section (programs, logged workouts, missed days, statistics, the program editor) and the Health section (body weight and its goal) exist; the website installs as a PWA, shows the last loaded data offline and logs workouts without a network.
+> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring), the Watchlist section (shared watchlists, invites and invitations, TMDB, the website's pages, import), the Workouts section (programs, logged workouts, missed days, statistics, the program editor) and the Health section (body weight and its goal) exist, the Expenses section (statements, receipts, products) as a draft; the website installs as a PWA, shows the last loaded data offline and logs workouts without a network.
 
 ## 1. Overview
 
-LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Three sections:
+LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Four sections:
 
 - **Watchlist** (shared by invitation): users create watchlists of movies, series, cartoons and anime and invite others into them; the status is shared within a watchlist, ratings are personal.
 - **Workouts** (personal): several training programs at once, each on its own days, from a morning routine to a strength plan, logged workouts with timers, missed days and statistics.
 - **Health** (personal): body weight with an optional goal, a chart and the history.
+- **Expenses** (personal, 🚧): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -44,8 +45,8 @@ flowchart LR
 
 | Component | Status | Responsibility |
 |---|---|---|
-| Backend API | ✅ authentication, profile, Watchlist, Workouts, Health | Business logic, validation, access control, persistence |
-| Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights | Stores all data; the only place real data lives |
+| Backend API | ✅ authentication, profile, Watchlist, Workouts, Health, Expenses | Business logic, validation, access control, persistence |
+| Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights, expenses | Stores all data; the only place real data lives |
 | Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts and Health sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
 | Telegram bot, MCP connector | 🗓️ | Assistant entry points; act through the API with limited permissions |
@@ -91,18 +92,19 @@ LifeBase/
 │   │   │   ├── security.py     require_auth: the dependency that protects endpoints
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, rate limits
-│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, feedback, reminders)
+│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, learning, the overview)
+│   │   ├── money_formats/      Words of bank statements and receipts, one file per format
 │   │   ├── program_samples/    Sample programs, one file per language
 │   │   ├── assistant_texts/    The requests a member gives to an assistant, one file per language
 │   │   ├── letter_texts/       The labels of letters the server sends, one file per language
-│   │   └── cli/                Command-line tools (manage_users, manage_feedback, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
+│   │   └── cli/                Command-line tools (manage_users, manage_feedback, import_watchlist, refresh_tmdb, load_demo, load_demo_expenses, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
 ├── design/mockups/            Versioned design boards of the website, reviewed before integration
 ├── design/tokens.json          The design tokens: colours (Material 3 roles, sections, ratings), fonts, radii, motion; the source of every client's theme
-├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts, Health
+├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses
 │   ├── package.json            npm scripts (dev, build, lint, format, typecheck) and dependencies
 │   ├── .node-version           Node.js version (26 LTS)
 │   ├── .oxlintrc.json          Lint rules (oxlint, type-aware)
@@ -127,6 +129,7 @@ LifeBase/
 │       ├── profile/            The profile's panels, the choice of language and theme, avatars, feedback, upload limits
 │       ├── watchlist/          Watchlists: the pages (all lists, a list, a title, adding, editing, settings, invitations, labels), their addresses, texts and styles; entries/ holds what titles are made of (tiles, the card, filters, quick rating, the form)
 │       ├── workouts/           Workouts: today/, session/ (an open workout, its timer and result), programs/ (the list, a program, a new one, the exchange with an assistant), editor/, calendar/, stats/ and the offline outbox
+│       ├── expenses/           Expenses: the overview, transactions, shops, products, questions, uploads, receipts, categories
 │       ├── health/             Health: the weight with its chart, records and goal, the card on Today and the question before a workout
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop

@@ -3,6 +3,21 @@
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
+from app.models.expense import (
+    ExpenseAccount,
+    ExpenseBank,
+    ExpenseCategory,
+    ExpenseKind,
+    ExpenseProduct,
+    ExpenseProductAlias,
+    ExpenseReceipt,
+    ExpenseReceiptItem,
+    ExpenseReview,
+    ExpenseRule,
+    ExpenseSource,
+    ExpenseStatement,
+    ExpenseTransaction,
+)
 from app.models.feedback import FeedbackKind, FeedbackMessage
 from app.models.invite import AppInvite
 from app.models.program import Program, ProgramStatus, ProgramVersion
@@ -61,6 +76,19 @@ __all__ = [
     "ClientType",
     "FeedbackKind",
     "FeedbackMessage",
+    "ExpenseAccount",
+    "ExpenseBank",
+    "ExpenseCategory",
+    "ExpenseKind",
+    "ExpenseProduct",
+    "ExpenseProductAlias",
+    "ExpenseReceipt",
+    "ExpenseReceiptItem",
+    "ExpenseReview",
+    "ExpenseRule",
+    "ExpenseSource",
+    "ExpenseStatement",
+    "ExpenseTransaction",
     "Genre",
     "LabelColor",
     "Locale",

@@ -1,6 +1,14 @@
-import { Play, Scale, Star, type LucideIcon } from 'lucide-react'
+import {
+  FileText,
+  Play,
+  ReceiptText,
+  Scale,
+  Star,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import type { OpenReminderResponse } from '@/api/generated'
+import { ADD, UPLOAD } from '@/expenses/addresses'
 import { WeightWindow } from '@/health/WeightWindow'
 import { RateWindow, WatchingLead, WatchingRow } from '@/pages/HomeWatch'
 
@@ -38,4 +46,6 @@ export const REMINDER_KINDS: Record<string, ReminderLook | undefined> = {
   'health.weight': { icon: Scale, Window: WeightWindow },
   [WATCHING]: { icon: Play, Row: WatchingRow, Lead: WatchingLead },
   'watchlist.unrated': { icon: Star, Window: RateWindow },
+  'expenses.receipts': { icon: ReceiptText, to: ADD },
+  'expenses.statement': { icon: FileText, to: UPLOAD },
 }

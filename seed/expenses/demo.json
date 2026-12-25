@@ -1,0 +1,76 @@
+{
+  "title": "Deposit Card",
+  "last_digits": "1234",
+  "months": 6,
+  "brought_days_ago": 35,
+  "comment": "Made up. monthly: day, sum in tiyn, operation, details. often: every so many days, from, to, details. receipts: every purchase of that shop gets products until its sum.",
+  "monthly": [
+    [1, -15000000, "Перевод", "Плательщик:Пример П. Получатель:Виктор Н. Назначение: Аренда квартиры"],
+    [5, 48000000, "Пополнение", "Плательщик:ТОО \"Пример Софт\" Получатель:Пример П. Назначение: Заработная плата"],
+    [6, -10000000, "Перевод", "Между своими счетами"],
+    [10, -899000, "Платеж", "ТОО \"Связь Пример\" Оплата услуг связи"],
+    [12, -349000, "Покупка", "MUSIC BOX SUBSCRIPTION INTERNET SE"],
+    [15, -499000, "Покупка", "KINO DOMA SUBSCRIPTION INTERNET SE"],
+    [18, -1890000, "Покупка", "FITNES KLUB SILA ALMATY KZ"],
+    [20, 41000, "Вознаграждение", "Кэшбэк"]
+  ],
+  "often": [
+    [3, 420000, 1650000, "TOO BEREZKA SUPERMARKET 14 ALMATY KZ"],
+    [9, 850000, 2700000, "ZELENYI BAZAR 2 ALMATY KZ"],
+    [4, 149000, 420000, "PRIMER COFFEE HOUSE ALMATY KZ"],
+    [5, 90000, 390000, "CITY TAXI ALMATY KZ"],
+    [11, 1200000, 1800000, "AZS SEVER N 3 ALMATY KZ"],
+    [17, 380000, 1900000, "APTEKA PLUS 7 ALMATY KZ"],
+    [23, 700000, 1900000, "KAFE U OZERA ALMATY KZ"],
+    [31, 1500000, 4200000, "OBUV I KO ALMATY KZ"],
+    [37, 600000, 2300000, "DOM I SAD ALMATY KZ"],
+    [27, 450000, 1100000, "VINNYI DOM ALMATY KZ"]
+  ],
+  "recent": [
+    [0, -756000, "Сумма в обработке", "PRIMER COFFEE HOUSE ALMATY KZ"],
+    [1, -2500000, "Перевод", "Плательщик:Пример П. Получатель:Анна К. Назначение: Перевод"],
+    [2, -640000, "Покупка", "TSIRK SHAPITO ALMATY KZ"],
+    [3, -1275000, "Покупка", "KNIZHNYI MIR ALMATY KZ"],
+    [4, 1000000, "Пополнение", "Плательщик:Борис Л. Получатель:Пример П. Назначение: Перевод"],
+    [6, -120000, "Комиссия", "За выпуск карты"],
+    [7, -315000, "Покупка", "TSIRK SHAPITO ALMATY KZ"]
+  ],
+  "answers": {
+    "shop:berezka supermarket": ["groceries", "Берёзка"],
+    "shop:zelenyi bazar": ["groceries", "Зелёный базар"],
+    "shop:primer coffee house": ["cafes", "Кофейня «Пример»"],
+    "shop:kafe u ozera": ["cafes", "Кафе у озера"],
+    "shop:city taxi": ["transport", "Такси"],
+    "shop:azs sever n": ["fuel", "АЗС «Север»"],
+    "shop:apteka plus": ["health", "Аптека Плюс"],
+    "shop:obuv i ko": ["clothes", "Обувь и Ко"],
+    "shop:dom i sad": ["home", "Дом и сад"],
+    "shop:vinnyi dom": ["alcohol", "Винный дом"],
+    "shop:music box subscription internet": ["subscriptions", "Music Box"],
+    "shop:kino doma subscription internet": ["subscriptions", "Кино дома"],
+    "shop:fitnes klub sila": ["health", "Фитнес-клуб «Сила»"],
+    "shop:связь пример": ["bills", "Связь"],
+    "to:виктор н": ["home", "Аренда квартиры"]
+  },
+  "income": {"from:тоо пример софт": "Зарплата"},
+  "limits": {"groceries": 9000000, "cafes": 3000000, "transport": 2500000, "clothes": 3000000},
+  "receipts": {
+    "shop": "BEREZKA SUPERMARKET",
+    "seller": "ТОО \"Берёзка\"",
+    "bin": "000140000001",
+    "address": "г. Алматы, ул. Примерная, 14",
+    "goods": [
+      ["Молоко «Луговое» 2,5% 1 л", 62000, "4870000000011"],
+      ["Хлеб пшеничный", 21000, "4870000000028"],
+      ["Яблоки сезонные, кг", 89000, "4870000000035"],
+      ["Напиток «Рывок» 0,45 л", 64000, "4870000000042"],
+      ["Сыр «Горный» 200 г", 189000, "4870000000059"],
+      ["Кофе в зёрнах 250 г", 349000, "4870000000066"],
+      ["Яйцо куриное, 10 шт", 78000, "4870000000073"],
+      ["Курица охлаждённая, кг", 215000, "4870000000097"],
+      ["Бумажные полотенца", 115000, "4870000000103"]
+    ],
+    "rare": ["Вино столовое красное 0,75 л", 299000, "4870000000080"],
+    "unnamed": "4870000000110"
+  }
+}

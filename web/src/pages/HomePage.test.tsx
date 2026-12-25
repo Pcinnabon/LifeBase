@@ -8,8 +8,10 @@ import {
   type UserResponse,
 } from '@/api/generated'
 import { hideToast } from '@/components/toastStore'
+import { SECTIONS } from '@/sections'
 import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
 import { CALENDAR_TODAY, demoEntry, fakeCalendar } from '@/test/fakeCalendar'
+import { fakeExpenses } from '@/test/fakeExpenses'
 import { combine } from '@/test/fakePrograms'
 import { demoReminder, demoWaiting, fakeReminders } from '@/test/fakeReminders'
 import { demoTitle } from '@/test/fakeTitles'
@@ -184,6 +186,39 @@ describe('the main task', () => {
     ).toBeInTheDocument()
   })
 
+  it.each(SECTIONS)(
+    'leads to its section by the line over it: $id',
+    async ({ id, path }) => {
+      const kinds = {
+        health: 'health.weight',
+        expenses: 'expenses.statement',
+        workouts: null,
+        watchlist: 'watchlist.watching',
+      }
+      const kind = kinds[id]
+      const reminder =
+        kind && (id === 'watchlist' ? watching : demoReminder(kind))
+      const { router } = open(
+        { enabled_sections: [id] },
+        fakeReminders(reminder ? [reminder] : []),
+        fakeWorkouts([demoToday()]),
+        cinema(),
+        fakeWeights(),
+        fakeExpenses(),
+      )
+      const events = userEvent.setup()
+      const hero = await waitFor(() => {
+        const found = document.querySelector<HTMLElement>('[data-hero]')
+        expect(found).not.toBeNull()
+        return within(found!)
+      })
+      const [line] = hero.getAllByRole('link')
+      expect(line).toHaveAttribute('href', path)
+      await events.click(line)
+      await waitFor(() => expect(router.state.location.pathname).toBe(path))
+    },
+  )
+
   it('is never the weight without the Health section', async () => {
     const { calls } = open(
       onlyWorkouts,
@@ -319,6 +354,11 @@ describe('an invitation to a watchlist', () => {
       expect(
         await screen.findByRole('heading', { name: 'Movie night' }),
       ).toBeInTheDocument()
+      // The section it is about cannot be opened yet.
+      expect(
+        screen.queryByRole('link', { name: /^Watchlist invitation/ }),
+      ).not.toBeInTheDocument()
+      expect(screen.getByText('Watchlist invitation')).toBeInTheDocument()
       unmount()
     }
   })

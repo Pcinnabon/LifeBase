@@ -1,0 +1,875 @@
+"""The section Expenses through the API: statements, what the section learns, receipts,
+products, categories, the overview. Made-up data from seed/expenses."""
+
+import json
+import uuid
+from collections.abc import Callable, Iterator
+from datetime import date, timedelta
+from typing import Any
+
+import httpx2
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import update
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.cli.load_demo_expenses import main as load_demo_expenses
+from app.core.config import REPO_ROOT, get_settings
+from app.core.http import get_http_client
+from app.models import ExpenseReceipt, ExpenseStatement, UserSection
+from app.models.common import utc_now
+from app.services.expenses import statements
+from app.services.expenses.statements import Operation, ParsedStatement, StatementRow
+from tests.conftest import SignedInUser
+
+SEED = REPO_ROOT / "seed" / "expenses"
+API = "/api/v1/expenses"
+LINK = "https://cabinet.wofd.kz/consumer?i=100000000001&f=010100000001&s=3964.00&t=20261224T180540"
+
+Tapes = dict[str, Any]
+
+
+@pytest.fixture
+def tapes() -> Tapes:
+    """Answers of the fiscal operator by the number of a receipt."""
+    return {"100000000001": json.loads((SEED / "receipt-wofd.json").read_text(encoding="utf-8"))}
+
+
+@pytest.fixture
+def client(make_client: Callable[[], TestClient], tapes: Tapes) -> TestClient:
+    client = make_client()
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        assert request.url.host == "cabinet.wofd.kz"
+        found = tapes.get(request.url.params["ticketNumber"])
+        if isinstance(found, int):
+            return httpx2.Response(found)
+        return httpx2.Response(200, json=found if found is not None else {"found": 0})
+
+    def fake() -> Iterator[httpx2.Client]:
+        with httpx2.Client(transport=httpx2.MockTransport(answer)) as http:
+            yield http
+
+    app = client.app
+    assert isinstance(app, FastAPI)
+    app.dependency_overrides[get_http_client] = fake
+    return client
+
+
+def upload(client: TestClient, user: SignedInUser, data: bytes) -> Any:
+    return client.post(
+        f"{API}/statements",
+        files={"file": ("statement.pdf", data, "application/pdf")},
+        headers=user.headers,
+    )
+
+
+@pytest.fixture
+def pdf() -> bytes:
+    return (SEED / "statement-freedom.pdf").read_bytes()
+
+
+@pytest.fixture
+def card(monkeypatch: pytest.MonkeyPatch) -> Callable[..., bytes]:
+    """A statement with the given rows, without drawing a PDF."""
+
+    def _card(*rows: tuple[str, int, Operation, str], currency: str = "KZT") -> bytes:
+        parsed = ParsedStatement("freedom", "Card", "1234", None, None)
+        parsed.rows = [
+            StatementRow(date.fromisoformat(day), amount, currency, kind.value, kind, details)
+            for day, amount, kind, details in rows
+        ]
+        monkeypatch.setattr(
+            "app.services.expenses.banks.parse_statements", lambda data, bank: [parsed]
+        )
+        return b"%PDF"
+
+    return _card
+
+
+def get(client: TestClient, user: SignedInUser, path: str, **params: Any) -> Any:
+    response = client.get(f"{API}/{path}", params=params, headers=user.headers)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def categories(client: TestClient, user: SignedInUser) -> dict[str, str]:
+    return {row["code"]: row["id"] for row in get(client, user, "categories")["items"]}
+
+
+def reply(client: TestClient, user: SignedInUser, key: str, code: str | None, **more: Any) -> Any:
+    body = {"key": key, "kind": "expense" if code else "transfer", **more}
+    if code:
+        body["category_id"] = categories(client, user)[code]
+    return client.post(f"{API}/answers", json=body, headers=user.headers)
+
+
+def code_of(response: Any) -> str:
+    return str(response.json()["error"]["code"])
+
+
+PURCHASE, TRANSFER, INCOMING = Operation.PURCHASE, Operation.TRANSFER, Operation.INCOMING
+
+
+def test_a_statement_is_read_and_added_once(
+    client: TestClient, user_a: SignedInUser, pdf: bytes
+) -> None:
+    first = upload(client, user_a, pdf)
+    assert first.status_code == 201
+    [statement] = first.json()["statements"]
+    assert statement["last_digits"] == "1234"
+    assert (statement["period_first"], statement["period_last"]) == ("2026-12-01", "2026-12-24")
+    assert (statement["added"], statement["repeated"], statement["unread"]) == (24, 0, 0)
+    assert statement["totals_match"] is True
+    assert first.json()["to_review"] == 20
+
+    # The section turned on by itself.
+    me = client.get("/api/v1/auth/me", headers=user_a.headers).json()
+    assert "expenses" in me["enabled_sections"]
+
+    [again] = upload(client, user_a, pdf).json()["statements"]
+    assert (again["added"], again["repeated"]) == (0, 24)
+    assert get(client, user_a, "transactions")["total"] == 24
+    assert get(client, user_a, "statements")["total"] == 2
+
+
+def test_only_statements_are_read(client: TestClient, user_a: SignedInUser) -> None:
+    assert code_of(upload(client, user_a, b"not a pdf")) == "statement_unknown"
+    assert code_of(upload(client, user_a, b"%PDF-1.4 broken")) == "statement_unknown"
+    big = upload(client, user_a, b"%PDF" + b"0" * statements.MAX_STATEMENT_BYTES)
+    assert (big.status_code, code_of(big)) == (413, "file_too_large")
+
+
+def test_a_locked_file_says_so(
+    client: TestClient, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def locked(data: bytes, bank: str) -> list[ParsedStatement]:
+        raise statements.StatementLockedError
+
+    monkeypatch.setattr("app.services.expenses.banks.parse_statements", locked)
+    assert code_of(upload(client, user_a, b"%PDF")) == "statement_locked"
+
+
+def test_one_answer_settles_a_shop_for_good(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-11-02", -5000, PURCHASE, "TOO BEREZKA MARKET 14 ALMATY KZ"),
+            ("2026-11-05", -7000, PURCHASE, "BEREZKA MARKET 2 ALMATY KZ"),
+            ("2026-11-06", -900, PURCHASE, "KIOSK 1 ALMATY KZ"),
+        ),
+    )
+    questions = get(client, user_a, "questions")
+    assert questions["total"] == 2
+    shop = questions["items"][0]
+    assert (shop["about"], shop["name"], shop["count"]) == ("merchant", "BEREZKA MARKET 2", 2)
+    assert shop["amount_minor"] == -12000
+    # The name speaks of food: the section offers the category, the member decides.
+    assert shop["suggested_category_id"] == categories(client, user_a)["groceries"]
+
+    answered = reply(client, user_a, shop["key"], "groceries", name="Berezka").json()
+    assert answered == {"updated": 2, "left": 1}
+
+    # The next statement does not ask.
+    result = upload(
+        client, user_a, card(("2026-12-01", -1000, PURCHASE, "BEREZKA MARKET 7 ASTANA KZ"))
+    ).json()
+    assert result["to_review"] == 0
+    row = get(client, user_a, "transactions")["items"][0]
+    assert (row["name"], row["review"]) == ("Berezka", None)
+    assert row["category_id"] == categories(client, user_a)["groceries"]
+
+    # Another answer changes what the first one settled.
+    assert reply(client, user_a, shop["key"], "home").json()["updated"] == 3
+    [rule] = get(client, user_a, "rules", q="berez")["items"]
+    assert rule["category_id"] == categories(client, user_a)["home"]
+
+    # Forgotten: asked again, what is settled stays.
+    gone = client.delete(f"{API}/rules/{rule['id']}", headers=user_a.headers)
+    assert gone.status_code == 204
+    again = upload(
+        client, user_a, card(("2026-12-02", -1000, PURCHASE, "BEREZKA MARKET 7 ASTANA KZ"))
+    ).json()
+    assert again["to_review"] == 1
+
+
+def test_an_answer_for_once_makes_no_rule(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(client, user_a, card(("2026-11-02", -5000, PURCHASE, "KIOSK KZ")))
+    key = get(client, user_a, "questions")["items"][0]["key"]
+    assert reply(client, user_a, key, "other", remember=False).json() == {"updated": 1, "left": 0}
+    assert get(client, user_a, "rules")["total"] == 0
+    assert code_of(reply(client, user_a, key, "other")) == "expense_not_found"
+    # Spending needs a category.
+    bad = client.post(
+        f"{API}/answers", json={"key": key, "kind": "expense"}, headers=user_a.headers
+    )
+    assert bad.status_code == 422
+
+
+def test_transfers_do_not_count_until_the_member_says_so(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-11-02", -5000, TRANSFER, "Anna K."),
+            ("2026-11-03", 90000, INCOMING, "Example Soft LLP"),
+            ("2026-11-04", -700, Operation.OWN, "to a deposit"),
+            ("2026-11-05", -800, Operation.CASH, "ATM"),
+            ("2026-11-06", 30, Operation.REWARD, "cashback"),
+            ("2026-11-07", -60, Operation.UNKNOWN, "for the card"),
+        ),
+    )
+    month = get(client, user_a, "overview", month="2026-11")
+    # Only the unknown operation: money that left, until the member says what it was.
+    assert (month["spent_minor"], month["income_minor"]) == (60, 30)
+    about = {row["about"]: row["key"] for row in get(client, user_a, "questions")["items"]}
+    assert set(about) == {"person", "sender", "operation"}
+
+    reply(client, user_a, about["person"], "home")
+    client.post(
+        f"{API}/answers", json={"key": about["sender"], "kind": "income"}, headers=user_a.headers
+    )
+    month = get(client, user_a, "overview", month="2026-11")
+    assert (month["spent_minor"], month["income_minor"]) == (5060, 90030)
+
+
+def test_a_purchase_in_process_becomes_final(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(client, user_a, card(("2026-11-02", -5000, Operation.PENDING, "KIOSK KZ")))
+    [row] = get(client, user_a, "transactions")["items"]
+    assert row["pending"] is True
+
+    [final] = upload(client, user_a, card(("2026-11-04", -5000, PURCHASE, "KIOSK KZ"))).json()[
+        "statements"
+    ]
+    assert (final["added"], final["repeated"]) == (0, 1)
+    [row] = get(client, user_a, "transactions")["items"]
+    assert (row["pending"], row["date"]) == (False, "2026-11-04")
+
+    # Final on the same day: the row is the same one.
+    upload(client, user_a, card(("2026-11-08", -90, Operation.PENDING, "KIOSK KZ")))
+    upload(client, user_a, card(("2026-11-08", -90, PURCHASE, "KIOSK KZ")))
+    rows = get(client, user_a, "transactions")["items"]
+    assert [row["pending"] for row in rows] == [False, False]
+
+
+def test_equal_purchases_of_one_day_are_two(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    coffee = ("2026-11-02", -500, PURCHASE, "KIOSK KZ")
+    upload(client, user_a, card(coffee))
+    [second] = upload(client, user_a, card(coffee, coffee)).json()["statements"]
+    assert (second["added"], second["repeated"]) == (1, 1)
+
+
+def test_refunds_reduce_spending(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-11-02", -5000, PURCHASE, "SHOES KZ"),
+            ("2026-11-03", 2000, Operation.REFUND, "SHOES KZ"),
+        ),
+    )
+    reply(client, user_a, "shop:shoes", "clothes")
+    month = get(client, user_a, "overview", month="2026-11")
+    assert month["spent_minor"] == 3000
+    [total] = month["categories"]
+    assert (total["category_id"], total["spent_minor"]) == (
+        categories(client, user_a)["clothes"],
+        3000,
+    )
+
+
+def test_a_receipt_joins_its_purchase_and_splits_it(
+    client: TestClient, user_a: SignedInUser, pdf: bytes
+) -> None:
+    upload(client, user_a, pdf)
+    reply(client, user_a, "shop:berezka supermarket", "groceries")
+    before = get(client, user_a, "overview", month="2026-12")
+
+    added = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    assert added.status_code == 201, added.text
+    assert added.json()["matched"] is True
+    receipt = added.json()["receipt"]
+    assert (receipt["date"], receipt["time"], receipt["total_minor"]) == (
+        "2026-12-24",
+        "18:05",
+        396400,
+    )
+    assert [item["total_minor"] for item in receipt["items"]] == [51000, 118400, 93000, 134000]
+    assert receipt["items"][2]["name"] is None
+
+    # Nothing is counted twice; the wine left the groceries.
+    after = get(client, user_a, "overview", month="2026-12")
+    assert after["spent_minor"] == before["spent_minor"]
+    codes = categories(client, user_a)
+    spent = {row["category_id"]: row["spent_minor"] for row in after["categories"]}
+    was = {row["category_id"]: row["spent_minor"] for row in before["categories"]}
+    assert spent[codes["alcohol"]] == 134000
+    assert spent[codes["groceries"]] == was[codes["groceries"]] - 134000
+    assert sum(spent.values()) == after["spent_minor"]
+
+    # The purchase is found by its category and by a product.
+    found = get(client, user_a, "transactions", category_id=codes["alcohol"])
+    assert [row["items_count"] for row in found["items"]] == [4]
+    apple = receipt["items"][1]["name"].split()[0].upper()
+    assert get(client, user_a, "transactions", q=apple)["total"] == 1
+
+    again = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    assert (again.status_code, code_of(again)) == (409, "receipt_exists")
+
+    # Without the receipt the purchase stays: the statement has it.
+    gone = client.delete(f"{API}/receipts/{receipt['id']}", headers=user_a.headers)
+    assert gone.status_code == 204
+    assert get(client, user_a, "transactions")["total"] == 24
+
+
+def test_a_receipt_waits_for_its_statement(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    added = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers).json()
+    assert added["matched"] is False
+    [question] = get(client, user_a, "questions")["items"]
+    assert question["key"] == "bin:000140000001"
+    reply(client, user_a, question["key"], "groceries")
+
+    result = upload(client, user_a, card(("2026-12-25", -396400, PURCHASE, "BEREZKA KZ"))).json()
+    # One purchase, settled already; the bank's name of the shop is learned from it.
+    assert result["to_review"] == 0
+    [row] = get(client, user_a, "transactions")["items"]
+    assert (row["source"], row["items_count"]) == ("statement", 4)
+    keys = {rule["key"] for rule in get(client, user_a, "rules")["items"]}
+    assert keys == {"bin:000140000001", "shop:berezka"}
+
+    # Taking the upload back leaves the purchase with its receipt.
+    [statement] = get(client, user_a, "statements")["items"]
+    path = f"{API}/statements/{statement['id']}"
+    assert client.delete(path, headers=user_a.headers).status_code == 204
+    assert client.delete(path, headers=user_a.headers).status_code == 404
+    [row] = get(client, user_a, "transactions")["items"]
+    assert row["source"] == "receipt"
+    details = get(client, user_a, f"transactions/{row['id']}")
+    receipt_id = details["receipt"]["id"]
+    client.delete(f"{API}/receipts/{receipt_id}", headers=user_a.headers)
+    assert get(client, user_a, "transactions")["total"] == 0
+
+
+def test_a_shop_known_by_receipts_settles_the_statements_name(
+    client: TestClient, user_a: SignedInUser, tapes: Tapes, card: Callable[..., bytes]
+) -> None:
+    client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    reply(client, user_a, "bin:000140000001", "groceries")
+    tapes["100000000002"] = tapes["100000000001"]
+    # The first receipt takes its row; the second row waits for a receipt of its own.
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-12-24", -396400, PURCHASE, "BEREZKA KZ"),
+            ("2026-12-26", -396400, PURCHASE, "B-MARKET KZ"),
+        ),
+    )
+    assert get(client, user_a, "questions")["total"] == 1
+    second = LINK.replace("i=100000000001", "i=100000000002")
+    added = client.post(f"{API}/receipts", json={"url": second}, headers=user_a.headers).json()
+    assert added["matched"] is True
+    assert get(client, user_a, "questions")["total"] == 0
+    assert "shop:b market" in {rule["key"] for rule in get(client, user_a, "rules")["items"]}
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.test/consumer?i=1&f=010100000001&t=20261224T180540",
+        "https://cabinet.wofd.kz.example.test/consumer?i=1&f=010100000001&t=20261224T180540",
+        "https://cabinet.wofd.kz/consumer?i=1&f=010100000001",
+        "https://cabinet.wofd.kz/consumer?i=1&f=010100000001&t=20261399T180540",
+        "file://cabinet.wofd.kz/consumer?i=1&f=010100000001&t=20261224T180540",
+        "http://[cabinet.wofd.kz",
+    ],
+)
+def test_only_links_of_known_operators_are_asked(
+    client: TestClient, user_a: SignedInUser, url: str
+) -> None:
+    response = client.post(f"{API}/receipts", json={"url": url}, headers=user_a.headers)
+    assert (response.status_code, code_of(response)) == (400, "receipt_link_unknown")
+
+
+@pytest.mark.parametrize(
+    ("answer", "status", "code"),
+    [
+        ({"found": 0}, 404, "receipt_missing"),
+        (404, 404, "receipt_missing"),
+        (502, 503, "receipt_unavailable"),
+        (["other"], 503, "receipt_unavailable"),
+        ({"found": 1}, 503, "receipt_unavailable"),
+        ({"found": 1, "ticket": [{"text": "a new layout"}]}, 503, "receipt_unavailable"),
+        (
+            {"found": 1, "ticket": [{"text": "*****"}, {"text": "-----"}]},
+            503,
+            "receipt_unavailable",
+        ),
+    ],
+)
+def test_the_operator_can_fail(
+    client: TestClient,
+    user_a: SignedInUser,
+    tapes: Tapes,
+    answer: Any,
+    status: int,
+    code: str,
+) -> None:
+    tapes["100000000001"] = answer
+    response = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    assert (response.status_code, code_of(response)) == (status, code)
+
+
+def test_a_product_is_named_once(client: TestClient, user_a: SignedInUser, tapes: Tapes) -> None:
+    client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    [unnamed] = get(client, user_a, "questions")["products"]
+    assert unnamed["total_minor"] == 93000
+    path = f"{API}/products/{unnamed['product_id']}"
+    named = client.patch(
+        path,
+        json={"name": "Nectar", "category_id": categories(client, user_a)["groceries"]},
+        headers=user_a.headers,
+    )
+    assert named.json()["name"] == "Nectar"
+    assert get(client, user_a, "questions")["products"] == []
+
+    # The next receipt with the same bar code knows it.
+    tapes["100000000002"] = tapes["100000000001"]
+    second = LINK.replace("i=100000000001", "i=100000000002")
+    receipt = client.post(f"{API}/receipts", json={"url": second}, headers=user_a.headers).json()
+    assert receipt["receipt"]["items"][2]["name"] == "Nectar"
+    product = get(client, user_a, f"products/{unnamed['product_id']}")
+    assert (product["purchases"], product["spent_minor"]) == (2, 186000)
+    assert len(product["history"]) == 2
+
+    emptied = client.patch(path, json={"category_id": None}, headers=user_a.headers)
+    assert emptied.json()["category_id"] is None
+
+
+def test_products_are_listed_and_merged(client: TestClient, user_a: SignedInUser) -> None:
+    client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    page = get(client, user_a, "products", period="all")
+    assert page["total"] == 4
+    assert [item["spent_minor"] for item in page["items"]] == [134000, 118400, 93000, 51000]
+    wine, apples, unnamed, drink = page["items"]
+    codes = categories(client, user_a)
+    assert get(client, user_a, "products", period="all", category_id=codes["alcohol"])["total"] == 1
+    assert get(client, user_a, "products", period="all", q=apples["name"][:4])["total"] == 1
+    assert get(client, user_a, "products", period="month")["limit"] == 50
+
+    merged = client.post(
+        f"{API}/products/{unnamed['id']}/merge",
+        json={"other_id": drink["id"]},
+        headers=user_a.headers,
+    ).json()
+    assert (merged["name"], merged["spent_minor"]) == (drink["name"], 144000)
+    assert get(client, user_a, "products", period="all")["total"] == 3
+    lost = client.get(f"{API}/products/{drink['id']}", headers=user_a.headers)
+    assert lost.status_code == 404
+    itself = client.post(
+        f"{API}/products/{wine['id']}/merge",
+        json={"other_id": wine["id"]},
+        headers=user_a.headers,
+    )
+    assert itself.status_code == 404
+
+
+def manual(client: TestClient, user: SignedInUser, **values: Any) -> Any:
+    body = {"date": "2026-11-05", "amount_minor": 1500, "name": "Bazaar", **values}
+    return client.post(f"{API}/transactions", json=body, headers=user.headers)
+
+
+def test_manual_transactions(client: TestClient, user_a: SignedInUser) -> None:
+    created = manual(client, user_a, note="apples")
+    assert created.status_code == 201
+    row = created.json()
+    assert (row["amount_minor"], row["source"], row["cash"]) == (-1500, "manual", True)
+    path = f"{API}/transactions/{row['id']}"
+    changed = client.patch(
+        path,
+        json={"kind": "income", "amount_minor": 2000, "date": "2026-11-06", "note": ""},
+        headers=user_a.headers,
+    ).json()
+    assert (changed["amount_minor"], changed["date"], changed["note"]) == (2000, "2026-11-06", None)
+    back = client.patch(path, json={"kind": "expense"}, headers=user_a.headers).json()
+    assert back["amount_minor"] == -2000
+
+    tomorrow = str(date.today() + timedelta(days=2))
+    assert code_of(manual(client, user_a, date=tomorrow)) == "expense_future_date"
+    late = client.patch(path, json={"date": tomorrow}, headers=user_a.headers)
+    assert code_of(late) == "expense_future_date"
+    stranger = manual(client, user_a, category_id=str(uuid.uuid4()))
+    assert code_of(stranger) == "expense_category_not_found"
+
+    assert get(client, user_a, "transactions", without_category=True)["total"] == 1
+    assert get(client, user_a, "transactions", kind="income")["total"] == 0
+    assert get(client, user_a, "transactions", month="2026-10")["total"] == 0
+    assert get(client, user_a, "transactions", q="%")["total"] == 0
+    assert client.delete(path, headers=user_a.headers).status_code == 204
+    assert client.get(path, headers=user_a.headers).status_code == 404
+
+
+def test_a_correction_can_teach(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-11-02", -5000, PURCHASE, "KIOSK KZ"),
+            ("2026-11-03", -6000, PURCHASE, "KIOSK KZ"),
+            ("2026-11-04", -9000, TRANSFER, "Anna K."),
+        ),
+    )
+    person, second, first = get(client, user_a, "transactions")["items"]
+    codes = categories(client, user_a)
+    path = f"{API}/transactions/{first['id']}"
+    once = client.patch(path, json={"category_id": codes["fun"]}, headers=user_a.headers).json()
+    assert once["review"] is None
+    assert get(client, user_a, "questions")["total"] == 2
+
+    client.patch(
+        path,
+        json={"category_id": codes["cafes"], "name": "Kiosk", "remember": True},
+        headers=user_a.headers,
+    )
+    assert get(client, user_a, f"transactions/{second['id']}")["category_id"] == codes["cafes"]
+    assert get(client, user_a, "transactions", key="shop:kiosk")["total"] == 2
+    client.patch(
+        f"{API}/transactions/{person['id']}",
+        json={"kind": "transfer", "remember": True},
+        headers=user_a.headers,
+    )
+    rules = {rule["about"]: rule["name"] for rule in get(client, user_a, "rules")["items"]}
+    assert rules == {"merchant": "Kiosk", "person": "Anna K"}
+
+    fixed = client.patch(path, json={"amount_minor": 1}, headers=user_a.headers)
+    assert code_of(fixed) == "expense_field_not_editable"
+    details = get(client, user_a, f"transactions/{first['id']}")
+    assert (details["account_name"], details["account_digits"]) == ("Card", "1234")
+
+
+def test_categories(client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]) -> None:
+    assert len(categories(client, user_a)) == 16
+    created = client.post(
+        f"{API}/categories",
+        json={"name": "Hobby", "icon": "tools", "limit_minor": 500000},
+        headers=user_a.headers,
+    )
+    assert created.status_code == 201
+    hobby = created.json()
+    path = f"{API}/categories/{hobby['id']}"
+    twin = client.post(f"{API}/categories", json={"name": "HOBBY"}, headers=user_a.headers)
+    assert (twin.status_code, code_of(twin)) == (409, "expense_category_exists")
+    renamed = client.patch(
+        path, json={"name": "Hobbies", "icon": "study"}, headers=user_a.headers
+    ).json()
+    assert (renamed["name"], renamed["icon"], renamed["limit_minor"]) == (
+        "Hobbies",
+        "study",
+        500000,
+    )
+    groceries = categories(client, user_a)["groceries"]
+    taken = client.patch(
+        f"{API}/categories/{groceries}", json={"name": "hobbies"}, headers=user_a.headers
+    )
+    assert code_of(taken) == "expense_category_exists"
+
+    # A limit shows before anything is spent.
+    [total] = get(client, user_a, "overview")["categories"]
+    assert (total["category_id"], total["spent_minor"]) == (hobby["id"], 0)
+
+    upload(client, user_a, card(("2026-11-02", -5000, PURCHASE, "YARN KZ")))
+    client.post(
+        f"{API}/answers",
+        json={"key": "shop:yarn", "kind": "expense", "category_id": hobby["id"]},
+        headers=user_a.headers,
+    )
+    # Without the category its shop is a question again.
+    assert client.delete(path, headers=user_a.headers).status_code == 204
+    assert get(client, user_a, "questions")["items"][0]["key"] == "shop:yarn"
+    assert get(client, user_a, "rules")["total"] == 0
+    assert code_of(client.delete(path, headers=user_a.headers)) == "expense_category_not_found"
+
+
+def test_as_many_categories_as_allowed(
+    make_client: Callable[[], TestClient], user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MAX_EXPENSE_CATEGORIES", "16")
+    response = make_client().post(
+        f"{API}/categories", json={"name": "One more"}, headers=user_a.headers
+    )
+    assert code_of(response) == "expense_category_limit_reached"
+
+
+def test_the_overview_compares_fairly(client: TestClient, user_a: SignedInUser) -> None:
+    empty = get(client, user_a, "overview")
+    assert empty["empty"] is True
+    assert (empty["currency"], empty["before_minor"], len(empty["months"])) == ("KZT", None, 1)
+
+    today = date.today()
+    this = today.replace(day=1)
+    previous = (this - timedelta(days=1)).replace(day=1)
+    manual(client, user_a, date=str(this), amount_minor=700)
+    manual(client, user_a, date=str(previous), amount_minor=1000)
+    late = this - timedelta(days=1)
+    manual(client, user_a, date=str(late), amount_minor=50)
+    manual(client, user_a, date=str(this), amount_minor=300, currency="USD")
+    now = get(client, user_a, "overview")
+    assert now["spent_minor"] == 700
+    # The last day of the month before counts only when this month is as far.
+    assert now["before_minor"] == (1050 if today.day >= late.day else 1000)
+    assert now["days"][0] == 700
+    assert [row["spent_minor"] for row in now["months"]] == [1050, 700]
+    assert now["other_currencies"] == [{"currency": "USD", "spent_minor": 300}]
+    assert now["empty"] is False
+
+
+def test_monthly_payments_are_noticed(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-08-31", -3000, PURCHASE, "MUSIC KZ"),
+            ("2026-09-30", -3000, PURCHASE, "MUSIC KZ"),
+            ("2026-10-31", -3200, PURCHASE, "MUSIC KZ"),
+            # Often, not monthly.
+            ("2026-10-01", -500, PURCHASE, "KIOSK KZ"),
+            ("2026-10-08", -500, PURCHASE, "KIOSK KZ"),
+            ("2026-10-15", -500, PURCHASE, "KIOSK KZ"),
+        ),
+    )
+    [payment] = get(client, user_a, "overview", month="2026-10")["recurring"]
+    assert (payment["name"], payment["amount_minor"]) == ("MUSIC", 3200)
+    assert payment["next_date"] == "2026-11-30"
+
+
+def test_nobody_else_reaches_the_records(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, pdf: bytes
+) -> None:
+    upload(client, user_a, pdf)
+    added = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers).json()
+    reply(client, user_a, "shop:city taxi", "transport")
+    receipt = added["receipt"]
+    row = receipt["transaction_id"]
+    product = receipt["items"][0]["product_id"]
+    category = categories(client, user_a)["transport"]
+    rule = get(client, user_a, "rules")["items"][0]["id"]
+    statement = get(client, user_a, "statements")["items"][0]["id"]
+
+    for path in ("transactions", "statements", "rules", "products", "questions"):
+        assert get(client, user_b, path)["total"] == 0
+    assert get(client, user_b, "questions")["products"] == []
+    overview = get(client, user_b, "overview", month="2026-12")
+    assert (overview["empty"], overview["spent_minor"], overview["questions"]) == (True, 0, 0)
+
+    own = manual(client, user_b).json()["id"]
+    mine = get(client, user_b, "categories")["items"][0]["id"]
+    refused = [
+        client.get(f"{API}/transactions/{row}", headers=user_b.headers),
+        client.patch(f"{API}/transactions/{row}", json={"note": "x"}, headers=user_b.headers),
+        client.delete(f"{API}/transactions/{row}", headers=user_b.headers),
+        client.patch(
+            f"{API}/transactions/{own}", json={"category_id": category}, headers=user_b.headers
+        ),
+        client.delete(f"{API}/receipts/{receipt['id']}", headers=user_b.headers),
+        client.delete(f"{API}/statements/{statement}", headers=user_b.headers),
+        client.delete(f"{API}/rules/{rule}", headers=user_b.headers),
+        client.get(f"{API}/products/{product}", headers=user_b.headers),
+        client.patch(f"{API}/products/{product}", json={"name": "x"}, headers=user_b.headers),
+        client.post(
+            f"{API}/products/{product}/merge",
+            json={"other_id": receipt["items"][1]["product_id"]},
+            headers=user_b.headers,
+        ),
+        client.patch(f"{API}/categories/{category}", json={"name": "x"}, headers=user_b.headers),
+        client.delete(f"{API}/categories/{category}", headers=user_b.headers),
+        client.post(
+            f"{API}/answers",
+            json={"key": "shop:azs sever n", "kind": "expense", "category_id": category},
+            headers=user_b.headers,
+        ),
+        client.post(
+            f"{API}/answers",
+            json={"key": "shop:azs sever n", "kind": "expense", "category_id": mine},
+            headers=user_b.headers,
+        ),
+    ]
+    assert [response.status_code for response in refused] == [404] * len(refused)
+    assert get(client, user_a, "transactions")["total"] == 24
+    assert get(client, user_a, f"transactions/{row}")["note"] is None
+
+
+def test_sellers(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    today = date.today()
+    recent, old = str(today), str(today - timedelta(days=200))
+    upload(
+        client,
+        user_a,
+        card(
+            (recent, -5000, PURCHASE, "BEREZKA MARKET 14 ALMATY KZ"),
+            (recent, -7001, PURCHASE, "BEREZKA MARKET 2 ALMATY KZ"),
+            (recent, 1000, Operation.REFUND, "BEREZKA MARKET 2 ALMATY KZ"),
+            (old, -9000, PURCHASE, "KIOSK KZ"),
+            (recent, -4000, TRANSFER, "Anna K."),
+            (recent, -60, Operation.UNKNOWN, "for the card"),
+        ),
+    )
+    upload(client, user_a, card((recent, -99, PURCHASE, "KIOSK KZ"), currency="USD"))
+    # A person is not a seller, even when the money was spending.
+    person = next(
+        one for one in get(client, user_a, "questions")["items"] if one["about"] == "person"
+    )
+    reply(client, user_a, person["key"], "home")
+
+    # Branches are one seller; other currencies come last.
+    month = get(client, user_a, "sellers")["items"]
+    assert [(one["currency"], one["spent_minor"], one["purchases"]) for one in month] == [
+        ("KZT", 11001, 2),
+        ("USD", 99, 1),
+    ]
+    assert month[0]["average_minor"] == 6000
+    everything = get(client, user_a, "sellers", period="all")
+    assert (everything["total"], everything["items"][1]["name"]) == (3, "KIOSK")
+    assert get(client, user_a, "sellers", period="all", q="berez")["total"] == 1
+
+    # The same name joins them, and the purchase leads to its seller.
+    reply(client, user_a, "shop:berezka market", "groceries", name="Kiosk")
+    reply(client, user_a, "shop:kiosk", "groceries", name="KIOSK")
+    [joined, _] = get(client, user_a, "sellers", period="all")["items"]
+    assert (joined["spent_minor"], joined["purchases"]) == (20001, 3)
+    assert joined["category_id"] == categories(client, user_a)["groceries"]
+    details = get(client, user_a, f"sellers/{joined['id']}")
+    assert (details["first_date"], details["last_date"]) == (old, recent)
+    assert len(details["history"]) == 4
+    assert details["months"][-1] == {"month": recent[:7], "spent_minor": 11001}
+    assert details["months"][0]["spent_minor"] == 9000
+    assert (details["products"], details["addresses"]) == ([], [])
+    first = get(client, user_a, f"transactions/{details['history'][0]['id']}")
+    assert first["seller_id"] == joined["id"]
+    moved = get(client, user_a, "transactions", key=person["key"])["items"][0]
+    assert get(client, user_a, f"transactions/{moved['id']}")["seller_id"] is None
+
+    # Another member sees nothing of it.
+    assert get(client, user_b, "sellers", period="all")["total"] == 0
+    path = f"{API}/sellers/{joined['id']}"
+    assert client.get(path, headers=user_b.headers).status_code == 404
+
+
+def test_what_a_seller_sold(client: TestClient, user_a: SignedInUser) -> None:
+    client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    manual(client, user_a, name="Bazaar")
+    found = get(client, user_a, "sellers", period="all")["items"]
+    assert [one["spent_minor"] for one in found] == [396400, 1500]
+    details = get(client, user_a, f"sellers/{found[0]['id']}")
+    assert [one["spent_minor"] for one in details["products"]] == [134000, 118400, 93000, 51000]
+    assert len(details["addresses"]) == 1
+    assert details["history"][0]["items_count"] == 4
+
+
+def test_the_same_receipt_of_two_members(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    for user in (user_a, user_b):
+        response = client.post(f"{API}/receipts", json={"url": LINK}, headers=user.headers)
+        assert response.status_code == 201
+
+
+def test_a_receipt_of_a_refund_and_of_an_answered_purchase(
+    client: TestClient, user_a: SignedInUser, tapes: Tapes, card: Callable[..., bytes]
+) -> None:
+    upload(client, user_a, card(("2026-12-24", -396400, PURCHASE, "BEREZKA KZ")))
+    reply(client, user_a, "shop:berezka", "groceries", remember=False)
+    added = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers).json()
+    assert added["matched"] is True
+    # The answer was for once, but the receipt names the shop: it is known from now on.
+    [rule] = get(client, user_a, "rules")["items"]
+    assert rule["key"] == "bin:000140000001"
+
+    # Another purchase of the same shop, not answered yet, settles by its receipt.
+    upload(client, user_a, card(("2026-12-25", -396400, PURCHASE, "B-14 KZ")))
+    tapes["100000000002"] = tapes["100000000001"]
+    second = LINK.replace("i=100000000001", "i=100000000002")
+    client.post(f"{API}/receipts", json={"url": second}, headers=user_a.headers)
+    assert get(client, user_a, "questions")["total"] == 0
+
+
+def test_demo_months(
+    client: TestClient,
+    db_session: Session,
+    user_a: SignedInUser,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    engine = db_session.get_bind()
+    assert isinstance(engine, Engine)
+    factory = sessionmaker(bind=engine)
+    email = user_a.user.email
+    settings = get_settings()
+    production = settings.model_copy(update={"app_env": "production"})
+    assert load_demo_expenses([email], factory, production) == 1
+    assert load_demo_expenses(["nobody@example.test"], factory, settings) == 1
+    assert load_demo_expenses([email], factory, settings) == 0
+    assert "transactions and" in capsys.readouterr().out
+    assert load_demo_expenses([email], factory, settings) == 1
+
+    month = get(client, user_a, "overview")
+    assert len(month["months"]) == 6
+    assert month["recurring"]
+    # Old enough for the reminders on Today.
+    assert reminders(client, user_a) == ["expenses.receipts", "expenses.statement"]
+    assert get(client, user_a, "questions")["total"] == 5
+    assert len(get(client, user_a, "questions")["products"]) == 1
+
+
+def reminders(client: TestClient, user: SignedInUser) -> list[str]:
+    page = client.get("/api/v1/reminders/today", headers=user.headers).json()
+    return sorted(one["kind"] for one in page["items"] if one["section"] == "expenses")
+
+
+def test_reminders_of_receipts_and_statements(
+    client: TestClient,
+    db_session: Session,
+    user_a: SignedInUser,
+    user_b: SignedInUser,
+    pdf: bytes,
+) -> None:
+    client.patch("/api/v1/auth/me", json={"enabled_sections": ["expenses"]}, headers=user_a.headers)
+    # The empty section asks for the first statement itself.
+    assert reminders(client, user_a) == []
+    upload(client, user_a, pdf)
+    # Statements are here, receipts are not.
+    assert reminders(client, user_a) == ["expenses.receipts"]
+    client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    assert reminders(client, user_a) == []
+
+    # Both long ago, the section has been on for longer.
+    ago = utc_now() - timedelta(days=60)
+    for model in (ExpenseReceipt, ExpenseStatement, UserSection):
+        db_session.execute(update(model).values(created_at=ago))
+    db_session.commit()
+    assert reminders(client, user_a) == ["expenses.receipts", "expenses.statement"]
+    assert reminders(client, user_b) == []
+    # Somebody else's upload closes nothing.
+    upload(client, user_b, pdf)
+    assert reminders(client, user_a) == ["expenses.receipts", "expenses.statement"]

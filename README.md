@@ -27,6 +27,15 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Body weight with an optional goal, a chart for a month, a quarter, a year or all time, and the history of records.
 - A reminder on the home page and before a workout, only while today's weight is missing.
 
+**Expenses** (personal data, a test version)
+- Bank statements in PDF become transactions; repeated uploads add nothing twice, and the file is not kept. Freedom Bank is known; for any other bank an AI assistant of your choice makes a template by the steps on the page, and you see what it reads before saving.
+- What the section does not recognize (a shop, a person, an operation) it asks about once and remembers for that member.
+- Receipts by their QR code show what a purchase was made of, so spending can be seen by a single product and its price over time.
+- Photos of any receipts, one or many, through an AI assistant of your choice: LifeBase gives the request, reads the answer and shows it before saving.
+- Reminders on the home page: when there were no new receipts for a week, and to upload a statement every week, two weeks or month from a day you choose. Each can be put off or turned off.
+- Shops: how much and how often is spent at each one, by month, and what was bought there.
+- A month's overview: categories with limits, days, monthly payments, income; cash can be written down by hand: what for and, if you like, where, with suggestions from earlier entries.
+
 **Assistant**
 - Manage data with plain-language commands, e.g. "mark the last 5 days as sick".
 - Uses the same API as the apps, with confirmation for bulk actions and an operation log.

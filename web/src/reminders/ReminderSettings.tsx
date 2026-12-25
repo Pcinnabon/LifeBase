@@ -5,6 +5,7 @@ import {
   useListReminders,
   useUpdateReminder,
   type ReminderResponse,
+  type Section as SectionId,
 } from '@/api/generated'
 import { Block, Row, RowButton } from '@/components/Block'
 import { PageLoading } from '@/components/PageLoading'
@@ -103,6 +104,73 @@ function ReminderSettingRow({
   )
 }
 
+/** The ones on a schedule apart from the ones after an event. */
+function Rhythms({
+  reminders,
+  today,
+}: {
+  reminders: ReminderResponse[]
+  today: string
+}) {
+  const { t: r } = useTranslation('reminders')
+  return RHYTHMS.map((rhythm) => {
+    const items = reminders.filter((one) => rhythmOf(one) === rhythm)
+    return items.length > 0 ? (
+      <Block
+        key={rhythm}
+        rows
+        heading={
+          <div className="grid gap-1 pt-3 pb-1">
+            <h2 className="font-sans text-base/5.5 font-bold tracking-normal">
+              {r(`${rhythm}.title`)}
+            </h2>
+            <p className="text-sm/5 font-semibold text-muted-foreground">
+              {r(`${rhythm}.text`)}
+            </p>
+          </div>
+        }
+      >
+        {items.map((reminder) => (
+          <ReminderSettingRow
+            key={reminder.kind}
+            reminder={reminder}
+            today={today}
+          />
+        ))}
+      </Block>
+    ) : null
+  })
+}
+
+/** The reminders of one section, for its own settings. */
+export function SectionReminders({ section }: { section: SectionId }) {
+  const { t } = useTranslation()
+  const { t: r } = useTranslation('reminders')
+  const { data, isError, refetch } = useListReminders()
+  if (!data) {
+    return isError ? (
+      <Summary
+        alert
+        art={<UnavailableArt />}
+        title={r('failed')}
+        text={r('failedText')}
+      >
+        <Button onClick={() => void refetch()}>{t('common.retry')}</Button>
+      </Summary>
+    ) : (
+      <PageLoading shape="cards" />
+    )
+  }
+  return (
+    <Rhythms
+      reminders={data.items.filter(
+        (one) => one.section === section && REMINDER_KINDS[one.kind],
+      )}
+      today={data.today}
+    />
+  )
+}
+
 /** The panel of the profile: the reminders of every section, the ones on a schedule apart
  * from the ones after an event. */
 export function RemindersPanel({ heading }: PanelProps) {
@@ -138,33 +206,7 @@ export function RemindersPanel({ heading }: PanelProps) {
       <Block heading={heading}>
         <p className="text-sm/5 text-muted-foreground">{r('text')}</p>
       </Block>
-      {RHYTHMS.map((rhythm) => {
-        const items = known.filter((one) => rhythmOf(one) === rhythm)
-        return items.length > 0 ? (
-          <Block
-            key={rhythm}
-            rows
-            heading={
-              <div className="grid gap-1 pt-3 pb-1">
-                <h2 className="font-sans text-base/5.5 font-bold tracking-normal">
-                  {r(`${rhythm}.title`)}
-                </h2>
-                <p className="text-sm/5 font-semibold text-muted-foreground">
-                  {r(`${rhythm}.text`)}
-                </p>
-              </div>
-            }
-          >
-            {items.map((reminder) => (
-              <ReminderSettingRow
-                key={reminder.kind}
-                reminder={reminder}
-                today={data.today}
-              />
-            ))}
-          </Block>
-        ) : null
-      })}
+      <Rhythms reminders={known} today={data.today} />
     </>
   )
 }

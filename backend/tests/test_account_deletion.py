@@ -1,9 +1,10 @@
 """Account deletion with a grace period. Made-up demo values only."""
 
 import io
+import json
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cli.load_demo_expenses import SEED_FILE as EXPENSES
+from app.cli.load_demo_expenses import fill as fill_expenses
 from app.cli.manage_users import main as manage_users
 from app.core.storage import LocalFileStorage, get_storage
 from app.models import (
@@ -387,6 +390,14 @@ def test_purge_removes_all_of_the_users_data(
     weight = "/api/v1/reminders/health.weight"
     client.patch(weight, json={"repeat": "weekly"}, headers=user_a.headers)
     client.put(f"{weight}/answer", json={"answer": "later"}, headers=user_a.headers)
+    # Expenses: a bank of their own, a statement, answers, receipts with products.
+    template = json.loads(EXPENSES.with_name("template-other.json").read_text(encoding="utf-8"))
+    client.post("/api/v1/expenses/banks", json={"template": template}, headers=user_a.headers)
+    demo = json.loads(EXPENSES.read_text(encoding="utf-8"))
+    account = reload(db_session, user_a.user.id)
+    assert account is not None
+    fill_expenses(db_session, account, demo, date(2026, 12, 24))
+    db_session.commit()
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
     assert len(list(files.root.rglob("*.webp"))) == 3

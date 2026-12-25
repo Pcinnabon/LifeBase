@@ -8,6 +8,7 @@ import {
   type ProgramDocument,
 } from '@/api/generated'
 import { Block, Row } from '@/components/Block'
+import { CopyButton } from '@/components/CopyButton'
 import { Lead } from '@/components/Lead'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
@@ -26,7 +27,6 @@ import {
 import { useRefreshWorkouts } from '../cache'
 import { draftOf } from '../editor/draft'
 import { scheduleText } from '../format'
-import { CopyButton } from './CopyButton'
 import { handoverOf, type Handover } from './handover'
 import { mistakesRequest, mistakeText } from './mistakes'
 import { NewScheduleSheet } from './NewScheduleSheet'

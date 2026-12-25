@@ -26,7 +26,9 @@ export function CopyButton({
     <Button
       {...props}
       onClick={() => {
-        navigator.clipboard.writeText(text).then(
+        // Without HTTPS a browser has no clipboard at all: that is a refusal too.
+        const copying = async () => navigator.clipboard.writeText(text)
+        copying().then(
           () => {
             setCopied(text)
             onCopied?.()

@@ -45,7 +45,9 @@
     "watchlist": "Set up watchlists",
     "watchlistText": "Create a list or accept an invitation",
     "health": "Set up health",
-    "healthText": "Log your first weight"
+    "healthText": "Log your first weight",
+    "expenses": "Set up expenses",
+    "expensesText": "Upload the first statement"
   },
   "choose": "Choose your sections",
   "chooseText": "Tasks from your enabled sections will appear here.",

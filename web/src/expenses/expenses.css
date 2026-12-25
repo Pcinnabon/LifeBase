@@ -1,0 +1,66 @@
+/* The section Expenses: how much of a limit is gone, and spending by day and month. */
+.meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-variant);
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tone);
+}
+.meter[data-over] i {
+  background: var(--error);
+}
+
+.money-bars {
+  display: grid;
+  gap: 8px;
+}
+.money-bars > b {
+  color: var(--on-surface-variant);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+.money-bars > div {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 112px;
+  border-top: 1px dashed var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.money-bars :is(i, a) {
+  display: flex;
+  flex: 1;
+  align-items: end;
+  min-width: 0;
+  height: 100%;
+}
+/* The whole column can be tapped, not only its filled part. */
+.money-bars :is(i, a)::after {
+  content: '';
+  width: 100%;
+  max-width: 48px;
+  height: var(--part);
+  margin: 0 auto;
+  border-radius: 4px 4px 0 0;
+  background: var(--tone);
+}
+.money-bars a:not([aria-current]) {
+  opacity: 0.55;
+}
+.money-bars a:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.money-bars p {
+  display: flex;
+  justify-content: space-between;
+}
+.money-bars small {
+  color: var(--on-surface-variant);
+  font-size: 0.8125rem;
+}

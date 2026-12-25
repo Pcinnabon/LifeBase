@@ -66,7 +66,7 @@ def _sign(claims: dict[str, object], key: str = TEST_SECRET_KEY, alg: str = "HS2
         pytest.param(
             lambda c: _sign(c, key="another-secret-key-0123456789-abcdef"), id="wrong-key"
         ),
-        pytest.param(lambda c: jwt.encode(c, None, algorithm="none"), id="alg-none"),
+        pytest.param(lambda c: jwt.encode(c, "", algorithm="none"), id="alg-none"),
         pytest.param(lambda c: _sign({**c, "aud": "someone-else"}), id="wrong-audience"),
         pytest.param(lambda c: _sign({**c, "exp": utc_now() - timedelta(seconds=1)}), id="expired"),
         pytest.param(lambda c: _sign({**c, "sid": str(uuid.uuid4())}), id="unknown-session"),

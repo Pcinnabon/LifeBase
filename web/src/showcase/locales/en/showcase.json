@@ -53,7 +53,8 @@
     "brand": "Brand",
     "watchlist": "Watchlist",
     "workouts": "Workouts",
-    "health": "Health"
+    "health": "Health",
+    "expenses": "Expenses"
   },
   "demo": {
     "name": "Alex",
@@ -452,7 +453,8 @@
       "brand": "Home, Sections, the profile and sign-in.",
       "watchlist": "Movies, series and anime to watch together.",
       "workouts": "Programs, practices, sets and statistics.",
-      "health": "Body weight and its goal; sleep later."
+      "health": "Body weight and its goal; sleep later.",
+      "expenses": "Statements, receipts, products and limits."
     }
   },
   "frame": {

@@ -1,5 +1,5 @@
 import { ClipboardPaste, Download, FileUp } from 'lucide-react'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import {
@@ -12,15 +12,16 @@ import {
   type RequestResults,
 } from '@/api/generated'
 import { Block } from '@/components/Block'
+import { CopyButton } from '@/components/CopyButton'
 import { LoadFailed } from '@/components/LoadFailed'
-import { NoteField } from '@/components/NoteField'
 import { PageLoading } from '@/components/PageLoading'
+import { PasteSheet } from '@/components/PasteSheet'
+import { Step } from '@/components/Step'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -30,7 +31,6 @@ import { openerOf } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { downloadText } from '@/lib/download'
 import { NEW_PREVIEW, programAddress, PROGRAMS } from '../addresses'
-import { CopyButton } from './CopyButton'
 import type { Handover } from './handover'
 import { problemText } from './mistakes'
 
@@ -100,31 +100,6 @@ function Assistant({
         <PageLoading shape="rows" />
       )}
     </Page>
-  )
-}
-
-function Step({
-  number,
-  title,
-  text,
-  children,
-}: {
-  number: number
-  title: string
-  text?: string
-  children?: ReactNode
-}) {
-  return (
-    <li className="step">
-      <span aria-hidden="true">{number}</span>
-      <div>
-        <h2>{title}</h2>
-        {text ? <p className="text-muted-foreground">{text}</p> : null}
-        {children ? (
-          <div className="grid gap-2 pt-1 md:flex md:flex-wrap">{children}</div>
-        ) : null}
-      </div>
-    </li>
   )
 }
 
@@ -285,6 +260,10 @@ function Steps({
       ) : null}
       {open === 'paste' ? (
         <PasteSheet
+          title={s('assistant.paste')}
+          text={s('assistant.pasteText')}
+          label={s('assistant.pasteLabel')}
+          submit={s('assistant.check')}
           pending={check.isPending}
           error={check.error}
           onCheck={load}
@@ -350,68 +329,6 @@ function Inside({
             <Button variant="ghost">{t('common.close')}</Button>
           </DialogClose>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** A field, not the clipboard: every browser lets a person paste, few let a page read. */
-function PasteSheet({
-  pending,
-  error,
-  onCheck,
-  onClose,
-}: {
-  pending: boolean
-  error: unknown
-  onCheck: (text: string) => void
-  onClose: () => void
-}) {
-  const { t } = useTranslation()
-  const { t: s } = useTranslation('workouts')
-  const [text, setText] = useState('')
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <DialogContent sheet>
-        <form
-          noValidate
-          className="grid grid-cols-[minmax(0,1fr)] gap-4"
-          onSubmit={(event: FormEvent) => {
-            event.preventDefault()
-            if (text.trim() && !pending) onCheck(text)
-          }}
-        >
-          <DialogTitle>{s('assistant.paste')}</DialogTitle>
-          <DialogDescription>{s('assistant.pasteText')}</DialogDescription>
-          <NoteField
-            label={s('assistant.pasteLabel')}
-            value={text}
-            autoFocus
-            spellCheck={false}
-            className="max-h-60 min-h-28 pt-7 pb-3"
-            onChange={({ target }) => setText(target.value)}
-          />
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage(t, error)}
-            </p>
-          ) : null}
-          <DialogFooter>
-            <Button type="submit" disabled={!text.trim()} pending={pending}>
-              {s('assistant.check')}
-            </Button>
-            <DialogClose asChild>
-              <Button type="button" variant="ghost">
-                {t('common.cancel')}
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </form>
       </DialogContent>
     </Dialog>
   )

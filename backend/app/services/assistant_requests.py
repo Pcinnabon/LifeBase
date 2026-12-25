@@ -1,5 +1,6 @@
 """The requests a member takes to an assistant of their choice: for a first program, and
-to update a program by its results. LifeBase sends nothing itself.
+to update a program by its results. LifeBase sends nothing itself. The request to read
+receipts is in services/expenses/assistant_receipts.py.
 
 The texts are product content written once per language, like the sample programs:
 `assistant_texts/<name>.<locale>`. `format.*.md` describes the format of the answer and is
@@ -40,7 +41,7 @@ def _text(name: str, locale: Locale) -> str:
     return path.read_text("utf-8").strip()
 
 
-def _filled(name: str, locale: Locale, **parts: str) -> str:
+def filled_text(name: str, locale: Locale, **parts: str) -> str:
     text = _text(name, locale)
     for key, part in {"format_rules": _text("format.{locale}.md", locale), **parts}.items():
         text = text.replace("{{" + key + "}}", part)
@@ -48,7 +49,7 @@ def _filled(name: str, locale: Locale, **parts: str) -> str:
 
 
 def create_request(locale: Locale) -> AssistantRequest:
-    return AssistantRequest(text=_filled("create.{locale}.md", locale))
+    return AssistantRequest(text=filled_text("create.{locale}.md", locale))
 
 
 def update_request(session: Session, user: User, program: Program, today: date) -> AssistantRequest:
@@ -56,7 +57,7 @@ def update_request(session: Session, user: User, program: Program, today: date) 
     started over."""
     results = _results(session, program, today)
     return AssistantRequest(
-        text=_filled(
+        text=filled_text(
             "update.{locale}.md",
             user.locale,
             program_json=f"```json\n{_program_json(program)}\n```",

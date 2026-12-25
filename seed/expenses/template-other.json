@@ -1,0 +1,48 @@
+{
+  "format": "lifebase.bank",
+  "version": 1,
+  "bank": "Пример Банк",
+  "columns": [
+    {
+      "title": "Дата операции",
+      "holds": "date"
+    },
+    {
+      "title": "Дата проводки",
+      "holds": "other"
+    },
+    {
+      "title": "Описание",
+      "holds": "details"
+    },
+    {
+      "title": "Расход",
+      "holds": "spent"
+    },
+    {
+      "title": "Приход",
+      "holds": "received"
+    },
+    {
+      "title": "Остаток",
+      "holds": "other"
+    }
+  ],
+  "date_format": "D MMM YYYY",
+  "unsigned": "spent",
+  "currency": "KZT",
+  "account_after": "Номер счёта",
+  "operations": {
+    "Оплата": "purchase",
+    "Возврат": "refund",
+    "Перевод": "transfer",
+    "Поступление": "incoming",
+    "Снятие наличных": "cash"
+  },
+  "totals": {
+    "spent": "Итого расход",
+    "received": "Итого приход",
+    "opening": "Остаток на начало",
+    "closing": "Остаток на конец"
+  }
+}

@@ -17,8 +17,10 @@ const BUDGET = {
   // Stylesheets the first page loads. Raised from 20 in step 11.3: the new frame and the
   // drawings arrive while the old pages keep their classes until steps 11.4 and 11.5.
   initialCss: 24,
-  // Every script of the build, also pages loaded on demand (charts, editor).
-  allJs: 440,
+  // Every script of the build, also pages loaded on demand (charts, editor). Raised from
+  // 440 for the section Expenses: its pages and the QR decoder load only when opened.
+  // Raised again for this branch, which also has the invitations of 0.12 and the reminders.
+  allJs: 510,
   // Font files stored on the device by the service worker (Latin and Cyrillic).
   precachedFonts: 155,
 }
