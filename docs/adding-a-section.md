@@ -48,9 +48,12 @@ which sections a member has enabled and which setups they have completed.
 8. Reminders need no table, switch or block of the section's own. Declare its kinds as
    `REMINDERS` (backend/app/services/reminders/kinds.py explains the four triggers)
    and add them to registry.py there. The functions a kind gets only tell facts and
-   filter by the member. On the website add each kind to web/src/reminders/kinds.ts,
-   its words to locales/{en,ru}/reminders.json (a `since_last` kind also has `rule`,
-   `ask` and `reset`, which say what is counted), and `/api/v1/reminders` to what the
-   section refetches after the change that closes the reminder. `SectionReminders`
-   shows the settings also on a page of the section. The rules:
+   filter by the member; test that with a second user. Give a kind an importance: it
+   decides the place on Today until the member changes it. On the website add each kind
+   to web/src/reminders/kinds.ts, and `/api/v1/reminders` to what the section refetches
+   after the change that closes the reminder. Its words are in
+   locales/{en,ru}/reminders.json: `name`, `title` and `action` for every kind; `last`
+   and `none` for one that knows the last time; `daily` for a repeating one; `count`,
+   `rule` and `about` for a waiting one; `rule`, `ask` and `again` for a `since_last`
+   one (what is counted and what starts the count again); `due` for records. The rules:
    [backend.md](architecture/backend.md), "Reminders".
