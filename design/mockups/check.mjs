@@ -86,7 +86,7 @@ try {
         drawings.map((svg) => svg.getAnimations({ subtree: true }).length > 0),
       );
     if (
-      moving.length !== 11 ||
+      moving.length !== 14 ||
       moving.some((value) => value !== (reducedMotion === "no-preference"))
     )
       throw Error("Unexpected illustration motion: " + moving);

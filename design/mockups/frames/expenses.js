@@ -620,7 +620,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       body: choices(
         [
           ["Да, всю сумму сразу|Yes, the whole sum", "Попадёт в «Другое», категорию можно поменять|Goes to Other, you can change the category"],
-          ["Нет, запишу покупки сам|No, I’ll write purchases down", "Снятие в траты не войдёт|The withdrawal is not counted"],
+          ["Нет, запишу покупки вручную|No, I’ll write purchases down", "Снятие в траты не войдёт|The withdrawal is not counted"],
         ],
         1,
       ),

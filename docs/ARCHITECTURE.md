@@ -2,7 +2,7 @@
 
 This document is a map of the project: what each part is responsible for and why it is built this way. Day-to-day rules and conventions live in [AGENTS.md](../AGENTS.md); setup instructions are in the [README](../README.md#getting-started).
 
-> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring), the Watchlist section (shared watchlists, invites and invitations, TMDB, the website's pages, import), the Workouts section (programs, logged workouts, missed days, statistics, the program editor) and the Health section (body weight and its goal) exist, the Expenses section (statements, receipts, products) as a draft; the website installs as a PWA, shows the last loaded data offline and logs workouts without a network.
+> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring), the Watchlist section (shared watchlists, invites and invitations, TMDB, the website's pages, import), the Workouts section (programs, logged workouts, missed days, statistics, the program editor), the Health section (body weight and its goal) and the Expenses section (statements, receipts, products) exist; the website installs as a PWA, shows the last loaded data offline and logs workouts without a network.
 
 ## 1. Overview
 
@@ -11,7 +11,7 @@ LifeBase is a portal for personal and shared use. The real deployment serves a s
 - **Watchlist** (shared by invitation): users create watchlists of movies, series, cartoons and anime and invite others into them; the status is shared within a watchlist, ratings are personal.
 - **Workouts** (personal): several training programs at once, each on its own days, from a morning routine to a strength plan, logged workouts with timers, missed days and statistics.
 - **Health** (personal): body weight with an optional goal, a chart and the history.
-- **Expenses** (personal, 🚧): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
+- **Expenses** (personal, ✅): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -94,7 +94,7 @@ LifeBase/
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, rate limits
 │   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, learning, the overview)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview)
 │   │   ├── money_formats/      Words of bank statements and receipts, one file per format
 │   │   ├── program_samples/    Sample programs, one file per language
 │   │   ├── assistant_texts/    The requests a member gives to an assistant, one file per language
@@ -129,7 +129,7 @@ LifeBase/
 │       ├── profile/            The profile's panels, the choice of language and theme, avatars, feedback, upload limits
 │       ├── watchlist/          Watchlists: the pages (all lists, a list, a title, adding, editing, settings, invitations, labels), their addresses, texts and styles; entries/ holds what titles are made of (tiles, the card, filters, quick rating, the form)
 │       ├── workouts/           Workouts: today/, session/ (an open workout, its timer and result), programs/ (the list, a program, a new one, the exchange with an assistant), editor/, calendar/, stats/ and the offline outbox
-│       ├── expenses/           Expenses: the overview, transactions, shops, products, questions, uploads, receipts, categories
+│       ├── expenses/           Expenses: the overview, transactions, shops, products, questions, uploads and their corrections, banks, receipts, categories, answers
 │       ├── health/             Health: the weight with its chart, records and goal, the card on Today and the question before a workout
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop

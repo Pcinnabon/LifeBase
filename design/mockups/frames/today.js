@@ -21,6 +21,7 @@ const menu = [
   [watch, "Clapperboard"],
   [work, "Dumbbell"],
   [health, "Activity"],
+  [r("Траты", "Expenses"), "Wallet"],
   [sections, "Inbox"],
 ];
 const main = document.querySelector("main");

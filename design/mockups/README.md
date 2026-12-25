@@ -103,4 +103,4 @@ of a month.
 The boards are on the journey canvas under `EXP.*`, their notes in
 `9.26.html`. `frames/expenses.js` holds the way of a bank statement, `frames/expenses-more.js`
 everything around it. The card of the catalogue is `C1.expenses`, the reminders on Today are
-`H1.expenses`. Until the boards are approved, only they show the section in the menu.
+`H1.expenses`. The menu and the catalogue of the other boards show the section too.
