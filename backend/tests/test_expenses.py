@@ -18,13 +18,22 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.cli.load_demo_expenses import main as load_demo_expenses
 from app.core.config import REPO_ROOT, get_settings
 from app.core.http import get_http_client
-from app.models import ExpenseReceipt, ExpenseRule, ExpenseStatement, UserSection
+from app.models import (
+    ExpenseCategory,
+    ExpenseReceipt,
+    ExpenseRule,
+    ExpenseStatement,
+    User,
+    UserSection,
+)
 from app.models.common import utc_now
+from app.services.expenses import categories as categories_service
 from app.services.expenses import statements
 from app.services.expenses.statements import Operation, ParsedStatement, StatementRow
 from tests.conftest import SignedInUser
 
 SEED = REPO_ROOT / "seed" / "expenses"
+EXAMPLE = json.loads((SEED / "statement-freedom.json").read_text(encoding="utf-8"))
 API = "/api/v1/expenses"
 LINK = "https://cabinet.wofd.kz/consumer?i=100000000001&f=010100000001&s=3964.00&t=20261224T180540"
 
@@ -329,6 +338,30 @@ def test_an_answer_is_taken_back(
     assert after == before
     again = get(client, user_a, "questions")["items"]
     assert [one["key"] for one in again] == [one["key"] for one in asked]
+
+
+def test_a_question_has_the_whole_words_of_every_transfer(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    """Two people in one other bank are two questions, two transfers to one of them are one."""
+    first, second, _, again = EXAMPLE["transfers"]["to_another_bank"]
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-12-08", -40000, TRANSFER, first),
+            ("2026-12-17", -12200, TRANSFER, second),
+            ("2026-12-19", -5000, TRANSFER, again),
+        ),
+    )
+    asked = get(client, user_a, "questions")["items"]
+    assert [
+        [(one["date"], one["details"]) for one in question["transactions"]] for question in asked
+    ] == [[("2026-12-08", first), ("2026-12-19", again)], [("2026-12-17", second)]]
+    # An answer about one says nothing about the other.
+    reply(client, user_a, asked[0]["key"], None)
+    [left] = get(client, user_a, "questions")["items"]
+    assert (left["key"], left["details"]) == (asked[1]["key"], second)
 
 
 def test_transfers_to_one_person_can_differ(
@@ -1204,3 +1237,26 @@ def test_reminders_of_receipts_and_statements(
     # Somebody else's upload closes nothing.
     upload(client, user_b, pdf)
     assert reminders(client, user_a) == ["expenses.receipts", "expenses.statement"]
+
+
+def test_two_first_requests_make_one_set_of_categories(
+    db_session: Session, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The page asks for the overview and the questions at once: neither may fail."""
+    user = db_session.get_one(User, user_a.user.id)
+    look = categories_service.list_categories
+    first = [True]
+
+    def _list(session: Session, member: User) -> list[ExpenseCategory]:
+        found = look(session, member)
+        if first and not found:
+            # The other request comes in between: it has seen nothing as well.
+            first.clear()
+            with Session(db_session.get_bind()) as other:
+                categories_service.ensure_categories(other, other.get_one(User, member.id))
+                other.commit()
+        return found
+
+    monkeypatch.setattr(categories_service, "list_categories", _list)
+    codes = [row.code for row in categories_service.ensure_categories(db_session, user)]
+    assert codes == [code for code, _ in categories_service.STARTING]

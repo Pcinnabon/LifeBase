@@ -78,11 +78,63 @@ def _shop(words: dict[str, Any], details: str) -> str:
     return shorter.strip(" .,>") or name
 
 
-def _person(words: dict[str, Any], details: str, out: bool) -> str:
-    """Who was paid, or who paid."""
-    known = re.search(words["payee" if out else "payer"], details)
-    place = re.search(words["place"], details)
-    return _clean_person(known[1] if known else place[1] if place else details)
+# What tells two people apart when there is no name, or only a short one: a phone, a card, an
+# account. The numbers of contracts and of the transfer itself change every time.
+_PHONE = r"(?<!\d)(?:\+?7|8)(7\d{9})(?!\d)"
+_CARD = r"[*\u2022]+\s?(\d{4})(?!\d)"
+_ACCOUNT = r"\b(KZ[A-Z0-9]{18})\b"
+
+
+@dataclass(frozen=True)
+class Person:
+    """The other side of a transfer. The name is shown; the words and the last digits of
+    numbers recognize them next time."""
+
+    name: str
+    words: str
+    numbers: tuple[str, ...] = ()
+
+    def key(self, prefix: str) -> str:
+        return " ".join([key_of(prefix, self.words)[:200], *self.numbers])
+
+
+def _person(words: dict[str, Any], row_word: str, details: str, out: bool) -> Person:
+    """Who was paid, or who paid. To ask twice about one person is better than to take two
+    people for one."""
+    payer, payee = re.search(words["payer"], details), re.search(words["payee"], details)
+    known, other = (payee, payer) if out else (payer, payee)
+    if not known and (place := re.search(words["place"], details)):
+        name = _clean_person(place[1]) or row_word
+        return Person(name, name)
+    name = _clean_person(known[1] if known else details) or row_word
+    if known and not re.search(words["bank_name"], name, re.IGNORECASE):
+        return Person(name, name)
+    # The other side is only a bank, or nobody is named at all.
+    known_by = name
+    if known:
+        inside = re.search(words["person"], details)
+        person = _clean_person(inside[1]) if inside else ""
+        if person and not (other and not out and _is_short_for(person, other[1])):
+            name = known_by = person
+        elif purpose := re.search(words["purpose"], details):
+            # Codes are of this transfer only.
+            said = re.sub(r"\S*[\d_]\S*", " ", purpose[1])
+            known_by = f"{name} {said}"
+    ends = {
+        found[-4:]
+        for numbers in (_PHONE, _CARD, _ACCOUNT)
+        for found in re.findall(numbers, details)
+    }
+    return Person(name, known_by, tuple(sorted(ends)))
+
+
+def _is_short_for(short: str, full: str) -> bool:
+    """Whether the first is the second with the surname hidden: Anna K and Kim Anna."""
+    names = re.findall(r"[^\W\d_]+", full.lower())
+    return all(
+        any(name.startswith(part) for name in names)
+        for part in re.findall(r"[^\W\d_]+", short.lower())
+    )
 
 
 def _clean_person(text: str) -> str:
@@ -134,10 +186,10 @@ def meaning_of(bank: str, row: StatementRow) -> Meaning:
         key = key_of("word", row.word)
         return Meaning(ExpenseKind.TRANSFER, name, key, ExpenseReview.OPERATION)
     if row.operation in {Operation.TRANSFER, Operation.INCOMING, Operation.OTHER}:
-        person = _person(words, details, out) or row.word
+        person = _person(words, row.word, details, out)
         # The same friend pays and is paid: these are two questions.
         prefix, review = ("to", ExpenseReview.PERSON) if out else ("from", ExpenseReview.SENDER)
-        return Meaning(ExpenseKind.TRANSFER, cut(person, 200), key_of(prefix, person), review)
+        return Meaning(ExpenseKind.TRANSFER, cut(person.name, 200), person.key(prefix), review)
     raise AssertionError(row.operation)  # pragma: no cover
 
 
@@ -194,6 +246,7 @@ class Asked:
     id: uuid.UUID
     date: date
     amount_minor: int
+    details: str | None
 
 
 @dataclass
@@ -276,7 +329,8 @@ def list_questions(
                 last_date=group.last,
                 suggested_category_id=codes.get(hint) if hint else None,
                 transactions=[
-                    Asked(one.id, one.date, one.amount_minor) for one in rows[-MAX_ASKED:]
+                    Asked(one.id, one.date, one.amount_minor, one.details)
+                    for one in rows[-MAX_ASKED:]
                 ],
             )
         )
@@ -413,7 +467,7 @@ def _printed_name(session: Session, user: User, transaction: ExpenseTransaction)
     if about is ExpenseReview.MERCHANT:
         return cut(_shop(words, details), 200)
     if about in {ExpenseReview.PERSON, ExpenseReview.SENDER}:
-        return cut(_person(words, details, transaction.amount_minor < 0), 200)
+        return cut(_person(words, "", details, transaction.amount_minor < 0).name, 200)
     return ""
 
 

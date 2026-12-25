@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useDeleteExpenseRule,
+  useListExpenseTransactions,
   useUpdateExpenseRule,
   type ExpenseKind,
   type ExpenseRuleResponse,
 } from '@/api/generated'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { GuardedSheet } from '@/components/GuardedSheet'
+import { Skeleton } from '@/components/Skeleton'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
@@ -19,7 +21,11 @@ import { CategoryChips } from './CategoryChips'
 import { KindRows } from './KindRows'
 import { PastDialog } from './PastDialog'
 import { PickTitle } from './PickTitle'
+import { Transfers } from './Transfers'
 import { useRefreshExpenses } from './useRefreshExpenses'
+
+/** As many as one page of the list can have. */
+const LATEST = 100
 
 /** One answer: it can be changed, not only forgotten. */
 export function RuleSheet({
@@ -109,6 +115,7 @@ export function RuleSheet({
               .join(' ')}
           </p>
         </div>
+        {about === 'merchant' ? null : <Held about={rule.key} today={today} />}
         {isShop ? null : (
           <KindRows
             about={about}
@@ -176,5 +183,33 @@ export function RuleSheet({
         onConfirm={() => forget.mutate({ ruleId })}
       />
     </GuardedSheet>
+  )
+}
+
+/** The transfers an answer is about, in the words of the bank: a short name does not say
+ * who it was. */
+function Held({ about, today }: { about: string; today: string }) {
+  const { t } = useTranslation()
+  const list = useListExpenseTransactions({
+    key: about,
+    limit: LATEST,
+    offset: 0,
+  })
+  if (list.data) {
+    const { items } = list.data
+    return items.length > 0 ? (
+      <Transfers
+        transactions={items}
+        currency={items[0].currency}
+        today={today}
+      />
+    ) : null
+  }
+  return list.isError ? (
+    <p role="alert" className="text-sm text-destructive">
+      {errorMessage(t, list.error)}
+    </p>
+  ) : (
+    <Skeleton shape="rows" count={1} />
   )
 }

@@ -13601,13 +13601,26 @@
           "amount_minor": {
             "type": "integer",
             "title": "Amount Minor"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details",
+            "description": "The words of the statement."
           }
         },
         "type": "object",
         "required": [
           "id",
           "date",
-          "amount_minor"
+          "amount_minor",
+          "details"
         ],
         "title": "ExpenseAskedTransaction"
       },

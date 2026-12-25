@@ -3,6 +3,7 @@
 import uuid
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from app.models import ExpenseCategory, User
@@ -52,11 +53,17 @@ def ensure_categories(session: Session, user: User) -> list[ExpenseCategory]:
     found = list_categories(session, user)
     if found:
         return found
-    session.add_all(
-        ExpenseCategory(user_id=user.id, code=code, icon=icon, position=position)
-        for position, (code, icon) in enumerate(STARTING)
+    # A page asks for several things at once: whoever comes second finds the set made.
+    insert = postgresql.insert if session.get_bind().dialect.name == "postgresql" else sqlite.insert
+    session.execute(
+        insert(ExpenseCategory).on_conflict_do_nothing(
+            index_elements=[ExpenseCategory.user_id, ExpenseCategory.code]
+        ),
+        [
+            {"user_id": user.id, "code": code, "icon": icon, "position": position}
+            for position, (code, icon) in enumerate(STARTING)
+        ],
     )
-    session.flush()
     return list_categories(session, user)
 
 

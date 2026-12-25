@@ -14,7 +14,7 @@ Rules:
 
 Files:
 - `watchlist.json`: demo people, watchlists, entries (well-known films with their public TMDB IDs), labels and ratings.
-- `expenses/statement-freedom.json`: a made-up card statement of Freedom Bank; `make_statement.py` draws it as `statement-freedom.pdf` (needs `reportlab`, not a dependency of the project). `receipt-wofd.json`: a made-up fiscal receipt of one of its purchases.
+- `expenses/statement-freedom.json`: a made-up card statement of Freedom Bank; `make_statement.py` draws it as `statement-freedom.pdf` (needs `reportlab`, not a dependency of the project). Its `transfers` are more rows for the tests only, not in the PDF. `receipt-wofd.json`: a made-up fiscal receipt of one of its purchases.
 - `expenses/demo.json`: made-up months of spending for the section Expenses.
 
 Load into the local database (from the repository root, after applying migrations; demo people cannot sign in, so `--member` adds your own local account to the demo watchlists):

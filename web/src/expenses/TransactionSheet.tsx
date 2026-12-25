@@ -31,6 +31,7 @@ import { errorMessage } from '@/i18n/errors'
 import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
+import { BankWords } from './BankWords'
 import { ChipChoice } from './ChipChoice'
 import { Facts } from './Facts'
 import { sellerAddress } from './addresses'
@@ -231,6 +232,7 @@ function Form({
           </DialogTitle>
           <p className="text-sm/5 text-muted-foreground">{about}</p>
         </div>
+        {transaction.details ? <BankWords text={transaction.details} /> : null}
         {manual ? (
           <>
             <ManualNames

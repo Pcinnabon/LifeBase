@@ -548,6 +548,7 @@ class ExpenseAskedTransaction(BaseModel):
     id: uuid.UUID
     date: Date
     amount_minor: int
+    details: str | None = Field(description="The words of the statement.")
 
 
 class ExpenseQuestionResponse(BaseModel):

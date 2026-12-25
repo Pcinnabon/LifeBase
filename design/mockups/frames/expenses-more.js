@@ -103,6 +103,7 @@ groupOf(26, "EXP.item", "", (p) => {
     form(
       "−10 000 ₸|−₸10,000",
       "Вчера · " + CARD + "|Yesterday · " + CARD,
+      note("В выписке: PEREVOD LENA K.|On the statement: PEREVOD LENA K."),
       field("Название|Name", "Лена К.|Lena K."),
       pickTitle("Считать тратой?|Count it as spending?"),
       choices([
@@ -564,11 +565,11 @@ groupOf(26, "EXP.rules", "EXP.settings", (p) => {
     ) +
     panel(
       ...[
-        ["Cart", "Зелёная лавка|Green Shop", shop],
-        ["Coffee", "Кофейня «Утро»|Morning Cafe", "Кафе и рестораны|Cafes and restaurants"],
-        ["Swap", "Лена К.|Lena K.", "Не считать|Not counted"],
-        ["Plus", "Марат С.|Marat S.", "Доход|Income"],
-      ].map(([glyph, name, detail]) => operation(glyph, name, detail, "", "EXP.rules.one")),
+        ["Cart", "Зелёная лавка|Green Shop", shop, "EXP.rules.one"],
+        ["Coffee", "Кофейня «Утро»|Morning Cafe", "Кафе и рестораны|Cafes and restaurants", "EXP.rules.one"],
+        ["Swap", "Лена К.|Lena K.", "Не считать|Not counted", "EXP.rules.person"],
+        ["Plus", "Марат С.|Marat S.", "Доход|Income", "EXP.rules.person"],
+      ].map(([glyph, name, detail, to]) => operation(glyph, name, detail, "", to)),
     );
   p("", title, () => page());
   // An answer can be changed, not only forgotten.
@@ -579,6 +580,28 @@ groupOf(26, "EXP.rules", "EXP.settings", (p) => {
       note("Ответ дан 12 мая. По нему разложено 11 операций.|Answered on May 12. It has sorted 11 transactions."),
       category(0),
       go("Сохранить|Save", "EXP.rules.past"),
+      del("Забыть ответ|Forget the answer", "EXP.rules.forget"),
+      ghost("Отмена|Cancel", "EXP.rules"),
+    ),
+  );
+  // An answer about a person has the transfers in the words of the bank.
+  p("person", title, () =>
+    sheet(
+      "EXP.rules",
+      "Лена К.|Lena K.",
+      note("Ответ дан 12 мая. По нему разложено 2 операции.|Answered on May 12. It has sorted 2 transactions."),
+      row("27 мая|May 27", "−20 000 ₸|−₸20,000"),
+      note("PEREVOD LENA K.|PEREVOD LENA K."),
+      row("12 мая|May 12", "−25 000 ₸|−₸25,000"),
+      note("PEREVOD LENA K. PODAROK|PEREVOD LENA K. PODAROK"),
+      choices(
+        [
+          ["Да, это трата|Yes, it is spending", "", "EXP.rules.person"],
+          ["Нет, не считать|No, do not count it", "Свой счёт, в долг, вернули долг|Your own account, a loan, a loan paid back", "EXP.rules.person"],
+        ],
+        1,
+      ),
+      inert("Сохранить|Save"),
       del("Забыть ответ|Forget the answer", "EXP.rules.forget"),
       ghost("Отмена|Cancel", "EXP.rules"),
     ),

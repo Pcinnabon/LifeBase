@@ -172,6 +172,48 @@ describe('questions', () => {
     })
   })
 
+  it('show the whole words of the statement before any answer', async () => {
+    const words = (phone: string) =>
+      `Payer: Alex T. Payee: Another Bank Purpose: Name: Anna K.. Phone: ${phone}`
+    const { events } = openExpenses(PAGE, {
+      transactions: [
+        { ...toAnna(1, '2026-12-20', -10000), details: words('0001') },
+        { ...toAnna(2, '2026-12-12', -20000), details: words('0002') },
+      ],
+    })
+    await findTitle('2 transfers to “Anna K”: count them as spending?')
+    expect(screen.getByText(words('0001'))).toBeInTheDocument()
+    expect(screen.getByText(words('0002'))).toBeInTheDocument()
+
+    // Apart, each has its own words, line by line.
+    await events.click(button(/^They differ/))
+    expect(await screen.findByText('1 of 2')).toBeInTheDocument()
+    expect(screen.getAllByRole('term').map((one) => one.textContent)).toEqual([
+      'Payer: ',
+      'Payee: ',
+      'Purpose: Name: ',
+      'Phone: ',
+    ])
+    expect(screen.getByText('Anna K..')).toBeInTheDocument()
+    expect(screen.getByText('0001')).toBeInTheDocument()
+    await events.click(button('Skip'))
+    expect(await screen.findByText('0002')).toBeInTheDocument()
+    expect(screen.queryByText('0001')).not.toBeInTheDocument()
+  })
+
+  it('say once what is the same on every line of the statement', async () => {
+    openExpenses(PAGE, {
+      transactions: [
+        { ...toAnna(1, '2026-12-20', -10000), details: 'TRANSFER ANNA' },
+        { ...toAnna(2, '2026-12-12', -20000), details: 'TRANSFER ANNA' },
+      ],
+    })
+    expect(
+      await screen.findByText('On the statement: TRANSFER ANNA'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('TRANSFER ANNA')).not.toBeInTheDocument()
+  })
+
   it('show the first of many transfers, and the rest on demand', async () => {
     const { events } = openExpenses(PAGE, {
       transactions: Array.from({ length: 7 }, (_, index) =>
@@ -360,9 +402,23 @@ describe('answers', () => {
           answered_at: '2026-12-20T10:00:00Z',
         },
       ],
+      transactions: [
+        { ...toAnna(1, '2026-12-20', -10000), details: 'PHONE 0001' },
+        {
+          ...toAnna(2, '2026-12-12', -20000),
+          key: 'to:anna k 0002',
+          details: 'PHONE 0002',
+        },
+      ],
     })
     await events.click(await findButton(/Anna K.*Not counted/))
     const sheet = within(await screen.findByRole('dialog'))
+    // Who it was, in the words of the bank.
+    expect(
+      await sheet.findByText('On the statement: PHONE 0001'),
+    ).toBeInTheDocument()
+    expect(sheet.getByText('−₸100')).toBeInTheDocument()
+    expect(sheet.queryByText('−₸200')).not.toBeInTheDocument()
     await events.click(
       sheet.getByRole('button', { name: /^Yes, it is spending/ }),
     )

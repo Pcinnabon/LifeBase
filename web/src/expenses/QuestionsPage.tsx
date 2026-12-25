@@ -69,6 +69,8 @@ export function QuestionsPage() {
                 count: 1,
                 amount_minor: one.amount_minor,
                 last_date: one.date,
+                // Its own words, not those of the latest one.
+                details: one.details,
                 transactions: [one],
               },
               alone: true,

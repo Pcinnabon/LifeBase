@@ -574,13 +574,14 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       n: 1,
       name: "3 перевода «Лена К.»: считать тратой?|3 transfers to “Lena K.”: count them as spending?",
       detail: "−60 000 ₸ за май|−₸60,000 in May",
+      // The words of the bank stand under every transfer, before any answer.
       body:
         [
-          ["4 мая|May 4", "−15 000 ₸|−₸15,000"],
-          ["12 мая|May 12", "−25 000 ₸|−₸25,000"],
-          ["27 мая|May 27", "−20 000 ₸|−₸20,000"],
+          ["4 мая|May 4", "−15 000 ₸|−₸15,000", "PEREVOD LENA K. DOLG"],
+          ["12 мая|May 12", "−25 000 ₸|−₸25,000", "PEREVOD LENA K. PODAROK"],
+          ["27 мая|May 27", "−20 000 ₸|−₸20,000", "PEREVOD LENA K."],
         ]
-          .map(([day, value]) => row(day, value))
+          .map(([day, value, bank]) => row(day, value) + note(bank + "|" + bank))
           .join("") +
         choices([...kinds, ["Они разные|They differ", "Спросить о каждом отдельно|Ask about each one", "EXP.sort.transfer"]]),
       save: false,

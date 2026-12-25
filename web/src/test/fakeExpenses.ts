@@ -361,6 +361,7 @@ export function fakeExpenses(
         id: one.id,
         date: one.date,
         amount_minor: one.amount_minor,
+        details: one.details,
       }
       if (known) {
         known.count += 1
@@ -813,6 +814,7 @@ export function fakeExpenses(
           .filter(
             (one) =>
               (!month || one.date.startsWith(month)) &&
+              (!query.get('key') || one.key === query.get('key')) &&
               (!kind ||
                 one.kind === kind ||
                 (kind === 'expense' && one.kind === 'refund')) &&

@@ -793,6 +793,7 @@ flow(
   "Поправить свой ответ",
   "EXP.settings EXP.rules EXP.rules.one EXP.rules.past EXP.rules.changed",
   "EXP.rules.one|Забыть ответ|EXP.rules.forget",
+  "EXP.rules|Ответ о человеке|EXP.rules.person",
   "EXP.rules|Не нашлось|EXP.rules.nothing",
   "EXP.rules|Ответов ещё нет|EXP.rules.empty",
 );

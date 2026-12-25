@@ -7,12 +7,13 @@ import {
   type ExpenseKind,
   type ExpenseQuestionResponse,
 } from '@/api/generated'
-import { Block, Row } from '@/components/Block'
+import { Block } from '@/components/Block'
 import { Field } from '@/components/Field'
 import { Lead } from '@/components/Lead'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
+import { BankWords } from './BankWords'
 import { useCategories } from './categories'
 import { CategoryChips } from './CategoryChips'
 import { recentDayText } from './days'
@@ -20,11 +21,10 @@ import { KindRows } from './KindRows'
 import { moneyText, monthName } from './money'
 import { PickTitle } from './PickTitle'
 import { Remember } from './Remember'
+import { Transfers } from './Transfers'
 
 const NAME_MAX = 200
 const NOTE_MAX = 500
-/** Rows of one question at once; the rest is behind "Show more". */
-const FIRST = 5
 
 /** One question with its answer. A shop is asked what it sells; a transfer, money that
  * came and cash are asked whether they count at all. */
@@ -144,11 +144,13 @@ export function Question({
           {detail}
         </Lead>
         {isSeveral ? (
-          <Several question={question} today={today} />
+          <Transfers
+            transactions={transactions}
+            currency={currency}
+            today={today}
+          />
         ) : question.details ? (
-          <p className="text-sm/5 break-words text-muted-foreground">
-            {s('questions.bank', { text: question.details })}
-          </p>
+          <BankWords text={question.details} />
         ) : null}
         {isSold ? null : (
           <KindRows
@@ -225,47 +227,6 @@ export function Question({
           </Button>
         </div>
       </Block>
-    </div>
-  )
-}
-
-/** The same person several times: when and how much. */
-function Several({
-  question: { transactions, currency },
-  today,
-}: {
-  question: ExpenseQuestionResponse
-  today: string
-}) {
-  const { t, i18n } = useTranslation('expenses')
-  const [all, setAll] = useState(false)
-  return (
-    <div className="grid gap-1">
-      <div className="divide-y divide-(--outline-variant)">
-        {transactions.slice(0, all ? undefined : FIRST).map((one) => (
-          <Row
-            key={one.id}
-            className="min-h-12"
-            title={recentDayText(one.date, today, i18n.language)}
-            value={
-              <b className="text-base font-semibold text-foreground">
-                {moneyText(one.amount_minor, currency, i18n.language, {
-                  signed: true,
-                })}
-              </b>
-            }
-          />
-        ))}
-      </div>
-      {transactions.length > FIRST && !all ? (
-        <Button
-          variant="ghost"
-          className="md:justify-self-start"
-          onClick={() => setAll(true)}
-        >
-          {t('list.more')}
-        </Button>
-      ) : null}
     </div>
   )
 }

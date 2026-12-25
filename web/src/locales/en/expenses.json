@@ -65,6 +65,7 @@
     "times_other": "{{count}} transactions",
     "inMonth": "{{sum}} in {{month}}",
     "bank": "On the statement: {{text}}",
+    "bankWords": "On the statement:",
     "choose": "Choose a category",
     "whatFor": "What for",
     "name": "What to call it",

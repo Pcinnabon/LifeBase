@@ -2,6 +2,7 @@
 the bank come from seed/expenses and app/money_formats: the tests hold none."""
 
 import json
+import re
 from datetime import date
 from typing import Any
 
@@ -11,7 +12,7 @@ from app.core.config import REPO_ROOT
 from app.models import ExpenseKind, ExpenseReview
 from app.services.expenses import statements
 from app.services.expenses.formats import cut, hint_category, hint_product, key_of, load_format
-from app.services.expenses.learning import meaning_of
+from app.services.expenses.learning import Meaning, meaning_of
 from app.services.expenses.ofd import ReceiptUnavailableError, parse_wofd
 from app.services.expenses.statements import (
     LineProblem,
@@ -339,6 +340,44 @@ def test_money_to_oneself_is_a_transfer() -> None:
     assert (own.kind, own.review) == (ExpenseKind.TRANSFER, None)
     other = meaning_of("freedom", row(Operation.OTHER, -100, "** 12345678"))
     assert (other.name, other.review) == ("word", ExpenseReview.PERSON)
+
+
+def _other_sides(rows: str, amount: int = -100) -> list[Meaning]:
+    operation = Operation.TRANSFER if amount < 0 else Operation.INCOMING
+    return [
+        meaning_of("freedom", row(operation, amount, text)) for text in EXAMPLE["transfers"][rows]
+    ]
+
+
+def test_people_behind_one_bank_are_not_one_person() -> None:
+    """A transfer to another bank names that bank as the payee, the person is in the purpose."""
+    first, second, namesake, again = _other_sides("to_another_bank")
+    assert first.name == namesake.name == again.name != second.name
+    assert len(first.name.split()) == 2 and "." not in first.name
+    # The phone tells namesakes apart, however it begins.
+    assert first.key == again.key
+    assert len({first.key, second.key, namesake.key}) == 3
+    assert {one.review for one in (first, second, namesake)} == {ExpenseReview.PERSON}
+    # Without a person the purpose decides: the same payment every month is one question.
+    loan, again, deposit = _other_sides("to_a_bank_itself")
+    assert loan.key == again.key != deposit.key
+    assert first.name not in loan.name
+
+
+def test_money_from_another_bank() -> None:
+    sender, unnamed = _other_sides("from_another_bank", 100)
+    [person, *_] = _other_sides("to_another_bank")
+    assert (sender.name, sender.review) == (person.name, ExpenseReview.SENDER)
+    # The name in the purpose is the member's own: who sent it the statement does not say.
+    assert unnamed.name != sender.name and unnamed.key != sender.key
+    assert re.search(WORDS["bank_name"], unnamed.name, re.IGNORECASE)
+
+
+def test_a_phone_or_a_card_tells_people_without_names_apart() -> None:
+    found = _other_sides("by_number")
+    assert len({one.key for one in found}) == 4
+    # The key holds the end of the number only.
+    assert [(one.key or "")[-5:] for one in found] == [" 0001", " 0002", " 1234", " 5678"]
 
 
 def test_a_shop_is_its_name_without_the_place() -> None:

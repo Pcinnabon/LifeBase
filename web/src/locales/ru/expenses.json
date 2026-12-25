@@ -77,6 +77,7 @@
     "times_other": "{{count}} операции",
     "inMonth": "{{sum}} за {{month}}",
     "bank": "В выписке: {{text}}",
+    "bankWords": "В выписке:",
     "choose": "Выберите категорию",
     "whatFor": "За что",
     "name": "Как называть",

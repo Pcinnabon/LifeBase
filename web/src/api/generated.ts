@@ -648,6 +648,8 @@ export interface ExpenseAskedTransaction {
   id: string
   date: string
   amount_minor: number
+  /** The words of the statement. */
+  details: string | null
 }
 
 export type ExpenseBankProblem =
