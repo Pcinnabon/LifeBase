@@ -20,6 +20,7 @@ import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogTitle,
@@ -29,7 +30,9 @@ import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
 import { PRODUCTS } from './addresses'
 import { CategoryChips } from './CategoryChips'
-import { moneyText, quantityText } from './money'
+import { recentDayText } from './days'
+import { moneyText, pricesText, quantityText } from './money'
+import { PickTitle } from './PickTitle'
 import { InnerPage } from './SectionPage'
 import { useRefreshExpenses } from './useRefreshExpenses'
 
@@ -106,7 +109,7 @@ function Product({
             {lowest === highest ? null : (
               <Row
                 title={t('products.range')}
-                value={`${money(lowest)} / ${money(highest)}`}
+                value={pricesText(lowest, highest, currency, language)}
               />
             )}
           </div>
@@ -117,7 +120,7 @@ function Product({
           {history.map((one, index) => (
             <Row
               key={index}
-              title={pastDayText(one.date, today, language)}
+              title={recentDayText(one.date, today, language)}
               detail={[
                 one.seller,
                 one.quantity === 1
@@ -182,6 +185,7 @@ function Edit({ product }: { product: ExpenseProductDetails }) {
           autoComplete="off"
           onChange={({ target }) => setName(target.value)}
         />
+        <PickTitle>{s('fields.category')}</PickTitle>
         <CategoryChips
           value={category}
           onChange={setCategory}
@@ -262,14 +266,19 @@ function MergeSheet({
           }}
         />
         <div className="grid">
-          {items.map(({ id, name, spent_minor, currency }) => (
+          {items.map((item) => (
             <ChoiceRow
-              key={id}
-              selected={id === other}
-              onSelect={() => setOther(id)}
-              detail={moneyText(spent_minor, currency, i18n.language)}
+              key={item.id}
+              selected={item.id === other}
+              onSelect={() => setOther(item.id)}
+              detail={[
+                item.last_seller,
+                moneyText(item.last_price_minor, item.currency, i18n.language),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             >
-              {name ?? s('products.unnamed')}
+              {item.name ?? s('products.unnamed')}
             </ChoiceRow>
           ))}
           {list.data && items.length === 0 ? (
@@ -296,8 +305,13 @@ function MergeSheet({
               }
             }}
           >
-            {s('products.merge')}
+            {s('products.mergeDo')}
           </Button>
+          <DialogClose asChild>
+            <Button variant="ghost" disabled={merge.isPending}>
+              {t('common.cancel')}
+            </Button>
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -59,6 +59,45 @@ export function monthText(month: string, language: string): string {
   return text.charAt(0).toLocaleUpperCase(language) + text.slice(1)
 }
 
+/** A month inside a sentence: "December", with the year when it is not this one. */
+export function monthName(
+  month: string,
+  today: string,
+  language: string,
+): string {
+  const [year, number] = month.split('-').map(Number)
+  const name = new Intl.DateTimeFormat(language, {
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, number - 1, 1)))
+  return month.slice(0, 4) === today.slice(0, 4) ? name : `${name} ${year}`
+}
+
+/** A month under a chart: "Dec". */
+export function shortMonth(month: string, language: string): string {
+  const text = new Intl.DateTimeFormat(language, {
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${month}-01T00:00:00Z`))
+  return text.charAt(0).toLocaleUpperCase(language) + text.slice(1, 3)
+}
+
+/** Two prices with one sign: "2 690 / 2 990 ₸". */
+export function pricesText(
+  lowest: number,
+  highest: number,
+  currency: string,
+  language: string,
+): string {
+  const [low, high] = [lowest, highest].map((minor) =>
+    moneyText(minor, currency, language),
+  )
+  const number = (text: string) => text.replace(/^\D+|\D+$/g, '')
+  return /^\d/.test(high)
+    ? `${number(low)} / ${high}`
+    : `${low} / ${number(high)}`
+}
+
 /** The month so many months away. */
 export function shiftMonth(month: string, by: number): string {
   const [year, number] = month.split('-').map(Number)

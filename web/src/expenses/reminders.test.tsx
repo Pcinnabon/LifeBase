@@ -45,15 +45,16 @@ it('Today asks for a statement and for receipts, and never tells the sum', async
     'expenses.receipts': { last_on: '2026-02-20' },
   })
   expect(
-    await screen.findByRole('heading', { name: 'Time to upload a statement' }),
+    await screen.findByRole('heading', { name: 'Upload a statement' }),
   ).toBeVisible()
-  expect(screen.getByText('Last time: February 1')).toBeVisible()
-  expect(
-    screen.getByRole('link', { name: 'Upload a statement' }),
-  ).toHaveAttribute('href', '/expenses/upload')
-  const row = screen.getByRole('link', { name: /^No new receipts/ })
+  expect(screen.getByText('The last one was uploaded February 1')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Upload' })).toHaveAttribute(
+    'href',
+    '/expenses/upload',
+  )
+  const row = screen.getByRole('link', { name: /^Add new receipts/ })
   expect(row).toHaveAttribute('href', '/expenses/add')
-  expect(row).toHaveTextContent('Last time: February 20')
+  expect(row).toHaveTextContent('The last one was added 12 days ago')
 })
 
 it('a member without receipts is not told that they are late', async () => {
@@ -71,7 +72,7 @@ it('the section shows the settings of its own reminders', async () => {
   )
   expect(await screen.findByText('Off')).toBeVisible()
   await events.click(
-    screen.getByRole('button', { name: /^Uploading a statement/ }),
+    screen.getByRole('button', { name: /^Upload a statement/ }),
   )
   const sheet = within(await screen.findByRole('dialog'))
   // Nobody has a new statement every day.
@@ -96,22 +97,22 @@ it('the wait for new receipts is chosen in words or typed in', async () => {
     return within(await screen.findByRole('dialog'))
   }
   expect(
-    await screen.findByText('After 7 days without new receipts'),
+    await screen.findByText('After 7 days without a receipt'),
   ).toBeVisible()
   const sheet = await window()
   expect(
     sheet.getByRole('group', {
-      name: 'Remind me if there are no new receipts for',
+      name: 'Remind me after no receipts for',
     }),
   ).toBeVisible()
   expect(sheet.getByRole('button', { name: '7 days' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
-  expect(sheet.getByText(/the count starts again/)).toBeVisible()
+  expect(sheet.getByText(/^The count goes from the last receipt/)).toBeVisible()
   await events.click(sheet.getByRole('button', { name: '14 days' }))
   expect(
-    await screen.findByText('After 14 days without new receipts'),
+    await screen.findByText('After 14 days without a receipt'),
   ).toBeVisible()
   expect(saved()).toEqual({ days: 14 })
 
@@ -124,7 +125,7 @@ it('the wait for new receipts is chosen in words or typed in', async () => {
   await events.clear(field)
   await events.type(field, '5{Enter}')
   expect(
-    await screen.findByText('After 5 days without new receipts'),
+    await screen.findByText('After 5 days without a receipt'),
   ).toBeVisible()
   expect(saved()).toEqual({ days: 5 })
 })

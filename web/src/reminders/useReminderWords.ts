@@ -6,6 +6,7 @@ import type {
   ReminderTrigger,
 } from '@/api/generated'
 import { agoText, dayMonthText } from '@/workouts/format'
+import { daysSince } from './dates'
 
 type Part =
   | 'name'
@@ -21,6 +22,9 @@ type Part =
   | 'about'
   | 'ask'
   | 'again'
+
+/** Longer than so many days ago, a date says more. */
+const LONG_AGO = 30
 
 /** The words of reminders: the kinds come from the server, so their keys are not known to
  * TypeScript. A test checks that every kind has them. */
@@ -48,9 +52,17 @@ export function useReminderWords() {
       ? word(kind, 'last', { day: agoText(last, today, language) })
       : word(kind, 'none')
 
+  /** What counts from the last time says how long ago that was. */
+  const pause = (one: OpenReminderResponse, today: string) => {
+    const days = one.last_on ? daysSince(one.last_on, today) : 0
+    if (days < 1 || days > LONG_AGO) return lastTime(one, today)
+    const ago = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
+    return word(one.kind, 'last', { day: ago.format(-days, 'day') })
+  }
+
   const detail = (one: OpenReminderResponse, today: string): string => {
     const byTrigger: Record<ReminderTrigger, () => string> = {
-      since_last: () => lastTime(one, today),
+      since_last: () => pause(one, today),
       repeating: () => lastTime(one, today),
       waiting: () => word(one.kind, 'count', { count: one.count ?? 0 }),
       records: () =>

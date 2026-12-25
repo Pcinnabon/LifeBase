@@ -7,20 +7,25 @@ import {
   useGetExpenseOverview,
   type ExpenseReceiptAdded,
 } from '@/api/generated'
-import { Block, Row } from '@/components/Block'
+import { Block } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { Field } from '@/components/Field'
 import { LoadFailed } from '@/components/LoadFailed'
 import { NoteField } from '@/components/NoteField'
 import { PageLoading } from '@/components/PageLoading'
+import { Summary } from '@/components/Summary'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { StatementArt } from '@/illustrations/StatementArt'
 import { useOnline } from '@/pwa/online'
 import { ASSISTANT, OVERVIEW } from './addresses'
 import { CategoryChips } from './CategoryChips'
+import { HiddenFile } from './HiddenFile'
 import { moneyText } from './money'
+import { PickTitle } from './PickTitle'
 import { InnerPage } from './SectionPage'
+import { TransactionSheet } from './TransactionSheet'
 import { useMoneyInput } from './useMoneyInput'
 import { useRefreshExpenses } from './useRefreshExpenses'
 import { useSuggestions } from './useSuggestions'
@@ -30,16 +35,25 @@ import { WhereWhat } from './WhereWhat'
 export function AddPage() {
   const { t } = useTranslation('expenses')
   const overview = useGetExpenseOverview({})
+  const [added, setAdded] = useState<ExpenseReceiptAdded | null>(null)
   return (
-    <InnerPage title={t('add.title')} back={OVERVIEW} wide>
+    <InnerPage title={t('add.title')} back={OVERVIEW} wide={!added}>
       {overview.data ? (
-        <div className="split">
-          <Receipt />
-          <Manual
+        added ? (
+          <Added
+            result={added}
             today={overview.data.today}
-            currency={overview.data.currency}
+            onMore={() => setAdded(null)}
           />
-        </div>
+        ) : (
+          <div className="split">
+            <Receipt onAdded={setAdded} />
+            <Manual
+              today={overview.data.today}
+              currency={overview.data.currency}
+            />
+          </div>
+        )
       ) : overview.isError ? (
         <LoadFailed
           error={overview.error}
@@ -52,8 +66,61 @@ export function AddPage() {
   )
 }
 
-function Receipt() {
-  const { t, i18n } = useTranslation()
+/** The receipt is in: which one, and whether a statement has its purchase. */
+function Added({
+  result: { receipt, matched },
+  today,
+  onMore,
+}: {
+  result: ExpenseReceiptAdded
+  today: string
+  onMore: () => void
+}) {
+  const { t, i18n } = useTranslation('expenses')
+  const [open, setOpen] = useState(false)
+  const count = receipt.items.length
+  return (
+    <>
+      <Summary
+        art={<StatementArt />}
+        title={t('receipt.added')}
+        caption={`${receipt.seller} · ${moneyText(receipt.total_minor, receipt.currency, i18n.language)}`}
+        text={[
+          count > 0 ? t('receipt.items', { count }) : null,
+          t(matched ? 'receipt.matched' : 'receipt.alone'),
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {matched ? (
+          <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            {t('receipt.see')}
+          </Button>
+        ) : null}
+        <Button variant={matched ? 'secondary' : 'default'} onClick={onMore}>
+          {t('receipt.more')}
+        </Button>
+        <Button asChild variant="ghost">
+          <Link to={OVERVIEW}>{t('questions.toOverview')}</Link>
+        </Button>
+      </Summary>
+      {open ? (
+        <TransactionSheet
+          id={receipt.transaction_id}
+          today={today}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  )
+}
+
+function Receipt({
+  onAdded,
+}: {
+  onAdded: (result: ExpenseReceiptAdded) => void
+}) {
+  const { t } = useTranslation()
   const { t: s } = useTranslation('expenses')
   const online = useOnline()
   const refresh = useRefreshExpenses()
@@ -61,20 +128,15 @@ function Receipt() {
   const [link, setLink] = useState('')
   const [reading, setReading] = useState(false)
   const [noCode, setNoCode] = useState(false)
-  const [added, setAdded] = useState<ExpenseReceiptAdded | null>(null)
   const add = useAddExpenseReceipt({
     mutation: {
       onSuccess: (result) => {
-        setAdded(result)
-        setLink('')
+        onAdded(result)
         return refresh()
       },
     },
   })
-  const send = (url: string) => {
-    setAdded(null)
-    add.mutate({ data: { url } })
-  }
+  const send = (url: string) => add.mutate({ data: { url } })
   const scan = async (photo: File) => {
     setReading(true)
     setNoCode(false)
@@ -92,21 +154,15 @@ function Receipt() {
     }
   }
   const pending = add.isPending || reading
-  const receipt = added?.receipt
   return (
-    <Block title={s('receipt.title')}>
+    <Block>
+      <PickTitle>{s('receipt.title')}</PickTitle>
       <p className="text-muted-foreground">{s('receipt.text')}</p>
-      <input
-        ref={file}
-        type="file"
-        hidden
+      <HiddenFile
+        input={file}
+        label={s('receipt.photo')}
         accept="image/*"
-        aria-label={s('receipt.photo')}
-        onChange={({ target }) => {
-          const [photo] = target.files ?? []
-          target.value = ''
-          if (photo) void scan(photo)
-        }}
+        onFiles={([photo]) => void scan(photo)}
       />
       <Button
         className="md:justify-self-start"
@@ -114,7 +170,7 @@ function Receipt() {
         pending={pending}
         onClick={() => file.current?.click()}
       >
-        {s('receipt.photo')}
+        {s(pending ? 'receipt.reading' : 'receipt.photo')}
       </Button>
       <form
         noValidate
@@ -131,57 +187,30 @@ function Receipt() {
           hint={s('receipt.linkHint')}
           value={link}
           autoComplete="off"
-          onChange={({ target }) => setLink(target.value)}
+          onChange={({ target }) => {
+            setLink(target.value)
+            add.reset()
+          }}
         />
-        <Button
-          type="submit"
-          variant="secondary"
-          className="md:justify-self-start"
-          disabled={!online || !link.trim()}
-          pending={pending}
-        >
-          {s('receipt.add')}
-        </Button>
+        {link.trim() ? (
+          <Button
+            type="submit"
+            variant="secondary"
+            className="md:justify-self-start"
+            disabled={!online || pending}
+          >
+            {s('receipt.add')}
+          </Button>
+        ) : null}
       </form>
-      {noCode ? (
+      {noCode || add.error ? (
         <p role="alert" className="text-sm text-destructive">
-          {s('receipt.noCode')}
+          {noCode ? s('receipt.noCode') : errorMessage(t, add.error)}
         </p>
       ) : null}
-      {add.error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errorMessage(t, add.error)}
-        </p>
-      ) : null}
-      {receipt ? (
-        <div role="status">
-          <p className="font-semibold">
-            {s('receipt.added', { seller: receipt.seller })}
-          </p>
-          <p className="text-sm/5 text-muted-foreground">
-            {s(added.matched ? 'receipt.matched' : 'receipt.alone')}
-          </p>
-          <div className="divide-y divide-(--outline-variant)">
-            {receipt.items.map((item, index) => (
-              <Row
-                key={index}
-                title={item.name ?? s('products.unnamed')}
-                value={moneyText(
-                  item.total_minor,
-                  receipt.currency,
-                  i18n.language,
-                )}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
-      <div className="grid gap-2 border-t border-(--outline-variant) pt-4">
-        <p className="text-muted-foreground">{s('receipt.assistant')}</p>
-        <Button asChild variant="secondary" className="md:justify-self-start">
-          <Link to={ASSISTANT}>{s('assistant.open')}</Link>
-        </Button>
-      </div>
+      <Button asChild variant="secondary" className="md:justify-self-start">
+        <Link to={ASSISTANT}>{s('receipt.assistant')}</Link>
+      </Button>
     </Block>
   )
 }
@@ -191,7 +220,7 @@ const KINDS = ['expense', 'income'] as const
 
 function Manual({ today, currency }: { today: string; currency: string }) {
   const { t } = useTranslation()
-  const { t: s } = useTranslation('expenses')
+  const { t: s, i18n } = useTranslation('expenses')
   const online = useOnline()
   const navigate = useNavigate()
   const refresh = useRefreshExpenses()
@@ -209,8 +238,14 @@ function Manual({ today, currency }: { today: string; currency: string }) {
   const isNamed = place.trim() !== '' || item.trim() !== ''
   const create = useCreateExpenseTransaction({
     mutation: {
-      onSuccess: () => {
-        showToast({ text: s('sheet.saved'), section: 'expenses' })
+      onSuccess: ({ name, amount_minor }) => {
+        showToast({
+          text: s('manual.saved', {
+            name: item.trim() || name,
+            sum: moneyText(Math.abs(amount_minor), currency, i18n.language),
+          }),
+          section: 'expenses',
+        })
         void navigate(OVERVIEW, { replace: true })
         return refresh()
       },
@@ -223,7 +258,8 @@ function Manual({ today, currency }: { today: string; currency: string }) {
         ? t('weight.future')
         : undefined
   return (
-    <Block title={s('manual.title')}>
+    <Block>
+      <PickTitle>{s('manual.title')}</PickTitle>
       <form
         noValidate
         className="grid gap-4"
@@ -253,7 +289,6 @@ function Manual({ today, currency }: { today: string; currency: string }) {
           value={kind}
           onChange={setKind}
         />
-        <Field {...sum.field} label={s('fields.sum')} />
         <WhereWhat
           kind={kind}
           suggestions={suggestions}
@@ -263,6 +298,7 @@ function Manual({ today, currency }: { today: string; currency: string }) {
           onItem={setItem}
           missing={checked && !isNamed}
         />
+        <Field {...sum.field} label={s('fields.sum')} />
         <Field
           type="date"
           label={s('fields.date')}
@@ -272,10 +308,13 @@ function Manual({ today, currency }: { today: string; currency: string }) {
           onChange={({ target }) => setDay(target.value)}
         />
         {kind === 'expense' ? (
-          <CategoryChips
-            value={category}
-            onChange={(id) => setChosen(id ?? undefined)}
-          />
+          <>
+            <PickTitle>{s('fields.category')}</PickTitle>
+            <CategoryChips
+              value={category}
+              onChange={(id) => setChosen(id ?? undefined)}
+            />
+          </>
         ) : null}
         <NoteField
           label={s('fields.note')}

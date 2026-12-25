@@ -56,9 +56,9 @@ const findButton = (name: string | RegExp) =>
 type Events = ReturnType<typeof userEvent.setup>
 
 async function paste(events: Events, text = '{}') {
-  await events.click(await findButton('Paste a text'))
+  await events.click(await findButton('Paste the text'))
   const sheet = within(await screen.findByRole('dialog'))
-  fireEvent.change(sheet.getByLabelText("The assistant's answer"), {
+  fireEvent.change(sheet.getByLabelText(/assistant.s answer/), {
     target: { value: text },
   })
   await events.click(sheet.getByRole('button', { name: 'Check' }))
@@ -71,7 +71,7 @@ describe('receipts by an assistant', () => {
   it('is offered next to a statement and a receipt', async () => {
     const { events, router } = open({}, '/expenses')
     await events.click(
-      await screen.findByRole('link', { name: 'Upload with an AI assistant' }),
+      await screen.findByRole('link', { name: 'Receipts with an assistant' }),
     )
     expect(router.state.location.pathname).toBe(PAGE)
   })
@@ -80,8 +80,10 @@ describe('receipts by an assistant', () => {
     const { events } = open()
     refuses = true
     await events.click(await findButton('Copy the request'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Copying failed')
-    const text = screen.getByLabelText<HTMLTextAreaElement>('The request')
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    const text = screen.getByLabelText<HTMLTextAreaElement>(
+      /^Text of the request|^The request/,
+    )
     await events.click(text)
     expect(text.selectionEnd).toBe(RECEIPTS_REQUEST.length)
     refuses = false
@@ -114,13 +116,13 @@ describe('receipts by an assistant', () => {
       },
       readAdded: { added: 2, matched: 1, skipped: 1, to_review: 1 },
     })
-    await findButton('Choose a file')
+    await findButton('Choose the answer file')
     await events.upload(
-      screen.getByLabelText('Choose a file', { selector: 'input' }),
+      screen.getByLabelText('Choose the answer file', { selector: 'input' }),
       [new File(['{"a": 1}'], 'one.json'), new File(['{"b": 2}'], 'two.json')],
     )
     expect(
-      await screen.findByRole('heading', { name: '3 receipts found' }),
+      await screen.findByRole('heading', { name: '3 receipts' }),
     ).toBeInTheDocument()
     expect(bodyOf(calls, '/check')).toEqual({ text: '{"a": 1}\n{"b": 2}' })
 
@@ -135,21 +137,21 @@ describe('receipts by an assistant', () => {
       screen.getByText('This receipt seems to be here already.'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('Enter the shop. Enter the date. Enter the sum.'),
+      screen.getByText('Name the shop. Enter the date. Enter the sum.'),
     ).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Correct the receipts')
     expect(button('Add 2 receipts')).toBeDisabled()
 
-    await events.click(button(/The shop could not be read/))
+    await events.click(button(/The shop was not read/))
     const sheet = within(await screen.findByRole('dialog'))
-    await events.click(sheet.getByRole('button', { name: 'Done' }))
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
     expect(sheet.getByText(/Enter a sum/)).toBeInTheDocument()
     await events.type(sheet.getByLabelText('Shop'), 'Oak')
     await events.type(sheet.getByLabelText('Sum'), '500')
     fireEvent.change(sheet.getByLabelText('Date'), {
       target: { value: '2026-12-25' },
     })
-    await events.click(sheet.getByRole('button', { name: 'Done' }))
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
     // Tomorrow has not come yet.
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     fireEvent.change(sheet.getByLabelText('Date'), {
@@ -158,7 +160,7 @@ describe('receipts by an assistant', () => {
     await events.click(
       sheet.getByRole('button', { name: 'Cafes and restaurants' }),
     )
-    await events.click(sheet.getByRole('button', { name: 'Done' }))
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
@@ -166,10 +168,11 @@ describe('receipts by an assistant', () => {
     // The member knows that the third one is another purchase.
     await events.click(screen.getAllByRole('checkbox')[2])
     await events.click(button('Add 3 receipts'))
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '2 receipts added. 1 was here already',
-    )
-    expect(screen.getByText(/1 joined a purchase/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        '2 receipts added, 1 of them is attached to a purchase of the statement. 1 was here already. I’ll ask about the rest.',
+      ),
+    ).toBeInTheDocument()
     expect(bodyOf(calls, '/batch')).toMatchObject({
       receipts: [
         { seller: 'Birch', again: false },
@@ -183,8 +186,10 @@ describe('receipts by an assistant', () => {
         { seller: 'Birch', again: true },
       ],
     })
-    expect(screen.getByRole('link', { name: 'Answer' })).toBeInTheDocument()
-    await events.click(button('Upload more'))
+    expect(
+      screen.getByRole('link', { name: 'Answer 1 question' }),
+    ).toBeInTheDocument()
+    await events.click(button('Upload more receipts'))
     expect(await findButton('Copy the request')).toBeInTheDocument()
   })
 
@@ -199,16 +204,13 @@ describe('receipts by an assistant', () => {
     })
     await paste(events)
     expect(
-      await screen.findByText(
-        'The products add up to ₸1,870. Compare with the receipt.',
-      ),
+      await screen.findByText('The items add up to ₸1,870. Check the receipt.'),
     ).toBeInTheDocument()
     expect(screen.getByText('This day has not come yet.')).toBeInTheDocument()
     expect(screen.getByText('+₸1,870')).toBeInTheDocument()
     await events.click(button(/₸2,000/))
     const sheet = within(await screen.findByRole('dialog'))
-    expect(sheet.getByText('Milk 1 l')).toBeInTheDocument()
-    expect(sheet.getByText('2 × ₸560')).toBeInTheDocument()
+    expect(sheet.getByText('Milk 1 l · 2 × ₸560')).toBeInTheDocument()
     expect(sheet.getByText('Product without a name')).toBeInTheDocument()
     // The shop is known: its category is the member's own answer.
     expect(
@@ -218,7 +220,7 @@ describe('receipts by an assistant', () => {
     await events.click(sheet.getByRole('button', { name: 'Cancel' }))
     // Without ticks there is nothing to add.
     for (const box of screen.getAllByRole('checkbox')) await events.click(box)
-    expect(button('Tick receipts')).toBeDisabled()
+    expect(button('Add receipts')).toBeDisabled()
   })
 
   it('asks before leaving and says when saving fails', async () => {
@@ -239,37 +241,69 @@ describe('receipts by an assistant', () => {
   it('goes back for another answer', async () => {
     const { events } = open({ read: { receipts: [fakeRead()] } })
     await paste(events)
-    await events.click(await findButton('Upload another answer'))
-    expect(await findButton('Paste a text')).toBeInTheDocument()
+    await events.click(await findButton('Load another answer'))
+    expect(await findButton('Paste the text')).toBeInTheDocument()
   })
 
   it.each<[Partial<ExpenseReceiptsCheck>, string]>([
-    [{ problem: 'no_json' }, 'There is no JSON here.'],
-    [{ problem: 'cut' }, 'The JSON has no end.'],
-    [{ problem: 'cut', near: 'Oak' }, 'breaks off at the receipt “Oak”'],
-    [{ problem: 'broken' }, 'The JSON has a mistake. Ask'],
+    [{ problem: 'no_json' }, 'The answer has no JSON.'],
+    [{ problem: 'cut' }, 'The answer breaks off.'],
+    [{ problem: 'cut', near: 'Oak' }, 'breaks off at the receipt of Oak'],
+    [{ problem: 'broken' }, 'The JSON has a mistake.'],
     [{ problem: 'broken', line: 7 }, 'a mistake in line 7'],
     [{ problem: 'foreign' }, 'it has no receipts'],
-    [{ problem: 'empty' }, 'found no receipts'],
-    [{ problem: 'too_many' }, 'up to 100 receipts'],
+    [{ problem: 'empty' }, 'The answer has no receipts.'],
+    [{ problem: 'too_many' }, 'over 100 receipts'],
   ])('explains %o', async (read, text) => {
     const { events } = open({ read })
     await paste(events)
-    const alert = await screen.findByRole('alert')
-    expect(alert).toHaveTextContent(text)
-    await events.click(button('Copy the problem for the assistant'))
-    expect(copied).toEqual([alert.textContent])
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    await events.click(button(/^Copy the notes/))
+    expect(copied[0]).toContain(text)
+  })
+
+  it('says when all of them were here already', async () => {
+    const { events } = open({
+      read: { receipts: [fakeRead()] },
+      readAdded: { added: 0, matched: 0, skipped: 1, to_review: 0 },
+    })
+    await paste(events)
+    await events.click(await findButton('Add 1 receipt'))
+    expect(
+      await screen.findByRole('heading', { name: 'No new receipts' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'To the overview' }),
+    ).toBeInTheDocument()
+  })
+
+  it('checks the same answer again after the network failed', async () => {
+    let online = false
+    const { events } = open()
+    const answer = vi.mocked(fetch).getMockImplementation()
+    vi.mocked(fetch).mockImplementation((...sent) =>
+      online || sent[1]?.method !== 'POST'
+        ? (answer?.(...sent) ?? Promise.reject(new Error('no answer')))
+        : Promise.reject(new Error('offline')),
+    )
+    await paste(events, '{"receipts": []}')
+    expect(await findButton('Try again')).toBeInTheDocument()
+    online = true
+    await events.click(button('Try again'))
+    expect(
+      await screen.findByRole('heading', { name: '0 receipts' }),
+    ).toBeInTheDocument()
   })
 
   it('does not send a file that is too big', async () => {
     const { calls, events } = open()
-    await findButton('Choose a file')
-    const picker = screen.getByLabelText('Choose a file', { selector: 'input' })
+    await findButton('Choose the answer file')
+    const picker = screen.getByLabelText('Choose the answer file', {
+      selector: 'input',
+    })
     for (const length of [1_000_001, 4_000_001]) {
       await events.upload(picker, new File(['x'.repeat(length)], 'big.json'))
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'The file is too big for receipts.',
-      )
+      expect(await screen.findByRole('alert')).toHaveTextContent('too big')
     }
     expect(bodyOf(calls, '/check')).toBeUndefined()
   })

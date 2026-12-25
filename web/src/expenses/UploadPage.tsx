@@ -1,273 +1,202 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
-  useDeleteExpenseBank,
-  useDeleteExpenseStatement,
   useListExpenseBanks,
   useListExpenseStatements,
   useUploadExpenseStatement,
   type ExpenseBankResponse,
-  type ExpenseStatementResponse,
+  type ExpenseImportResponse,
 } from '@/api/generated'
-import { Block, RowButton } from '@/components/Block'
-import { ChoiceRow } from '@/components/Choices'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
-import { Button } from '@/components/ui/button'
-import { errorMessage } from '@/i18n/errors'
-import { openedFrom } from '@/layout/goBack'
-import { useOnline } from '@/pwa/online'
-import { bankAddress, NEW_BANK, OVERVIEW } from './addresses'
+import { openerOf } from '@/layout/goBack'
+import { OVERVIEW, UPLOAD } from './addresses'
+import { FixStatement } from './FixStatement'
+import { HiddenFile, PDF } from './HiddenFile'
 import { InnerPage } from './SectionPage'
-import { accountText, periodText } from './statementText'
-import { UploadResult } from './UploadResult'
+import { UploadFailed } from './UploadFailed'
+import { UploadForm } from './UploadForm'
+import { PartlyRead, UploadResult } from './UploadResult'
 import { useRefreshExpenses } from './useRefreshExpenses'
 
-const PAGE = 20
+/** Statements shown under the form; all of them are on a page of their own. */
+const LATEST = 3
 
-/** A bank statement: whose it is, how to get it, what came of it, and the earlier ones. */
+type Step = 'result' | 'failed' | 'fix'
+
+/** What came of the last file. The file itself stays only here, in the memory of the page:
+ * the server does not keep it, so every next step sends it again. */
+type Outcome =
+  | { step: 'failed'; error: unknown }
+  | { step: 'result'; result: ExpenseImportResponse; asIs: boolean }
+
+/** The step an entry of the history stands for. */
+function stepOf(state: unknown): Step | null {
+  const step =
+    typeof state === 'object' && state !== null && 'step' in state
+      ? state.step
+      : null
+  return step === 'result' || step === 'failed' || step === 'fix' ? step : null
+}
+
+/**
+ * A bank statement, from the choice of the bank to what came of it. The steps are entries
+ * of the history at one address, so Back works as on separate pages: from a file that did
+ * not fit to the form, from the assistant to what is missing, from the result to the
+ * overview. After a reload nothing is left of them, and the page starts from the form.
+ */
 export function UploadPage() {
-  const { t: s } = useTranslation('expenses')
+  const { t } = useTranslation('expenses')
   const refresh = useRefreshExpenses()
   const banks = useListExpenseBanks()
-  const statements = useListExpenseStatements({ limit: PAGE, offset: 0 })
+  const statements = useListExpenseStatements({ limit: LATEST, offset: 0 })
   const [query, setQuery] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const upload = useUploadExpenseStatement({ mutation: { onSuccess: refresh } })
+  const input = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  // Where the form was opened from: the result takes its place in the history.
+  const [origin, setOrigin] = useState('')
+
   const items = banks.data?.items ?? []
-  const earlier = statements.data?.items ?? []
+  const latest = statements.data?.items ?? []
   // The bank asked for, or the one of the last statement: most people have one.
-  const asked = query.get('bank')
-  const bank =
-    items.find(({ id }) => id === asked) ??
-    items.find(({ name }) => name === earlier[0]?.account_name) ??
+  const bank: ExpenseBankResponse | undefined =
+    items.find(({ id }) => id === query.get('bank')) ??
+    items.find(({ name }) => name === latest[0]?.account_name) ??
     items.at(0)
-  const choose = (id: string) => {
+
+  const asked = stepOf(location.state)
+  const step =
+    outcome && (asked === outcome.step || asked === 'fix') ? asked : null
+  const here = location.pathname + location.search
+  const from = openerOf(location, '')
+
+  const toForm = () => {
     upload.reset()
-    setQuery({ bank: id }, { replace: true })
+    if (step === 'failed') void navigate(-1)
+    else void navigate(here, { replace: true, state: { from } })
   }
+  const send = (chosen: File) => {
+    if (!bank) return
+    const opener = step ? origin : from
+    if (step) toForm()
+    setOrigin(opener)
+    setFile(chosen)
+    upload.mutate(
+      { data: { file: chosen, bank: bank.id } },
+      {
+        onSuccess: (result) => {
+          setOutcome({ step: 'result', result, asIs: false })
+          void navigate(here, {
+            replace: true,
+            state: { from: opener, step: 'result' },
+          })
+        },
+        // A failure stands over the form: Back returns to it.
+        onError: (error) => {
+          setOutcome({ step: 'failed', error })
+          void navigate(here, { state: { from: UPLOAD, step: 'failed' } })
+        },
+      },
+    )
+  }
+  /** The same file once more, with the member's word that something may be missing, or
+   * with an answer of an assistant. */
+  const add = (answer: string | null, asIs: boolean) => {
+    if (!bank || !file) return
+    upload.mutate(
+      {
+        data: {
+          file,
+          bank: bank.id,
+          as_is: asIs,
+          ...(answer === null ? {} : { answer }),
+        },
+      },
+      {
+        onSuccess: (result) => {
+          setOutcome({ step: 'result', result, asIs })
+          if (step === 'fix') void navigate(-1)
+        },
+      },
+    )
+  }
+
+  const partly =
+    outcome?.step === 'result' && outcome.result.status === 'partly'
+  const isForm = step === null || (step === 'fix' && !partly)
   return (
-    <InnerPage title={s('upload.title')} back={OVERVIEW}>
+    <InnerPage
+      title={t(step === 'fix' && partly ? 'fix.title' : 'upload.title')}
+      back={step === 'failed' || step === 'fix' ? UPLOAD : OVERVIEW}
+      wide={isForm}
+      offline={t('upload.offline')}
+    >
       {banks.isError ? (
         <LoadFailed error={banks.error} onRetry={() => void banks.refetch()} />
       ) : !bank || statements.isPending ? (
         <PageLoading shape="rows" />
-      ) : (
-        <>
-          {upload.data ? <UploadResult result={upload.data} /> : null}
-          <BankChoice
-            banks={items}
-            chosen={bank.id}
-            disabled={upload.isPending}
-            onChoose={choose}
-          />
-          <Statement
-            key={bank.id}
-            bank={bank}
-            pending={upload.isPending}
-            error={upload.error}
-            onFile={(file) => upload.mutate({ data: { file, bank: bank.id } })}
-          />
-          <Uploads items={earlier} />
-        </>
-      )}
-    </InnerPage>
-  )
-}
-
-function BankChoice({
-  banks,
-  chosen,
-  disabled,
-  onChoose,
-}: {
-  banks: ExpenseBankResponse[]
-  chosen: string
-  disabled: boolean
-  onChoose: (id: string) => void
-}) {
-  const { t } = useTranslation('expenses')
-  const state = openedFrom(useLocation())
-  return (
-    <Block title={t('banks.choose')}>
-      <div
-        role="group"
-        aria-label={t('banks.choose')}
-        className="-mx-3 grid gap-1"
-      >
-        {banks.map(({ id, name, own }) => (
-          <ChoiceRow
-            key={id}
-            selected={id === chosen}
-            disabled={disabled}
-            detail={own ? t('banks.own') : undefined}
-            onSelect={() => onChoose(id)}
-          >
-            {name}
-          </ChoiceRow>
-        ))}
-      </div>
-      <div className="grid gap-2">
-        <p className="text-sm/5 text-muted-foreground">{t('banks.noneText')}</p>
-        <Button
-          asChild
-          variant="secondary"
-          className="md:justify-self-start md:px-8"
-        >
-          <Link to={NEW_BANK} state={state}>
-            {t('banks.none')}
-          </Link>
-        </Button>
-      </div>
-    </Block>
-  )
-}
-
-/** How to get a statement of the bank, and the button that uploads it. */
-function Statement({
-  bank: { id, name, own },
-  pending,
-  error,
-  onFile,
-}: {
-  bank: ExpenseBankResponse
-  pending: boolean
-  error: unknown
-  onFile: (file: File) => void
-}) {
-  const { t } = useTranslation()
-  const { t: s } = useTranslation('expenses')
-  const online = useOnline()
-  const refresh = useRefreshExpenses()
-  const state = openedFrom(useLocation())
-  const file = useRef<HTMLInputElement>(null)
-  const [deleting, setDeleting] = useState(false)
-  const remove = useDeleteExpenseBank({
-    mutation: {
-      onSuccess: () => {
-        setDeleting(false)
-        return refresh()
-      },
-    },
-  })
-  return (
-    <>
-      <Block title={s('upload.how', { bank: name })}>
-        <ol className="grid list-decimal gap-1.5 pl-5">
-          <li>{own ? s('upload.stepOwn') : s('upload.step1')}</li>
-          <li>{s('upload.step2')}</li>
-          <li>{s('upload.step3')}</li>
-        </ol>
-        <p className="text-sm/5 text-muted-foreground">{s('upload.privacy')}</p>
-        <input
-          ref={file}
-          type="file"
-          hidden
-          accept=".pdf,application/pdf"
-          aria-label={s('upload.choose')}
-          onChange={({ target }) => {
-            const [chosen] = target.files ?? []
-            target.value = ''
-            if (chosen) onFile(chosen)
-          }}
+      ) : isForm || !outcome || !file ? (
+        <UploadForm
+          banks={items}
+          bank={bank}
+          statements={latest}
+          total={statements.data?.total ?? 0}
+          reading={upload.isPending}
+          onBank={(id) =>
+            setQuery(
+              { bank: id },
+              { replace: true, state: { from }, preventScrollReset: true },
+            )
+          }
+          onFile={() => input.current?.click()}
         />
-        <Button
-          className="md:justify-self-start md:px-8"
-          disabled={!online}
-          pending={pending}
-          onClick={() => file.current?.click()}
-        >
-          {s(pending ? 'upload.reading' : 'upload.choose')}
-        </Button>
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(t, error)}
-          </p>
-        ) : null}
-        {own ? (
-          <div className="grid gap-2 md:flex">
-            <Button asChild variant="ghost">
-              <Link to={bankAddress(id)} state={state}>
-                {s('banks.change')}
-              </Link>
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={!online || pending}
-              onClick={() => {
-                remove.reset()
-                setDeleting(true)
-              }}
-            >
-              {s('banks.delete')}
-            </Button>
-          </div>
-        ) : null}
-      </Block>
-      <ConfirmDialog
-        open={deleting}
-        onOpenChange={setDeleting}
-        title={s('banks.deleteTitle', { bank: name })}
-        text={s('banks.deleteText')}
-        confirm={s('banks.delete')}
-        pending={remove.isPending}
-        error={remove.error}
-        onConfirm={() => remove.mutate({ bankId: id })}
+      ) : outcome.step === 'failed' ? (
+        <UploadFailed
+          error={outcome.error}
+          bank={bank.name}
+          onFile={() => input.current?.click()}
+          onBank={toForm}
+          onRetry={() => send(file)}
+        />
+      ) : !partly ? (
+        <UploadResult
+          result={outcome.result}
+          asIs={outcome.asIs}
+          onMore={toForm}
+        />
+      ) : step === 'fix' ? (
+        <FixStatement
+          file={file}
+          bank={bank.id}
+          result={outcome.result}
+          pending={upload.isPending}
+          error={upload.error}
+          onAdd={add}
+        />
+      ) : (
+        <PartlyRead
+          result={outcome.result}
+          pending={upload.isPending}
+          error={upload.error}
+          onFix={() => {
+            upload.reset()
+            void navigate(here, { state: { from: UPLOAD, step: 'fix' } })
+          }}
+          onAdd={() => add(null, true)}
+          onLeave={toForm}
+        />
+      )}
+      <HiddenFile
+        input={input}
+        label={t('upload.choose')}
+        accept={PDF}
+        onFiles={([chosen]) => send(chosen)}
       />
-    </>
-  )
-}
-
-/** Every upload can be taken back, with everything it added. */
-function Uploads({ items }: { items: ExpenseStatementResponse[] }) {
-  const { t, i18n } = useTranslation('expenses')
-  const online = useOnline()
-  const refresh = useRefreshExpenses()
-  const [chosen, setChosen] = useState<ExpenseStatementResponse | null>(null)
-  const [open, setOpen] = useState(false)
-  const remove = useDeleteExpenseStatement({
-    mutation: {
-      onSuccess: () => {
-        setOpen(false)
-        return refresh()
-      },
-    },
-  })
-  if (items.length === 0) return null
-  return (
-    <>
-      <Block rows title={t('upload.earlier')}>
-        {items.map((statement) => (
-          <RowButton
-            key={statement.id}
-            title={
-              periodText(statement, i18n.language) || statement.account_name
-            }
-            detail={accountText(statement)}
-            value={t('upload.rows', { count: statement.added })}
-            disabled={!online}
-            aria-haspopup="dialog"
-            onClick={() => {
-              remove.reset()
-              setChosen(statement)
-              setOpen(true)
-            }}
-          />
-        ))}
-      </Block>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={t('upload.undoTitle')}
-        text={t('upload.undoText', { count: chosen?.added ?? 0 })}
-        confirm={t('upload.undo')}
-        pending={remove.isPending}
-        error={remove.error}
-        onConfirm={() => {
-          if (chosen) remove.mutate({ statementId: chosen.id })
-        }}
-      />
-    </>
+    </InnerPage>
   )
 }

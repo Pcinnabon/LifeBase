@@ -16,6 +16,8 @@ import type {
   ExpenseReceiptsAdded,
   ExpenseReceiptsCheck,
   ExpenseRuleResponse,
+  ExpenseRuleUpdate,
+  ExpenseStatementCheck,
   ExpenseStatementResponse,
   ExpenseTransactionCreate,
   ExpenseTransactionDetails,
@@ -39,8 +41,10 @@ export interface FakeExpenses {
   products: FakeProduct[]
   rules: ExpenseRuleResponse[]
   statements: ExpenseStatementResponse[]
-  /** What the next upload brings. */
-  upload?: ExpenseImportResponse
+  /** What the next uploads bring, one after another; the last one stays. */
+  uploads?: ExpenseImportResponse[]
+  /** What an answer of an assistant finds in a statement. */
+  found?: Partial<ExpenseStatementCheck>
   banks: ExpenseBankResponse[]
   /** What the next template finds. */
   tried?: Partial<ExpenseBankCheck>
@@ -53,6 +57,7 @@ export interface FakeExpenses {
 }
 
 export const RECEIPTS_REQUEST = 'Read these receipts.'
+export const STATEMENT_REQUEST = 'Find what is missing.'
 export const BANK_REQUEST = 'Describe this statement.'
 
 export const FREEDOM: ExpenseBankResponse = {
@@ -107,6 +112,7 @@ export function fakeTransaction(
     account_digits: '1234',
     seller_id: null,
     receipt: null,
+    alike: 0,
     ...changes,
     items_count: changes.receipt?.items.length ?? 0,
   }
@@ -132,6 +138,30 @@ function item(
     category_id,
     quantity,
     total_minor,
+  }
+}
+
+/** What came of a statement: everything was read and added. */
+export function fakeImport(
+  changes: Partial<ExpenseImportResponse> = {},
+): ExpenseImportResponse {
+  return {
+    status: 'added',
+    account_name: 'Freedom Bank',
+    last_digits: ['1234'],
+    first: '2026-11-01',
+    last: '2026-11-30',
+    count: 12,
+    added: 12,
+    repeated: 0,
+    to_review: 0,
+    questions: 0,
+    gap_minor: 0,
+    currency: 'KZT',
+    lines: [],
+    lines_total: 0,
+    request: null,
+    ...changes,
   }
 }
 
@@ -203,6 +233,7 @@ export function sampleExpenses(): FakeExpenses {
         name: 'Birch',
         kind: 'expense',
         category_id: GROCERIES.id,
+        answered_at: '2026-11-12T10:00:00Z',
       },
     ],
     banks: [FREEDOM],
@@ -217,7 +248,8 @@ export function sampleExpenses(): FakeExpenses {
         added: 7,
         repeated: 0,
         unread: 0,
-        totals_match: true,
+        gap_minor: 0,
+        currency: 'KZT',
       },
     ],
     transactions: [
@@ -325,9 +357,15 @@ export function fakeExpenses(
     for (const one of data.transactions) {
       if (!one.review || !one.key) continue
       const known = found.get(one.key)
+      const asked = {
+        id: one.id,
+        date: one.date,
+        amount_minor: one.amount_minor,
+      }
       if (known) {
         known.count += 1
         known.amount_minor += one.amount_minor
+        known.transactions.push(asked)
       } else {
         found.set(one.key, {
           about: one.review,
@@ -339,35 +377,19 @@ export function fakeExpenses(
           currency: one.currency,
           last_date: one.date,
           suggested_category_id: null,
+          transactions: [asked],
         })
       }
     }
+    // What does not count without an answer goes first.
+    const last = ({ about }: ExpenseQuestionResponse) =>
+      about === 'merchant' ? 1 : 0
     return [...found.values()].sort(
-      (a, b) => Math.abs(b.amount_minor) - Math.abs(a.amount_minor),
+      (a, b) =>
+        last(a) - last(b) ||
+        Math.abs(b.amount_minor) - Math.abs(a.amount_minor),
     )
   }
-  const unnamed = () =>
-    data.products
-      .filter((product) => product.name === null)
-      .flatMap((product) => {
-        const one = data.transactions.find((found) =>
-          found.receipt?.items.some((it) => it.product_id === product.id),
-        )
-        const paid = one?.receipt?.items.find(
-          (it) => it.product_id === product.id,
-        )
-        return one?.receipt && paid
-          ? [
-              {
-                product_id: product.id,
-                seller: one.receipt.seller,
-                date: one.date,
-                total_minor: paid.total_minor,
-                currency: one.currency,
-              },
-            ]
-          : []
-      })
 
   const shift = (month: string, by: number) => {
     const [year, number] = month.split('-').map(Number)
@@ -463,8 +485,11 @@ export function fakeExpenses(
       })),
       recurring: recurring(),
       other_currencies: [],
-      questions: questions().length + unnamed().length,
+      questions: questions().length,
+      transactions: items.length,
       empty: data.transactions.length === 0,
+      last_month: data.transactions[0]?.date.slice(0, 7) ?? null,
+      statement_month: data.statements[0]?.period_last?.slice(0, 7) ?? null,
     }
   }
 
@@ -510,6 +535,7 @@ export function fakeExpenses(
     )
     if (rows.length === 0) return null
     const dates = rows.map(({ one }) => one.date).sort()
+    const [last] = rows
     return {
       id: product.id,
       name: product.name,
@@ -518,6 +544,10 @@ export function fakeExpenses(
       quantity: sum(rows.map(({ bought }) => bought.quantity)),
       purchases: rows.length,
       last_date: dates[dates.length - 1],
+      last_seller: last.one.receipt?.seller ?? last.one.name,
+      last_price_minor: Math.round(
+        last.bought.total_minor / last.bought.quantity,
+      ),
       first_date: dates[0],
       currency: 'KZT',
       rows,
@@ -614,6 +644,16 @@ export function fakeExpenses(
     name: one.name || (one.item ?? ''),
     seller_id: sellerOf(one),
     items_count: one.receipt?.items.length ?? 0,
+    alike: one.review
+      ? 0
+      : data.transactions.filter(
+          (other) =>
+            other !== one &&
+            one.key !== null &&
+            other.key === one.key &&
+            !other.review &&
+            other.category_id === one.category_id,
+        ).length,
     receipt: one.receipt && {
       ...one.receipt,
       items: one.receipt.items.map((bought) => ({
@@ -623,32 +663,51 @@ export function fakeExpenses(
     },
   })
 
-  /** Settles everything with the key, now and later. */
+  const aboutOf = (key: string) =>
+    data.transactions.find((one) => one.key === key && one.review)?.review ??
+    data.rules.find((rule) => rule.key === key)?.about ??
+    'merchant'
+  /** Settles what is open with the key, or only one of it, and remembers the answer. */
   const learn = (answer: ExpenseAnswer) => {
-    const { key, kind, category_id = null, name } = answer
-    let updated = 0
-    const rule = data.rules.find((known) => known.key === key)
-    for (const one of data.transactions) {
-      if (one.key !== key || (!one.review && !rule)) continue
+    const { key, kind, category_id = null, name, transaction_id } = answer
+    const about = aboutOf(key)
+    const open = data.transactions.filter(
+      (one) =>
+        one.key === key &&
+        one.review &&
+        (!transaction_id || one.id === transaction_id),
+    )
+    for (const one of open) {
       one.kind = kind === 'expense' && one.amount_minor > 0 ? 'refund' : kind
       one.category_id = category_id
       if (name) one.name = name
+      if (answer.note) one.note = answer.note
       one.review = null
-      updated += 1
     }
-    if (answer.remember !== false && updated > 0) {
+    if (answer.remember !== false && open.length > 0) {
       const learned = {
-        id: rule?.id ?? newId(),
-        about: 'merchant' as const,
+        id: data.rules.find((rule) => rule.key === key)?.id ?? newId(),
+        about,
         key,
-        name: name ?? key,
+        name: name ?? open[0].name,
         kind,
         category_id,
+        answered_at: `${today}T10:00:00Z`,
       }
-      data.rules = [learned, ...data.rules.filter((known) => known !== rule)]
+      data.rules = [learned, ...data.rules.filter((rule) => rule.key !== key)]
     }
-    return updated
+    return open.length
   }
+  const settledBy = ({ key, kind, category_id }: ExpenseRuleResponse) =>
+    data.transactions.filter(
+      (one) =>
+        one.key === key &&
+        !one.review &&
+        one.kind === kind &&
+        one.category_id === category_id,
+    )
+  /** How it was before every answer, to take one back. */
+  const before = new Map<string, Pick<FakeExpenses, 'transactions' | 'rules'>>()
 
   return ({ method, path, body }) => {
     const url = new URL(path, 'http://site')
@@ -734,6 +793,16 @@ export function fakeExpenses(
         )
         return json(201, details(one))
       }
+      /** The product it was found by, when nothing else of it has the words. */
+      const foundBy = (one: ExpenseTransactionDetails) => {
+        const has = (text?: string | null) =>
+          !!words && !!text?.toLowerCase().includes(words)
+        if (!words || [one.name, one.item, one.details].some(has)) return null
+        const names = one.receipt?.items.map(
+          ({ product_id }) => productOf(product_id)?.name,
+        )
+        return names?.find(has) ?? null
+      }
       const [month, kind, category] = [
         query.get('month'),
         query.get('kind'),
@@ -761,7 +830,7 @@ export function fakeExpenses(
                   ),
                 ].some((text) => text?.toLowerCase().includes(words))),
           )
-          .map(details),
+          .map((one) => ({ ...details(one), found_product: foundBy(one) })),
       )
     }
     if (what === 'transactions') {
@@ -774,9 +843,27 @@ export function fakeExpenses(
       if (method === 'PATCH') {
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends this body
         const sent = body as ExpenseTransactionUpdate
-        const { remember, amount_minor, note, item: typed, ...changes } = sent
+        const {
+          remember,
+          past,
+          amount_minor,
+          note,
+          item: typed,
+          ...changes
+        } = sent
+        const alike = past
+          ? data.transactions.filter(
+              (other) =>
+                other.key === one.key &&
+                !other.review &&
+                other.category_id === one.category_id,
+            )
+          : []
+        const { kind, category_id } = changes
+        for (const other of alike) Object.assign(other, { kind, category_id })
+        const review = one.review ?? 'merchant'
         Object.assign(one, changes, {
-          review: null,
+          ...(changes.kind ? { review: null } : {}),
           ...(typed === undefined ? {} : { item: itemOf(typed) }),
           ...(note === undefined ? {} : { note: note || null }),
           ...(amount_minor
@@ -789,7 +876,7 @@ export function fakeExpenses(
             : {}),
         })
         if (remember && one.key) {
-          one.review = 'merchant'
+          one.review = review
           learn({
             key: one.key,
             kind: one.kind === 'refund' ? 'expense' : one.kind,
@@ -801,14 +888,21 @@ export function fakeExpenses(
       return json(200, details(one))
     }
 
-    if (what === 'questions') {
-      return page(questions(), { products: unnamed() })
+    if (what === 'questions') return page(questions())
+    if (what === 'answers' && method === 'DELETE') {
+      const was = before.get(which)
+      if (!was) return missing()
+      Object.assign(data, was)
+      return gone()
     }
     if (what === 'answers') {
+      const answerId = newId()
+      const { transactions, rules } = data
+      before.set(answerId, structuredClone({ transactions, rules }))
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends this body
       const updated = learn(body as ExpenseAnswer)
       return updated > 0
-        ? json(200, { updated, left: questions().length })
+        ? json(200, { id: answerId, updated, left: questions().length })
         : missing()
     }
     if (what === 'rules') {
@@ -816,10 +910,23 @@ export function fakeExpenses(
         data.rules = data.rules.filter((rule) => rule.id !== which)
         return gone()
       }
+      const shown = (rule: ExpenseRuleResponse) => ({
+        ...rule,
+        settled: settledBy(rule).length,
+      })
+      const rule = data.rules.find((known) => known.id === which)
+      if (rule && method === 'PATCH') {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends this body
+        const { kind, category_id = null, past } = body as ExpenseRuleUpdate
+        const held = past ? settledBy(rule) : []
+        for (const one of held) Object.assign(one, { kind, category_id })
+        Object.assign(rule, { kind, category_id })
+        return json(200, { rule: shown(rule), updated: held.length })
+      }
       return page(
-        data.rules.filter(
-          ({ name }) => !words || name.toLowerCase().includes(words),
-        ),
+        data.rules
+          .filter(({ name }) => !words || name.toLowerCase().includes(words))
+          .map(shown),
       )
     }
 
@@ -940,10 +1047,46 @@ export function fakeExpenses(
       return json(200, { items: data.banks })
     }
     if (what === 'statements') {
+      if (which === 'check') {
+        return json(200, {
+          problem: null,
+          line: null,
+          mistakes: [],
+          whole: false,
+          found: [],
+          found_total: 0,
+          refused: [],
+          gap_minor: null,
+          currency: 'KZT',
+          lines: [],
+          lines_total: 0,
+          seen: '',
+          ...data.found,
+        } satisfies ExpenseStatementCheck)
+      }
       if (method === 'POST') {
-        if (!data.upload) return refused(400, 'statement_unknown')
-        data.statements = [...data.upload.statements, ...data.statements]
-        return json(201, data.upload)
+        const [result, ...rest] = data.uploads ?? []
+        if (!result) return refused(400, 'statement_unknown')
+        if (rest.length > 0) data.uploads = rest
+        if (result.status === 'added' && result.added > 0) {
+          data.statements = [
+            {
+              id: newId(),
+              created_at: `${today}T10:00:00Z`,
+              account_name: result.account_name,
+              last_digits: result.last_digits[0] ?? '',
+              period_first: result.first,
+              period_last: result.last,
+              added: result.added,
+              repeated: result.repeated,
+              unread: result.lines_total,
+              gap_minor: result.gap_minor,
+              currency: result.currency,
+            },
+            ...data.statements,
+          ]
+        }
+        return json(201, result)
       }
       if (method === 'DELETE') {
         data.statements = data.statements.filter((one) => one.id !== which)

@@ -21,6 +21,7 @@ import { useOnline } from '@/pwa/online'
 import { SETTINGS } from './addresses'
 import { CATEGORY_ICONS, useCategories, type Category } from './categories'
 import { moneyText } from './money'
+import { PickTitle } from './PickTitle'
 import { InnerPage } from './SectionPage'
 import { useMoneyInput } from './useMoneyInput'
 import { useRefreshExpenses } from './useRefreshExpenses'
@@ -52,6 +53,11 @@ export function CategoriesPage() {
               key={category.id}
               icon={category.icon}
               title={category.name}
+              detail={
+                category.source.limit_minor === null
+                  ? undefined
+                  : t('categories.limit')
+              }
               value={
                 category.source.limit_minor === null
                   ? undefined
@@ -173,6 +179,7 @@ function CategorySheet({
           label={s('categories.limit')}
           hint={s('categories.limitHint')}
         />
+        <PickTitle>{s('categories.iconTitle')}</PickTitle>
         <div
           role="group"
           aria-label={s('categories.icon')}

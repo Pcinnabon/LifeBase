@@ -1,21 +1,21 @@
 import { Package } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { useGetExpenseSeller, type ExpenseSellerDetails } from '@/api/generated'
-import { Block, Row, RowLink } from '@/components/Block'
+import { Block, Row, RowButton, RowLink } from '@/components/Block'
 import { Lead } from '@/components/Lead'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { openedFrom } from '@/layout/goBack'
 import { pastDayText } from '@/workouts/format'
-import { productAddress, SELLERS } from './addresses'
+import { ADD, productAddress, SELLERS } from './addresses'
 import { useCategories } from './categories'
-import { moneyText, monthText, quantityText } from './money'
+import { recentDayText } from './days'
+import { moneyText, monthText, quantityText, shortMonth } from './money'
 import { MoneyBars } from './MoneyBars'
 import { InnerPage } from './SectionPage'
-import { TransactionRow } from './TransactionRow'
 import { TransactionSheet } from './TransactionSheet'
 
 /** Rows shown at once, and by every "Show more". */
@@ -80,10 +80,17 @@ function Seller({
           />
           <Row
             title={t('sellers.last')}
-            value={pastDayText(seller.last_date, today, language)}
+            value={recentDayText(seller.last_date, today, language)}
           />
           {addresses.length > 0 ? (
-            <Row title={t('sellers.address')} detail={addresses.join('; ')} />
+            <Row
+              title={t('sellers.address')}
+              value={
+                <span className="block max-w-44 text-right wrap-anywhere md:max-w-100">
+                  {addresses.join('; ')}
+                </span>
+              }
+            />
           ) : null}
         </div>
       </Block>
@@ -104,8 +111,8 @@ function Seller({
                   title: `${monthText(month, language)}: ${money(spent_minor)}`,
                 }))}
                 names={[
-                  monthText(months[0].month, language),
-                  monthText(months[months.length - 1].month, language),
+                  shortMonth(months[0].month, language),
+                  shortMonth(months[months.length - 1].month, language),
                 ]}
               />
             </Block>
@@ -133,6 +140,11 @@ function Products({
     return (
       <Block title={t('sellers.products')}>
         <p className="text-muted-foreground">{t('sellers.noProducts')}</p>
+        <Button asChild variant="secondary" className="md:justify-self-start">
+          <Link to={ADD} state={state}>
+            {t('sellers.addReceipt')}
+          </Link>
+        </Button>
       </Block>
     )
   }
@@ -195,12 +207,29 @@ function History({
           ) : null
         }
       >
-        {history.slice(0, shown).map((transaction) => (
-          <TransactionRow
-            key={transaction.id}
-            transaction={transaction}
-            extra={pastDayText(transaction.date, today, i18n.language)}
-            onOpen={() => setOpen(transaction.id)}
+        {history.slice(0, shown).map((one) => (
+          <RowButton
+            key={one.id}
+            title={recentDayText(one.date, today, i18n.language)}
+            detail={[
+              one.kind === 'refund' ? t('kind.refund') : null,
+              one.items_count
+                ? t('row.items', { count: one.items_count })
+                : null,
+              one.pending ? t('row.pending') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            value={
+              <b className="text-base font-semibold text-foreground">
+                {moneyText(one.amount_minor, one.currency, i18n.language, {
+                  signed: true,
+                })}
+              </b>
+            }
+            end={null}
+            aria-haspopup="dialog"
+            onClick={() => setOpen(one.id)}
           />
         ))}
       </Block>

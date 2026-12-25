@@ -8,6 +8,7 @@ import {
   type ExpenseReceiptsCheck,
 } from '@/api/generated'
 import { Block, RowButton } from '@/components/Block'
+import { Lead } from '@/components/Lead'
 import { LeaveGuard } from '@/components/LeaveGuard'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -73,45 +74,48 @@ export function ReadReceipts({
   const opened = open === null ? undefined : drafts[open]
   return (
     <>
-      <Block
-        rows
-        title={s('assistant.found', { count: drafts.length })}
-        actions={
-          <>
-            {taken.length > bodies.length ? (
-              <p role="alert" className="w-full text-sm text-destructive">
-                {s('assistant.fix')}
-              </p>
-            ) : null}
-            {save.error ? (
-              <p role="alert" className="w-full text-sm text-destructive">
-                {errorMessage(t, save.error)}
-              </p>
-            ) : null}
-            <Button
-              disabled={!online || !isReady}
-              pending={save.isPending}
-              onClick={() => void submit().catch(() => undefined)}
-            >
-              {taken.length > 0
-                ? s('assistant.save', { count: taken.length })
-                : s('assistant.saveNone')}
-            </Button>
-            <Button variant="ghost" disabled={save.isPending} onClick={onBack}>
-              {s('assistant.other')}
-            </Button>
-          </>
-        }
-      >
-        {drafts.map((draft, index) => (
-          <DraftRow
-            key={index}
-            draft={draft}
-            today={today}
-            onTake={(value) => change(index, { taken: value })}
-            onOpen={() => setOpen(index)}
-          />
-        ))}
+      <Block>
+        <Lead
+          title={s('read.receipts', { count: drafts.length })}
+          caption={s('read.found')}
+        >
+          {s('read.foundText')}
+        </Lead>
+        <div className="divide-y divide-(--outline-variant)">
+          {drafts.map((draft, index) => (
+            <DraftRow
+              key={index}
+              draft={draft}
+              today={today}
+              onTake={(value) => change(index, { taken: value })}
+              onOpen={() => setOpen(index)}
+            />
+          ))}
+        </div>
+        {taken.length > bodies.length ? (
+          <p role="alert" className="text-sm text-destructive">
+            {s('read.fix')}
+          </p>
+        ) : null}
+        {save.error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(t, save.error)}
+          </p>
+        ) : null}
+        <div className="grid gap-2 md:flex">
+          <Button
+            disabled={!online || !isReady}
+            pending={save.isPending}
+            onClick={() => void submit().catch(() => undefined)}
+          >
+            {taken.length > 0
+              ? s('read.save', { count: taken.length })
+              : s('read.saveNone')}
+          </Button>
+          <Button variant="ghost" disabled={save.isPending} onClick={onBack}>
+            {s('assistant.other')}
+          </Button>
+        </div>
       </Block>
       {opened && open !== null ? (
         <ReadReceiptSheet
@@ -126,7 +130,7 @@ export function ReadReceipts({
       ) : (
         <LeaveGuard
           changed={!save.isSuccess}
-          text={s('assistant.unsaved')}
+          text={s('read.unsaved')}
           canSave={online && isReady}
           onSave={submit}
         />
@@ -149,29 +153,25 @@ function DraftRow({
   const { t: s, i18n } = useTranslation('expenses')
   const { language } = i18n
   const { of } = useCategories()
-  const { seller, date, time, total_minor: total, currency, items } = receipt
+  const { seller, date, total_minor: total, currency, items } = receipt
   const money = (minor: number) => moneyText(minor, currency, language)
   const products = items.reduce((sum, item) => sum + item.total_minor, 0)
   const wrong = [
-    seller ? null : s('assistant.noSeller'),
-    date
-      ? date > today
-        ? s('assistant.future')
-        : null
-      : s('assistant.noDate'),
-    total ? null : s('assistant.noTotal'),
+    seller ? null : s('read.noSeller'),
+    date ? (date > today ? s('read.future') : null) : s('read.noDate'),
+    total ? null : s('read.noTotal'),
   ].filter(Boolean)
   const warnings = [
-    receipt.here ? s('assistant.here') : null,
+    receipt.here ? s('read.here') : null,
     total && items.length > 0 && products !== total
-      ? s('assistant.mismatch', { products: money(products) })
+      ? s('read.mismatch', { products: money(products) })
       : null,
   ].filter(Boolean)
-  const name = seller ?? s('assistant.unknownSeller')
+  const name = seller ?? s('read.unknownSeller')
   return (
     <div className="flex items-center gap-4">
       <Checkbox
-        aria-label={s('assistant.take', { name })}
+        aria-label={s('read.take', { name })}
         checked={taken}
         onCheckedChange={(value) => onTake(value === true)}
       />
@@ -189,11 +189,8 @@ function DraftRow({
           <>
             {[
               date ? pastDayText(date, today, language) : null,
-              time,
-              of(receipt.category_id)?.name ?? s('assistant.noCategory'),
-              items.length > 0
-                ? s('assistant.items', { count: items.length })
-                : null,
+              of(receipt.category_id)?.name ?? s('read.noCategory'),
+              items.length > 0 ? s('row.items', { count: items.length }) : null,
             ]
               .filter(Boolean)
               .join(' · ')}

@@ -38,8 +38,8 @@ export function SettingsPage() {
           to={UPLOAD}
           state={state}
           icon={FileText}
-          title={t('upload.earlier')}
-          detail={t('upload.earlierText')}
+          title={t('settings.statements')}
+          detail={t('settings.statementsText')}
         />
       </Block>
     </InnerPage>

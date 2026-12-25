@@ -1,82 +1,64 @@
-import type { TFunction } from 'i18next'
-import { ClipboardPaste, FileCheck2, FileUp } from 'lucide-react'
-import { useRef, useState, type RefObject } from 'react'
+import { FileCheck2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
 import {
+  useAddExpenseBank,
   useCheckExpenseBank,
   useGetExpenseBankRequest,
+  useUploadExpenseStatement,
   type BankTemplate,
   type ExpenseBankCheck,
   type ExpenseImportResponse,
 } from '@/api/generated'
-import { Block } from '@/components/Block'
-import { CopyButton } from '@/components/CopyButton'
+import { Block, Row } from '@/components/Block'
+import { Field } from '@/components/Field'
+import { Lead } from '@/components/Lead'
+import { LeaveGuard } from '@/components/LeaveGuard'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
-import { PasteSheet } from '@/components/PasteSheet'
 import { Step } from '@/components/Step'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
-import { UPLOAD, uploadAddress } from './addresses'
-import { BankPreview } from './BankPreview'
-import { noteForAssistant, problemText } from './bankProblems'
-import { RequestButtons } from './RequestButtons'
+import { rangeText } from '@/workouts/statsFormat'
+import { OVERVIEW, UPLOAD } from './addresses'
+import { bankFailure } from './assistantNotes'
+import { AssistantSteps } from './AssistantSteps'
+import { FoundRows } from './FoundRows'
+import { HiddenFile, PDF } from './HiddenFile'
+import { moneyText } from './money'
 import { InnerPage } from './SectionPage'
 import { UploadResult } from './UploadResult'
+import { useRefreshExpenses } from './useRefreshExpenses'
 
 /** The API takes a template of so many characters. */
 const MAX_TEXT = 50_000
+const NAME_MAX = 60
 
-/** What a template found, and the statement it was tried on. */
-export interface Tried {
-  check: ExpenseBankCheck
-  template: BankTemplate
-  statement: File
+interface Added {
+  result: ExpenseImportResponse
+  asIs: boolean
 }
 
-/** A bank the section does not know: any assistant describes its statement by the
- * request, the section reads the same statement by that and shows what it sees, and only
- * then the bank is kept. With an id, a new template takes the place of the bank's. */
+/**
+ * A bank the site does not know: any assistant describes its statement once by the
+ * request, the statement is read by that description, and the member sees what came of it
+ * before the bank is kept. The bank and the operations are added together.
+ */
 export function BankPage() {
   const { t } = useTranslation('expenses')
-  const { bankId: asked } = useParams()
-  const bankId = asked === 'new' ? null : (asked ?? null)
   const request = useGetExpenseBankRequest()
-  const [statement, setStatement] = useState<File | null>(null)
-  const [tried, setTried] = useState<Tried | null>(null)
-  const [uploaded, setUploaded] = useState<ExpenseImportResponse | null>(null)
-  const [changed, setChanged] = useState(false)
+  const [added, setAdded] = useState<Added | null>(null)
   return (
     <InnerPage
-      title={bankId ? t('banks.changeTitle') : t('banks.title')}
-      back={UPLOAD}
+      title={t(added ? 'upload.title' : 'banks.title')}
+      back={added ? OVERVIEW : UPLOAD}
+      offline={t('upload.offline')}
     >
-      {uploaded ? (
-        <UploadResult result={uploaded} />
-      ) : changed && bankId ? (
-        <Block role="status" title={t('banks.changed')}>
-          <p>{t('banks.changedText')}</p>
-          <Button asChild className="md:justify-self-start md:px-8">
-            <Link to={uploadAddress(bankId)}>{t('banks.toUpload')}</Link>
-          </Button>
-        </Block>
-      ) : tried ? (
-        <BankPreview
-          tried={tried}
-          bankId={bankId}
-          onUploaded={setUploaded}
-          onChanged={() => setChanged(true)}
-          onBack={() => setTried(null)}
-        />
+      {added ? (
+        <UploadResult result={added.result} asIs={added.asIs} />
       ) : request.data ? (
-        <Steps
-          request={request.data.text}
-          statement={statement}
-          onStatement={setStatement}
-          onRead={setTried}
-        />
+        <NewBank request={request.data.text} onAdded={setAdded} />
       ) : request.isError ? (
         <LoadFailed
           error={request.error}
@@ -89,219 +71,254 @@ export function BankPage() {
   )
 }
 
-interface Failure {
-  text: string
-  /** What the assistant corrects itself by, when it can. */
-  note?: string
-}
-
-function failureOf(t: TFunction<'expenses'>, check: ExpenseBankCheck): Failure {
-  // A scan: pictures of pages without a text. No template helps.
-  if (check.problem === 'nothing_read' && !check.seen?.trim()) {
-    return { text: t('banks.scan') }
+/** Keeps the bank, then adds its statement. */
+function useSaveBank(onAdded: (added: Added) => void) {
+  const refresh = useRefreshExpenses()
+  const add = useAddExpenseBank()
+  const upload = useUploadExpenseStatement()
+  // The bank is kept, its statement is not yet: a second try does not add another bank.
+  const kept = useRef<string | null>(null)
+  return {
+    pending: add.isPending || upload.isPending,
+    error: add.error ?? upload.error,
+    reset: () => {
+      add.reset()
+      upload.reset()
+    },
+    save: async (file: File, template: BankTemplate, asIs: boolean) => {
+      kept.current ??= (await add.mutateAsync({ data: { template } })).id
+      const result = await upload.mutateAsync({
+        data: { file, bank: kept.current, as_is: asIs },
+      })
+      onAdded({ result, asIs })
+      await refresh()
+    },
   }
-  return { text: problemText(t, check), note: noteForAssistant(t, check) }
 }
 
-function Steps({
+function NewBank({
   request,
-  statement,
-  onStatement,
-  onRead,
+  onAdded,
 }: {
   request: string
-  statement: File | null
-  onStatement: (file: File) => void
-  onRead: (tried: Tried) => void
+  onAdded: (added: Added) => void
 }) {
   const { t } = useTranslation()
-  const { t: s } = useTranslation('expenses')
+  const { t: s, i18n } = useTranslation('expenses')
+  const { language } = i18n
   const online = useOnline()
-  const statementInput = useRef<HTMLInputElement>(null)
-  const answerInput = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File | null>(null)
   const [answer, setAnswer] = useState<string | null>(null)
-  const [sent, setSent] = useState(false)
-  const [pasting, setPasting] = useState(false)
-  const [failure, setFailure] = useState<Failure | null>(null)
   const check = useCheckExpenseBank()
+  const saving = useSaveBank(onAdded)
 
   // As soon as both are here, in whichever order they came.
-  const tryIt = (file: File | null, template: string | null) => {
-    setFailure(null)
+  const tryIt = (statement: File | null, template: string | null) => {
     check.reset()
-    if (!file || template === null) return
-    check.mutate(
-      { data: { file, template } },
-      {
-        onSuccess: (found) => {
-          if (found.problem || !found.template) {
-            setFailure(failureOf(s, found))
-          } else {
-            onRead({ check: found, template: found.template, statement: file })
-          }
-        },
-      },
+    saving.reset()
+    if (statement && template !== null) {
+      check.mutate({ data: { file: statement, template } })
+    }
+  }
+  const { data: found } = check
+  const template = found?.template
+  if (file && found?.whole && !found.problem && template) {
+    return (
+      <Right
+        found={found}
+        name={template.bank}
+        pending={saving.pending}
+        error={saving.error}
+        onSave={(bank) => saving.save(file, { ...template, bank }, false)}
+        onOther={() => {
+          saving.reset()
+          check.reset()
+        }}
+      />
     )
   }
-  const load = (text: string) => {
-    setPasting(false)
-    if (text.length > MAX_TEXT) {
-      setAnswer(null)
-      setFailure({ text: s('banks.tooBig') })
-      return
-    }
-    setAnswer(text)
-    tryIt(statement, text)
-  }
-  const error = check.error ? errorMessage(t, check.error) : null
   return (
     <>
-      <Block>
-        <p>{s('banks.intro')}</p>
-        <ol className="grid gap-6">
+      <AssistantSteps
+        intro={s('banks.intro')}
+        before={
           <Step
             number={1}
             title={s('banks.statement')}
-            text={statement ? undefined : s('banks.statementText')}
+            text={file ? undefined : s('banks.statementText')}
           >
-            {statement ? (
-              <p className="flex w-full min-w-0 items-center gap-2">
-                <FileCheck2 aria-hidden="true" className="size-5 shrink-0" />
-                <span className="min-w-0 break-words">{statement.name}</span>
-              </p>
-            ) : null}
-            <Button
-              variant={statement ? 'secondary' : 'default'}
-              disabled={!online || check.isPending}
-              onClick={() => statementInput.current?.click()}
-            >
-              <FileUp />
-              {s(statement ? 'banks.otherStatement' : 'banks.chooseStatement')}
-            </Button>
-          </Step>
-          <Step
-            number={2}
-            title={s('banks.request')}
-            text={s('banks.requestText')}
-          >
-            <RequestButtons
-              request={request}
-              fileName={s('banks.fileName')}
-              sent={sent || !statement}
-              onSent={() => setSent(true)}
-            />
-          </Step>
-          <Step
-            number={3}
-            title={s('banks.attach')}
-            text={s('banks.attachText')}
-          />
-          <Step
-            number={4}
-            title={s('banks.load')}
-            text={failure || error ? undefined : s('banks.loadText')}
-          >
-            {(failure ?? error) ? (
-              <p role="alert" className="w-full text-destructive">
-                {failure?.text ?? error}
-              </p>
-            ) : answer !== null && !statement ? (
-              <p role="status" className="w-full font-medium">
-                {s('banks.needStatement')}
-              </p>
-            ) : null}
-            {failure?.note ? (
-              <div className="grid w-full gap-2">
-                <CopyButton
-                  className="md:justify-self-start"
-                  text={failure.note}
-                  label={s('assistant.copyError')}
-                  copied={s('assistant.copied')}
+            {file ? (
+              <p className="flex w-full min-w-0 items-center gap-2.5 font-medium">
+                <FileCheck2
+                  aria-hidden="true"
+                  className="size-5.5 shrink-0 text-on-tone-container"
                 />
-                <p className="text-sm/5 text-muted-foreground">
-                  {s('banks.noteText')}
-                </p>
-              </div>
+                <span className="min-w-0 wrap-anywhere">
+                  {file.name}
+                  <small className="block text-sm/5 font-normal text-muted-foreground">
+                    {sizeText(file.size, language)}
+                  </small>
+                </span>
+              </p>
             ) : null}
             <Button
-              variant={sent && !failure?.note ? 'default' : 'secondary'}
-              disabled={!online}
-              pending={check.isPending}
-              onClick={() => answerInput.current?.click()}
-            >
-              <FileUp />
-              {s(check.isPending ? 'upload.reading' : 'banks.chooseAnswer')}
-            </Button>
-            <Button
-              variant="secondary"
+              variant={file ? 'secondary' : 'default'}
               disabled={!online || check.isPending}
-              onClick={() => setPasting(true)}
+              onClick={() => input.current?.click()}
             >
-              <ClipboardPaste />
-              {s('assistant.paste')}
+              {s(file ? 'banks.otherStatement' : 'banks.chooseStatement')}
             </Button>
           </Step>
-        </ol>
-      </Block>
+        }
+        ready={file !== null}
+        request={request}
+        words={{
+          fileName: s('banks.fileName'),
+          request: s('banks.request'),
+          sendTitle: s('assistant.sendStatement'),
+          send: s('assistant.sendStatementText'),
+          load: s('banks.load'),
+        }}
+        maxLength={MAX_TEXT}
+        checking={check.isPending}
+        failure={found ? bankFailure(s, found, language) : null}
+        error={check.error}
+        hint={answer !== null && !file ? s('banks.needStatement') : undefined}
+        onAnswer={(text) => {
+          setAnswer(text)
+          tryIt(file, text)
+        }}
+        onRetry={() => tryIt(file, answer)}
+      >
+        {file && template && !found.problem ? (
+          <>
+            <Button
+              variant="ghost"
+              disabled={!online || check.isPending}
+              pending={saving.pending}
+              onClick={() =>
+                void saving.save(file, template, true).catch(() => undefined)
+              }
+            >
+              {s('partly.asIs')}
+            </Button>
+            {saving.error ? (
+              <p role="alert" className="w-full text-sm text-destructive">
+                {errorMessage(t, saving.error)}
+              </p>
+            ) : null}
+          </>
+        ) : null}
+      </AssistantSteps>
       <HiddenFile
-        input={statementInput}
+        input={input}
         label={s('banks.chooseStatement')}
-        accept=".pdf,application/pdf"
-        onFile={(file) => {
-          onStatement(file)
-          tryIt(file, answer)
+        accept={PDF}
+        onFiles={([chosen]) => {
+          setFile(chosen)
+          tryIt(chosen, answer)
         }}
       />
-      <HiddenFile
-        input={answerInput}
-        label={s('banks.chooseAnswer')}
-        accept=".json,.txt,.md,application/json,text/plain,text/markdown"
-        onFile={(file) => {
-          // Four bytes a character at most.
-          if (file.size > MAX_TEXT * 4) load(' '.repeat(MAX_TEXT + 1))
-          else void file.text().then(load)
-        }}
-      />
-      {pasting ? (
-        <PasteSheet
-          title={s('assistant.paste')}
-          text={s('assistant.pasteText')}
-          label={s('assistant.pasteLabel')}
-          submit={s('assistant.check')}
-          pending={false}
-          error={null}
-          onCheck={load}
-          onClose={() => setPasting(false)}
-        />
-      ) : null}
     </>
   )
 }
 
-function HiddenFile({
-  input,
-  label,
-  accept,
-  onFile,
+/** "184 kB" */
+function sizeText(bytes: number, language: string): string {
+  return new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit: 'kilobyte',
+    maximumFractionDigits: 0,
+  }).format(Math.max(1, bytes / 1024))
+}
+
+/** The template reads the whole statement: what is in it, and the name of the bank. */
+function Right({
+  found,
+  name: given,
+  pending,
+  error,
+  onSave,
+  onOther,
 }: {
-  input: RefObject<HTMLInputElement | null>
-  label: string
-  accept: string
-  onFile: (file: File) => void
+  found: ExpenseBankCheck
+  name: string
+  pending: boolean
+  error: unknown
+  onSave: (bank: string) => Promise<void>
+  onOther: () => void
 }) {
+  const { t } = useTranslation()
+  const { t: s, i18n } = useTranslation('expenses')
+  const { language } = i18n
+  const online = useOnline()
+  const [name, setName] = useState(given)
+  const bank = name.trim()
+  const { count = 0, rows = [], currency = 'KZT' } = found
+  const money = (minor = 0) => moneyText(minor, currency, language)
+  // Without a total of the bank there is nothing to agree with.
+  const isEqual = found.gap_minor === 0
   return (
-    <input
-      ref={input}
-      type="file"
-      hidden
-      aria-label={label}
-      accept={accept}
-      onChange={({ target }) => {
-        const [chosen] = target.files ?? []
-        // The same file can be chosen again after it was corrected.
-        target.value = ''
-        if (chosen) onFile(chosen)
-      }}
-    />
+    <>
+      <Block>
+        <Lead
+          title={s(isEqual ? 'fix.right' : 'fix.read')}
+          caption={
+            found.first && found.last
+              ? rangeText(found.first, found.last, language)
+              : undefined
+          }
+        >
+          {s(isEqual ? 'banks.right' : 'banks.look')}
+        </Lead>
+        <div className="divide-y divide-(--outline-variant)">
+          <Row title={s('banks.spent')} value={money(found.spent_minor)} />
+          <Row
+            title={s('banks.received')}
+            value={money(found.received_minor)}
+          />
+        </div>
+        <Field
+          label={s('banks.name')}
+          value={name}
+          maxLength={NAME_MAX}
+          autoComplete="off"
+          disabled={pending}
+          error={bank ? undefined : s('fields.noName')}
+          onChange={({ target }) => setName(target.value)}
+        />
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(t, error)}
+          </p>
+        ) : null}
+        <div className="grid gap-2 md:flex md:flex-wrap">
+          <Button
+            disabled={!online || !bank}
+            pending={pending}
+            onClick={() => void onSave(bank).catch(() => undefined)}
+          >
+            {s('banks.save')}
+          </Button>
+          <Button variant="ghost" disabled={pending} onClick={onOther}>
+            {s('assistant.other')}
+          </Button>
+        </div>
+      </Block>
+      <Block>
+        <FoundRows
+          title={s('banks.rows')}
+          rows={rows}
+          rest={count - rows.length}
+        />
+      </Block>
+      <LeaveGuard
+        changed
+        text={s('banks.unsaved')}
+        canSave={online && Boolean(bank)}
+        onSave={() => onSave(bank)}
+      />
+    </>
   )
 }

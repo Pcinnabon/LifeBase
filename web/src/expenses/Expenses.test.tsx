@@ -55,11 +55,13 @@ describe('the overview', () => {
       await screen.findByRole('heading', { name: '₸7,000' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('₸1,000 more than by this day last month.'),
+      screen.getByText('₸1,000 more than by November 24. Income ₸90,000.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Income ₸90,000')).toBeInTheDocument()
     expect(
-      screen.getByText('3 questions about new transactions'),
+      screen.getByText('2 questions about new transactions'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Transfers count as spending only if you say so.'),
     ).toBeInTheDocument()
 
     // The wine of the receipt is not groceries.
@@ -71,7 +73,9 @@ describe('the overview', () => {
     )
     expect(await link(/Alcohol.*₸3,000.*43% of spending/)).toBeInTheDocument()
     expect(await link(/Cafes.*₸500 over the limit/)).toBeInTheDocument()
-    expect(await link(/Without a category.*₸500/)).toBeInTheDocument()
+    expect(
+      await link(/Without a category.*₸500.*Waits for your answer/),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('img', { name: 'Spending by day, December 2026' }),
     ).toBeInTheDocument()
@@ -128,32 +132,23 @@ describe('the overview', () => {
       before: ({ path }) => {
         if (!path.startsWith('/api/v1/expenses/overview')) return undefined
         // One payment in dollars beside what the fake API counts.
-        const answer = fakeExpenses(data)({ method: 'GET', path, body: null })
-        if (!answer) return undefined
-        return new Response(
-          new ReadableStream({
-            async start(controller) {
-              const overview: object = await answer.json()
-              controller.enqueue(
-                new TextEncoder().encode(
-                  JSON.stringify({
-                    ...overview,
-                    other_currencies: [{ currency: 'USD', spent_minor: 1999 }],
-                  }),
-                ),
-              )
-              controller.close()
-            },
-          }),
-          { status: 200 },
+        return Promise.resolve(
+          fakeExpenses(data)({ method: 'GET', path, body: null }),
         )
+          .then((answer) => answer?.json())
+          .then((overview: object) =>
+            json(200, {
+              ...overview,
+              other_currencies: [{ currency: 'USD', spent_minor: 1999 }],
+            }),
+          )
       },
     })
     expect(
       await screen.findByRole('heading', { name: 'Every month · ₸349.50' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Next on January 12, 2027')).toBeInTheDocument()
-    expect(screen.getByText('And $19.99 more')).toBeInTheDocument()
+    expect(screen.getByText('And $19.99 more.')).toBeInTheDocument()
   })
 
   it('starts with a statement when there is nothing yet', async () => {
@@ -165,6 +160,33 @@ describe('the overview', () => {
       'href',
       '/expenses/upload',
     )
+  })
+
+  it('offers the last month while this one is empty', async () => {
+    const data = sampleExpenses()
+    data.transactions = data.transactions.filter(
+      ({ date, review }) => date < '2026-12-01' || review,
+    )
+    for (const one of data.transactions) one.date = '2026-11-10'
+    data.statements[0].period_last = '2026-11-30'
+    const { events } = open('/expenses', data)
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing in December yet' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/^The last statement is for November\. December’s/),
+    ).toBeInTheDocument()
+    // The questions wait in any month.
+    expect(await link('Answer')).toBeInTheDocument()
+    await events.click(button('See November'))
+    expect(
+      await screen.findByRole('heading', { name: '₸6,500' }),
+    ).toBeInTheDocument()
+    await events.click(button('Previous month'))
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing in October' }),
+    ).toBeInTheDocument()
+    expect(await link('Upload a statement')).toBeInTheDocument()
   })
 
   it('says when it did not load', async () => {
@@ -184,31 +206,112 @@ describe('transactions', () => {
     expect(
       await screen.findByRole('heading', { name: 'Thursday, December 24' }),
     ).toBeInTheDocument()
-    await events.click(await findButton(/Birch.*Groceries · 3 products/))
+    await events.click(await findButton(/Birch.*Groceries · 3 items/))
     const sheet = await screen.findByRole('dialog')
-    expect(within(sheet).getByText('BIRCH 14 KZ')).toBeInTheDocument()
-    expect(within(sheet).getByText('Receipt: Birch LLP')).toBeInTheDocument()
-    expect(within(sheet).getByText('2 × ₸600')).toBeInTheDocument()
+    expect(
+      within(sheet).getByText('Today, 18:05 · Card · •• 1234'),
+    ).toBeInTheDocument()
+    expect(within(sheet).getByText('Milk 1 l · 2 × ₸600')).toBeInTheDocument()
     expect(within(sheet).getByText('Product without a name')).toBeVisible()
     expect(button('Save')).toBeDisabled()
 
     await events.click(within(sheet).getByRole('button', { name: /Cafes/ }))
-    await events.type(within(sheet).getByLabelText('Note'), 'party')
-    await events.click(within(sheet).getByRole('switch'))
     await events.click(button('Save'))
     expect(await findButton(/Birch.*Cafes/)).toBeInTheDocument()
     expect(changesOf(calls)).toMatchObject([
       {
         method: 'PATCH',
-        body: {
-          name: 'Birch',
-          kind: 'expense',
-          category_id: CAFES.id,
-          note: 'party',
-          remember: true,
-        },
+        body: { name: 'Birch', kind: 'expense', category_id: CAFES.id },
       },
     ])
+  })
+
+  it('shows a long receipt in part', async () => {
+    const data = sampleExpenses()
+    const [birch] = data.transactions
+    if (birch.receipt) {
+      birch.receipt.items = Array.from({ length: 9 }, (_, index) => ({
+        ...fakeReceipt(1, '').items[0],
+        product_id: data.products[0].id,
+        quantity: index + 2,
+      }))
+    }
+    const { events } = open('/expenses/transactions', data)
+    await events.click(await findButton(/Birch.*9 items/))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getAllByText(/^Milk 1 l/)).toHaveLength(3)
+    await events.click(sheet.getByRole('button', { name: 'Show all 9' }))
+    expect(sheet.getAllByText(/^Milk 1 l/)).toHaveLength(9)
+  })
+
+  it('asks about the past when one answer changes for good', async () => {
+    const data = sampleExpenses()
+    data.transactions.push(
+      fakeTransaction(8, {
+        name: 'Corner cafe',
+        key: 'shop:corner cafe',
+        date: '2026-12-02',
+        category_id: CAFES.id,
+      }),
+    )
+    const { calls, events } = open('/expenses/transactions', data)
+    await events.click((await screen.findAllByText('Corner cafe'))[0])
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.click(sheet.getByRole('button', { name: 'Groceries' }))
+    await events.type(sheet.getByLabelText('Note'), 'party')
+    await events.click(sheet.getByRole('switch'))
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    const asked = within(await screen.findByRole('alertdialog'))
+    expect(
+      asked.getByText(/^1 purchase at Corner cafe is in Cafes/),
+    ).toBeInTheDocument()
+    await events.click(asked.getByRole('button', { name: 'Change 1 purchase' }))
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole('button', { name: /Corner cafe.*Groceries/ }),
+      ).toHaveLength(2),
+    )
+    expect(changesOf(calls)[0].body).toMatchObject({
+      note: 'party',
+      remember: true,
+      past: true,
+    })
+  })
+
+  it('counts a transfer only when the member says so', async () => {
+    const { calls, events } = open('/expenses/transactions')
+    await events.click(await findButton(/Anna K.*Transfer · Needs an answer/))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByText('Count it as spending?')).toBeInTheDocument()
+    await events.type(sheet.getByLabelText('Note'), 'debt')
+    expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await events.click(
+      sheet.getByRole('button', { name: /^No, do not count it/ }),
+    )
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(await findButton(/Anna K.*Not counted/)).toBeInTheDocument()
+    expect(changesOf(calls)[0].body).toMatchObject({
+      kind: 'transfer',
+      category_id: null,
+      note: 'debt',
+      remember: true,
+      past: false,
+    })
+  })
+
+  it('keeps the question of a shop open when only a note is written', async () => {
+    const { calls, events } = open('/expenses/transactions')
+    await events.click(
+      (
+        await screen.findAllByRole('button', { name: /KIOSK.*Needs an answer/ })
+      )[0],
+    )
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await events.type(sheet.getByLabelText('Note'), 'keys')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(changesOf(calls)).toHaveLength(1))
+    expect(changesOf(calls)[0].body).toEqual({ name: 'KIOSK', note: 'keys' })
   })
 
   it('filters by kind and category, and searches every month', async () => {
@@ -237,14 +340,44 @@ describe('transactions', () => {
       screen.getByLabelText('Find a transaction or a product'),
       'red wine',
     )
-    expect(await screen.findByText('Searching all months')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getAllByText('Birch')).toHaveLength(1))
+    expect(
+      await screen.findByText('All months are searched'),
+    ).toBeInTheDocument()
+    expect(
+      await findButton(/Birch.*On the receipt: Red wine/),
+    ).toBeInTheDocument()
     expect(calls.some(({ path }) => path.includes('q=red+wine'))).toBe(true)
     await events.type(
       screen.getByLabelText('Find a transaction or a product'),
       'xyz',
     )
-    expect(await screen.findByText('Nothing found.')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing was found' }),
+    ).toBeInTheDocument()
+    // Only the search stays, and the cursor in it.
+    expect(
+      screen.getByLabelText('Find a transaction or a product'),
+    ).toHaveFocus()
+    expect(screen.queryByLabelText('Category')).not.toBeInTheDocument()
+    await events.click(button('Reset'))
+    expect(await findButton(/Birch.*Groceries/)).toBeInTheDocument()
+  })
+
+  it('says when a month has none of this kind, or none at all', async () => {
+    const { events, router } = open(
+      '/expenses/transactions?month=2026-11&kind=income',
+    )
+    expect(
+      await screen.findByText(/^There are no such transactions in this month/),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Category')).toBeInTheDocument()
+    await events.click(button('Reset'))
+    expect(await findButton(/Birch/)).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?month=2026-11')
+    await events.click(button('Previous month'))
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing in October' }),
+    ).toBeInTheDocument()
   })
 
   it('shows more when there are many', async () => {
@@ -272,7 +405,8 @@ describe('transactions', () => {
       }),
     ]
     const { calls, events } = open('/expenses/transactions', data)
-    await events.click(await findButton(/Bazaar/))
+    await events.click(await findButton(/Bazaar.*cash/))
+    expect(await screen.findByText('Written by hand, cash')).toBeVisible()
     const sum = await screen.findByLabelText('Sum')
     await events.clear(sum)
     await events.type(sum, 'abc')
@@ -287,9 +421,10 @@ describe('transactions', () => {
     await events.click(await findButton(/Bazaar/))
     await events.click(await findButton('Delete'))
     const asked = await screen.findByRole('alertdialog')
+    expect(asked).toHaveTextContent('Bazaar, ₸1,250.50, December 24.')
     await events.click(within(asked).getByRole('button', { name: 'Delete' }))
     expect(
-      await screen.findByText('Nothing in this month.'),
+      await screen.findByRole('heading', { name: 'Nothing in December yet' }),
     ).toBeInTheDocument()
   })
 
@@ -304,7 +439,7 @@ describe('transactions', () => {
     )
     await waitFor(() => expect(changesOf(calls)).toHaveLength(1))
     expect(await findButton(/Birch.*Groceries.*−₸5,000/)).not.toHaveTextContent(
-      'products',
+      'items',
     )
   })
 
@@ -331,139 +466,6 @@ describe('transactions', () => {
   })
 })
 
-describe('questions', () => {
-  it('asks one by one and settles everything at once', async () => {
-    const { calls, events } = open('/expenses/questions')
-    expect(
-      await screen.findByRole('heading', { name: 'What is “KIOSK”?' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('3 questions left')).toBeInTheDocument()
-    expect(screen.getByText('−₸500 · 2 transactions')).toBeInTheDocument()
-    expect(button('Save')).toBeDisabled()
-    await events.click(await findButton('Cafes and restaurants'))
-    const name = screen.getByLabelText('What to call it')
-    await events.clear(name)
-    await events.type(name, 'Kiosk')
-    await events.click(button('Save'))
-
-    expect(
-      await screen.findByRole('heading', {
-        name: 'What was the transfer to “Anna K” for?',
-      }),
-    ).toBeInTheDocument()
-    expect(changesOf(calls)[0].body).toEqual({
-      key: 'shop:kiosk',
-      kind: 'expense',
-      category_id: CAFES.id,
-      name: 'Kiosk',
-      remember: true,
-    })
-    await events.click(button('Transfer'))
-    expect(screen.getByText(/Counts neither as spending/)).toBeInTheDocument()
-    await events.click(screen.getByRole('switch'))
-    await events.click(button('Save'))
-
-    // A product whose receipt has only a code.
-    expect(
-      await screen.findByRole('heading', { name: 'What was this product?' }),
-    ).toBeInTheDocument()
-    expect(changesOf(calls)[1].body).toMatchObject({
-      kind: 'transfer',
-      category_id: null,
-      remember: false,
-    })
-    await events.type(screen.getByLabelText('Name of the product'), 'Nectar')
-    await events.click(button('Save'))
-    expect(
-      await screen.findByRole('heading', { name: 'No questions' }),
-    ).toBeInTheDocument()
-  })
-
-  it('lets the member skip and come back', async () => {
-    const { events } = open('/expenses/questions')
-    await screen.findByText('3 questions left')
-    for (const _ of [1, 2, 3]) await events.click(await findButton('Skip'))
-    expect(
-      await screen.findByRole('heading', { name: 'The rest can wait' }),
-    ).toBeInTheDocument()
-    await events.click(button('Back to the questions'))
-    expect(
-      await screen.findByRole('heading', { name: 'What is “KIOSK”?' }),
-    ).toBeInTheDocument()
-  })
-})
-
-const PDF = new File(['%PDF'], 'statement.pdf', { type: 'application/pdf' })
-
-describe('statements', () => {
-  it('uploads one and says what came of it', async () => {
-    const data = sampleExpenses()
-    data.upload = {
-      to_review: 2,
-      statements: [
-        {
-          ...data.statements[0],
-          id: '00000000-0000-4000-8000-000000000699',
-          added: 24,
-          repeated: 3,
-        },
-      ],
-    }
-    const { events } = open('/expenses/upload', data)
-    await findButton('Choose a file')
-    await events.upload(filePicker('Choose a file'), PDF)
-    expect(
-      await screen.findByText('24 transactions added. 3 were here already'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText("The sums match the bank's totals."),
-    ).toBeInTheDocument()
-    expect(await link('Answer')).toHaveAttribute('href', '/expenses/questions')
-  })
-
-  it('warns when something was not read', async () => {
-    const data = sampleExpenses()
-    const [one] = data.statements
-    data.upload = {
-      to_review: 0,
-      statements: [
-        { ...one, id: 'a', unread: 2 },
-        { ...one, id: 'b', totals_match: false },
-        { ...one, id: 'c', totals_match: null },
-      ],
-    }
-    const { events } = open('/expenses/upload', data)
-    await findButton('Choose a file')
-    await events.upload(filePicker('Choose a file'), PDF)
-    expect(
-      await screen.findByText(/2 rows could not be read/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/do not match the bank/)).toBeInTheDocument()
-  })
-
-  it('says why a file is not taken', async () => {
-    const { events } = open('/expenses/upload')
-    await findButton('Choose a file')
-    await events.upload(filePicker('Choose a file'), PDF)
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This does not look like a statement',
-    )
-  })
-
-  it('takes an upload back', async () => {
-    const { calls, events } = open('/expenses/upload')
-    await events.click(await findButton(/Card · 1234/))
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent(
-      '7 transactions of this statement will be deleted.',
-    )
-    await events.click(button('Undo the upload'))
-    await waitFor(() =>
-      expect(screen.queryByText('Uploaded statements')).not.toBeInTheDocument(),
-    )
-    expect(changesOf(calls)).toMatchObject([{ method: 'DELETE' }])
-  })
-})
-
 vi.mock('./scanQr', () => ({
   scanQr: vi.fn<(file: File) => Promise<string | null>>(async (file) =>
     file.name === 'qr.jpg' ? 'https://cabinet.wofd.kz/consumer?i=1' : null,
@@ -479,30 +481,47 @@ describe('receipts and cash', () => {
     const picker = filePicker('Photo of the QR code')
     await events.upload(picker, new File(['x'], 'cat.jpg'))
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'No QR code found',
+      'No QR code on the photo',
     )
     await events.upload(picker, new File(['x'], 'qr.jpg'))
     expect(
-      await screen.findByText('Receipt added: Birch LLP'),
+      await screen.findByRole('heading', { name: 'Receipt added' }),
     ).toBeInTheDocument()
+    expect(screen.getByText('Birch LLP · ₸5,000')).toBeInTheDocument()
     expect(
-      screen.getByText('It joined a purchase of your statement.'),
+      screen.getByText(/^It has 3 items\. The receipt is attached/),
     ).toBeInTheDocument()
     expect(changesOf(calls)[0].body).toEqual({
       url: 'https://cabinet.wofd.kz/consumer?i=1',
     })
+    await events.click(button('See the purchase'))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByDisplayValue('Corner cafe')).toBeInTheDocument()
+    await events.click(sheet.getByRole('button', { name: 'Cancel' }))
+    await events.click(await findButton('Add another one'))
+    expect(await findButton('Photo of the QR code')).toBeInTheDocument()
   })
 
   it('takes a link too and says when it is not a receipt', async () => {
-    const { events } = open('/expenses/add')
-    await events.type(
-      await screen.findByLabelText('Link from the QR code'),
-      'https://example.test/',
-    )
+    const { events, data } = open('/expenses/add')
+    const field = await screen.findByLabelText('Or the link of the QR code')
+    expect(
+      screen.queryByRole('button', { name: 'Add by the link' }),
+    ).not.toBeInTheDocument()
+    await events.type(field, 'https://example.test/')
     await events.click(button('Add by the link'))
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This is not a link to a receipt',
+      'I can’t read receipts of this operator yet. An assistant can.',
     )
+    // No statement has this purchase.
+    data.receipt = fakeReceipt(2, 'unknown')
+    await events.click(button('Add by the link'))
+    expect(
+      await screen.findByText(/No statement has this purchase yet/),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'See the purchase' }),
+    ).not.toBeInTheDocument()
   })
 
   it('writes an expense and an income down', async () => {
@@ -517,6 +536,9 @@ describe('receipts and cash', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/expenses'),
     )
+    expect(
+      await screen.findByText('Written down: Bazaar, ₸1,250'),
+    ).toBeInTheDocument()
     expect(changesOf(calls)[0].body).toEqual({
       kind: 'expense',
       name: 'Bazaar',
@@ -537,7 +559,7 @@ describe('products', () => {
     expect(
       await screen.findByRole('heading', { name: '₸1,200', level: 2 }),
     ).toBeInTheDocument()
-    expect(screen.getByText('1 purchase · 2 in total')).toBeInTheDocument()
+    expect(screen.getByText('1 purchase · 2 in all')).toBeInTheDocument()
     expect(screen.getByText(/Birch LLP · 2 × ₸600/)).toBeInTheDocument()
 
     const name = screen.getByLabelText('Name of the product')
@@ -550,7 +572,7 @@ describe('products', () => {
       await screen.findByRole('heading', { name: 'Milk' }),
     ).toBeInTheDocument()
 
-    await events.click(button('Merge'))
+    await events.click(button('Merge with another'))
     const sheet = await screen.findByRole('dialog')
     await events.type(within(sheet).getByLabelText('Find a product'), 'wine')
     await events.click(
@@ -562,7 +584,7 @@ describe('products', () => {
     ).toBeInTheDocument()
     expect(changesOf(calls)).toHaveLength(2)
     // Two prices now: the lowest and the highest.
-    expect(screen.getByText('₸600 / ₸3,000')).toBeInTheDocument()
+    expect(screen.getByText('₸600 / 3,000')).toBeInTheDocument()
   })
 
   it('searches, and offers a receipt when there is nothing', async () => {
@@ -570,11 +592,17 @@ describe('products', () => {
       ...sampleExpenses(),
       products: [],
     })
-    expect(await link('Add a receipt')).toBeInTheDocument()
-    await events.click(button('For all time'))
+    await events.type(await screen.findByLabelText('Find a product'), 'tea')
+    expect(
+      await screen.findByText('There is no such product in this month.'),
+    ).toBeInTheDocument()
+    await events.click(button('Search all time'))
     expect(router.state.location.search).toBe('?period=all')
-    await events.type(screen.getByLabelText('Find a product'), 'tea')
-    expect(await screen.findByText('Nothing found.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No receipt has such a product.'),
+    ).toBeInTheDocument()
+    await events.click(button('Clear the search'))
+    expect(await link('Add a receipt or an expense')).toBeInTheDocument()
   })
 
   it('says when a product is gone', async () => {
@@ -605,7 +633,7 @@ describe('shops', () => {
       'href',
       expect.stringContaining('/expenses/products/'),
     )
-    await events.click(await findButton(/Birch.*November 10/))
+    await events.click(await findButton(/^November 10.*−₸6,000/))
     // The sheet does not lead to the page it is on.
     await screen.findByRole('dialog')
     expect(
@@ -621,7 +649,8 @@ describe('shops', () => {
     expect(
       await screen.findByRole('heading', { name: 'Corner cafe' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Products come from receipts only/)).toBeVisible()
+    expect(screen.getByText(/^Products come from receipts only/)).toBeVisible()
+    expect(await link('Add a receipt')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(router.state.location.pathname).toContain('/expenses/sellers/')
   })
@@ -638,27 +667,39 @@ describe('shops', () => {
     await events.click(await link(/Bazaar/))
     await events.click(await findButton('Show more'))
     await waitFor(() =>
-      expect(screen.getAllByRole('button', { name: /Bazaar/ })).toHaveLength(
+      expect(screen.getAllByRole('button', { name: /^Today/ })).toHaveLength(
         40,
       ),
     )
   })
 
   it('offers a statement when there is nothing', async () => {
-    const { events } = open('/expenses/sellers', {
-      ...sampleExpenses(),
-      transactions: [],
-    })
+    open('/expenses/sellers', { ...sampleExpenses(), transactions: [] })
+    expect(
+      await screen.findByRole('heading', { name: 'Shops will be here' }),
+    ).toBeInTheDocument()
     expect(await link('Upload a statement')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Find a shop')).not.toBeInTheDocument()
+  })
+
+  it('leads to all time when a period has none', async () => {
+    const data = sampleExpenses()
+    data.transactions = data.transactions.filter(({ id }) => id.endsWith('7'))
+    const { events } = open('/expenses/sellers', data)
+    expect(
+      await screen.findByRole('heading', {
+        name: 'No purchases in this month',
+      }),
+    ).toBeInTheDocument()
     await events.type(screen.getByLabelText('Find a shop'), 'x')
-    expect(await screen.findByText('Nothing found.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('There is no such shop in this month.'),
+    ).toBeInTheDocument()
     // Clearing keeps the keyboard of a phone open.
     await events.click(button('Clear'))
     expect(screen.getByLabelText('Find a shop')).toHaveFocus()
-    expect(await link('Upload a statement')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Clear' }),
-    ).not.toBeInTheDocument()
+    await events.click(await findButton('Show all time'))
+    expect(await link(/Birch.*₸6,000/)).toBeInTheDocument()
   })
 
   it('says when a shop is gone', async () => {
@@ -700,12 +741,13 @@ describe('settings', () => {
     ])
   })
 
-  it('lead to what is remembered, and it can be forgotten', async () => {
-    const { events } = open('/expenses/settings')
-    await events.click(await link(/What is remembered/))
-    await events.type(await screen.findByLabelText('Find'), 'bir')
-    await events.click(await findButton(/Birch.*Groceries/))
-    await events.click(await findButton('Forget'))
-    expect(await screen.findByText(/^No|^Nothing/)).toBeInTheDocument()
+  it('lead to the answers and the statements', async () => {
+    const { events, router } = open('/expenses/settings')
+    expect(await link(/^Statements and banks/)).toHaveAttribute(
+      'href',
+      '/expenses/upload',
+    )
+    await events.click(await link(/^Your answers/))
+    expect(router.state.location.pathname).toBe('/expenses/rules')
   })
 })

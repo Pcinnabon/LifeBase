@@ -8,7 +8,13 @@ export function RemindersPage() {
   const { t } = useTranslation('expenses')
   return (
     <InnerPage title={t('reminders.title')} back={SETTINGS}>
-      <SectionReminders section="expenses" />
+      <SectionReminders
+        section="expenses"
+        texts={{
+          calendar: t('reminders.calendar'),
+          event: t('reminders.event'),
+        }}
+      />
     </InnerPage>
   )
 }

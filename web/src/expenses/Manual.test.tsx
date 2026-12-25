@@ -83,7 +83,7 @@ describe('writing an expense down', () => {
     await events.type(what, 'Coffee')
     expect(options()).toEqual([])
     expect(
-      await screen.findByText('New: it will be suggested next time.'),
+      await screen.findByText('New: it will be among the suggestions.'),
     ).toBeInTheDocument()
     expect(screen.getByText('Can be left empty.')).toBeInTheDocument()
     // The member's own choice stays, whatever is typed after it.
@@ -105,7 +105,7 @@ describe('writing an expense down', () => {
     // Not chosen, typed to the end: still the one that is known.
     await events.type(await field('What for'), 'FEE')
     expect(
-      screen.queryByText('New: it will be suggested next time.'),
+      screen.queryByText('New: it will be among the suggestions.'),
     ).not.toBeInTheDocument()
 
     await router.navigate('/expenses/transactions')

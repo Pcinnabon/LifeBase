@@ -1,7 +1,7 @@
 import {
-  FileText,
+  Camera,
+  FileUp,
   Play,
-  ReceiptText,
   Scale,
   Star,
   type LucideIcon,
@@ -46,6 +46,6 @@ export const REMINDER_KINDS: Record<string, ReminderLook | undefined> = {
   'health.weight': { icon: Scale, Window: WeightWindow },
   [WATCHING]: { icon: Play, Row: WatchingRow, Lead: WatchingLead },
   'watchlist.unrated': { icon: Star, Window: RateWindow },
-  'expenses.receipts': { icon: ReceiptText, to: ADD },
-  'expenses.statement': { icon: FileText, to: UPLOAD },
+  'expenses.receipts': { icon: Camera, to: ADD },
+  'expenses.statement': { icon: FileUp, to: UPLOAD },
 }

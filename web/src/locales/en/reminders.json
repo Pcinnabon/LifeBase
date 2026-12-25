@@ -116,21 +116,21 @@
     "expenses": {
       "receipts": {
         "name": "New receipts",
-        "title": "No new receipts for a while",
+        "title": "Add new receipts",
         "first": "Add the first receipt",
-        "action": "Add a receipt",
-        "last": "Last time: {{day}}",
+        "action": "Add",
+        "last": "The last one was added {{day}}",
         "none": "Receipts show which products the money goes to",
-        "rule_one": "After {{count}} day without new receipts",
-        "rule_other": "After {{count}} days without new receipts",
-        "ask": "Remind me if there are no new receipts for",
-        "again": "Add a receipt, and the count starts again."
+        "rule_one": "After {{count}} day without a receipt",
+        "rule_other": "After {{count}} days without a receipt",
+        "ask": "Remind me after no receipts for",
+        "again": "The count goes from the last receipt added."
       },
       "statement": {
-        "name": "Uploading a statement",
-        "title": "Time to upload a statement",
-        "action": "Upload a statement",
-        "last": "Last time: {{day}}",
+        "name": "Upload a statement",
+        "title": "Upload a statement",
+        "action": "Upload",
+        "last": "The last one was uploaded {{day}}",
         "none": "No statements yet"
       }
     }

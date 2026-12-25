@@ -47,7 +47,9 @@ export interface ApiCall {
 }
 
 /** Answers a request another fake backend handles, or undefined to pass it on. */
-export type FakeRoutes = (call: ApiCall) => Response | undefined
+export type FakeRoutes = (
+  call: ApiCall,
+) => Response | Promise<Response> | undefined
 
 /**
  * Replaces fetch with a tiny in-memory backend for the profile endpoints, plus any

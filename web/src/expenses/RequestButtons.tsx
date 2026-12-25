@@ -52,7 +52,7 @@ export function RequestButtons({
           </p>
           <NoteField
             readOnly
-            label={s('assistant.request')}
+            label={s('assistant.requestLabel')}
             value={request}
             spellCheck={false}
             className="max-h-60 min-h-28 pt-7 pb-3"

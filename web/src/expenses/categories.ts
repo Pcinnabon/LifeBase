@@ -96,6 +96,8 @@ export function useCategories() {
   return {
     query,
     items,
+    /** Where cash goes: nobody knows what it was spent on. */
+    other: items.find(({ source }) => source.code === 'other'),
     of: (id: string | null | undefined) =>
       items.find((category) => category.id === id),
   }

@@ -1,10 +1,4 @@
-import {
-  ArrowDownToLine,
-  ArrowLeftRight,
-  CircleQuestionMark,
-  Undo2,
-  type LucideIcon,
-} from 'lucide-react'
+import { ArrowLeftRight, Plus, Tag, Undo2, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ExpenseTransactionResponse } from '@/api/generated'
 import { RowButton } from '@/components/Block'
@@ -25,22 +19,29 @@ export function TransactionRow({
   const { t, i18n } = useTranslation('expenses')
   const category = useCategories().of(transaction.category_id)
   const { kind, review, items_count: count = 0 } = transaction
-  let icon: LucideIcon = category?.icon ?? CircleQuestionMark
-  if (review) icon = CircleQuestionMark
-  else if (kind === 'transfer') icon = ArrowLeftRight
-  else if (kind === 'income') icon = ArrowDownToLine
+  let icon: LucideIcon = category?.icon ?? Tag
+  if (kind === 'transfer') icon = ArrowLeftRight
+  else if (kind === 'income') icon = Plus
   else if (kind === 'refund' && !category) icon = Undo2
-  const what =
-    kind === 'expense' || (kind === 'refund' && category)
-      ? (category?.name ?? t('category.none'))
-      : t(`kind.${kind}`)
-  const detail = [
-    extra,
-    transaction.item === transaction.name ? null : transaction.item,
-    review ? t('row.review') : what,
-    count > 0 ? t('row.items', { count }) : null,
-    transaction.pending ? t('row.pending') : null,
-  ]
+  let what = category?.name ?? t('category.none')
+  if (kind === 'transfer') what = t(review ? 'kind.transfer' : 'row.aside')
+  else if (kind === 'income' || !category) {
+    what = kind === 'expense' ? t('category.none') : t(`kind.${kind}`)
+  }
+  const { found_product: found } = transaction
+  const detail = found
+    ? [extra, t('row.found', { name: found })]
+    : [
+        extra,
+        transaction.item === transaction.name ? null : transaction.item,
+        what,
+        review ? t('row.review') : null,
+        count > 0 ? t('row.items', { count }) : null,
+        transaction.cash && transaction.source === 'manual'
+          ? t('row.cash')
+          : null,
+        transaction.pending ? t('row.pending') : null,
+      ]
   return (
     <RowButton
       icon={icon}

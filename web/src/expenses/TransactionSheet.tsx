@@ -8,10 +8,12 @@ import {
   useGetExpenseTransaction,
   useUpdateExpenseTransaction,
   type ExpenseKind,
+  type ExpenseReceiptResponse,
+  type ExpenseReview,
   type ExpenseTransactionDetails,
   type ExpenseTransactionUpdate,
 } from '@/api/generated'
-import { Row, RowButton } from '@/components/Block'
+import { Row } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
@@ -32,8 +34,14 @@ import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
 import { sellerAddress } from './addresses'
+import { boughtText } from './bought'
+import { useCategories } from './categories'
 import { CategoryChips } from './CategoryChips'
-import { moneyText, quantityText } from './money'
+import { recentDayText } from './days'
+import { KindRows } from './KindRows'
+import { moneyText } from './money'
+import { PastDialog } from './PastDialog'
+import { PickTitle } from './PickTitle'
 import { Remember } from './Remember'
 import { useMoneyInput } from './useMoneyInput'
 import { useRefreshExpenses } from './useRefreshExpenses'
@@ -74,17 +82,22 @@ export function TransactionSheet({
   )
 }
 
-/** What an operation can be: the side it moved the money to decides. */
-function kindsOf({
-  source,
-  amount_minor: amount,
-}: ExpenseTransactionDetails): ExpenseKind[] {
-  if (source === 'manual') return ['expense', 'income']
-  return amount < 0 ? ['expense', 'transfer'] : ['income', 'refund', 'transfer']
+/** What an operation of the bank can be: the side it moved the money to decides. */
+const OUT = ['expense', 'transfer'] as const
+const CAME = ['income', 'refund', 'transfer'] as const
+
+/** What the key of an operation is about: the server puts it before the name. */
+function aboutOf(key: string): ExpenseReview {
+  const [prefix] = key.split(':')
+  if (prefix === 'to') return 'person'
+  if (prefix === 'from') return 'sender'
+  if (prefix === 'word') return 'operation'
+  return prefix === 'cash' ? 'cash' : 'merchant'
 }
 
 function Form({
   transaction,
+  transaction: { receipt, review, currency, key, seller_id: seller },
   today,
   onClose,
 }: {
@@ -99,20 +112,25 @@ function Form({
   const refresh = useRefreshExpenses()
   const location = useLocation()
   const navigate = useNavigate()
-  const { receipt, currency, key, seller_id: seller } = transaction
+  const { of, other } = useCategories()
   const manual = transaction.source === 'manual'
+  const came = transaction.amount_minor > 0
+  // Does it count at all? Until the member says so, nothing is chosen.
+  const isAsked = review !== null && review !== 'merchant'
   // Without a place the item stands for the name.
   const wasItem = transaction.item ?? ''
   const wasName = manual && transaction.name === wasItem ? '' : transaction.name
   const [name, setName] = useState(wasName)
   const [item, setItem] = useState(wasItem)
-  const [kind, setKind] = useState(transaction.kind)
-  const [category, setCategory] = useState(transaction.category_id)
+  const [kind, setKind] = useState<ExpenseKind | undefined>(
+    isAsked ? undefined : transaction.kind,
+  )
+  const [chosen, setCategory] = useState(transaction.category_id)
   const [note, setNote] = useState(transaction.note ?? '')
   const [day, setDay] = useState(transaction.date)
   // An open question is answered for good; a correction is for this operation only.
-  const [remember, setRemember] = useState(transaction.review !== null)
-  const [deleting, setDeleting] = useState(false)
+  const [remember, setRemember] = useState(review !== null)
+  const [step, setStep] = useState<'delete' | 'past' | null>(null)
   const sum = useMoneyInput(Math.abs(transaction.amount_minor))
   const save = useUpdateExpenseTransaction({
     mutation: {
@@ -123,46 +141,70 @@ function Form({
       },
     },
   })
-  const meant =
+
+  const counted = kind === 'expense' || kind === 'refund'
+  const category = counted
+    ? (chosen ?? (review === 'cash' ? (other?.id ?? null) : null))
+    : null
+  const isSorted =
+    kind !== undefined &&
+    (kind !== transaction.kind || category !== transaction.category_id)
+  const changed =
+    isSorted ||
     name.trim() !== wasName ||
     item.trim() !== wasItem ||
-    kind !== transaction.kind ||
-    category !== transaction.category_id
-  const changed =
-    meant ||
     note.trim() !== (transaction.note ?? '') ||
     (manual && (sum.changed || day !== transaction.date))
-  const counted = kind === 'expense' || kind === 'refund'
   const isNamed = name.trim() !== '' || (manual && item.trim() !== '')
+  const isAnswered = kind !== undefined && (!counted || category !== null)
   const valid =
-    isNamed && (!manual || (sum.minor !== null && day !== '' && day <= today))
+    isNamed &&
+    (!isAsked || isAnswered) &&
+    (!manual || (sum.minor !== null && day !== '' && day <= today))
   // Without a change, an open question can still be settled as it stands.
-  const canSave = changed || (transaction.review !== null && !!category)
-  const submit = () => {
-    if (save.isPending) return
-    if (!canSave) {
-      onClose()
-      return
-    }
-    if (!valid) {
-      sum.check()
-      return
-    }
+  const canSave = changed || (review !== null && isAnswered)
+  // The past ones hold the old answer; there are none after an open question.
+  const isPastAsked =
+    remember && isSorted && review === null && transaction.alike > 0
+  const send = (past: boolean) => {
     const data: ExpenseTransactionUpdate = {
       name: name.trim(),
-      kind,
-      category_id: counted ? category : null,
       note: note.trim(),
+      // Naming the kind or the category settles the question, so only when they are known.
+      ...(isSorted || (review !== null && isAnswered)
+        ? { kind, category_id: category }
+        : {}),
       ...(manual && sum.minor !== null
         ? { item: item.trim(), date: day, amount_minor: sum.minor }
         : {}),
-      ...(key && remember ? { remember: true } : {}),
+      ...(key && remember && isAnswered ? { remember: true, past } : {}),
     }
     save.mutate({ transactionId: transaction.id, data })
   }
-  const account = [transaction.account_name, transaction.account_digits]
-    .filter(Boolean)
-    .join(' · ')
+  const submit = () => {
+    if (save.isPending) return
+    if (!canSave) onClose()
+    else if (!valid) sum.check()
+    else if (isPastAsked) setStep('past')
+    else send(false)
+  }
+
+  const when = [
+    recentDayText(transaction.date, today, language),
+    receipt?.time?.slice(0, 5),
+  ]
+  const about = manual
+    ? s(transaction.cash ? 'sheet.manualCash' : 'sheet.manual')
+    : [
+        when.filter(Boolean).join(', '),
+        transaction.account_name,
+        transaction.account_digits &&
+          `\u2022\u2022 ${transaction.account_digits}`,
+        transaction.pending ? s('row.pending') : null,
+      ]
+        .filter(Boolean)
+        .join(' \u00b7 ')
+  const isRuled = key !== null && !manual && kind !== undefined
   return (
     <GuardedSheet
       changed={changed}
@@ -187,47 +229,18 @@ function Form({
               signed: true,
             })}
           </DialogTitle>
-          <p className="text-sm/5 text-muted-foreground">
-            {[
-              pastDayText(transaction.date, today, language),
-              account || (transaction.cash ? s('sheet.cash') : null),
-              transaction.pending ? s('row.pending') : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          {transaction.details ? (
-            <p className="text-sm/5 break-words text-muted-foreground">
-              {transaction.details}
-            </p>
-          ) : null}
+          <p className="text-sm/5 text-muted-foreground">{about}</p>
         </div>
-        {save.error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(t, save.error)}
-          </p>
-        ) : null}
-        {manual ? (
-          <ManualNames
-            kind={kind}
-            place={name}
-            item={item}
-            onPlace={setName}
-            onItem={setItem}
-            missing={!isNamed}
-          />
-        ) : (
-          <Field
-            label={s('fields.name')}
-            value={name}
-            maxLength={NAME_MAX}
-            autoComplete="off"
-            error={name.trim() === '' ? s('fields.noName') : undefined}
-            onChange={({ target }) => setName(target.value)}
-          />
-        )}
         {manual ? (
           <>
+            <ManualNames
+              kind={transaction.kind}
+              place={name}
+              item={item}
+              onPlace={setName}
+              onItem={setItem}
+              missing={!isNamed}
+            />
             <Field {...sum.field} label={s('fields.sum')} />
             <Field
               type="date"
@@ -244,40 +257,65 @@ function Form({
               onChange={({ target }) => setDay(target.value)}
             />
           </>
-        ) : null}
-        <Choices
-          label={s('fields.kind')}
-          options={kindsOf(transaction).map((value) => ({
-            value,
-            label: s(`kind.${value}`),
-          }))}
-          value={kind}
-          onChange={setKind}
-        />
+        ) : (
+          <Field
+            label={s('fields.name')}
+            value={name}
+            maxLength={NAME_MAX}
+            autoComplete="off"
+            error={name.trim() === '' ? s('fields.noName') : undefined}
+            onChange={({ target }) => setName(target.value)}
+          />
+        )}
+        {isAsked ? (
+          <>
+            <PickTitle>{s(came ? 'choice.money' : 'choice.count')}</PickTitle>
+            <KindRows
+              about={review}
+              came={came}
+              value={kind}
+              onChange={setKind}
+            />
+          </>
+        ) : manual || receipt ? null : (
+          <Choices
+            label={s('fields.kind')}
+            options={(came ? CAME : OUT).map((value) => ({
+              value,
+              label: s(`kind.${value}`),
+            }))}
+            value={kind}
+            onChange={setKind}
+          />
+        )}
         {counted ? (
-          <CategoryChips value={category} onChange={setCategory} />
+          <>
+            <PickTitle>{s('fields.category')}</PickTitle>
+            <CategoryChips value={category} onChange={setCategory} />
+          </>
         ) : null}
-        {kind === 'transfer' ? (
-          <p className="text-sm/5 text-muted-foreground">
-            {s('kind.transferText')}
-          </p>
-        ) : null}
-        <NoteField
-          label={s('fields.note')}
-          value={note}
-          maxLength={NOTE_MAX}
-          onChange={({ target }) => setNote(target.value)}
-        />
-        {key ? (
+        {receipt && !transaction.note ? null : (
+          <NoteField
+            label={s('fields.note')}
+            value={note}
+            maxLength={NOTE_MAX}
+            onChange={({ target }) => setNote(target.value)}
+          />
+        )}
+        {isRuled && (!receipt || review) ? (
           <Remember
-            text={s('sheet.remember')}
+            text={s(`sheet.remember.${aboutOf(key)}`)}
             checked={remember}
             onChange={setRemember}
           />
         ) : null}
-        {seller && !changed && location.pathname !== sellerAddress(seller) ? (
-          <RowButton
-            title={s('sheet.seller')}
+        {seller &&
+        !receipt &&
+        !changed &&
+        location.pathname !== sellerAddress(seller) ? (
+          <Button
+            type="button"
+            variant="secondary"
             onClick={() => {
               // The open sheet holds the page: it goes first.
               flushSync(onClose)
@@ -285,51 +323,21 @@ function Form({
                 state: openedFrom(location),
               })
             }}
-          />
+          >
+            {s('sheet.seller')}
+          </Button>
         ) : null}
-        {receipt ? (
-          <section>
-            <h3 className="pb-1 text-base font-bold">
-              {s('sheet.receipt', { seller: receipt.seller })}
-            </h3>
-            <p className="text-sm/5 text-muted-foreground">
-              {[
-                [pastDayText(receipt.date, today, language), receipt.time]
-                  .filter(Boolean)
-                  .join(', '),
-                receipt.address,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-            <div className="divide-y divide-(--outline-variant)">
-              {receipt.items.map((bought, index) => (
-                <Row
-                  key={index}
-                  title={bought.name ?? s('products.unnamed')}
-                  detail={
-                    bought.quantity === 1
-                      ? null
-                      : s('products.amount', {
-                          quantity: quantityText(bought.quantity, language),
-                          price: moneyText(
-                            Math.round(bought.total_minor / bought.quantity),
-                            currency,
-                            language,
-                          ),
-                        })
-                  }
-                  value={moneyText(bought.total_minor, currency, language)}
-                />
-              ))}
-            </div>
-          </section>
+        {receipt ? <Bought receipt={receipt} /> : null}
+        {save.error && step === null ? (
+          <p role="alert" className="text-sm text-destructive">
+            {errorMessage(t, save.error)}
+          </p>
         ) : null}
         <DialogFooter>
           <Button
             type="submit"
             pending={save.isPending}
-            disabled={!online || !canSave}
+            disabled={!online || !canSave || (isAsked && !isAnswered)}
           >
             {t('common.save')}
           </Button>
@@ -338,7 +346,7 @@ function Form({
               type="button"
               variant="destructive"
               disabled={!online || save.isPending}
-              onClick={() => setDeleting(true)}
+              onClick={() => setStep('delete')}
             >
               {s(manual ? 'sheet.delete' : 'sheet.deleteReceipt')}
             </Button>
@@ -352,11 +360,67 @@ function Form({
       </form>
       <DeleteDialog
         transaction={transaction}
-        open={deleting}
-        onOpenChange={setDeleting}
+        today={today}
+        open={step === 'delete'}
+        onOpenChange={() => setStep(null)}
         onDeleted={onClose}
       />
+      {step === 'past' ? (
+        <PastDialog
+          name={transaction.name}
+          from={
+            transaction.kind === 'expense'
+              ? of(transaction.category_id)?.name
+              : undefined
+          }
+          to={kind === 'expense' ? of(category)?.name : undefined}
+          count={transaction.alike}
+          pending={save.isPending}
+          error={save.error}
+          onSave={send}
+          onClose={() => {
+            save.reset()
+            setStep(null)
+          }}
+        />
+      ) : null}
     </GuardedSheet>
+  )
+}
+
+/** Products of a receipt shown at once. */
+const FIRST = 3
+
+function Bought({ receipt }: { receipt: ExpenseReceiptResponse }) {
+  const { t: s, i18n } = useTranslation('expenses')
+  const { language } = i18n
+  const { items, currency } = receipt
+  const [all, setAll] = useState(items.length <= FIRST + 1)
+  if (items.length === 0) return null
+  return (
+    <section>
+      <h3 className="pb-1 text-base font-bold">{s('sheet.receipt')}</h3>
+      <div className="divide-y divide-(--outline-variant)">
+        {items.slice(0, all ? undefined : FIRST).map((item, index) => (
+          <Row
+            key={index}
+            className="min-h-12"
+            title={boughtText(s, item, currency, language)}
+            value={moneyText(item.total_minor, currency, language)}
+          />
+        ))}
+      </div>
+      {all ? null : (
+        <Button
+          type="button"
+          variant="ghost"
+          className="w-full"
+          onClick={() => setAll(true)}
+        >
+          {s('sheet.showAll', { count: items.length })}
+        </Button>
+      )}
+    </section>
   )
 }
 
@@ -369,17 +433,19 @@ function ManualNames(
 
 /** A manual operation goes whole, a receipt leaves the bank's row where it was. */
 function DeleteDialog({
-  transaction: { id, source, receipt, name },
+  transaction: { id, source, receipt, name, amount_minor, currency, date },
+  today,
   open,
   onOpenChange,
   onDeleted,
 }: {
   transaction: ExpenseTransactionDetails
+  today: string
   open: boolean
   onOpenChange: (open: boolean) => void
   onDeleted: () => void
 }) {
-  const { t: s } = useTranslation('expenses')
+  const { t: s, i18n } = useTranslation('expenses')
   const refresh = useRefreshExpenses()
   const mutation = {
     onSuccess: () => {
@@ -397,7 +463,11 @@ function DeleteDialog({
       title={s(manual ? 'sheet.deleteTitle' : 'sheet.deleteReceiptTitle')}
       text={
         manual
-          ? name
+          ? s('sheet.deleteText', {
+              name,
+              sum: moneyText(Math.abs(amount_minor), currency, i18n.language),
+              day: pastDayText(date, today, i18n.language),
+            })
           : s(
               source === 'receipt'
                 ? 'sheet.deleteOnlyReceipt'

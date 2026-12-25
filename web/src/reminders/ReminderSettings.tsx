@@ -21,16 +21,19 @@ import { SECTIONS } from '@/sections'
 import { useStoreReminder } from './cache'
 import { REMINDER_KINDS } from './kinds'
 import { ReminderSheet } from './ReminderSheet'
-import { canChange, RHYTHMS, rhythmOf } from './rules'
+import { canChange, RHYTHMS, rhythmOf, type Rhythm } from './rules'
 import { useReminderWords } from './useReminderWords'
 
 /** A kind of reminder: when it comes, a tap to change that, and its switch. */
 function ReminderSettingRow({
   reminder,
   today,
+  own,
 }: {
   reminder: ReminderResponse
   today: string
+  /** On a page of its section, which goes without saying there. */
+  own: boolean
 }) {
   const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')
@@ -54,7 +57,10 @@ function ReminderSettingRow({
       <>
         <span className="block">{words.rule(shown)}</span>
         <span className="block">
-          {[section && t(section.title), enabled && words.level(reminder)]
+          {[
+            !own && section && t(section.title),
+            enabled && words.level(reminder),
+          ]
             .filter(Boolean)
             .join(' · ')}
         </span>
@@ -108,9 +114,12 @@ function ReminderSettingRow({
 function Rhythms({
   reminders,
   today,
+  texts,
 }: {
   reminders: ReminderResponse[]
   today: string
+  /** The words of a section about its own ones. */
+  texts?: Record<Rhythm, string>
 }) {
   const { t: r } = useTranslation('reminders')
   return RHYTHMS.map((rhythm) => {
@@ -125,7 +134,7 @@ function Rhythms({
               {r(`${rhythm}.title`)}
             </h2>
             <p className="text-sm/5 font-semibold text-muted-foreground">
-              {r(`${rhythm}.text`)}
+              {texts?.[rhythm] ?? r(`${rhythm}.text`)}
             </p>
           </div>
         }
@@ -135,6 +144,7 @@ function Rhythms({
             key={reminder.kind}
             reminder={reminder}
             today={today}
+            own={texts !== undefined}
           />
         ))}
       </Block>
@@ -143,7 +153,13 @@ function Rhythms({
 }
 
 /** The reminders of one section, for its own settings. */
-export function SectionReminders({ section }: { section: SectionId }) {
+export function SectionReminders({
+  section,
+  texts,
+}: {
+  section: SectionId
+  texts: Record<Rhythm, string>
+}) {
   const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')
   const { data, isError, refetch } = useListReminders()
@@ -167,6 +183,7 @@ export function SectionReminders({ section }: { section: SectionId }) {
         (one) => one.section === section && REMINDER_KINDS[one.kind],
       )}
       today={data.today}
+      texts={texts}
     />
   )
 }

@@ -353,10 +353,12 @@
     "statement_unknown": "This does not look like a statement of this bank. Check that the bank is right and the file is a PDF.",
     "expense_bank_limit_reached": "You already have as many banks of your own as allowed. Delete one you do not need.",
     "statement_locked": "The file is protected by a password. Save the statement without one.",
-    "receipt_link_unknown": "This is not a link to a receipt that can be read.",
+    "receipt_link_unknown": "I can’t read receipts of this operator yet. An assistant can.",
     "receipt_missing": "The operator has no such receipt. A new one can take a while to appear.",
     "receipt_unavailable": "The receipt service does not answer now. Try again later.",
-    "receipt_exists": "This receipt is already added."
+    "receipt_exists": "This receipt is already added.",
+    "statement_no_text": "The file has no text: it is a scan or a photo. Order a PDF statement in the bank’s app.",
+    "statement_empty": "The statement has no transactions. Order one for another period."
   },
   "weight": {
     "none": "No weight recorded yet",

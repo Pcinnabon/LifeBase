@@ -6,9 +6,12 @@ import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { pastDayText } from '@/workouts/format'
+import { boughtText } from './bought'
 import { useCategories } from './categories'
 import { CategoryChips } from './CategoryChips'
-import { moneyText, quantityText } from './money'
+import { moneyText } from './money'
+import { PickTitle } from './PickTitle'
 import { useMoneyInput } from './useMoneyInput'
 
 const NAME_MAX = 200
@@ -42,6 +45,13 @@ export function ReadReceiptSheet({
   const changed = isOther || category !== receipt.category_id
   const valid =
     seller.trim() !== '' && day !== '' && day <= today && sum.minor !== null
+  const about = [
+    receipt.date ? pastDayText(receipt.date, today, language) : null,
+    receipt.time?.slice(0, 5),
+    receipt.address,
+  ]
+    .filter(Boolean)
+    .join(', ')
   const submit = () => {
     if (!sum.check() || !valid) return
     onSave({
@@ -72,15 +82,15 @@ export function ReadReceiptSheet({
         }}
       >
         <div className="grid gap-1">
-          <DialogTitle>{s('assistant.receipt')}</DialogTitle>
-          {receipt.address ? (
+          <DialogTitle>{s('read.receipt')}</DialogTitle>
+          {about ? (
             <p className="text-sm/5 break-words text-muted-foreground">
-              {receipt.address}
+              {about}
             </p>
           ) : null}
         </div>
         <Field
-          label={s('assistant.seller')}
+          label={s('read.seller')}
           value={seller}
           maxLength={NAME_MAX}
           autoComplete="off"
@@ -102,48 +112,34 @@ export function ReadReceiptSheet({
           }
           onChange={({ target }) => setDay(target.value)}
         />
+        <PickTitle>{s('fields.category')}</PickTitle>
         {known ? (
           <p className="text-sm/5 text-muted-foreground">
-            {s('assistant.known', {
-              category:
-                of(receipt.category_id)?.name ?? s('assistant.noCategory'),
+            {s('read.known', {
+              category: of(receipt.category_id)?.name ?? s('read.noCategory'),
             })}
           </p>
         ) : (
           <CategoryChips
             value={category}
             onChange={setCategory}
-            none={s('assistant.askLater')}
+            none={s('read.askLater')}
           />
         )}
         {items.length > 0 ? (
-          <section>
-            <h3 className="pb-1 text-base font-bold">{s('tabs.products')}</h3>
-            <div className="divide-y divide-(--outline-variant)">
-              {items.map(({ name, quantity = 1, total_minor }, index) => (
-                <Row
-                  key={index}
-                  title={name ?? s('products.unnamed')}
-                  detail={
-                    quantity === 1
-                      ? null
-                      : s('products.amount', {
-                          quantity: quantityText(quantity, language),
-                          price: moneyText(
-                            Math.round(total_minor / quantity),
-                            currency,
-                            language,
-                          ),
-                        })
-                  }
-                  value={moneyText(total_minor, currency, language)}
-                />
-              ))}
-            </div>
-          </section>
+          <div className="divide-y divide-(--outline-variant)">
+            {items.map((item, index) => (
+              <Row
+                key={index}
+                className="min-h-12"
+                title={boughtText(s, item, currency, language)}
+                value={moneyText(item.total_minor, currency, language)}
+              />
+            ))}
+          </div>
         ) : null}
         <DialogFooter>
-          <Button type="submit">{s('assistant.done')}</Button>
+          <Button type="submit">{t('common.save')}</Button>
           <DialogClose asChild>
             <Button type="button" variant="ghost">
               {t('common.cancel')}

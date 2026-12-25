@@ -5,10 +5,12 @@ import { Switch } from '@/components/ui/switch'
 
 /** Whether the answer is also for everything that comes later. */
 export function Remember({
+  title,
   text,
   checked,
   onChange,
 }: {
+  title?: string
   /** What will happen. */
   text: string
   checked: boolean
@@ -20,7 +22,7 @@ export function Remember({
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
         <Label htmlFor={id} className="text-base font-medium">
-          {t('fields.remember')}
+          {title ?? t('fields.remember')}
         </Label>
         <p id={`${id}-text`} className="text-sm/5 text-muted-foreground">
           {text}

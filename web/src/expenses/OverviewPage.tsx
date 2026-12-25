@@ -1,4 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
+import { Tag } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router'
@@ -30,7 +32,15 @@ import {
   UPLOAD,
 } from './addresses'
 import { useCategories } from './categories'
-import { askedMonth, moneyText, monthText } from './money'
+import { recentDayText } from './days'
+import { EmptyMonth } from './EmptyMonth'
+import {
+  askedMonth,
+  moneyText,
+  monthText,
+  shiftMonth,
+  shortMonth,
+} from './money'
 import { MoneyBars } from './MoneyBars'
 import { MonthSwitch } from './MonthSwitch'
 import { SectionPage } from './SectionPage'
@@ -107,7 +117,7 @@ function Actions() {
       </Button>
       <Button asChild variant="secondary">
         <Link to={ASSISTANT} state={state}>
-          {t('assistant.open')}
+          {t('assistant.title')}
         </Link>
       </Button>
     </>
@@ -124,10 +134,18 @@ function Month({
   const { t, i18n } = useTranslation('expenses')
   const { language } = i18n
   const online = useOnline()
-  const state = openedFrom(useLocation())
   const { month, today, currency, questions } = data
-  const money = (minor: number, signed = false) =>
-    moneyText(minor, currency, language, { whole: true, signed })
+  const money = (minor: number) =>
+    moneyText(minor, currency, language, { whole: true })
+  const band = questions > 0 ? <Asked questions={questions} /> : null
+  if (data.transactions === 0) {
+    return (
+      <>
+        <EmptyMonth overview={data} month={month} onMonth={onMonth} />
+        {band}
+      </>
+    )
+  }
   return (
     <>
       <Block>
@@ -137,12 +155,14 @@ function Month({
           onChange={onMonth}
         />
         <Lead title={money(data.spent_minor)}>
-          <Compared data={data} />
-          {data.income_minor > 0 ? (
-            <span className="block">
-              {t('overview.income', { sum: money(data.income_minor) })}
-            </span>
-          ) : null}
+          {[
+            comparedText(data, t, language),
+            data.income_minor > 0
+              ? t('overview.income', { sum: money(data.income_minor) })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' ')}
           {data.other_currencies.map(({ currency: other, spent_minor }) => (
             <span key={other} className="block">
               {t('overview.alsoSpent', {
@@ -157,21 +177,7 @@ function Month({
           </div>
         ) : null}
       </Block>
-      {questions > 0 ? (
-        <section className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-tone-container px-4 py-4 text-on-tone-container md:px-7">
-          <p className="min-w-48 flex-1 font-semibold">
-            {t('questions.count', { count: questions })}
-            <small className="mt-0.5 block text-sm/5 font-normal">
-              {t('questions.once')}
-            </small>
-          </p>
-          <Button asChild>
-            <Link to={QUESTIONS} state={state}>
-              {t('questions.answer')}
-            </Link>
-          </Button>
-        </section>
-      ) : null}
+      {band}
       <div className="split">
         <div className="grid content-start gap-3">
           <Categories data={data} />
@@ -188,29 +194,48 @@ function Month({
 }
 
 /** Against the month before, up to the same day while this one goes on. */
-function Compared({ data }: { data: ExpenseOverview }) {
-  const { t, i18n } = useTranslation('expenses')
-  if (data.before_minor === null) return null
-  const change = data.spent_minor - data.before_minor
-  const sum = moneyText(Math.abs(change), data.currency, i18n.language, {
-    whole: true,
+function comparedText(
+  { month, today, currency, spent_minor, before_minor }: ExpenseOverview,
+  t: TFunction<'expenses'>,
+  language: string,
+): string | null {
+  if (before_minor === null) return null
+  const change = spent_minor - before_minor
+  if (Math.abs(change) < 100) return t('overview.same')
+  const sum = moneyText(Math.abs(change), currency, language, { whole: true })
+  if (month !== today.slice(0, 7)) {
+    return t(change > 0 ? 'overview.more' : 'overview.less', { sum })
+  }
+  const before = shiftMonth(month, -1)
+  const [year, number] = before.split('-').map(Number)
+  const day = Math.min(
+    Number(today.slice(8)),
+    new Date(Date.UTC(year, number, 0)).getUTCDate(),
+  )
+  return t(change > 0 ? 'overview.moreByDay' : 'overview.lessByDay', {
+    sum,
+    day: dayMonthText(`${before}-${String(day).padStart(2, '0')}`, language),
   })
-  const going = data.month === data.today.slice(0, 7)
+}
+
+/** What waits for an answer, of any month. */
+function Asked({ questions }: { questions: number }) {
+  const { t } = useTranslation('expenses')
+  const state = openedFrom(useLocation())
   return (
-    <span className="block">
-      {Math.abs(change) < 100
-        ? t('overview.same')
-        : t(
-            change > 0
-              ? going
-                ? 'overview.moreByDay'
-                : 'overview.more'
-              : going
-                ? 'overview.lessByDay'
-                : 'overview.less',
-            { sum },
-          )}
-    </span>
+    <section className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-tone-container px-4 py-4 text-on-tone-container md:px-7">
+      <p className="min-w-48 flex-1 font-semibold">
+        {t('questions.count', { count: questions })}
+        <small className="mt-0.5 block text-sm/5 font-normal">
+          {t('questions.transfers')}
+        </small>
+      </p>
+      <Button asChild>
+        <Link to={QUESTIONS} state={state}>
+          {t('questions.answer')}
+        </Link>
+      </Button>
+    </section>
   )
 }
 
@@ -235,7 +260,7 @@ function Categories({ data }: { data: ExpenseOverview }) {
 
 function CategoryTotal({
   total: { category_id: id, spent_minor: spent, limit_minor: limit },
-  data: { month, currency, spent_minor: all },
+  data: { month, currency, questions, spent_minor: all },
 }: {
   total: ExpenseCategoryTotal
   data: ExpenseOverview
@@ -248,7 +273,9 @@ function CategoryTotal({
   const over = limit !== null && spent > limit
   const share = Math.max(0, spent) / Math.max(1, limit ?? all)
   let detail: string
-  if (limit === null) {
+  if (id === null && questions > 0) {
+    detail = t('overview.waits')
+  } else if (limit === null) {
     detail = t('overview.share', {
       share: new Intl.NumberFormat(language, {
         style: 'percent',
@@ -266,7 +293,7 @@ function CategoryTotal({
   return (
     <RowLink
       to={categoryAddress(month, id)}
-      icon={category?.icon}
+      icon={category?.icon ?? Tag}
       title={
         <span className="flex justify-between gap-3">
           <span className="min-w-0 break-words">
@@ -320,11 +347,12 @@ function Months({ data }: { data: ExpenseOverview }) {
   const { months, currency } = data
   const money = (minor: number) =>
     moneyText(minor, currency, language, { whole: true })
-  const short = (month: string) =>
-    new Intl.DateTimeFormat(language, {
-      month: 'short',
-      timeZone: 'UTC',
-    }).format(new Date(`${month}-01T00:00:00Z`))
+  // The middle one too, when there is room for it.
+  const named = [
+    0,
+    ...(months.length > 4 ? [Math.floor((months.length - 1) / 2)] : []),
+    months.length - 1,
+  ]
   return (
     <Block title={t('overview.months')}>
       <MoneyBars
@@ -339,7 +367,7 @@ function Months({ data }: { data: ExpenseOverview }) {
           to: monthAddress(month),
           current: month === data.month,
         }))}
-        names={[short(months[0].month), short(months[months.length - 1].month)]}
+        names={named.map((index) => shortMonth(months[index].month, language))}
       />
     </Block>
   )
@@ -358,7 +386,7 @@ function Recurring({ data }: { data: ExpenseOverview }) {
         ({ key, name, category_id, amount_minor, next_date }) => (
           <Row
             key={key}
-            icon={of(category_id)?.icon}
+            icon={of(category_id)?.icon ?? Tag}
             title={name}
             detail={t('recurring.next', {
               day: pastDayText(next_date, data.today, language),
@@ -399,7 +427,7 @@ function Latest({ data }: { data: ExpenseOverview }) {
             <TransactionRow
               key={transaction.id}
               transaction={transaction}
-              extra={pastDayText(transaction.date, today, i18n.language)}
+              extra={recentDayText(transaction.date, today, i18n.language)}
               onOpen={() => setOpen(transaction.id)}
             />
           ))

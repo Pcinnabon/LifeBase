@@ -213,6 +213,17 @@ export interface BodyCheckExpenseBank {
   template: string
 }
 
+export interface BodyCheckExpenseStatement {
+  file: Blob | File
+  /** @maxLength 300000 */
+  answer: string
+  /**
+   * An id of `GET /expenses/banks`.
+   * @maxLength 40
+   */
+  bank?: string
+}
+
 export type FeedbackKind = (typeof FeedbackKind)[keyof typeof FeedbackKind]
 
 export const FeedbackKind = {
@@ -243,6 +254,10 @@ export interface BodyUploadExpenseStatement {
    * @maxLength 40
    */
   bank?: string
+  /** An assistant's answer that `POST /expenses/statements/check` has taken: what it has found is added too. */
+  answer?: string | null
+  /** Add what was read though something is missing. */
+  as_is?: boolean
 }
 
 export interface BulkStatusResult {
@@ -564,6 +579,8 @@ export const ErrorCode = {
   statement_unknown: 'statement_unknown',
   expense_bank_limit_reached: 'expense_bank_limit_reached',
   statement_locked: 'statement_locked',
+  statement_no_text: 'statement_no_text',
+  statement_empty: 'statement_empty',
   receipt_link_unknown: 'receipt_link_unknown',
   receipt_missing: 'receipt_missing',
   receipt_unavailable: 'receipt_unavailable',
@@ -597,7 +614,7 @@ export const ExpenseKind = {
 } as const
 
 /**
- * What to do with everything that has this key, now and later.
+ * What to do with every open transaction that has this key, and with the next ones.
  */
 export interface ExpenseAnswer {
   /**
@@ -606,18 +623,31 @@ export interface ExpenseAnswer {
    */
   key: string
   kind: ExpenseKind
+  /** Needed for spending, but not for cash. */
   category_id?: string | null
   /** Instead of the bank's name. */
   name?: string | null
+  /** What for: a note on these transactions. */
+  note?: string | null
   /** False: ask again next time. */
   remember?: boolean
+  /** Answer about this one only; the others stay open. */
+  transaction_id?: string | null
 }
 
 export interface ExpenseAnswered {
+  /** `DELETE /expenses/answers/{answer_id}` takes it back. */
+  id: string
   /** Transactions that changed. */
   updated: number
   /** Questions that remain. */
   left: number
+}
+
+export interface ExpenseAskedTransaction {
+  id: string
+  date: string
+  amount_minor: number
 }
 
 export type ExpenseBankProblem =
@@ -644,6 +674,27 @@ export interface ExpenseBankRow {
 }
 
 /**
+ * Why a line of a statement is not among its operations.
+ */
+export type LineProblem = (typeof LineProblem)[keyof typeof LineProblem]
+
+export const LineProblem = {
+  misprinted: 'misprinted',
+  no_sum: 'no_sum',
+  no_date: 'no_date',
+  lacking: 'lacking',
+} as const
+
+/**
+ * A line of the statement that is not among the operations. It is never stored.
+ */
+export interface ExpenseUnreadLine {
+  /** As printed, without long numbers. */
+  text: string
+  problem: LineProblem
+}
+
+/**
  * What a template finds in a statement. Nothing of it is stored.
  */
 export interface ExpenseBankCheck {
@@ -662,10 +713,13 @@ export interface ExpenseBankCheck {
   currency?: string
   first?: string | null
   last?: string | null
-  /** Rows with a date but without a sum. */
-  unread?: number
-  /** Agrees with the bank's own totals; null: none were found. */
-  totals_match?: boolean | null
+  /** Everything was read and adds up. */
+  whole?: boolean
+  /** What could not be read, the first 100. */
+  lines?: ExpenseUnreadLine[]
+  lines_total?: number
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor?: number | null
   /** The start of the file as the section sees it, without long numbers: an assistant corrects its template by it. */
   seen?: string
 }
@@ -764,29 +818,63 @@ export interface ExpenseCategoryUpdate {
   limit_minor?: number | null
 }
 
-export interface ExpenseStatementResponse {
-  id: string
-  created_at: string
-  account_name: string
-  last_digits: string
-  period_first: string | null
-  period_last: string | null
-  added: number
-  /** Rows an earlier statement had already. */
-  repeated: number
-  /** Rows the parser could not read. */
-  unread: number
-  /** The bank's own totals agree with the rows; null: it printed none. */
-  totals_match: boolean | null
-}
+export type ExpenseFixProblem =
+  (typeof ExpenseFixProblem)[keyof typeof ExpenseFixProblem]
+
+export const ExpenseFixProblem = {
+  no_json: 'no_json',
+  cut: 'cut',
+  broken: 'broken',
+  foreign: 'foreign',
+  invalid: 'invalid',
+  too_many: 'too_many',
+  nothing_new: 'nothing_new',
+} as const
 
 /**
- * One upload can hold statements of several cards.
+ * An operation of an assistant's answer.
+ */
+export interface ExpenseFoundRow {
+  date: string
+  amount_minor: number
+  currency: string
+  name: string
+}
+
+export type ExpenseImportStatus =
+  (typeof ExpenseImportStatus)[keyof typeof ExpenseImportStatus]
+
+export const ExpenseImportStatus = {
+  added: 'added',
+  partly: 'partly',
+} as const
+
+/**
+ * What came of a file. One file can hold statements of several cards.
  */
 export interface ExpenseImportResponse {
-  statements: ExpenseStatementResponse[]
-  /** Added rows the member is asked about. */
+  status: ExpenseImportStatus
+  account_name: string
+  last_digits: string[]
+  first: string | null
+  last: string | null
+  /** Operations that were read. */
+  count: number
+  /** New ones; 0: everything was here already. */
+  added: number
+  repeated: number
+  /** Added ones the member is asked about. */
   to_review: number
+  /** Questions that are open now. */
+  questions: number
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor: number | null
+  currency: string
+  /** What could not be read, the first 100. */
+  lines: ExpenseUnreadLine[]
+  lines_total: number
+  /** A text for any assistant, in the member's language, that asks to find what is missing: `POST /expenses/statements/check` reads the answer. Null when everything was read, or when an assistant cannot help. */
+  request: string | null
 }
 
 export interface ExpenseMonthTotal {
@@ -830,8 +918,14 @@ export interface ExpenseOverview {
   other_currencies: ExpenseOtherCurrency[]
   /** How many things the member is asked about. */
   questions: number
+  /** How many the month has, with transfers and open questions. */
+  transactions: number
   /** The member has nothing in the section yet. */
   empty: boolean
+  /** The last one with transactions. */
+  last_month: string | null
+  /** The last one a statement is for. */
+  statement_month: string | null
 }
 
 export interface ExpenseProductPurchase {
@@ -853,6 +947,10 @@ export interface ExpenseProductDetails {
   quantity: number
   purchases: number
   last_date: string
+  /** Empty after a manual entry without a place. */
+  last_seller: string
+  /** Of one, the last time it was bought. */
+  last_price_minor: number
   currency: string
   first_date: string
   /** The latest first, up to 100. */
@@ -872,6 +970,10 @@ export interface ExpenseProductResponse {
   quantity: number
   purchases: number
   last_date: string
+  /** Empty after a manual entry without a place. */
+  last_seller: string
+  /** Of one, the last time it was bought. */
+  last_price_minor: number
   currency: string
 }
 
@@ -893,14 +995,6 @@ export const ExpenseProductPeriod = {
   all: 'all',
 } as const
 
-export interface ExpenseProductQuestion {
-  product_id: string
-  seller: string
-  date: string
-  total_minor: number
-  currency: string
-}
-
 /**
  * Only the fields sent change; `category_id: null` returns the product to the category
  * of its purchases.
@@ -920,6 +1014,7 @@ export const ExpenseReview = {
   merchant: 'merchant',
   person: 'person',
   sender: 'sender',
+  cash: 'cash',
   operation: 'operation',
 } as const
 
@@ -933,6 +1028,8 @@ export interface ExpenseQuestionResponse {
   currency: string
   last_date: string
   suggested_category_id: string | null
+  /** The latest 50, the earliest of them first. Each can be answered alone. */
+  transactions: ExpenseAskedTransaction[]
 }
 
 export interface ExpenseQuestionPage {
@@ -941,8 +1038,6 @@ export interface ExpenseQuestionPage {
   limit: number
   offset: number
   items: ExpenseQuestionResponse[]
-  /** Products whose receipt has no name; all of them, on every page. */
-  products: ExpenseProductQuestion[]
 }
 
 /**
@@ -1119,6 +1214,9 @@ export interface ExpenseReceiptsText {
   text: string
 }
 
+/**
+ * An answer the section remembers.
+ */
 export interface ExpenseRuleResponse {
   id: string
   about: ExpenseReview
@@ -1126,6 +1224,15 @@ export interface ExpenseRuleResponse {
   name: string
   kind: ExpenseKind
   category_id: string | null
+  answered_at: string
+  /** Transactions that hold this answer. */
+  settled?: number
+}
+
+export interface ExpenseRuleChanged {
+  rule: ExpenseRuleResponse
+  /** Past transactions that changed. */
+  updated: number
 }
 
 export interface ExpenseRulePage {
@@ -1134,6 +1241,16 @@ export interface ExpenseRulePage {
   limit: number
   offset: number
   items: ExpenseRuleResponse[]
+}
+
+/**
+ * Another answer about the same shop or person.
+ */
+export interface ExpenseRuleUpdate {
+  kind: ExpenseKind
+  category_id?: string | null
+  /** Also change the transactions that hold the old answer. */
+  past?: boolean
 }
 
 export interface ExpenseSellerMonth {
@@ -1183,6 +1300,8 @@ export interface ExpenseTransactionResponse {
   cash: boolean
   /** Products of its receipt. */
   items_count?: number
+  /** With `q`: the product of its receipt it was found by, when nothing else of it has the words. */
+  found_product?: string | null
 }
 
 export interface ExpenseSellerDetails {
@@ -1234,6 +1353,49 @@ export interface ExpenseSellerPage {
   limit: number
   offset: number
   items: ExpenseSellerResponse[]
+}
+
+/**
+ * What an assistant's answer adds to a statement. Nothing of it is stored.
+ */
+export interface ExpenseStatementCheck {
+  problem?: ExpenseFixProblem | null
+  /** The line of broken JSON, from 1. */
+  line?: number | null
+  /** Where and what is wrong in the template, for the assistant. */
+  mistakes?: string[]
+  /** Nothing is missing any more. */
+  whole?: boolean
+  /** The first 100. */
+  found?: ExpenseFoundRow[]
+  found_total?: number
+  /** Operations the statement does not have, or that lead away from the bank's total. The first 100. */
+  refused?: ExpenseFoundRow[]
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor?: number | null
+  currency?: string
+  /** What still could not be read, the first 100. */
+  lines?: ExpenseUnreadLine[]
+  lines_total?: number
+  /** For a bank of the member's own: the start of the file as the section sees it, without long numbers. */
+  seen?: string
+}
+
+export interface ExpenseStatementResponse {
+  id: string
+  created_at: string
+  account_name: string
+  last_digits: string
+  period_first: string | null
+  period_last: string | null
+  added: number
+  /** Rows an earlier statement had already. */
+  repeated: number
+  /** Rows that could not be read when it was added as it was. */
+  unread: number
+  /** How far the operations are from the bank's own total: 0 when they agree, above 0 when so much is missing, below when so much was read twice or wrong. Null: it printed none. */
+  gap_minor: number | null
+  currency: string
 }
 
 export interface ExpenseStatementPage {
@@ -1313,6 +1475,10 @@ export interface ExpenseTransactionDetails {
   cash: boolean
   /** Products of its receipt. */
   items_count?: number
+  /** With `q`: the product of its receipt it was found by, when nothing else of it has the words. */
+  found_product?: string | null
+  /** Other transactions of the same shop or person that hold the same answer: `past` changes them too. */
+  alike: number
   account_name: string | null
   account_digits: string | null
   receipt: ExpenseReceiptResponse | null
@@ -1331,8 +1497,9 @@ export interface ExpenseTransactionPage {
 /**
  * Only the fields sent change. The date, the sum and the item change only in a manual
  * one, and only there the name can be emptied, when there is an item. With
- * `remember` the kind, the category and the name also become the rule for the same shop or
- * person.
+ * `remember` the kind, the category and the name also become the answer about the same shop
+ * or person, for open transactions and the ones to come; with `past` as well, also for those
+ * that hold the answer this one had.
  */
 export interface ExpenseTransactionUpdate {
   kind?: ExpenseKind | null
@@ -1343,6 +1510,8 @@ export interface ExpenseTransactionUpdate {
   date?: string | null
   amount_minor?: number | null
   remember?: boolean
+  /** Only together with `remember`. */
+  past?: boolean
 }
 
 /**
@@ -3062,11 +3231,6 @@ export type GetBodyWeightStatsParams = {
   period?: BodyWeightPeriod
 }
 
-export type GetExpenseOverviewParams = {
-  /** For example 2026-12; by default the member's month. */
-  month?: string | null
-}
-
 export type ListExpenseStatementsParams = {
   /**
    * How many items to return.
@@ -3079,6 +3243,11 @@ export type ListExpenseStatementsParams = {
    * @minimum 0
    */
   offset?: number
+}
+
+export type GetExpenseOverviewParams = {
+  /** For example 2026-12; by default the member's month. */
+  month?: string | null
 }
 
 export type ListExpenseTransactionsParams = {
@@ -14588,108 +14757,6 @@ export const useCheckExpenseBank = <
   return useMutation(getCheckExpenseBankMutationOptions(options), queryClient)
 }
 
-export const getChangeExpenseBankUrl = (bankId: string) => {
-  return `/api/v1/expenses/banks/${bankId}`
-}
-
-/**
- * Put another template in place of the bank's: its statements look different now.
- * @summary Change My Bank
- */
-export const changeExpenseBank = async (
-  bankId: string,
-  expenseBankWrite: ExpenseBankWrite,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseBankResponse> => {
-  return http<ExpenseBankResponse>(getChangeExpenseBankUrl(bankId), {
-    ...options,
-    method: 'PUT',
-    headers: getHeaders(
-      { 'Content-Type': 'application/json' },
-      options?.headers,
-    ),
-    body: JSON.stringify(expenseBankWrite),
-  })
-}
-
-export const getChangeExpenseBankMutationKey = () =>
-  ['changeExpenseBank'] as const
-
-export const getChangeExpenseBankMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof changeExpenseBank>>,
-    TError,
-    ChangeExpenseBankMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof changeExpenseBank>>,
-  TError,
-  ChangeExpenseBankMutationVariables,
-  TContext
-> => {
-  const mutationKey = getChangeExpenseBankMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof changeExpenseBank>>,
-    ChangeExpenseBankMutationVariables
-  > = (props) => {
-    const { bankId, data } = props ?? {}
-
-    return changeExpenseBank(bankId, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type ChangeExpenseBankMutationResult = NonNullable<
-  Awaited<ReturnType<typeof changeExpenseBank>>
->
-export type ChangeExpenseBankMutationBody = ExpenseBankWrite
-export type ChangeExpenseBankMutationError = ErrorType<ErrorResponse>
-export type ChangeExpenseBankMutationVariables = {
-  bankId: string
-  data: ExpenseBankWrite
-}
-
-/**
- * Put another template in place of the bank's: its statements look different now.
- * @summary Change My Bank
- */
-export const useChangeExpenseBank = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof changeExpenseBank>>,
-      TError,
-      ChangeExpenseBankMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof changeExpenseBank>>,
-  TError,
-  ChangeExpenseBankMutationVariables,
-  TContext
-> => {
-  return useMutation(getChangeExpenseBankMutationOptions(options), queryClient)
-}
-
 export const getDeleteExpenseBankUrl = (bankId: string) => {
   return `/api/v1/expenses/banks/${bankId}`
 }
@@ -14781,6 +14848,564 @@ export const useDeleteExpenseBank = <
   TContext
 > => {
   return useMutation(getDeleteExpenseBankMutationOptions(options), queryClient)
+}
+
+export const getUploadExpenseStatementUrl = () => {
+  return `/api/v1/expenses/statements`
+}
+
+/**
+ * Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows
+ * that are here already are not added again. When a line could not be read or the sum is
+ * not the bank's total, nothing is stored and the status is `partly`: the member fixes it
+ * with an assistant, adds it as it is, or leaves it. The file is not kept. The section
+ * turns on by itself.
+ * @summary Upload My Statement
+ */
+export const uploadExpenseStatement = async (
+  bodyUploadExpenseStatement: BodyUploadExpenseStatement,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseImportResponse> => {
+  const formData = new FormData()
+  formData.append(`file`, bodyUploadExpenseStatement.file)
+  if (bodyUploadExpenseStatement.bank !== undefined) {
+    formData.append(`bank`, bodyUploadExpenseStatement.bank)
+  }
+  if (
+    bodyUploadExpenseStatement.answer !== undefined &&
+    bodyUploadExpenseStatement.answer !== null
+  ) {
+    formData.append(`answer`, bodyUploadExpenseStatement.answer)
+  }
+  if (bodyUploadExpenseStatement.as_is !== undefined) {
+    formData.append(`as_is`, bodyUploadExpenseStatement.as_is.toString())
+  }
+
+  return http<ExpenseImportResponse>(getUploadExpenseStatementUrl(), {
+    ...options,
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export const getUploadExpenseStatementMutationKey = () =>
+  ['uploadExpenseStatement'] as const
+
+export const getUploadExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadExpenseStatement>>,
+    TError,
+    UploadExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadExpenseStatement>>,
+  TError,
+  UploadExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadExpenseStatement>>,
+    UploadExpenseStatementMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return uploadExpenseStatement(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UploadExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadExpenseStatement>>
+>
+export type UploadExpenseStatementMutationBody = BodyUploadExpenseStatement
+export type UploadExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type UploadExpenseStatementMutationVariables = {
+  data: BodyUploadExpenseStatement
+}
+
+/**
+ * Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows
+ * that are here already are not added again. When a line could not be read or the sum is
+ * not the bank's total, nothing is stored and the status is `partly`: the member fixes it
+ * with an assistant, adds it as it is, or leaves it. The file is not kept. The section
+ * turns on by itself.
+ * @summary Upload My Statement
+ */
+export const useUploadExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadExpenseStatement>>,
+      TError,
+      UploadExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadExpenseStatement>>,
+  TError,
+  UploadExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUploadExpenseStatementMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListExpenseStatementsUrl = (
+  params?: ListExpenseStatementsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/expenses/statements?${stringifiedParams}`
+    : `/api/v1/expenses/statements`
+}
+
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export const listExpenseStatements = async (
+  params?: ListExpenseStatementsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseStatementPage> => {
+  return http<ExpenseStatementPage>(getListExpenseStatementsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListExpenseStatementsQueryKey = (
+  params?: ListExpenseStatementsParams,
+) => {
+  const queryKey = [
+    `/api/v1/expenses/statements`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListExpenseStatementsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListExpenseStatementsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listExpenseStatements>>
+  > = ({ signal }) =>
+    listExpenseStatements(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseStatements>>,
+      TError
+    >
+  }
+}
+
+export type ListExpenseStatementsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExpenseStatements>>
+>
+export type ListExpenseStatementsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListExpenseStatementsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseStatements>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+}
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExpenseStatements>>,
+          TError,
+          Awaited<ReturnType<typeof listExpenseStatements>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+}
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+}
+/**
+ * The statements the member has added, the latest period first.
+ * @summary List My Statements
+ */
+export function useListExpenseStatements<
+  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListExpenseStatementsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listExpenseStatements>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listExpenseStatements>>,
+    TError
+  >
+} {
+  const queryOptions = getListExpenseStatementsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listExpenseStatements>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCheckExpenseStatementUrl = () => {
+  return `/api/v1/expenses/statements/check`
+}
+
+/**
+ * Compare an assistant's answer with the statement it was asked about, without storing
+ * either. An operation counts only when the statement has its day and its sum; for a bank
+ * of the member's own the answer can also correct its template.
+ * @summary Check My Statement
+ */
+export const checkExpenseStatement = async (
+  bodyCheckExpenseStatement: BodyCheckExpenseStatement,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseStatementCheck> => {
+  const formData = new FormData()
+  formData.append(`file`, bodyCheckExpenseStatement.file)
+  formData.append(`answer`, bodyCheckExpenseStatement.answer)
+  if (bodyCheckExpenseStatement.bank !== undefined) {
+    formData.append(`bank`, bodyCheckExpenseStatement.bank)
+  }
+
+  return http<ExpenseStatementCheck>(getCheckExpenseStatementUrl(), {
+    ...options,
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export const getCheckExpenseStatementMutationKey = () =>
+  ['checkExpenseStatement'] as const
+
+export const getCheckExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkExpenseStatement>>,
+    TError,
+    CheckExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkExpenseStatement>>,
+  TError,
+  CheckExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkExpenseStatement>>,
+    CheckExpenseStatementMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkExpenseStatement(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkExpenseStatement>>
+>
+export type CheckExpenseStatementMutationBody = BodyCheckExpenseStatement
+export type CheckExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type CheckExpenseStatementMutationVariables = {
+  data: BodyCheckExpenseStatement
+}
+
+/**
+ * Compare an assistant's answer with the statement it was asked about, without storing
+ * either. An operation counts only when the statement has its day and its sum; for a bank
+ * of the member's own the answer can also correct its template.
+ * @summary Check My Statement
+ */
+export const useCheckExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkExpenseStatement>>,
+      TError,
+      CheckExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkExpenseStatement>>,
+  TError,
+  CheckExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCheckExpenseStatementMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteExpenseStatementUrl = (statementId: string) => {
+  return `/api/v1/expenses/statements/${statementId}`
+}
+
+/**
+ * Take an upload back with the transactions it added. Those with a receipt stay.
+ * @summary Delete My Statement
+ */
+export const deleteExpenseStatement = async (
+  statementId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteExpenseStatementUrl(statementId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteExpenseStatementMutationKey = () =>
+  ['deleteExpenseStatement'] as const
+
+export const getDeleteExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteExpenseStatement>>,
+    TError,
+    DeleteExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteExpenseStatement>>,
+  TError,
+  DeleteExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteExpenseStatement>>,
+    DeleteExpenseStatementMutationVariables
+  > = (props) => {
+    const { statementId } = props ?? {}
+
+    return deleteExpenseStatement(statementId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteExpenseStatement>>
+>
+
+export type DeleteExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type DeleteExpenseStatementMutationVariables = { statementId: string }
+
+/**
+ * Take an upload back with the transactions it added. Those with a receipt stay.
+ * @summary Delete My Statement
+ */
+export const useDeleteExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteExpenseStatement>>,
+      TError,
+      DeleteExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteExpenseStatement>>,
+  TError,
+  DeleteExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteExpenseStatementMutationOptions(options),
+    queryClient,
+  )
 }
 
 export const getGetExpenseOverviewUrl = (params?: GetExpenseOverviewParams) => {
@@ -15013,441 +15638,6 @@ export function useGetExpenseOverview<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getUploadExpenseStatementUrl = () => {
-  return `/api/v1/expenses/statements`
-}
-
-/**
- * Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows that are
- * here already are not added again. The file is not kept. The section turns on by
- * itself.
- * @summary Upload My Statement
- */
-export const uploadExpenseStatement = async (
-  bodyUploadExpenseStatement: BodyUploadExpenseStatement,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseImportResponse> => {
-  const formData = new FormData()
-  formData.append(`file`, bodyUploadExpenseStatement.file)
-  if (bodyUploadExpenseStatement.bank !== undefined) {
-    formData.append(`bank`, bodyUploadExpenseStatement.bank)
-  }
-
-  return http<ExpenseImportResponse>(getUploadExpenseStatementUrl(), {
-    ...options,
-    method: 'POST',
-    body: formData,
-  })
-}
-
-export const getUploadExpenseStatementMutationKey = () =>
-  ['uploadExpenseStatement'] as const
-
-export const getUploadExpenseStatementMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof uploadExpenseStatement>>,
-    TError,
-    UploadExpenseStatementMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof uploadExpenseStatement>>,
-  TError,
-  UploadExpenseStatementMutationVariables,
-  TContext
-> => {
-  const mutationKey = getUploadExpenseStatementMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof uploadExpenseStatement>>,
-    UploadExpenseStatementMutationVariables
-  > = (props) => {
-    const { data } = props ?? {}
-
-    return uploadExpenseStatement(data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type UploadExpenseStatementMutationResult = NonNullable<
-  Awaited<ReturnType<typeof uploadExpenseStatement>>
->
-export type UploadExpenseStatementMutationBody = BodyUploadExpenseStatement
-export type UploadExpenseStatementMutationError = ErrorType<ErrorResponse>
-export type UploadExpenseStatementMutationVariables = {
-  data: BodyUploadExpenseStatement
-}
-
-/**
- * Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows that are
- * here already are not added again. The file is not kept. The section turns on by
- * itself.
- * @summary Upload My Statement
- */
-export const useUploadExpenseStatement = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof uploadExpenseStatement>>,
-      TError,
-      UploadExpenseStatementMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof uploadExpenseStatement>>,
-  TError,
-  UploadExpenseStatementMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getUploadExpenseStatementMutationOptions(options),
-    queryClient,
-  )
-}
-
-export const getListExpenseStatementsUrl = (
-  params?: ListExpenseStatementsParams,
-) => {
-  const normalizedParams = new URLSearchParams()
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  })
-
-  const stringifiedParams = normalizedParams.toString()
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/expenses/statements?${stringifiedParams}`
-    : `/api/v1/expenses/statements`
-}
-
-/**
- * The member's uploads, newest first.
- * @summary List My Statements
- */
-export const listExpenseStatements = async (
-  params?: ListExpenseStatementsParams,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseStatementPage> => {
-  return http<ExpenseStatementPage>(getListExpenseStatementsUrl(params), {
-    ...options,
-    method: 'GET',
-  })
-}
-
-export const getListExpenseStatementsQueryKey = (
-  params?: ListExpenseStatementsParams,
-) => {
-  const queryKey = [
-    `/api/v1/expenses/statements`,
-    ...(params ? [params] : []),
-  ] as const
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listExpenseStatements>>,
-    ErrorType<ErrorResponse>
-  >
-}
-
-export const getListExpenseStatementsQueryOptions = <
-  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseStatements>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey =
-    queryOptions?.queryKey ?? getListExpenseStatementsQueryKey(params)
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listExpenseStatements>>
-  > = ({ signal }) =>
-    listExpenseStatements(params, { signal, ...requestOptions })
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listExpenseStatements>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listExpenseStatements>>,
-      TError
-    >
-  }
-}
-
-export type ListExpenseStatementsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listExpenseStatements>>
->
-export type ListExpenseStatementsQueryError = ErrorType<ErrorResponse>
-
-/**
- * The member's uploads, newest first.
- * @summary List My Statements
- */
-export function useListExpenseStatements<
-  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params: undefined | ListExpenseStatementsParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseStatements>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listExpenseStatements>>,
-          TError,
-          Awaited<ReturnType<typeof listExpenseStatements>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseStatements>>,
-    TError
-  >
-}
-/**
- * The member's uploads, newest first.
- * @summary List My Statements
- */
-export function useListExpenseStatements<
-  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseStatements>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listExpenseStatements>>,
-          TError,
-          Awaited<ReturnType<typeof listExpenseStatements>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseStatements>>,
-    TError
-  >
-}
-/**
- * The member's uploads, newest first.
- * @summary List My Statements
- */
-export function useListExpenseStatements<
-  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseStatements>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseStatements>>,
-    TError
-  >
-}
-/**
- * The member's uploads, newest first.
- * @summary List My Statements
- */
-export function useListExpenseStatements<
-  TData = Awaited<ReturnType<typeof listExpenseStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseStatements>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseStatements>>,
-    TError
-  >
-} {
-  const queryOptions = getListExpenseStatementsQueryOptions(params, options)
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listExpenseStatements>>,
-      TError
-    >
-  }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getDeleteExpenseStatementUrl = (statementId: string) => {
-  return `/api/v1/expenses/statements/${statementId}`
-}
-
-/**
- * Take an upload back with the transactions it added. Those with a receipt stay.
- * @summary Delete My Statement
- */
-export const deleteExpenseStatement = async (
-  statementId: string,
-  options?: Parameters<typeof http>[1],
-): Promise<void> => {
-  return http<void>(getDeleteExpenseStatementUrl(statementId), {
-    ...options,
-    method: 'DELETE',
-  })
-}
-
-export const getDeleteExpenseStatementMutationKey = () =>
-  ['deleteExpenseStatement'] as const
-
-export const getDeleteExpenseStatementMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteExpenseStatement>>,
-    TError,
-    DeleteExpenseStatementMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteExpenseStatement>>,
-  TError,
-  DeleteExpenseStatementMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteExpenseStatementMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteExpenseStatement>>,
-    DeleteExpenseStatementMutationVariables
-  > = (props) => {
-    const { statementId } = props ?? {}
-
-    return deleteExpenseStatement(statementId, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type DeleteExpenseStatementMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteExpenseStatement>>
->
-
-export type DeleteExpenseStatementMutationError = ErrorType<ErrorResponse>
-export type DeleteExpenseStatementMutationVariables = { statementId: string }
-
-/**
- * Take an upload back with the transactions it added. Those with a receipt stay.
- * @summary Delete My Statement
- */
-export const useDeleteExpenseStatement = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteExpenseStatement>>,
-      TError,
-      DeleteExpenseStatementMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteExpenseStatement>>,
-  TError,
-  DeleteExpenseStatementMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDeleteExpenseStatementMutationOptions(options),
-    queryClient,
-  )
 }
 
 export const getAddExpenseReceiptUrl = () => {
@@ -16865,7 +17055,7 @@ export const getUpdateExpenseTransactionUrl = (transactionId: string) => {
 
 /**
  * Correct a transaction. With `remember` the section learns it for the same shop or
- * person, and what it had settled the other way changes too.
+ * person; what it has settled already changes only with `past`.
  * @summary Update My Transaction
  */
 export const updateExpenseTransaction = async (
@@ -16940,7 +17130,7 @@ export type UpdateExpenseTransactionMutationVariables = {
 
 /**
  * Correct a transaction. With `remember` the section learns it for the same shop or
- * person, and what it had settled the other way changes too.
+ * person; what it has settled already changes only with `past`.
  * @summary Update My Transaction
  */
 export const useUpdateExpenseTransaction = <
@@ -17086,8 +17276,9 @@ export const getListExpenseQuestionsUrl = (
 }
 
 /**
- * What the section does not know: new shops, people, senders and operations, each once
- * however many transactions it has, the biggest sums first; and products without a name.
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
  * @summary List My Questions
  */
 export const listExpenseQuestions = async (
@@ -17159,8 +17350,9 @@ export type ListExpenseQuestionsQueryResult = NonNullable<
 export type ListExpenseQuestionsQueryError = ErrorType<ErrorResponse>
 
 /**
- * What the section does not know: new shops, people, senders and operations, each once
- * however many transactions it has, the biggest sums first; and products without a name.
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
  * @summary List My Questions
  */
 export function useListExpenseQuestions<
@@ -17195,8 +17387,9 @@ export function useListExpenseQuestions<
   >
 }
 /**
- * What the section does not know: new shops, people, senders and operations, each once
- * however many transactions it has, the biggest sums first; and products without a name.
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
  * @summary List My Questions
  */
 export function useListExpenseQuestions<
@@ -17231,8 +17424,9 @@ export function useListExpenseQuestions<
   >
 }
 /**
- * What the section does not know: new shops, people, senders and operations, each once
- * however many transactions it has, the biggest sums first; and products without a name.
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
  * @summary List My Questions
  */
 export function useListExpenseQuestions<
@@ -17259,8 +17453,9 @@ export function useListExpenseQuestions<
   >
 }
 /**
- * What the section does not know: new shops, people, senders and operations, each once
- * however many transactions it has, the biggest sums first; and products without a name.
+ * What the section does not know, each thing once however many transactions it has.
+ * People, senders, cash and unknown operations go first: they count only when the member
+ * says so. New shops follow. The biggest sums lead in both.
  * @summary List My Questions
  */
 export function useListExpenseQuestions<
@@ -17308,7 +17503,8 @@ export const getAnswerExpenseQuestionUrl = () => {
 
 /**
  * Say what a shop, a person or an operation is. Every open transaction with the key
- * changes, and the ones to come are settled the same way without asking.
+ * changes, or only the named one, and the ones to come are settled the same way without
+ * asking.
  * @summary Answer My Question
  */
 export const answerExpenseQuestion = async (
@@ -17376,7 +17572,8 @@ export type AnswerExpenseQuestionMutationVariables = { data: ExpenseAnswer }
 
 /**
  * Say what a shop, a person or an operation is. Every open transaction with the key
- * changes, and the ones to come are settled the same way without asking.
+ * changes, or only the named one, and the ones to come are settled the same way without
+ * asking.
  * @summary Answer My Question
  */
 export const useAnswerExpenseQuestion = <
@@ -17403,6 +17600,101 @@ export const useAnswerExpenseQuestion = <
     getAnswerExpenseQuestionMutationOptions(options),
     queryClient,
   )
+}
+
+export const getUndoExpenseAnswerUrl = (answerId: string) => {
+  return `/api/v1/expenses/answers/${answerId}`
+}
+
+/**
+ * Take an answer back: its transactions are open questions again, and what it taught the
+ * section is forgotten.
+ * @summary Undo My Answer
+ */
+export const undoExpenseAnswer = async (
+  answerId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getUndoExpenseAnswerUrl(answerId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getUndoExpenseAnswerMutationKey = () =>
+  ['undoExpenseAnswer'] as const
+
+export const getUndoExpenseAnswerMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof undoExpenseAnswer>>,
+    TError,
+    UndoExpenseAnswerMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof undoExpenseAnswer>>,
+  TError,
+  UndoExpenseAnswerMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUndoExpenseAnswerMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof undoExpenseAnswer>>,
+    UndoExpenseAnswerMutationVariables
+  > = (props) => {
+    const { answerId } = props ?? {}
+
+    return undoExpenseAnswer(answerId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UndoExpenseAnswerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof undoExpenseAnswer>>
+>
+
+export type UndoExpenseAnswerMutationError = ErrorType<ErrorResponse>
+export type UndoExpenseAnswerMutationVariables = { answerId: string }
+
+/**
+ * Take an answer back: its transactions are open questions again, and what it taught the
+ * section is forgotten.
+ * @summary Undo My Answer
+ */
+export const useUndoExpenseAnswer = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof undoExpenseAnswer>>,
+      TError,
+      UndoExpenseAnswerMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof undoExpenseAnswer>>,
+  TError,
+  UndoExpenseAnswerMutationVariables,
+  TContext
+> => {
+  return useMutation(getUndoExpenseAnswerMutationOptions(options), queryClient)
 }
 
 export const getListExpenseRulesUrl = (params?: ListExpenseRulesParams) => {
@@ -17629,6 +17921,110 @@ export function useListExpenseRules<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateExpenseRuleUrl = (ruleId: string) => {
+  return `/api/v1/expenses/rules/${ruleId}`
+}
+
+/**
+ * Change an answer for the transactions to come, and with `past` also for those that
+ * hold the old one. A transaction the member has corrected by hand keeps its own.
+ * @summary Update My Rule
+ */
+export const updateExpenseRule = async (
+  ruleId: string,
+  expenseRuleUpdate: ExpenseRuleUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseRuleChanged> => {
+  return http<ExpenseRuleChanged>(getUpdateExpenseRuleUrl(ruleId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseRuleUpdate),
+  })
+}
+
+export const getUpdateExpenseRuleMutationKey = () =>
+  ['updateExpenseRule'] as const
+
+export const getUpdateExpenseRuleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateExpenseRule>>,
+    TError,
+    UpdateExpenseRuleMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateExpenseRule>>,
+  TError,
+  UpdateExpenseRuleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateExpenseRuleMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateExpenseRule>>,
+    UpdateExpenseRuleMutationVariables
+  > = (props) => {
+    const { ruleId, data } = props ?? {}
+
+    return updateExpenseRule(ruleId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateExpenseRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateExpenseRule>>
+>
+export type UpdateExpenseRuleMutationBody = ExpenseRuleUpdate
+export type UpdateExpenseRuleMutationError = ErrorType<ErrorResponse>
+export type UpdateExpenseRuleMutationVariables = {
+  ruleId: string
+  data: ExpenseRuleUpdate
+}
+
+/**
+ * Change an answer for the transactions to come, and with `past` also for those that
+ * hold the old one. A transaction the member has corrected by hand keeps its own.
+ * @summary Update My Rule
+ */
+export const useUpdateExpenseRule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateExpenseRule>>,
+      TError,
+      UpdateExpenseRuleMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateExpenseRule>>,
+  TError,
+  UpdateExpenseRuleMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateExpenseRuleMutationOptions(options), queryClient)
 }
 
 export const getDeleteExpenseRuleUrl = (ruleId: string) => {

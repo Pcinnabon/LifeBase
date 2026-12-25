@@ -1,38 +1,28 @@
 import { keepPreviousData, useQueries } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
-import { useDeferredValue, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import {
   getListExpenseSellersQueryOptions,
   type ExpenseSellerResponse,
 } from '@/api/generated'
-import { Block, RowLink } from '@/components/Block'
-import { Choices } from '@/components/Choices'
-import { LoadFailed } from '@/components/LoadFailed'
-import { PageLoading } from '@/components/PageLoading'
-import { SearchField } from '@/components/SearchField'
-import { Summary } from '@/components/Summary'
+import { RowLink } from '@/components/Block'
 import { Button } from '@/components/ui/button'
-import { ReceiptArt } from '@/illustrations/ReceiptArt'
 import { openedFrom } from '@/layout/goBack'
-import { isPeriod, PERIODS, type Period } from '@/workouts/statsFormat'
 import { sellerAddress, UPLOAD } from './addresses'
 import { useCategories } from './categories'
 import { moneyText } from './money'
+import { PeriodList } from './PeriodList'
 import { SectionPage } from './SectionPage'
+import { usePeriodSearch } from './usePeriodSearch'
 
 const PAGE = 50
 
 /** Where the money goes: how much is spent at every seller. */
 export function SellersPage() {
   const { t } = useTranslation('expenses')
-  const [params, setParams] = useSearchParams()
-  const asked = params.get('period')
-  const period: Period = isPeriod(asked) ? asked : 'month'
-  const [search, setSearch] = useState('')
-  const words = useDeferredValue(search.trim())
-  const [pages, setPages] = useState(1)
+  const asked = usePeriodSearch()
+  const { period, words, pages } = asked
   const state = openedFrom(useLocation())
   const lists = useQueries({
     queries: Array.from({ length: pages }, (_, index) =>
@@ -47,83 +37,27 @@ export function SellersPage() {
       ),
     ),
   })
-  const [first] = lists
-  const items = lists.flatMap(({ data }) => data?.items ?? [])
-  const failed = lists.find(({ isError }) => isError)
-  const choosePeriod = (value: Period) => {
-    setPages(1)
-    setParams(value === 'month' ? {} : { period: value }, {
-      replace: true,
-      preventScrollReset: true,
-    })
-  }
   return (
     <SectionPage tab="sellers">
-      <Block className="gap-3">
-        <Choices
-          label={t('products.period')}
-          options={PERIODS.map((value) => ({
-            value,
-            label: t(`products.periods.${value}`),
-          }))}
-          value={period}
-          onChange={choosePeriod}
-        />
-        <SearchField
-          label={t('sellers.search')}
-          value={search}
-          onChange={(value) => {
-            setSearch(value)
-            setPages(1)
-          }}
-        />
-      </Block>
-      {failed ? (
-        <LoadFailed
-          error={failed.error}
-          onRetry={() => void failed.refetch()}
-        />
-      ) : first.isPending ? (
-        <PageLoading shape="rows" />
-      ) : items.length > 0 ? (
-        <Block rows>
-          {items.map((seller) => (
+      <PeriodList
+        of="sellers"
+        asked={asked}
+        failed={lists.find(({ isError }) => isError)}
+        pending={lists[0].isPending}
+        total={lists[0].data?.total ?? 0}
+        rows={lists.flatMap(({ data }) =>
+          (data?.items ?? []).map((seller) => (
             <SellerRow key={seller.id} seller={seller} />
-          ))}
-        </Block>
-      ) : words ? (
-        <Block>
-          <p className="py-6 text-center text-muted-foreground">
-            {t('list.notFound')}
-          </p>
-        </Block>
-      ) : (
-        <Summary
-          art={<ReceiptArt />}
-          title={t('sellers.emptyTitle')}
-          text={t('sellers.emptyText')}
-        >
+          )),
+        )}
+        action={
           <Button asChild>
             <Link to={UPLOAD} state={state}>
               {t('upload.title')}
             </Link>
           </Button>
-          {period === 'all' ? null : (
-            <Button variant="secondary" onClick={() => choosePeriod('all')}>
-              {t('products.showAll')}
-            </Button>
-          )}
-        </Summary>
-      )}
-      {(first.data?.total ?? 0) > items.length && items.length > 0 ? (
-        <Button
-          variant="secondary"
-          className="mx-4 md:mx-0"
-          onClick={() => setPages(pages + 1)}
-        >
-          {t('list.more')}
-        </Button>
-      ) : null}
+        }
+      />
     </SectionPage>
   )
 }
