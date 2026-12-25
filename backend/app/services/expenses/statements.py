@@ -248,7 +248,7 @@ def parse_text(
         card.gap_of = partial(_gap, printed, card.currency)
         card.gap_minor = card.gap_of(listed)
         body = re.split(r"\s+".join(map(re.escape, words["columns"])), part, maxsplit=1)[-1]
-        card.lines = _unread(words, body, card.gap_minor)
+        card.lines = _unread(words, body, card.gap_minor, listed)
         if not card.lines:
             card.lines = lacking_lines(body.splitlines(), card.gap_minor, listed)
         result.append(card)
@@ -261,18 +261,28 @@ def total_gap(cards: Sequence[ParsedStatement]) -> int | None:
     return (sum(max(gap, 0) for gap in gaps) or sum(gaps)) if gaps else None
 
 
-def _unread(words: dict[str, Any], body: str, gap: int | None) -> list[UnreadLine]:
+def _unread(
+    words: dict[str, Any], body: str, gap: int | None, listed: Sequence[StatementRow]
+) -> list[UnreadLine]:
     """Lines that start with a date like an operation and are none. When the bank's totals
     agree, a line without a sum is only the end of long details."""
     found = []
     known = re.compile("|".join(map(re.escape, words["operations"])), re.IGNORECASE)
+    # Read from the table, but not seen as a whole line yet: a cell of two lines breaks it.
+    broken = list(listed)
+    lines = []
     for line in map(squeeze, body.splitlines()):
         day = re.match(DATE, line)
         if day is None:
             continue
         row = ROW.match(f"{line} ")
-        if row and parse_day(row[1]) and to_minor(row[2]) is not None:
+        if row and (at := parse_day(row[1])) and (minor := to_minor(row[2])) is not None:
+            same = (one for one in broken if (one.date, one.amount_minor) == (at, minor))
+            if whole := next(same, None):
+                broken.remove(whole)
             continue
+        lines.append((line, day, row))
+    for line, day, row in lines:
         rest = line[day.end() :]
         if is_misprinted(rest):
             problem = LineProblem.MISPRINTED
@@ -282,8 +292,20 @@ def _unread(words: dict[str, Any], body: str, gap: int | None) -> list[UnreadLin
             problem = LineProblem.NO_DATE
         else:
             problem = LineProblem.NO_SUM
+            if part := _part_of(broken, parse_day(day[0]), rest):
+                broken.remove(part)
+                continue
         found.append(unread_line(line, problem, parse_day(day[0])))
     return found
+
+
+def _part_of(rows: Sequence[StatementRow], day: date | None, text: str) -> StatementRow | None:
+    """The operation of this day that has every word of the line."""
+    said = set(text.split())
+    for row in rows:
+        if row.date == day and said <= {row.currency, *f"{row.word} {row.details}".split()}:
+            return row
+    return None
 
 
 def unread_line(text: str, problem: LineProblem, day: date | None = None) -> UnreadLine:

@@ -21,7 +21,8 @@ from app.models import (
 
 def bought(user: User) -> Subquery:
     """Everything the member has bought by product: the rows of receipts, and manual
-    entries that say what they were for. A receipt knows better than the entry it joined."""
+    entries that say what they were for. A receipt knows better than the entry it joined, but
+    the shop has the name the member knows it by, not the printed one."""
     item, receipt, row = ExpenseReceiptItem, ExpenseReceipt, ExpenseTransaction
     with_receipt = select(receipt.transaction_id).where(receipt.user_id == user.id)
     return union_all(
@@ -30,7 +31,8 @@ def bought(user: User) -> Subquery:
             receipt.transaction_id,
             receipt.date,
             receipt.time,
-            receipt.seller,
+            row.name.label("seller"),
+            row.category_id,
             item.name.label("printed_name"),
             item.quantity,
             item.total_minor,
@@ -38,13 +40,15 @@ def bought(user: User) -> Subquery:
             literal(0).label("manual"),
         )
         .join(receipt, receipt.id == item.receipt_id)
-        .where(item.user_id == user.id),
+        .join(row, row.id == receipt.transaction_id)
+        .where(item.user_id == user.id, row.user_id == user.id),
         select(
             row.product_id,
             row.id,
             row.date,
             null(),
             row.name,
+            row.category_id,
             null(),
             literal(1.0),
             -row.amount_minor,
@@ -64,6 +68,7 @@ class ProductTotal:
     id: uuid.UUID
     name: str | None
     category_id: uuid.UUID | None
+    purchase_category_id: uuid.UUID | None
     spent_minor: int
     quantity: float
     purchases: int
@@ -129,6 +134,7 @@ def list_products(
             id=found[0],
             name=found[1],
             category_id=found[2],
+            purchase_category_id=last[found[0]].category_id,
             spent_minor=int(found[3]),
             quantity=round(float(found[4]), 3),
             purchases=found[5],

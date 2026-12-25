@@ -247,6 +247,31 @@ def test_ruled_rows_go_on_over_a_page() -> None:
     assert [row.details for row in card.rows] == ["LONG NAME", "Y"]
 
 
+def test_a_line_broken_by_its_cells_was_read() -> None:
+    """The sum of a narrow cell takes two lines, so the text has the rest without it."""
+    purchase = word_for(Operation.PURCHASE)
+    table: list[list[str | None]] = [
+        list(WORDS["columns"]),
+        ["24.12.2026", "-21,560.00\n\u20b8", "KZT", purchase, "SHOES KZ"],
+        ["24.12.2026", "-3,9OO.OO \u20b8", "KZT", purchase, "KIOSK KZ"],
+        ["23.12.2026", "-10.00 \u20b8", "KZT", purchase, "BAR KZ"],
+    ]
+    rows = [
+        f"-21,560.00\n24.12.2026 KZT {purchase} SHOES KZ\n\u20b8",
+        f"24.12.2026 -3,9OO.OO \u20b8 KZT {purchase} KIOSK KZ",
+        f"23.12.2026 -10.00 \u20b8 KZT {purchase} BAR KZ",
+        # Not in the table: nothing says it was read.
+        f"24.12.2026 KZT {purchase} SHOES KZ",
+    ]
+    summary = f"{WORDS['summary']}: {purchase} -25,470.00\u20b8"
+    [card] = parse_text(WORDS, text_of(rows, summary), [Page("", [table], [])])
+    assert ([row.amount_minor for row in card.rows], card.gap_minor) == ([-2156000, -1000], 390000)
+    assert [(one.problem, one.text[-8:]) for one in card.lines] == [
+        (LineProblem.MISPRINTED, "KIOSK KZ"),
+        (LineProblem.NO_SUM, "SHOES KZ"),
+    ]
+
+
 def test_files_that_are_not_statements(monkeypatch: pytest.MonkeyPatch) -> None:
     from pdfminer.pdfdocument import PDFPasswordIncorrect
     from pdfplumber.utils.exceptions import PdfminerException

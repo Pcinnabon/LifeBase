@@ -12,6 +12,17 @@
 		# scheme it sends in X-Forwarded-For and X-Forwarded-Proto.
 		trusted_proxies static private_ranges
 	}
+
+	# Errors (the backend does not answer) are written apart from the access log and carry
+	# the address too: the same words are replaced here.
+	log {
+		output stderr
+		format filter {
+			request>uri regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			wrap json
+		}
+	}
 }
 
 :80 {
@@ -67,15 +78,15 @@
 		file_server
 	}
 
-	# Addresses can carry one-time secrets (an invite token, Google's code and state):
-	# the access log replaces them with REDACTED, like the backend's log
-	# (backend/app/core/log_setup.py).
+	# Addresses can carry one-time secrets (an invite token, Google's code and state) and
+	# private words (what is looked for): the access log replaces them with REDACTED, like
+	# the backend's log (backend/app/core/log_setup.py).
 	log {
 		output stdout
 		format filter {
-			request>uri regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
-			request>headers>Referer regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
-			resp_headers>Location regexp "([?&](?:invite|code|state)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			request>uri regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			resp_headers>Location regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
 			wrap console
 		}
 	}

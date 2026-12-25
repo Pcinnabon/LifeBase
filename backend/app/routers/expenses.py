@@ -726,7 +726,7 @@ def list_my_rules(
     q: Annotated[str | None, Query(max_length=100)] = None,
 ) -> ExpenseRulePage:
     """What the section has learned, the latest first."""
-    where = [ExpenseRule.user_id == user.id]
+    where = [*learning.answers_of(user)]
     if q and q.strip():
         where.append(func.lower(ExpenseRule.name).contains(q.strip().lower(), autoescape=True))
     total = db.scalar(select(func.count()).select_from(ExpenseRule).where(*where)) or 0

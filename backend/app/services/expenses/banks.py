@@ -28,7 +28,7 @@ from app.services.expenses.sums import hide_numbers
 from app.services.json_answers import read_first
 
 # Name of a bank the section knows by its code.
-KNOWN = {"freedom": "Freedom Bank"}
+KNOWN = {"freedom": "Freedom"}
 MAX_BANKS = 20
 _MAX_MISTAKES = 20
 _SEEN_LINES = 60
@@ -134,7 +134,11 @@ def read_statement(
     """Every card of the file, read as the statement of this bank, and for a member's own
     bank the pages, so a corrected template can be tried on them."""
     if template is None:
-        return parse_statements(data, code), []
+        found = parse_statements(data, code)
+        for one in found:
+            # "Freedom" with the digits of the card says more than the title of the file.
+            one.title = KNOWN[code]
+        return found, []
     pages = read_pdf(data)
     parsed = read_by_template(template, code, pages)
     if not parsed.rows:

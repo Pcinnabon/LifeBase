@@ -414,7 +414,7 @@ def test_a_bank_from_the_request_to_the_next_statement(
     assert "7788" not in tried["seen"]
     # Nothing is stored by a try.
     assert client.get(f"{API}/transactions", headers=user_a.headers).json()["total"] == 0
-    assert names(client, user_a) == [("Freedom Bank", False)]
+    assert names(client, user_a) == [("Freedom", False)]
 
     added = client.post(
         f"{API}/banks", json={"template": tried["template"]}, headers=user_a.headers
@@ -422,8 +422,8 @@ def test_a_bank_from_the_request_to_the_next_statement(
     assert added.status_code == 201, added.text
     bank = added.json()["id"]
     name = json.loads(TEMPLATE)["bank"]
-    assert names(client, user_a) == [("Freedom Bank", False), (name, True)]
-    assert names(client, user_b) == [("Freedom Bank", False)]
+    assert names(client, user_a) == [("Freedom", False), (name, True)]
+    assert names(client, user_b) == [("Freedom", False)]
 
     def upload(user: SignedInUser, chosen: str, data: bytes = PDF) -> Any:
         return client.post(
@@ -455,7 +455,7 @@ def test_a_bank_from_the_request_to_the_next_statement(
     assert client.delete(f"{API}/banks/{bank}", headers=user_b.headers).status_code == 404
 
     assert client.delete(f"{API}/banks/{bank}", headers=user_a.headers).status_code == 204
-    assert names(client, user_a) == [("Freedom Bank", False)]
+    assert names(client, user_a) == [("Freedom", False)]
     assert client.get(f"{API}/transactions", headers=user_a.headers).json()["total"] == 44
     # Taught again under the same name, it knows its card and adds nothing twice.
     back = client.post(f"{API}/banks", json={"template": tried["template"]}, headers=user_a.headers)

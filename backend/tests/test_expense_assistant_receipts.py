@@ -9,9 +9,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Locale, User
+from app.models import ExpenseRule, Locale, User
 from app.services.assistant_requests import TEXTS_DIR
 from app.services.expenses import receipts
 from app.services.expenses.ofd import ParsedReceipt, ReceiptLink
@@ -334,7 +335,10 @@ def test_the_shops_name_gives_a_category_when_the_assistant_does_not(
 
 
 def test_it_joins_the_purchase_of_a_statement(
-    client: TestClient, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+    client: TestClient,
+    db_session: Session,
+    user_a: SignedInUser,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     upload(client, user_a, monkeypatch, "BIRCH MARKET", "BIRCH MARKET", "OAK")
     mine = categories(client, user_a)
@@ -347,10 +351,26 @@ def test_it_joins_the_purchase_of_a_statement(
     settled = [row["category_id"] for row in found if row["name"] != "OAK"]
     assert settled == [mine["groceries"]] * 2
     # Both names of the shop are known from now on.
-    keys = {
-        rule["key"] for rule in client.get(f"{API}/rules", headers=user_a.headers).json()["items"]
-    }
-    assert keys == {f"bin:{BIN}", "shop:birch market"}
+    keys = select(ExpenseRule.key).where(ExpenseRule.user_id == user_a.user.id)
+    assert set(db_session.scalars(keys)) == {f"bin:{BIN}", "shop:birch market"}
+
+
+def test_the_same_answer_of_two_members(
+    client: TestClient,
+    user_a: SignedInUser,
+    user_b: SignedInUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    upload(client, user_a, monkeypatch, "BIRCH MARKET")
+    add(client, user_a, chosen(read(client, user_a, bin=BIN)))
+    before = rows(client, user_a)
+    # B knows nothing about the shop, the receipt or the purchase of A.
+    one = read(client, user_b, bin=BIN)
+    assert one["here"] is False
+    result = add(client, user_b, chosen(one))
+    assert (result["added"], result["matched"], result["skipped"]) == (1, 0, 0)
+    assert [row["name"] for row in rows(client, user_b)] == ["Birch"]
+    assert rows(client, user_a) == before
 
 
 def test_a_receipt_that_looks_the_same_only_on_the_members_word(

@@ -11,14 +11,14 @@ import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cli.load_demo_expenses import main as load_demo_expenses
 from app.core.config import REPO_ROOT, get_settings
 from app.core.http import get_http_client
-from app.models import ExpenseReceipt, ExpenseStatement, UserSection
+from app.models import ExpenseReceipt, ExpenseRule, ExpenseStatement, UserSection
 from app.models.common import utc_now
 from app.services.expenses import statements
 from app.services.expenses.statements import Operation, ParsedStatement, StatementRow
@@ -501,8 +501,12 @@ def test_a_receipt_joins_its_purchase_and_splits_it(
     assert get(client, user_a, "transactions")["total"] == 24
 
 
+def rule_keys(session: Session, user: SignedInUser) -> set[str]:
+    return set(session.scalars(select(ExpenseRule.key).where(ExpenseRule.user_id == user.user.id)))
+
+
 def test_a_receipt_waits_for_its_statement(
-    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+    client: TestClient, db_session: Session, user_a: SignedInUser, card: Callable[..., bytes]
 ) -> None:
     added = client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers).json()
     assert added["matched"] is False
@@ -515,8 +519,7 @@ def test_a_receipt_waits_for_its_statement(
     assert result["to_review"] == 0
     [row] = get(client, user_a, "transactions")["items"]
     assert (row["source"], row["items_count"]) == ("statement", 4)
-    keys = {rule["key"] for rule in get(client, user_a, "rules")["items"]}
-    assert keys == {"bin:000140000001", "shop:berezka"}
+    assert rule_keys(db_session, user_a) == {"bin:000140000001", "shop:berezka"}
 
     # Taking the upload back leaves the purchase with its receipt.
     [statement] = get(client, user_a, "statements")["items"]
@@ -531,8 +534,52 @@ def test_a_receipt_waits_for_its_statement(
     assert get(client, user_a, "transactions")["total"] == 0
 
 
+def test_two_names_of_a_shop_are_one_answer(
+    client: TestClient, db_session: Session, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-12-24", -396400, PURCHASE, "BEREZKA KZ"),
+            ("2026-12-26", -50000, PURCHASE, "BEREZKA KZ"),
+        ),
+    )
+    reply(client, user_a, "shop:berezka", "groceries")
+    client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
+    both = {"bin:000140000001", "shop:berezka"}
+    assert rule_keys(db_session, user_a) == both
+    page = get(client, user_a, "rules")
+    [rule] = page["items"]
+    assert (page["total"], rule["key"], rule["settled"]) == (1, "shop:berezka", 2)
+
+    # Changed and forgotten together.
+    codes = categories(client, user_a)
+    changed = client.patch(
+        f"{API}/rules/{rule['id']}",
+        json={"kind": "expense", "category_id": codes["alcohol"], "past": True},
+        headers=user_a.headers,
+    ).json()
+    assert (changed["updated"], changed["rule"]["settled"]) == (2, 2)
+    [rule] = get(client, user_a, "rules")["items"]
+    assert rule["category_id"] == codes["alcohol"]
+    assert rule_keys(db_session, user_a) == both
+    client.delete(f"{API}/rules/{rule['id']}", headers=user_a.headers)
+    assert rule_keys(db_session, user_a) == set()
+
+    # The shop is called in one way everywhere, and a product is in the category of the
+    # purchase until it has its own.
+    products = get(client, user_a, "products", period="all")["items"]
+    assert {one["last_seller"] for one in products} == {"BEREZKA"}
+    assert {one["purchase_category_id"] for one in products} == {codes["alcohol"]}
+
+
 def test_a_shop_known_by_receipts_settles_the_statements_name(
-    client: TestClient, user_a: SignedInUser, tapes: Tapes, card: Callable[..., bytes]
+    client: TestClient,
+    db_session: Session,
+    user_a: SignedInUser,
+    tapes: Tapes,
+    card: Callable[..., bytes],
 ) -> None:
     client.post(f"{API}/receipts", json={"url": LINK}, headers=user_a.headers)
     reply(client, user_a, "bin:000140000001", "groceries")
@@ -551,7 +598,7 @@ def test_a_shop_known_by_receipts_settles_the_statements_name(
     added = client.post(f"{API}/receipts", json={"url": second}, headers=user_a.headers).json()
     assert added["matched"] is True
     assert get(client, user_a, "questions")["total"] == 0
-    assert "shop:b market" in {rule["key"] for rule in get(client, user_a, "rules")["items"]}
+    assert "shop:b market" in rule_keys(db_session, user_a)
 
 
 @pytest.mark.parametrize(
@@ -752,7 +799,7 @@ def test_a_correction_can_teach(
     fixed = client.patch(path, json={"amount_minor": 1}, headers=user_a.headers)
     assert code_of(fixed) == "expense_field_not_editable"
     details = get(client, user_a, f"transactions/{first['id']}")
-    assert (details["account_name"], details["account_digits"]) == ("Card", "1234")
+    assert (details["account_name"], details["account_digits"]) == ("Freedom", "1234")
 
 
 def test_categories(client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]) -> None:
@@ -911,6 +958,95 @@ def test_nobody_else_reaches_the_records(
     assert get(client, user_a, "transactions")["total"] == 24
     assert get(client, user_a, f"transactions/{row}")["note"] is None
     assert get(client, user_a, "rules")["items"][0]["kind"] == "expense"
+
+
+def test_two_members_with_the_same_statement_and_receipt(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser, pdf: bytes
+) -> None:
+    """Their keys, sums and days are equal, so only the filter by the member keeps them
+    apart: whatever B does, the records of A stay as they were."""
+    second = LINK.replace("i=100000000001", "i=100000000009")
+    own = {}
+    for user in (user_a, user_b):
+        added = upload(client, user, pdf).json()
+        assert (added["added"], added["repeated"]) == (24, 0)
+        receipt = client.post(f"{API}/receipts", json={"url": LINK}, headers=user.headers).json()
+        assert receipt["receipt"]["seller"]
+        assert reply(client, user, "shop:city taxi", "transport").status_code == 200
+        own[user.user.id] = receipt["receipt"]
+    custom = client.post(
+        f"{API}/categories",
+        json={"name": "Hobby", "icon": "gift", "limit_minor": None},
+        headers=user_a.headers,
+    )
+    assert custom.status_code == 201, custom.text
+    foreign = custom.json()["id"]
+
+    def everything(user: SignedInUser) -> list[Any]:
+        paths = ("transactions", "statements", "rules", "questions", "categories", "sellers")
+        found = [get(client, user, path) for path in paths]
+        products = get(client, user, "products", period="all")
+        rows = [get(client, user, f"transactions/{one['id']}") for one in found[0]["items"]]
+        return [*found, products, rows, get(client, user, "overview", month="2026-12")]
+
+    before = everything(user_a)
+    assert "Hobby" not in {one["name"] for one in get(client, user_b, "categories")["items"]}
+    asked = client.get(f"{API}/receipts/assistant-request", headers=user_b.headers)
+    assert (asked.status_code, "Hobby" in asked.text) == (200, False)
+
+    # The ids of A in the bodies of B's own records.
+    row = get(client, user_b, "transactions")["items"][0]
+    rule = get(client, user_b, "rules")["items"][0]
+    question = get(client, user_b, "questions")["items"][0]
+    products = [item["product_id"] for item in own[user_b.user.id]["items"]]
+    theirs = own[user_a.user.id]["items"][1]["product_id"]
+    today = get(client, user_b, "overview")["today"]
+    refused = [
+        client.request(method, f"{API}/{path}", json=body, headers=user_b.headers)
+        for method, path, body in (
+            (
+                "POST",
+                "answers",
+                {"key": question["key"], "kind": "expense", "category_id": foreign},
+            ),
+            ("PATCH", f"rules/{rule['id']}", {"kind": "expense", "category_id": foreign}),
+            ("PATCH", f"products/{products[0]}", {"category_id": foreign}),
+            ("POST", f"products/{products[0]}/merge", {"other_id": theirs}),
+            ("PATCH", f"transactions/{row['id']}", {"category_id": foreign}),
+            (
+                "POST",
+                "transactions",
+                {"name": "x", "amount_minor": 100, "date": today, "category_id": foreign},
+            ),
+        )
+    ]
+    assert [response.status_code for response in refused] == [404] * len(refused)
+
+    # B changes everything of B's own that has a double.
+    codes = categories(client, user_b)
+    changed = client.patch(
+        f"{API}/rules/{rule['id']}",
+        json={"kind": "expense", "category_id": codes["other"], "past": True},
+        headers=user_b.headers,
+    )
+    assert changed.json()["updated"] > 0
+    while questions := get(client, user_b, "questions")["items"]:
+        one = questions[0]
+        assert reply(client, user_b, one["key"], "groceries").status_code == 200
+    merged = client.post(
+        f"{API}/products/{products[0]}/merge",
+        json={"other_id": products[1]},
+        headers=user_b.headers,
+    )
+    assert merged.status_code == 200
+    for path in (
+        f"categories/{codes['groceries']}",
+        f"receipts/{own[user_b.user.id]['id']}",
+        f"statements/{get(client, user_b, 'statements')['items'][0]['id']}",
+    ):
+        assert client.delete(f"{API}/{path}", headers=user_b.headers).status_code == 204
+    client.post(f"{API}/receipts", json={"url": second}, headers=user_b.headers)
+    assert everything(user_a) == before
 
 
 def test_sellers(

@@ -296,7 +296,7 @@ def test_an_answer_corrects_the_template(client: TestClient, user_a: SignedInUse
     later = later.replace("Total out 1 510,00", "Total out 10,00")
     assert send(client, user_a, later, bank=bank).json()["status"] == "added"
     names = client.get(f"{API}/banks", headers=user_a.headers).json()["items"]
-    assert [one["name"] for one in names] == ["Freedom Bank", "Example Bank"]
+    assert [one["name"] for one in names] == ["Freedom", "Example Bank"]
 
 
 @pytest.mark.parametrize("locale", list(Locale))

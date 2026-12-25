@@ -689,7 +689,10 @@ class ExpenseProductPeriod(StrEnum):
 class ExpenseProductResponse(BaseModel):
     id: uuid.UUID
     name: str | None
-    category_id: uuid.UUID | None
+    category_id: uuid.UUID | None = Field(description="Its own, when the member gave it one.")
+    purchase_category_id: uuid.UUID | None = Field(
+        description="Of its latest purchase: a product without its own one counts there."
+    )
     spent_minor: int
     quantity: float
     purchases: int

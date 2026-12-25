@@ -14479,7 +14479,21 @@
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Id",
+            "description": "Its own, when the member gave it one."
+          },
+          "purchase_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Category Id",
+            "description": "Of its latest purchase: a product without its own one counts there."
           },
           "spent_minor": {
             "type": "integer",
@@ -14531,6 +14545,7 @@
           "id",
           "name",
           "category_id",
+          "purchase_category_id",
           "spent_minor",
           "quantity",
           "purchases",
@@ -14682,7 +14697,21 @@
                 "type": "null"
               }
             ],
-            "title": "Category Id"
+            "title": "Category Id",
+            "description": "Its own, when the member gave it one."
+          },
+          "purchase_category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Category Id",
+            "description": "Of its latest purchase: a product without its own one counts there."
           },
           "spent_minor": {
             "type": "integer",
@@ -14721,6 +14750,7 @@
           "id",
           "name",
           "category_id",
+          "purchase_category_id",
           "spent_minor",
           "quantity",
           "purchases",

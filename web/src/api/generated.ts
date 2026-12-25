@@ -942,7 +942,10 @@ export interface ExpenseProductPurchase {
 export interface ExpenseProductDetails {
   id: string
   name: string | null
+  /** Its own, when the member gave it one. */
   category_id: string | null
+  /** Of its latest purchase: a product without its own one counts there. */
+  purchase_category_id: string | null
   spent_minor: number
   quantity: number
   purchases: number
@@ -965,7 +968,10 @@ export interface ExpenseProductMerge {
 export interface ExpenseProductResponse {
   id: string
   name: string | null
+  /** Its own, when the member gave it one. */
   category_id: string | null
+  /** Of its latest purchase: a product without its own one counts there. */
+  purchase_category_id: string | null
   spent_minor: number
   quantity: number
   purchases: number

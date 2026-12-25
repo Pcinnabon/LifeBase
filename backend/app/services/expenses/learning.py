@@ -15,7 +15,7 @@ from datetime import date
 from typing import Any
 
 from sqlalchemy import ColumnElement, case, func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.models import (
     ExpenseCategory,
@@ -130,7 +130,7 @@ def meaning_of(bank: str, row: StatementRow) -> Meaning:
         return Meaning(ExpenseKind.TRANSFER, label, None, None)
     if row.operation is Operation.UNKNOWN:
         # Nothing is spent or earned by a word the section does not know until it is told.
-        name = cut(squeeze(f"{row.word} {details}"), 200)
+        name = cut(squeeze(": ".join(filter(None, (row.word, details)))), 200)
         key = key_of("word", row.word)
         return Meaning(ExpenseKind.TRANSFER, name, key, ExpenseReview.OPERATION)
     if row.operation in {Operation.TRANSFER, Operation.INCOMING, Operation.OTHER}:
@@ -420,6 +420,38 @@ def _printed_name(session: Session, user: User, transaction: ExpenseTransaction)
 # ---- Answers that were given ----
 
 
+def _is_twin(
+    one: type[ExpenseRule] | ExpenseRule, other: type[ExpenseRule]
+) -> tuple[ColumnElement[bool], ...]:
+    """A receipt and a statement name one shop differently, so it has two rules. While they
+    say the same, they are one answer for the member."""
+    return (
+        other.user_id == one.user_id,
+        other.about == ExpenseReview.MERCHANT,
+        other.about == one.about,
+        other.name == one.name,
+        other.kind == one.kind,
+        other.category_id.is_not_distinct_from(one.category_id),
+    )
+
+
+def answers_of(user: User) -> tuple[ColumnElement[bool], ...]:
+    """The member's rules, each answer once: of twins the one of the statement."""
+    twin = aliased(ExpenseRule)
+    has_better = select(twin.id).where(*_is_twin(ExpenseRule, twin), twin.key > ExpenseRule.key)
+    return ExpenseRule.user_id == user.id, ~has_better.exists()
+
+
+def _twins(session: Session, user: User, rule: ExpenseRule) -> Sequence[ExpenseRule]:
+    return session.scalars(
+        select(ExpenseRule).where(
+            ExpenseRule.user_id == user.id,
+            *_is_twin(rule, ExpenseRule),
+            ExpenseRule.id != rule.id,
+        )
+    ).all()
+
+
 def _held(
     user: User, key: str, kind: ExpenseKind, category_id: uuid.UUID | None
 ) -> tuple[ColumnElement[bool], ...]:
@@ -473,18 +505,26 @@ def learn_from(
 def settled_by(session: Session, user: User, rules: Sequence[ExpenseRule]) -> dict[uuid.UUID, int]:
     """How many transactions hold each answer."""
     row = ExpenseTransaction
+    keys = {
+        rule.id: [rule.key, *(one.key for one in _twins(session, user, rule))] for rule in rules
+    }
     counts: Counter[tuple[str | None, ExpenseKind, uuid.UUID | None]] = Counter()
     for key, kind, category_id, count in session.execute(
         select(row.key, row.kind, row.category_id, func.count())
         .where(
             row.user_id == user.id,
-            row.key.in_([rule.key for rule in rules]),
+            row.key.in_([key for found in keys.values() for key in found]),
             row.review.is_(None),
         )
         .group_by(row.key, row.kind, row.category_id)
     ):
         counts[key, _one_kind(kind), category_id] += count
-    return {rule.id: counts[rule.key, _one_kind(rule.kind), rule.category_id] for rule in rules}
+    return {
+        rule.id: sum(
+            counts[key, _one_kind(rule.kind), rule.category_id] for key in set(keys[rule.id])
+        )
+        for rule in rules
+    }
 
 
 def _one_kind(kind: ExpenseKind) -> ExpenseKind:
@@ -506,6 +546,21 @@ def change_rule(
     """Another answer. It works for open transactions and the ones to come; with `past` also
     for those that hold the old one: the rule's, or `before`. Returns how many past ones
     changed."""
+    twins = _twins(session, user, rule)
+    answer = (kind, category_id, name, past, before)
+    return sum(_change(session, user, one, *answer) for one in [rule, *twins])
+
+
+def _change(
+    session: Session,
+    user: User,
+    rule: ExpenseRule,
+    kind: ExpenseKind,
+    category_id: uuid.UUID | None,
+    name: str | None,
+    past: bool,
+    before: tuple[ExpenseKind, uuid.UUID | None] | None,
+) -> int:
     row = ExpenseTransaction
     held = _held(user, rule.key, *(before or (rule.kind, rule.category_id)))
     changed = list(session.scalars(select(row).where(*held))) if past else []
@@ -523,7 +578,8 @@ def change_rule(
 
 def forget(session: Session, user: User, rule: ExpenseRule) -> None:
     """The section asks again next time; what is settled stays as it is."""
-    session.delete(rule)
+    for one in [rule, *_twins(session, user, rule)]:
+        session.delete(one)
     session.flush()
 
 
