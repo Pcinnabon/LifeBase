@@ -623,7 +623,7 @@ export interface ExpenseAnswer {
    */
   key: string
   kind: ExpenseKind
-  /** Needed for spending, but not for cash. */
+  /** Needed for spending, but not for cash and not for a shop. */
   category_id?: string | null
   /** Instead of the bank's name. */
   name?: string | null

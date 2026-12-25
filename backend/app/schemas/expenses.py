@@ -578,7 +578,7 @@ class ExpenseAnswer(BaseModel):
     key: Key
     kind: ExpenseKind
     category_id: uuid.UUID | None = Field(
-        default=None, description="Needed for spending, but not for cash."
+        default=None, description="Needed for spending, but not for cash and not for a shop."
     )
     name: Name | None = Field(default=None, description="Instead of the bank's name.")
     note: Note | None = Field(default=None, description="What for: a note on these transactions.")

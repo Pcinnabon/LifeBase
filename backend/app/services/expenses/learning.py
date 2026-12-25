@@ -353,7 +353,7 @@ class NothingAskedError(Exception):
 
 
 class NoCategoryError(Exception):
-    """Spending needs a category."""
+    """Spending needs a category, unless it is a shop's."""
 
 
 @dataclass(frozen=True)
@@ -377,7 +377,12 @@ def _set_rule(
     name: str | None,
 ) -> None:
     """Put an answer into a rule, also into one that is not kept."""
-    if kind is ExpenseKind.EXPENSE and category_id is None:
+    if (
+        kind is ExpenseKind.EXPENSE
+        and category_id is None
+        # A shop may stay without one: a purchase is spending whatever was bought.
+        and rule.about is not ExpenseReview.MERCHANT
+    ):
         if rule.about is not ExpenseReview.CASH:
             raise NoCategoryError
         # What cash was spent on nobody knows; a member can have deleted this category.

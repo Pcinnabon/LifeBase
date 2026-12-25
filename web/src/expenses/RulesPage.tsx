@@ -60,7 +60,8 @@ export function RulesPage() {
   const about = ({ kind, category_id }: ExpenseRuleResponse) =>
     kind === 'transfer'
       ? t('rules.transfer')
-      : (of(category_id)?.name ?? t(`kind.${kind}`))
+      : (of(category_id)?.name ??
+        t(kind === 'expense' ? 'category.none' : `kind.${kind}`))
   return (
     <InnerPage title={t('rules.title')} back={SETTINGS}>
       {failed ? (

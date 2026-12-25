@@ -13501,7 +13501,7 @@
               }
             ],
             "title": "Category Id",
-            "description": "Needed for spending, but not for cash."
+            "description": "Needed for spending, but not for cash and not for a shop."
           },
           "name": {
             "anyOf": [

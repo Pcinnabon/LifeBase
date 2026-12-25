@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/http'
@@ -76,7 +77,8 @@ export function Question({
     about !== 'cash' && (kind === 'expense' || kind === 'refund')
   const isSold = isShop && kind === 'expense'
   const label = name.trim()
-  const ready = !!kind && (!hasCategory || !!category) && label !== ''
+  // A shop may stay without one; money for a person is asked what it was for.
+  const ready = !!kind && (!hasCategory || isShop || !!category) && label !== ''
   const answer = useAnswerExpenseQuestion({
     mutation: {
       onSuccess: (result) => {
@@ -85,7 +87,8 @@ export function Question({
           result,
           s(`questions.saved.${kind ?? 'transfer'}`, {
             name: label,
-            category: chosen?.name ?? s('category.other'),
+            category:
+              chosen?.name ?? s(isShop ? 'category.none' : 'category.other'),
           }),
         )
       },
@@ -111,6 +114,8 @@ export function Question({
   })
   const months = new Set(transactions.map(({ date }) => date.slice(0, 7)))
   const isSeveral = count > 1 && !isShop
+  // Of a shop it is enough to know the sum; every purchase is a tap away.
+  const [opened, setOpened] = useState(false)
   const title = isShop
     ? s('questions.about.merchant', { name: question.name })
     : came
@@ -132,19 +137,29 @@ export function Question({
           month: monthName(question.last_date.slice(0, 7), today, language),
         })
       : `${sum} · ${s('questions.times', { count })}`
-    : `${sum} · ${
-        count > 1
-          ? s('questions.times', { count })
-          : recentDayText(question.last_date, today, language)
-      }`
+    : count > 1
+      ? sum
+      : `${sum} · ${recentDayText(question.last_date, today, language)}`
   return (
     <div ref={top}>
       <Block className="gap-4">
         <Lead long caption={place} title={title}>
           {detail}
         </Lead>
-        {isSeveral ? (
+        {isShop && count > 1 ? (
+          <Button
+            variant="secondary"
+            className="justify-self-start"
+            aria-expanded={opened}
+            onClick={() => setOpened(!opened)}
+          >
+            {s('questions.times', { count })}
+            {opened ? <ChevronUp /> : <ChevronDown />}
+          </Button>
+        ) : null}
+        {isSeveral || opened ? (
           <Transfers
+            total={count}
             transactions={transactions}
             currency={currency}
             today={today}
@@ -167,7 +182,11 @@ export function Question({
         {hasCategory ? (
           <>
             <PickTitle>{s('questions.choose')}</PickTitle>
-            <CategoryChips value={category} onChange={setCategory} />
+            <CategoryChips
+              none={isShop ? s('category.none') : undefined}
+              value={category}
+              onChange={setCategory}
+            />
           </>
         ) : null}
         {isSold ? (

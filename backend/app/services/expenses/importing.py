@@ -141,7 +141,12 @@ def import_statement(session: Session, user: User, parsed: ParsedStatement) -> I
             statement.repeated += 1
         else:
             statement.added += 1
-        settled_by_hand = transaction.review is None and transaction.category_id is not None
+        answered = transaction.answer_id is not None
+        settled_by_hand = transaction.review is None and (
+            answered or transaction.category_id is not None
+        )
+        # An answer that was for once teaches nothing.
+        for_once = answered and transaction.key not in rules
         transaction.account_id = account.id
         transaction.statement_id = transaction.statement_id or statement.id
         transaction.source = ExpenseSource.STATEMENT
@@ -154,7 +159,7 @@ def import_statement(session: Session, user: User, parsed: ParsedStatement) -> I
         transaction.fingerprint = fingerprint
         transaction.key = meaning.key
         if settled_by_hand:
-            if meaning.key and meaning.review and meaning.key not in rules:
+            if meaning.key and meaning.review and meaning.key not in rules and not for_once:
                 rules[meaning.key] = learn(session, user, meaning.key, meaning.review, transaction)
             continue
         transaction.kind = meaning.kind

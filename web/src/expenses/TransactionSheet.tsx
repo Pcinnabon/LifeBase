@@ -157,7 +157,12 @@ function Form({
     note.trim() !== (transaction.note ?? '') ||
     (manual && (sum.changed || day !== transaction.date))
   const isNamed = name.trim() !== '' || (manual && item.trim() !== '')
-  const isAnswered = kind !== undefined && (!counted || category !== null)
+  // A shop's purchase may lose its category. An open question is not closed by that alone:
+  // the note can be corrected without answering it.
+  const canBeNone =
+    review === null && key !== null && aboutOf(key) === 'merchant'
+  const isAnswered =
+    kind !== undefined && (!counted || category !== null || canBeNone)
   const valid =
     isNamed &&
     (!isAsked || isAnswered) &&
@@ -293,7 +298,11 @@ function Form({
         {counted ? (
           <>
             <PickTitle>{s('fields.category')}</PickTitle>
-            <CategoryChips value={category} onChange={setCategory} />
+            <CategoryChips
+              none={canBeNone ? s('category.none') : undefined}
+              value={category}
+              onChange={setCategory}
+            />
           </>
         ) : null}
         {receipt && !transaction.note ? null : (

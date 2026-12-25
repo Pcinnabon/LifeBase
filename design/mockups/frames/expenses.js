@@ -550,22 +550,35 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       save: chosen >= 0,
       ...extra,
     });
-  const shop = () =>
+  // Every purchase is a tap away: the question itself stays short. A category is offered by
+  // the name of the shop, otherwise the shop stays without one until the member chooses.
+  const shop = (opened) =>
     question({
       n: 2,
       name: "Что вы покупаете в «Зелёная лавка»?|What do you buy at “Green Shop”?",
-      detail: "−11 780 ₸ · 3 операции|−₸11,780 · 3 transactions",
+      detail: "−11 780 ₸|−₸11,780",
       bank: "ZELENAYA LAVKA ALMATY",
       body:
+        alt("3 операции|3 transactions", opened ? "EXP.sort" : "EXP.sort.opened") +
+        (opened
+          ? [
+              ["8 мая|May 8", "−4 260 ₸|−₸4,260"],
+              ["10 мая|May 10", "−2 520 ₸|−₸2,520"],
+              ["12 мая|May 12", "−5 000 ₸|−₸5,000"],
+            ]
+              .map(([day, value]) => row(day, value))
+              .join("")
+          : "") +
         pickTitle("Выберите категорию|Choose a category") +
-        choice(categories, 0) +
+        choice("Без категории/" + categories.replace("|", "|Without a category/"), opened ? 0 : 1) +
         field("Как называть|What to call it", "Зелёная лавка|Green Shop") +
         ghost("Это не трата|This is not spending", "EXP.sort.aside"),
       remember: "Об этом магазине больше не спрошу.|I won’t ask about this shop again.",
       save: true,
       to: "EXP.sort.money",
     });
-  p("", title, shop);
+  p("", title, () => shop(false));
+  p("opened", title, () => shop(true));
   p("transfer", title, () => transfer(-1));
   p("spent", title, () => transfer(0));
   p("aside", title, () => transfer(1));

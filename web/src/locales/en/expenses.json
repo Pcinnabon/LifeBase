@@ -66,6 +66,7 @@
     "inMonth": "{{sum}} in {{month}}",
     "bank": "On the statement: {{text}}",
     "bankWords": "On the statement:",
+    "latest": "The latest ones: {{count}}",
     "choose": "Choose a category",
     "whatFor": "What for",
     "name": "What to call it",

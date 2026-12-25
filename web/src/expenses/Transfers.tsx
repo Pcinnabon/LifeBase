@@ -10,13 +10,16 @@ import { moneyText } from './money'
 /** Rows at once; the rest is behind "Show more". */
 const FIRST = 5
 
-/** Transfers of one question or answer: when, how much and what the bank has printed. */
+/** Transactions of one question or answer: when, how much and what the bank has printed. */
 export function Transfers({
   transactions,
+  total = transactions.length,
   currency,
   today,
 }: {
   transactions: (ExpenseAskedTransaction & { currency?: string })[]
+  /** How many there are when not all of them have come. */
+  total?: number
   /** Of the ones that do not name their own. */
   currency: string
   today: string
@@ -28,6 +31,11 @@ export function Transfers({
   return (
     <div className="grid gap-1">
       {texts.size === 1 && common ? <BankWords text={common} /> : null}
+      {total > transactions.length ? (
+        <p className="text-sm/5 text-muted-foreground">
+          {t('questions.latest', { count: transactions.length })}
+        </p>
+      ) : null}
       <div className="divide-y divide-(--outline-variant)">
         {transactions.slice(0, all ? undefined : FIRST).map((one) => (
           <div key={one.id} className={texts.size > 1 ? 'pb-3' : undefined}>

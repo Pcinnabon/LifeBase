@@ -54,11 +54,12 @@ describe('questions', () => {
     expect(await findTitle(KIOSK)).toBeInTheDocument()
     expect(screen.getByText('2 of 2')).toBeInTheDocument()
     expect(screen.getByText('“Anna K”: not counted')).toBeInTheDocument()
-    expect(screen.getByText('−₸500 · 2 transactions')).toBeInTheDocument()
+    expect(screen.getByText('−₸500')).toBeInTheDocument()
     expect(
       screen.getByText('On the statement: KIOSK 7 ALMATY KZ'),
     ).toBeInTheDocument()
-    expect(button('Save')).toBeDisabled()
+    expect(button('Without a category')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Save')).toBeEnabled()
     await events.click(button('Cafes and restaurants'))
     const name = screen.getByLabelText('What to call it')
     await events.clear(name)
@@ -199,6 +200,71 @@ describe('questions', () => {
     await events.click(button('Skip'))
     expect(await screen.findByText('0002')).toBeInTheDocument()
     expect(screen.queryByText('0001')).not.toBeInTheDocument()
+  })
+
+  it('let a shop stay without a category', async () => {
+    const { calls, events } = openExpenses(PAGE, {
+      transactions: [
+        fakeTransaction(1, {
+          name: 'KIOSK',
+          key: 'shop:kiosk',
+          review: 'merchant',
+        }),
+      ],
+    })
+    await findTitle(KIOSK)
+    await events.click(button('Save'))
+    expect(await findTitle('All sorted')).toBeInTheDocument()
+    expect(changesOf(calls)[0].body).toMatchObject({
+      key: 'shop:kiosk',
+      kind: 'expense',
+      category_id: null,
+    })
+  })
+
+  it('ask what a transfer was for: it cannot stay without a category', async () => {
+    const { events } = openExpenses(PAGE)
+    await findTitle(ANNA)
+    await events.click(button(/^Yes, it is spending/))
+    expect(
+      screen.queryByRole('button', { name: 'Without a category' }),
+    ).not.toBeInTheDocument()
+    expect(button('Save')).toBeDisabled()
+  })
+
+  it('open the purchases of a shop: days, sums and the words of the bank', async () => {
+    const at = (number: number, date: string, amount_minor: number) =>
+      fakeTransaction(number, {
+        name: 'KIOSK',
+        key: 'shop:kiosk',
+        review: 'merchant',
+        date,
+        amount_minor,
+        details: `KIOSK ${number} ALMATY KZ`,
+      })
+    const { events } = openExpenses(PAGE, {
+      transactions: [at(1, '2026-12-22', -30000), at(2, '2026-12-20', -20000)],
+    })
+    await findTitle(KIOSK)
+    const toggle = button('2 transactions')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('December 20')).not.toBeInTheDocument()
+    await events.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    for (const text of [
+      'December 22',
+      '−₸300',
+      'KIOSK 1 ALMATY KZ',
+      'December 20',
+      '−₸200',
+      'KIOSK 2 ALMATY KZ',
+    ])
+      expect(screen.getByText(text)).toBeInTheDocument()
+    await events.click(toggle)
+    expect(screen.queryByText('December 20')).not.toBeInTheDocument()
+    expect(
+      screen.getByText('On the statement: KIOSK 1 ALMATY KZ'),
+    ).toBeInTheDocument()
   })
 
   it('say once what is the same on every line of the statement', async () => {
@@ -387,6 +453,22 @@ describe('answers', () => {
       { kind: 'expense', category_id: CAFES.id, past: true },
       { kind: 'expense', past: false },
     ])
+  })
+
+  it('can take the category off a shop', async () => {
+    const { calls, events } = openExpenses(RULES)
+    await events.click(await findButton(/Birch.*Groceries/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.click(
+      sheet.getByRole('button', { name: 'Without a category' }),
+    )
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await events.click(await findButton('Only new ones'))
+    expect(await findButton(/Birch.*Without a category/)).toBeInTheDocument()
+    expect(changesOf(calls)[0].body).toMatchObject({
+      kind: 'expense',
+      category_id: null,
+    })
   })
 
   it('about a person say whether the money counts', async () => {

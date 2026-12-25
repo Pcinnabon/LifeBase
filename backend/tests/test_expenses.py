@@ -233,12 +233,62 @@ def test_an_answer_for_once_makes_no_rule(
     assert (answered["updated"], answered["left"]) == (1, 0)
     assert get(client, user_a, "rules")["total"] == 0
     assert code_of(reply(client, user_a, key, "other")) == "expense_not_found"
-    # Spending needs a category.
-    upload(client, user_a, card(("2026-11-03", -5000, PURCHASE, "KIOSK KZ")))
-    bad = client.post(
-        f"{API}/answers", json={"key": key, "kind": "expense"}, headers=user_a.headers
+
+
+def test_a_shop_can_stay_without_a_category(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]
+) -> None:
+    def answer(key: str) -> Any:
+        body = {"key": key, "kind": "expense"}
+        return client.post(f"{API}/answers", json=body, headers=user_a.headers)
+
+    upload(
+        client,
+        user_a,
+        card(
+            ("2026-11-02", -5000, PURCHASE, "KIOSK KZ"), ("2026-11-02", -700, TRANSFER, "Anna K.")
+        ),
     )
-    assert (bad.status_code, get(client, user_a, "questions")["total"]) == (422, 1)
+    transfer, shop = (row["key"] for row in get(client, user_a, "questions")["items"])
+    # Money for a person is spending only when the member says on what.
+    assert (code_of(answer(transfer)), answer(shop).status_code) == ("validation_error", 200)
+    # The answer holds for the purchases to come, and can get a category later.
+    upload(client, user_a, card(("2026-11-03", -6000, PURCHASE, "KIOSK KZ")))
+    assert [row["key"] for row in get(client, user_a, "questions")["items"]] == [transfer]
+    without = get(client, user_a, "transactions", without_category=True)["items"]
+    assert [(row["name"], row["amount_minor"]) for row in without] == [
+        ("KIOSK", -6000),
+        ("KIOSK", -5000),
+    ]
+    [rule] = get(client, user_a, "rules")["items"]
+    assert (rule["category_id"], rule["settled"]) == (None, 2)
+    changed = client.patch(
+        f"{API}/rules/{rule['id']}",
+        json={
+            "kind": "expense",
+            "category_id": categories(client, user_a)["groceries"],
+            "past": True,
+        },
+        headers=user_a.headers,
+    ).json()
+    assert changed["updated"] == 2
+
+
+@pytest.mark.parametrize("remember", [True, False])
+def test_an_answer_without_a_category_outlives_the_confirmation(
+    client: TestClient, user_a: SignedInUser, card: Callable[..., bytes], remember: bool
+) -> None:
+    """The bank confirms a purchase later: it is not asked about again, and an answer that
+    was for once is not remembered because of that."""
+    upload(client, user_a, card(("2026-11-02", -5000, Operation.PENDING, "KIOSK KZ")))
+    [asked] = get(client, user_a, "questions")["items"]
+    answer = {"key": asked["key"], "kind": "expense", "remember": remember}
+    assert client.post(f"{API}/answers", json=answer, headers=user_a.headers).status_code == 200
+    upload(client, user_a, card(("2026-11-02", -5000, PURCHASE, "KIOSK KZ")))
+    assert get(client, user_a, "questions")["total"] == 0
+    [row] = get(client, user_a, "transactions")["items"]
+    assert (row["pending"], row["category_id"]) == (False, None)
+    assert get(client, user_a, "rules")["total"] == int(remember)
 
 
 def test_transfers_do_not_count_until_the_member_says_so(
@@ -459,7 +509,8 @@ def test_an_answer_can_be_changed(
     moved = change("groceries", past=True).json()
     assert (moved["updated"], moved["rule"]["settled"]) == (3, 3)
     assert held() == ["gifts", "groceries", "groceries", "groceries"]
-    assert change(None).status_code == 422
+    # A shop may lose its category; the answer still moves what it holds.
+    assert change(None, past=True).json()["updated"] == 3
     assert change(None, kind="transfer", past=True).json()["updated"] == 3
     assert get(client, user_a, "overview", month="2026-11")["spent_minor"] == 400
 
@@ -816,8 +867,11 @@ def test_a_correction_can_teach(
         )
     moved = get(client, user_a, f"transactions/{second['id']}")
     assert (moved["category_id"], moved["alike"]) == (codes["groceries"], 1)
+    # Money for a person is not learned as spending without saying on what.
     unknown = client.patch(
-        path, json={"category_id": None, "remember": True}, headers=user_a.headers
+        f"{API}/transactions/{person['id']}",
+        json={"kind": "expense", "category_id": None, "remember": True},
+        headers=user_a.headers,
     )
     assert unknown.status_code == 422
     assert get(client, user_a, "transactions", key="shop:kiosk")["total"] == 2

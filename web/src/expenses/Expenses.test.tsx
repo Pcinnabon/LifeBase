@@ -278,6 +278,32 @@ describe('transactions', () => {
     })
   })
 
+  it('take the category off a purchase, and leave an open question open', async () => {
+    const { calls, events } = open('/expenses/transactions')
+    await events.click(await findButton(/^Corner cafe/))
+    let sheet = within(await screen.findByRole('dialog'))
+    await events.click(
+      sheet.getByRole('button', { name: 'Without a category' }),
+    )
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(changesOf(calls)[0].body).toMatchObject({ category_id: null })
+
+    await events.click(
+      (await screen.findAllByRole('button', { name: /^KIOSK/ }))[0],
+    )
+    sheet = within(await screen.findByRole('dialog'))
+    expect(
+      sheet.queryByRole('button', { name: 'Without a category' }),
+    ).not.toBeInTheDocument()
+    await events.type(sheet.getByLabelText('Note'), 'party')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(changesOf(calls)).toHaveLength(2))
+    expect(changesOf(calls)[1].body).not.toHaveProperty('category_id')
+  })
+
   it('counts a transfer only when the member says so', async () => {
     const { calls, events } = open('/expenses/transactions')
     await events.click(await findButton(/Anna K.*Transfer · Needs an answer/))

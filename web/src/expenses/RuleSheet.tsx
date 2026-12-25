@@ -54,7 +54,8 @@ export function RuleSheet({
     : null
   const changed =
     kind !== rule.kind || (counted && category !== rule.category_id)
-  const canSave = changed && (!counted || chosen !== null)
+  const canSave =
+    changed && (!counted || about === 'merchant' || chosen !== null)
 
   const update = useUpdateExpenseRule({
     mutation: {
@@ -127,7 +128,11 @@ export function RuleSheet({
         {counted ? (
           <>
             <PickTitle>{s('fields.category')}</PickTitle>
-            <CategoryChips value={chosen} onChange={setCategory} />
+            <CategoryChips
+              none={about === 'merchant' ? s('category.none') : undefined}
+              value={chosen}
+              onChange={setCategory}
+            />
           </>
         ) : null}
         {update.error && step === null ? (

@@ -682,6 +682,7 @@ flow(
   "EXP.sort.transfer|Пропустить|EXP.sort.later EXP.overview.questions",
   "EXP.sort.saving|Сбой|EXP.sort.error",
   "EXP.sort.saved|Сообщение исчезло|EXP.sort",
+  "EXP.sort.saved|Раскрыть операции|EXP.sort.opened",
 );
 flow(
   "sort-several",
