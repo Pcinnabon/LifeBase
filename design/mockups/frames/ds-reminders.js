@@ -166,6 +166,20 @@
       "</div>",
     9,
   );
+  // Only for a reminder that was changed. It says what will come back.
+  add(
+    "reminder.reset",
+    "Вернуть базовые настройки",
+    (label = "Вернуть базовые настройки", detail = "Каждый день, высокая важность") =>
+      '<button class="rm-reset">' +
+      art.Undo +
+      "<span>" +
+      label +
+      "<small>" +
+      detail +
+      "</small></span></button>",
+    2,
+  );
   // More options than one line holds: they wrap.
   add(
     "reminder.days",

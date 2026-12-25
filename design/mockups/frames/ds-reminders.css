@@ -157,3 +157,25 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.rm-reset,
+.app-sheet > .rm-reset {
+  justify-content: flex-start;
+  gap: 14px;
+  height: auto;
+  min-height: 60px;
+  padding: 10px 0;
+  border-top: 1px solid var(--outline-variant);
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+}
+.rm-reset svg {
+  flex: none;
+}
+.rm-reset small {
+  display: block;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}

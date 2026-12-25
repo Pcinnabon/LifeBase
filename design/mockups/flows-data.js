@@ -181,8 +181,8 @@ flow(
   "Настроить частоту и важность",
   "PROFILE.root PROFILE.reminders PROFILE.reminders.daily PROFILE.reminders.weekly PROFILE.reminders.saved",
   "PROFILE.reminders|По событию|PROFILE.reminders.event",
+  "PROFILE.reminders.weekly|Вернуть базовые настройки|PROFILE.reminders.daily",
   "PROFILE.reminders.weekly|Неверная дата|PROFILE.reminders.date",
-  "PROFILE.reminders.weekly|Закрыть без сохранения|PROFILE.reminders.leave",
   "PROFILE.reminders.weekly|Сбой|PROFILE.reminders.error",
 );
 flow(

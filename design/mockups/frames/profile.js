@@ -857,8 +857,22 @@
           "Without a workout the most important one leads the day.",
         ),
       );
-    const form = (tone, name, content, last = btn(save) + ghost(cancel)) =>
-      h("sheet", name, content + last).replace(
+    // Every change is saved at once, so there is no Save and nothing to ask on the way out.
+    // A reminder that differs from its own defaults has a button that brings them back.
+    const form = (tone, name, content, changed = false) =>
+      h(
+        "sheet",
+        name,
+        content +
+          (changed
+            ? h(
+                "reminder.reset",
+                r("Вернуть базовые настройки", "Restore the defaults"),
+                r("Каждый день, высокая важность", "Every day, high importance"),
+              )
+            : ""),
+        r("Закрыть", "Close"),
+      ).replace(
         'class="app-sheet"',
         'class="app-sheet rm-form ' + tone + '"',
       );
@@ -884,8 +898,8 @@
         (is("error")
           ? bad(
               r(
-                "Не удалось сохранить. Проверьте сеть и повторите.",
-                "Couldn’t save. Check your connection and try again.",
+                "Изменение не сохранено. Возвращено прежнее значение.",
+                "Couldn’t save. Previous setting restored.",
               ),
             )
           : "") +
@@ -897,7 +911,10 @@
             is("date"),
           ) +
           (is("date")
-            ? bad(r("Выберите сегодняшний день или позже.", "Choose today or a later day."))
+            ? bad(r(
+                "Выберите сегодняшний день или позже. Пока действует прежняя дата.",
+                "Choose today or a later day. Until then the previous date stays.",
+              ))
             : p(
                 r(
                   "Понедельник. Дальше каждую неделю в этот же день.",
@@ -905,7 +922,7 @@
                 ),
               )) +
           level(2),
-        (is("date") ? btn(save, "primary", "off") : btn(save)) + ghost(cancel),
+        true,
       );
     if (is("event"))
       modal = form(
@@ -940,10 +957,6 @@
             "Once it’s done, the count starts again.",
           ),
         ) + level(1),
-      );
-    if (is("leave"))
-      modal = leaving(
-        r("Новые настройки напоминания ещё не сохранены.", "The new settings of the reminder aren’t saved yet."),
       );
   }
   const title = root ? titles.data : titles[g];
