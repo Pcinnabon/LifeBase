@@ -782,7 +782,6 @@ export const ReminderImportance = {
   low: 'low',
   normal: 'normal',
   high: 'high',
-  critical: 'critical',
 } as const
 
 export interface OpenReminderResponse {

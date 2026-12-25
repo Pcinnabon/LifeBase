@@ -238,7 +238,7 @@ def test_records_and_the_order(client: TestClient, member: SignedInUser, facts: 
         ReminderRecord("stock:rice", "Rice", made, date(2026, 3, 25)),
     ]
     facts.errands[A] = [
-        ReminderRecord("errand:1", "Meters", made, facts.today, ReminderImportance.CRITICAL),
+        ReminderRecord("errand:1", "Meters", made, facts.today, ReminderImportance.HIGH),
         ReminderRecord("errand:2", "Shelf", made, None, ReminderImportance.HIGH),
     ]
     assert shown(client, member) == [

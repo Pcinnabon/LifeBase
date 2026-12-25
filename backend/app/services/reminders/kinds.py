@@ -14,7 +14,6 @@ class ReminderImportance(StrEnum):
     LOW = "low"
     NORMAL = "normal"
     HIGH = "high"
-    CRITICAL = "critical"
 
 
 class ReminderTrigger(StrEnum):

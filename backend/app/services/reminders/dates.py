@@ -24,14 +24,12 @@ UNDATED_EVERY_DAYS = {
     ReminderImportance.LOW: 7,
     ReminderImportance.NORMAL: 3,
     ReminderImportance.HIGH: 1,
-    ReminderImportance.CRITICAL: 1,
 }
 # With a date: so many days before it.
 _DAYS_BEFORE = {
     ReminderImportance.LOW: 0,
     ReminderImportance.NORMAL: 0,
     ReminderImportance.HIGH: 1,
-    ReminderImportance.CRITICAL: 3,
 }
 # And so many days after it; the others stay until it is done.
 _DAYS_AFTER = {ReminderImportance.LOW: 0, ReminderImportance.NORMAL: 1}

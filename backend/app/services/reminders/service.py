@@ -36,7 +36,6 @@ WAITING_SKIP_DAYS = 7
 MAX_DAYS_BEFORE = 30
 
 _ORDER = [
-    ReminderImportance.CRITICAL,
     ReminderImportance.HIGH,
     ReminderImportance.NORMAL,
     ReminderImportance.LOW,

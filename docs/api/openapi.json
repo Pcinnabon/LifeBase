@@ -12202,8 +12202,7 @@
         "enum": [
           "low",
           "normal",
-          "high",
-          "critical"
+          "high"
         ],
         "title": "ReminderImportance"
       },

@@ -80,19 +80,27 @@ function ReminderSettingRow({
   )
 }
 
-/** The reminders of one section, for its own settings and for the profile. */
+/** The reminders of one section, for its own settings and, with its name, for the
+ * profile. */
 export function SectionReminders({
   section,
   title,
 }: {
   section: SectionId
-  title: string
+  title?: string
 }) {
-  const { data } = useListReminders()
-  const items = (data?.items ?? []).filter(
+  const { data, isError, error, refetch } = useListReminders()
+  if (!data) {
+    return isError ? (
+      <LoadFailed error={error} onRetry={() => void refetch()} />
+    ) : (
+      <Skeleton shape="cards" count={1} />
+    )
+  }
+  const items = data.items.filter(
     (one) => one.section === section && REMINDER_KINDS[one.kind],
   )
-  if (!data || items.length === 0) return null
+  if (items.length === 0) return null
   return (
     <Block rows title={title}>
       {items.map((reminder) => (

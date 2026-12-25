@@ -83,7 +83,6 @@ def _shown(
         (ReminderImportance.LOW, [10]),
         (ReminderImportance.NORMAL, [10, 11]),
         (ReminderImportance.HIGH, [*range(9, 16)]),
-        (ReminderImportance.CRITICAL, [*range(7, 16)]),
     ],
 )
 def test_the_importance_decides_how_long_a_dated_record_shows(
