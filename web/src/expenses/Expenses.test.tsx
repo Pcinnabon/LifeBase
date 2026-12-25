@@ -496,7 +496,23 @@ vi.mock('./scanQr', () => ({
   scanQr: vi.fn<(file: File) => Promise<string | null>>(async (file) =>
     file.name === 'qr.jpg' ? 'https://cabinet.wofd.kz/consumer?i=1' : null,
   ),
+  scanFrame: vi.fn<() => string | null>(() => frames.shift() ?? null),
 }))
+
+/** What the camera sees, look by look. */
+const frames: (string | null)[] = []
+
+/** A camera of the browser, which jsdom does not have. */
+function fakeCamera(answer: () => Promise<MediaStream>) {
+  const getUserMedia = vi.fn<() => Promise<MediaStream>>(answer)
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, {
+      mediaDevices: { value: { getUserMedia } },
+    }),
+  )
+  return vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+}
 
 describe('receipts and cash', () => {
   it('reads the code in a photo and shows the products', async () => {
@@ -526,6 +542,58 @@ describe('receipts and cash', () => {
     await events.click(sheet.getByRole('button', { name: 'Cancel' }))
     await events.click(await findButton('Add another one'))
     expect(await findButton('Photo of the QR code')).toBeInTheDocument()
+  })
+
+  it('scans the code with the camera and turns it off', async () => {
+    const stop = vi.fn<() => void>()
+    const track = Object.assign(new EventTarget(), { stop })
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: only the tracks are used
+    const stream = { getTracks: () => [track] } as unknown as MediaStream
+    const play = fakeCamera(async () => stream)
+    const data = sampleExpenses()
+    data.receipt = fakeReceipt(2, data.transactions[1].id)
+    const { calls, events } = open('/expenses/add', data)
+    await events.click(await findButton('Scan the QR code'))
+    expect(await screen.findByLabelText('What the camera sees')).toBeVisible()
+    await events.click(button('Cancel'))
+    await waitFor(() => expect(stop).toHaveBeenCalledOnce())
+    expect(changesOf(calls)).toHaveLength(0)
+
+    // Another app has taken the camera away.
+    await events.click(button('Scan the QR code'))
+    await screen.findByLabelText('What the camera sees')
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(2))
+    track.dispatchEvent(new Event('ended'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The camera does not work.',
+    )
+    await events.click(button('Cancel'))
+
+    frames.push(null, 'https://cabinet.wofd.kz/consumer?i=2')
+    await events.click(button('Scan the QR code'))
+    expect(
+      await screen.findByRole('heading', { name: 'Receipt added' }),
+    ).toBeInTheDocument()
+    expect(stop).toHaveBeenCalledTimes(3)
+    expect(changesOf(calls).map(({ body }) => body)).toEqual([
+      { url: 'https://cabinet.wofd.kz/consumer?i=2' },
+    ])
+  })
+
+  it('offers a photo when the camera is not allowed', async () => {
+    fakeCamera(() => Promise.reject(new DOMException('no', 'NotAllowedError')))
+    const { events } = open('/expenses/add')
+    await events.click(await findButton('Scan the QR code'))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(await sheet.findByRole('alert')).toHaveTextContent(
+      'The browser keeps the camera from the website.',
+    )
+    await events.click(
+      sheet.getByRole('button', { name: 'Photo of the QR code' }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
   })
 
   it('takes a link too and says when it is not a receipt', async () => {

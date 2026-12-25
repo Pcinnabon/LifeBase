@@ -24,6 +24,7 @@ import { CategoryChips } from './CategoryChips'
 import { HiddenFile } from './HiddenFile'
 import { moneyText } from './money'
 import { PickTitle } from './PickTitle'
+import { QrScanner } from './QrScanner'
 import { InnerPage } from './SectionPage'
 import { TransactionSheet } from './TransactionSheet'
 import { useMoneyInput } from './useMoneyInput'
@@ -128,6 +129,7 @@ function Receipt({
   const [link, setLink] = useState('')
   const [reading, setReading] = useState(false)
   const [noCode, setNoCode] = useState(false)
+  const [scanning, setScanning] = useState(false)
   const add = useAddExpenseReceipt({
     mutation: {
       onSuccess: (result) => {
@@ -154,6 +156,9 @@ function Receipt({
     }
   }
   const pending = add.isPending || reading
+  const choosePhoto = () => file.current?.click()
+  // Browsers give the camera only to a page opened over HTTPS.
+  const hasScanner = 'mediaDevices' in navigator
   return (
     <Block>
       <PickTitle>{s('receipt.title')}</PickTitle>
@@ -164,14 +169,26 @@ function Receipt({
         accept="image/*"
         onFiles={([photo]) => void scan(photo)}
       />
-      <Button
-        className="md:justify-self-start"
-        disabled={!online}
-        pending={pending}
-        onClick={() => file.current?.click()}
-      >
-        {s(pending ? 'receipt.reading' : 'receipt.photo')}
-      </Button>
+      <div className="grid gap-2 md:flex">
+        {hasScanner ? (
+          <Button
+            aria-haspopup="dialog"
+            disabled={!online}
+            pending={pending}
+            onClick={() => setScanning(true)}
+          >
+            {s(pending ? 'receipt.reading' : 'receipt.scan')}
+          </Button>
+        ) : null}
+        <Button
+          variant={hasScanner ? 'secondary' : 'default'}
+          disabled={!online || (hasScanner && pending)}
+          pending={!hasScanner && pending}
+          onClick={choosePhoto}
+        >
+          {s(pending && !hasScanner ? 'receipt.reading' : 'receipt.photo')}
+        </Button>
+      </div>
       <form
         noValidate
         className="grid gap-3.5"
@@ -211,6 +228,20 @@ function Receipt({
       <Button asChild variant="secondary" className="md:justify-self-start">
         <Link to={ASSISTANT}>{s('receipt.assistant')}</Link>
       </Button>
+      {scanning ? (
+        <QrScanner
+          onFound={(text) => {
+            setScanning(false)
+            setNoCode(false)
+            send(text)
+          }}
+          onPhoto={() => {
+            setScanning(false)
+            choosePhoto()
+          }}
+          onClose={() => setScanning(false)}
+        />
+      ) : null}
     </Block>
   )
 }

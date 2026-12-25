@@ -354,8 +354,8 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
   const receipt = ({ reading = false, error = "" } = {}) =>
     panel(
       pickTitle("Чек по QR-коду|A receipt by its QR code"),
-      note("Сфотографируйте QR-код на чеке. Найду покупку в выписке и покажу, из каких товаров она состоит.|Take a photo of the QR code. I’ll find the purchase on your statement and show what it was made of."),
-      actions(reading ? busy("Читаю чек…|Reading the receipt…") : go("Фото QR-кода|Photo of the QR code", "EXP.add.reading")),
+      note("Наведите камеру на QR-код чека или выберите его фото. Найду покупку в выписке и покажу, из каких товаров она состоит.|Point the camera at the QR code of the receipt or choose its photo. I’ll find the purchase on your statement and show what it was made of."),
+      actions(reading ? busy("Читаю чек…|Reading the receipt…") : go("Сканировать QR-код|Scan the QR code", "EXP.add.scan"), alt("Фото QR-кода|Photo of the QR code", "EXP.add.reading")),
       field("Или ссылка из QR-кода|Or the link of the QR code"),
       note("Пока читаю чеки оператора WOFD (cabinet.wofd.kz).|For now, I read receipts of the operator WOFD (cabinet.wofd.kz)."),
       error ? h("text.error", t(error)) : "",
@@ -383,6 +383,25 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
     );
   const page = (a, b) => j("split", receipt(a), manual(b));
   p("", title, () => page());
+  // The camera reads by itself: there is no photo to take and no button to press.
+  p("scan", title, () =>
+    sheet(
+      "EXP.add",
+      "Сканировать QR-код|Scan the QR code",
+      note("Наведите камеру на код, снимать не нужно. Картинка никуда не отправляется.|Point the camera at the code, no need to take a photo. The picture is not sent anywhere."),
+      h("expense.camera", t("Картинка с камеры|What the camera sees")),
+      ghost("Отмена|Cancel", "EXP.add"),
+    ),
+  );
+  p("denied", title, () =>
+    sheet(
+      "EXP.add",
+      "Сканировать QR-код|Scan the QR code",
+      note("Браузер не пускает сайт к камере. Разрешите её в настройках сайта или выберите фото.|The browser keeps the camera from the website. Allow it in the website’s settings or choose a photo."),
+      go("Фото QR-кода|Photo of the QR code", "EXP.add.reading"),
+      ghost("Отмена|Cancel", "EXP.add"),
+    ),
+  );
   p("reading", title, () => page({ reading: true }));
   p("noCode", title, () => page({ error: "На фото не нашёлся QR-код. Снимите его ближе и без бликов.|No QR code on the photo. Take it closer and without glare." }));
   p("foreign", title, () => page({ error: "Чеки этого оператора я пока не читаю. Их прочитает нейросеть.|I can’t read receipts of this operator yet. An assistant can." }));

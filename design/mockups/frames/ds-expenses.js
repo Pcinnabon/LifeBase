@@ -158,6 +158,12 @@
   );
   // A receipt an assistant has read: the tick takes it, the row opens it.
   add(
+    "expense.camera",
+    "Картинка с камеры",
+    (label = "Картинка с камеры") =>
+      '<div class="ex-camera expenses" role="img" aria-label="' + label + '"><i></i></div>',
+  );
+  add(
     "expense.read",
     "Прочитанный чек",
     (

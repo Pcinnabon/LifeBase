@@ -172,7 +172,12 @@
   },
   "receipt": {
     "title": "A receipt by its QR code",
-    "text": "Take a photo of the QR code. I’ll find the purchase on your statement and show what it was made of.",
+    "text": "Point the camera at the QR code of the receipt or choose its photo. I’ll find the purchase on your statement and show what it was made of.",
+    "scan": "Scan the QR code",
+    "aim": "Point the camera at the code, no need to take a photo. The picture is not sent anywhere.",
+    "camera": "What the camera sees",
+    "denied": "The browser keeps the camera from the website. Allow it in the website’s settings or choose a photo.",
+    "noCamera": "The camera does not work. Try again or choose a photo of the QR code.",
     "photo": "Photo of the QR code",
     "reading": "Reading the receipt…",
     "link": "Or the link of the QR code",

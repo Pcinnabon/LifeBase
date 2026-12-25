@@ -23,15 +23,50 @@ export async function scanQr(file: Blob): Promise<string | null> {
       const drawing = canvas.getContext('2d', { willReadFrequently: true })
       if (!drawing) return null
       drawing.drawImage(picture, 0, 0, width, height)
-      try {
-        const { data } = drawing.getImageData(0, 0, width, height)
-        return decodeQR({ width, height, data }, { timeLimit: 600 })
-      } catch {
-        // Not found at this size: the next one.
-      }
+      const text = read(drawing, 600)
+      if (text !== null) return text
     }
     return null
   } finally {
     picture.close()
+  }
+}
+
+/** The side of a camera's frame that is read: a code there fills most of the picture. */
+const FRAME = 800
+
+/** The text of the code the camera sees now, or null. Reads the middle square: that is
+ * what the page shows. */
+export function scanFrame(
+  video: HTMLVideoElement,
+  canvas: HTMLCanvasElement,
+): string | null {
+  const { videoWidth, videoHeight } = video
+  const side = Math.min(videoWidth, videoHeight)
+  const drawing = canvas.getContext('2d', { willReadFrequently: true })
+  if (!side || !drawing) return null
+  canvas.width = canvas.height = Math.min(side, FRAME)
+  drawing.drawImage(
+    video,
+    (videoWidth - side) / 2,
+    (videoHeight - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  )
+  return read(drawing, 150)
+}
+
+function read(drawing: CanvasRenderingContext2D, timeLimit: number) {
+  const { width, height } = drawing.canvas
+  try {
+    const { data } = drawing.getImageData(0, 0, width, height)
+    return decodeQR({ width, height, data }, { timeLimit })
+  } catch {
+    // The decoder throws when there is no code.
+    return null
   }
 }

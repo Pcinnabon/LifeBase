@@ -760,7 +760,8 @@ flow(
 flow(
   "receipt",
   "Добавить чек по QR-коду",
-  "EXP.add EXP.add.reading EXP.add.added EXP.item.receipt",
+  "EXP.add EXP.add.scan EXP.add.reading EXP.add.added EXP.item.receipt",
+  "EXP.add.scan|Камера закрыта|EXP.add.denied EXP.add.reading",
   "EXP.add.reading|Покупки ещё нет|EXP.add.alone",
   "EXP.add.reading|QR-код не виден|EXP.add.noCode",
   "EXP.add.reading|Другой оператор|EXP.add.foreign EXP.ai",

@@ -99,6 +99,21 @@
   font: 400 14px/20px "Golos Text";
   color: var(--on-surface-variant);
 }
+/* What the camera sees while it looks for a QR code. */
+.ex-camera {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  border-radius: var(--r-control);
+  background: var(--outline);
+}
+.ex-camera i {
+  width: 46%;
+  aspect-ratio: 1;
+  border: 12px solid #fff;
+  background: repeating-conic-gradient(#222 0 25%, #fff 0 50%) 0 0 / 14px 14px;
+}
 /* A line of the statement as the bank has printed it. */
 .ex-line {
   padding: 12px 0;
