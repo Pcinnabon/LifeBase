@@ -13,6 +13,9 @@ import {
 export function UnsavedDialog({
   open,
   text,
+  title,
+  save,
+  discard,
   canSave,
   saving,
   onSave,
@@ -22,6 +25,9 @@ export function UnsavedDialog({
   open: boolean
   /** What has not been saved. */
   text: string
+  title?: string
+  save?: string
+  discard?: string
   canSave: boolean
   saving: boolean
   onSave: () => void
@@ -37,14 +43,14 @@ export function UnsavedDialog({
       }}
     >
       <DialogContent>
-        <DialogTitle>{t('leaveGuard.title')}</DialogTitle>
+        <DialogTitle>{title ?? t('leaveGuard.title')}</DialogTitle>
         <DialogDescription>{text}</DialogDescription>
         <DialogFooter>
           <Button disabled={!canSave} pending={saving} onClick={onSave}>
-            {t('common.save')}
+            {save ?? t('common.save')}
           </Button>
           <Button variant="destructive" disabled={saving} onClick={onDiscard}>
-            {t('leaveGuard.discard')}
+            {discard ?? t('leaveGuard.discard')}
           </Button>
         </DialogFooter>
       </DialogContent>

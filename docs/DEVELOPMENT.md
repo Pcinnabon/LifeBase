@@ -23,7 +23,7 @@ Commands, hooks and conventions for working on the code. Setup from zero is in t
 - Everything in the repository is in English: code, comments, docstrings, configs, commit messages, PRs, documentation.
 - The README exists in two separate files: `README.md` (English, shown by GitHub) and `README.ru.md` (Russian), with a language switcher at the top. Any README change updates both files.
 - The GitHub Wiki is the exception: plain-language guides for the author in Russian (skill `wiki-update`). It lives outside the repository, so the `english-only` hook does not apply.
-- The `english-only` pre-commit hook rejects Cyrillic everywhere except `README.ru.md`, `seed/`, mockup UI copy (`design/mockups/`), Russian UI translation files (`web/**/locales/ru/`) and the Russian versions of the sample programs and of the requests for an assistant (`backend/app/program_samples/*.ru.json`, `backend/app/assistant_texts/*.ru.*`, product content like translations).
+- The `english-only` pre-commit hook rejects Cyrillic everywhere except `README.ru.md`, `seed/`, mockup UI copy (`design/mockups/`), Russian UI translation files (`web/**/locales/ru/`) and the Russian versions of the sample programs, of the requests for an assistant and of the labels in letters (`backend/app/program_samples/*.ru.json`, `backend/app/assistant_texts/*.ru.*`, `backend/app/letter_texts/*.ru.json`, product content like translations).
 
 ## Coding agents
 Two coding agents work on this repository with the same rules: Claude Code and OpenAI Codex. When one is unavailable (usage limits), the author continues the same step in the other.

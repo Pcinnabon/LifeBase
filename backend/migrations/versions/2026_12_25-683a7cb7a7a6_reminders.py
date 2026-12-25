@@ -1,7 +1,7 @@
 """reminders
 
 Revision ID: 683a7cb7a7a6
-Revises: 0bfa657b2260
+Revises: 902d88656b6e
 Create Date: 2026-12-25 05:01:18.166145
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "683a7cb7a7a6"
-down_revision: str | Sequence[str] | None = "0bfa657b2260"
+down_revision: str | Sequence[str] | None = "902d88656b6e"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

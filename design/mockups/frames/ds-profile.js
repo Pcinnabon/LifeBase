@@ -203,6 +203,58 @@
       "</a>",
   );
   add(
+    "area",
+    "Поле в несколько строк",
+    (
+      label = "Что случилось",
+      text = "Отметил подход, вышел из тренировки и вернулся. Отметки нет.",
+      invalid = false,
+    ) =>
+      '<label class="pf-area">' +
+      label +
+      '<textarea readonly rows="4" aria-invalid="' +
+      invalid +
+      '">' +
+      text +
+      "</textarea></label>",
+  );
+  add(
+    "photo",
+    "Приложенное фото",
+    (n = 1, remove = "Убрать фото") =>
+      '<figure class="pf-photo"><img alt="" src="feedback-' +
+      n +
+      '.svg"><button aria-label="' +
+      remove +
+      '">' +
+      art.X +
+      "</button></figure>",
+  );
+  add(
+    "addPhoto",
+    "Ещё одно фото",
+    (label = "Добавить фото", state = "") =>
+      '<button class="pf-add" aria-label="' +
+      label +
+      '" ' +
+      state +
+      ">" +
+      art.ImagePlus +
+      "</button>",
+  );
+  add(
+    "firstPhoto",
+    "Первое фото",
+    (label = "Добавить фото", state = "") =>
+      '<button class="pf-first soft" ' + state + ">" + art.ImagePlus + label + "</button>",
+  );
+  add(
+    "photos",
+    "Ряд фото",
+    (body = h("member.photo") + h("member.photo", 2) + h("member.addPhoto")) =>
+      '<div class="pf-photos">' + body + "</div>",
+  );
+  add(
     "skeleton",
     "Загрузка профиля",
     () =>

@@ -240,3 +240,78 @@ button.pf-delete:disabled[aria-busy] {
 button.pf-delete:disabled[aria-busy="false"] {
   opacity: 0.55;
 }
+
+.pf-area textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface);
+  font: 400 17px/24px "Golos Text";
+  resize: none;
+  outline: none;
+}
+.pf-photos {
+  display: flex;
+  gap: 10px;
+}
+.pf-photo {
+  position: relative;
+  margin: 0;
+}
+.pf-photo,
+.pf-photo img,
+button.pf-add {
+  width: 84px;
+  height: 84px;
+  border-radius: 6px;
+}
+.pf-photo img {
+  display: block;
+  object-fit: cover;
+  /* A white screenshot on the white page. */
+  outline: 1px solid var(--outline-variant);
+  outline-offset: -1px;
+}
+.pf-photo button {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: #fff;
+}
+.pf-photo svg {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.62);
+}
+button.pf-add {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.stack button.pf-first {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  justify-self: start;
+}
+/* What a field is for, or what goes with the form. */
+.pf-about-field {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}

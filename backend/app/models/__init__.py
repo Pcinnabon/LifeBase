@@ -3,6 +3,7 @@
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
+from app.models.feedback import FeedbackKind, FeedbackMessage
 from app.models.invite import AppInvite
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
@@ -53,6 +54,8 @@ __all__ = [
     "BodyWeight",
     "BodyWeightGoal",
     "ClientType",
+    "FeedbackKind",
+    "FeedbackMessage",
     "Genre",
     "LabelColor",
     "Locale",

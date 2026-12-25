@@ -77,7 +77,7 @@ LifeBase/
 │   ├── workflows/release.yml   On main: build the images and push them to ghcr.io
 │   └── dependabot.yml          Weekly dependency update PRs (pip, npm, Gradle, actions, Docker)
 ├── backend/
-│   ├── Dockerfile              Backend image (also runs migrations and manage_users)
+│   ├── Dockerfile              Backend image (also runs migrations, manage_users and manage_feedback)
 │   ├── requirements.txt        Runtime dependencies (pinned)
 │   ├── requirements-dev.txt    + test and tooling dependencies
 │   ├── pyproject.toml          pytest, coverage (threshold) and mypy settings
@@ -91,12 +91,13 @@ LifeBase/
 │   │   │   ├── security.py     require_auth: the dependency that protects endpoints
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, rate limits
-│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, reminders)
+│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, feedback, reminders)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback)
 │   │   ├── program_samples/    Sample programs, one file per language
 │   │   ├── assistant_texts/    The requests a member gives to an assistant, one file per language
-│   │   └── cli/                Command-line tools (manage_users, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
+│   │   ├── letter_texts/       The labels of letters the server sends, one file per language
+│   │   └── cli/                Command-line tools (manage_users, manage_feedback, import_watchlist, refresh_tmdb, load_demo, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
 ├── design/mockups/            Versioned design boards of the website, reviewed before integration
@@ -123,7 +124,7 @@ LifeBase/
 │       ├── illustrations/      One-line illustrations with their animated details
 │       ├── showcase/           The design system showcase: pages, menu and settings, its texts in locales/
 │       ├── auth/               Session gate, welcome screen, profile query helpers
-│       ├── profile/            The profile's panels, the choice of language and theme, avatars, upload limits
+│       ├── profile/            The profile's panels, the choice of language and theme, avatars, feedback, upload limits
 │       ├── watchlist/          Watchlists: the pages (all lists, a list, a title, adding, editing, settings, invitations, labels), their addresses, texts and styles; entries/ holds what titles are made of (tiles, the card, filters, quick rating, the form)
 │       ├── workouts/           Workouts: today/, session/ (an open workout, its timer and result), programs/ (the list, a program, a new one, the exchange with an assistant), editor/, calendar/, stats/ and the offline outbox
 │       ├── health/             Health: the weight with its chart, records and goal, the card on Today and the question before a workout
@@ -135,7 +136,7 @@ LifeBase/
 │       ├── sections.ts         Section registry for navigation, home, onboarding, profile, empty states and setup (see docs/adding-a-section.md)
 │       ├── router.tsx          Addresses of pages (React Router)
 │       ├── api/  i18n/  locales/  Generated API client, translations
-├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), refresh_tmdb.py (TMDB data before the 6-month limit), import_watchlist.py (a watchlist from a JSON file), load_demo.py (demo data, local only), dev_sign_in.py (a made-up test user signs in locally without Google), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)
+├── scripts/                    Entry points: deploy.py (release to the server), manage_users.py (users, allow-list, purge of deleted accounts), manage_feedback.py (review members' messages), refresh_tmdb.py (TMDB data before the 6-month limit), import_watchlist.py (a watchlist from a JSON file), load_demo.py (demo data, local only), dev_sign_in.py (a made-up test user signs in locally without Google), export_openapi.py (API schema), run_in_venv.py and run_in_web.py (hooks)
 ├── seed/                       Made-up demo data only
 ├── docs/                       This map, architecture/ (one document per topic), DEVELOPMENT.md, OPERATIONS.md, api/openapi.json (the API contract) and program-format.md (the workout program file)
 ├── mobile/                     🚧 Kotlin Multiplatform project of the native apps; for now designsystem/, the Compose theme (Tokens.kt generated, Theme.kt)

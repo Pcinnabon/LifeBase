@@ -1,0 +1,13 @@
+{
+  "problem": "Problem",
+  "idea": "Idea",
+  "from": "From",
+  "version": "Version",
+  "versions": "app {app}, server {server}",
+  "unknown": "unknown",
+  "device": "Device",
+  "settings": "Language and theme",
+  "sent": "Sent",
+  "number": "Number",
+  "photos": "Photos"
+}

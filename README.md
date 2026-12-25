@@ -37,6 +37,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Profile: display name, a unique nickname others see, avatar (a default picture or your own photo), language, light or dark theme, and the sections you use; changes save at once.
 - Each user turns on the sections they need; the menu and the home page show only those.
 - Account deletion with a 30-day grace period, cancelled by signing in again.
+- Feedback from the profile: a problem or an idea with up to three photos reaches the operator as a letter.
 - Sessions can be ended at once: signing out or disabling a user takes effect immediately.
 
 **Installable app (PWA)**

@@ -20,6 +20,7 @@ ISO 8601 dates, weight in kg, time in seconds. All `id` columns are UUIDs. Peopl
 - `user_section_setups`: user_id, section, completed_at. A section whose own short first-use setup (for example choosing a workout program) is done or skipped; kept apart from `user_sections`, so turning a section off and on does not ask again. Exposed as `completed_section_setups` in `GET/PATCH /auth/me`. Changing the list updates `users.updated_at`.
 - `allowed_emails`: email, created_at. Used when the registration mode is `allowlist`.
 - `user_identities`: id, user_id, provider (google / telegram), subject (the provider's user ID), created_at. Unique (provider, subject) and (user_id, provider): one account per provider per user. Deleted together with the user.
+- `feedback_messages`: id, user_id, kind (problem / idea), text, photo_count (the files are `feedback/<id>-<number>.webp` in the file storage), app_version and device (as the client told them, nullable), emailed_at (null while the letter waits), created_at, updated_at. Deleted when the message is closed, after `FEEDBACK_KEEP_DAYS` or with the account.
 - `auth_sessions`: id, user_id, refresh_token_hash, previous_refresh_token_hash (detects reuse of a replaced token), client (web / mobile), created_at, expires_at, revoked_at
 
 ### Watchlist

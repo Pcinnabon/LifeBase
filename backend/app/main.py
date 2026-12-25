@@ -17,6 +17,7 @@ from app.routers import (
     auth_tokens,
     avatars,
     body_weights,
+    feedback,
     health,
     invitations,
     invite_senders,
@@ -61,6 +62,7 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     program_samples.router,
     body_weights.router,
     workouts.router,
+    feedback.router,
     reminders.router,
 ]
 

@@ -4,6 +4,7 @@ import {
   Inbox,
   LogOut,
   Mail,
+  MessageSquare,
   Settings,
   UserRound,
   type LucideIcon,
@@ -23,6 +24,7 @@ import { AboutPanel } from '@/profile/AboutPanel'
 import { AccountPanel } from '@/profile/AccountPanel'
 import { AvatarPanel } from '@/profile/AvatarPanel'
 import { DetailsPanel } from '@/profile/DetailsPanel'
+import { FeedbackPanel } from '@/profile/FeedbackPanel'
 import { InstallRow } from '@/profile/InstallRow'
 import { InterfacePanel } from '@/profile/InterfacePanel'
 import type { PanelProps } from '@/profile/panel'
@@ -45,6 +47,7 @@ const PANELS = [
   'reminders',
   'invite',
   'account',
+  'feedback',
   'about',
 ] as const
 type Panel = (typeof PANELS)[number]
@@ -63,6 +66,7 @@ const CONTENT: Record<Panel, (props: PanelProps) => ReactNode> = {
     </Suspense>
   ),
   account: (props) => <AccountPanel {...props} />,
+  feedback: (props) => <FeedbackPanel {...props} />,
   about: (props) => <AboutPanel {...props} />,
 }
 
@@ -173,6 +177,7 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
         </Block>
         <Block rows className={NARROW}>
           {item('account', UserRound, t('profile.accountTitle'))}
+          {item('feedback', MessageSquare, s('feedback.title'))}
           {item('about', CircleAlert, t('profile.about.title'))}
         </Block>
       </div>
@@ -199,6 +204,7 @@ export function ProfilePage() {
     reminders: r('title'),
     invite: s('invite.title'),
     account: t('profile.accountTitle'),
+    feedback: s('feedback.title'),
     about: t('profile.about.title'),
   }
   const [, , ...path] = pathname.replace(/\/+$/, '').split('/')
