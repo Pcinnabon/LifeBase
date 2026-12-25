@@ -11,7 +11,7 @@ export const REMINDER_TODAY = '2026-03-04'
 
 const BASE = '/api/v1/reminders'
 
-/** A kind that comes when something was not done for a day; it is open. */
+/** A kind that comes every day; it is open. */
 export function demoReminder(
   kind = 'health.weight',
   changes: Partial<ReminderResponse> = {},
@@ -21,11 +21,12 @@ export function demoReminder(
     kind,
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: a kind is named after its section
     section: section as ReminderResponse['section'],
-    trigger: 'since_last',
+    trigger: 'repeating',
     enabled: true,
-    days: 1,
-    repeat: null,
-    starts_on: null,
+    days: null,
+    repeat: 'daily',
+    repeats: ['daily', 'weekly', 'biweekly', 'monthly'],
+    starts_on: '2024-01-01',
     open: true,
     next_on: null,
     ...changes,
@@ -34,7 +35,12 @@ export function demoReminder(
 
 /** Something waits for the member. */
 export const demoWaiting = (kind = 'watchlist.unrated') =>
-  demoReminder(kind, { trigger: 'waiting', days: null })
+  demoReminder(kind, {
+    trigger: 'waiting',
+    repeat: null,
+    repeats: [],
+    starts_on: null,
+  })
 
 /** What Today shows of a kind. */
 function openOf(

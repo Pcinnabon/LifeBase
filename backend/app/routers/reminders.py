@@ -21,7 +21,7 @@ from app.schemas.reminders import (
     ReminderUpdate,
 )
 from app.services.local_dates import user_today
-from app.services.reminders.kinds import ReminderKind
+from app.services.reminders.kinds import ReminderKind, Repeating
 from app.services.reminders.service import (
     ReminderChange,
     ReminderChangeError,
@@ -63,14 +63,15 @@ Kind = Annotated[ReminderKind, Depends(_kind)]
 
 
 def _response(one: ReminderOverview) -> ReminderResponse:
-    state = one.state
+    state, trigger = one.state, one.state.kind.trigger
     return ReminderResponse(
         kind=state.kind.id,
         section=state.kind.section,
-        trigger=state.kind.trigger.code,
+        trigger=trigger.code,
         enabled=state.enabled,
         days=state.days,
         repeat=state.repeat,
+        repeats=list(trigger.repeats) if isinstance(trigger, Repeating) else [],
         starts_on=state.starts_on,
         open=one.open,
         next_on=one.next_on,

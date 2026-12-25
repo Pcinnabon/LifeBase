@@ -5,8 +5,8 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import BodyWeight, Section, User
-from app.services.reminders.kinds import ReminderKind, SinceLast
+from app.models import BodyWeight, ReminderRepeat, Section, User
+from app.services.reminders.kinds import ReminderKind, Repeating
 
 
 def last_weight_on(session: Session, user: User) -> date | None:
@@ -17,6 +17,8 @@ REMINDERS = (
     ReminderKind(
         id="health.weight",
         section=Section.HEALTH,
-        trigger=SinceLast(days=1, last=last_weight_on, never=True),
+        trigger=Repeating(
+            repeat=ReminderRepeat.DAILY, last=last_weight_on, repeats=tuple(ReminderRepeat)
+        ),
     ),
 )

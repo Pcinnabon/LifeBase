@@ -12248,6 +12248,7 @@
       "ReminderRepeat": {
         "type": "string",
         "enum": [
+          "daily",
           "weekly",
           "biweekly",
           "monthly"
@@ -12303,6 +12304,14 @@
             ],
             "description": "repeating only."
           },
+          "repeats": {
+            "items": {
+              "$ref": "#/components/schemas/ReminderRepeat"
+            },
+            "type": "array",
+            "title": "Repeats",
+            "description": "repeating only: what `repeat` can be; empty for the others."
+          },
           "starts_on": {
             "anyOf": [
               {
@@ -12343,6 +12352,7 @@
           "enabled",
           "days",
           "repeat",
+          "repeats",
           "starts_on",
           "open",
           "next_on"

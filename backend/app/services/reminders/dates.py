@@ -12,12 +12,17 @@ DEFAULT_START = date(2024, 1, 1)
 
 # Done this many days before its date counts for that date.
 EARLY_DAYS = {
+    ReminderRepeat.DAILY: 0,
     ReminderRepeat.WEEKLY: 2,
     ReminderRepeat.BIWEEKLY: 3,
     ReminderRepeat.MONTHLY: 5,
 }
 
-_STEP_DAYS = {ReminderRepeat.WEEKLY: 7, ReminderRepeat.BIWEEKLY: 14}
+_STEP_DAYS = {
+    ReminderRepeat.DAILY: 1,
+    ReminderRepeat.WEEKLY: 7,
+    ReminderRepeat.BIWEEKLY: 14,
+}
 
 # Without a date a record is recalled every so many days.
 UNDATED_EVERY_DAYS = {

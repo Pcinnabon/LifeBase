@@ -287,6 +287,12 @@ def _check(kind: ReminderKind, change: ReminderChange, today: date) -> None:
     dated = change.repeat is not None or change.starts_on is not None
     if dated and not isinstance(trigger, Repeating):
         raise ReminderChangeError
+    if (
+        change.repeat is not None
+        and isinstance(trigger, Repeating)
+        and change.repeat not in trigger.repeats
+    ):
+        raise ReminderChangeError
     if change.starts_on is not None and change.starts_on < today:
         raise ReminderChangeError
 

@@ -126,6 +126,8 @@ describe('on Today', () => {
     await events.click(
       await screen.findByRole('menuitem', { name: 'Switch off' }),
     )
+    // For a daily one it would be the same as tomorrow.
+    expect(screen.queryByRole('menuitem', { name: /^Skip/ })).toBeNull()
     expect(await screen.findByText('Reminder switched off')).toBeVisible()
     await waitFor(() =>
       expect(screen.queryByRole('heading', { name: 'Log weight' })).toBeNull(),
@@ -140,7 +142,7 @@ describe('on Today', () => {
     const { calls } = open(
       '/',
       fakeReminders(
-        [demoReminder('watchlist.unrated', { trigger: 'records', days: null })],
+        [demoReminder('watchlist.unrated', { trigger: 'records' })],
         { 'watchlist.unrated': { ref: 'demo:1', title: 'Milk', due_on: null } },
       ),
     )
@@ -189,8 +191,6 @@ describe('on Today', () => {
       '/',
       fakeReminders([
         demoReminder('health.weight', {
-          trigger: 'repeating',
-          days: null,
           repeat: 'weekly',
           starts_on: '2026-02-02',
           next_on: '2026-03-09',
@@ -222,43 +222,55 @@ describe('on Today', () => {
 
 describe('the settings in the profile', () => {
   const statement = demoReminder('health.weight', {
-    trigger: 'repeating',
-    days: null,
     repeat: 'monthly',
     starts_on: '2024-01-01',
     next_on: '2026-04-01',
   })
 
-  it('name every reminder with its rule and a switch', async () => {
+  it('name every reminder with its rule and a switch, by how it comes', async () => {
     const { calls } = open('/profile/reminders', both())
     const events = userEvent.setup()
     const weight = await screen.findByRole('switch', { name: 'Weight' })
     expect(weight).toBeChecked()
-    expect(screen.getByText('After 1 day without it')).toBeVisible()
-    expect(screen.getByText('While something waits for you')).toBeVisible()
+    const under = (title: string) =>
+      within(screen.getByRole('heading', { name: title }).closest('section')!)
+    expect(under('On a schedule').getByText('Health · Every day')).toBeVisible()
+    expect(
+      under('After an event').getByText(/While something waits for you/),
+    ).toBeVisible()
     await events.click(weight)
-    expect(await screen.findByText('Off')).toBeVisible()
+    expect(await screen.findByText('Health · Off')).toBeVisible()
     expect(weight).not.toBeChecked()
     // Nothing to set while it is off.
     expect(screen.queryByRole('button', { name: /^Weight/ })).toBeNull()
     expect(calls.at(-1)?.path).toMatch(/^\/api\/v1\/reminders/)
   })
 
-  it('change how many days to wait', async () => {
+  it('turn a daily one into a weekly one and back', async () => {
     const { calls } = open('/profile/reminders', both())
     const events = userEvent.setup()
-    await events.click(await screen.findByRole('button', { name: /^Weight/ }))
-    const field = await screen.findByLabelText('Days to wait')
-    await events.clear(field)
-    await events.type(field, '400')
-    expect(screen.getByText('Enter a number from 1 to 365.')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    await events.clear(field)
-    await events.type(field, '5{Enter}')
-    expect(await screen.findByText('After 5 days without it')).toBeVisible()
-    expect(calls.find(({ method }) => method === 'PATCH')?.body).toEqual({
-      days: 5,
-    })
+    const window = async () =>
+      events.click(await screen.findByRole('button', { name: /^Weight/ }))
+    const saved = () =>
+      calls.filter(({ method }) => method === 'PATCH').at(-1)?.body
+    await window()
+    // A daily one has no date to choose.
+    expect(await screen.findByText(/quiet until tomorrow/)).toBeVisible()
+    expect(screen.queryByLabelText('When to remind')).toBeNull()
+    await events.click(screen.getByRole('button', { name: 'Week' }))
+    const date = screen.getByLabelText('When to remind')
+    await events.clear(date)
+    await events.type(date, '2026-03-09')
+    await events.click(screen.getByRole('button', { name: 'Save' }))
+    expect(
+      await screen.findByText('Health · Every week · March 9'),
+    ).toBeVisible()
+    expect(saved()).toEqual({ repeat: 'weekly', starts_on: '2026-03-09' })
+    await window()
+    await events.click(await screen.findByRole('button', { name: 'Day' }))
+    await events.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Health · Every day')).toBeVisible()
+    expect(saved()).toEqual({ repeat: 'daily', starts_on: REMINDER_TODAY })
   })
 
   it('move a repeating one to another date and rhythm', async () => {
@@ -275,7 +287,9 @@ describe('the settings in the profile', () => {
     await events.click(screen.getByRole('button', { name: '2 weeks' }))
     expect(screen.getByText(/Then every two weeks/)).toBeVisible()
     await events.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Every two weeks · March 31')).toBeVisible()
+    expect(
+      await screen.findByText('Health · Every two weeks · March 31'),
+    ).toBeVisible()
     expect(calls.find(({ method }) => method === 'PATCH')?.body).toEqual({
       repeat: 'biweekly',
       starts_on: '2026-03-31',

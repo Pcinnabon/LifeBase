@@ -7,7 +7,17 @@ import type {
 import { dayMonthText, pastDayText } from '@/workouts/format'
 
 type Part =
-  'name' | 'title' | 'first' | 'action' | 'last' | 'none' | 'count' | 'due'
+  | 'name'
+  | 'title'
+  | 'first'
+  | 'action'
+  | 'last'
+  | 'none'
+  | 'count'
+  | 'due'
+  | 'rule'
+  | 'ask'
+  | 'reset'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -71,11 +81,12 @@ export function useReminderWords() {
   const rule = (one: ReminderResponse, today: string): string => {
     if (!one.enabled) return t('rule.off')
     if (one.trigger === 'since_last') {
-      return t('rule.since', { count: one.days ?? 0 })
+      return word(one.kind, 'rule', { count: one.days ?? 0 })
     }
     if (one.trigger === 'repeating' && one.repeat) {
       const often = t(`rule.${one.repeat}`)
-      return one.next_on
+      // The next day of a daily one goes without saying.
+      return one.next_on && one.repeat !== 'daily'
         ? t('rule.next', {
             rule: often,
             day: dayText(one.next_on, today, language),
@@ -107,6 +118,9 @@ export function useReminderWords() {
     action: (kind: string) => word(kind, 'action'),
     detail,
     rule,
+    /** Of a since_last kind: the question over its choices, and what starts the count again. */
+    ask: (kind: string) => word(kind, 'ask'),
+    reset: (kind: string) => word(kind, 'reset'),
     until: (day: string, today: string) =>
       t('until', { day: dayText(day, today, language) }),
   }

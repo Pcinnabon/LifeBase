@@ -374,6 +374,7 @@ def test_a_section_that_is_off_is_silent_and_keeps_its_settings(
         ("demo.receipts", {"repeat": "weekly"}),
         ("demo.receipts", {"starts_on": "2026-03-20"}),
         ("demo.statement", {"days": 3}),
+        ("demo.statement", {"repeat": "daily"}),
         ("demo.statement", {"starts_on": "2026-03-09"}),
         ("demo.questions", {"days": 3}),
         ("demo.errand", {"days": 3}),
@@ -390,7 +391,7 @@ def test_a_setting_the_kind_does_not_have(
     assert setting(client, member, kind) == before
 
 
-@pytest.mark.parametrize("body", [{"days": 366}, {"days": -1}, {"repeat": "daily"}, {"on": True}])
+@pytest.mark.parametrize("body", [{"days": 366}, {"days": -1}, {"repeat": "hourly"}, {"on": True}])
 def test_wrong_values_are_rejected(
     client: TestClient, member: SignedInUser, body: dict[str, object]
 ) -> None:
@@ -468,6 +469,26 @@ def test_health_reminds_of_the_weight(
     assert shown(client, user_a) == ["health.weight"]
     client.put(weight, json={"weight_kg": 70}, headers=user_a.headers)
     assert shown(client, user_a) == []
+
+
+def test_the_weight_comes_every_day_or_more_rarely(
+    client: TestClient, db_session: Session, user_a: SignedInUser, facts: Facts
+) -> None:
+    turn_on(client, db_session, user_a, "health")
+    weight = "/api/v1/body-weights/2026-03-10"
+    client.put(weight, json={"weight_kg": 70}, headers=user_a.headers)
+    now = setting(client, user_a, "health.weight")
+    assert (now["trigger"], now["repeat"]) == ("repeating", "daily")
+    assert (now["open"], now["next_on"]) == (False, "2026-03-11")
+    assert now["repeats"] == ["daily", "weekly", "biweekly", "monthly"]
+    facts.today = date(2026, 3, 11)
+    [one] = client.get(TODAY, headers=user_a.headers).json()["items"]
+    assert (one["due_on"], one["last_on"]) == ("2026-03-11", "2026-03-10")
+
+    weekly = change(client, user_a, "health.weight", repeat="weekly", starts_on="2026-03-16")
+    assert (weekly["open"], weekly["next_on"]) == (False, "2026-03-16")
+    daily = change(client, user_a, "health.weight", repeat="daily", starts_on="2026-03-11")
+    assert daily["open"] is True
 
 
 def test_watchlists_remind_of_titles_without_a_rating(

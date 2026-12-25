@@ -1409,6 +1409,7 @@ export type ReminderRepeat =
   (typeof ReminderRepeat)[keyof typeof ReminderRepeat]
 
 export const ReminderRepeat = {
+  daily: 'daily',
   weekly: 'weekly',
   biweekly: 'biweekly',
   monthly: 'monthly',
@@ -1427,6 +1428,8 @@ export interface ReminderResponse {
   days: number | null
   /** repeating only. */
   repeat: ReminderRepeat | null
+  /** repeating only: what `repeat` can be; empty for the others. */
+  repeats: ReminderRepeat[]
   /** repeating only: the first date; the day of the week and of the month follow from it. */
   starts_on: string | null
   /** It shows now. */

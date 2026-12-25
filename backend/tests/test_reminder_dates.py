@@ -14,12 +14,13 @@ from app.services.reminders.dates import (
 )
 from app.services.reminders.kinds import ReminderImportance, ReminderRecord
 
-WEEKLY, BIWEEKLY, MONTHLY = ReminderRepeat
+DAILY, WEEKLY, BIWEEKLY, MONTHLY = ReminderRepeat
 
 
 @pytest.mark.parametrize(
     ("start", "repeat", "today", "last", "following"),
     [
+        (date(2026, 3, 10), DAILY, date(2026, 3, 30), date(2026, 3, 30), date(2026, 3, 31)),
         # Before the first date.
         (date(2026, 3, 10), WEEKLY, date(2026, 3, 9), None, date(2026, 3, 10)),
         # The date itself counts as come.
@@ -49,6 +50,8 @@ def test_the_default_start_is_a_monday_and_the_first_of_a_month() -> None:
 @pytest.mark.parametrize(
     ("repeat", "early", "too_early"),
     [
+        # Yesterday's does not count for today.
+        (DAILY, date(2026, 3, 10), date(2026, 3, 9)),
         (WEEKLY, date(2026, 3, 8), date(2026, 3, 7)),
         (BIWEEKLY, date(2026, 3, 7), date(2026, 3, 6)),
         (MONTHLY, date(2026, 3, 5), date(2026, 3, 4)),

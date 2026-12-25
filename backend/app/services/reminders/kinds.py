@@ -17,9 +17,10 @@ class ReminderImportance(StrEnum):
 
 
 class ReminderTrigger(StrEnum):
-    # A while has passed since it was last done.
+    # A while has passed since it was last done; every new fact starts the count again.
     SINCE_LAST = "since_last"
-    # On a date the member sets, then every week, two weeks or month.
+    # By the calendar: every day, or on a date the member sets and then every week, two
+    # weeks or month.
     REPEATING = "repeating"
     # Something waits for the member.
     WAITING = "waiting"
@@ -63,6 +64,12 @@ class Repeating:
     repeat: ReminderRepeat
     # None: never done.
     last: LastDone
+    # What the member may choose from.
+    repeats: tuple[ReminderRepeat, ...] = (
+        ReminderRepeat.WEEKLY,
+        ReminderRepeat.BIWEEKLY,
+        ReminderRepeat.MONTHLY,
+    )
     code = ReminderTrigger.REPEATING
 
 

@@ -17,6 +17,7 @@ REMINDER_REF_MAX_LENGTH = 100
 
 
 class ReminderRepeat(StrEnum):
+    DAILY = "daily"
     WEEKLY = "weekly"
     BIWEEKLY = "biweekly"
     MONTHLY = "monthly"

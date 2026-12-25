@@ -17,16 +17,19 @@ import { SECTIONS } from '@/sections'
 import { useRefreshReminders } from './cache'
 import { REMINDER_KINDS } from './kinds'
 import { ReminderSheet } from './ReminderSheet'
-import { canChange } from './rules'
+import { canChange, RHYTHMS, rhythmOf } from './rules'
 import { useReminderWords } from './useReminderWords'
 
 /** A kind of reminder: when it comes, a tap to change that, and its switch. */
 function ReminderSettingRow({
   reminder,
   today,
+  section,
 }: {
   reminder: ReminderResponse
   today: string
+  /** The name of its section, where several stand together. */
+  section?: string
 }) {
   const { t } = useTranslation()
   const words = useReminderWords()
@@ -37,7 +40,7 @@ function ReminderSettingRow({
   const content = {
     icon: REMINDER_KINDS[reminder.kind]?.icon,
     title: name,
-    detail: words.rule(reminder, today),
+    detail: [section, words.rule(reminder, today)].filter(Boolean).join(' · '),
     end: null,
     className: 'min-w-0 flex-1',
   }
@@ -80,15 +83,56 @@ function ReminderSettingRow({
   )
 }
 
-/** The reminders of one section, for its own settings and, with its name, for the
- * profile. */
-export function SectionReminders({
-  section,
-  title,
+/** Reminders in two blocks: the ones by the calendar and the ones by what was done. */
+function Rhythms({
+  reminders,
+  today,
+  named = false,
 }: {
-  section: SectionId
-  title?: string
+  reminders: ReminderResponse[]
+  today: string
+  /** With the name of the section in every row. */
+  named?: boolean
 }) {
+  const { t } = useTranslation()
+  const { t: r } = useTranslation('reminders')
+  return RHYTHMS.map((rhythm) => {
+    const items = reminders.filter((one) => rhythmOf(one) === rhythm)
+    if (items.length === 0) return null
+    return (
+      <Block
+        key={rhythm}
+        rows
+        heading={
+          <div className="grid gap-1 pt-3 pb-1">
+            <h2 className="text-base/5 font-bold">{r(`${rhythm}.title`)}</h2>
+            <p className="text-sm/5 text-muted-foreground">
+              {r(`${rhythm}.text`)}
+            </p>
+          </div>
+        }
+      >
+        {items.map((reminder) => {
+          const section = SECTIONS.find(({ id }) => id === reminder.section)
+          return (
+            <ReminderSettingRow
+              key={reminder.kind}
+              reminder={reminder}
+              today={today}
+              section={named && section ? t(section.title) : undefined}
+            />
+          )
+        })}
+      </Block>
+    )
+  })
+}
+
+const isKnown = ({ kind }: ReminderResponse) =>
+  REMINDER_KINDS[kind] !== undefined
+
+/** The reminders of one section, for its own settings. */
+export function SectionReminders({ section }: { section: SectionId }) {
   const { data, isError, error, refetch } = useListReminders()
   if (!data) {
     return isError ? (
@@ -97,26 +141,18 @@ export function SectionReminders({
       <Skeleton shape="cards" count={1} />
     )
   }
-  const items = data.items.filter(
-    (one) => one.section === section && REMINDER_KINDS[one.kind],
-  )
-  if (items.length === 0) return null
   return (
-    <Block rows title={title}>
-      {items.map((reminder) => (
-        <ReminderSettingRow
-          key={reminder.kind}
-          reminder={reminder}
-          today={data.today}
-        />
-      ))}
-    </Block>
+    <Rhythms
+      reminders={data.items.filter(
+        (one) => one.section === section && isKnown(one),
+      )}
+      today={data.today}
+    />
   )
 }
 
 /** The panel of the profile: the reminders of every section. */
 export function RemindersPanel({ heading }: PanelProps): ReactNode {
-  const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')
   const { data, isError, error, refetch } = useListReminders()
   return (
@@ -127,9 +163,11 @@ export function RemindersPanel({ heading }: PanelProps): ReactNode {
         </p>
       </Block>
       {data ? (
-        SECTIONS.map(({ id, title }) => (
-          <SectionReminders key={id} section={id} title={t(title)} />
-        ))
+        <Rhythms
+          reminders={data.items.filter(isKnown)}
+          today={data.today}
+          named
+        />
       ) : isError ? (
         <LoadFailed error={error} onRetry={() => void refetch()} />
       ) : (

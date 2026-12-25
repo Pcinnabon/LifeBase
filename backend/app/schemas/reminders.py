@@ -23,6 +23,9 @@ class ReminderResponse(BaseModel):
         "date; null when the importance decides."
     )
     repeat: ReminderRepeat | None = Field(description="repeating only.")
+    repeats: list[ReminderRepeat] = Field(
+        description="repeating only: what `repeat` can be; empty for the others."
+    )
     starts_on: date | None = Field(
         description="repeating only: the first date; the day of the week and of the month "
         "follow from it."

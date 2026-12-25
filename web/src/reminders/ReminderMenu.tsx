@@ -59,7 +59,8 @@ export function ReminderMenu({
             <CalendarClock />
             {t('inWeek')}
           </DropdownMenuItem>
-          {reminder.trigger === 'repeating' ? (
+          {/* Of a daily one it is the same as tomorrow. */}
+          {setting?.trigger === 'repeating' && setting.repeat !== 'daily' ? (
             <DropdownMenuItem
               onSelect={() => answer.mutate({ answer: 'skip' })}
             >

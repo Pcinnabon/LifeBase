@@ -50,6 +50,7 @@ def upgrade() -> None:
         sa.Column(
             "repeat",
             sa.Enum(
+                "daily",
                 "weekly",
                 "biweekly",
                 "monthly",
