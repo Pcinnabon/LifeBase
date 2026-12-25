@@ -933,13 +933,21 @@ def test_categories(client: TestClient, user_a: SignedInUser, card: Callable[...
 
 
 def test_as_many_categories_as_allowed(
-    make_client: Callable[[], TestClient], user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+    make_client: Callable[[], TestClient],
+    user_a: SignedInUser,
+    user_b: SignedInUser,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("MAX_EXPENSE_CATEGORIES", "16")
-    response = make_client().post(
-        f"{API}/categories", json={"name": "One more"}, headers=user_a.headers
-    )
-    assert code_of(response) == "expense_category_limit_reached"
+    monkeypatch.setenv("MAX_EXPENSE_CATEGORIES", "17")
+    client = make_client()
+
+    def add(user: SignedInUser, name: str) -> Any:
+        return client.post(f"{API}/categories", json={"name": name}, headers=user.headers)
+
+    assert add(user_a, "One more").status_code == 201
+    assert code_of(add(user_a, "And another")) == "expense_category_limit_reached"
+    # Neither the names nor the number of A's categories count for B.
+    assert add(user_b, "One more").status_code == 201
 
 
 def test_the_overview_compares_fairly(client: TestClient, user_a: SignedInUser) -> None:

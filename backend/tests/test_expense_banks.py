@@ -457,10 +457,18 @@ def test_a_bank_from_the_request_to_the_next_statement(
     assert client.delete(f"{API}/banks/{bank}", headers=user_a.headers).status_code == 204
     assert names(client, user_a) == [("Freedom", False)]
     assert client.get(f"{API}/transactions", headers=user_a.headers).json()["total"] == 44
+    # Another member teaches the same bank and has the same card: neither takes the other's.
+    theirs = client.post(
+        f"{API}/banks", json={"template": tried["template"]}, headers=user_b.headers
+    ).json()["id"]
+    assert upload(user_b, theirs).json()["added"] == 44
     # Taught again under the same name, it knows its card and adds nothing twice.
     back = client.post(f"{API}/banks", json={"template": tried["template"]}, headers=user_a.headers)
     known = upload(user_a, back.json()["id"]).json()
     assert (known["added"], known["repeated"]) == (0, 44)
+    assert upload(user_b, theirs).json()["repeated"] == 44
+    for user in (user_a, user_b):
+        assert client.get(f"{API}/transactions", headers=user.headers).json()["total"] == 44
 
 
 @pytest.mark.parametrize(
@@ -500,10 +508,12 @@ def test_files_that_cannot_be_tried(
     assert try_it(client, user_a, TEMPLATE).json()["error"]["code"] == "statement_locked"
 
 
-def test_a_limit_of_banks(client: TestClient, user_a: SignedInUser) -> None:
+def test_a_limit_of_banks(client: TestClient, user_a: SignedInUser, user_b: SignedInUser) -> None:
     body = {"template": json.loads(TEMPLATE)}
     codes = [
         client.post(f"{API}/banks", json=body, headers=user_a.headers).status_code
         for _ in range(MAX_BANKS + 1)
     ]
     assert codes == [201] * MAX_BANKS + [409]
+    # The banks of A do not count for B.
+    assert client.post(f"{API}/banks", json=body, headers=user_b.headers).status_code == 201
