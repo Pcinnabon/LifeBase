@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
+from app.models import ReminderRepeat
 from app.models.reminder import REMINDER_REF_MAX_LENGTH
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
@@ -16,6 +17,7 @@ from app.schemas.reminders import (
     OpenReminderResponse,
     ReminderAnswerPut,
     ReminderAnswerResponse,
+    ReminderDefaults,
     ReminderPage,
     ReminderResponse,
     ReminderUpdate,
@@ -32,6 +34,7 @@ from app.services.reminders.service import (
     list_reminders,
     open_reminders,
     reply_to_reminder,
+    reset_reminder,
     take_back,
 )
 
@@ -63,7 +66,7 @@ Kind = Annotated[ReminderKind, Depends(_kind)]
 
 
 def _response(one: ReminderOverview) -> ReminderResponse:
-    state, trigger = one.state, one.state.kind.trigger
+    state, trigger, defaults = one.state, one.state.kind.trigger, one.state.defaults
     return ReminderResponse(
         kind=state.kind.id,
         section=state.kind.section,
@@ -72,7 +75,12 @@ def _response(one: ReminderOverview) -> ReminderResponse:
         days=state.days,
         repeat=state.repeat,
         repeats=list(trigger.repeats) if isinstance(trigger, Repeating) else [],
-        starts_on=state.starts_on,
+        starts_on=None if state.repeat is ReminderRepeat.DAILY else state.starts_on,
+        importance=state.importance,
+        changed=state.changed,
+        defaults=ReminderDefaults(
+            days=defaults.days, repeat=defaults.repeat, importance=defaults.importance
+        ),
         open=one.open,
         next_on=one.next_on,
     )
@@ -131,19 +139,40 @@ def list_my_open_reminders(
 def update_my_reminder(
     kind: Kind, body: ReminderUpdate, user: CurrentUser, db: Annotated[Session, Depends(get_db)]
 ) -> ReminderResponse:
-    """Switch a kind of reminder off or on, or change when it comes. Another rule takes
-    back "later"; the dates that passed while it was off are not made up for."""
+    """Switch a kind of reminder off or on, change when it comes or how important it is.
+    Another setting takes back "later"; the dates that passed while it was off are not made
+    up for."""
     try:
         changed = change_reminder(
             db,
             user,
             kind,
             ReminderChange(
-                enabled=body.enabled, days=body.days, repeat=body.repeat, starts_on=body.starts_on
+                enabled=body.enabled,
+                days=body.days,
+                repeat=body.repeat,
+                starts_on=body.starts_on,
+                importance=body.importance,
             ),
         )
     except ReminderChangeError:
         raise ApiError(422, ErrorCode.REMINDER_CHANGE_INVALID) from None
+    db.commit()
+    return _response(changed)
+
+
+@router.post(
+    "/reminders/{kind}/reset",
+    response_model=ReminderResponse,
+    operation_id="reset_reminder",
+    responses=NOT_FOUND,
+)
+def reset_my_reminder(
+    kind: Kind, user: CurrentUser, db: Annotated[Session, Depends(get_db)]
+) -> ReminderResponse:
+    """Bring back the defaults of a kind: when it comes and how important it is. It takes
+    back "later" and leaves the switch as it is."""
+    changed = reset_reminder(db, user, kind)
     db.commit()
     return _response(changed)
 

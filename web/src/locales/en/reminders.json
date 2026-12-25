@@ -1,30 +1,37 @@
 {
   "title": "Reminders",
-  "text": "Any of them can be switched off or moved.",
-  "empty": "Reminders come with the sections.",
+  "text": "The more important a reminder, the higher it stands on Today. Any of them can be switched off.",
+  "empty": "No reminders yet",
+  "emptyText": "They come with the sections you enable.",
+  "openSections": "Browse sections",
+  "failed": "Couldn’t load reminders",
+  "failedText": "Check your connection and try again.",
   "calendar": {
     "title": "On a schedule",
-    "text": "They come on their day: every day, week, two weeks or month."
+    "text": "They come on their day. Once done, they stay quiet until the next one."
   },
   "event": {
     "title": "After an event",
-    "text": "They come when something hasn’t been done for a while or waits for you. Once it’s done, the count starts again."
+    "text": "They come when something waits for you and leave by themselves once it is done."
   },
   "showMore": "{{count}} more",
-  "options": "Reminder “{{name}}”",
-  "today": "today",
-  "dueSince": "Due since {{day}}",
+  "options": "Actions · {{name}}",
   "later": "Not now",
   "tomorrow": "Remind me tomorrow",
   "inWeek": "Remind me in a week",
+  "back": "Back on {{day}}",
   "skip": "Skip this time",
+  "skipText": "Next on {{day}}, as scheduled",
   "mute": "Stop reminding me of this",
   "change": "Adjust",
   "off": "Switch off",
-  "until": "We’ll remind you {{day}}",
+  "offText": "Switch it on again in the profile",
+  "untilTomorrow": "We’ll remind you tomorrow",
+  "until": "We’ll remind you on {{day}}",
   "muted": "We won’t remind you of this again",
   "offDone": "Reminder switched off",
-  "unsaved": "The new time is not saved yet.",
+  "laterFailed": "Couldn’t put it off. Check your connection.",
+  "notSaved": "Couldn’t save. Previous setting restored.",
   "dayCount_one": "{{count}} day",
   "dayCount_other": "{{count}} days",
   "own": "Another",
@@ -36,23 +43,42 @@
   "weekly": "Week",
   "biweekly": "2 weeks",
   "monthly": "Month",
-  "startsOn": "When to remind",
-  "dateError": "Choose today or a later day.",
+  "startsOn": "First reminder",
+  "dateError": "Choose today or a later day. Until then the previous date stays.",
   "then": {
-    "daily": "Once it’s done today, it stays quiet until tomorrow.",
-    "weekly": "Then every week on the same weekday.",
-    "biweekly": "Then every two weeks on the same weekday.",
-    "monthly": "Then every month on day {{day}}.",
-    "monthEnd": "Then every month on day {{day}}, or on the last day of a shorter month."
+    "weekly": "Then {{weekday}}: {{first}}, {{second}}.",
+    "biweekly": "Then every two weeks: {{first}}, {{second}}.",
+    "monthly": "Then every month: {{first}}, {{second}}."
   },
+  "weekdays": {
+    "0": "every Sunday",
+    "1": "every Monday",
+    "2": "every Tuesday",
+    "3": "every Wednesday",
+    "4": "every Thursday",
+    "5": "every Friday",
+    "6": "every Saturday"
+  },
+  "importance": {
+    "title": "Importance",
+    "text": "Without a workout the most important one leads the day.",
+    "low": "Low",
+    "normal": "Normal",
+    "high": "High"
+  },
+  "level": {
+    "low": "Low importance",
+    "normal": "Normal importance",
+    "high": "High importance"
+  },
+  "reset": "Restore the defaults",
   "rule": {
     "off": "Off",
     "daily": "Every day",
     "weekly": "Every week",
     "biweekly": "Every two weeks",
     "monthly": "Every month",
-    "next": "{{rule}} · {{day}}",
-    "waiting": "While something waits for you",
+    "next": "{{rule}} · next on {{day}}",
     "importance": "The more important, the more often",
     "before_zero": "On the day itself",
     "before_one": "{{count}} day before the date",
@@ -65,16 +91,26 @@
         "title": "Log weight",
         "action": "Log weight",
         "last": "Last recorded {{day}}",
-        "none": "No weight recorded yet"
+        "none": "No weight recorded yet",
+        "daily": "Log your weight, and it stays quiet until tomorrow."
       }
     },
     "watchlist": {
+      "watching": {
+        "name": "Keep watching",
+        "title": "Keep watching?",
+        "action": "Open Watching",
+        "rule": "While a film or a series is started",
+        "about": "It comes while a film or a series is started. Finish it, and it leaves by itself."
+      },
       "unrated": {
-        "name": "Watched without a rating",
-        "title": "Rate what you watched",
+        "name": "Rate watched titles",
+        "title": "Rate watched titles",
         "action": "Rate",
-        "count_one": "{{count}} without a rating",
-        "count_other": "{{count}} without a rating"
+        "count_one": "{{count}} unrated movie",
+        "count_other": "{{count}} unrated movies",
+        "rule": "While a watched title has no rating",
+        "about": "It comes while a watched title has no rating of yours. Rate them all, and it leaves by itself."
       }
     }
   }

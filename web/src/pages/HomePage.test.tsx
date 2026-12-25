@@ -11,7 +11,7 @@ import { hideToast } from '@/components/toastStore'
 import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
 import { CALENDAR_TODAY, demoEntry, fakeCalendar } from '@/test/fakeCalendar'
 import { combine } from '@/test/fakePrograms'
-import { demoReminder, fakeReminders } from '@/test/fakeReminders'
+import { demoReminder, demoWaiting, fakeReminders } from '@/test/fakeReminders'
 import { demoTitle } from '@/test/fakeTitles'
 import {
   demoInvitation,
@@ -58,8 +58,9 @@ const rivers = demoTitle(weekend.id, 'Rivers', {
   episode: 3,
 })
 const cinema = () => fakeWatchlists([weekend], { titles: [rivers] })
-/** Today's weight is not recorded yet. */
-const weigh = () => fakeReminders([demoReminder()])
+const watching = demoWaiting('watchlist.watching')
+/** Something is started, and today's weight is not recorded yet. */
+const remind = () => fakeReminders([watching, demoReminder()])
 const yesterday = { date: '2026-03-03', weight_kg: 72.4 }
 
 /** The titles of the rows under the main task. */
@@ -75,7 +76,7 @@ describe('the main task', () => {
     open(
       { ...everything, workout_program_order: ['priority'] },
       cinema(),
-      weigh(),
+      remind(),
       fakeWeights([yesterday]),
       fakeWorkouts([
         demoToday({ name: 'Other' }),
@@ -94,8 +95,8 @@ describe('the main task', () => {
       // At most two more, the routine first, then the reminders.
       expect(rows()).toEqual([
         'Morning routine3 exercises · 3 sets · 20 min',
-        'Keep watching?Rivers · Season 1 · Episode 3',
         'Log weightLast recorded yesterday',
+        'Keep watching?Rivers · Season 1 · Episode 3',
       ]),
     )
     expect(screen.queryByText(/Other/)).not.toBeInTheDocument()
@@ -139,7 +140,7 @@ describe('the main task', () => {
     const { calls } = open(
       everything,
       cinema(),
-      weigh(),
+      remind(),
       fakeWeights([yesterday]),
       fakeWorkouts([demoToday({ scheduled: false })]),
     )
@@ -147,9 +148,11 @@ describe('the main task', () => {
     expect(
       await screen.findByRole('heading', { name: 'Log weight' }),
     ).toBeInTheDocument()
-    expect(await screen.findByText('Yesterday · 72.4 kg')).toBeInTheDocument()
+    expect(screen.getByText('Last recorded yesterday')).toBeInTheDocument()
     await events.click(screen.getByRole('button', { name: 'Log weight' }))
     const field = await screen.findByLabelText('Weight, kg')
+    // The last one to compare with.
+    expect(await screen.findByText('Yesterday · 72.4 kg')).toBeInTheDocument()
     await events.type(field, '700{Enter}')
     expect(
       await screen.findByText('Enter a weight from 20 to 500 kg.'),
@@ -168,7 +171,11 @@ describe('the main task', () => {
   })
 
   it('is the weight also before the first record', async () => {
-    open({ enabled_sections: ['health'] }, weigh(), fakeWeights())
+    open(
+      { enabled_sections: ['health'] },
+      fakeReminders([demoReminder()], { 'health.weight': { last_on: null } }),
+      fakeWeights(),
+    )
     expect(
       await screen.findByRole('heading', { name: 'Log weight' }),
     ).toBeInTheDocument()
@@ -180,7 +187,7 @@ describe('the main task', () => {
   it('is never the weight without the Health section', async () => {
     const { calls } = open(
       onlyWorkouts,
-      weigh(),
+      remind(),
       fakeWeights([yesterday]),
       fakeWorkouts([demoToday({ scheduled: false })]),
     )
@@ -194,6 +201,7 @@ describe('the main task', () => {
     const movies = demoWatchlist('Movies', { title_counts: counts })
     const { calls } = open(
       { enabled_sections: ['watchlist'] },
+      remind(),
       fakeWatchlists([weekend, movies], {
         titles: [
           rivers,
@@ -245,15 +253,15 @@ describe('an invitation to a watchlist', () => {
     const { calls } = open(
       everything,
       film(),
-      weigh(),
+      remind(),
       fakeWeights([yesterday]),
       fakeWorkouts([demoToday()]),
     )
     await waitFor(() =>
       expect(rows()).toEqual([
         invited,
-        'Keep watching?Rivers · Season 1 · Episode 3',
         'Log weightLast recorded yesterday',
+        'Keep watching?Rivers · Season 1 · Episode 3',
       ]),
     )
     await events.click(screen.getByRole('button', { name: /invitation/ }))
@@ -275,7 +283,7 @@ describe('an invitation to a watchlist', () => {
     const { calls } = open(
       everything,
       film(),
-      weigh(),
+      remind(),
       fakeWeights([yesterday]),
       fakeWorkouts([]),
     )
@@ -284,8 +292,8 @@ describe('an invitation to a watchlist', () => {
     ).toBeInTheDocument()
     await waitFor(() =>
       expect(rows()).toEqual([
-        'Keep watching?Rivers · Season 1 · Episode 3',
         'Log weightLast recorded yesterday',
+        'Keep watching?Rivers · Season 1 · Episode 3',
       ]),
     )
     await events.click(screen.getByRole('button', { name: 'Review' }))
@@ -494,6 +502,7 @@ describe('when something does not load', () => {
     open(
       { enabled_sections: ['watchlist'] },
       broken('/api/v1/watchlists', state),
+      remind(),
       cinema(),
     )
     const events = userEvent.setup()
@@ -511,6 +520,7 @@ describe('when something does not load', () => {
     open(
       both,
       broken('/api/v1/watchlists', { ok: false }),
+      remind(),
       fakeWorkouts([demoToday()]),
       fakeWeights(),
     )
@@ -518,6 +528,29 @@ describe('when something does not load', () => {
       await screen.findByRole('heading', { name: 'Upper body A' }),
     ).toBeInTheDocument()
     expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Some tasks did not load.',
+    )
+    // Without the film itself there is nothing to open.
+    expect(screen.queryByText('Keep watching?')).not.toBeInTheDocument()
+  })
+
+  it('goes on without a title that did not load', async () => {
+    open(
+      everything,
+      broken('/api/v1/titles', { ok: false }),
+      cinema(),
+      fakeReminders([
+        { ...watching, importance: 'high' },
+        demoReminder('health.weight', { importance: 'low' }),
+      ]),
+      fakeWeights([yesterday]),
+      fakeWorkouts([demoToday({ scheduled: false })]),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Log weight' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Keep watching?')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(
       'Some tasks did not load.',
     )
   })

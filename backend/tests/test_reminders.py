@@ -1,6 +1,7 @@
 """Reminders through the API: what is open, the settings, the answers. Personal, with
 made-up kinds next to the real ones."""
 
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -11,13 +12,22 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ReminderAnswer, ReminderRepeat, Section, User, UserSection
+from app.models import (
+    ReminderAnswer,
+    ReminderImportance,
+    ReminderRepeat,
+    ReminderSetting,
+    Section,
+    User,
+    UserSection,
+    WatchlistMember,
+    WatchlistRole,
+)
 from app.models.common import utc_now
 from app.routers import reminders as router
 from app.services.reminders import registry, service
 from app.services.reminders.kinds import (
     ByRecords,
-    ReminderImportance,
     ReminderKind,
     ReminderRecord,
     Repeating,
@@ -133,6 +143,15 @@ def answer(
     assert response.status_code == 200, response.text
     until: str | None = response.json()["hidden_until"]
     return until
+
+
+def join(db: Session, user: SignedInUser, watchlist: str) -> None:
+    db.add(
+        WatchlistMember(
+            watchlist_id=uuid.UUID(watchlist), user_id=user.user.id, role=WatchlistRole.MEMBER
+        )
+    )
+    db.commit()
 
 
 @pytest.fixture
@@ -338,6 +357,81 @@ def test_another_rule_takes_back_later(
     assert change(client, member, "demo.receipts", days=5)["open"] is True
 
 
+def test_the_member_sets_what_is_more_important(
+    client: TestClient, member: SignedInUser, facts: Facts
+) -> None:
+    facts.receipt[A] = date(2026, 3, 1)
+    facts.waiting[A] = 2
+    facts.errands[A] = [ReminderRecord("errand:1", "Demo", date(2026, 3, 9))]
+    assert shown(client, member) == ["demo.receipts", "demo.errand errand:1", "demo.questions"]
+    assert setting(client, member, "demo.questions")["importance"] == "low"
+    # Every record has its own.
+    assert setting(client, member, "demo.errand")["importance"] is None
+
+    assert change(client, member, "demo.questions", importance="high")["importance"] == "high"
+    change(client, member, "demo.receipts", importance="low")
+    assert shown(client, member) == ["demo.questions", "demo.errand errand:1", "demo.receipts"]
+    [first, *_] = client.get(TODAY, headers=member.headers).json()["items"]
+    assert first["importance"] == "high"
+
+
+def test_changed_compares_values(client: TestClient, member: SignedInUser) -> None:
+    def changed(kind: str, **values: object) -> bool:
+        found: bool = change(client, member, kind, **values)["changed"]
+        return found
+
+    before = setting(client, member, "demo.receipts")
+    assert before["changed"] is False
+    assert before["defaults"] == {"days": 7, "repeat": None, "importance": "normal"}
+    assert changed("demo.receipts", days=5) is True
+    assert changed("demo.receipts", days=7) is False
+    assert changed("demo.receipts", importance="high") is True
+    assert changed("demo.receipts", importance="normal") is False
+    # The switch is apart.
+    assert changed("demo.receipts", enabled=False) is False
+    # The same rhythm from another day.
+    assert changed("demo.statement", starts_on="2026-03-20") is True
+    assert changed("demo.food", days=3) is True
+    assert setting(client, member, "demo.food")["defaults"]["importance"] is None
+
+
+def test_reset_brings_the_defaults_back(
+    client: TestClient, member: SignedInUser, facts: Facts
+) -> None:
+    def reset(kind: str) -> dict[str, Any]:
+        response = client.post(f"{REMINDERS}/{kind}/reset", headers=member.headers)
+        assert response.status_code == 200, response.text
+        body: dict[str, Any] = response.json()
+        return body
+
+    untouched = setting(client, member, "demo.receipts")
+    assert reset("demo.receipts") == untouched
+    change(client, member, "demo.receipts", days=30, importance="low")
+    assert reset("demo.receipts") == untouched
+
+    statement = setting(client, member, "demo.statement")
+    change(client, member, "demo.statement", repeat="weekly", starts_on="2026-03-20")
+    assert reset("demo.statement") == statement
+
+    # The switch stays, "later" does not.
+    facts.receipt[A] = date(2026, 3, 1)
+    answer(client, member, "demo.receipts", "later")
+    change(client, member, "demo.receipts", enabled=False)
+    assert reset("demo.receipts")["enabled"] is False
+    assert change(client, member, "demo.receipts", enabled=True)["open"] is True
+
+
+def test_reset_does_not_ask_about_the_dates_before(
+    client: TestClient, member: SignedInUser, facts: Facts
+) -> None:
+    facts.statement.clear()
+    change(client, member, "demo.statement", repeat="weekly", starts_on="2026-03-10")
+    facts.today = date(2026, 3, 12)
+    reset = client.post(f"{REMINDERS}/demo.statement/reset", headers=member.headers).json()
+    # Monthly on the 1st again, and the 1st of March is over.
+    assert (reset["changed"], reset["open"], reset["next_on"]) == (False, False, "2026-04-01")
+
+
 def test_a_kind_may_start_switched_off(
     client: TestClient, member: SignedInUser, facts: Facts
 ) -> None:
@@ -378,6 +472,8 @@ def test_a_section_that_is_off_is_silent_and_keeps_its_settings(
         ("demo.statement", {"starts_on": "2026-03-09"}),
         ("demo.questions", {"days": 3}),
         ("demo.errand", {"days": 3}),
+        ("demo.errand", {"importance": "high"}),
+        ("demo.food", {"importance": "low"}),
         ("demo.food", {"days": 31}),
     ],
 )
@@ -391,7 +487,10 @@ def test_a_setting_the_kind_does_not_have(
     assert setting(client, member, kind) == before
 
 
-@pytest.mark.parametrize("body", [{"days": 366}, {"days": -1}, {"repeat": "hourly"}, {"on": True}])
+@pytest.mark.parametrize(
+    "body",
+    [{"days": 366}, {"days": -1}, {"repeat": "hourly"}, {"importance": "urgent"}, {"on": True}],
+)
 def test_wrong_values_are_rejected(
     client: TestClient, member: SignedInUser, body: dict[str, object]
 ) -> None:
@@ -428,7 +527,8 @@ def test_answers_that_do_not_fit(
 def test_unknown_kinds(client: TestClient, member: SignedInUser) -> None:
     change = client.patch(f"{REMINDERS}/demo.none", json={}, headers=member.headers)
     undo = client.delete(f"{REMINDERS}/demo.none/answer", headers=member.headers)
-    assert (change.status_code, undo.status_code) == (404, 404)
+    reset = client.post(f"{REMINDERS}/demo.none/reset", headers=member.headers)
+    assert (change.status_code, undo.status_code, reset.status_code) == (404, 404, 404)
 
 
 def test_reminders_are_personal(
@@ -456,6 +556,47 @@ def test_reminders_are_personal(
         f"{REMINDERS}/demo.errand/answer", params={"ref": "errand:1"}, headers=member.headers
     )
     assert shown(client, user_b) == []
+
+
+def test_answers_are_personal(
+    client: TestClient,
+    db_session: Session,
+    member: SignedInUser,
+    user_b: SignedInUser,
+    facts: Facts,
+) -> None:
+    turn_on(client, db_session, user_b, "workouts")
+    facts.statement[B] = facts.today
+    for email, ref in ((A, "errand:1"), (B, "errand:2")):
+        facts.receipt[email] = date(2026, 3, 1)
+        facts.errands[email] = [ReminderRecord(ref, "Demo", date(2026, 3, 9))]
+    answer(client, member, "demo.errand", "mute", ref="errand:1")
+    answer(client, member, "demo.receipts", "later", days=5)
+    mine = [client.get(path, headers=member.headers).json() for path in (REMINDERS, TODAY)]
+
+    # B answers about the same kinds, and forgets the answers about records that are gone.
+    answer(client, user_b, "demo.errand", "later", ref="errand:2")
+    assert answer(client, user_b, "demo.receipts", "later", days=1) == "2026-03-11"
+    client.post(f"{REMINDERS}/demo.receipts/reset", headers=user_b.headers)
+    assert shown(client, user_b) == ["demo.receipts"]
+    assert [client.get(path, headers=member.headers).json() for path in (REMINDERS, TODAY)] == mine
+    assert shown(client, member) == []
+
+
+def test_settings_are_personal(
+    client: TestClient, db_session: Session, member: SignedInUser, user_b: SignedInUser
+) -> None:
+    turn_on(client, db_session, user_b, "workouts")
+    untouched = client.get(REMINDERS, headers=user_b.headers).json()
+    change(client, member, "demo.receipts", days=30, importance="high", enabled=False)
+    mine = client.get(REMINDERS, headers=member.headers).json()
+    # B sees none of it, and what B does leaves it as it is.
+    assert client.get(REMINDERS, headers=user_b.headers).json() == untouched
+    change(client, user_b, "demo.receipts", days=3, importance="low", enabled=True)
+    client.post(f"{REMINDERS}/demo.receipts/reset", headers=user_b.headers)
+    assert client.get(REMINDERS, headers=member.headers).json() == mine
+    rows = db_session.scalars(select(ReminderSetting)).all()
+    assert {row.user_id: row.days for row in rows} == {member.user.id: 30, user_b.user.id: None}
 
 
 def test_health_reminds_of_the_weight(
@@ -489,6 +630,10 @@ def test_the_weight_comes_every_day_or_more_rarely(
     assert (weekly["open"], weekly["next_on"]) == (False, "2026-03-16")
     daily = change(client, user_a, "health.weight", repeat="daily", starts_on="2026-03-11")
     assert daily["open"] is True
+    # Every day is the same from any date: it has none, and nothing to bring back.
+    assert (weekly["starts_on"], weekly["changed"]) == ("2026-03-16", True)
+    assert (daily["starts_on"], daily["changed"]) == (None, False)
+    assert daily["defaults"] == {"days": None, "repeat": "daily", "importance": "high"}
 
 
 def test_watchlists_remind_of_titles_without_a_rating(
@@ -513,8 +658,73 @@ def test_watchlists_remind_of_titles_without_a_rating(
     # Not a member: nothing of this watchlist.
     assert shown(client, user_b) == []
     rating = f"/api/v1/titles/{entry.json()['id']}/rating"
+    # The rating of another member is not A's.
+    join(db_session, user_b, mine.json()["id"])
+    client.put(rating, json={"rating": 5}, headers=user_b.headers)
+    assert shown(client, user_b) == []
+    assert shown(client, user_a) == ["watchlist.unrated"]
     client.put(rating, json={"rating": 8}, headers=user_a.headers)
     assert shown(client, user_a) == []
+
+
+def test_watchlists_remind_of_what_was_started(
+    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    for user in (user_a, user_b):
+        turn_on(client, db_session, user, "watchlist")
+    lists = {}
+    for user in (user_a, user_b):
+        made = client.post("/api/v1/watchlists", json={"name": "Demo"}, headers=user.headers)
+        lists[user.user.id] = made.json()["id"]
+    titles: list[str] = []
+    for status in ("now", "now", "pause", "want"):
+        entry = client.post(
+            "/api/v1/titles",
+            json={
+                "watchlist_id": lists[user_a.user.id],
+                "title": f"Demo {len(titles)}",
+                "kind": "movie",
+                "status": status,
+            },
+            headers=user_a.headers,
+        )
+        assert entry.status_code == 201, entry.text
+        titles.append(entry.json()["id"])
+    [one] = client.get(TODAY, headers=user_a.headers).json()["items"]
+    assert (one["kind"], one["count"]) == ("watchlist.watching", 2)
+    assert one["importance"] == "normal"
+    # Not a member: nothing of this watchlist, until B joins it.
+    assert shown(client, user_b) == []
+    join(db_session, user_b, lists[user_a.user.id])
+    assert shown(client, user_b) == ["watchlist.watching"]
+    # Put off by B, it stays with A.
+    answer(client, user_b, "watchlist.watching", "later")
+    assert (shown(client, user_a), shown(client, user_b)) == (["watchlist.watching"], [])
+    for title in titles[:2]:
+        client.delete(f"/api/v1/titles/{title}", headers=user_a.headers)
+    assert shown(client, user_a) == []
+
+
+def test_the_sections_together_keep_their_order(
+    client: TestClient, db_session: Session, user_a: SignedInUser
+) -> None:
+    turn_on(client, db_session, user_a, "watchlist", "health")
+    mine = client.post("/api/v1/watchlists", json={"name": "Demo"}, headers=user_a.headers)
+    for status in ("done", "now"):
+        client.post(
+            "/api/v1/titles",
+            json={
+                "watchlist_id": mine.json()["id"],
+                "title": f"Demo {status}",
+                "kind": "movie",
+                "status": status,
+            },
+            headers=user_a.headers,
+        )
+    assert shown(client, user_a) == ["health.weight", "watchlist.watching", "watchlist.unrated"]
+    change(client, user_a, "watchlist.unrated", importance="high")
+    change(client, user_a, "health.weight", importance="low")
+    assert shown(client, user_a) == ["watchlist.unrated", "watchlist.watching", "health.weight"]
 
 
 def test_every_kind_is_named_after_its_section() -> None:

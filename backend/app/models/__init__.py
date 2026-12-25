@@ -7,7 +7,12 @@ from app.models.feedback import FeedbackKind, FeedbackMessage
 from app.models.invite import AppInvite
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
-from app.models.reminder import ReminderAnswer, ReminderRepeat, ReminderSetting
+from app.models.reminder import (
+    ReminderAnswer,
+    ReminderImportance,
+    ReminderRepeat,
+    ReminderSetting,
+)
 from app.models.title import (
     Genre,
     LabelColor,
@@ -65,6 +70,7 @@ __all__ = [
     "Provider",
     "RateLimitCounter",
     "ReminderAnswer",
+    "ReminderImportance",
     "ReminderRepeat",
     "ReminderSetting",
     "Role",

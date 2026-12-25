@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UserResponse } from '@/api/generated'
@@ -17,9 +18,9 @@ import { fakeWeights } from '@/test/fakeWeights'
 import { demoToday, fakeWorkouts } from '@/test/fakeWorkouts'
 import { renderRoute } from '@/test/render'
 import { REMINDER_KINDS } from './kinds'
-import { dayText } from './useReminderWords'
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   for (let id = 0; id < 50; id += 1) hideToast(id)
   vi.unstubAllGlobals()
 })
@@ -44,7 +45,15 @@ function open(path: string, reminders: FakeRoutes, ...routes: FakeRoutes[]) {
   return { calls, ...renderRoute(path) }
 }
 
+/** Titles without a rating and today's weight. */
 const both = () => fakeReminders([demoWaiting(), demoReminder()])
+/** Every Monday. */
+const weekly = demoReminder('health.weight', {
+  repeat: 'weekly',
+  starts_on: '2026-02-02',
+  next_on: '2026-03-09',
+  changed: true,
+})
 
 /** The rows of the block of reminders. */
 async function block() {
@@ -52,24 +61,44 @@ async function block() {
   return within(title.closest('section')!)
 }
 
+/** Every following request fails. */
+function breakServer() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(json(500, { error: { code: 'internal_error' } })),
+    ),
+  )
+}
+
+const changes = (calls: { method: string; path: string; body?: unknown }[]) =>
+  calls.filter(({ method }) => method === 'PATCH').map(({ body }) => body)
+
 describe('on Today', () => {
-  it('they stand under the workout', async () => {
+  it('they stand under the workout, the most important first', async () => {
     open('/', both(), fakeWorkouts([demoToday()]))
     const rows = await block()
     expect(screen.getByRole('heading', { name: 'Upper body A' })).toBeVisible()
-    expect(rows.getByRole('button', { name: /^Log weight/ })).toHaveTextContent(
-      'Last recorded yesterday',
-    )
-    expect(rows.getByRole('button', { name: /^Rate what/ })).toHaveTextContent(
-      '2 without a rating',
-    )
+    expect(
+      rows
+        .getAllByRole('button')
+        .map((row) => row.textContent)
+        .filter(Boolean),
+    ).toEqual([
+      'Log weightLast recorded yesterday',
+      'Rate watched titles2 unrated movies',
+    ])
   })
 
-  it('one that can wait never leads the day', async () => {
+  it('the most important one leads a day without tasks, whatever it is', async () => {
     open('/', fakeReminders([demoWaiting()]))
-    const rows = await block()
-    expect(rows.getByText('Rate what you watched')).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Rate watched titles' }),
+    ).toBeVisible()
+    expect(screen.getByText('2 unrated movies')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Rate' })).toBeVisible()
     expect(screen.queryByText('All done for today')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Reminders' })).toBeNull()
   })
 
   it('at most three show at once', async () => {
@@ -99,12 +128,28 @@ describe('on Today', () => {
     const events = userEvent.setup()
     const rows = await block()
     await events.click(
-      rows.getByRole('button', { name: 'Reminder “Log weight”' }),
+      rows.getByRole('button', { name: 'Actions · Log weight' }),
     )
-    await events.click(
-      await screen.findByRole('menuitem', { name: 'Remind me in a week' }),
+    const actions = within(
+      await screen.findByRole('dialog', { name: 'Log weight' }),
     )
-    expect(await screen.findByText('We’ll remind you March 11')).toBeVisible()
+    expect(
+      actions
+        .getAllByRole('button')
+        .map((row) => row.textContent.replaceAll('\u00a0', ' '))
+        .filter(Boolean),
+    ).toEqual([
+      'Remind me tomorrowBack on March 5',
+      'Remind me in a weekBack on March 11',
+      // Nothing to skip: for a daily one it is the same as tomorrow.
+      'AdjustEvery day · High importance',
+      'Switch offSwitch it on again in the profile',
+      'Cancel',
+    ])
+    await events.click(actions.getByRole('button', { name: /in a week/ }))
+    expect(
+      await screen.findByText('We’ll remind you on March 11'),
+    ).toBeVisible()
     await waitFor(() =>
       expect(screen.queryByText('Last recorded yesterday')).toBeNull(),
     )
@@ -124,14 +169,13 @@ describe('on Today', () => {
     ).toBeVisible()
     await events.click(screen.getByRole('button', { name: 'Not now' }))
     await events.click(
-      await screen.findByRole('menuitem', { name: 'Switch off' }),
+      await screen.findByRole('button', { name: /^Switch off/ }),
     )
-    // For a daily one it would be the same as tomorrow.
-    expect(screen.queryByRole('menuitem', { name: /^Skip/ })).toBeNull()
     expect(await screen.findByText('Reminder switched off')).toBeVisible()
-    await waitFor(() =>
-      expect(screen.queryByRole('heading', { name: 'Log weight' })).toBeNull(),
-    )
+    // The next one takes its place.
+    expect(
+      await screen.findByRole('heading', { name: 'Rate watched titles' }),
+    ).toBeVisible()
     expect(calls.find(({ method }) => method === 'PATCH')).toMatchObject({
       path: '/api/v1/reminders/health.weight',
       body: { enabled: false },
@@ -142,18 +186,25 @@ describe('on Today', () => {
     const { calls } = open(
       '/',
       fakeReminders(
-        [demoReminder('watchlist.unrated', { trigger: 'records' })],
+        [
+          demoReminder('watchlist.unrated', {
+            trigger: 'records',
+            repeat: null,
+            importance: null,
+          }),
+        ],
         { 'watchlist.unrated': { ref: 'demo:1', title: 'Milk', due_on: null } },
       ),
     )
     const events = userEvent.setup()
     expect(await screen.findByRole('heading', { name: 'Milk' })).toBeVisible()
     await events.click(screen.getByRole('button', { name: 'Not now' }))
-    await events.click(
-      await screen.findByRole('menuitem', {
-        name: 'Stop reminding me of this',
-      }),
-    )
+    const mute = await screen.findByRole('button', {
+      name: 'Stop reminding me of this',
+    })
+    // Each record has its own importance, so there is nothing to set.
+    expect(screen.queryByRole('button', { name: /^Adjust/ })).toBeNull()
+    await events.click(mute)
     expect(
       await screen.findByText('We won’t remind you of this again'),
     ).toBeVisible()
@@ -163,56 +214,59 @@ describe('on Today', () => {
     })
   })
 
-  it('an answer that did not get through says why and can be sent again', async () => {
+  it('an answer that did not get through can be sent again', async () => {
     open('/', both(), fakeWorkouts([demoToday()]))
     const events = userEvent.setup()
     const rows = await block()
     await events.click(
-      rows.getByRole('button', { name: 'Reminder “Log weight”' }),
+      rows.getByRole('button', { name: 'Actions · Log weight' }),
     )
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve(json(500, { error: { code: 'internal_error' } })),
-      ),
-    )
-    await events.click(
-      await screen.findByRole('menuitem', { name: 'Remind me tomorrow' }),
-    )
+    breakServer()
+    await events.click(await screen.findByRole('button', { name: /tomorrow/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Something went wrong',
+      'Couldn’t put it off. Check your connection.',
     )
     expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
     expect(rows.getByText('Last recorded yesterday')).toBeVisible()
   })
 
-  it('a repeating one can be skipped or moved from its menu', async () => {
+  it('its settings stay open when the reminder leaves the page', async () => {
+    open('/', both())
+    const events = userEvent.setup()
+    await events.click(await screen.findByRole('button', { name: 'Not now' }))
+    await events.click(await screen.findByRole('button', { name: /^Adjust/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Weight' }))
+    await events.click(sheet.getByRole('button', { name: 'Month' }))
+    // The next one leads the day already, behind the sheet.
+    await waitFor(() =>
+      expect(screen.queryByText('Last recorded yesterday')).toBeNull(),
+    )
+    expect(screen.getByText('2 unrated movies')).toBeInTheDocument()
+    expect(sheet.getByLabelText('First reminder')).toHaveValue('2026-04-04')
+  })
+
+  it('a rarer one can be skipped or adjusted right there', async () => {
     const { calls } = open(
       '/',
-      fakeReminders([
-        demoReminder('health.weight', {
-          repeat: 'weekly',
-          starts_on: '2026-02-02',
-          next_on: '2026-03-09',
-        }),
-      ]),
+      fakeReminders([weekly]),
       fakeWorkouts([demoToday()]),
     )
     const events = userEvent.setup()
     const rows = await block()
     const menu = () =>
-      events.click(rows.getByRole('button', { name: 'Reminder “Log weight”' }))
+      events.click(rows.getByRole('button', { name: 'Actions · Log weight' }))
     await menu()
-    await events.click(await screen.findByRole('menuitem', { name: 'Adjust' }))
-    expect(await screen.findByLabelText('When to remind')).toHaveValue(
-      '2026-03-09',
-    )
-    await events.click(screen.getByRole('button', { name: 'Cancel' }))
+    await events.click(await screen.findByRole('button', { name: /^Adjust/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Weight' }))
+    expect(sheet.getByLabelText('First reminder')).toHaveValue('2026-03-09')
+    await events.click(sheet.getByRole('button', { name: 'Close' }))
     await menu()
-    await events.click(
-      await screen.findByRole('menuitem', { name: 'Skip this time' }),
-    )
-    expect(await screen.findByText('We’ll remind you March 11')).toBeVisible()
+    const skip = await screen.findByRole('button', { name: /^Skip this time/ })
+    expect(skip).toHaveTextContent('Next on March 9, as scheduled')
+    await events.click(skip)
+    expect(
+      await screen.findByText('We’ll remind you on March 11'),
+    ).toBeVisible()
     expect(calls.find(({ method }) => method === 'PUT')?.body).toEqual({
       answer: 'skip',
       ref: '',
@@ -221,97 +275,234 @@ describe('on Today', () => {
 })
 
 describe('the settings in the profile', () => {
-  const statement = demoReminder('health.weight', {
-    repeat: 'monthly',
-    starts_on: '2024-01-01',
-    next_on: '2026-04-01',
-  })
+  const PROFILE = '/profile/reminders'
+  /** Opens the settings of the weight. */
+  async function weight(events: ReturnType<typeof userEvent.setup>) {
+    await events.click(await screen.findByRole('button', { name: /^Weight/ }))
+    return within(await screen.findByRole('dialog', { name: 'Weight' }))
+  }
 
   it('name every reminder with its rule and a switch, by how it comes', async () => {
-    const { calls } = open('/profile/reminders', both())
+    const { calls } = open(PROFILE, both())
     const events = userEvent.setup()
-    const weight = await screen.findByRole('switch', { name: 'Weight' })
-    expect(weight).toBeChecked()
+    const toggle = await screen.findByRole('switch', { name: 'Weight' })
+    expect(toggle).toBeChecked()
     const under = (title: string) =>
-      within(screen.getByRole('heading', { name: title }).closest('section')!)
-    expect(under('On a schedule').getByText('Health · Every day')).toBeVisible()
-    expect(
-      under('After an event').getByText(/While something waits for you/),
-    ).toBeVisible()
-    await events.click(weight)
-    expect(await screen.findByText('Health · Off')).toBeVisible()
-    expect(weight).not.toBeChecked()
+      screen.getByRole('heading', { name: title }).closest('section')!
+    expect(under('On a schedule')).toHaveTextContent(
+      'WeightEvery dayHealth · High importance',
+    )
+    expect(under('After an event')).toHaveTextContent(
+      'Rate watched titlesWhile a watched title has no ratingWatchlists · Low importance',
+    )
+    await events.click(toggle)
+    await waitFor(() => expect(toggle).not.toBeChecked())
+    expect(under('On a schedule')).toHaveTextContent('WeightOffHealth')
+    expect(under('On a schedule')).not.toHaveTextContent('High importance')
     // Nothing to set while it is off.
     expect(screen.queryByRole('button', { name: /^Weight/ })).toBeNull()
-    expect(calls.at(-1)?.path).toMatch(/^\/api\/v1\/reminders/)
+    expect(changes(calls)).toEqual([{ enabled: false }])
   })
 
-  it('turn a daily one into a weekly one and back', async () => {
-    const { calls } = open('/profile/reminders', both())
+  it('save every choice at once', async () => {
+    const { calls } = open(PROFILE, both())
     const events = userEvent.setup()
-    const window = async () =>
-      events.click(await screen.findByRole('button', { name: /^Weight/ }))
-    const saved = () =>
-      calls.filter(({ method }) => method === 'PATCH').at(-1)?.body
-    await window()
-    // A daily one has no date to choose.
-    expect(await screen.findByText(/quiet until tomorrow/)).toBeVisible()
-    expect(screen.queryByLabelText('When to remind')).toBeNull()
-    await events.click(screen.getByRole('button', { name: 'Week' }))
-    const date = screen.getByLabelText('When to remind')
-    await events.clear(date)
-    await events.type(date, '2026-03-09')
-    await events.click(screen.getByRole('button', { name: 'Save' }))
+    const sheet = await weight(events)
+    // A daily one has no date, and nothing was changed yet.
+    expect(sheet.getByText(/quiet until tomorrow/)).toBeVisible()
+    expect(sheet.queryByLabelText('First reminder')).toBeNull()
+    expect(sheet.queryByRole('button', { name: /defaults/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+
+    // The first date is a week away, on the same weekday.
+    await events.click(sheet.getByRole('button', { name: 'Week' }))
+    const date = await sheet.findByLabelText('First reminder')
+    expect(date).toHaveValue('2026-03-11')
     expect(
-      await screen.findByText('Health · Every week · March 9'),
+      sheet.getByText('Then every Wednesday: March 18, March 25.'),
     ).toBeVisible()
-    expect(saved()).toEqual({ repeat: 'weekly', starts_on: '2026-03-09' })
-    await window()
-    await events.click(await screen.findByRole('button', { name: 'Day' }))
-    await events.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Health · Every day')).toBeVisible()
-    expect(saved()).toEqual({ repeat: 'daily', starts_on: REMINDER_TODAY })
+    await waitFor(() =>
+      expect(sheet.getByRole('button', { name: 'Low' })).toBeEnabled(),
+    )
+    await events.click(sheet.getByRole('button', { name: 'Low' }))
+    await waitFor(() =>
+      expect(changes(calls)).toEqual([
+        { repeat: 'weekly', starts_on: '2026-03-11' },
+        { importance: 'low' },
+      ]),
+    )
+    // Closing asks nothing.
+    await events.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(
+      screen.getByText('Every week · next on March 11').parentElement,
+    ).toHaveTextContent('Health · Low importance')
   })
 
-  it('move a repeating one to another date and rhythm', async () => {
-    const { calls } = open('/profile/reminders', fakeReminders([statement]))
+  it.each([
+    ['2 weeks', '2026-03-18', 'Then every two weeks: April 1, April 15.'],
+    ['Month', '2026-04-04', 'Then every month: May 4, June 4.'],
+  ])('start one period from today: %s', async (name, day, next) => {
+    open(PROFILE, both())
     const events = userEvent.setup()
-    await events.click(await screen.findByRole('button', { name: /^Weight/ }))
-    const date = await screen.findByLabelText('When to remind')
-    expect(date).toHaveValue('2026-04-01')
+    const sheet = await weight(events)
+    await events.click(sheet.getByRole('button', { name }))
+    expect(await sheet.findByLabelText('First reminder')).toHaveValue(day)
+    expect(sheet.getByText(next)).toBeVisible()
+  })
+
+  it('keep the date when a rarer one changes its rhythm, and name short months', async () => {
+    const { calls } = open(PROFILE, fakeReminders([weekly]))
+    const events = userEvent.setup()
+    const sheet = await weight(events)
+    const date = sheet.getByLabelText('First reminder')
     expect(date).toHaveAttribute('min', REMINDER_TODAY)
-    expect(screen.getByText('Then every month on day 1.')).toBeVisible()
-    await events.clear(date)
-    await events.type(date, '2026-03-31')
-    expect(screen.getByText(/on the last day of a shorter/)).toBeVisible()
-    await events.click(screen.getByRole('button', { name: '2 weeks' }))
-    expect(screen.getByText(/Then every two weeks/)).toBeVisible()
-    await events.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.change(date, { target: { value: '2026-03-31' } })
     expect(
-      await screen.findByText('Health · Every two weeks · March 31'),
+      await sheet.findByText('Then every Tuesday: April 7, April 14.'),
     ).toBeVisible()
-    expect(calls.find(({ method }) => method === 'PATCH')?.body).toEqual({
-      repeat: 'biweekly',
-      starts_on: '2026-03-31',
-    })
+    const month = sheet.getByRole('button', { name: 'Month' })
+    await waitFor(() => expect(month).toBeEnabled())
+    await events.click(month)
+    expect(
+      await sheet.findByText('Then every month: April 30, May 31.'),
+    ).toBeVisible()
+    expect(changes(calls)).toEqual([
+      { repeat: 'weekly', starts_on: '2026-03-31' },
+      { repeat: 'monthly', starts_on: '2026-03-31' },
+    ])
   })
 
-  it('refuse a date that has passed', async () => {
-    open('/profile/reminders', fakeReminders([statement]))
+  it('do not save a date that has passed', async () => {
+    const { calls } = open(PROFILE, fakeReminders([weekly]))
+    const sheet = await weight(userEvent.setup())
+    fireEvent.change(sheet.getByLabelText('First reminder'), {
+      target: { value: '2026-03-03' },
+    })
+    expect(
+      sheet.getByText(
+        'Choose today or a later day. Until then the previous date stays.',
+      ),
+    ).toBeVisible()
+    expect(changes(calls)).toEqual([])
+  })
+
+  it('bring the previous value back when the server did not take a change', async () => {
+    open(PROFILE, fakeReminders([weekly]))
     const events = userEvent.setup()
-    await events.click(await screen.findByRole('button', { name: /^Weight/ }))
-    const date = await screen.findByLabelText('When to remind')
-    await events.clear(date)
-    await events.type(date, '2026-03-03')
-    expect(screen.getByText('Choose today or a later day.')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    const sheet = await weight(events)
+    breakServer()
+    await events.click(sheet.getByRole('button', { name: 'Low' }))
+    expect(await sheet.findByRole('alert')).toHaveTextContent(
+      'Couldn’t save. Previous setting restored.',
+    )
+    expect(sheet.getByRole('button', { name: 'High' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    const date = sheet.getByLabelText('First reminder')
+    fireEvent.change(date, { target: { value: '2026-03-20' } })
+    await waitFor(() => expect(date).toHaveValue('2026-03-09'))
+    expect(sheet.getByRole('alert')).toBeVisible()
+  })
+
+  it('offer the defaults back only for a changed one', async () => {
+    const { calls } = open(PROFILE, fakeReminders([weekly]))
+    const events = userEvent.setup()
+    const sheet = await weight(events)
+    const reset = sheet.getByRole('button', { name: /^Restore the defaults/ })
+    expect(reset).toHaveTextContent('Every day, high importance')
+    await events.click(reset)
+    await waitFor(() => expect(reset).not.toBeInTheDocument())
+    expect(sheet.getByRole('button', { name: 'Day' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(calls.find(({ method }) => method === 'POST')?.path).toBe(
+      '/api/v1/reminders/health.weight/reset',
+    )
+  })
+
+  it('of one that waits are only its importance', async () => {
+    const { calls } = open(PROFILE, both())
+    const events = userEvent.setup()
+    await events.click(
+      await screen.findByRole('button', { name: /^Rate watched titles/ }),
+    )
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'Rate watched titles' }),
+    )
+    expect(sheet.getByText(/^It comes while a watched title/)).toBeVisible()
+    expect(sheet.queryByRole('group', { name: 'How often' })).toBeNull()
+    await events.click(sheet.getByRole('button', { name: 'High' }))
+    expect(
+      await sheet.findByRole('button', { name: /^Restore the defaults/ }),
+    ).toHaveTextContent('Low importance')
+    expect(changes(calls)).toEqual([{ importance: 'high' }])
+  })
+
+  it('count the days since the last time, for the sections to come', async () => {
+    const { calls } = open(
+      PROFILE,
+      fakeReminders([
+        demoReminder('health.weight', {
+          trigger: 'since_last',
+          repeat: null,
+          days: 7,
+        }),
+      ]),
+    )
+    const events = userEvent.setup()
+    const sheet = await weight(events)
+    await events.click(sheet.getByRole('button', { name: '14 days' }))
+    const own = sheet.getByRole('button', { name: 'Another' })
+    await waitFor(() => expect(own).toBeEnabled())
+    await events.click(own)
+    const field = sheet.getByLabelText('Your own number of days')
+    expect(field).toHaveValue('14')
+    await events.clear(field)
+    await events.type(field, '0{Enter}')
+    expect(sheet.getByText('Enter a number from 1 to 365.')).toBeVisible()
+    await events.clear(field)
+    await events.type(field, '10')
+    // Nothing is saved while it is typed, only on the way out.
+    expect(changes(calls)).toEqual([{ days: 14 }])
+    await events.tab()
+    await waitFor(() =>
+      expect(changes(calls)).toEqual([{ days: 14 }, { days: 10 }]),
+    )
+  })
+
+  it('cannot be changed without a network', async () => {
+    open(PROFILE, both())
+    const toggle = await screen.findByRole('switch', { name: 'Weight' })
+    act(() => onlineManager.setOnline(false))
+    await waitFor(() => expect(toggle).toBeDisabled())
+    expect(screen.queryByRole('button', { name: /^Weight/ })).toBeNull()
   })
 
   it('say when there are none', async () => {
-    open('/profile/reminders', fakeReminders())
+    open(PROFILE, fakeReminders())
+    expect(await screen.findByText('No reminders yet')).toBeVisible()
     expect(
-      await screen.findByText('Reminders come with the sections.'),
-    ).toBeVisible()
+      screen.getByRole('link', { name: 'Browse sections' }),
+    ).toHaveAttribute('href', '/sections')
+  })
+
+  it('say when they did not load, and try again', async () => {
+    let ok = false
+    open(PROFILE, ({ path, ...request }) =>
+      !ok && path.startsWith('/api/v1/reminders')
+        ? json(500, { error: { code: 'internal_error' } })
+        : both()({ path, ...request }),
+    )
+    const events = userEvent.setup()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t load reminders',
+    )
+    ok = true
+    await events.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('switch', { name: 'Weight' })).toBeVisible()
   })
 })
 
@@ -323,13 +514,4 @@ it('every kind has its words', () => {
       expect.arrayContaining(['name', 'title', 'action']),
     )
   }
-})
-
-it('names the nearest days', () => {
-  const day = (iso: string) => dayText(iso, '2026-03-01', 'en')
-  expect(
-    ['2026-02-28', '2026-03-01', '2026-03-02', '2026-03-05', '2025-03-01'].map(
-      day,
-    ),
-  ).toEqual(['yesterday', 'today', 'tomorrow', 'March 5', 'March 1, 2025'])
 })

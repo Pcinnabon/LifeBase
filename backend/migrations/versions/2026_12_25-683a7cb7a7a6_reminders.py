@@ -61,6 +61,18 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("starts_on", sa.Date(), nullable=True),
+        sa.Column(
+            "importance",
+            sa.Enum(
+                "low",
+                "normal",
+                "high",
+                name="reminder_importance",
+                native_enum=False,
+                create_constraint=True,
+            ),
+            nullable=True,
+        ),
         sa.Column("counted_from", sa.Date(), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),

@@ -17,6 +17,7 @@ export function HomeHero({
   detail,
   media,
   more,
+  moreOnWide = false,
   children,
 }: {
   icon: LucideIcon
@@ -27,6 +28,8 @@ export function HomeHero({
   media?: ReactNode
   /** A small button at the end of the first line, on a phone only. */
   more?: ReactNode
+  /** It stands there on a computer too. */
+  moreOnWide?: boolean
   /** Buttons, the main one first. */
   children: ReactNode
 }) {
@@ -38,7 +41,11 @@ export function HomeHero({
           <div className="flex min-h-7 items-center gap-2.5 text-sm font-semibold">
             <Icon aria-hidden="true" className="size-5 shrink-0" />
             <span className="min-w-0 flex-1 break-words">{category}</span>
-            {more ? <span className="-mr-3 md:hidden">{more}</span> : null}
+            {more ? (
+              <span className={cn('-mr-3', !moreOnWide && 'md:hidden')}>
+                {more}
+              </span>
+            ) : null}
           </div>
           <h2
             className={cn(

@@ -7,13 +7,7 @@ from enum import StrEnum
 
 from sqlalchemy.orm import Session
 
-from app.models import ReminderRepeat, Section, User
-
-
-class ReminderImportance(StrEnum):
-    LOW = "low"
-    NORMAL = "normal"
-    HIGH = "high"
+from app.models import ReminderImportance, ReminderRepeat, Section, User
 
 
 class ReminderTrigger(StrEnum):
@@ -93,7 +87,7 @@ class ReminderKind:
     id: str
     section: Section
     trigger: SinceLast | Repeating | Waiting | ByRecords
-    # Among the open ones; records bring their own.
+    # Among the open ones, until the member changes it; records bring their own.
     importance: ReminderImportance = ReminderImportance.NORMAL
     enabled: bool = True
     # False: the section is still empty, its own first use speaks to the member. None: always.

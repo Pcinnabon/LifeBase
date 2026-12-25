@@ -3,8 +3,29 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Section, Title, TitleRating, TitleStatus, User, WatchlistMember
-from app.services.reminders.kinds import ReminderImportance, ReminderKind, Waiting
+from app.models import (
+    ReminderImportance,
+    Section,
+    Title,
+    TitleRating,
+    TitleStatus,
+    User,
+    WatchlistMember,
+)
+from app.services.reminders.kinds import ReminderKind, Waiting
+
+
+def watching_titles(session: Session, user: User) -> int:
+    """Started entries of the member's watchlists."""
+    mine = select(WatchlistMember.watchlist_id).where(WatchlistMember.user_id == user.id)
+    return (
+        session.scalar(
+            select(func.count())
+            .select_from(Title)
+            .where(Title.watchlist_id.in_(mine), Title.status == TitleStatus.NOW)
+        )
+        or 0
+    )
 
 
 def unrated_titles(session: Session, user: User) -> int:
@@ -26,6 +47,11 @@ def unrated_titles(session: Session, user: User) -> int:
 
 
 REMINDERS = (
+    ReminderKind(
+        id="watchlist.watching",
+        section=Section.WATCHLIST,
+        trigger=Waiting(count=watching_titles),
+    ),
     ReminderKind(
         id="watchlist.unrated",
         section=Section.WATCHLIST,

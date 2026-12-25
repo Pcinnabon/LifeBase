@@ -5,8 +5,10 @@ import {
   type WatchlistResponse,
   type ListTitlesParams,
   getListTitlesQueryOptions,
+  useListWatchlists,
 } from '@/api/generated'
 import { isEpisodic } from '@/watchlist/entries/draft'
+import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 
 export type Mode = 'now' | 'unrated'
 export function params(list: WatchlistResponse, mode: Mode): ListTitlesParams {
@@ -39,6 +41,14 @@ export function useWatchTiles(lists: WatchlistResponse[]) {
       entries[0],
     queries: watching,
   }
+}
+
+/** What to go on watching in all the member's watchlists. */
+export function useWatching(enabled = true) {
+  const query = useListWatchlists(WATCHLISTS_PAGE, { query: { enabled } })
+  const lists = enabled ? (query.data?.items ?? []) : []
+  const { entry, queries } = useWatchTiles(lists)
+  return { lists, entry, queries: enabled ? [query, ...queries] : [] }
 }
 
 /** Where the member is in a series, or what a movie is: "Movie · 2025". */

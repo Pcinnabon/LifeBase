@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from app.models import ReminderRepeat
+from app.models import ReminderImportance, ReminderRepeat
 from app.services.reminders.dates import (
     DEFAULT_START,
     is_done,
@@ -12,7 +12,7 @@ from app.services.reminders.dates import (
     next_occurrence,
     record_shows,
 )
-from app.services.reminders.kinds import ReminderImportance, ReminderRecord
+from app.services.reminders.kinds import ReminderRecord
 
 DAILY, WEEKLY, BIWEEKLY, MONTHLY = ReminderRepeat
 

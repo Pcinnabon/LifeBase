@@ -1,20 +1,23 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import {
   useListReminders,
   useUpdateReminder,
   type ReminderResponse,
-  type Section as SectionId,
 } from '@/api/generated'
 import { Block, Row, RowButton } from '@/components/Block'
-import { LoadFailed } from '@/components/LoadFailed'
-import { Skeleton } from '@/components/Skeleton'
+import { PageLoading } from '@/components/PageLoading'
+import { Summary } from '@/components/Summary'
 import { Tone } from '@/components/Tone'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
-import { errorMessage } from '@/i18n/errors'
+import { ChooseArt } from '@/illustrations/ChooseArt'
+import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import type { PanelProps } from '@/profile/panel'
+import { useOnline } from '@/pwa/online'
 import { SECTIONS } from '@/sections'
-import { useRefreshReminders } from './cache'
+import { useStoreReminder } from './cache'
 import { REMINDER_KINDS } from './kinds'
 import { ReminderSheet } from './ReminderSheet'
 import { canChange, RHYTHMS, rhythmOf } from './rules'
@@ -24,23 +27,38 @@ import { useReminderWords } from './useReminderWords'
 function ReminderSettingRow({
   reminder,
   today,
-  section,
 }: {
   reminder: ReminderResponse
   today: string
-  /** The name of its section, where several stand together. */
-  section?: string
 }) {
   const { t } = useTranslation()
+  const { t: r } = useTranslation('reminders')
   const words = useReminderWords()
-  const refresh = useRefreshReminders()
+  const online = useOnline()
   const [open, setOpen] = useState(false)
-  const save = useUpdateReminder({ mutation: { onSuccess: refresh } })
-  const name = words.name(reminder.kind)
+  const save = useUpdateReminder({
+    mutation: { onSuccess: useStoreReminder() },
+  })
+  const { kind } = reminder
+  // The switch moves at once and goes back if the server did not take it.
+  const enabled =
+    (save.isPending ? save.variables.data.enabled : null) ?? reminder.enabled
+  const shown = { ...reminder, enabled }
+  const section = SECTIONS.find(({ id }) => id === reminder.section)
+  const name = words.name(kind)
   const content = {
-    icon: REMINDER_KINDS[reminder.kind]?.icon,
+    icon: REMINDER_KINDS[kind]?.icon,
     title: name,
-    detail: [section, words.rule(reminder, today)].filter(Boolean).join(' · '),
+    detail: (
+      <>
+        <span className="block">{words.rule(shown)}</span>
+        <span className="block">
+          {[section && t(section.title), enabled && words.level(reminder)]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </>
+    ),
     end: null,
     className: 'min-w-0 flex-1',
   }
@@ -48,7 +66,8 @@ function ReminderSettingRow({
     <Tone section={reminder.section}>
       <div data-section={reminder.section}>
         <div className="flex items-center gap-4">
-          {canChange(reminder) && reminder.enabled ? (
+          {/* Nothing to set while it is off, and nothing is saved without a network. */}
+          {canChange(reminder) && enabled && online ? (
             <RowButton
               {...content}
               aria-haspopup="dialog"
@@ -58,17 +77,18 @@ function ReminderSettingRow({
             <Row {...content} />
           )}
           <Switch
+            size="lg"
             aria-label={name}
-            checked={reminder.enabled}
-            disabled={save.isPending}
-            onCheckedChange={(enabled) =>
-              save.mutate({ kind: reminder.kind, data: { enabled } })
+            checked={enabled}
+            disabled={save.isPending || !online}
+            onCheckedChange={(on) =>
+              save.mutate({ kind, data: { enabled: on } })
             }
           />
         </div>
-        {save.error ? (
+        {save.isError ? (
           <p role="alert" className="pb-3 text-sm/5 text-destructive">
-            {errorMessage(t, save.error)}
+            {r('notSaved')}
           </p>
         ) : null}
       </div>
@@ -83,96 +103,68 @@ function ReminderSettingRow({
   )
 }
 
-/** Reminders in two blocks: the ones by the calendar and the ones by what was done. */
-function Rhythms({
-  reminders,
-  today,
-  named = false,
-}: {
-  reminders: ReminderResponse[]
-  today: string
-  /** With the name of the section in every row. */
-  named?: boolean
-}) {
+/** The panel of the profile: the reminders of every section, the ones on a schedule apart
+ * from the ones after an event. */
+export function RemindersPanel({ heading }: PanelProps) {
   const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')
-  return RHYTHMS.map((rhythm) => {
-    const items = reminders.filter((one) => rhythmOf(one) === rhythm)
-    if (items.length === 0) return null
-    return (
-      <Block
-        key={rhythm}
-        rows
-        heading={
-          <div className="grid gap-1 pt-3 pb-1">
-            <h2 className="text-base/5 font-bold">{r(`${rhythm}.title`)}</h2>
-            <p className="text-sm/5 text-muted-foreground">
-              {r(`${rhythm}.text`)}
-            </p>
-          </div>
-        }
-      >
-        {items.map((reminder) => {
-          const section = SECTIONS.find(({ id }) => id === reminder.section)
-          return (
-            <ReminderSettingRow
-              key={reminder.kind}
-              reminder={reminder}
-              today={today}
-              section={named && section ? t(section.title) : undefined}
-            />
-          )
-        })}
-      </Block>
-    )
-  })
-}
-
-const isKnown = ({ kind }: ReminderResponse) =>
-  REMINDER_KINDS[kind] !== undefined
-
-/** The reminders of one section, for its own settings. */
-export function SectionReminders({ section }: { section: SectionId }) {
-  const { data, isError, error, refetch } = useListReminders()
+  const { data, isError, refetch } = useListReminders()
   if (!data) {
     return isError ? (
-      <LoadFailed error={error} onRetry={() => void refetch()} />
+      <Summary
+        alert
+        art={<UnavailableArt />}
+        title={r('failed')}
+        text={r('failedText')}
+      >
+        <Button onClick={() => void refetch()}>{t('common.retry')}</Button>
+      </Summary>
     ) : (
-      <Skeleton shape="cards" count={1} />
+      <PageLoading shape="cards" />
+    )
+  }
+  const known = data.items.filter(({ kind }) => REMINDER_KINDS[kind])
+  if (known.length === 0) {
+    return (
+      <Summary art={<ChooseArt />} title={r('empty')} text={r('emptyText')}>
+        <Button asChild>
+          <Link to="/sections">{r('openSections')}</Link>
+        </Button>
+      </Summary>
     )
   }
   return (
-    <Rhythms
-      reminders={data.items.filter(
-        (one) => one.section === section && isKnown(one),
-      )}
-      today={data.today}
-    />
-  )
-}
-
-/** The panel of the profile: the reminders of every section. */
-export function RemindersPanel({ heading }: PanelProps): ReactNode {
-  const { t: r } = useTranslation('reminders')
-  const { data, isError, error, refetch } = useListReminders()
-  return (
     <>
       <Block heading={heading}>
-        <p className="text-sm/5 text-muted-foreground">
-          {r(data?.items.length === 0 ? 'empty' : 'text')}
-        </p>
+        <p className="text-sm/5 text-muted-foreground">{r('text')}</p>
       </Block>
-      {data ? (
-        <Rhythms
-          reminders={data.items.filter(isKnown)}
-          today={data.today}
-          named
-        />
-      ) : isError ? (
-        <LoadFailed error={error} onRetry={() => void refetch()} />
-      ) : (
-        <Skeleton shape="cards" count={2} />
-      )}
+      {RHYTHMS.map((rhythm) => {
+        const items = known.filter((one) => rhythmOf(one) === rhythm)
+        return items.length > 0 ? (
+          <Block
+            key={rhythm}
+            rows
+            heading={
+              <div className="grid gap-1 pt-3 pb-1">
+                <h2 className="font-sans text-base/5.5 font-bold tracking-normal">
+                  {r(`${rhythm}.title`)}
+                </h2>
+                <p className="text-sm/5 font-semibold text-muted-foreground">
+                  {r(`${rhythm}.text`)}
+                </p>
+              </div>
+            }
+          >
+            {items.map((reminder) => (
+              <ReminderSettingRow
+                key={reminder.kind}
+                reminder={reminder}
+                today={data.today}
+              />
+            ))}
+          </Block>
+        ) : null
+      })}
     </>
   )
 }

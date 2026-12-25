@@ -8214,7 +8214,7 @@
           "reminders"
         ],
         "summary": "Update My Reminder",
-        "description": "Switch a kind of reminder off or on, or change when it comes. Another rule takes\nback \"later\"; the dates that passed while it was off are not made up for.",
+        "description": "Switch a kind of reminder off or on, change when it comes or how important it is.\nAnother setting takes back \"later\"; the dates that passed while it was off are not made\nup for.",
         "operationId": "update_reminder",
         "security": [
           {
@@ -8258,6 +8258,97 @@
           },
           "422": {
             "description": "The kind has no such setting or answer, or the first date is in the past (code: reminder_change_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such kind or record (code: reminder_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/{kind}/reset": {
+      "post": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Reset My Reminder",
+        "description": "Bring back the defaults of a kind: when it comes and how important it is. It takes\nback \"later\" and leaves the switch as it is.",
+        "operationId": "reset_reminder",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12396,6 +12487,49 @@
         ],
         "title": "ReminderAnswerResponse"
       },
+      "ReminderDefaults": {
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReminderRepeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "importance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReminderImportance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "repeat",
+          "importance"
+        ],
+        "title": "ReminderDefaults",
+        "description": "What resetting a kind brings back."
+      },
       "ReminderImportance": {
         "type": "string",
         "enum": [
@@ -12522,7 +12656,26 @@
               }
             ],
             "title": "Starts On",
-            "description": "repeating only: the first date; the day of the week and of the month follow from it."
+            "description": "repeating only: the first date; the day of the week and of the month follow from it. Null for a daily one."
+          },
+          "importance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReminderImportance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its place among the open ones; null for records, each has its own."
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "The settings differ from `defaults`. The switch does not count."
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/ReminderDefaults"
           },
           "open": {
             "type": "boolean",
@@ -12553,6 +12706,9 @@
           "repeat",
           "repeats",
           "starts_on",
+          "importance",
+          "changed",
+          "defaults",
           "open",
           "next_on"
         ],
@@ -12616,7 +12772,18 @@
               }
             ],
             "title": "Starts On",
-            "description": "Today or later."
+            "description": "Today or later. A daily one does not keep it."
+          },
+          "importance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReminderImportance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Not for records."
           }
         },
         "additionalProperties": false,

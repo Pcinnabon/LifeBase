@@ -1,7 +1,7 @@
 import type { ReminderResponse } from '@/api/generated'
 
 /** The two ways reminders come, and the settings show them apart: by the calendar, or by
- * what was done, where every new fact starts the count again. */
+ * something that waits or has not been done for a while. */
 export const RHYTHMS = ['calendar', 'event'] as const
 
 export function rhythmOf({ trigger }: ReminderResponse) {
@@ -9,8 +9,8 @@ export function rhythmOf({ trigger }: ReminderResponse) {
 }
 
 /** Whether the kind has anything to set besides its switch. */
-export function canChange({ trigger, days }: ReminderResponse): boolean {
-  return trigger === 'repeating' || days !== null
+export function canChange({ days, importance }: ReminderResponse): boolean {
+  return importance !== null || days !== null
 }
 
 /** The days a kind accepts. */

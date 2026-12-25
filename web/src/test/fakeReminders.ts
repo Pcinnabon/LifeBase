@@ -1,6 +1,7 @@
 import type {
   OpenReminderResponse,
   ReminderAnswerPut,
+  ReminderImportance,
   ReminderResponse,
   ReminderUpdate,
 } from '@/api/generated'
@@ -11,13 +12,29 @@ export const REMINDER_TODAY = '2026-03-04'
 
 const BASE = '/api/v1/reminders'
 
+const IMPORTANCE: Record<string, ReminderImportance> = {
+  'health.weight': 'high',
+  'watchlist.unrated': 'low',
+}
+const ORDER = ['high', 'normal', 'low', null]
+
+/** Whether the settings differ from the defaults, as the server compares them. */
+const compared = (one: ReminderResponse): ReminderResponse => ({
+  ...one,
+  changed:
+    one.days !== one.defaults.days ||
+    one.repeat !== one.defaults.repeat ||
+    one.importance !== one.defaults.importance,
+})
+
 /** A kind that comes every day; it is open. */
 export function demoReminder(
   kind = 'health.weight',
   changes: Partial<ReminderResponse> = {},
 ): ReminderResponse {
   const [section] = kind.split('.')
-  return {
+  const importance = IMPORTANCE[kind] ?? 'normal'
+  return compared({
     kind,
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: a kind is named after its section
     section: section as ReminderResponse['section'],
@@ -26,11 +43,18 @@ export function demoReminder(
     days: null,
     repeat: 'daily',
     repeats: ['daily', 'weekly', 'biweekly', 'monthly'],
-    starts_on: '2024-01-01',
+    starts_on: null,
+    importance,
+    changed: false,
+    defaults: {
+      days: changes.days ?? null,
+      repeat: changes.trigger ? null : 'daily',
+      importance,
+    },
     open: true,
     next_on: null,
     ...changes,
-  }
+  })
 }
 
 /** Something waits for the member. */
@@ -44,14 +68,14 @@ export const demoWaiting = (kind = 'watchlist.unrated') =>
 
 /** What Today shows of a kind. */
 function openOf(
-  { kind, section, trigger }: ReminderResponse,
+  { kind, section, trigger, importance }: ReminderResponse,
   changes: Partial<OpenReminderResponse> = {},
 ): OpenReminderResponse {
   return {
     kind,
     section,
     trigger,
-    importance: trigger === 'waiting' ? 'low' : 'normal',
+    importance: importance ?? 'normal',
     ref: '',
     title: null,
     due_on: trigger === 'waiting' ? null : REMINDER_TODAY,
@@ -98,6 +122,9 @@ export function fakeReminders(
       return page(
         kinds
           .filter(({ enabled, open }) => enabled && open)
+          .sort(
+            (a, b) => ORDER.indexOf(a.importance) - ORDER.indexOf(b.importance),
+          )
           .flatMap((one) =>
             [details[one.kind] ?? {}].flat().map((words) => openOf(one, words)),
           )
@@ -112,6 +139,21 @@ export function fakeReminders(
       hidden = hidden.filter((one) => one !== key)
       return new Response(null, { status: 204 })
     }
+    if (answer === 'reset') {
+      const { days, repeat, importance } = found.defaults
+      const base = {
+        ...found,
+        days,
+        repeat,
+        importance,
+        starts_on: null,
+        next_on: null,
+        open: true,
+        changed: false,
+      }
+      kinds = kinds.map((one) => (one === found ? base : one))
+      return json(200, base)
+    }
     if (answer) {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends an answer
       const { answer: reply, days = 1, ref = '' } = body as ReminderAnswerPut
@@ -123,12 +165,15 @@ export function fakeReminders(
     }
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a change
     const change = body as ReminderUpdate
-    const changed: ReminderResponse = {
+    const repeat = change.repeat ?? found.repeat
+    const changed = compared({
       ...found,
       enabled: change.enabled ?? found.enabled,
       days: change.days ?? found.days,
-      repeat: change.repeat ?? found.repeat,
-      starts_on: change.starts_on ?? found.starts_on,
+      repeat,
+      starts_on:
+        repeat === 'daily' ? null : (change.starts_on ?? found.starts_on),
+      importance: change.importance ?? found.importance,
       ...(change.starts_on
         ? {
             next_on: change.starts_on,
@@ -136,7 +181,7 @@ export function fakeReminders(
           }
         : {}),
       ...(change.days ? { open: change.days <= 1 } : {}),
-    }
+    })
     kinds = kinds.map((one) => (one === found ? changed : one))
     return json(200, changed)
   }

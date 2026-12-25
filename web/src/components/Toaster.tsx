@@ -12,7 +12,7 @@ function Toast({ message }: { message: ToastMessage }) {
   const [leaving, setLeaving] = useState(false)
   const held = useRef(false)
   const { id, action } = message
-  const Glyph = message.failed ? CircleAlert : Check
+  const Glyph = message.failed ? CircleAlert : (message.icon ?? Check)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
     const leave = () => {

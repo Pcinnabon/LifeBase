@@ -2,14 +2,20 @@
 commit; every query filters by the member."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from enum import StrEnum
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import ReminderAnswer, ReminderRepeat, ReminderSetting, User
+from app.models import (
+    ReminderAnswer,
+    ReminderImportance,
+    ReminderRepeat,
+    ReminderSetting,
+    User,
+)
 from app.services.local_dates import local_date, user_today
 from app.services.reminders.dates import (
     DEFAULT_START,
@@ -20,7 +26,6 @@ from app.services.reminders.dates import (
 )
 from app.services.reminders.kinds import (
     ByRecords,
-    ReminderImportance,
     ReminderKind,
     ReminderRecord,
     ReminderTrigger,
@@ -67,9 +72,23 @@ class ReminderState:
     enabled: bool
     days: int | None
     repeat: ReminderRepeat | None
+    # A daily one has no date of its own: any first date gives the same days.
     starts_on: date | None
+    # None: every record has its own.
+    importance: ReminderImportance | None
     # The first date that is asked about.
-    counted_from: date | None
+    counted_from: date | None = None
+
+    @property
+    def defaults(self) -> "ReminderState":
+        """The same kind as nobody changed it."""
+        return _defaults(self.kind)
+
+    @property
+    def changed(self) -> bool:
+        """Whether resetting would do anything: the values count, not that they were set.
+        The switch is apart."""
+        return _rule(self) != _rule(self.defaults)
 
 
 @dataclass(frozen=True)
@@ -108,34 +127,45 @@ def _setting(session: Session, user: User, kind: ReminderKind) -> ReminderSettin
     ).one_or_none()
 
 
-def _state(user: User, kind: ReminderKind, row: ReminderSetting | None) -> ReminderState:
+def _defaults(kind: ReminderKind) -> ReminderState:
     trigger = kind.trigger
-    days = repeat = starts_on = counted_from = None
+    days = repeat = starts_on = None
     if isinstance(trigger, SinceLast):
         days = trigger.days
     elif isinstance(trigger, ByRecords):
         days = trigger.days_before
     elif isinstance(trigger, Repeating):
         repeat, starts_on = trigger.repeat, DEFAULT_START
+    importance = None if isinstance(trigger, ByRecords) else kind.importance
+    return ReminderState(kind, kind.enabled, days, repeat, starts_on, importance)
+
+
+def _rule(state: ReminderState) -> tuple[object, ...]:
+    """What the member can set, to compare."""
+    first = None if state.repeat is ReminderRepeat.DAILY else state.starts_on
+    return state.days, state.repeat, first, state.importance
+
+
+def _state(user: User, kind: ReminderKind, row: ReminderSetting | None) -> ReminderState:
+    state = _defaults(kind)
+    counted: list[date] = []
+    if state.repeat is not None:
         # What was due before the section was turned on is nobody's debt.
-        counted_from = next(
-            (
-                local_date(user, one.created_at)
-                for one in user.sections
-                if one.section is kind.section
-            ),
-            None,
-        )
+        counted = [
+            local_date(user, one.created_at) for one in user.sections if one.section is kind.section
+        ]
     if row is None:
-        return ReminderState(kind, kind.enabled, days, repeat, starts_on, counted_from)
-    dates = [day for day in (counted_from, row.counted_from) if day is not None]
-    return ReminderState(
-        kind,
-        row.off_since is None,
-        days if row.days is None else row.days,
-        repeat if row.repeat is None else row.repeat,
-        starts_on if row.starts_on is None else row.starts_on,
-        max(dates, default=None) if repeat else None,
+        return replace(state, counted_from=max(counted, default=None))
+    if state.repeat is not None and row.counted_from is not None:
+        counted.append(row.counted_from)
+    return replace(
+        state,
+        enabled=row.off_since is None,
+        days=state.days if row.days is None else row.days,
+        repeat=row.repeat or state.repeat,
+        starts_on=row.starts_on or state.starts_on,
+        importance=row.importance or state.importance,
+        counted_from=max(counted, default=None),
     )
 
 
@@ -210,13 +240,15 @@ def _overview(
     if isinstance(trigger, ByRecords):
         return _records(session, user, state, trigger, hidden, today), None
 
+    assert state.importance is not None
+    importance = state.importance
     until = hidden.get((kind.id, ""))
     put_off = until is not None and today < until
     if isinstance(trigger, Waiting):
         count = trigger.count(session, user)
         if count == 0:
             return [], None
-        one = OpenReminder(kind, kind.importance, count=count)
+        one = OpenReminder(kind, importance, count=count)
         return ([], until) if put_off else ([one], None)
 
     last = trigger.last(session, user)
@@ -233,9 +265,9 @@ def _overview(
         following = next_occurrence(state.starts_on, state.repeat, today)
         if due is None or is_done(due, state.repeat, last):
             return [], max(following, until) if until else following
-        one = OpenReminder(kind, kind.importance, due_on=due, last_on=last)
+        one = OpenReminder(kind, importance, due_on=due, last_on=last)
         return ([], until) if put_off else ([one], following)
-    one = OpenReminder(kind, kind.importance, due_on=due, last_on=last)
+    one = OpenReminder(kind, importance, due_on=due, last_on=last)
     return ([], until) if put_off else ([one], None)
 
 
@@ -271,6 +303,7 @@ class ReminderChange:
     days: int | None = None
     repeat: ReminderRepeat | None = None
     starts_on: date | None = None
+    importance: ReminderImportance | None = None
 
 
 def _check(kind: ReminderKind, change: ReminderChange, today: date) -> None:
@@ -295,6 +328,8 @@ def _check(kind: ReminderKind, change: ReminderChange, today: date) -> None:
         raise ReminderChangeError
     if change.starts_on is not None and change.starts_on < today:
         raise ReminderChangeError
+    if change.importance is not None and isinstance(trigger, ByRecords):
+        raise ReminderChangeError
 
 
 def change_reminder(
@@ -318,14 +353,41 @@ def change_reminder(
         row.off_since = None
     if change.days is not None:
         row.days = change.days
+    if change.importance is not None:
+        row.importance = change.importance
     if change.repeat is not None or change.starts_on is not None:
         row.repeat = change.repeat or row.repeat
         row.starts_on = change.starts_on or row.starts_on
         row.counted_from = today
-    if (change.days, change.repeat, change.starts_on) != (None, None, None):
-        # Another rule: what was put off by the former one no longer is.
+        if _state(user, kind, row).repeat is ReminderRepeat.DAILY:
+            row.starts_on = None
+    if any(
+        value is not None
+        for value in (change.days, change.repeat, change.starts_on, change.importance)
+    ):
+        # Another setting: what was put off by the former ones no longer is.
         take_back(session, user, kind, "")
     session.flush()
+    return _one_overview(session, user, kind, row, today)
+
+
+def reset_reminder(session: Session, user: User, kind: ReminderKind) -> ReminderOverview:
+    """The kind's own defaults again: when it comes and how important it is. It stays
+    switched on or off as it was."""
+    today = user_today(user)
+    row = _setting(session, user, kind)
+    if row is not None:
+        if row.repeat is not None or row.starts_on is not None:
+            row.counted_from = today
+        row.days = row.repeat = row.starts_on = row.importance = None
+    take_back(session, user, kind, "")
+    session.flush()
+    return _one_overview(session, user, kind, row, today)
+
+
+def _one_overview(
+    session: Session, user: User, kind: ReminderKind, row: ReminderSetting | None, today: date
+) -> ReminderOverview:
     state = _state(user, kind, row)
     shown, next_on = _overview(session, user, state, _hidden(session, user), today)
     return ReminderOverview(state, bool(shown), next_on)

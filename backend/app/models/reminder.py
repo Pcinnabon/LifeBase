@@ -23,8 +23,15 @@ class ReminderRepeat(StrEnum):
     MONTHLY = "monthly"
 
 
+class ReminderImportance(StrEnum):
+    LOW = "low"
+    NORMAL = "normal"
+    HIGH = "high"
+
+
 class ReminderSetting(UUIDPrimaryKey, Timestamps, Base):
-    """A kind of reminder the member has changed. No row: the kind's own defaults."""
+    """A kind of reminder the member has changed. No row, or null in it: the kind's own
+    defaults."""
 
     __tablename__ = "reminder_settings"
     __table_args__ = (UniqueConstraint("user_id", "kind"),)
@@ -41,6 +48,10 @@ class ReminderSetting(UUIDPrimaryKey, Timestamps, Base):
     )
     # The first date of a repeating one: the day of the week and of the month follow from it.
     starts_on: Mapped[date | None] = mapped_column(Date)
+    # Its place among the others. Never set for records: each has its own.
+    importance: Mapped[ReminderImportance | None] = mapped_column(
+        str_enum(ReminderImportance, "reminder_importance")
+    )
     # Dates before this one are not asked about: it was off, or repeated otherwise.
     counted_from: Mapped[date | None] = mapped_column(Date)
 

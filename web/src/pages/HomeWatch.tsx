@@ -1,18 +1,14 @@
 import { Clapperboard } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  useListWatchlists,
-  type TitleResponse,
-  type WatchlistResponse,
-} from '@/api/generated'
+import { useListWatchlists } from '@/api/generated'
 import { RowButton } from '@/components/Block'
 import { Tone } from '@/components/Tone'
 import { Button } from '@/components/ui/button'
-import type { ReminderWindowProps } from '@/reminders/kinds'
+import type { ReminderLeadProps, ReminderWindowProps } from '@/reminders/kinds'
 import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { HERO_BUTTON, HomeHero } from './HomeHero'
-import { candidates, usePlace } from './useWatchTiles'
+import { candidates, usePlace, useWatching } from './useWatchTiles'
 import { Poster, WatchDialog } from './WatchDialog'
 
 /** Comes with the texts of Watchlists, so Today loads it only when it opens. */
@@ -22,49 +18,58 @@ const QuickRateSheet = lazy(async () => {
   return { default: Sheet }
 })
 
-/** What to go on watching: the main task (`lead`) or a row under it. */
-export function HomeWatching({
-  lists,
-  entry,
-  lead = false,
-}: {
-  lists: WatchlistResponse[]
-  entry: TitleResponse
-  lead?: boolean
-}) {
-  const { t } = useTranslation('today')
+/** What to go on watching, as a row. */
+export function WatchingRow() {
+  const { t } = useTranslation('reminders')
   const place = usePlace()
+  const { lists, entry } = useWatching()
   const [open, setOpen] = useState(false)
+  if (!entry) return null
   return (
-    <Tone section="watchlist">
-      {lead ? (
-        <HomeHero
-          icon={Clapperboard}
-          category={t('watching')}
-          title={entry.title}
-          detail={place(entry)}
-          media={<Poster entry={entry} className="w-20 self-start" />}
-        >
-          <Button
-            className={HERO_BUTTON}
-            aria-haspopup="dialog"
-            onClick={() => setOpen(true)}
-          >
-            {t('openWatching')}
-          </Button>
-        </HomeHero>
-      ) : (
-        <RowButton
-          section="watchlist"
-          media={<Poster entry={entry} />}
-          title={t('watching')}
-          detail={`${entry.title} · ${place(entry)}`}
+    <>
+      <RowButton
+        media={<Poster entry={entry} />}
+        title={t('kinds.watchlist.watching.title')}
+        detail={`${entry.title} · ${place(entry)}`}
+        end={null}
+        className="min-w-0 flex-1"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      />
+      <WatchDialog lists={lists} open={open} onOpenChange={setOpen} />
+    </>
+  )
+}
+
+/** What to go on watching, as the main task. */
+export function WatchingLead({ more, later }: ReminderLeadProps) {
+  const { t } = useTranslation('reminders')
+  const place = usePlace()
+  const { lists, entry } = useWatching()
+  const [open, setOpen] = useState(false)
+  if (!entry) return null
+  return (
+    <>
+      <HomeHero
+        icon={Clapperboard}
+        category={t('kinds.watchlist.watching.title')}
+        title={entry.title}
+        detail={place(entry)}
+        media={<Poster entry={entry} className="w-20 self-start" />}
+        more={more}
+        moreOnWide
+      >
+        <Button
+          className={HERO_BUTTON}
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-        />
-      )}
+        >
+          {t('kinds.watchlist.watching.action')}
+        </Button>
+        {later}
+      </HomeHero>
       <WatchDialog lists={lists} open={open} onOpenChange={setOpen} />
-    </Tone>
+    </>
   )
 }
 

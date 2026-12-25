@@ -1443,6 +1443,15 @@ export const ReminderRepeat = {
 } as const
 
 /**
+ * What resetting a kind brings back.
+ */
+export interface ReminderDefaults {
+  days: number | null
+  repeat: ReminderRepeat | null
+  importance: ReminderImportance | null
+}
+
+/**
  * A kind of reminder and the member's settings of it.
  */
 export interface ReminderResponse {
@@ -1457,8 +1466,13 @@ export interface ReminderResponse {
   repeat: ReminderRepeat | null
   /** repeating only: what `repeat` can be; empty for the others. */
   repeats: ReminderRepeat[]
-  /** repeating only: the first date; the day of the week and of the month follow from it. */
+  /** repeating only: the first date; the day of the week and of the month follow from it. Null for a daily one. */
   starts_on: string | null
+  /** Its place among the open ones; null for records, each has its own. */
+  importance: ReminderImportance | null
+  /** The settings differ from `defaults`. The switch does not count. */
+  changed: boolean
+  defaults: ReminderDefaults
   /** It shows now. */
   open: boolean
   /** When it comes next; null when it is off or follows no date. An open repeating one says its following date. */
@@ -1482,8 +1496,10 @@ export interface ReminderUpdate {
   enabled?: boolean | null
   days?: number | null
   repeat?: ReminderRepeat | null
-  /** Today or later. */
+  /** Today or later. A daily one does not keep it. */
   starts_on?: string | null
+  /** Not for records. */
+  importance?: ReminderImportance | null
 }
 
 export type Role = (typeof Role)[keyof typeof Role]
@@ -15174,8 +15190,9 @@ export const getUpdateReminderUrl = (kind: string) => {
 }
 
 /**
- * Switch a kind of reminder off or on, or change when it comes. Another rule takes
- * back "later"; the dates that passed while it was off are not made up for.
+ * Switch a kind of reminder off or on, change when it comes or how important it is.
+ * Another setting takes back "later"; the dates that passed while it was off are not made
+ * up for.
  * @summary Update My Reminder
  */
 export const updateReminder = async (
@@ -15245,8 +15262,9 @@ export type UpdateReminderMutationVariables = {
 }
 
 /**
- * Switch a kind of reminder off or on, or change when it comes. Another rule takes
- * back "later"; the dates that passed while it was off are not made up for.
+ * Switch a kind of reminder off or on, change when it comes or how important it is.
+ * Another setting takes back "later"; the dates that passed while it was off are not made
+ * up for.
  * @summary Update My Reminder
  */
 export const useUpdateReminder = <
@@ -15270,6 +15288,100 @@ export const useUpdateReminder = <
   TContext
 > => {
   return useMutation(getUpdateReminderMutationOptions(options), queryClient)
+}
+
+export const getResetReminderUrl = (kind: string) => {
+  return `/api/v1/reminders/${kind}/reset`
+}
+
+/**
+ * Bring back the defaults of a kind: when it comes and how important it is. It takes
+ * back "later" and leaves the switch as it is.
+ * @summary Reset My Reminder
+ */
+export const resetReminder = async (
+  kind: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ReminderResponse> => {
+  return http<ReminderResponse>(getResetReminderUrl(kind), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getResetReminderMutationKey = () => ['resetReminder'] as const
+
+export const getResetReminderMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetReminder>>,
+    TError,
+    ResetReminderMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resetReminder>>,
+  TError,
+  ResetReminderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getResetReminderMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resetReminder>>,
+    ResetReminderMutationVariables
+  > = (props) => {
+    const { kind } = props ?? {}
+
+    return resetReminder(kind, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ResetReminderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof resetReminder>>
+>
+
+export type ResetReminderMutationError = ErrorType<ErrorResponse>
+export type ResetReminderMutationVariables = { kind: string }
+
+/**
+ * Bring back the defaults of a kind: when it comes and how important it is. It takes
+ * back "later" and leaves the switch as it is.
+ * @summary Reset My Reminder
+ */
+export const useResetReminder = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof resetReminder>>,
+      TError,
+      ResetReminderMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof resetReminder>>,
+  TError,
+  ResetReminderMutationVariables,
+  TContext
+> => {
+  return useMutation(getResetReminderMutationOptions(options), queryClient)
 }
 
 export const getAnswerReminderUrl = (kind: string) => {

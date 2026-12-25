@@ -4,11 +4,19 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import ReminderRepeat, Section
+from app.models import ReminderImportance, ReminderRepeat, Section
 from app.models.reminder import REMINDER_REF_MAX_LENGTH
 from app.schemas.pagination import PageInfo
-from app.services.reminders.kinds import ReminderImportance, ReminderTrigger
+from app.services.reminders.kinds import ReminderTrigger
 from app.services.reminders.service import ReminderReply
+
+
+class ReminderDefaults(BaseModel):
+    """What resetting a kind brings back."""
+
+    days: int | None
+    repeat: ReminderRepeat | None
+    importance: ReminderImportance | None
 
 
 class ReminderResponse(BaseModel):
@@ -28,8 +36,15 @@ class ReminderResponse(BaseModel):
     )
     starts_on: date | None = Field(
         description="repeating only: the first date; the day of the week and of the month "
-        "follow from it."
+        "follow from it. Null for a daily one."
     )
+    importance: ReminderImportance | None = Field(
+        description="Its place among the open ones; null for records, each has its own."
+    )
+    changed: bool = Field(
+        description="The settings differ from `defaults`. The switch does not count."
+    )
+    defaults: ReminderDefaults
     open: bool = Field(description="It shows now.")
     next_on: date | None = Field(
         description="When it comes next; null when it is off or follows no date. An open "
@@ -50,7 +65,10 @@ class ReminderUpdate(BaseModel):
     enabled: bool | None = None
     days: int | None = Field(default=None, ge=0, le=365)
     repeat: ReminderRepeat | None = None
-    starts_on: date | None = Field(default=None, description="Today or later.")
+    starts_on: date | None = Field(
+        default=None, description="Today or later. A daily one does not keep it."
+    )
+    importance: ReminderImportance | None = Field(default=None, description="Not for records.")
 
 
 class OpenReminderResponse(BaseModel):

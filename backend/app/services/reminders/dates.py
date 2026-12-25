@@ -3,8 +3,8 @@
 from calendar import monthrange
 from datetime import date, timedelta
 
-from app.models import ReminderRepeat
-from app.services.reminders.kinds import ReminderImportance, ReminderRecord
+from app.models import ReminderImportance, ReminderRepeat
+from app.services.reminders.kinds import ReminderRecord
 
 # A Monday and the first of a month: where a repeating reminder starts until the member
 # chooses a date.

@@ -5,7 +5,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import BodyWeight, ReminderRepeat, Section, User
+from app.models import BodyWeight, ReminderImportance, ReminderRepeat, Section, User
 from app.services.reminders.kinds import ReminderKind, Repeating
 
 
@@ -20,5 +20,6 @@ REMINDERS = (
         trigger=Repeating(
             repeat=ReminderRepeat.DAILY, last=last_weight_on, repeats=tuple(ReminderRepeat)
         ),
+        importance=ReminderImportance.HIGH,
     ),
 )
