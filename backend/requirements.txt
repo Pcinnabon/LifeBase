@@ -2,9 +2,9 @@
 # Versions are pinned so every environment gets the same set.
 
 # Web framework: API routes, request validation, automatic OpenAPI schema and /docs.
-fastapi==0.168.1
+fastapi==0.168.4
 # ASGI server that runs the FastAPI application and accepts HTTP requests.
-uvicorn==0.57.0
+uvicorn==0.58.0
 # ORM and database layer: the same code for SQLite now and PostgreSQL later.
 SQLAlchemy==2.1.10
 # Database schema migrations: versioned table changes without data loss.
@@ -21,7 +21,7 @@ httpx2==2.18.1
 # Reads uploaded images (avatars): checks the real format, crops, resizes, drops metadata.
 pillow==13.0.0
 # Parses multipart/form-data request bodies: file uploads in FastAPI.
-python-multipart==0.0.34
+python-multipart==0.0.37
 # The IANA time zone database for Python's zoneinfo: members' local dates (workouts).
 # Windows and slim Docker images have no system copy; this one is the same everywhere.
 tzdata==2026.6
