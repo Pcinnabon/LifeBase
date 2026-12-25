@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/Pcinnabon/LifeBase/compare/v0.14.0...v0.15.0) (2026-12-25)
+
+
+### Features
+
+* Bring in the section Expenses on trial ([#367](https://github.com/Pcinnabon/LifeBase/issues/367)) ([8ab7d85](https://github.com/Pcinnabon/LifeBase/commit/8ab7d853deec356bed8e73124e94790eacdc63d3))
+
 ## [0.14.0](https://github.com/Pcinnabon/LifeBase/compare/v0.13.0...v0.14.0) (2026-12-25)
 
 
