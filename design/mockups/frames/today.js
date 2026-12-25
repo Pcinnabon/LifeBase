@@ -64,14 +64,7 @@ const movie = r("Дальний берег", "Distant Shore"),
   ratings = r("3 фильма без оценки", "3 unrated movies"),
   invite = r("Приглашение в киносписок", "Watchlist invitation"),
   club = r("Мира · Вечер кино", "Mira · Movie night");
-const cinema = h("task.film", now, movie + " · " + season),
-  weight = h(
-    "task.health",
-    body,
-    r("Последняя запись вчера", "Last recorded yesterday"),
-  ),
-  rating = h("task.watchlist", unrated, ratings, "Star"),
-  inv = h("task.watchlist", invite, club, "Mail");
+const inv = h("task.watchlist", invite, club, "Mail");
 const feed = [
   [
     "ListPlus",
@@ -157,6 +150,10 @@ const leading = (html) =>
   html
     .replace('class="hm-hero ', 'class="hm-hero reminder ')
     .replace('id="hEllipsis"', 'id="hEllipsis" data-preview="' + menuOf + '"');
+const leadingFilm = () =>
+  leading(
+    h("reminder.film", now, movie, season, r("Открыть «Смотрим»", "Open Watching"), notNow, act),
+  );
 const go = (tone, a, b, c, d = open, glyph) =>
   h("hero." + tone, a, b, c, d, "", more, glyph);
 const tryAgain = btn("retry", r("Повторить", "Retry"));
@@ -261,44 +258,25 @@ if (order) {
             .map((v, i) => h("summary.line", v, i + 1))
             .join("");
       break;
-    case 10:
-      hero = go(
-        "health",
-        health,
-        body,
-        r("Вчера · 72,4 кг", "Yesterday · 72.4 kg"),
-        r("Записать", "Log weight"),
-      );
-      cards = cinema + rating;
-      break;
-    case 11:
+    // Rating is one tap per film, so it opens over Today instead of a page.
     case 12:
-    case 25:
-      hero = go(
-        "film",
-        now,
-        movie,
-        s === 25 ? r("Фильм · 2025", "Movie · 2025") : season,
-        r("Открыть «Смотрим»", "Open Watching"),
-      );
-      cards = rating;
+      hero = leadingFilm();
+      cards = remind("rating");
       events = list();
-      // Rating is one tap per film, so it opens over Today instead of a page.
-      if (s === 12)
-        dialog = h(
-          "sheet",
-          r("Быстрая оценка<small>1 из 3</small>", "Quick rating<small>1 of 3</small>"),
-          h("journey.record", r("Шарада", "Charade"), "1963", r("Комедия · Детектив", "Comedy · Mystery")) +
-            h("journey.scale") +
-            '<div class="app-pair">' +
-            DS.button("previousFilm", r("Назад", "Back"), "ghost").replace(
-              "<button",
-              "<button disabled",
-            ) +
-            DS.button("skipFilm", r("Пропустить", "Skip"), "soft") +
-            "</div>",
-          r("Закрыть", "Close"),
-        ).replace('class="app-sheet"', 'class="app-sheet watchlist"');
+      dialog = h(
+        "sheet",
+        r("Быстрая оценка<small>1 из 3</small>", "Quick rating<small>1 of 3</small>"),
+        h("journey.record", r("Шарада", "Charade"), "1963", r("Комедия · Детектив", "Comedy · Mystery")) +
+          h("journey.scale") +
+          '<div class="app-pair">' +
+          DS.button("previousFilm", r("Назад", "Back"), "ghost").replace(
+            "<button",
+            "<button disabled",
+          ) +
+          DS.button("skipFilm", r("Пропустить", "Skip"), "soft") +
+          "</div>",
+        r("Закрыть", "Close"),
+      ).replace('class="app-sheet"', 'class="app-sheet watchlist"');
       break;
     case 13:
     case 29:
@@ -312,13 +290,13 @@ if (order) {
         r("Посмотреть", "Review"),
         "Mail",
       );
-      cards = cinema + weight;
+      cards = remind("weight", "film");
       break;
     // With a workout planned an invitation is the first row under it.
     case 38:
     case 39:
       hero = plan();
-      cards = inv + cinema;
+      cards = inv + remind("film");
       break;
     case 15:
       cards = list(5);
@@ -377,7 +355,7 @@ if (order) {
             tone: "workouts",
             action: s === 24 ? "" : r("Отменить", "Undo"),
           },
-        ) + cinema;
+        ) + remind("film");
       events = list();
       break;
     case 26:
@@ -390,8 +368,7 @@ if (order) {
             : r("Приглашение отклонено", "Invitation declined"),
           { tone: "watchlist" },
         ) +
-        cinema +
-        weight;
+        remind("weight", "film");
       break;
     // Reminders (states 42 and on). They stand under the tasks of the day. Without a task the
     // most important one leads the page.
@@ -492,9 +469,7 @@ if (order) {
       break;
     case 44:
     case 50:
-      hero = leading(
-        h("reminder.film", now, movie, season, r("Открыть «Смотрим»", "Open Watching"), notNow, act),
-      );
+      hero = leadingFilm();
       cards = remind("rating");
       if (s === 50)
         cards =
@@ -502,7 +477,7 @@ if (order) {
       break;
     default:
       if (s !== 1) hero = plan(s === 6 || s === 8, s === 7);
-      cards = cinema + (s === 6 ? inv : weight);
+      cards = s === 6 ? inv + remind("film") : remind("weight", "film");
       events = list(s === 1 ? 5 : 3);
       const news = {
         28: [
@@ -610,9 +585,9 @@ const tone = order
   ? "workouts"
   : !hero
     ? "plain"
-    : [10, 43].includes(s)
+    : s === 43
       ? "health"
-      : [11, 12, 13, 25, 29, 30, 35, 44, 50].includes(s)
+      : [12, 13, 29, 30, 35, 44, 50].includes(s)
         ? "watchlist"
         : "workouts";
 const words = [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")];

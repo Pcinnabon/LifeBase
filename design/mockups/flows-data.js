@@ -115,13 +115,13 @@ flow(
   "H1 H1.practice H1.version TRAIN.practice",
   "H1|Продолжить|H1.resume T5",
   "H1|Пропустить|H1.skip H1.skipped",
-  "H1|Взвеситься|H1.weight",
+  "H1|Взвеситься|H1.remind",
 );
 flow(
   "film",
   "Фильм и оценка",
-  "H1 H1.movies H1.film",
-  "H1.movies|Оценить|H1.rating",
+  "H1 H1.remindFilm",
+  "H1.remindFilm|Оценить|H1.rating",
 );
 flow(
   "incoming",
