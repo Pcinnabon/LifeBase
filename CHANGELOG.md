@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/Pcinnabon/LifeBase/compare/v0.13.0...v0.14.0) (2026-12-25)
+
+
+### Features
+
+* Shared reminders for every section on Today and in the profile ([#363](https://github.com/Pcinnabon/LifeBase/issues/363)) ([18dedcd](https://github.com/Pcinnabon/LifeBase/commit/18dedcdb01d5acc23ce22f786de295d9807e89e6))
+
 ## [0.13.0](https://github.com/Pcinnabon/LifeBase/compare/v0.12.0...v0.13.0) (2026-12-25)
 
 
