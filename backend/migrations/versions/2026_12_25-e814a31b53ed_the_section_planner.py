@@ -269,32 +269,6 @@ def upgrade() -> None:
         )
 
     op.create_table(
-        "plan_people",
-        sa.Column("user_id", sa.Uuid(), nullable=False),
-        sa.Column("person_id", sa.Uuid(), nullable=False),
-        sa.Column("accepted_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("id", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.CheckConstraint(
-            "user_id <> person_id", name=op.f("ck_plan_people_plan_person_is_another")
-        ),
-        sa.ForeignKeyConstraint(
-            ["person_id"],
-            ["users.id"],
-            name=op.f("fk_plan_people_person_id_users"),
-            ondelete="CASCADE",
-        ),
-        sa.ForeignKeyConstraint(
-            ["user_id"], ["users.id"], name=op.f("fk_plan_people_user_id_users"), ondelete="CASCADE"
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_plan_people")),
-        sa.UniqueConstraint("user_id", "person_id", name=op.f("uq_plan_people_user_id_person_id")),
-    )
-    with op.batch_alter_table("plan_people", schema=None) as batch_op:
-        batch_op.create_index("ix_plan_people_person_id", ["person_id"], unique=False)
-
-    op.create_table(
         "plan_settings",
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("day_start", sa.Integer(), nullable=False),
@@ -418,10 +392,6 @@ def downgrade() -> None:
 
     op.drop_table("plan_suggestions")
     op.drop_table("plan_settings")
-    with op.batch_alter_table("plan_people", schema=None) as batch_op:
-        batch_op.drop_index("ix_plan_people_person_id")
-
-    op.drop_table("plan_people")
     with op.batch_alter_table("plan_items", schema=None) as batch_op:
         batch_op.drop_index("ix_plan_items_user_id_start_at")
         batch_op.drop_index("ix_plan_items_user_id_day")

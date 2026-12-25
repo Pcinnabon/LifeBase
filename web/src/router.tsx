@@ -1,4 +1,4 @@
-import { health, watchlist, workouts } from '@/sections'
+import { health, planner, watchlist, workouts } from '@/sections'
 import { lazy } from 'react'
 import {
   createBrowserRouter,
@@ -48,6 +48,15 @@ function healthPage(name: keyof typeof import('@/health/pages')) {
   return <Page />
 }
 
+/** A page of the Planner, loaded the same way. */
+function plannerPage(name: keyof typeof import('@/planner/pages')) {
+  const Page = lazy(async () => {
+    const pages = await loadPages(import('@/planner/pages'))
+    return { default: pages[name] }
+  })
+  return <Page />
+}
+
 const pages: RouteObject[] = [
   // Open to everyone.
   { path: 'welcome', element: <WelcomePage /> },
@@ -70,6 +79,25 @@ const pages: RouteObject[] = [
               { path: 'sections', element: <SectionsPage /> },
               { path: 'profile/*', element: <ProfilePage /> },
               { path: '*', element: <NotFoundPage /> },
+            ],
+          },
+          {
+            path: planner.path,
+            element: (
+              <SectionFrame
+                section={planner}
+                shape="cards"
+                className="max-w-260 md:px-8"
+              />
+            ),
+            errorElement: <SectionFailed section={planner} />,
+            children: [
+              { index: true, element: plannerPage('DayPage') },
+              { path: 'calendar', element: plannerPage('CalendarPage') },
+              { path: 'someday', element: plannerPage('SomedayPage') },
+              { path: 'add', element: plannerPage('AddPage') },
+              { path: 'items/:itemId', element: plannerPage('EditPage') },
+              { path: 'settings', element: plannerPage('SettingsPage') },
             ],
           },
           {

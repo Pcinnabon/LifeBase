@@ -172,8 +172,6 @@ class ErrorCode(StrEnum):
     # The offer was answered or has expired.
     PLAN_SUGGESTION_NOT_FOUND = "plan_suggestion_not_found"
     PLAN_CHAIN_LIMIT_REACHED = "plan_chain_limit_reached"
-    # No link to this person, or they have not agreed yet.
-    PLAN_PERSON_NOT_LINKED = "plan_person_not_linked"
 
 
 class ErrorDetail(BaseModel):

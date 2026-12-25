@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import REPO_ROOT, Settings, get_settings
 from app.core.db import get_session_factory
-from app.models import PlanItem, PlanPerson, Section, User
+from app.models import PlanItem, Section, User
 from app.models.common import utc_now
 from app.models.planner import (
     PlanImportance,
@@ -65,7 +65,7 @@ def _entry(user: User, today: date, spec: dict[str, Any], parent: PlanItem | Non
 
 
 def _person(session: Session, user: User, spec: dict[str, Any]) -> User:
-    """A made-up member of the household who agreed to exchange items."""
+    """A made-up friend (see app/services/planner/people.py)."""
     email = normalize_email(spec["email"])
     person = get_user_by_email(session, email)
     if person is None:
@@ -77,8 +77,6 @@ def _person(session: Session, user: User, spec: dict[str, Any]) -> User:
         )
         session.add(person)
         session.flush()
-    session.add(PlanPerson(user_id=user.id, person_id=person.id, accepted_at=utc_now()))
-    session.flush()
     return person
 
 

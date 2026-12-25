@@ -442,7 +442,6 @@ export const ErrorCode = {
   plan_past_day: 'plan_past_day',
   plan_suggestion_not_found: 'plan_suggestion_not_found',
   plan_chain_limit_reached: 'plan_chain_limit_reached',
-  plan_person_not_linked: 'plan_person_not_linked',
 } as const
 
 /**
@@ -1221,7 +1220,7 @@ export interface PlanItemCreate {
   parent_id?: string | null
   /** A step: due this long before the parent starts. */
   due_before_min?: number | null
-  /** Hand it to a person who agreed to that. */
+  /** Hand it to a friend. */
   assignee_id?: string | null
 }
 
@@ -1263,27 +1262,6 @@ export interface PlanItemUpdate {
   start?: string | null
   /** Hand it over; null takes it back. */
   assignee_id?: string | null
-}
-
-/**
- * A person you may hand items to, or a question about it that waits.
- */
-export interface PlanLink {
-  person: PlanPersonBrief
-  agreed: boolean
-  asked_by_me: boolean
-}
-
-export interface PlanLinkCreate {
-  user_id: string
-}
-
-export interface PlanLinkPage {
-  /** How many items there are in all pages together. */
-  total: number
-  limit: number
-  offset: number
-  items: PlanLink[]
 }
 
 export interface PlanPersonPage {
@@ -2582,20 +2560,6 @@ export type ListPlanChainsParams = {
 }
 
 export type ListPlanPeopleParams = {
-  /**
-   * How many items to return.
-   * @minimum 1
-   * @maximum 100
-   */
-  limit?: number
-  /**
-   * How many items to skip.
-   * @minimum 0
-   */
-  offset?: number
-}
-
-export type ListKnownPlanPeopleParams = {
   /**
    * How many items to return.
    * @minimum 1
@@ -17772,14 +17736,14 @@ export const getListPlanPeopleUrl = (params?: ListPlanPeopleParams) => {
 }
 
 /**
- * People you may hand items to, and questions about it that wait.
+ * Friends you may hand items to.
  * @summary List People
  */
 export const listPlanPeople = async (
   params?: ListPlanPeopleParams,
   options?: Parameters<typeof http>[1],
-): Promise<PlanLinkPage> => {
-  return http<PlanLinkPage>(getListPlanPeopleUrl(params), {
+): Promise<PlanPersonPage> => {
+  return http<PlanPersonPage>(getListPlanPeopleUrl(params), {
     ...options,
     method: 'GET',
   })
@@ -17833,7 +17797,7 @@ export type ListPlanPeopleQueryResult = NonNullable<
 export type ListPlanPeopleQueryError = ErrorType<ErrorResponse>
 
 /**
- * People you may hand items to, and questions about it that wait.
+ * Friends you may hand items to.
  * @summary List People
  */
 export function useListPlanPeople<
@@ -17864,7 +17828,7 @@ export function useListPlanPeople<
   >
 }
 /**
- * People you may hand items to, and questions about it that wait.
+ * Friends you may hand items to.
  * @summary List People
  */
 export function useListPlanPeople<
@@ -17895,7 +17859,7 @@ export function useListPlanPeople<
   >
 }
 /**
- * People you may hand items to, and questions about it that wait.
+ * Friends you may hand items to.
  * @summary List People
  */
 export function useListPlanPeople<
@@ -17918,7 +17882,7 @@ export function useListPlanPeople<
   >
 }
 /**
- * People you may hand items to, and questions about it that wait.
+ * Friends you may hand items to.
  * @summary List People
  */
 export function useListPlanPeople<
@@ -17954,510 +17918,4 @@ export function useListPlanPeople<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getAskPlanPersonUrl = () => {
-  return `/api/v1/plan/people`
-}
-
-/**
- * Ask a person you know to exchange items. They can hand items to you too.
- * @summary Ask Person
- */
-export const askPlanPerson = async (
-  planLinkCreate: PlanLinkCreate,
-  options?: Parameters<typeof http>[1],
-): Promise<PlanLink> => {
-  return http<PlanLink>(getAskPlanPersonUrl(), {
-    ...options,
-    method: 'POST',
-    headers: getHeaders(
-      { 'Content-Type': 'application/json' },
-      options?.headers,
-    ),
-    body: JSON.stringify(planLinkCreate),
-  })
-}
-
-export const getAskPlanPersonMutationKey = () => ['askPlanPerson'] as const
-
-export const getAskPlanPersonMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof askPlanPerson>>,
-    TError,
-    AskPlanPersonMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof askPlanPerson>>,
-  TError,
-  AskPlanPersonMutationVariables,
-  TContext
-> => {
-  const mutationKey = getAskPlanPersonMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof askPlanPerson>>,
-    AskPlanPersonMutationVariables
-  > = (props) => {
-    const { data } = props ?? {}
-
-    return askPlanPerson(data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type AskPlanPersonMutationResult = NonNullable<
-  Awaited<ReturnType<typeof askPlanPerson>>
->
-export type AskPlanPersonMutationBody = PlanLinkCreate
-export type AskPlanPersonMutationError = ErrorType<ErrorResponse>
-export type AskPlanPersonMutationVariables = { data: PlanLinkCreate }
-
-/**
- * Ask a person you know to exchange items. They can hand items to you too.
- * @summary Ask Person
- */
-export const useAskPlanPerson = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof askPlanPerson>>,
-      TError,
-      AskPlanPersonMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof askPlanPerson>>,
-  TError,
-  AskPlanPersonMutationVariables,
-  TContext
-> => {
-  return useMutation(getAskPlanPersonMutationOptions(options), queryClient)
-}
-
-export const getListKnownPlanPeopleUrl = (
-  params?: ListKnownPlanPeopleParams,
-) => {
-  const normalizedParams = new URLSearchParams()
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  })
-
-  const stringifiedParams = normalizedParams.toString()
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/plan/people/known?${stringifiedParams}`
-    : `/api/v1/plan/people/known`
-}
-
-/**
- * People you know and have not asked yet.
- * @summary List Known People
- */
-export const listKnownPlanPeople = async (
-  params?: ListKnownPlanPeopleParams,
-  options?: Parameters<typeof http>[1],
-): Promise<PlanPersonPage> => {
-  return http<PlanPersonPage>(getListKnownPlanPeopleUrl(params), {
-    ...options,
-    method: 'GET',
-  })
-}
-
-export const getListKnownPlanPeopleQueryKey = (
-  params?: ListKnownPlanPeopleParams,
-) => {
-  const queryKey = [
-    `/api/v1/plan/people/known`,
-    ...(params ? [params] : []),
-  ] as const
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listKnownPlanPeople>>,
-    ErrorType<ErrorResponse>
-  >
-}
-
-export const getListKnownPlanPeopleQueryOptions = <
-  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListKnownPlanPeopleParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listKnownPlanPeople>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey =
-    queryOptions?.queryKey ?? getListKnownPlanPeopleQueryKey(params)
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listKnownPlanPeople>>
-  > = ({ signal }) => listKnownPlanPeople(params, { signal, ...requestOptions })
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listKnownPlanPeople>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listKnownPlanPeople>>,
-      TError
-    >
-  }
-}
-
-export type ListKnownPlanPeopleQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listKnownPlanPeople>>
->
-export type ListKnownPlanPeopleQueryError = ErrorType<ErrorResponse>
-
-/**
- * People you know and have not asked yet.
- * @summary List Known People
- */
-export function useListKnownPlanPeople<
-  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params: undefined | ListKnownPlanPeopleParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listKnownPlanPeople>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listKnownPlanPeople>>,
-          TError,
-          Awaited<ReturnType<typeof listKnownPlanPeople>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listKnownPlanPeople>>,
-    TError
-  >
-}
-/**
- * People you know and have not asked yet.
- * @summary List Known People
- */
-export function useListKnownPlanPeople<
-  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListKnownPlanPeopleParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listKnownPlanPeople>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listKnownPlanPeople>>,
-          TError,
-          Awaited<ReturnType<typeof listKnownPlanPeople>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listKnownPlanPeople>>,
-    TError
-  >
-}
-/**
- * People you know and have not asked yet.
- * @summary List Known People
- */
-export function useListKnownPlanPeople<
-  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListKnownPlanPeopleParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listKnownPlanPeople>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listKnownPlanPeople>>,
-    TError
-  >
-}
-/**
- * People you know and have not asked yet.
- * @summary List Known People
- */
-export function useListKnownPlanPeople<
-  TData = Awaited<ReturnType<typeof listKnownPlanPeople>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListKnownPlanPeopleParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listKnownPlanPeople>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listKnownPlanPeople>>,
-    TError
-  >
-} {
-  const queryOptions = getListKnownPlanPeopleQueryOptions(params, options)
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listKnownPlanPeople>>,
-      TError
-    >
-  }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getAgreePlanPersonUrl = (personId: string) => {
-  return `/api/v1/plan/people/${personId}/agree`
-}
-
-/**
- * @summary Agree Person
- */
-export const agreePlanPerson = async (
-  personId: string,
-  options?: Parameters<typeof http>[1],
-): Promise<PlanLink> => {
-  return http<PlanLink>(getAgreePlanPersonUrl(personId), {
-    ...options,
-    method: 'POST',
-  })
-}
-
-export const getAgreePlanPersonMutationKey = () => ['agreePlanPerson'] as const
-
-export const getAgreePlanPersonMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof agreePlanPerson>>,
-    TError,
-    AgreePlanPersonMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof agreePlanPerson>>,
-  TError,
-  AgreePlanPersonMutationVariables,
-  TContext
-> => {
-  const mutationKey = getAgreePlanPersonMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof agreePlanPerson>>,
-    AgreePlanPersonMutationVariables
-  > = (props) => {
-    const { personId } = props ?? {}
-
-    return agreePlanPerson(personId, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type AgreePlanPersonMutationResult = NonNullable<
-  Awaited<ReturnType<typeof agreePlanPerson>>
->
-
-export type AgreePlanPersonMutationError = ErrorType<ErrorResponse>
-export type AgreePlanPersonMutationVariables = { personId: string }
-
-/** @summary Agree Person */
-export const useAgreePlanPerson = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof agreePlanPerson>>,
-      TError,
-      AgreePlanPersonMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof agreePlanPerson>>,
-  TError,
-  AgreePlanPersonMutationVariables,
-  TContext
-> => {
-  return useMutation(getAgreePlanPersonMutationOptions(options), queryClient)
-}
-
-export const getPartPlanPersonUrl = (personId: string) => {
-  return `/api/v1/plan/people/${personId}`
-}
-
-/**
- * Decline the question or end the exchange. Open items go back to their owners.
- * @summary Part Person
- */
-export const partPlanPerson = async (
-  personId: string,
-  options?: Parameters<typeof http>[1],
-): Promise<void> => {
-  return http<void>(getPartPlanPersonUrl(personId), {
-    ...options,
-    method: 'DELETE',
-  })
-}
-
-export const getPartPlanPersonMutationKey = () => ['partPlanPerson'] as const
-
-export const getPartPlanPersonMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof partPlanPerson>>,
-    TError,
-    PartPlanPersonMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof partPlanPerson>>,
-  TError,
-  PartPlanPersonMutationVariables,
-  TContext
-> => {
-  const mutationKey = getPartPlanPersonMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof partPlanPerson>>,
-    PartPlanPersonMutationVariables
-  > = (props) => {
-    const { personId } = props ?? {}
-
-    return partPlanPerson(personId, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type PartPlanPersonMutationResult = NonNullable<
-  Awaited<ReturnType<typeof partPlanPerson>>
->
-
-export type PartPlanPersonMutationError = ErrorType<ErrorResponse>
-export type PartPlanPersonMutationVariables = { personId: string }
-
-/**
- * Decline the question or end the exchange. Open items go back to their owners.
- * @summary Part Person
- */
-export const usePartPlanPerson = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof partPlanPerson>>,
-      TError,
-      PartPlanPersonMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof partPlanPerson>>,
-  TError,
-  PartPlanPersonMutationVariables,
-  TContext
-> => {
-  return useMutation(getPartPlanPersonMutationOptions(options), queryClient)
 }

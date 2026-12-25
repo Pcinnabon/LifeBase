@@ -1,0 +1,246 @@
+{
+  "tabs": {
+    "label": "Planner pages",
+    "day": "Day",
+    "calendar": "Calendar",
+    "someday": "Some day"
+  },
+  "offline": "Changes need the internet",
+  "undo": "Undo",
+  "add": {
+    "button": "Add an item",
+    "title": "New item",
+    "what": "What to add",
+    "errand": "An errand",
+    "film": "A movie",
+    "submit": "Add to the plan"
+  },
+  "edit": {
+    "title": "Change the item",
+    "submit": "Save"
+  },
+  "said": {
+    "started": "Done. Next: {{title}}",
+    "done": "Done",
+    "skipped": "Not this time",
+    "someday": "Moved to “some day”",
+    "movedDay": "Moved to {{day}}",
+    "moved": "Moved to {{day}}, {{time}}",
+    "removed": "Taken off the plan",
+    "taken": "It is yours now",
+    "declined": "Given back"
+  },
+  "days": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "yesterday": "yesterday",
+    "someday": "some day"
+  },
+  "length": {
+    "minutes": "{{count}} min",
+    "hours": "{{count}} h",
+    "both": "{{hours}} h {{minutes}} min"
+  },
+  "sources": {
+    "workouts": "Workouts",
+    "watchlist": "Watchlist",
+    "health": "Health",
+    "expenses": "Expenses",
+    "storage": "Storage",
+    "errands": "Errands"
+  },
+  "kinds": {
+    "task": "Task",
+    "event": "Event",
+    "routine": "Routine",
+    "work": "Work",
+    "reminder": "Reminder"
+  },
+  "windows": {
+    "any": "Any time",
+    "morning": "Morning",
+    "day": "Afternoon",
+    "evening": "Evening"
+  },
+  "importance": {
+    "low": "Can wait",
+    "normal": "Normal",
+    "high": "Important"
+  },
+  "places": {
+    "any": "Anywhere",
+    "home": "At home",
+    "city": "In the city"
+  },
+  "card": {
+    "from": "from {{name}}",
+    "to": "done by {{name}}",
+    "declined": "{{name}} cannot do it",
+    "waits": "waits for: {{title}}",
+    "until": "until {{time}}",
+    "due": "due {{day}}",
+    "open": "Open: {{title}}",
+    "mark": "Done: {{title}}"
+  },
+  "timeline": {
+    "title": "By the hour",
+    "now": "Now {{time}}",
+    "empty": "Nothing is planned",
+    "work": "Work until {{time}}",
+    "free": "{{length}} free",
+    "fits": "Put here: {{title}}"
+  },
+  "week": {
+    "previous": "The week before",
+    "next": "The next week",
+    "label": "Days of the week"
+  },
+  "day": {
+    "progress": "{{done}} of {{total}} done",
+    "progressLabel": "Done today",
+    "toToday": "To today",
+    "untimed": "Without an hour",
+    "handed": "Done by others"
+  },
+  "question": {
+    "title": "Is it done? {{title}}",
+    "today": "today, {{time}}",
+    "day": "{{day}}, {{time}}",
+    "more": "{{count}} more after it",
+    "open": "Look",
+    "done": "Done",
+    "later": "Later today",
+    "tomorrow": "Tomorrow",
+    "skip": "Not needed"
+  },
+  "offer": {
+    "accept": "Add to the plan",
+    "reject": "No, thanks"
+  },
+  "draft": {
+    "button": "Arrange by the hour",
+    "title": "A draft of the day",
+    "text": "Nothing has moved yet. Untick what you do not want and accept the rest.",
+    "none": "There is no free time for these items.",
+    "left": "Did not fit: {{titles}}",
+    "accept": "Accept"
+  },
+  "sheet": {
+    "open": "Open in “{{section}}”",
+    "later": "Later today",
+    "tomorrow": "Tomorrow",
+    "someday": "Some day",
+    "edit": "Change",
+    "time": "Change the time",
+    "step": "Add a step before it",
+    "hand": "Who does it",
+    "skip": "Not this time",
+    "decline": "I cannot do it",
+    "delete": "Delete",
+    "remove": "Take off the plan",
+    "take": "I will do it",
+    "done": "Done",
+    "reopen": "Not done yet",
+    "close": "Close",
+    "reason": "The answer: {{note}}"
+  },
+  "steps": {
+    "open": "to do",
+    "done": "done",
+    "declined": "given back",
+    "title": "What has to be done first",
+    "due": "It will be due an hour before the item itself.",
+    "add": "Add the step"
+  },
+  "hand": {
+    "me": "Me"
+  },
+  "decline": {
+    "note": "Why (optional)",
+    "hint": "The owner will see it, and the item goes back to their plan.",
+    "send": "Give it back"
+  },
+  "form": {
+    "title": "What to do",
+    "note": "Note",
+    "kind": "Type",
+    "when": "When",
+    "day": "Day",
+    "start": "Hour",
+    "whenHint": "Without an hour it waits for free time, without a day it goes to “some day”. Any hour will do, the night too.",
+    "fixedHint": "Its section plans the day, only the hour is chosen here.",
+    "length": "How long",
+    "free": "How to place it",
+    "window": "Part of the day",
+    "importance": "Importance",
+    "place": "Where",
+    "due": "Not later than",
+    "noTitle": "Say what to do",
+    "noDay": "An hour needs a day"
+  },
+  "film": {
+    "list": "Watchlist",
+    "search": "Find a title",
+    "none": "Nothing found among what is not watched yet",
+    "noLists": "Create a watchlist first, then its titles can be put here"
+  },
+  "someday": {
+    "text": "These items have no day. The plan offers them when there is free time.",
+    "empty": "Nothing waits here",
+    "emptyText": "An item without a day waits here for free time.",
+    "more": "Show more"
+  },
+  "calendar": {
+    "previous": {
+      "month": "The month before",
+      "week": "The week before"
+    },
+    "next": {
+      "month": "The next month",
+      "week": "The next week"
+    },
+    "view": "What to show",
+    "month": "Month",
+    "week": "Week",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "hoursOf": "By the hour, {{day}}",
+    "openDay": "Open the day"
+  },
+  "settings": {
+    "title": "Planner settings"
+  },
+  "hours": {
+    "title": "My hours",
+    "text": "Items go into the usual hours first. The night is taken only when nothing else is free. You can put an item at any hour yourself.",
+    "dayStart": "Usual hours from",
+    "dayEnd": "until",
+    "workStart": "Work from",
+    "workEnd": "until",
+    "workDays": "Working days",
+    "wrong": "The end has to be later than the start",
+    "saved": "The hours are saved"
+  },
+  "chains": {
+    "title": "One after another",
+    "text": "When the first item is done, the next one appears in the plan.",
+    "after": "after an item from “{{section}}”",
+    "enabled": "Use it: {{title}}",
+    "add": "Add a pair",
+    "new": "One after another",
+    "edit": "One after another",
+    "when": "When this is done",
+    "then": "Then do",
+    "where": "Section of the new item",
+    "delete": "Delete"
+  },
+  "people": {
+    "title": "Who helps",
+    "text": "You can hand items to your friends. They see the item at once and can give it back.",
+    "none": "Your friends in LifeBase will be here, and you will be able to hand items to them."
+  },
+  "google": {
+    "title": "Google Calendar",
+    "text": "Not connected yet. For now the planner keeps its own calendar."
+  }
+}

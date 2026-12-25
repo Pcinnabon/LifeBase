@@ -45,7 +45,9 @@
     "watchlist": "Set up watchlists",
     "watchlistText": "Create a list or accept an invitation",
     "health": "Set up health",
-    "healthText": "Log your first weight"
+    "healthText": "Log your first weight",
+    "planner": "Set up the day plan",
+    "plannerText": "Put the first thing into the plan"
   },
   "choose": "Choose your sections",
   "chooseText": "Tasks from your enabled sections will appear here.",
@@ -65,5 +67,16 @@
   "orderUnsaved": "The new order isn’t saved yet.",
   "orderFailed": "Could not save. Check your connection and try again.",
   "more": "Show more",
-  "undo": "Undo"
+  "undo": "Undo",
+  "planner": {
+    "title": "Day plan",
+    "progress": "{{done}} of {{total}}",
+    "next": "{{time}} · {{title}}",
+    "question_one": "{{count}} item needs an answer",
+    "question_other": "{{count}} items need an answer",
+    "untimed_one": "{{count}} item without a time",
+    "untimed_other": "{{count}} items without a time",
+    "empty": "Nothing planned for today",
+    "done": "Everything is done"
+  }
 }

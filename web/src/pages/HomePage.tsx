@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { checkServer } from '@/api/connection'
 import {
   useGetBodyWeightStats,
+  useGetPlanDay,
   useGetWorkoutCalendar,
   useGetWorkoutsToday,
   useListWatchlists,
@@ -24,6 +25,7 @@ import { isDue, RECENT } from '@/health/weight'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { Page } from '@/layout/Page'
 import type { PageTone } from '@/layout/PageBar'
+import { HomePlan } from '@/planner/HomePlan'
 import { useOnline } from '@/pwa/online'
 import { UpdateBanner } from '@/pwa/UpdateBanner'
 import { enabledSections } from '@/sections'
@@ -169,6 +171,12 @@ function TodayTasks() {
   const available = watch ? (lists.data?.items ?? []) : []
   const films = useWatchTiles(available)
   const { invitation, isLoading: asking } = useWaitingInvitation()
+  // The plan is a row of its own: it holds back none of the tasks below.
+  const { data: plan } = useGetPlanDay(
+    {},
+    { query: { enabled: enabled.includes('planner') } },
+  )
+  const planLeft = !!plan && (plan.done < plan.total || !!plan.questions.length)
 
   const queries = [
     ...(workouts ? [today] : []),
@@ -252,11 +260,12 @@ function TodayTasks() {
   if (!hero && rows.length === 0) {
     return (
       <Today>
+        {plan ? <HomePlan plan={plan} /> : null}
         {loading ? (
           <Loading />
         ) : failed || missing ? (
           <NotLoaded saved={!!today.data} />
-        ) : (
+        ) : planLeft ? null : (
           <AllDone
             tomorrow={active.filter((item) => item.next_date === nextDay(date))}
             planned={workouts}
@@ -267,6 +276,7 @@ function TodayTasks() {
   }
   return (
     <Today hero={hero}>
+      {plan ? <HomePlan plan={plan} /> : null}
       {rows.length > 0 ? <Block rows>{rows}</Block> : null}
       {loading ? <Skeleton shape="cards" count={1} /> : null}
       {failed ? <PartFailed /> : null}

@@ -36,6 +36,11 @@
       "title": "Health",
       "summary": "Weight, goal and history",
       "disabled": "Your weight history and goal will be kept."
+    },
+    "planner": {
+      "title": "Day plan",
+      "summary": "Tasks, calendar and free time",
+      "disabled": "Your plan, chains and hours will be kept."
     }
   },
   "invite": {
@@ -336,7 +341,18 @@
     "workout_skipped": "This day is marked as missed: there is no workout to reopen.",
     "workout_open": "A workout of this program is open. Finish it first.",
     "workout_choice_invalid": "The program has changed and no longer has this workout. Open it again.",
-    "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong."
+    "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong.",
+    "plan_item_not_found": "There is no such item in the plan. It may have been deleted or taken back.",
+    "plan_item_limit_reached": "The plan has as many open items as allowed. Finish or delete some.",
+    "plan_field_not_editable": "The name of this item is changed in its own section.",
+    "plan_day_fixed": "The section plans the day of this item itself. Only the hour can be changed here.",
+    "plan_done_in_section": "This item is marked done in its own section.",
+    "plan_not_owner": "Only the person who gave you this item can change it.",
+    "plan_step_of_step": "A step cannot have steps of its own.",
+    "plan_no_free_time": "There is no free time left today for this.",
+    "plan_past_day": "This day is over.",
+    "plan_suggestion_not_found": "This offer has ended.",
+    "plan_chain_limit_reached": "You have as many chains as allowed. Delete one you do not need."
   },
   "weight": {
     "none": "No weight recorded yet",

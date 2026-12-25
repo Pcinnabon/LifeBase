@@ -7,7 +7,6 @@ from app.models.invite import AppInvite
 from app.models.planner import (
     PlanChain,
     PlanItem,
-    PlanPerson,
     PlanSettings,
     PlanSuggestion,
 )
@@ -64,7 +63,6 @@ __all__ = [
     "Locale",
     "PlanChain",
     "PlanItem",
-    "PlanPerson",
     "PlanSettings",
     "PlanSuggestion",
     "Program",

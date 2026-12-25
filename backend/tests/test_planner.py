@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.models import PlanItem, Section
 from app.models.planner import PlanKind, PlanSource
 from app.services import local_dates
-from app.services.planner import contract, items, people, preferences, reminders
+from app.services.planner import contract, items, preferences, reminders
 from app.services.planner import day as days
 from app.services.profile import set_enabled_sections
 from tests.conftest import SignedInUser
@@ -42,7 +42,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     def _set(text: str, day: date = TODAY) -> None:
         hour, minute = map(int, text.split(":"))
         now = datetime(day.year, day.month, day.day, hour, minute, tzinfo=ZoneInfo(ZONE))
-        for module in (days, items, preferences, people, contract, local_dates):
+        for module in (days, items, preferences, contract, local_dates):
             monkeypatch.setattr(module, "utc_now", lambda: now.astimezone(UTC))
 
     _set("12:00")
@@ -239,12 +239,13 @@ def test_postpone(client: TestClient, me: SignedInUser, clock: Clock) -> None:
     tomorrow = client.post(address, json={"to": "tomorrow"}, headers=me.headers).json()
     assert (tomorrow["day"], tomorrow["start"]) == (on(TOMORROW), "19:15")
     assert client.post(address, json={"to": "someday"}, headers=me.headers).json()["day"] is None
+    # The usual hours end at eleven, and any hour will do when they are over.
     clock("22:50")
-    full = client.post(address, json={"to": "later"}, headers=me.headers)
-    assert (full.status_code, code(full)) == (409, "plan_no_free_time")
-    clock("23:30")
+    night = client.post(address, json={"to": "later"}, headers=me.headers).json()
+    assert (night["day"], night["start"]) == (on(TODAY), "23:00")
+    clock("23:45")
     late = client.post(address, json={"to": "later"}, headers=me.headers)
-    assert code(late) == "plan_no_free_time"
+    assert (late.status_code, code(late)) == (409, "plan_no_free_time")
 
 
 def test_a_draft_changes_nothing_until_it_is_accepted(client: TestClient, me: SignedInUser) -> None:
@@ -269,12 +270,29 @@ def test_a_draft_changes_nothing_until_it_is_accepted(client: TestClient, me: Si
     assert [(row["title"], row["start"]) for row in plan["timed"]] == [("Due", "20:15")]
 
 
+def test_the_night_is_taken_only_when_the_usual_hours_are_full(
+    client: TestClient, me: SignedInUser
+) -> None:
+    add(client, me, "All day", day=on(TOMORROW), start="08:00", duration_min=880, kind="event")
+    for title, minutes in (("Early", 120), ("Late", 50), ("Endless", 600)):
+        add(client, me, title, day=on(TOMORROW), duration_min=minutes)
+
+    draft = client.post(f"{PLAN}/day/{TOMORROW}/draft", headers=me.headers).json()
+
+    # The late evening first, then what is left of the night.
+    assert [(row["item"]["title"], row["start"]) for row in draft["placed"]] == [
+        ("Early", "00:00"),
+        ("Late", "23:00"),
+    ]
+    assert titles(draft["left"]) == ["Endless"]
+
+
 def test_the_draft_of_a_day_that_is_over(
     client: TestClient, me: SignedInUser, clock: Clock
 ) -> None:
     past = client.post(f"{PLAN}/day/{TODAY - timedelta(days=1)}/draft", headers=me.headers)
     assert (past.status_code, code(past)) == (409, "plan_past_day")
-    clock("23:30")
+    clock("23:45")
     add(client, me, "Too late", day=on(TODAY))
     tonight = client.post(f"{PLAN}/day/{TODAY}/draft", headers=me.headers).json()
     assert (tonight["placed"], titles(tonight["left"])) == ([], ["Too late"])
@@ -596,23 +614,9 @@ def test_an_offer_at_another_time_and_declined(
 # ---- Handing over ----
 
 
-def link(client: TestClient, one: SignedInUser, two: SignedInUser) -> None:
-    """They share a watchlist, one asks, the other agrees."""
-    watchlist = client.post("/api/v1/watchlists", json={"name": "Ours"}, headers=one.headers).json()
-    token = client.post(f"/api/v1/watchlists/{watchlist['id']}/invites", headers=one.headers).json()
-    client.post(f"/api/v1/invites/{token['token']}/accept", headers=two.headers)
-    asked = client.post(
-        f"{PLAN}/people", json={"user_id": str(two.user.id)}, headers=one.headers
-    ).json()
-    assert (asked["agreed"], asked["asked_by_me"]) == (False, True)
-    agreed = client.post(f"{PLAN}/people/{one.user.id}/agree", headers=two.headers).json()
-    assert (agreed["agreed"], agreed["person"]["user_id"]) == (True, str(one.user.id))
-
-
 def test_dinner_waits_for_shopping(
     client: TestClient, me: SignedInUser, other: SignedInUser
 ) -> None:
-    link(client, me, other)
     dinner = add(client, me, "Dinner", day=on(TODAY), start="19:00", kind="event")
 
     step = add(
@@ -645,7 +649,6 @@ def test_dinner_waits_for_shopping(
 def test_the_other_person_only_answers(
     client: TestClient, me: SignedInUser, other: SignedInUser
 ) -> None:
-    link(client, me, other)
     item = add(client, me, "Trip", day=on(TODAY), assignee_id=str(other.user.id))
     address = f"{ITEMS}/{item['id']}"
 
@@ -681,48 +684,22 @@ def test_the_other_person_only_answers(
     assert read(client, other)["untimed"] == []
 
 
-def test_nobody_puts_items_into_a_strangers_plan(
-    client: TestClient, me: SignedInUser, other: SignedInUser
+def test_only_a_friend_can_be_handed_an_item(
+    client: TestClient,
+    me: SignedInUser,
+    other: SignedInUser,
+    sign_in: Callable[..., SignedInUser],
 ) -> None:
-    person = str(other.user.id)
-    stranger = client.post(f"{PLAN}/people", json={"user_id": person}, headers=me.headers)
-    assert (stranger.status_code, code(stranger)) == (404, "person_not_found")
-    for address in (f"{PLAN}/people/{person}/agree", f"{PLAN}/people/{person}"):
-        method = client.post if address.endswith("agree") else client.delete
-        missing = method(address, headers=me.headers)
-        assert (missing.status_code, code(missing)) == (404, "plan_person_not_linked")
+    """Until LifeBase has friends, only made-up accounts are friends of each other."""
+    real = sign_in("someone@example.org", username="someone_real")
+    listed = client.get(f"{PLAN}/people", headers=me.headers).json()
+    assert [row["user_id"] for row in listed["items"]] == [str(other.user.id)]
 
-    watchlist = client.post("/api/v1/watchlists", json={"name": "Ours"}, headers=me.headers).json()
-    token = client.post(f"/api/v1/watchlists/{watchlist['id']}/invites", headers=me.headers).json()
-    client.post(f"/api/v1/invites/{token['token']}/accept", headers=other.headers)
-    known = client.get(f"{PLAN}/people/known", headers=me.headers).json()
-    assert [row["user_id"] for row in known["items"]] == [person]
-    client.post(f"{PLAN}/people", json={"user_id": person}, headers=me.headers)
-    # Asked, not agreed: only the asked one may agree.
-    body = {"title": "Trip", "assignee_id": person}
-    early = client.post(ITEMS, json=body, headers=me.headers)
-    assert (early.status_code, code(early)) == (404, "plan_person_not_linked")
-    own = client.post(f"{PLAN}/people/{person}/agree", headers=me.headers)
-    assert own.status_code == 404
-    # Asking back is an answer.
-    back = client.post(
-        f"{PLAN}/people", json={"user_id": str(me.user.id)}, headers=other.headers
-    ).json()
-    assert back["agreed"] is True
-    assert client.get(f"{PLAN}/people/known", headers=me.headers).json()["total"] == 0
-
-
-def test_parting_gives_everything_back(
-    client: TestClient, me: SignedInUser, other: SignedInUser
-) -> None:
-    link(client, me, other)
-    add(client, me, "Trip", day=on(TODAY), assignee_id=str(other.user.id))
-
-    assert client.delete(f"{PLAN}/people/{me.user.id}", headers=other.headers).status_code == 204
-
-    assert client.get(f"{PLAN}/people", headers=me.headers).json()["items"] == []
-    [back] = read(client, me)["untimed"]
-    assert (back["assignee"], back["handover"]) == (None, None)
+    for giver, person in ((me, real), (real, me)):
+        body = {"title": "Trip", "assignee_id": str(person.user.id)}
+        refused = client.post(ITEMS, json=body, headers=giver.headers)
+        assert (refused.status_code, code(refused)) == (404, "person_not_found")
+    assert client.get(f"{PLAN}/people", headers=real.headers).json()["total"] == 0
 
 
 def test_steps(client: TestClient, me: SignedInUser) -> None:

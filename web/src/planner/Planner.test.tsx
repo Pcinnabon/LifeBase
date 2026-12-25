@@ -1,0 +1,632 @@
+import { onlineManager } from '@tanstack/react-query'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { hideToast } from '@/components/toastStore'
+import { demoUser, fakeApi, type FakeRoutes } from '@/test/fakeApi'
+import {
+  demoItem,
+  demoPlan,
+  demoPlanPerson,
+  demoSuggestion,
+  fakePlans,
+  PLAN_TODAY,
+  type FakePlan,
+} from '@/test/fakePlans'
+import { combine } from '@/test/fakePrograms'
+import { demoTitle } from '@/test/fakeTitles'
+import { demoWatchlist, fakeWatchlists } from '@/test/fakeWatchlists'
+import { renderRoute } from '@/test/render'
+
+afterEach(() => {
+  onlineManager.setOnline(true)
+  for (let id = 0; id < 50; id += 1) hideToast(id)
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const member = demoUser({
+  enabled_sections: ['planner', 'watchlist'],
+  completed_section_setups: ['planner', 'watchlist'],
+})
+const SATURDAY = '2026-12-26'
+
+function open(
+  plan: Partial<FakePlan> = {},
+  path = '/planner',
+  ...others: FakeRoutes[]
+) {
+  const state = demoPlan(plan)
+  const calls = fakeApi(member, combine(fakePlans(state), ...others))
+  const events = userEvent.setup()
+  const { router } = renderRoute(path)
+  return { state, calls, events, router }
+}
+
+const card = (name: string | RegExp) => screen.findByRole('button', { name })
+const byTitle = (state: FakePlan, title: string) =>
+  state.items.find((item) => item.title === title)
+
+/** A computer or a phone, by what `matchMedia` answers about the width. */
+function screenIs(wide: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query.includes('width'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+describe('the day', () => {
+  it('shows items, work and free time by the hour', async () => {
+    open({
+      items: [
+        demoItem('Dinner', {
+          day: PLAN_TODAY,
+          start: '20:00',
+          duration_min: 45,
+          kind: 'event',
+          source_section: 'storage',
+        }),
+        demoItem('Water the plants', { day: PLAN_TODAY, duration_min: 10 }),
+        demoItem('Exercises', {
+          day: PLAN_TODAY,
+          start: '08:15',
+          status: 'done',
+        }),
+      ],
+    })
+
+    const day = await screen.findByRole('heading', { name: 'By the hour' })
+    const lines = within(day.closest('section')!).getAllByRole('listitem')
+    expect(lines.map(({ textContent }) => textContent)).toEqual([
+      '08:15ExercisesErrands · 30 min',
+      '10:00Work until 19:00',
+      'Now 13:10',
+      '19:001 h freePut here: Water the plants',
+      '20:00DinnerStorage · 45 min',
+      '20:452 h 15 min free',
+    ])
+    expect(screen.getAllByText('1 of 3 done')[0]).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Without an hour' }),
+    ).toBeInTheDocument()
+  })
+
+  it('marks an item done and takes it back', async () => {
+    const { state, events } = open({
+      items: [demoItem('Dinner', { day: PLAN_TODAY, start: '20:00' })],
+    })
+
+    await events.click(await card('Done: Dinner'))
+    expect(await screen.findByText('Done')).toBeInTheDocument()
+    expect(byTitle(state, 'Dinner')?.status).toBe('done')
+
+    await events.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() =>
+      expect(byTitle(state, 'Dinner')?.status).toBe('planned'),
+    )
+  })
+
+  it('says what comes after a finished item', async () => {
+    const { state, events } = open({
+      items: [
+        demoItem('Groceries', {
+          day: PLAN_TODAY,
+          start: '19:30',
+          source_section: 'storage',
+          kind: 'event',
+        }),
+      ],
+      chains: [
+        {
+          id: 'chain',
+          after_section: 'storage',
+          after_kind: 'event',
+          section: 'expenses',
+          title: 'Scan the receipts',
+          duration_min: 10,
+          enabled: true,
+        },
+      ],
+    })
+
+    await events.click(await card('Done: Groceries'))
+
+    expect(
+      await screen.findByText('Done. Next: Scan the receipts'),
+    ).toBeInTheDocument()
+    expect(await card(/^Scan the receipts/)).toBeInTheDocument()
+
+    await events.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(state.items).toHaveLength(1))
+  })
+
+  it('asks about what is over, one item at a time', async () => {
+    const { state, events } = open({
+      items: [
+        demoItem('Fetch the parcel', { day: '2026-12-24', start: '18:30' }),
+        demoItem('Call the garage', { day: PLAN_TODAY, start: '12:00' }),
+      ],
+    })
+
+    const question = await screen.findByRole('heading', {
+      name: 'Is it done? Call the garage',
+    })
+    const block = within(question.closest('section')!)
+    expect(
+      block.getByText('Today, 12:00 · 1 more after it'),
+    ).toBeInTheDocument()
+    await events.click(block.getByRole('button', { name: 'Later today' }))
+
+    expect(await screen.findByText('Moved to today, 19:15')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Is it done? Fetch the parcel',
+      }),
+    ).toBeInTheDocument()
+    await events.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    await waitFor(() =>
+      expect(byTitle(state, 'Fetch the parcel')?.day).toBe(SATURDAY),
+    )
+    await waitFor(() =>
+      expect(screen.queryByText(/^Is it done/)).not.toBeInTheDocument(),
+    )
+  })
+
+  it('leads to the section that marks an item done itself', async () => {
+    open({
+      items: [
+        demoItem('Strength', {
+          source_section: 'workouts',
+          day: PLAN_TODAY,
+          start: '19:30',
+          fixed_day: true,
+          editable: false,
+          completion: 'section',
+          link: '/workouts',
+        }),
+      ],
+    })
+
+    expect(
+      await screen.findByRole('link', { name: 'Open: Strength' }),
+    ).toHaveAttribute('href', '/workouts')
+    expect(
+      screen.queryByRole('button', { name: 'Done: Strength' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('puts an item into free time with one tap', async () => {
+    const { state, events } = open({ items: [demoItem('Tidy the wardrobe')] })
+
+    await events.click(await card('Put here: Tidy the wardrobe'))
+
+    expect(await screen.findByText('Moved to today, 19:15')).toBeInTheDocument()
+    expect(byTitle(state, 'Tidy the wardrobe')).toMatchObject({
+      day: PLAN_TODAY,
+      start: '19:15',
+    })
+    await events.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() =>
+      expect(byTitle(state, 'Tidy the wardrobe')?.day).toBeNull(),
+    )
+  })
+
+  it('takes or refuses what a section offers', async () => {
+    const { state, events } = open({
+      suggestions: [
+        demoSuggestion('A trip to the market', {
+          day: SATURDAY,
+          start: '15:00',
+          note: 'Milk runs out',
+        }),
+        demoSuggestion('Check the dates'),
+      ],
+    })
+
+    const [offer] = await screen.findAllByRole('button', {
+      name: 'Add to the plan',
+    })
+    expect(
+      screen.getByText('Storage · tomorrow · 15:00 · 45 min'),
+    ).toBeInTheDocument()
+    await events.click(offer)
+    await waitFor(() =>
+      expect(screen.queryByText('Milk runs out')).not.toBeInTheDocument(),
+    )
+    expect(byTitle(state, 'A trip to the market')?.start).toBe('15:00')
+
+    await events.click(screen.getByRole('button', { name: 'No, thanks' }))
+    await waitFor(() =>
+      expect(screen.queryByText('Check the dates')).not.toBeInTheDocument(),
+    )
+    expect(state.items).toHaveLength(1)
+  })
+
+  it('arranges the day only when the draft is accepted', async () => {
+    const { state, events } = open({
+      items: [
+        demoItem('Plants', { day: PLAN_TODAY, duration_min: 15 }),
+        demoItem('Statement', { day: PLAN_TODAY, duration_min: 15 }),
+        demoItem('Endless', { day: PLAN_TODAY, duration_min: 700 }),
+      ],
+    })
+
+    await events.click(await card('Arrange by the hour'))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(await sheet.findByText('Did not fit: Endless')).toBeInTheDocument()
+    expect(byTitle(state, 'Plants')?.start).toBeNull()
+    await events.click(sheet.getByText('19:45 · Statement'))
+    await events.click(sheet.getByRole('button', { name: 'Accept' }))
+
+    await waitFor(() => expect(byTitle(state, 'Plants')?.start).toBe('19:15'))
+    expect(byTitle(state, 'Statement')?.start).toBeNull()
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('goes to another day of the week and back', async () => {
+    const { events, router } = open({
+      items: [demoItem('Tires', { day: SATURDAY, start: '12:00' })],
+    })
+
+    await events.click(
+      (await screen.findAllByRole('link', { name: 'December 26' }))[0],
+    )
+    expect(router.state.location.search).toBe(`?day=${SATURDAY}`)
+    expect(await card(/^Tires/)).toBeInTheDocument()
+    await events.click(screen.getAllByRole('link', { name: 'To today' })[0])
+    expect(await screen.findByText('Now 13:10')).toBeInTheDocument()
+  })
+})
+
+describe('one item', () => {
+  const alex = demoPlanPerson('Alex', 'alex_demo')
+  const people = [alex]
+
+  it('gets a step for another person, due before it starts', async () => {
+    const { state, events } = open({
+      people,
+      items: [demoItem('Dinner', { day: PLAN_TODAY, start: '20:00' })],
+    })
+
+    await events.click(await card(/^Dinner/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.click(
+      sheet.getByRole('button', { name: 'Add a step before it' }),
+    )
+    await events.click(sheet.getByRole('button', { name: 'Add the step' }))
+    expect(sheet.getByText('Say what to do')).toBeInTheDocument()
+    await events.type(
+      sheet.getByLabelText('What has to be done first'),
+      'Buy cream',
+    )
+    await events.click(sheet.getByRole('button', { name: 'Alex' }))
+    await events.click(sheet.getByRole('button', { name: 'Add the step' }))
+
+    expect(await sheet.findByText('Alex · to do')).toBeInTheDocument()
+    expect(byTitle(state, 'Buy cream')).toMatchObject({
+      handover: 'given',
+      due_before_min: 60,
+    })
+    await events.click(sheet.getByRole('button', { name: 'Close' }))
+    expect(await card(/Dinner.*waits for: Buy cream/)).toBeInTheDocument()
+    expect(
+      await card(/Buy cream.*done by Alex.*until 19:00/),
+    ).toBeInTheDocument()
+  })
+
+  it('is handed to a person and shown apart', async () => {
+    const { state, events } = open({
+      people,
+      items: [demoItem('Dinner', { day: PLAN_TODAY, start: '20:00' })],
+    })
+
+    await events.click(await card(/^Dinner/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.click(sheet.getByRole('button', { name: /^Who does it/ }))
+    await events.click(sheet.getByRole('button', { name: 'Alex' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Done by others' }),
+    ).toBeInTheDocument()
+    expect(byTitle(state, 'Dinner')?.assignee?.display_name).toBe('Alex')
+  })
+
+  it('of another person can be taken or given back', async () => {
+    const { calls, events } = open({
+      items: [
+        demoItem('Buy cream', {
+          day: PLAN_TODAY,
+          mine: false,
+          owner: alex,
+          handover: 'given',
+          editable: false,
+        }),
+      ],
+    })
+
+    await events.click(await card(/^Buy cream.*from Alex/))
+    let sheet = within(await screen.findByRole('dialog'))
+    expect(
+      sheet.queryByRole('button', { name: 'Tomorrow' }),
+    ).not.toBeInTheDocument()
+    await events.click(sheet.getByRole('button', { name: 'I will do it' }))
+    expect(await screen.findByText('It is yours now')).toBeInTheDocument()
+
+    await events.click(await card(/^Buy cream/))
+    sheet = within(await screen.findByRole('dialog'))
+    await events.click(sheet.getByRole('button', { name: 'I cannot do it' }))
+    await events.type(sheet.getByLabelText('Why (optional)'), 'At work')
+    await events.click(sheet.getByRole('button', { name: 'Give it back' }))
+
+    expect(await screen.findByText('Given back')).toBeInTheDocument()
+    expect(calls.at(-1)?.path).toContain('/plan/')
+    expect(calls.map(({ body }) => body)).toContainEqual({
+      take: false,
+      note: 'At work',
+    })
+    await waitFor(() =>
+      expect(screen.queryByText('Buy cream')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('can wait for some day, be skipped or deleted', async () => {
+    const { state, events } = open({
+      items: ['Wardrobe', 'Garage', 'Attic'].map((title) =>
+        demoItem(title, { day: PLAN_TODAY }),
+      ),
+    })
+    const press = async (title: string, name: string) => {
+      await events.click(await card(new RegExp(`^${title}`)))
+      const sheet = within(await screen.findByRole('dialog'))
+      await events.click(sheet.getByRole('button', { name }))
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      )
+    }
+
+    await press('Wardrobe', 'Some day')
+    await press('Garage', 'Not this time')
+    await press('Attic', 'Delete')
+
+    expect(byTitle(state, 'Wardrobe')?.day).toBeNull()
+    expect(byTitle(state, 'Garage')?.status).toBe('skipped')
+    expect(byTitle(state, 'Attic')).toBeUndefined()
+  })
+})
+
+describe('adding and changing', () => {
+  it('adds an errand at any hour, the night too', async () => {
+    const { state, events, router } = open({}, `/planner/add?day=${PLAN_TODAY}`)
+
+    await events.click(await card('Add to the plan'))
+    expect(screen.getByText('Say what to do')).toBeInTheDocument()
+    await events.type(screen.getByLabelText('What to do'), 'Meet the train')
+    await events.type(screen.getByLabelText('Hour'), '03:30')
+    await events.click(screen.getByRole('button', { name: 'Event' }))
+    await events.click(screen.getByRole('button', { name: '1 h' }))
+    await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/planner'))
+    expect(byTitle(state, 'Meet the train')).toMatchObject({
+      kind: 'event',
+      day: PLAN_TODAY,
+      start: '03:30',
+      duration_min: 60,
+    })
+  })
+
+  it('needs a day for an hour', async () => {
+    const { calls, events } = open({}, '/planner/add')
+
+    await events.type(await screen.findByLabelText('What to do'), 'Call')
+    await events.type(screen.getByLabelText('Hour'), '12:00')
+    await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
+
+    expect(screen.getByText('An hour needs a day')).toBeInTheDocument()
+    expect(calls.some(({ method }) => method === 'POST')).toBe(false)
+  })
+
+  it('puts a movie of a watchlist into the evening', async () => {
+    const list = demoWatchlist('Weekend')
+    const film = demoTitle(list.id, 'Rivers')
+    const { state, events } = open(
+      { titles: { [film.id]: 'Rivers' } },
+      `/planner/add?day=${PLAN_TODAY}`,
+      fakeWatchlists([list], { titles: [film] }),
+    )
+
+    await events.click(await card('A movie'))
+    await events.click(await screen.findByText('Rivers'))
+    await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
+
+    await waitFor(() =>
+      expect(byTitle(state, 'Rivers')).toMatchObject({
+        source_section: 'watchlist',
+        day: PLAN_TODAY,
+        start: '21:00',
+      }),
+    )
+  })
+
+  it('changes only the time of an item of another section', async () => {
+    const workout = demoItem('Strength', {
+      source_section: 'workouts',
+      day: PLAN_TODAY,
+      start: '19:30',
+      fixed_day: true,
+      editable: false,
+      completion: 'section',
+    })
+    const { calls, events, router } = open(
+      { items: [workout] },
+      `/planner/items/${workout.id}`,
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Strength' }),
+    ).toBeInTheDocument()
+    const hour = await screen.findByLabelText('Hour')
+    expect(screen.queryByLabelText('What to do')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Day')).not.toBeInTheDocument()
+    await events.clear(hour)
+    await events.type(hour, '20:30')
+    await events.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/planner'))
+    expect(workout.start).toBe('20:30')
+    const sent = calls.find(({ method }) => method === 'PATCH')?.body
+    expect(sent).not.toHaveProperty('title')
+    expect(sent).not.toHaveProperty('day')
+  })
+})
+
+describe('the calendar', () => {
+  const items = [
+    demoItem('Tires', { day: SATURDAY, start: '12:00' }),
+    demoItem('Night train', { day: SATURDAY, start: '02:00' }),
+    demoItem('Plants', { day: SATURDAY }),
+  ]
+
+  it('shows a month and the chosen day', async () => {
+    const { events, router } = open({ items }, '/planner/calendar')
+
+    await events.click(
+      await screen.findByRole('link', { name: 'December 26, 3 items' }),
+    )
+    expect(await card(/^Tires/)).toBeInTheDocument()
+    await events.click(screen.getByRole('link', { name: 'The next month' }))
+    expect(
+      await screen.findByRole('heading', { name: 'January 2027' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.search).toContain('day=2027-01-01')
+  })
+
+  it('lists the days of a week on a phone', async () => {
+    screenIs(false)
+    open({ items }, `/planner/calendar?view=week&day=${PLAN_TODAY}`)
+
+    expect(await card(/^Tires/)).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Open the day' })).toHaveLength(
+      7,
+    )
+  })
+
+  it('shows a week by the hour on a computer', async () => {
+    screenIs(true)
+    const { events } = open(
+      { items },
+      `/planner/calendar?view=week&day=${PLAN_TODAY}`,
+    )
+
+    const lane = within(
+      await screen.findByRole('group', { name: 'By the hour, December 26' }),
+    )
+    // The night is shown because something stands there.
+    expect(lane.getByRole('button', { name: /Night train/ })).toHaveStyle({
+      top: '0px',
+    })
+    expect(lane.queryByRole('button', { name: /Plants/ })).toBeNull()
+    await events.click(lane.getByRole('button', { name: /Tires/ }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+describe('some day', () => {
+  it('lists what has no day', async () => {
+    const { events } = open(
+      { items: [demoItem('Wardrobe')] },
+      '/planner/someday',
+    )
+
+    await events.click(await card('Done: Wardrobe'))
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing waits here' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('the settings', () => {
+  it('save the hours, midnight included', async () => {
+    const { state, events } = open({}, '/planner/settings')
+
+    const [end] = await screen.findAllByLabelText('until')
+    await events.clear(end)
+    await events.type(end, '00:00')
+    await events.click(screen.getByRole('button', { name: 'Sat' }))
+    await events.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('The hours are saved')).toBeInTheDocument()
+    expect(state.hours.day_end).toBe('24:00')
+    expect(state.hours.work_days).toContain(6)
+
+    const [begin] = screen.getAllByLabelText('Work from')
+    await events.clear(begin)
+    await events.type(begin, '20:00')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The end has to be later than the start',
+    )
+  })
+
+  it('keep what follows what', async () => {
+    const { state, events } = open({}, '/planner/settings')
+
+    await events.click(await card('Add a pair'))
+    let sheet = within(await screen.findByRole('dialog'))
+    await events.selectOptions(
+      sheet.getByLabelText('When this is done'),
+      'Storage',
+    )
+    await events.type(sheet.getByLabelText('Then do'), 'Scan the receipts')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await events.click(
+      await screen.findByRole('switch', { name: 'Use it: Scan the receipts' }),
+    )
+    await waitFor(() => expect(state.chains[0].enabled).toBe(false))
+
+    await events.click(await card(/^Scan the receipts/))
+    sheet = within(await screen.findByRole('dialog'))
+    await events.click(sheet.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(state.chains).toEqual([]))
+  })
+
+  it('list the friends who can help', async () => {
+    const { state } = open(
+      { people: [demoPlanPerson('Alex', 'alex_demo')] },
+      '/planner/settings',
+    )
+    expect(state.people).toHaveLength(1)
+    expect(await screen.findByText('@alex_demo')).toBeInTheDocument()
+  })
+})
+
+describe('Today', () => {
+  it('shows the progress and what comes next', async () => {
+    open(
+      {
+        items: [
+          demoItem('Exercises', {
+            day: PLAN_TODAY,
+            start: '08:15',
+            status: 'done',
+          }),
+          demoItem('Dinner', { day: PLAN_TODAY, start: '20:00' }),
+        ],
+      },
+      '/',
+      fakeWatchlists([]),
+    )
+
+    const row = await screen.findByRole('link', { name: /^Day plan ?20:00/ })
+    expect(row).toHaveAttribute('href', '/planner')
+    expect(row).toHaveTextContent('20:00 · Dinner')
+    expect(row).toHaveTextContent('1 of 2')
+    // Something is left: it is not "all done" yet.
+    await waitFor(() =>
+      expect(screen.queryByText('All done for today')).not.toBeInTheDocument(),
+    )
+  })
+})

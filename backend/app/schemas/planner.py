@@ -19,7 +19,6 @@ from app.models.planner import (
     PlanImportance,
     PlanItem,
     PlanKind,
-    PlanPerson,
     PlanPlace,
     PlanSettings,
     PlanSource,
@@ -202,9 +201,7 @@ class PlanItemCreate(BaseModel):
     due_before_min: Duration | None = Field(
         default=None, description="A step: due this long before the parent starts."
     )
-    assignee_id: uuid.UUID | None = Field(
-        default=None, description="Hand it to a person who agreed to that."
-    )
+    assignee_id: uuid.UUID | None = Field(default=None, description="Hand it to a friend.")
 
     @model_validator(mode="after")
     def _start_needs_a_day(self) -> Self:
@@ -486,32 +483,5 @@ class PlanChainPage(PageInfo):
     items: list[PlanChainResponse]
 
 
-class PlanLink(BaseModel):
-    """A person you may hand items to, or a question about it that waits."""
-
-    person: PlanPersonBrief
-    agreed: bool
-    asked_by_me: bool
-
-    @classmethod
-    def of(cls, row: PlanPerson, viewer: User) -> Self:
-        mine = row.user_id == viewer.id
-        return cls(
-            person=PlanPersonBrief.of(row.person if mine else row.asker),
-            agreed=row.accepted_at is not None,
-            asked_by_me=mine,
-        )
-
-
-class PlanLinkPage(PageInfo):
-    items: list[PlanLink]
-
-
 class PlanPersonPage(PageInfo):
     items: list[PlanPersonBrief]
-
-
-class PlanLinkCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    user_id: uuid.UUID

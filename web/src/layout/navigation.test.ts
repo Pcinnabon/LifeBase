@@ -6,6 +6,7 @@ describe('navigation', () => {
   it('shows Today, every section, the section catalogue and the profile by default', () => {
     expect(navItems().map((item) => item.path)).toEqual([
       '/',
+      '/planner',
       '/watchlist',
       '/workouts',
       '/health',

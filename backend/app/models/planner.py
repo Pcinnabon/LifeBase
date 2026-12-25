@@ -275,22 +275,3 @@ class PlanSettings(Timestamps, Base):
     work_end: Mapped[int] = mapped_column(Integer, default=19 * 60)
     # ISO weekdays (1 = Monday); empty for no working days.
     work_days: Mapped[list[int]] = mapped_column(JSON, default=lambda: [1, 2, 3, 4, 5])
-
-
-class PlanPerson(UUIDPrimaryKey, Timestamps, Base):
-    """Two members who may hand items to each other. One asks, the other agrees; until
-    then nobody can put anything into the other's plan."""
-
-    __tablename__ = "plan_people"
-    __table_args__ = (
-        UniqueConstraint("user_id", "person_id"),
-        Index("ix_plan_people_person_id", "person_id"),
-        CheckConstraint("user_id <> person_id", name="plan_person_is_another"),
-    )
-
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    person_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
-
-    asker: Mapped[User] = relationship(foreign_keys=[user_id], lazy="joined")
-    person: Mapped[User] = relationship(foreign_keys=[person_id], lazy="joined")

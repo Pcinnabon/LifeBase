@@ -2,6 +2,8 @@
 import type { resources } from './index'
 // The texts of the Health section, loaded with its pages (src/health/texts.ts).
 import type health from '../locales/en/health.json'
+// The texts of the Planner section, loaded with its pages (src/planner/texts.ts).
+import type planner from '../locales/en/planner.json'
 // The design system showcase's own texts (src/showcase/), a separate namespace.
 import type showcase from '../showcase/locales/en/showcase.json'
 // The texts of the Watchlists section, loaded with its pages (src/watchlist/texts.ts).
@@ -14,6 +16,7 @@ declare module 'i18next' {
     defaultNS: 'translation'
     resources: (typeof resources)['en'] & {
       health: typeof health
+      planner: typeof planner
       showcase: typeof showcase
       watchlist: typeof watchlist
       workouts: typeof workouts

@@ -8464,7 +8464,7 @@
             }
           },
           "404": {
-            "description": "Codes: plan_item_not_found, plan_person_not_linked",
+            "description": "Codes: plan_item_not_found, person_not_found",
             "content": {
               "application/json": {
                 "schema": {
@@ -8755,7 +8755,7 @@
             }
           },
           "404": {
-            "description": "Codes: plan_item_not_found, plan_person_not_linked",
+            "description": "Codes: plan_item_not_found, person_not_found",
             "content": {
               "application/json": {
                 "schema": {
@@ -10068,195 +10068,8 @@
           "planner"
         ],
         "summary": "List People",
-        "description": "People you may hand items to, and questions about it that wait.",
+        "description": "Friends you may hand items to.",
         "operationId": "list_plan_people",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "description": "How many items to return.",
-              "default": 50,
-              "title": "Limit"
-            },
-            "description": "How many items to return."
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "How many items to skip.",
-              "default": 0,
-              "title": "Offset"
-            },
-            "description": "How many items to skip."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanLinkPage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "planner"
-        ],
-        "summary": "Ask Person",
-        "description": "Ask a person you know to exchange items. They can hand items to you too.",
-        "operationId": "ask_plan_person",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PlanLinkCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanLink"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Codes: person_not_found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/plan/people/known": {
-      "get": {
-        "tags": [
-          "planner"
-        ],
-        "summary": "List Known People",
-        "description": "People you know and have not asked yet.",
-        "operationId": "list_known_plan_people",
         "security": [
           {
             "APIKeyCookie": []
@@ -10337,182 +10150,6 @@
           },
           "403": {
             "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/plan/people/{person_id}/agree": {
-      "post": {
-        "tags": [
-          "planner"
-        ],
-        "summary": "Agree Person",
-        "operationId": "agree_plan_person",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "person_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Person Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanLink"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Codes: plan_person_not_linked",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/plan/people/{person_id}": {
-      "delete": {
-        "tags": [
-          "planner"
-        ],
-        "summary": "Part Person",
-        "description": "Decline the question or end the exchange. Open items go back to their owners.",
-        "operationId": "part_plan_person",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "person_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Person Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Codes: plan_person_not_linked",
             "content": {
               "application/json": {
                 "schema": {
@@ -11360,8 +10997,7 @@
           "plan_no_free_time",
           "plan_past_day",
           "plan_suggestion_not_found",
-          "plan_chain_limit_reached",
-          "plan_person_not_linked"
+          "plan_chain_limit_reached"
         ],
         "title": "ErrorCode",
         "description": "All error codes the API can return. Clients keep a translation for each."
@@ -13277,7 +12913,7 @@
               }
             ],
             "title": "Assignee Id",
-            "description": "Hand it to a person who agreed to that."
+            "description": "Hand it to a friend."
           }
         },
         "additionalProperties": false,
@@ -13694,76 +13330,6 @@
           "reminder"
         ],
         "title": "PlanKind"
-      },
-      "PlanLink": {
-        "properties": {
-          "person": {
-            "$ref": "#/components/schemas/PlanPersonBrief"
-          },
-          "agreed": {
-            "type": "boolean",
-            "title": "Agreed"
-          },
-          "asked_by_me": {
-            "type": "boolean",
-            "title": "Asked By Me"
-          }
-        },
-        "type": "object",
-        "required": [
-          "person",
-          "agreed",
-          "asked_by_me"
-        ],
-        "title": "PlanLink",
-        "description": "A person you may hand items to, or a question about it that waits."
-      },
-      "PlanLinkCreate": {
-        "properties": {
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "user_id"
-        ],
-        "title": "PlanLinkCreate"
-      },
-      "PlanLinkPage": {
-        "properties": {
-          "total": {
-            "type": "integer",
-            "title": "Total",
-            "description": "How many items there are in all pages together."
-          },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
-          },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PlanLink"
-            },
-            "type": "array",
-            "title": "Items"
-          }
-        },
-        "type": "object",
-        "required": [
-          "total",
-          "limit",
-          "offset",
-          "items"
-        ],
-        "title": "PlanLinkPage"
       },
       "PlanPersonBrief": {
         "properties": {

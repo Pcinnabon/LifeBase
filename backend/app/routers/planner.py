@@ -33,9 +33,6 @@ from app.schemas.planner import (
     PlanItemPage,
     PlanItemResponse,
     PlanItemUpdate,
-    PlanLink,
-    PlanLinkCreate,
-    PlanLinkPage,
     PlanPersonBrief,
     PlanPersonPage,
     PlanPostpone,
@@ -82,8 +79,7 @@ PROBLEMS: dict[type[Exception], tuple[int, ErrorCode]] = {
     days.PastDayError: (409, ErrorCode.PLAN_PAST_DAY),
     days.LongPeriodError: (422, ErrorCode.VALIDATION_ERROR),
     preferences.ChainLimitError: (409, ErrorCode.PLAN_CHAIN_LIMIT_REACHED),
-    people.PersonNotLinkedError: (404, ErrorCode.PLAN_PERSON_NOT_LINKED),
-    people.PersonNotKnownError: (404, ErrorCode.PERSON_NOT_FOUND),
+    people.NotAFriendError: (404, ErrorCode.PERSON_NOT_FOUND),
 }
 
 
@@ -198,7 +194,7 @@ def list_someday(user: CurrentUser, page: Pagination, db: Db) -> PlanItemPage:
     status_code=201,
     operation_id="create_plan_item",
     responses={
-        **_errors(404, ErrorCode.PLAN_ITEM_NOT_FOUND, ErrorCode.PLAN_PERSON_NOT_LINKED),
+        **_errors(404, ErrorCode.PLAN_ITEM_NOT_FOUND, ErrorCode.PERSON_NOT_FOUND),
         **_errors(409, ErrorCode.PLAN_ITEM_LIMIT_REACHED, ErrorCode.PLAN_STEP_OF_STEP),
         **NOT_OWNER,
     },
@@ -259,7 +255,7 @@ def get_item(item_id: uuid.UUID, user: CurrentUser, db: Db) -> PlanItemResponse:
     response_model=PlanItemResponse,
     operation_id="update_plan_item",
     responses={
-        **_errors(404, ErrorCode.PLAN_ITEM_NOT_FOUND, ErrorCode.PLAN_PERSON_NOT_LINKED),
+        **_errors(404, ErrorCode.PLAN_ITEM_NOT_FOUND, ErrorCode.PERSON_NOT_FOUND),
         **NOT_OWNER,
         **_errors(409, ErrorCode.PLAN_FIELD_NOT_EDITABLE, ErrorCode.PLAN_DAY_FIXED),
     },
@@ -506,70 +502,13 @@ def delete_chain(chain_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
 # ---- People ----
 
 
-@router.get("/people", response_model=PlanLinkPage, operation_id="list_plan_people")
-def list_people(user: CurrentUser, page: Pagination, db: Db) -> PlanLinkPage:
-    """People you may hand items to, and questions about it that wait."""
-    rows, total = people.list_links(db, user, limit=page.limit, offset=page.offset)
-    return PlanLinkPage(
-        items=[PlanLink.of(row, user) for row in rows],
-        total=total,
-        limit=page.limit,
-        offset=page.offset,
-    )
-
-
-@router.get("/people/known", response_model=PlanPersonPage, operation_id="list_known_plan_people")
-def list_known_people(user: CurrentUser, page: Pagination, db: Db) -> PlanPersonPage:
-    """People you know and have not asked yet."""
-    rows, total = people.list_known(db, user, limit=page.limit, offset=page.offset)
+@router.get("/people", response_model=PlanPersonPage, operation_id="list_plan_people")
+def list_people(user: CurrentUser, page: Pagination, db: Db) -> PlanPersonPage:
+    """Friends you may hand items to."""
+    rows, total = people.list_friends(db, user, limit=page.limit, offset=page.offset)
     return PlanPersonPage(
         items=[PlanPersonBrief.of(row) for row in rows],
         total=total,
         limit=page.limit,
         offset=page.offset,
     )
-
-
-@router.post(
-    "/people",
-    response_model=PlanLink,
-    status_code=201,
-    operation_id="ask_plan_person",
-    responses=_errors(404, ErrorCode.PERSON_NOT_FOUND),
-)
-def ask_person(body: PlanLinkCreate, user: CurrentUser, db: Db) -> PlanLink:
-    """Ask a person you know to exchange items. They can hand items to you too."""
-    with telling:
-        row = people.ask(db, user, body.user_id)
-    db.commit()
-    return PlanLink.of(row, user)
-
-
-NOT_LINKED = _errors(404, ErrorCode.PLAN_PERSON_NOT_LINKED)
-
-
-@router.post(
-    "/people/{person_id}/agree",
-    response_model=PlanLink,
-    operation_id="agree_plan_person",
-    responses=NOT_LINKED,
-)
-def agree_person(person_id: uuid.UUID, user: CurrentUser, db: Db) -> PlanLink:
-    with telling:
-        row = people.agree(db, user, person_id)
-    db.commit()
-    return PlanLink.of(row, user)
-
-
-@router.delete(
-    "/people/{person_id}",
-    status_code=204,
-    operation_id="part_plan_person",
-    responses=NOT_LINKED,
-)
-def part_person(person_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
-    """Decline the question or end the exchange. Open items go back to their owners."""
-    with telling:
-        people.part(db, user, person_id)
-    db.commit()
-    return Response(status_code=204)

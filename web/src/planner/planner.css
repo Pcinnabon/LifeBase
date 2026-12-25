@@ -1,0 +1,304 @@
+/* The plan of the day: every item in the colours of the section it came from. */
+[data-source] {
+  --fill: var(--label-gray-container);
+  --on-fill: var(--on-label-gray-container);
+}
+[data-source='workouts'] {
+  --fill: var(--workouts-container);
+  --on-fill: var(--on-workouts-container);
+}
+[data-source='watchlist'] {
+  --fill: var(--watchlist-container);
+  --on-fill: var(--on-watchlist-container);
+}
+[data-source='health'] {
+  --fill: var(--health-container);
+  --on-fill: var(--on-health-container);
+}
+[data-source='expenses'] {
+  --fill: var(--label-purple-container);
+  --on-fill: var(--on-label-purple-container);
+}
+[data-source='storage'] {
+  --fill: var(--label-orange-container);
+  --on-fill: var(--on-label-orange-container);
+}
+[data-source='errands'] {
+  --fill: var(--label-green-container);
+  --on-fill: var(--on-label-green-container);
+}
+
+.plan-card {
+  display: flex;
+  align-items: stretch;
+  min-height: 52px;
+  border-radius: var(--shape-element);
+  border-left: 4px solid var(--on-fill);
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.plan-card[data-over] {
+  opacity: 0.62;
+}
+.plan-card[data-over] b {
+  text-decoration: line-through;
+}
+.plan-card > button:first-child {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 4px 10px 12px;
+  text-align: left;
+}
+.plan-card b {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.plan-card small {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.plan-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+}
+.plan-tick > span {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.plan-tick[aria-pressed='true'] > span {
+  background: var(--on-fill);
+  color: var(--fill);
+  border-color: var(--on-fill);
+}
+.plan-card button:focus-visible,
+.plan-card a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--shape-element);
+}
+
+/* The hours of a day, from top to bottom. */
+.plan-line {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 6px 10px;
+}
+.plan-line > li {
+  display: contents;
+}
+.plan-line time {
+  padding-top: 13px;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 1.5px dashed var(--outline);
+  border-radius: var(--shape-element);
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}
+.plan-work {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: var(--shape-element);
+  background: var(--surface-variant);
+  color: var(--on-surface-variant);
+  font-weight: 500;
+}
+.plan-line > .plan-now {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  color: var(--error);
+  font-size: 14px;
+  font-weight: 600;
+}
+.plan-now::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: currentColor;
+}
+
+/* The days of a week over the plan of one. */
+.plan-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.plan-week a {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 0 8px;
+  border-radius: var(--shape-element);
+  font-weight: 600;
+  line-height: 20px;
+}
+.plan-week small {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  font-weight: 400;
+}
+.plan-week i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.plan-week [data-busy] i {
+  background: var(--outline);
+}
+.plan-week [aria-current='date'] {
+  color: var(--on-tone-container);
+}
+.plan-week [aria-current='page'],
+.plan-week [aria-current='page'] small {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.plan-week [aria-current='page'][data-busy] i {
+  background: var(--on-tone);
+}
+.plan-week a:focus-visible,
+.plan-month a:focus-visible,
+.plan-lane a:focus-visible,
+.plan-lane button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A month: the day and what is in it. */
+.plan-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.plan-month > small {
+  padding: 4px 0;
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+.plan-month a {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 5px;
+  min-height: 52px;
+  padding: 6px 2px;
+  border-radius: var(--shape-element);
+  font-weight: 600;
+}
+.plan-month a[data-outside] {
+  opacity: 0.45;
+}
+.plan-month a[aria-current='date'] {
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.plan-month a[aria-pressed='true'],
+.plan-month a[data-chosen] {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.plan-dots {
+  display: flex;
+  gap: 3px;
+}
+.plan-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--on-fill);
+}
+[data-chosen] .plan-dots i {
+  background: var(--on-tone);
+}
+
+/* A week by the hour, on a wide screen. */
+.plan-grid {
+  display: grid;
+  grid-template-columns: 44px repeat(7, minmax(0, 1fr));
+  gap: 0 6px;
+}
+.plan-grid > header {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding-bottom: 8px;
+}
+.plan-grid > header > a {
+  padding: 6px 0;
+  border-radius: var(--shape-element);
+  font-weight: 600;
+  text-align: center;
+}
+.plan-grid > header > a[aria-current='date'] {
+  background: var(--tone);
+  color: var(--on-tone);
+}
+.plan-hours {
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-hours span {
+  display: block;
+  height: var(--hour);
+}
+.plan-lane {
+  position: relative;
+  background: repeating-linear-gradient(
+    var(--outline-variant) 0 1px,
+    transparent 1px var(--hour)
+  );
+}
+.plan-lane > span {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: 3px;
+  background: var(--surface-variant);
+  opacity: 0.7;
+}
+.plan-chip {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 3px 6px;
+  border-left: 3px solid var(--on-fill);
+  border-radius: 3px;
+  background: var(--fill);
+  color: var(--on-fill);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: left;
+}
+.plan-chip[data-over] {
+  opacity: 0.62;
+  text-decoration: line-through;
+}
+.plan-lane > .plan-chip {
+  position: absolute;
+  inset-inline: 0;
+}

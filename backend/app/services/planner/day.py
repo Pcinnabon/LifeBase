@@ -161,11 +161,26 @@ def _candidate(item: PlanItem, day: date, today: bool = True) -> Candidate:
 
 
 def _hours(settings: PlanSettings, day: date, today: date, now: int) -> tuple[int, int] | None:
-    """The part of a day that can still be planned."""
+    """The part of the usual hours of a day that can still be planned."""
     if day < today:
         return None
     first = max(settings.day_start, now) if day == today else settings.day_start
     return (first, settings.day_end) if first < settings.day_end else None
+
+
+def _ranges(settings: PlanSettings, day: date, today: date, now: int) -> list[tuple[int, int]]:
+    """Where to look for room, one after another: the usual hours, the late evening, and
+    any hour at all. The usual hours are a wish, not a border."""
+    if day < today:
+        return []
+    first = now if day == today else 0
+    late = max(settings.day_start, first)
+    usual = _hours(settings, day, today, now)
+    return [
+        *([usual] if usual else []),
+        *([(late, MINUTES_IN_DAY)] if late < MINUTES_IN_DAY else []),
+        *([(first, MINUTES_IN_DAY)] if first < late else []),
+    ]
 
 
 def _questions(session: Session, user: User, today: date, now: datetime) -> list[PlanItem]:
@@ -281,7 +296,6 @@ def draft_day(session: Session, user: User, day: date) -> Draft:
     the draft with `apply_draft`."""
     today, now = local(user, utc_now())
     settings = get_settings_of(session, user)
-    hours = _hours(settings, day, today, now)
     if day < today:
         raise PastDayError
     sync_sections(session, user, day, day)
@@ -304,8 +318,16 @@ def draft_day(session: Session, user: User, day: date) -> Draft:
     candidates += [_candidate(item, day, today=False) for item in soon]
     placed: list[Placement] = []
     left = list(by_id)
-    if hours is not None:
-        placed, left = arrange(candidates, _busy(user, items, work_of(settings, day)), *hours)
+    busy = _busy(user, items, work_of(settings, day))
+    for hours in _ranges(settings, day, today, now):
+        rest = [one for one in candidates if one.id in left]
+        found, left = arrange(rest, busy, *hours)
+        placed += found
+        by_candidate = {one.id: one for one in rest}
+        for one in found:
+            what = by_candidate[one.id]
+            busy.append(Span(one.start, one.start + what.duration, what.place))
+    placed.sort(key=lambda one: one.start)
     return Draft(
         placed=[(by_id[one.id], one.start) for one in placed],
         left=[by_id[item_id] for item_id in left],
@@ -324,16 +346,20 @@ def postpone(session: Session, user: User, item: PlanItem, to: PostponeTo) -> No
     if item.fixed_day and item.day != today:
         raise DayFixedError
     settings = get_settings_of(session, user)
-    hours = _hours(settings, today, today, now)
     items = items_between(session, user, today, today)
     busy = _busy(user, items, work_of(settings, today), skip=item.id)
     # Its part of the day may be over: any hour will do.
     one = _candidate(item, today)
-    free = None
-    if hours is not None:
-        free = slot_for(one, busy, *hours)
-        if free is None:
-            free = slot_for(replace(one, window=PlanWindow.ANY), busy, *hours)
+    anytime = replace(one, window=PlanWindow.ANY)
+    free = next(
+        (
+            start
+            for hours in _ranges(settings, today, today, now)
+            for start in (slot_for(one, busy, *hours), slot_for(anytime, busy, *hours))
+            if start is not None
+        ),
+        None,
+    )
     if free is None:
         raise NoFreeTimeError
     place_item(session, user, item, today, free)
