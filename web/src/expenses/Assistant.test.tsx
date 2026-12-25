@@ -74,8 +74,12 @@ describe('receipts by an assistant', () => {
       await screen.findByRole('link', { name: /^With an assistant/ }),
     )
     expect(router.state.location.pathname).toBe(PAGE)
-    await events.click(await screen.findByRole('link', { name: 'Back' }))
-    expect(router.state.location.pathname).toBe('/expenses/add')
+    // The page before has a way back too: the next one has to be here first.
+    await findButton('Copy the request')
+    await events.click(screen.getByRole('link', { name: 'Back' }))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/expenses/add'),
+    )
   })
 
   it('gives the request as a text or a file', async () => {
