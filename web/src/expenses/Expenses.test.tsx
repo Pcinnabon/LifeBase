@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
@@ -514,34 +514,79 @@ function fakeCamera(answer: () => Promise<MediaStream>) {
   return vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
 }
 
+/** The answer to a receipt that is not taken. */
+const refuse =
+  (status: number, code: string): FakeRoutes =>
+  ({ method, path }) =>
+    method === 'POST' && path === '/api/v1/expenses/receipts'
+      ? json(status, { error: { code } })
+      : undefined
+
+/** From the window: the page under it does not take a pointer. */
+const choosePhoto = (name: string) =>
+  fireEvent.change(filePicker('Photo of the QR code'), {
+    target: { files: [new File(['x'], name)] },
+  })
+
 describe('receipts and cash', () => {
-  it('reads the code in a photo and shows the products', async () => {
+  it('offers four ways and shows nothing else', async () => {
+    fakeCamera(() => Promise.reject(new Error('not asked')))
+    const { events, router } = open('/expenses/add')
+    for (const name of [
+      /^Scan the QR code/,
+      /^Photo of the QR code/,
+      /^By a link/,
+    ]) {
+      expect(await screen.findByRole('button', { name })).toBeEnabled()
+    }
+    expect(await link(/^With an assistant/)).toHaveAttribute(
+      'href',
+      '/expenses/assistant',
+    )
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+
+    // What is typed by hand survives a look at the receipts.
+    const tabs = within(screen.getByRole('navigation', { name: 'What to add' }))
+    const tab = (name: string) => tabs.getByRole('button', { name })
+    await events.click(tab('Expense'))
+    expect(tab('Expense')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('button', { name: /^By a link/ })).toBeNull()
+    await events.type(screen.getByLabelText('Sum'), '700')
+    await events.click(tab('Receipt'))
+    expect(router.state.location.search).toBe('')
+    await events.click(tab('Expense'))
+    expect(screen.getByLabelText('Sum')).toHaveValue('700')
+  })
+
+  it('reads the code in a photo and says so in a message', async () => {
     const data = sampleExpenses()
     data.receipt = fakeReceipt(2, data.transactions[1].id)
     const { calls, events } = open('/expenses/add', data)
-    await findButton('Photo of the QR code')
-    const picker = filePicker('Photo of the QR code')
-    await events.upload(picker, new File(['x'], 'cat.jpg'))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'No QR code on the photo',
+    await findButton(/^Photo of the QR code/)
+    choosePhoto('cat.jpg')
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'No QR code found' }),
     )
-    await events.upload(picker, new File(['x'], 'qr.jpg'))
+    expect(sheet.getByRole('alert')).toHaveTextContent('without glare')
+    // Without a camera there is nothing to scan with.
+    expect(sheet.queryByRole('button', { name: /^Scan/ })).toBeNull()
     expect(
-      await screen.findByRole('heading', { name: 'Receipt added' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Birch LLP · ₸5,000')).toBeInTheDocument()
+      sheet.getByRole('button', { name: 'Choose another photo' }),
+    ).toBeEnabled()
+    choosePhoto('qr.jpg')
     expect(
-      screen.getByText(/^It has 3 items\. The receipt is attached/),
+      await screen.findByText('Receipt added: Birch LLP, ₸5,000'),
     ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(changesOf(calls)[0].body).toEqual({
       url: 'https://cabinet.wofd.kz/consumer?i=1',
     })
-    await events.click(button('See the purchase'))
-    const sheet = within(await screen.findByRole('dialog'))
-    expect(sheet.getByDisplayValue('Corner cafe')).toBeInTheDocument()
-    await events.click(sheet.getByRole('button', { name: 'Cancel' }))
-    await events.click(await findButton('Add another one'))
-    expect(await findButton('Photo of the QR code')).toBeInTheDocument()
+    await events.click(button('See it'))
+    const purchase = within(await screen.findByRole('dialog'))
+    expect(purchase.getByDisplayValue('Corner cafe')).toBeInTheDocument()
+    await events.click(purchase.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await findButton(/^Photo of the QR code/)).toBeInTheDocument()
   })
 
   it('scans the code with the camera and turns it off', async () => {
@@ -553,14 +598,14 @@ describe('receipts and cash', () => {
     const data = sampleExpenses()
     data.receipt = fakeReceipt(2, data.transactions[1].id)
     const { calls, events } = open('/expenses/add', data)
-    await events.click(await findButton('Scan the QR code'))
+    await events.click(await findButton(/^Scan the QR code/))
     expect(await screen.findByLabelText('What the camera sees')).toBeVisible()
     await events.click(button('Cancel'))
     await waitFor(() => expect(stop).toHaveBeenCalledOnce())
     expect(changesOf(calls)).toHaveLength(0)
 
     // Another app has taken the camera away.
-    await events.click(button('Scan the QR code'))
+    await events.click(button(/^Scan the QR code/))
     await screen.findByLabelText('What the camera sees')
     await waitFor(() => expect(play).toHaveBeenCalledTimes(2))
     track.dispatchEvent(new Event('ended'))
@@ -570,10 +615,8 @@ describe('receipts and cash', () => {
     await events.click(button('Cancel'))
 
     frames.push(null, 'https://cabinet.wofd.kz/consumer?i=2')
-    await events.click(button('Scan the QR code'))
-    expect(
-      await screen.findByRole('heading', { name: 'Receipt added' }),
-    ).toBeInTheDocument()
+    await events.click(button(/^Scan the QR code/))
+    expect(await screen.findByText(/^Receipt added: /)).toBeInTheDocument()
     expect(stop).toHaveBeenCalledTimes(3)
     expect(changesOf(calls).map(({ body }) => body)).toEqual([
       { url: 'https://cabinet.wofd.kz/consumer?i=2' },
@@ -583,43 +626,99 @@ describe('receipts and cash', () => {
   it('offers a photo when the camera is not allowed', async () => {
     fakeCamera(() => Promise.reject(new DOMException('no', 'NotAllowedError')))
     const { events } = open('/expenses/add')
-    await events.click(await findButton('Scan the QR code'))
+    await events.click(await findButton(/^Scan the QR code/))
     const sheet = within(await screen.findByRole('dialog'))
     expect(await sheet.findByRole('alert')).toHaveTextContent(
       'The browser keeps the camera from the website.',
     )
+    const choose = vi.spyOn(HTMLInputElement.prototype, 'click')
     await events.click(
       sheet.getByRole('button', { name: 'Photo of the QR code' }),
     )
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    )
+    expect(choose).toHaveBeenCalledOnce()
+    choosePhoto('cat.jpg')
+    expect(
+      await screen.findByRole('dialog', { name: 'No QR code found' }),
+    ).toBeInTheDocument()
+    expect(button('Scan the QR code')).toBeEnabled()
   })
 
-  it('takes a link too and says when it is not a receipt', async () => {
-    const { events, data } = open('/expenses/add')
-    const field = await screen.findByLabelText('Or the link of the QR code')
-    expect(
-      screen.queryByRole('button', { name: 'Add by the link' }),
-    ).not.toBeInTheDocument()
-    await events.type(field, 'https://example.test/')
-    await events.click(button('Add by the link'))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'I can’t read receipts of this operator yet. An assistant can.',
+  it('takes a link, and sends a receipt it cannot read to an assistant', async () => {
+    const { events, router, data } = open('/expenses/add')
+    await events.click(await findButton(/^By a link/))
+    expect(button('Add by the link')).toBeDisabled()
+    await events.type(
+      screen.getByLabelText('Link to the receipt'),
+      'https://example.test/',
     )
-    // No statement has this purchase.
+    await events.click(button('Add by the link'))
+    const sheet = within(
+      await screen.findByRole('dialog', {
+        name: 'I can’t read this receipt yet',
+      }),
+    )
+    expect(
+      sheet.getByRole('link', { name: 'Add with an assistant' }),
+    ).toHaveAttribute('href', '/expenses/assistant')
+    // What was typed is still there to correct.
+    await events.click(sheet.getByRole('button', { name: 'Correct the link' }))
+    expect(screen.getByLabelText('Link to the receipt')).toHaveValue(
+      'https://example.test/',
+    )
     data.receipt = fakeReceipt(2, 'unknown')
     await events.click(button('Add by the link'))
+    expect(await screen.findByText(/^Receipt added: /)).toBeInTheDocument()
+    // The message outlives the page: then it leads to the month of the purchase.
+    await router.navigate('/expenses')
+    await screen.findByRole('button', { name: 'Previous month' })
+    await events.click(button('See it'))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/expenses/transactions'),
+    )
+    expect(router.state.location.search).toBe('?month=2026-12')
+  })
+
+  it.each([
+    ['receipt_missing', 404, /The operator has no such receipt/, true],
+    ['rate_limited', 429, /Too many attempts/, false],
+  ] as const)(
+    'keeps the window for %s, to try again',
+    async (code, status, text, assistant) => {
+      const data = sampleExpenses()
+      const { events } = open('/expenses/add', data, {
+        before: refuse(status, code),
+      })
+      await events.click(await findButton(/^By a link/))
+      await events.type(
+        screen.getByLabelText('Link to the receipt'),
+        'https://cabinet.wofd.kz/consumer?i=3{Enter}',
+      )
+      const sheet = within(
+        await screen.findByRole('dialog', { name: 'The receipt is not added' }),
+      )
+      expect(sheet.getByRole('alert')).toHaveTextContent(text)
+      expect(sheet.getByRole('button', { name: 'Try again' })).toBeEnabled()
+      expect(sheet.queryAllByRole('link')).toHaveLength(assistant ? 1 : 0)
+    },
+  )
+
+  it('says in a message that a receipt is here already', async () => {
+    const { events } = open('/expenses/add', sampleExpenses(), {
+      before: refuse(409, 'receipt_exists'),
+    })
+    await events.click(await findButton(/^By a link/))
+    await events.type(
+      screen.getByLabelText('Link to the receipt'),
+      'https://cabinet.wofd.kz/consumer?i=3{Enter}',
+    )
     expect(
-      await screen.findByText(/No statement has this purchase yet/),
+      await screen.findByText('This receipt is already added.'),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'See the purchase' }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('writes an expense and an income down', async () => {
-    const { calls, events, router } = open('/expenses/add')
+    const { calls, events, router } = open('/expenses/add?manual=')
     await events.click(await findButton('Save'))
     expect(screen.getByText(/Enter a sum/)).toBeInTheDocument()
     expect(screen.getByText('Say what for or where.')).toBeInTheDocument()

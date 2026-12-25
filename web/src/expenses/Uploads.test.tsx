@@ -113,7 +113,7 @@ describe('a statement', () => {
     expect(lastForm()).toMatchObject({ as_is: 'true' })
     expect(await findLink('Write it down')).toHaveAttribute(
       'href',
-      '/expenses/add',
+      '/expenses/add?manual=',
     )
   })
 

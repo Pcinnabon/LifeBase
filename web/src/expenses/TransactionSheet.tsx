@@ -238,6 +238,11 @@ function Form({
           <p className="text-sm/5 text-muted-foreground">{about}</p>
         </div>
         {transaction.details ? <BankWords text={transaction.details} /> : null}
+        {transaction.source === 'receipt' && !transaction.cash ? (
+          <p className="text-sm/5 text-muted-foreground">
+            {s('receipt.alone')}
+          </p>
+        ) : null}
         {manual ? (
           <>
             <ManualNames

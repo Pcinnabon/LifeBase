@@ -2,9 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
-  Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
@@ -13,17 +11,15 @@ import {
 /** Between two looks at the picture: often enough for a hand, seldom enough for a battery. */
 const PAUSE_MS = 150
 
-/** The camera looks for a QR code by itself. The picture stays on the device: nothing is
+/** In a window: the camera looks for a QR code by itself. The picture stays on the device: nothing is
  * recorded or sent, and the camera is off once the window closes. */
 export function QrScanner({
   onFound,
   onPhoto,
-  onClose,
 }: {
   onFound: (text: string) => void
   /** Another way, when there is no camera. */
   onPhoto: () => void
-  onClose: () => void
 }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('expenses')
@@ -84,37 +80,28 @@ export function QrScanner({
     }
   }, [])
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <DialogContent sheet>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          <DialogTitle>{s('receipt.scan')}</DialogTitle>
-          <DialogDescription role={failed ? 'alert' : undefined}>
-            {s(failed ? `receipt.${failed}` : 'receipt.aim')}
-          </DialogDescription>
-          {failed ? null : (
-            <video
-              ref={view}
-              muted
-              playsInline
-              aria-label={s('receipt.camera')}
-              className="aspect-square w-full rounded-md bg-muted object-cover"
-            />
-          )}
-          <DialogFooter>
-            {failed ? (
-              <Button onClick={onPhoto}>{s('receipt.photo')}</Button>
-            ) : null}
-            <DialogClose asChild>
-              <Button variant="ghost">{t('common.cancel')}</Button>
-            </DialogClose>
-          </DialogFooter>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <>
+      <DialogTitle>{s('receipt.scan')}</DialogTitle>
+      <DialogDescription role={failed ? 'alert' : undefined}>
+        {s(failed ? `receipt.${failed}` : 'receipt.aim')}
+      </DialogDescription>
+      {failed ? null : (
+        <video
+          ref={view}
+          muted
+          playsInline
+          aria-label={s('receipt.camera')}
+          className="aspect-square w-full rounded-md bg-muted object-cover"
+        />
+      )}
+      <DialogFooter>
+        {failed ? (
+          <Button onClick={onPhoto}>{s('receipt.photo')}</Button>
+        ) : null}
+        <DialogClose asChild>
+          <Button variant="ghost">{t('common.cancel')}</Button>
+        </DialogClose>
+      </DialogFooter>
+    </>
   )
 }

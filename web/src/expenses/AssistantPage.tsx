@@ -12,7 +12,7 @@ import { PageLoading } from '@/components/PageLoading'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
 import { StatementArt } from '@/illustrations/StatementArt'
-import { OVERVIEW, QUESTIONS } from './addresses'
+import { ADD, OVERVIEW, QUESTIONS } from './addresses'
 import { receiptsFailure } from './assistantNotes'
 import { AssistantSteps } from './AssistantSteps'
 import { ReadReceipts } from './ReadReceipts'
@@ -29,7 +29,7 @@ export function AssistantPage() {
   const [read, setRead] = useState<ExpenseReceiptsCheck | null>(null)
   const [added, setAdded] = useState<ExpenseReceiptsAdded | null>(null)
   return (
-    <InnerPage title={t('assistant.title')} back={OVERVIEW}>
+    <InnerPage title={t('assistant.title')} back={ADD}>
       {added ? (
         <Added
           result={added}

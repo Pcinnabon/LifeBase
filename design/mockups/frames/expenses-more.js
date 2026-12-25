@@ -99,6 +99,21 @@ groupOf(26, "EXP.item", "", (p) => {
       ghost("Отмена|Cancel", "EXP.list"),
     ),
   );
+  // A receipt came before the statement: the same sheet says so.
+  item("alone", () =>
+    form(
+      "−2 990 ₸|−₸2,990",
+      "30 апреля, 12:05|April 30, 12:05",
+      note("Такой покупки в выписках пока нет. Когда загрузите выписку, соединю их, чтобы не посчитать дважды.|No statement has this purchase yet. Once you upload one, I’ll join the two and count it once."),
+      field("Название|Name", "Лавка на углу|Corner Store"),
+      category(0),
+      heading("Чек|Receipt"),
+      row("Кофе молотый 250 г|Ground coffee 250 g", "2 990 ₸|₸2,990"),
+      ...saveBar("EXP.item.saved", "EXP.list").slice(0, 1),
+      del("Удалить|Delete", "EXP.item.receiptDelete"),
+      ghost("Отмена|Cancel", "EXP.list"),
+    ),
+  );
   item("transfer", () =>
     form(
       "−10 000 ₸|−₸10,000",
@@ -346,24 +361,29 @@ groupOf(26, "EXP.good", "EXP.goods", (p) => {
   p("merged", title, () => DS.toast(t("Товары объединены|Products merged"), { tone: "expenses" }) + page());
 });
 
-// What no statement has: a receipt with its products, and cash.
+// What no statement has: a receipt with its products, or an expense by hand, on two tabs.
 groupOf(26, "EXP.add", "EXP.overview", (p) => {
   const title = "Чек или трата|Receipt or expense";
+  const nav = (on) => ({
+    on,
+    tabs: [
+      ["Чек|Receipt", "EXP.add"],
+      ["Трата|Expense", "EXP.add.manual"],
+    ],
+  });
   const suggest = (name, value, names = [], hint = "") =>
     h("expense.suggest", field(name, value), names.map(t), t(hint));
-  const receipt = ({ reading = false, error = "" } = {}) =>
+  // Only the ways are here. What comes of a receipt is a message or a window.
+  const ways = () =>
     panel(
-      pickTitle("Чек по QR-коду|A receipt by its QR code"),
-      note("Наведите камеру на QR-код чека или выберите его фото. Найду покупку в выписке и покажу, из каких товаров она состоит.|Point the camera at the QR code of the receipt or choose its photo. I’ll find the purchase on your statement and show what it was made of."),
-      actions(reading ? busy("Читаю чек…|Reading the receipt…") : go("Сканировать QR-код|Scan the QR code", "EXP.add.scan"), alt("Фото QR-кода|Photo of the QR code", "EXP.add.reading")),
-      field("Или ссылка из QR-кода|Or the link of the QR code"),
-      note("Пока читаю чеки оператора WOFD (cabinet.wofd.kz).|For now, I read receipts of the operator WOFD (cabinet.wofd.kz)."),
-      error ? h("text.error", t(error)) : "",
-      alt("Другой чек через нейросеть|Another receipt with an assistant", "EXP.ai"),
+      heading("Как добавить чек|How to add a receipt"),
+      task("Сканировать QR-код|Scan the QR code", "Наведите камеру на код на чеке.|Point the camera at the code on the receipt.", "EXP.add.scan", "ScanQr"),
+      task("Фото QR-кода|Photo of the QR code", "Выберите снимок, на котором виден код.|Choose a picture that shows the code.", "EXP.add.reading", "ImageUp"),
+      task("По ссылке|By a link", "Вставьте адрес, который открывает QR-код.|Paste the address the QR code opens.", "EXP.add.link", "Link"),
+      task("Через нейросеть|With an assistant", "Чек любого магазина, даже без QR-кода. Можно сразу несколько.|A receipt of any shop, even without a QR code. Several at once will do.", "EXP.ai", "Spark"),
     );
   const manual = ({ filled = false, typing = false, fresh = false, income = false, wrong = false } = {}) =>
     panel(
-      pickTitle("Записать вручную|Write it down"),
       choice("Трата/Доход|Expense/Income", income ? 1 : 0),
       suggest(income ? "За что|What for" : "На что|What for", filled || fresh ? "Цветы|Flowers" : ""),
       wrong ? h("text.error", t("Напишите, на что или где.|Say what for or where.")) : "",
@@ -381,10 +401,11 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
       field("Заметка|Note"),
       actions(go("Сохранить|Save", wrong || !(filled || fresh || income || typing) ? "EXP.add.wrong" : "EXP.add.saved")),
     );
-  const page = (a, b) => j("split", receipt(a), manual(b));
-  p("", title, () => page());
+  const receipt = (id, render) => p(id, title, render, undefined, nav(0));
+  const byHand = (id, state) => p(id, title, () => manual(state), undefined, nav(1));
+  receipt("", ways);
   // The camera reads by itself: there is no photo to take and no button to press.
-  p("scan", title, () =>
+  receipt("scan", () =>
     sheet(
       "EXP.add",
       "Сканировать QR-код|Scan the QR code",
@@ -393,7 +414,7 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
       ghost("Отмена|Cancel", "EXP.add"),
     ),
   );
-  p("denied", title, () =>
+  receipt("denied", () =>
     sheet(
       "EXP.add",
       "Сканировать QR-код|Scan the QR code",
@@ -402,34 +423,63 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
       ghost("Отмена|Cancel", "EXP.add"),
     ),
   );
-  p("reading", title, () => page({ reading: true }));
-  p("noCode", title, () => page({ error: "На фото не нашёлся QR-код. Снимите его ближе и без бликов.|No QR code on the photo. Take it closer and without glare." }));
-  p("foreign", title, () => page({ error: "Чеки этого оператора я пока не читаю. Их прочитает нейросеть.|I can’t read receipts of this operator yet. An assistant can." }));
-  p("typing", title, () => page({}, { filled: true, typing: true }));
-  p("fresh", title, () => page({}, { fresh: true }));
-  p("income", title, () => page({}, { income: true }));
-  p("wrong", title, () => page({}, { wrong: true }));
-  p("added", title, () =>
-    outcome(
-      "Statement",
-      "Чек добавлен|Receipt added",
-      "Зелёная лавка · 4 260 ₸|Green Shop · ₸4,260",
-      "В нём 9 товаров. Чек привязан к покупке из выписки, второй раз она не посчитается.|It has 9 items. The receipt is attached to the purchase of the statement, which is not counted twice.",
-      go("Посмотреть покупку|See the purchase", "EXP.item.receipt"),
-      alt("Добавить ещё один|Add another one", "EXP.add"),
-      ghost("К обзору|To the overview", "EXP.overview"),
+  receipt("link", () =>
+    sheet(
+      "EXP.add",
+      "По ссылке|By a link",
+      note("Откройте QR-код чека телефоном и скопируйте адрес страницы. Пока читаю чеки оператора WOFD (cabinet.wofd.kz).|Open the QR code of the receipt with a phone and copy the address of the page. For now, I read receipts of the operator WOFD (cabinet.wofd.kz)."),
+      field("Ссылка на чек|Link to the receipt", "https://cabinet.wofd.kz/consumer?i=1"),
+      go("Добавить по ссылке|Add by the link", "EXP.add.reading"),
+      ghost("Отмена|Cancel", "EXP.add"),
     ),
   );
-  p("alone", title, () =>
-    outcome(
-      "Statement",
-      "Чек добавлен|Receipt added",
-      "Лавка на углу · 2 990 ₸|Corner Store · ₸2,990",
-      "Такой покупки в выписках пока нет. Когда загрузите выписку, соединю их, чтобы не посчитать дважды.|No statement has this purchase yet. Once you upload one, I’ll join the two and count it once.",
-      go("Добавить ещё один|Add another one", "EXP.add"),
-      ghost("К обзору|To the overview", "EXP.overview"),
+  receipt("reading", () =>
+    sheet("EXP.add", "Читаю чек…|Reading the receipt…", note("Обычно это несколько секунд.|It usually takes a few seconds."), j("loading")),
+  );
+  // Every window about a trouble: what happened, what to do next, and a way out.
+  receipt("noCode", () =>
+    sheet(
+      "EXP.add",
+      "QR-код не нашёлся|No QR code found",
+      note("Снимите его ближе, целиком и без бликов.|Take the whole code, closer and without glare."),
+      go("Выбрать другое фото|Choose another photo", "EXP.add.reading"),
+      alt("Сканировать QR-код|Scan the QR code", "EXP.add.scan"),
+      ghost("Отмена|Cancel", "EXP.add"),
     ),
   );
+  receipt("foreign", () =>
+    sheet(
+      "EXP.add",
+      "Этот чек я пока не читаю|I can’t read this receipt yet",
+      note("Умею читать чеки оператора WOFD (cabinet.wofd.kz). Остальные прочитает нейросеть по фото чека.|I read receipts of the operator WOFD (cabinet.wofd.kz). An assistant reads the others from a photo."),
+      go("Добавить через нейросеть|Add with an assistant", "EXP.ai"),
+      alt("Исправить ссылку|Correct the link", "EXP.add.link"),
+      ghost("Отмена|Cancel", "EXP.add"),
+    ),
+  );
+  receipt("missing", () =>
+    sheet(
+      "EXP.add",
+      "Чек не добавлен|The receipt is not added",
+      note("Оператор не нашёл такой чек. Свежий чек может появиться чуть позже.|The operator has no such receipt. A new one can take a while to appear."),
+      go("Повторить|Try again", "EXP.add.reading"),
+      alt("Добавить через нейросеть|Add with an assistant", "EXP.ai"),
+      ghost("Отмена|Cancel", "EXP.add"),
+    ),
+  );
+  // It is in: a message is enough, the next receipt can follow at once.
+  receipt("added", () =>
+    DS.toast(t("Чек добавлен: Зелёная лавка, 4 260 ₸|Receipt added: Green Shop, ₸4,260"), {
+      tone: "expenses",
+      action: t("Посмотреть|See it"),
+      to: "EXP.item.receipt",
+    }) + ways(),
+  );
+  byHand("manual", {});
+  byHand("typing", { filled: true, typing: true });
+  byHand("fresh", { fresh: true });
+  byHand("income", { income: true });
+  byHand("wrong", { wrong: true });
   p(
     "saved",
     "Траты|Expenses",
@@ -438,9 +488,7 @@ groupOf(26, "EXP.add", "EXP.overview", (p) => {
     mainPage(0),
   );
 });
-
-// Receipts through any assistant: the request goes out, the answer comes back.
-groupOf(26, "EXP.ai", "EXP.overview", (p) => {
+groupOf(26, "EXP.ai", "EXP.add", (p) => {
   const title = "Чеки через нейросеть|Receipts with an assistant";
   const page = (state) =>
     assistant(

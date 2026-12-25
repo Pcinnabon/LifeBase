@@ -95,7 +95,6 @@ groupOf(26, "EXP.overview", "", (p) => {
       actions(
         go("Загрузить выписку|Upload a statement", "EXP.upload"),
         alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
-        alt("Чеки через нейросеть|Receipts with an assistant", "EXP.ai"),
       ),
     ) +
     (questions
@@ -193,7 +192,6 @@ groupOf(26, "EXP.overview", "", (p) => {
         "Загрузите выписку банка: я разложу траты по категориям, а о непонятном спрошу один раз.|Upload a bank statement: I’ll sort your spending by category and ask once about anything unclear.",
         go("Загрузить выписку|Upload a statement", "EXP.upload.first"),
         alt("Добавить чек или трату|Add a receipt or an expense", "EXP.add"),
-        alt("Чеки через нейросеть|Receipts with an assistant", "EXP.ai"),
       ),
     "",
     nav,
@@ -387,7 +385,7 @@ groupOf(26, "EXP.result", "EXP.overview", (p) => {
       about,
       "Добавлено всё, что прочиталось. Остальное можно записать вручную.|Everything that was read is added. The rest can be written down by hand.",
       go("К обзору за май|To May’s overview", "EXP.overview.past"),
-      alt("Записать вручную|Write it down", "EXP.add"),
+      alt("Записать вручную|Write it down", "EXP.add.manual"),
     ),
   );
 });

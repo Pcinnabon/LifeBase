@@ -75,6 +75,7 @@ export function InnerPage({
   back,
   wide = false,
   offline,
+  tabs,
   children,
 }: {
   title: string
@@ -82,6 +83,7 @@ export function InnerPage({
   wide?: boolean
   /** What being offline means here, when it is not a saved copy. */
   offline?: string
+  tabs?: ReactNode
   children: ReactNode
 }) {
   const { t: s } = useTranslation('expenses')
@@ -92,6 +94,7 @@ export function InnerPage({
       back={back}
       close={useCloseTarget()}
       offline={offline ?? s('offline')}
+      tabs={tabs}
       className={wide ? WIDE : undefined}
     >
       {children}

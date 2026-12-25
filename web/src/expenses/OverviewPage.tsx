@@ -24,7 +24,6 @@ import { useOnline } from '@/pwa/online'
 import { dayMonthText } from '@/workouts/format'
 import {
   ADD,
-  ASSISTANT,
   categoryAddress,
   monthAddress,
   QUESTIONS,
@@ -113,11 +112,6 @@ function Actions() {
       <Button asChild variant="secondary">
         <Link to={ADD} state={state}>
           {t('add.open')}
-        </Link>
-      </Button>
-      <Button asChild variant="secondary">
-        <Link to={ASSISTANT} state={state}>
-          {t('assistant.title')}
         </Link>
       </Button>
     </>

@@ -8,7 +8,7 @@ import { errorMessage } from '@/i18n/errors'
 import { StatementArt } from '@/illustrations/StatementArt'
 import { useOnline } from '@/pwa/online'
 import { todayIn } from '@/workouts/format'
-import { ADD, monthAddress, OVERVIEW, QUESTIONS } from './addresses'
+import { ADD_BY_HAND, monthAddress, OVERVIEW, QUESTIONS } from './addresses'
 import { moneyText, monthName } from './money'
 import { aboutText } from './statementText'
 
@@ -88,7 +88,7 @@ export function UploadResult({
       ) : null}
       {asIs && asked > 0 ? (
         <Button asChild variant="secondary">
-          <Link to={ADD}>{t('result.byHand')}</Link>
+          <Link to={ADD_BY_HAND}>{t('result.byHand')}</Link>
         </Button>
       ) : null}
       <Button
@@ -101,7 +101,7 @@ export function UploadResult({
       </Button>
       {asked > 0 ? null : asIs ? (
         <Button asChild variant="secondary">
-          <Link to={ADD}>{t('result.byHand')}</Link>
+          <Link to={ADD_BY_HAND}>{t('result.byHand')}</Link>
         </Button>
       ) : onMore ? (
         <Button variant="secondary" onClick={onMore}>

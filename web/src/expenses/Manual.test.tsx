@@ -16,7 +16,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function open(path = '/expenses/add', changes: Partial<FakeExpenses> = {}) {
+function open(
+  path = '/expenses/add?manual=',
+  changes: Partial<FakeExpenses> = {},
+) {
   const calls = fakeApi(
     demoUser(),
     fakeExpenses({ ...sampleExpenses(), ...changes }),
@@ -99,7 +102,7 @@ describe('writing an expense down', () => {
     })
 
     expect(await screen.findByText('Categories')).toBeInTheDocument()
-    await router.navigate('/expenses/add')
+    await router.navigate('/expenses/add?manual=')
     await events.type(await field('What for'), 'COF')
     await waitFor(() => expect(options()).toEqual(['Coffee']))
     // Not chosen, typed to the end: still the one that is known.
@@ -119,7 +122,7 @@ describe('writing an expense down', () => {
   })
 
   it('asks about income in its own words', async () => {
-    const { events } = open('/expenses/add', {
+    const { events } = open('/expenses/add?manual=', {
       transactions: [
         manual({ kind: 'income', amount_minor: 5000, name: 'Granny' }),
       ],

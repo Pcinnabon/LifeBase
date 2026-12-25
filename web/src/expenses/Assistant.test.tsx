@@ -68,12 +68,14 @@ const bodyOf = (calls: ReturnType<typeof open>['calls'], path: string) =>
   calls.findLast((call) => call.path.endsWith(path))?.body
 
 describe('receipts by an assistant', () => {
-  it('is offered next to a statement and a receipt', async () => {
-    const { events, router } = open({}, '/expenses')
+  it('is one of the ways to add a receipt, and leads back to them', async () => {
+    const { events, router } = open({}, '/expenses/add')
     await events.click(
-      await screen.findByRole('link', { name: 'Receipts with an assistant' }),
+      await screen.findByRole('link', { name: /^With an assistant/ }),
     )
     expect(router.state.location.pathname).toBe(PAGE)
+    await events.click(await screen.findByRole('link', { name: 'Back' }))
+    expect(router.state.location.pathname).toBe('/expenses/add')
   })
 
   it('gives the request as a text or a file', async () => {
@@ -234,7 +236,7 @@ describe('receipts by an assistant', () => {
     expect(router.state.location.pathname).toBe(PAGE)
     await events.click(asked.getByRole('button', { name: /Don.t save/ }))
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe('/expenses'),
+      expect(router.state.location.pathname).toBe('/expenses/add'),
     )
   })
 
