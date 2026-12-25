@@ -379,7 +379,7 @@ def test_purge_removes_all_of_the_users_data(
     client.patch(ME, json={"completed_section_setups": ["workouts"]}, headers=user_a.headers)
     # A reminder with a setting of its own, put off.
     weight = "/api/v1/reminders/health.weight"
-    client.patch(weight, json={"days": 3}, headers=user_a.headers)
+    client.patch(weight, json={"repeat": "weekly"}, headers=user_a.headers)
     client.put(f"{weight}/answer", json={"answer": "later"}, headers=user_a.headers)
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
