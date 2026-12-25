@@ -1,12 +1,11 @@
 # Stage 15. New sections
 
-**Current step** 15.1 [Shared reminders](https://github.com/Pcinnabon/LifeBase/issues/355)
+**Current step** 15.2 [Expenses](https://github.com/Pcinnabon/LifeBase/issues/356)
 
 The author chose new sections before the assistant: [Stage 12](https://github.com/Pcinnabon/LifeBase/milestone/4) waits until this stage is finished. The order follows what each step needs from the ones before it. Every new screen follows the [review rules](docs/architecture/design.md#web-design-review): boards first, integration after the author approves them. A section is added by the [checklist](docs/adding-a-section.md).
 
 | Step | Scope |
 | --- | --- |
-| [15.1](https://github.com/Pcinnabon/LifeBase/issues/355) | **Shared reminders.** One set of reminders for every section, shown on Today and set up in the profile. Weight, watching and rating move to it. |
 | [15.2](https://github.com/Pcinnabon/LifeBase/issues/356) | **Expenses.** A new section: receipts first, then bank statements, categories and shops. |
 | [15.3](https://github.com/Pcinnabon/LifeBase/issues/357) | **Triage of the members' feedback.** Go through all messages with the author, fix the bugs that get in the way, turn the rest into issues. |
 | [15.4](https://github.com/Pcinnabon/LifeBase/issues/358) | **Friends.** Members connect with each other across LifeBase. An errand or an item of the plan can be handed to a friend. |
