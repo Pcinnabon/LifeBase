@@ -7899,6 +7899,499 @@
           }
         }
       }
+    },
+    "/api/v1/reminders": {
+      "get": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "List My Reminders",
+        "description": "Every kind of reminder of the member's sections, with their settings.",
+        "operationId": "list_reminders",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/today": {
+      "get": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "List My Open Reminders",
+        "description": "What the member is reminded of now, the most pressing first.",
+        "operationId": "list_open_reminders",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenReminderPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/{kind}": {
+      "patch": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Update My Reminder",
+        "description": "Switch a kind of reminder off or on, or change when it comes. Another rule takes\nback \"later\"; the dates that passed while it was off are not made up for.",
+        "operationId": "update_reminder",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The kind has no such setting or answer, or the first date is in the past (code: reminder_change_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such kind or record (code: reminder_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reminders/{kind}/answer": {
+      "put": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Answer My Reminder",
+        "description": "Put a reminder off, pass it this time, or never be reminded of a record again. Only\nthis member's: a shared record still reminds the others.",
+        "operationId": "answer_reminder",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReminderAnswerPut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderAnswerResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The kind has no such setting or answer, or the first date is in the past (code: reminder_change_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such kind or record (code: reminder_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "reminders"
+        ],
+        "summary": "Take Back My Answer",
+        "description": "Undo an answer; the reminder shows again if it is still due.",
+        "operationId": "take_back_reminder_answer",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such kind or record (code: reminder_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8725,7 +9218,9 @@
           "workout_skipped",
           "device_time_invalid",
           "workout_open",
-          "workout_choice_invalid"
+          "workout_choice_invalid",
+          "reminder_not_found",
+          "reminder_change_invalid"
         ],
         "title": "ErrorCode",
         "description": "All error codes the API can return. Clients keep a translation for each."
@@ -9772,6 +10267,130 @@
           "too_many_sets"
         ],
         "title": "MistakeCode"
+      },
+      "OpenReminderPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today",
+            "description": "The member's today."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpenReminderResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "today",
+          "items"
+        ],
+        "title": "OpenReminderPage"
+      },
+      "OpenReminderResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "section": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/ReminderTrigger"
+          },
+          "importance": {
+            "$ref": "#/components/schemas/ReminderImportance"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "The record it is about; empty for a kind without records."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title",
+            "description": "records only: the name of the record."
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On",
+            "description": "Since when it is due, or the date of the record."
+          },
+          "last_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last On",
+            "description": "When it was last done; null if never or unknown."
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count",
+            "description": "waiting only: how many wait."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "section",
+          "trigger",
+          "importance",
+          "ref",
+          "title",
+          "due_on",
+          "last_on",
+          "count"
+        ],
+        "title": "OpenReminderResponse"
       },
       "OwnerTransfer": {
         "properties": {
@@ -11527,6 +12146,275 @@
         ],
         "title": "RefreshRequest",
         "description": "Mobile apps send the refresh token in the body; the website uses its cookie."
+      },
+      "ReminderAnswerPut": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/ReminderReply",
+            "description": "later: again in `days` days. skip: again at its next time (not for records). mute: never again about this record (records only)."
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "description": "For `later`.",
+            "default": 1
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Ref",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "ReminderAnswerPut"
+      },
+      "ReminderAnswerResponse": {
+        "properties": {
+          "hidden_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Until",
+            "description": "The date it may come back on; null: never."
+          }
+        },
+        "type": "object",
+        "required": [
+          "hidden_until"
+        ],
+        "title": "ReminderAnswerResponse"
+      },
+      "ReminderImportance": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high",
+          "critical"
+        ],
+        "title": "ReminderImportance"
+      },
+      "ReminderPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today",
+            "description": "The member's today: the earliest `starts_on`."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReminderResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "today",
+          "items"
+        ],
+        "title": "ReminderPage"
+      },
+      "ReminderRepeat": {
+        "type": "string",
+        "enum": [
+          "weekly",
+          "biweekly",
+          "monthly"
+        ],
+        "title": "ReminderRepeat"
+      },
+      "ReminderReply": {
+        "type": "string",
+        "enum": [
+          "later",
+          "skip",
+          "mute"
+        ],
+        "title": "ReminderReply"
+      },
+      "ReminderResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "\"<section>.<name>\". Clients skip a kind they do not know."
+          },
+          "section": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/ReminderTrigger"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days",
+            "description": "since_last: how many days without it. records: how many days before the date; null when the importance decides."
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReminderRepeat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "repeating only."
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On",
+            "description": "repeating only: the first date; the day of the week and of the month follow from it."
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "description": "It shows now."
+          },
+          "next_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next On",
+            "description": "When it comes next; null when it is off or follows no date. An open repeating one says its following date."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "section",
+          "trigger",
+          "enabled",
+          "days",
+          "repeat",
+          "starts_on",
+          "open",
+          "next_on"
+        ],
+        "title": "ReminderResponse",
+        "description": "A kind of reminder and the member's settings of it."
+      },
+      "ReminderTrigger": {
+        "type": "string",
+        "enum": [
+          "since_last",
+          "repeating",
+          "waiting",
+          "records"
+        ],
+        "title": "ReminderTrigger"
+      },
+      "ReminderUpdate": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "repeat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReminderRepeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On",
+            "description": "Today or later."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReminderUpdate",
+        "description": "Only what is sent changes."
       },
       "RequestResults": {
         "properties": {

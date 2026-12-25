@@ -1,4 +1,5 @@
 import {
+  Bell,
   CircleAlert,
   Inbox,
   LogOut,
@@ -26,6 +27,7 @@ import { InstallRow } from '@/profile/InstallRow'
 import { InterfacePanel } from '@/profile/InterfacePanel'
 import type { PanelProps } from '@/profile/panel'
 import { UserAvatar } from '@/profile/UserAvatar'
+import { RemindersPanel } from '@/reminders/ReminderSettings'
 import { useOutbox } from '@/workouts/outbox'
 
 /** Draws a QR code and shares its texts with Watchlists, so it loads when it opens. */
@@ -40,6 +42,7 @@ const PANELS = [
   'details',
   'avatar',
   'interface',
+  'reminders',
   'invite',
   'account',
   'about',
@@ -53,6 +56,7 @@ const CONTENT: Record<Panel, (props: PanelProps) => ReactNode> = {
   details: (props) => <DetailsPanel {...props} />,
   avatar: (props) => <AvatarPanel {...props} />,
   interface: (props) => <InterfacePanel {...props} />,
+  reminders: (props) => <RemindersPanel {...props} />,
   invite: (props) => (
     <Suspense fallback={<Skeleton shape="cards" count={2} />}>
       <InvitePanel {...props} />
@@ -101,6 +105,7 @@ const NARROW = 'md:px-4 lg:px-7'
 function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
   const { t, i18n } = useTranslation()
   const { t: s } = useTranslation('member')
+  const { t: r } = useTranslation('reminders')
   const user = useCurrentUser()
   const item = (panel: Panel, icon: LucideIcon, title: string, value = '') => (
     <RowLink
@@ -153,6 +158,7 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
             s('interface'),
             i18n.language.toUpperCase(),
           )}
+          {item('reminders', Bell, r('title'))}
           {/* A phone has it in the bottom bar. */}
           {wide ? (
             <RowLink
@@ -182,6 +188,7 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
 export function ProfilePage() {
   const { t } = useTranslation()
   const { t: s } = useTranslation('member')
+  const { t: r } = useTranslation('reminders')
   const { pathname } = useLocation()
   const wide = useMediaQuery('(min-width: 768px)')
   const [bar, setBar] = useState<HTMLElement | null>(null)
@@ -189,6 +196,7 @@ export function ProfilePage() {
     details: s('details'),
     avatar: t('profile.avatar'),
     interface: s('interface'),
+    reminders: r('title'),
     invite: s('invite.title'),
     account: t('profile.accountTitle'),
     about: t('profile.about.title'),

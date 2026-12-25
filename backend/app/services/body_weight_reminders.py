@@ -1,0 +1,22 @@
+"""What the section Health reminds of."""
+
+from datetime import date
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import BodyWeight, Section, User
+from app.services.reminders.kinds import ReminderKind, SinceLast
+
+
+def last_weight_on(session: Session, user: User) -> date | None:
+    return session.scalar(select(func.max(BodyWeight.date)).where(BodyWeight.user_id == user.id))
+
+
+REMINDERS = (
+    ReminderKind(
+        id="health.weight",
+        section=Section.HEALTH,
+        trigger=SinceLast(days=1, last=last_weight_on, never=True),
+    ),
+)

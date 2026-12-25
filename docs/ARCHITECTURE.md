@@ -91,7 +91,7 @@ LifeBase/
 │   │   │   ├── security.py     require_auth: the dependency that protects endpoints
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, rate limits
-│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights)
+│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, reminders)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
 │   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights)
 │   │   ├── program_samples/    Sample programs, one file per language

@@ -6,6 +6,7 @@ from app.models.body_weight import BodyWeight, BodyWeightGoal
 from app.models.invite import AppInvite
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
+from app.models.reminder import ReminderAnswer, ReminderRepeat, ReminderSetting
 from app.models.title import (
     Genre,
     LabelColor,
@@ -60,6 +61,9 @@ __all__ = [
     "ProgramVersion",
     "Provider",
     "RateLimitCounter",
+    "ReminderAnswer",
+    "ReminderRepeat",
+    "ReminderSetting",
     "Role",
     "Section",
     "Theme",

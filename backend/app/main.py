@@ -25,6 +25,7 @@ from app.routers import (
     media,
     program_samples,
     programs,
+    reminders,
     titles,
     watchlists,
     workouts,
@@ -60,6 +61,7 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     program_samples.router,
     body_weights.router,
     workouts.router,
+    reminders.router,
 ]
 
 

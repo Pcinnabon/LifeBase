@@ -52,4 +52,6 @@ Programs are stored in the database, not in code. There is one kind of program f
 - **After a break**: when more than 14 days passed since the last counted workout of a program with an end, `GET /workouts/today` carries `break_days`, and the member decides: make the program easier with an assistant, or keep it (`POST /programs/{id}/keep`, asked once per break).
 - `body_weights`: id, user_id, date (the member's local date, unique per user, never in the future), weight_kg, created_at, updated_at.
 - `body_weight_goals`: id, user_id (unique), weight_kg, created_at, updated_at. An optional goal weight with no deadline; a member without one never sees it.
+- `reminder_settings`: id, user_id, kind ("<section>.<name>", unique per user), off_since (null while on), days, repeat (weekly, biweekly, monthly), starts_on, counted_from, created_at, updated_at. Only what the member changed; without a row a kind keeps its defaults.
+- `reminder_answers`: id, user_id, kind, ref (the record, empty without one; unique with user and kind), hidden_until (null: never again), created_at, updated_at. Open reminders themselves are not stored.
 - Exercises have no shared catalog for now: names are the member's own text.

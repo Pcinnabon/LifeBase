@@ -336,6 +336,8 @@
     "workout_skipped": "This day is marked as missed: there is no workout to reopen.",
     "workout_open": "A workout of this program is open. Finish it first.",
     "workout_choice_invalid": "The program has changed and no longer has this workout. Open it again.",
+    "reminder_not_found": "There is no such reminder any more.",
+    "reminder_change_invalid": "This reminder cannot be set like that.",
     "device_time_invalid": "The marks were made more than 48 hours ago, or the device clock is wrong."
   },
   "weight": {

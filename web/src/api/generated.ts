@@ -431,6 +431,8 @@ export const ErrorCode = {
   device_time_invalid: 'device_time_invalid',
   workout_open: 'workout_open',
   workout_choice_invalid: 'workout_choice_invalid',
+  reminder_not_found: 'reminder_not_found',
+  reminder_change_invalid: 'reminder_change_invalid',
 } as const
 
 /**
@@ -752,6 +754,64 @@ export const MistakeCode = {
   too_many_sets: 'too_many_sets',
 } as const
 
+/**
+ * The portal's sections (mini-apps). Each user enables the ones they use.
+ */
+export type Section = (typeof Section)[keyof typeof Section]
+
+export const Section = {
+  watchlist: 'watchlist',
+  workouts: 'workouts',
+  health: 'health',
+} as const
+
+export type ReminderTrigger =
+  (typeof ReminderTrigger)[keyof typeof ReminderTrigger]
+
+export const ReminderTrigger = {
+  since_last: 'since_last',
+  repeating: 'repeating',
+  waiting: 'waiting',
+  records: 'records',
+} as const
+
+export type ReminderImportance =
+  (typeof ReminderImportance)[keyof typeof ReminderImportance]
+
+export const ReminderImportance = {
+  low: 'low',
+  normal: 'normal',
+  high: 'high',
+  critical: 'critical',
+} as const
+
+export interface OpenReminderResponse {
+  kind: string
+  section: Section
+  trigger: ReminderTrigger
+  importance: ReminderImportance
+  /** The record it is about; empty for a kind without records. */
+  ref: string
+  /** records only: the name of the record. */
+  title: string | null
+  /** Since when it is due, or the date of the record. */
+  due_on: string | null
+  /** When it was last done; null if never or unknown. */
+  last_on: string | null
+  /** waiting only: how many wait. */
+  count: number | null
+}
+
+export interface OpenReminderPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  /** The member's today. */
+  today: string
+  items: OpenReminderResponse[]
+}
+
 export interface OwnerTransfer {
   /** The member who becomes the owner. */
   user_id: string
@@ -876,17 +936,6 @@ export const Theme = {
   system: 'system',
   light: 'light',
   dark: 'dark',
-} as const
-
-/**
- * The portal's sections (mini-apps). Each user enables the ones they use.
- */
-export type Section = (typeof Section)[keyof typeof Section]
-
-export const Section = {
-  watchlist: 'watchlist',
-  workouts: 'workouts',
-  health: 'health',
 } as const
 
 /**
@@ -1329,6 +1378,83 @@ export interface RefreshRequest {
    * @maxLength 200
    */
   refresh_token: string
+}
+
+export type ReminderReply = (typeof ReminderReply)[keyof typeof ReminderReply]
+
+export const ReminderReply = {
+  later: 'later',
+  skip: 'skip',
+  mute: 'mute',
+} as const
+
+export interface ReminderAnswerPut {
+  /** later: again in `days` days. skip: again at its next time (not for records). mute: never again about this record (records only). */
+  answer: ReminderReply
+  /**
+   * For `later`.
+   * @minimum 1
+   * @maximum 30
+   */
+  days?: number
+  /** @maxLength 100 */
+  ref?: string
+}
+
+export interface ReminderAnswerResponse {
+  /** The date it may come back on; null: never. */
+  hidden_until: string | null
+}
+
+export type ReminderRepeat =
+  (typeof ReminderRepeat)[keyof typeof ReminderRepeat]
+
+export const ReminderRepeat = {
+  weekly: 'weekly',
+  biweekly: 'biweekly',
+  monthly: 'monthly',
+} as const
+
+/**
+ * A kind of reminder and the member's settings of it.
+ */
+export interface ReminderResponse {
+  /** "<section>.<name>". Clients skip a kind they do not know. */
+  kind: string
+  section: Section
+  trigger: ReminderTrigger
+  enabled: boolean
+  /** since_last: how many days without it. records: how many days before the date; null when the importance decides. */
+  days: number | null
+  /** repeating only. */
+  repeat: ReminderRepeat | null
+  /** repeating only: the first date; the day of the week and of the month follow from it. */
+  starts_on: string | null
+  /** It shows now. */
+  open: boolean
+  /** When it comes next; null when it is off or follows no date. An open repeating one says its following date. */
+  next_on: string | null
+}
+
+export interface ReminderPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  /** The member's today: the earliest `starts_on`. */
+  today: string
+  items: ReminderResponse[]
+}
+
+/**
+ * Only what is sent changes.
+ */
+export interface ReminderUpdate {
+  enabled?: boolean | null
+  days?: number | null
+  repeat?: ReminderRepeat | null
+  /** Today or later. */
+  starts_on?: string | null
 }
 
 export type Role = (typeof Role)[keyof typeof Role]
@@ -2048,6 +2174,39 @@ export type GetWorkoutStatsParams = {
   period?: StatsPeriod
   /** Only this program, also an archived one. */
   program_id?: string | null
+}
+
+export type ListRemindersParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListOpenRemindersParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type TakeBackReminderAnswerParams = {
+  /** @maxLength 100 */
+  ref?: string
 }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
@@ -14444,4 +14603,737 @@ export function useGetWorkoutStats<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListRemindersUrl = (params?: ListRemindersParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/reminders?${stringifiedParams}`
+    : `/api/v1/reminders`
+}
+
+/**
+ * Every kind of reminder of the member's sections, with their settings.
+ * @summary List My Reminders
+ */
+export const listReminders = async (
+  params?: ListRemindersParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ReminderPage> => {
+  return http<ReminderPage>(getListRemindersUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListRemindersQueryKey = (params?: ListRemindersParams) => {
+  const queryKey = [`/api/v1/reminders`, ...(params ? [params] : [])] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listReminders>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListRemindersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listReminders>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListRemindersQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listReminders>>> = ({
+    signal,
+  }) => listReminders(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listReminders>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listReminders>>,
+      TError
+    >
+  }
+}
+
+export type ListRemindersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listReminders>>
+>
+export type ListRemindersQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Every kind of reminder of the member's sections, with their settings.
+ * @summary List My Reminders
+ */
+export function useListReminders<
+  TData = Awaited<ReturnType<typeof listReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListRemindersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listReminders>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReminders>>,
+          TError,
+          Awaited<ReturnType<typeof listReminders>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminders>>, TError>
+}
+/**
+ * Every kind of reminder of the member's sections, with their settings.
+ * @summary List My Reminders
+ */
+export function useListReminders<
+  TData = Awaited<ReturnType<typeof listReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listReminders>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReminders>>,
+          TError,
+          Awaited<ReturnType<typeof listReminders>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminders>>, TError>
+}
+/**
+ * Every kind of reminder of the member's sections, with their settings.
+ * @summary List My Reminders
+ */
+export function useListReminders<
+  TData = Awaited<ReturnType<typeof listReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listReminders>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminders>>, TError>
+}
+/**
+ * Every kind of reminder of the member's sections, with their settings.
+ * @summary List My Reminders
+ */
+export function useListReminders<
+  TData = Awaited<ReturnType<typeof listReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listReminders>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listReminders>>, TError>
+} {
+  const queryOptions = getListRemindersQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listReminders>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListOpenRemindersUrl = (params?: ListOpenRemindersParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/reminders/today?${stringifiedParams}`
+    : `/api/v1/reminders/today`
+}
+
+/**
+ * What the member is reminded of now, the most pressing first.
+ * @summary List My Open Reminders
+ */
+export const listOpenReminders = async (
+  params?: ListOpenRemindersParams,
+  options?: Parameters<typeof http>[1],
+): Promise<OpenReminderPage> => {
+  return http<OpenReminderPage>(getListOpenRemindersUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListOpenRemindersQueryKey = (
+  params?: ListOpenRemindersParams,
+) => {
+  const queryKey = [
+    `/api/v1/reminders/today`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listOpenReminders>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListOpenRemindersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listOpenReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListOpenRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOpenReminders>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListOpenRemindersQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listOpenReminders>>
+  > = ({ signal }) => listOpenReminders(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listOpenReminders>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listOpenReminders>>,
+      TError
+    >
+  }
+}
+
+export type ListOpenRemindersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listOpenReminders>>
+>
+export type ListOpenRemindersQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What the member is reminded of now, the most pressing first.
+ * @summary List My Open Reminders
+ */
+export function useListOpenReminders<
+  TData = Awaited<ReturnType<typeof listOpenReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListOpenRemindersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOpenReminders>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOpenReminders>>,
+          TError,
+          Awaited<ReturnType<typeof listOpenReminders>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listOpenReminders>>,
+    TError
+  >
+}
+/**
+ * What the member is reminded of now, the most pressing first.
+ * @summary List My Open Reminders
+ */
+export function useListOpenReminders<
+  TData = Awaited<ReturnType<typeof listOpenReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListOpenRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOpenReminders>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOpenReminders>>,
+          TError,
+          Awaited<ReturnType<typeof listOpenReminders>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listOpenReminders>>,
+    TError
+  >
+}
+/**
+ * What the member is reminded of now, the most pressing first.
+ * @summary List My Open Reminders
+ */
+export function useListOpenReminders<
+  TData = Awaited<ReturnType<typeof listOpenReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListOpenRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOpenReminders>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listOpenReminders>>,
+    TError
+  >
+}
+/**
+ * What the member is reminded of now, the most pressing first.
+ * @summary List My Open Reminders
+ */
+export function useListOpenReminders<
+  TData = Awaited<ReturnType<typeof listOpenReminders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListOpenRemindersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listOpenReminders>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listOpenReminders>>,
+    TError
+  >
+} {
+  const queryOptions = getListOpenRemindersQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listOpenReminders>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateReminderUrl = (kind: string) => {
+  return `/api/v1/reminders/${kind}`
+}
+
+/**
+ * Switch a kind of reminder off or on, or change when it comes. Another rule takes
+ * back "later"; the dates that passed while it was off are not made up for.
+ * @summary Update My Reminder
+ */
+export const updateReminder = async (
+  kind: string,
+  reminderUpdate: ReminderUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ReminderResponse> => {
+  return http<ReminderResponse>(getUpdateReminderUrl(kind), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(reminderUpdate),
+  })
+}
+
+export const getUpdateReminderMutationKey = () => ['updateReminder'] as const
+
+export const getUpdateReminderMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateReminder>>,
+    TError,
+    UpdateReminderMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateReminder>>,
+  TError,
+  UpdateReminderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateReminderMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateReminder>>,
+    UpdateReminderMutationVariables
+  > = (props) => {
+    const { kind, data } = props ?? {}
+
+    return updateReminder(kind, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateReminderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateReminder>>
+>
+export type UpdateReminderMutationBody = ReminderUpdate
+export type UpdateReminderMutationError = ErrorType<ErrorResponse>
+export type UpdateReminderMutationVariables = {
+  kind: string
+  data: ReminderUpdate
+}
+
+/**
+ * Switch a kind of reminder off or on, or change when it comes. Another rule takes
+ * back "later"; the dates that passed while it was off are not made up for.
+ * @summary Update My Reminder
+ */
+export const useUpdateReminder = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateReminder>>,
+      TError,
+      UpdateReminderMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateReminder>>,
+  TError,
+  UpdateReminderMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateReminderMutationOptions(options), queryClient)
+}
+
+export const getAnswerReminderUrl = (kind: string) => {
+  return `/api/v1/reminders/${kind}/answer`
+}
+
+/**
+ * Put a reminder off, pass it this time, or never be reminded of a record again. Only
+ * this member's: a shared record still reminds the others.
+ * @summary Answer My Reminder
+ */
+export const answerReminder = async (
+  kind: string,
+  reminderAnswerPut: ReminderAnswerPut,
+  options?: Parameters<typeof http>[1],
+): Promise<ReminderAnswerResponse> => {
+  return http<ReminderAnswerResponse>(getAnswerReminderUrl(kind), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(reminderAnswerPut),
+  })
+}
+
+export const getAnswerReminderMutationKey = () => ['answerReminder'] as const
+
+export const getAnswerReminderMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof answerReminder>>,
+    TError,
+    AnswerReminderMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof answerReminder>>,
+  TError,
+  AnswerReminderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAnswerReminderMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof answerReminder>>,
+    AnswerReminderMutationVariables
+  > = (props) => {
+    const { kind, data } = props ?? {}
+
+    return answerReminder(kind, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AnswerReminderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof answerReminder>>
+>
+export type AnswerReminderMutationBody = ReminderAnswerPut
+export type AnswerReminderMutationError = ErrorType<ErrorResponse>
+export type AnswerReminderMutationVariables = {
+  kind: string
+  data: ReminderAnswerPut
+}
+
+/**
+ * Put a reminder off, pass it this time, or never be reminded of a record again. Only
+ * this member's: a shared record still reminds the others.
+ * @summary Answer My Reminder
+ */
+export const useAnswerReminder = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof answerReminder>>,
+      TError,
+      AnswerReminderMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof answerReminder>>,
+  TError,
+  AnswerReminderMutationVariables,
+  TContext
+> => {
+  return useMutation(getAnswerReminderMutationOptions(options), queryClient)
+}
+
+export const getTakeBackReminderAnswerUrl = (
+  kind: string,
+  params?: TakeBackReminderAnswerParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/reminders/${kind}/answer?${stringifiedParams}`
+    : `/api/v1/reminders/${kind}/answer`
+}
+
+/**
+ * Undo an answer; the reminder shows again if it is still due.
+ * @summary Take Back My Answer
+ */
+export const takeBackReminderAnswer = async (
+  kind: string,
+  params?: TakeBackReminderAnswerParams,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getTakeBackReminderAnswerUrl(kind, params), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getTakeBackReminderAnswerMutationKey = () =>
+  ['takeBackReminderAnswer'] as const
+
+export const getTakeBackReminderAnswerMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof takeBackReminderAnswer>>,
+    TError,
+    TakeBackReminderAnswerMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof takeBackReminderAnswer>>,
+  TError,
+  TakeBackReminderAnswerMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTakeBackReminderAnswerMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof takeBackReminderAnswer>>,
+    TakeBackReminderAnswerMutationVariables
+  > = (props) => {
+    const { kind, params } = props ?? {}
+
+    return takeBackReminderAnswer(kind, params, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type TakeBackReminderAnswerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof takeBackReminderAnswer>>
+>
+
+export type TakeBackReminderAnswerMutationError = ErrorType<ErrorResponse>
+export type TakeBackReminderAnswerMutationVariables = {
+  kind: string
+  params?: TakeBackReminderAnswerParams
+}
+
+/**
+ * Undo an answer; the reminder shows again if it is still due.
+ * @summary Take Back My Answer
+ */
+export const useTakeBackReminderAnswer = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof takeBackReminderAnswer>>,
+      TError,
+      TakeBackReminderAnswerMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof takeBackReminderAnswer>>,
+  TError,
+  TakeBackReminderAnswerMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getTakeBackReminderAnswerMutationOptions(options),
+    queryClient,
+  )
 }

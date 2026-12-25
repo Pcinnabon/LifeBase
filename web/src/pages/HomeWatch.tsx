@@ -1,10 +1,16 @@
-import { Clapperboard, Star } from 'lucide-react'
+import { Clapperboard } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TitleResponse, WatchlistResponse } from '@/api/generated'
+import {
+  useListWatchlists,
+  type TitleResponse,
+  type WatchlistResponse,
+} from '@/api/generated'
 import { RowButton } from '@/components/Block'
 import { Tone } from '@/components/Tone'
 import { Button } from '@/components/ui/button'
+import type { ReminderWindowProps } from '@/reminders/kinds'
+import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 import { HERO_BUTTON, HomeHero } from './HomeHero'
 import { candidates, usePlace } from './useWatchTiles'
 import { Poster, WatchDialog } from './WatchDialog'
@@ -62,40 +68,21 @@ export function HomeWatching({
   )
 }
 
-/** Watched titles without a rating: always a row, it is never the main task. */
-export function HomeUnrated({
-  lists,
-  count,
-}: {
-  lists: WatchlistResponse[]
-  count: number
-}) {
-  const { t } = useTranslation('today')
-  const [open, setOpen] = useState(false)
+/** Rating the watched titles that have none, over Today. */
+export function RateWindow({ open, onClose }: ReminderWindowProps) {
+  const { data } = useListWatchlists(WATCHLISTS_PAGE)
   // Stays after the first opening, so the window can fade out.
   const [loaded, setLoaded] = useState(false)
-  return (
+  if (open && !loaded) setLoaded(true)
+  return loaded && data ? (
     <Tone section="watchlist">
-      <RowButton
-        section="watchlist"
-        icon={Star}
-        title={t('rate')}
-        detail={t('unrated', { count })}
-        aria-haspopup="dialog"
-        onClick={() => {
-          setLoaded(true)
-          setOpen(true)
-        }}
-      />
-      {loaded ? (
-        <Suspense>
-          <QuickRateSheet
-            watchlistIds={candidates(lists, 'unrated').map(({ id }) => id)}
-            open={open}
-            onOpenChange={setOpen}
-          />
-        </Suspense>
-      ) : null}
+      <Suspense>
+        <QuickRateSheet
+          watchlistIds={candidates(data.items, 'unrated').map(({ id }) => id)}
+          open={open}
+          onOpenChange={onClose}
+        />
+      </Suspense>
     </Tone>
-  )
+  ) : null
 }

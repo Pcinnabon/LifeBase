@@ -19,20 +19,12 @@ export function candidates(lists: WatchlistResponse[], mode: Mode) {
     (list) => list.title_counts[mode === 'now' ? 'now' : 'done'] > 0,
   )
 }
-export function useUnrated(lists: WatchlistResponse[]) {
-  return useQueries({
-    queries: candidates(lists, 'unrated').map((list) =>
-      getListTitlesQueryOptions({ ...params(list, 'unrated'), limit: 1 }),
-    ),
-  })
-}
 export function useWatchTiles(lists: WatchlistResponse[]) {
   const watching = useQueries({
     queries: candidates(lists, 'now').map((list) =>
       getListTitlesQueryOptions({ ...params(list, 'now'), limit: 1 }),
     ),
   })
-  const ratings = useUnrated(lists)
   // Each list returns its leading series, or the latest movie if no series is playing.
   const entries = watching
     .flatMap((q) => q.data?.items ?? [])
@@ -41,13 +33,11 @@ export function useWatchTiles(lists: WatchlistResponse[]) {
         (b.status_changed_at ?? '').localeCompare(a.status_changed_at ?? '') ||
         b.created_at.localeCompare(a.created_at),
     )
-  const queries = [...watching, ...ratings]
   return {
     entry:
       entries.find((item) => isEpisodic(item.kind, item.tmdb_type)) ??
       entries[0],
-    count: ratings.reduce((n, q) => n + (q.data?.total ?? 0), 0),
-    queries,
+    queries: watching,
   }
 }
 

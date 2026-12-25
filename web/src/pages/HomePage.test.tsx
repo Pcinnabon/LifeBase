@@ -11,6 +11,7 @@ import { hideToast } from '@/components/toastStore'
 import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
 import { CALENDAR_TODAY, demoEntry, fakeCalendar } from '@/test/fakeCalendar'
 import { combine } from '@/test/fakePrograms'
+import { demoReminder, fakeReminders } from '@/test/fakeReminders'
 import { demoTitle } from '@/test/fakeTitles'
 import {
   demoInvitation,
@@ -57,13 +58,16 @@ const rivers = demoTitle(weekend.id, 'Rivers', {
   episode: 3,
 })
 const cinema = () => fakeWatchlists([weekend], { titles: [rivers] })
+/** Today's weight is not recorded yet. */
+const weigh = () => fakeReminders([demoReminder()])
 const yesterday = { date: '2026-03-03', weight_kg: 72.4 }
 
 /** The titles of the rows under the main task. */
 const rows = () =>
-  [...document.querySelectorAll('[data-slot="block"] :is(button, a)')].map(
-    (row) => row.textContent,
-  )
+  [...document.querySelectorAll('[data-slot="block"] :is(button, a)')]
+    .map((row) => row.textContent)
+    // Without the buttons at their end, which have only a picture.
+    .filter(Boolean)
 
 describe('the main task', () => {
   it('is the first workout in the member’s order, then come the other tasks', async () => {
@@ -71,6 +75,7 @@ describe('the main task', () => {
     open(
       { ...everything, workout_program_order: ['priority'] },
       cinema(),
+      weigh(),
       fakeWeights([yesterday]),
       fakeWorkouts([
         demoToday({ name: 'Other' }),
@@ -86,10 +91,11 @@ describe('the main task', () => {
       screen.getByText('3 exercises · 5 sets · 20 min'),
     ).toBeInTheDocument()
     await waitFor(() =>
-      // At most two more, the routine first.
+      // At most two more, the routine first, then the reminders.
       expect(rows()).toEqual([
         'Morning routine3 exercises · 3 sets · 20 min',
         'Keep watching?Rivers · Season 1 · Episode 3',
+        'Log weightLast recorded yesterday',
       ]),
     )
     expect(screen.queryByText(/Other/)).not.toBeInTheDocument()
@@ -133,6 +139,7 @@ describe('the main task', () => {
     const { calls } = open(
       everything,
       cinema(),
+      weigh(),
       fakeWeights([yesterday]),
       fakeWorkouts([demoToday({ scheduled: false })]),
     )
@@ -140,7 +147,7 @@ describe('the main task', () => {
     expect(
       await screen.findByRole('heading', { name: 'Log weight' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Yesterday · 72.4 kg')).toBeInTheDocument()
+    expect(await screen.findByText('Yesterday · 72.4 kg')).toBeInTheDocument()
     await events.click(screen.getByRole('button', { name: 'Log weight' }))
     const field = await screen.findByLabelText('Weight, kg')
     await events.type(field, '700{Enter}')
@@ -161,16 +168,19 @@ describe('the main task', () => {
   })
 
   it('is the weight also before the first record', async () => {
-    open({ enabled_sections: ['health'] }, fakeWeights())
+    open({ enabled_sections: ['health'] }, weigh(), fakeWeights())
     expect(
       await screen.findByRole('heading', { name: 'Log weight' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('No weight recorded yet')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No weight recorded yet'),
+    ).toBeInTheDocument()
   })
 
   it('is never the weight without the Health section', async () => {
     const { calls } = open(
       onlyWorkouts,
+      weigh(),
       fakeWeights([yesterday]),
       fakeWorkouts([demoToday({ scheduled: false })]),
     )
@@ -235,6 +245,7 @@ describe('an invitation to a watchlist', () => {
     const { calls } = open(
       everything,
       film(),
+      weigh(),
       fakeWeights([yesterday]),
       fakeWorkouts([demoToday()]),
     )
@@ -242,6 +253,7 @@ describe('an invitation to a watchlist', () => {
       expect(rows()).toEqual([
         invited,
         'Keep watching?Rivers · Season 1 · Episode 3',
+        'Log weightLast recorded yesterday',
       ]),
     )
     await events.click(screen.getByRole('button', { name: /invitation/ }))
@@ -263,6 +275,7 @@ describe('an invitation to a watchlist', () => {
     const { calls } = open(
       everything,
       film(),
+      weigh(),
       fakeWeights([yesterday]),
       fakeWorkouts([]),
     )

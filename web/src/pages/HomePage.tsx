@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { checkServer } from '@/api/connection'
 import {
-  useGetBodyWeightStats,
   useGetWorkoutCalendar,
   useGetWorkoutsToday,
   useListWatchlists,
@@ -19,13 +18,13 @@ import { Button } from '@/components/ui/button'
 import { ChooseArt } from '@/illustrations/ChooseArt'
 import { DoneArt } from '@/illustrations/DoneArt'
 import { OfflineArt } from '@/illustrations/OfflineArt'
-import { HomeWeight } from '@/health/HomeWeight'
-import { isDue, RECENT } from '@/health/weight'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { Page } from '@/layout/Page'
 import type { PageTone } from '@/layout/PageBar'
 import { useOnline } from '@/pwa/online'
 import { UpdateBanner } from '@/pwa/UpdateBanner'
+import { HomeReminders, ReminderHero } from '@/reminders/HomeReminders'
+import { reminderKey, useOpenReminders } from '@/reminders/useOpenReminders'
 import { enabledSections } from '@/sections'
 import { TimeZoneBanner } from '@/timezone/TimeZoneBanner'
 import { InviteDialog } from '@/watchlist/InviteDialog'
@@ -38,7 +37,7 @@ import { useInOrder } from '@/workouts/programOrder'
 import { RefusedChanges } from '@/workouts/RefusedChanges'
 import { HomeInvitation } from './HomeInvitation'
 import { isFirstVisit } from './HomeVisit'
-import { HomeUnrated, HomeWatching } from './HomeWatch'
+import { HomeWatching } from './HomeWatch'
 import { useWaitingInvitation } from './useWaitingInvitation'
 import { useWatchTiles } from './useWatchTiles'
 
@@ -153,7 +152,6 @@ function TodayTasks() {
   const inOrder = useInOrder()
   const workouts = enabled.includes('workouts')
   const watch = enabled.includes('watchlist')
-  const health = enabled.includes('health')
 
   const today = useGetWorkoutsToday({ query: { enabled: workouts } })
   // Today's plan does not know about skipped days: the calendar does.
@@ -162,19 +160,19 @@ function TodayTasks() {
     { from: date, to: date },
     { query: { enabled: workouts && !!date } },
   )
-  const weights = useGetBodyWeightStats(RECENT, { query: { enabled: health } })
   const lists = useListWatchlists(WATCHLISTS_PAGE, {
     query: { enabled: watch },
   })
   const available = watch ? (lists.data?.items ?? []) : []
   const films = useWatchTiles(available)
   const { invitation, isLoading: asking } = useWaitingInvitation()
+  const reminders = useOpenReminders()
 
   const queries = [
     ...(workouts ? [today] : []),
-    ...(health ? [weights] : []),
     ...(watch ? [lists] : []),
     ...films.queries,
+    reminders.query,
   ]
   const loading =
     asking || calendar.isLoading || queries.some((query) => query.isLoading)
@@ -200,11 +198,12 @@ function TodayTasks() {
     .sort((a, b) => Number(!!b.session) - Number(!!a.session))
   const [workout] = planned
 
-  const weigh =
-    health && weights.data && isDue(weights.data) ? weights.data : undefined
+  // The most pressing one leads a day without tasks; what can wait never does.
+  const first = reminders.items.find(({ importance }) => importance !== 'low')
   const film = films.entry
 
   let hero: Hero | undefined
+  let leading: typeof first
   if (workout) {
     hero = {
       section: 'workouts',
@@ -217,8 +216,18 @@ function TodayTasks() {
     hero = undefined
   } else if (invitation) {
     hero = invitationHero(invitation)
-  } else if (weigh) {
-    hero = { section: 'health', task: <HomeWeight stats={weigh} lead /> }
+  } else if (first) {
+    leading = first
+    hero = {
+      section: first.section,
+      task: (
+        <ReminderHero
+          key={reminderKey(first)}
+          reminder={first}
+          today={reminders.today}
+        />
+      ),
+    }
   } else if (film) {
     hero = {
       section: 'watchlist',
@@ -236,20 +245,20 @@ function TodayTasks() {
           .map((item) => (
             <HomeWorkout key={item.program_id} item={item} date={date} />
           )),
-        film && (hero?.section !== 'watchlist' || invitation) && (
-          <HomeWatching key="film" lists={available} entry={film} />
-        ),
-        weigh && hero?.section !== 'health' && (
-          <HomeWeight key="weight" stats={weigh} />
-        ),
-        films.count > 0 && (
-          <HomeUnrated key="unrated" lists={available} count={films.count} />
-        ),
+        film &&
+          hero &&
+          (hero.section !== 'watchlist' || leading || invitation) && (
+            <HomeWatching key="film" lists={available} entry={film} />
+          ),
       ]
         .filter(Boolean)
         .slice(0, 2)
 
-  if (!hero && rows.length === 0) {
+  const others = loading
+    ? []
+    : reminders.items.filter((reminder) => reminder !== leading)
+
+  if (!hero && rows.length === 0 && others.length === 0) {
     return (
       <Today>
         {loading ? (
@@ -268,6 +277,7 @@ function TodayTasks() {
   return (
     <Today hero={hero}>
       {rows.length > 0 ? <Block rows>{rows}</Block> : null}
+      <HomeReminders reminders={others} today={reminders.today} />
       {loading ? <Skeleton shape="cards" count={1} /> : null}
       {failed ? <PartFailed /> : null}
     </Today>

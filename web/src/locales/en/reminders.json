@@ -1,0 +1,71 @@
+{
+  "title": "Reminders",
+  "text": "Any of them can be switched off or moved.",
+  "empty": "Reminders come with the sections.",
+  "showMore": "{{count}} more",
+  "options": "Put off or switch off: {{name}}",
+  "today": "today",
+  "dueSince": "Due since {{day}}",
+  "later": "Later",
+  "ask": "Remind me later",
+  "in1": "Tomorrow",
+  "in3": "In 3 days",
+  "in7": "In a week",
+  "skip": "Skip this time",
+  "mute": "Stop reminding me of this",
+  "change": "Change when",
+  "off": "Switch the reminder off",
+  "until": "We’ll remind you {{day}}",
+  "muted": "We won’t remind you of this again",
+  "offDone": "Reminder switched off",
+  "unsaved": "The new time is not saved yet.",
+  "days": "Days to wait",
+  "daysBefore": "Days before the date",
+  "daysError": "Enter a number from {{min}} to {{max}}.",
+  "repeat": "How often",
+  "weekly": "Week",
+  "biweekly": "2 weeks",
+  "monthly": "Month",
+  "startsOn": "When to remind",
+  "dateError": "Choose today or a later day.",
+  "then": {
+    "weekly": "Then every week on the same weekday.",
+    "biweekly": "Then every two weeks on the same weekday.",
+    "monthly": "Then every month on day {{day}}.",
+    "monthEnd": "Then every month on day {{day}}, or on the last day of a shorter month."
+  },
+  "rule": {
+    "off": "Off",
+    "since_one": "After {{count}} day without it",
+    "since_other": "After {{count}} days without it",
+    "weekly": "Every week",
+    "biweekly": "Every two weeks",
+    "monthly": "Every month",
+    "next": "{{rule}} · {{day}}",
+    "waiting": "While something waits for you",
+    "importance": "The more important, the more often",
+    "before_zero": "On the day itself",
+    "before_one": "{{count}} day before the date",
+    "before_other": "{{count}} days before the date"
+  },
+  "kinds": {
+    "health": {
+      "weight": {
+        "name": "Weight",
+        "title": "Log weight",
+        "action": "Log weight",
+        "last": "Last recorded {{day}}",
+        "none": "No weight recorded yet"
+      }
+    },
+    "watchlist": {
+      "unrated": {
+        "name": "Watched without a rating",
+        "title": "Rate what you watched",
+        "action": "Rate",
+        "count_one": "{{count}} without a rating",
+        "count_other": "{{count}} without a rating"
+      }
+    }
+  }
+}
