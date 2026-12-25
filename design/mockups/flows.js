@@ -4,6 +4,7 @@ const paths = {
   key: "M14 12a5 5 0 1 0-2-2L3 19v2h4v-3h3v-3z",
   spark: "M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2v6m-3-3h6",
   home: "M3 10l9-8 9 8v11h-7v-7h-4v7H3z",
+  bell: "M6 9a6 6 0 0 1 12 0c0 6 3 7 3 8H3c0-1 3-2 3-8M10 21h4",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   user: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0",
   film: "M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4",

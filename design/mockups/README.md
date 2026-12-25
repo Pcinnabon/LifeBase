@@ -77,6 +77,13 @@ Illustrations use the section roles in frames/art-motion.css. Contextual
 illustrations inherit their section. The film, training and health drawings
 keep their section colours even when viewed independently.
 
+### Reminders
+
+One system of reminders for every section, reviewed in `9.25.html`. Its states stand on
+the canvases of Today (`H1.remind*`) and Profile (`PROFILE.reminders*`), its journeys in
+the group "Напоминания" of Flows, its parts in `frames/ds-reminders.js`. A section adds
+its own reminders as rows of these parts and draws no block or settings of its own.
+
 ### Replay
 
 The circular arrow replays the original state of a moving preview, including
