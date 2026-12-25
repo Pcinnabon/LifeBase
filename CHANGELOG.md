@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/Pcinnabon/LifeBase/compare/v0.11.1...v0.12.0) (2026-12-25)
+
+
+### Features
+
+* Invite people to LifeBase and members to a watchlist ([#346](https://github.com/Pcinnabon/LifeBase/issues/346)) ([c0c9c85](https://github.com/Pcinnabon/LifeBase/commit/c0c9c8572f696643e926cdc38b6751ba98dbab3f))
+
 ## [0.11.1](https://github.com/Pcinnabon/LifeBase/compare/v0.11.0...v0.11.1) (2026-12-24)
 
 
