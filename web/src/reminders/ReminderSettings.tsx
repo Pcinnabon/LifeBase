@@ -110,7 +110,7 @@ function ReminderSettingRow({
   )
 }
 
-/** The ones on a schedule apart from the ones after an event. */
+/** The ones on a schedule, before a date and after an event, each in a block. */
 function Rhythms({
   reminders,
   today,
@@ -119,7 +119,7 @@ function Rhythms({
   reminders: ReminderResponse[]
   today: string
   /** The words of a section about its own ones. */
-  texts?: Record<Rhythm, string>
+  texts?: Partial<Record<Rhythm, string>>
 }) {
   const { t: r } = useTranslation('reminders')
   return RHYTHMS.map((rhythm) => {
@@ -158,7 +158,7 @@ export function SectionReminders({
   texts,
 }: {
   section: SectionId
-  texts: Record<Rhythm, string>
+  texts: Partial<Record<Rhythm, string>>
 }) {
   const { t } = useTranslation()
   const { t: r } = useTranslation('reminders')

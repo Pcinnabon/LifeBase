@@ -12,6 +12,7 @@ import {
 import { Block } from '@/components/Block'
 import { Field } from '@/components/Field'
 import { Lead } from '@/components/Lead'
+import { Remember } from '@/components/Remember'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
@@ -22,7 +23,6 @@ import { recentDayText } from './days'
 import { KindRows } from './KindRows'
 import { moneyText, monthName } from './money'
 import { PickTitle } from './PickTitle'
-import { Remember } from './Remember'
 import { Transfers } from './Transfers'
 import { useRefreshExpenses } from './useRefreshExpenses'
 
@@ -281,7 +281,7 @@ export function Question({
         ) : null}
         {kind ? (
           <Remember
-            title={s('questions.remember')}
+            label={s('questions.remember')}
             text={
               remember
                 ? s(`questions.next.${about}`, { name: question.name })

@@ -24,6 +24,11 @@ TOKEN = "made-up-token_0123456789abcdef"
         ),
         (f"/invite/{TOKEN}", f"/invite/{REDACTED}"),
         (f"/api/v1/invites/{TOKEN}/accept", f"/api/v1/invites/{REDACTED}/accept"),
+        (f"/storage/join/{TOKEN}", f"/storage/join/{REDACTED}"),
+        (
+            f"/api/v1/storage/household/invites/{TOKEN}",
+            f"/api/v1/storage/household/invites/{REDACTED}",
+        ),
         ("/api/v1/titles?watchlist_id=1&status=done", "/api/v1/titles?watchlist_id=1&status=done"),
         # What a member looks for, and the person a question is about.
         (
@@ -34,6 +39,11 @@ TOKEN = "made-up-token_0123456789abcdef"
             "/api/v1/expenses/transactions?key=to:anna",
             f"/api/v1/expenses/transactions?key={REDACTED}",
         ),
+        (
+            "/api/v1/storage/recipes/assistant-request?wishes=no%20sugar",
+            f"/api/v1/storage/recipes/assistant-request?wishes={REDACTED}",
+        ),
+        ("/api/v1/storage/items/hint?name=Milk", f"/api/v1/storage/items/hint?name={REDACTED}"),
         # Other parameters that only end in "code" stay.
         ("/api/v1/x?zipcode=123", "/api/v1/x?zipcode=123"),
     ],

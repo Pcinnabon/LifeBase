@@ -18,8 +18,8 @@
 	log {
 		output stderr
 		format filter {
-			request>uri regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
-			request>headers>Referer regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			request>uri regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
 			wrap json
 		}
 	}
@@ -38,7 +38,7 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		# The camera reads the QR code of a receipt; only our own pages may ask for it.
+		# The camera reads the QR code of a receipt and bar codes; only our own pages may ask for it.
 		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
 		-Server
 	}
@@ -85,9 +85,9 @@
 	log {
 		output stdout
 		format filter {
-			request>uri regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
-			request>headers>Referer regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
-			resp_headers>Location regexp "([?&](?:invite|code|state|q|key)=)[^&#]+|(/invites?/)[^/?#]+" "${1}${2}REDACTED"
+			request>uri regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			resp_headers>Location regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
 			wrap console
 		}
 	}

@@ -19,6 +19,7 @@ from app.models.expense import (
     ExpenseTransaction,
 )
 from app.models.feedback import FeedbackKind, FeedbackMessage
+from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.invite import AppInvite
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
@@ -27,6 +28,22 @@ from app.models.reminder import (
     ReminderImportance,
     ReminderRepeat,
     ReminderSetting,
+)
+from app.models.storage import (
+    Meal,
+    MovementReason,
+    ReceiptRowState,
+    Recipe,
+    RecipeIngredient,
+    ShoppingRow,
+    StockAlias,
+    StockItem,
+    StockLevel,
+    StockMovement,
+    StockSkip,
+    StockUnit,
+    StorageCategory,
+    StorageReceiptRow,
 )
 from app.models.title import (
     Genre,
@@ -67,6 +84,7 @@ from app.models.workout import (
 )
 
 __all__ = [
+    "SKIP_STATUSES",
     "AllowedEmail",
     "AppInvite",
     "AuthSession",
@@ -90,19 +108,36 @@ __all__ = [
     "ExpenseStatement",
     "ExpenseTransaction",
     "Genre",
+    "Household",
+    "HouseholdInvite",
+    "HouseholdMember",
     "LabelColor",
     "Locale",
+    "Meal",
+    "MovementReason",
     "Program",
     "ProgramStatus",
     "ProgramVersion",
     "Provider",
     "RateLimitCounter",
+    "ReceiptRowState",
+    "Recipe",
+    "RecipeIngredient",
     "ReminderAnswer",
     "ReminderImportance",
     "ReminderRepeat",
     "ReminderSetting",
     "Role",
     "Section",
+    "ShoppingRow",
+    "StockAlias",
+    "StockItem",
+    "StockLevel",
+    "StockMovement",
+    "StockSkip",
+    "StockUnit",
+    "StorageCategory",
+    "StorageReceiptRow",
     "Theme",
     "Title",
     "TitleGenre",
@@ -121,7 +156,6 @@ __all__ = [
     "WatchlistLabel",
     "WatchlistMember",
     "WatchlistRole",
-    "SKIP_STATUSES",
     "WorkoutSession",
     "WorkoutSet",
     "WorkoutStatus",

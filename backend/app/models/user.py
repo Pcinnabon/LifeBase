@@ -40,6 +40,8 @@ class Section(StrEnum):
     HEALTH = "health"
     # Personal spending: bank statements, receipts, categories and products.
     EXPENSES = "expenses"
+    # What a household has at home, what to buy and what to cook.
+    STORAGE = "storage"
 
 
 class Provider(StrEnum):

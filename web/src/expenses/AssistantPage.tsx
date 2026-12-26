@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { StatementArt } from '@/illustrations/StatementArt'
 import { ADD, OVERVIEW, QUESTIONS } from './addresses'
 import { receiptsFailure } from './assistantNotes'
-import { AssistantSteps } from './AssistantSteps'
+import { AssistantSteps } from '@/assistant/AssistantSteps'
 import { ReadReceipts } from './ReadReceipts'
 import { InnerPage } from './SectionPage'
 

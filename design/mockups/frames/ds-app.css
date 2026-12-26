@@ -56,6 +56,34 @@ html {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A switch between two parts of a section takes the place of the title, a screen reader
+   still hears it. */
+.app-parts {
+  display: flex;
+  margin-right: auto;
+  border-radius: var(--r-control);
+  background: var(--field);
+}
+.app-bar .app-parts button {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-control);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-bar .app-parts [aria-current="page"] {
+  background: var(--ink);
+  color: var(--tone);
+}
+.app-bar.parted hgroup {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .app-bar small {
   display: block;
   font: 400 14px/18px "Golos Text";
@@ -469,6 +497,16 @@ dialog .jr-record p,
 .app-sheet:has(> #closeSheet) h1 {
   padding-right: 40px;
 }
+/* One more sign of a card, beside the cross or alone where there is no cross. */
+.app-sheet > #sheetTool {
+  position: absolute;
+  top: 12px;
+  right: 56px;
+  color: var(--on-surface-variant);
+}
+.app-sheet:has(> #sheetTool) h1 {
+  padding-right: 88px;
+}
 @media (max-width: 759px) {
   .app-handle {
     display: grid;
@@ -478,6 +516,13 @@ dialog .jr-record p,
   }
   .app-sheet:has(> #closeSheet) h1 {
     padding-right: 0;
+  }
+  .app-sheet > #sheetTool {
+    top: 26px;
+    right: 6px;
+  }
+  .app-sheet:has(> #sheetTool) h1 {
+    padding-right: 44px;
   }
   .app-sheet:modal {
     width: 100%;

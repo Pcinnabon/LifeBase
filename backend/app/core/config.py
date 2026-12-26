@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     max_active_programs_per_user: int = Field(default=15, ge=1)
     # Expense categories of one person, the starting set included.
     max_expense_categories: int = Field(default=60, ge=1)
+    # People in one household (the section Storage).
+    max_household_members: int = Field(default=10, ge=1)
+    # Things a household keeps count of, and its recipes.
+    max_stock_items_per_household: int = Field(default=1000, ge=1)
+    max_recipes_per_household: int = Field(default=500, ge=1)
     # Unused, unexpired links and waiting invitations of one watchlist at a time.
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.

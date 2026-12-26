@@ -441,25 +441,9 @@
   },
   "assistant": {
     "title": "Receipts with an assistant",
-    "request": "Copy the request",
-    "copy": "Copy the request",
-    "copied": "Copied",
-    "copyFailed": "Copying failed. Select the text below and copy it, or download it as a file.",
-    "download": "Download as a file",
-    "requestLabel": "The request",
     "sendStatement": "Send it to an assistant with the statement",
     "sendStatementText": "Any assistant that opens a PDF will do. It asks you about rows it does not understand. The statement has your name and account number, you can black them out.",
-    "youSend": "I send the assistant nothing, you do.",
-    "load": "Upload the answer",
-    "chooseAnswer": "Choose the answer file",
-    "checking": "Checking the answer…",
-    "paste": "Paste the text",
-    "pasteText": "Copy the whole answer. Words around the JSON do no harm.",
-    "pasteLabel": "The assistant’s answer",
-    "check": "Check",
-    "copyNote": "Copy the notes",
     "noteText": "The notes hold the start of the statement, for the assistant to see the mistake. Long numbers in it are hidden.",
-    "tooBig": "The file is too big for an answer of an assistant. Check that it is the right one.",
     "other": "Load another answer",
     "fileName": "lifebase-receipts.txt",
     "receiptsRequest": "It holds the rules and the names of your categories.",
@@ -540,11 +524,7 @@
     "add": "Add the transactions"
   },
   "reason": {
-    "noJson": "The answer has no JSON.",
-    "cut": "The answer breaks off.",
     "cutNear": "The answer breaks off at the receipt of {{name}}.",
-    "broken": "The JSON has a mistake.",
-    "brokenLine": "The JSON has a mistake in line {{line}}.",
     "foreignBank": "This is JSON, but it has no template of a bank.",
     "foreignStatement": "This is JSON, but it has no transactions.",
     "foreignReceipts": "This is JSON, but it has no receipts.",
@@ -562,7 +542,6 @@
     "manyReceipts": "The answer has over 100 receipts, or over 500 items in one."
   },
   "next": {
-    "whole": "Send the notes to the assistant, and it will send all of it.",
     "template": "Send the notes to the assistant, and it will correct the template.",
     "search": "Send the notes to the assistant, and it will look again.",
     "receipts": "Send the notes to the assistant, and it will send the receipts again.",
@@ -578,9 +557,7 @@
     "statement": "LifeBase compared your answer with the statement. This is what came of it.",
     "found": "These transactions fit:",
     "refused": "These do not: the statement has no such day and sum together, or the bank’s total does not agree with them:",
-    "askStatement": "Go through the statement once more and send the whole JSON again, with what fits already, by the same rules.",
-    "receipts": "LifeBase could not read your answer. This is why.",
-    "askReceipts": "Correct it and send the whole JSON again, by the same rules, better as a file."
+    "askStatement": "Go through the statement once more and send the whole JSON again, with what fits already, by the same rules."
   },
   "read": {
     "take": "Add the receipt “{{name}}”",

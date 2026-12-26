@@ -99,6 +99,34 @@
   }
 }
 
+/* Two parts of one section, in the place of the title. */
+.page-bar-parts {
+  display: flex;
+  margin-right: auto;
+  border-radius: var(--shape-element);
+  background: var(--bar-field);
+}
+.page-bar-parts a {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--shape-element);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.page-bar-parts [aria-current] {
+  background: var(--bar-ink);
+  color: var(--bar);
+}
+.page-bar-row:has(.page-bar-parts) .page-bar-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 /* A search in the bar. With data-cover it is what the page is about and takes the place
    of the title on a phone; a screen reader still hears the title. */
 .page-bar-search {

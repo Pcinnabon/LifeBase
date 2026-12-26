@@ -76,6 +76,7 @@
       [r("Тренировки", "Workouts"), "Dumbbell"],
       [r("Здоровье", "Health"), "Activity"],
       [r("Траты", "Expenses"), "Wallet"],
+      [r("Дом и кухня", "Home and kitchen"), "Refrigerator"],
       [sections, "Inbox"],
     ];
   const main = document.querySelector("main");

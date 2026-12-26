@@ -100,6 +100,23 @@ const graph = {
   "EXP.failed": "EXP.upload Другой файл или банк",
   "EXP.sort": "EXP.overview Всё разобрано или позже",
   "EXP.bank": "EXP.result Сохранить банк",
+  "STO.overview": "STO.receipts Разобрать чеки|STO.stock Запасы|STO.buy Купить|STO.menu Кухня|STO.scan Сканировать штрихкоды|STO.new Вписать вручную|STO.minimum Задать минимум|STO.item Открыть товар|STO.settings Настройки",
+  "STO.stock": "STO.item Открыть товар|STO.new Не нашлось, добавить",
+  "STO.item": "STO.scan Связать штрихкод|STO.stock Записать",
+  "STO.new": "STO.overview Сохранить",
+  "STO.minimum": "STO.overview Сохранить",
+  "STO.buy": "EXP.add Добавить чек|STO.menu Список пуст, открыть меню",
+  "STO.scan": "STO.overview Добавить|EXP.add Это QR-код чека",
+  "STO.receipts": "STO.overview Всё верно|EXP.add Добавить чек",
+  "STO.menu": "STO.recipe Открыть рецепт|STO.recipes Что приготовить|STO.item Съесть первым|STO.ai Рецептов ещё нет",
+  "STO.recipes": "STO.recipe Открыть рецепт|STO.ai Спросить нейросеть",
+  "STO.recipe": "STO.menu Добавить в меню",
+  "STO.ai": "STO.recipes Сохранить рецепты",
+  "STO.settings": "STO.categories Категории|STO.rules Что запомнено|STO.receipts Чеки|STO.reminders Напоминания|STO.join Пригласить",
+  "STO.categories": "STO.settings Назад",
+  "STO.rules": "STO.settings Назад",
+  "STO.reminders": "STO.settings Назад",
+  "STO.join": "STO.overview Присоединиться",
   "PWA.lost.unknown": "H1 На «Сегодня»",
 };
 graph.C1 +=
@@ -144,6 +161,7 @@ const starts = {
   Календарь: "CAL.day",
   Здоровье: "Z.weight",
   Траты: "EXP.overview",
+  "Дом и кухня": "STO.overview",
   "Нет страницы": "PWA.lost.unknown",
 };
 const parents = {
@@ -189,6 +207,7 @@ const tone = (id) =>
     21: "#254ddc",
     22: "#00777d",
     26: "#6a2bb3",
+    27: "#b04a00",
   })[screens[id][0]] || "#416614";
 const link = (path, text, cls = "") =>
   '<a class="' + cls + '" href="#' + path.join("~") + '">' + text + "</a>";
@@ -281,6 +300,7 @@ const categories = [
   "Системные сценарии",
   "Системные сценарии",
   "Траты",
+  "Дом и кухня",
 ];
 for (const name of new Set(categories)) {
   const group = document.createElement("optgroup");

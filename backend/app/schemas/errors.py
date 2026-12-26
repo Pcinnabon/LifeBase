@@ -189,6 +189,29 @@ class ErrorCode(StrEnum):
     # The member has added this receipt before.
     RECEIPT_EXISTS = "receipt_exists"
 
+    # Storage.
+    # No such item, movement, receipt row, shopping row, recipe or meal of the household's.
+    STORAGE_NOT_FOUND = "storage_not_found"
+    # No such place or category of the household's.
+    STORAGE_CATEGORY_NOT_FOUND = "storage_category_not_found"
+    # The household already has an item, a place or a category with this name.
+    STORAGE_NAME_EXISTS = "storage_name_exists"
+    # The household has as many items, places, categories or recipes as allowed.
+    STORAGE_LIMIT_REACHED = "storage_limit_reached"
+    # An item with a history does not change how it is measured.
+    STORAGE_UNIT_IN_USE = "storage_unit_in_use"
+    # An amount for an item with a level, or a level for an item with an amount.
+    STORAGE_AMOUNT_INVALID = "storage_amount_invalid"
+    STORAGE_BARCODE_INVALID = "storage_barcode_invalid"
+    # The invite is unknown, used or expired.
+    HOUSEHOLD_INVITE_NOT_FOUND = "household_invite_not_found"
+    # As many open invites as allowed.
+    HOUSEHOLD_INVITE_LIMIT_REACHED = "household_invite_limit_reached"
+    # The household has as many people as allowed.
+    HOUSEHOLD_FULL = "household_full"
+    # The person keeps things of their own, which joining another household drops.
+    HOUSEHOLD_IN_USE = "household_in_use"
+
 
 class ErrorDetail(BaseModel):
     """One problem in the request, for example a missing or invalid field."""

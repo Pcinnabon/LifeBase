@@ -27,6 +27,12 @@ svg:is([data-ds="art.Statement"], [data-ds="art.StatementProblem"], [data-ds="ar
   --art-tone: var(--expenses);
   --art-detail: var(--on-expenses-container);
 }
+.jr-layout.storage,
+[data-tone="storage"],
+svg[data-ds="art.Shelf"] {
+  --art-tone: var(--storage);
+  --art-detail: var(--on-storage-container);
+}
 .jr-layout.health,
 [data-tone="health"],
 svg[data-ds="art.Balance"] {
@@ -92,7 +98,7 @@ svg[data-ds="art.Balance"] {
     animation: trace-check var(--gesture) var(--beat);
   }
   /* The statement is read: a tick, or a mark that blinks when something is missing. */
-  :is([data-ds="art.Statement"], [data-ds="art.Receipt"]) .mark {
+  :is([data-ds="art.Statement"], [data-ds="art.Receipt"], [data-ds="art.Shelf"]) .mark {
     stroke-dasharray: 42;
     animation: trace-check var(--gesture) var(--beat);
   }

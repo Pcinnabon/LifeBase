@@ -49,8 +49,11 @@
       detail = "Ответите один раз, дальше я запомню.",
       action = "Ответить",
       next = "",
+      tone = "expenses",
     ) =>
-      '<section class="ex-ask expenses"><p>' +
+      '<section class="ex-ask ' +
+      tone +
+      '"><p>' +
       title +
       "<small>" +
       detail +
@@ -159,13 +162,14 @@
       "</div>",
     2,
   );
-  // A receipt an assistant has read: the tick takes it, the row opens it.
+  // One camera for every code: the QR code of a receipt, the bar code of a package.
   add(
     "expense.camera",
     "Картинка с камеры",
-    (label = "Картинка с камеры") =>
-      '<div class="ex-camera expenses" role="img" aria-label="' + label + '"><i></i></div>',
+    (label = "Картинка с камеры", code = "qr") =>
+      '<div class="ex-camera ' + code + '" role="img" aria-label="' + label + '"><i></i></div>',
   );
+  // What an assistant has read, a receipt or a recipe: the tick takes it, the row opens it.
   add(
     "expense.read",
     "Прочитанный чек",
@@ -177,8 +181,11 @@
       wrong = "",
       note = "",
       next = "",
+      tone = "expenses",
     ) =>
-      '<div class="ex-read expenses"><button class="ex-tick" role="checkbox" aria-checked="' +
+      '<div class="ex-read ' +
+      tone +
+      '"><button class="ex-tick" role="checkbox" aria-checked="' +
       on +
       '" aria-label="' +
       name +
@@ -194,7 +201,7 @@
       (wrong ? '<small class="wrong">' + wrong + "</small>" : "") +
       (note ? '<small class="note">' + note + "</small>" : "") +
       "</span>" +
-      sum(value) +
+      (value ? sum(value) : "") +
       "</button></div>",
   );
   add(
@@ -239,8 +246,11 @@
       title = "Запомнить ответ",
       detail = "Об этом магазине я больше не спрошу.",
       on = true,
+      tone = "expenses",
     ) =>
-      '<div class="ex-remember expenses"><span>' +
+      '<div class="ex-remember ' +
+      tone +
+      '"><span>' +
       title +
       "<small>" +
       detail +

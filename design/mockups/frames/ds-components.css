@@ -582,7 +582,7 @@ section[id^="DS.toast"] .ds-toast {
   --tint: var(--watchlist-container);
   --deep: var(--on-watchlist-container);
 }
-button.primary {
+button.primary:where(:not(:disabled)) {
   background: var(--tone, var(--primary));
   color: var(--ink, var(--on-primary));
 }
@@ -598,6 +598,13 @@ button.primary {
   border-radius: 16px;
   font-size: 14px;
   padding: 0 12px;
+}
+
+/* Explains a field or a list in a quieter voice than the text of the page. */
+p.hint {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
 }
 
 /* The chosen option looks the same everywhere: a segment, a row, a chip, a card.

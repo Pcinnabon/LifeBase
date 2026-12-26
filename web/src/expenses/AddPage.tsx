@@ -4,6 +4,7 @@ import { useGetExpenseOverview } from '@/api/generated'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { BarTabs } from '@/layout/BarTabs'
+import { openerOf } from '@/layout/goBack'
 import { BY_HAND, OVERVIEW } from './addresses'
 import { ManualForm } from './ManualForm'
 import { ReceiptWays } from './ReceiptWays'
@@ -13,7 +14,8 @@ import { InnerPage } from './SectionPage'
 export function AddPage() {
   const { t } = useTranslation('expenses')
   const overview = useGetExpenseOverview({})
-  const { state }: { state: unknown } = useLocation()
+  const location = useLocation()
+  const { state }: { state: unknown } = location
   const [params, setParams] = useSearchParams()
   const tab = params.has(BY_HAND) ? 'manual' : 'receipt'
   // Back leads to where the page was opened from, whatever was looked at here.
@@ -22,7 +24,8 @@ export function AddPage() {
   return (
     <InnerPage
       title={t('add.title')}
-      back={OVERVIEW}
+      // Storage opens this page too, and gets the member back.
+      back={openerOf(location, OVERVIEW)}
       tabs={
         <BarTabs
           label={t('add.tabs')}

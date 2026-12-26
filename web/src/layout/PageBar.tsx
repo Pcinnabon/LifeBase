@@ -44,6 +44,9 @@ export interface PageBarContent {
   /** On a phone the title stands large on its own line and folds into the row while the
    * page scrolls. */
   large?: boolean
+  /** The parts of a section (BarParts): they stand in the place of the title, which only
+   * a screen reader hears then. */
+  parts?: ReactNode
   /** A field that takes the place of the title on a phone (BarSearch with `cover`). */
   search?: ReactNode
   /** Actions at the right end: a save check, an icon, the member's picture. */
@@ -67,6 +70,7 @@ export function PageBar({
   closeLabel,
   heading = true,
   large = false,
+  parts,
   search,
   tools,
   tabs,
@@ -107,6 +111,7 @@ export function PageBar({
           <Title className="page-bar-title">{title}</Title>
           {sub ? <p className="page-bar-sub">{sub}</p> : null}
         </div>
+        {parts}
         {search}
         {tools}
         {close ? (

@@ -1,7 +1,9 @@
 /** Every page of the section, loaded together with its texts when the section opens. */
+import { addAssistantTexts } from '@/assistant/texts'
 import { addExpensesTexts } from './texts'
 import './expenses.css'
 
+addAssistantTexts()
 addExpensesTexts()
 
 export { AddPage } from './AddPage'

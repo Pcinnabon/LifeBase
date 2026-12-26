@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { statementFailure } from './assistantNotes'
-import { AssistantSteps } from './AssistantSteps'
+import { AssistantSteps } from '@/assistant/AssistantSteps'
 import { FoundRows } from './FoundRows'
 import { aboutText } from './statementText'
 

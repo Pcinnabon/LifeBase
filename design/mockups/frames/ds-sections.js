@@ -23,6 +23,7 @@
     ["watchlist", "Clapperboard", "Киносписки"],
     ["health", "Activity", "Здоровье"],
     ["expenses", "Wallet", "Траты"],
+    ["storage", "Refrigerator", "Дом и кухня"],
   ]) {
     for (const mode of ["enabled", "available"]) {
       add(

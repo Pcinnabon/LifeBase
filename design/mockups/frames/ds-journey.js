@@ -23,6 +23,7 @@
         ["workouts", "Тренировки", "Workouts", "Dumbbell", "TRAIN.today"],
         ["health", "Здоровье", "Health", "Activity", "Z.weight"],
         ["expenses", "Траты", "Expenses", "Wallet", "EXP.overview"],
+        ["storage", "Дом и кухня", "Home and kitchen", "Refrigerator", "STO.overview"],
         ["sections", "Разделы", "Sections", "Inbox", "C1"],
         ["profile", "Профиль", "Profile", "UserRound", "PROFILE.root"],
       ]

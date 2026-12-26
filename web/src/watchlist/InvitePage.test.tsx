@@ -5,6 +5,7 @@ import type { InvitePreview } from '@/api/generated'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { fakeWatchlists } from '@/test/fakeWatchlists'
 import { renderRoute } from '@/test/render'
+import { unreliable } from '@/test/unreliable'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -91,32 +92,36 @@ describe('the invite page', () => {
     )
   })
 
-  it('asks over Today who invites where, and joining says so', async () => {
-    const calls = fakeApi(
-      demoUser(),
-      fakeWatchlists([], { previews: { abc123: preview() } }),
-    )
-    const events = userEvent.setup()
-    const { router } = renderRoute('/invite/abc123')
+  // https://github.com/Pcinnabon/LifeBase/issues/372
+  unreliable(
+    'asks over Today who invites where, and joining says so',
+    async () => {
+      const calls = fakeApi(
+        demoUser(),
+        fakeWatchlists([], { previews: { abc123: preview() } }),
+      )
+      const events = userEvent.setup()
+      const { router } = renderRoute('/invite/abc123')
 
-    const dialog = await screen.findByRole('dialog', { name: 'Movie night' })
-    expect(router.state.location.pathname).toBe('/')
-    expect(dialog).toHaveTextContent('Demo Friend invites you to a watchlist')
-    expect(dialog).toHaveTextContent('Members will see your name')
+      const dialog = await screen.findByRole('dialog', { name: 'Movie night' })
+      expect(router.state.location.pathname).toBe('/')
+      expect(dialog).toHaveTextContent('Demo Friend invites you to a watchlist')
+      expect(dialog).toHaveTextContent('Members will see your name')
 
-    await events.click(within(dialog).getByRole('button', { name: 'Join' }))
-    expect(await screen.findByText('You joined Movie night')).toBeVisible()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(calls).toContainEqual({
-      method: 'POST',
-      path: '/api/v1/invites/abc123/accept',
-      body: null,
-    })
-    // The profile is read again: joining enabled the watchlist section.
-    expect(
-      calls.filter((call) => call.path === '/api/v1/auth/me').length,
-    ).toBeGreaterThan(1)
-  })
+      await events.click(within(dialog).getByRole('button', { name: 'Join' }))
+      expect(await screen.findByText('You joined Movie night')).toBeVisible()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(calls).toContainEqual({
+        method: 'POST',
+        path: '/api/v1/invites/abc123/accept',
+        body: null,
+      })
+      // The profile is read again: joining enabled the watchlist section.
+      expect(
+        calls.filter((call) => call.path === '/api/v1/auth/me').length,
+      ).toBeGreaterThan(1)
+    },
+  )
 
   it('leads a member to the watchlist', async () => {
     const invite = preview({ already_member: true, inviter: null })

@@ -5,9 +5,10 @@ below WARNING would go nowhere. `configure_logging` gives them a handler at INFO
 example the reason a sign-in was refused is in the log.
 
 Request addresses can carry one-time secrets: an invite token (`?invite=`, `/invite/<token>`
-on the website, `/invites/<token>` in the API) and Google's `code` and `state`. They can also
-carry private words: what a member looks for (`q`) or the shop and the person a question of
-Expenses is about (`key`). The access log replaces them with REDACTED. The same rule is
+and `/storage/join/<token>` on the website, `/invites/<token>` in the API) and Google's `code`
+and `state`. They can also carry private words: what a member looks for (`q`, `name`), the
+shop and the person a question of Expenses is about (`key`), what somebody eats and does not
+(`wishes`). The access log replaces them with REDACTED. The same rule is
 applied by Caddy (deploy/caddy/Caddyfile).
 
 A library that reads PDF files can quote a damaged one in its messages, and this file is a
@@ -19,9 +20,9 @@ import re
 
 REDACTED = "REDACTED"
 # A value of the query that is a secret or private (Google's code contains "/").
-SECRET_IN_QUERY = re.compile(r"([?&](?:invite|code|state|q|key)=)[^&#\s\"]+")
-# The path segment after /invite/ (website) or /invites/ (API).
-SECRET_IN_PATH = re.compile(r"(/invites?/)[^/?#\s\"]+")
+SECRET_IN_QUERY = re.compile(r"([?&](?:invite|code|state|q|key|name|wishes)=)[^&#\s\"]+")
+# The path segment after /invite/ and /storage/join/ (website) or /invites/ (API).
+SECRET_IN_PATH = re.compile(r"(/invites?/|/storage/join/)[^/?#\s\"]+")
 
 # Loggers that can print what is inside a member's file.
 QUOTES_FILES = ("pdfminer", "pdfplumber")

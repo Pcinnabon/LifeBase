@@ -47,7 +47,9 @@
     "health": "Set up health",
     "healthText": "Log your first weight",
     "expenses": "Set up expenses",
-    "expensesText": "Upload the first statement"
+    "expensesText": "Upload the first statement",
+    "storage": "Set up Home and kitchen",
+    "storageText": "Write down what is at home"
   },
   "choose": "Choose your sections",
   "chooseText": "Tasks from your enabled sections will appear here.",

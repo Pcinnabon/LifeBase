@@ -1,0 +1,73 @@
+"""What the section Storage reminds of."""
+
+from datetime import date, timedelta
+
+from sqlalchemy.orm import Session
+
+from app.models import ReminderImportance, Section, User
+from app.services.household import household_of
+from app.services.local_dates import local_date, user_today
+from app.services.reminders.kinds import (
+    ByRecords,
+    ReminderKind,
+    ReminderRecord,
+    Waiting,
+)
+from app.services.storage import receipts, shopping, stock
+
+AHEAD = timedelta(days=30)
+# What was good until last week is either eaten or thrown away: no use in reminding.
+PAST = timedelta(days=3)
+
+
+def expiring(session: Session, user: User, today: date) -> list[ReminderRecord]:
+    """What spoils within a month: the first day of every item."""
+    household = household_of(session, user)
+    if household is None:
+        return []
+    return [
+        ReminderRecord(
+            ref=f"stock:{state.item.id}",
+            title=state.item.name,
+            due_on=state.expires_on,
+            created_on=local_date(user, state.item.created_at),
+        )
+        for state in stock.list_states(session, household, today)
+        if state.expires_on is not None and today - PAST <= state.expires_on <= today + AHEAD
+    ]
+
+
+def running_out(session: Session, user: User) -> int:
+    """How many items are low and not in the cart yet."""
+    household = household_of(session, user)
+    if household is None:
+        return 0
+    lines = shopping.list_shopping(session, household, user_today(user))
+    return sum(
+        1 for line in lines if line.reason is shopping.ShoppingReason.LOW and not line.checked
+    )
+
+
+def receipt_rows(session: Session, user: User) -> int:
+    """How many purchases of the member's receipts wait for a word on what they are."""
+    return receipts.count_open(session, user)[1]
+
+
+REMINDERS = (
+    ReminderKind(
+        id="storage.expiry",
+        section=Section.STORAGE,
+        trigger=ByRecords(records=expiring, days_before=1),
+    ),
+    ReminderKind(
+        id="storage.receipts",
+        section=Section.STORAGE,
+        trigger=Waiting(count=receipt_rows),
+    ),
+    ReminderKind(
+        id="storage.low",
+        section=Section.STORAGE,
+        trigger=Waiting(count=running_out),
+        importance=ReminderImportance.LOW,
+    ),
+)

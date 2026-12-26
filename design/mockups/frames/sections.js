@@ -49,8 +49,14 @@
       "Wallet",
       r("Выписки, чеки и на что уходят деньги", "Statements, receipts and where the money goes"),
     ],
+    [
+      "storage",
+      r("Дом и кухня", "Home and kitchen"),
+      "Refrigerator",
+      r("Запасы, покупки, меню и рецепты", "Food at home, shopping, menu and recipes"),
+    ],
   ];
-  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26, 27].includes(s);
+  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26, 27, 28].includes(s);
   const enabled =
     s === 1
       ? []
@@ -62,10 +68,12 @@
             ? [0, 1]
             : s === 27
               ? [0, 1, 2]
-              : [0, 1, 2, 3];
+              : s === 28
+                ? [0, 1, 2, 3]
+                : [0, 1, 2, 3, 4];
   const menu = [
     [today, "House"],
-    ...[1, 0, 2, 3]
+    ...[1, 0, 2, 3, 4]
       .filter((i) => enabled.includes(i))
       .map((i) => data[i].slice(1, 3)),
     [catalog, "Inbox"],

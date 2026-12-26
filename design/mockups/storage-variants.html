@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Хранилище: три варианта экрана</title>
+<meta name="claude:search" content="Three design options for the main screen of a home storage section: what is left at home, what runs out and what to buy. Each is shown on a phone and on a computer with made-up products. A switch at the top changes between the light and dark theme.">
+<link rel="stylesheet" href="../../web/src/styles/tokens.css">
+<link rel="stylesheet" href="frames/auth-font.css">
+<style>
+/* Three options of the section's main screen (storage). Option A went to the website. */
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-padding-top: 72px }
+body { margin: 0; background: #d5d8de; color: #101114; font: 16px/1.5 "Golos Text", sans-serif; overflow-x: clip }
+.top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; padding: 8px 24px; background: #fff; border-bottom: 1px solid #c3c7cf }
+.top a { color: inherit; font-weight: 600; text-decoration: none; padding: 10px 0 }
+.top a:hover { text-decoration: underline }
+.top fieldset { display: flex; border: 0; padding: 0; margin: 0 0 0 auto; gap: 2px }
+.top label { position: relative; cursor: pointer }
+.top input { position: absolute; opacity: 0 }
+.top b { display: block; font-weight: 600; padding: 9px 14px; background: #e6e8ec; border-radius: 4px }
+.top :checked + b { background: #101114; color: #fff }
+.top :focus-visible + b { outline: 2px solid #44670d; outline-offset: 2px }
+main > section { padding: 34px 24px 26px; max-width: 1400px; margin: auto }
+h1, h2, .big, .bar strong { font-family: Unbounded, sans-serif; letter-spacing: -.03em; line-height: 1.2; margin: 0 }
+h1 { font-size: 28px } h2 { font-size: 22px }
+main > section > p { margin: 8px 0 0; max-width: 72ch }
+.chosen { font: 600 14px "Golos Text"; letter-spacing: 0; background: #b04a00; color: #fff; border-radius: 4px; padding: 4px 9px; vertical-align: 3px; margin-left: 8px; display: inline-block }
+.pair { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start }
+.screen { --tone: var(--storage); --ink: var(--on-storage); --soft: var(--storage-container); --deep: var(--on-storage-container); background: var(--background); color: var(--on-background); border-radius: 6px; overflow: hidden; font-size: 16px; line-height: 1.4 }
+.bar { background: var(--tone); color: var(--ink); padding: 0 16px }
+.bar > div { display: flex; align-items: center; min-height: 64px; gap: 14px }
+.bar strong { flex: 1; font-size: 19px }
+.tabs { display: flex; gap: 22px; font-weight: 600 }
+.tabs span { padding: 10px 0 11px; opacity: .82 }
+.tabs span:first-child { opacity: 1; box-shadow: inset 0 -3px var(--ink) }
+.body { display: grid; gap: 12px; padding: 12px 0 18px }
+.wide .body { grid-template-columns: 1.15fr 1fr; padding: 24px; align-items: start }
+.wide .body > .full { grid-column: 1 / -1 }
+.col { display: grid; gap: 12px }
+.block { background: var(--surface-container); padding: 18px 16px; display: grid; gap: 12px }
+.wide .block { border-radius: 6px; padding: 20px 24px }
+.block h3 { margin: 0; font-size: 16px }
+.big { font-size: 33px; font-weight: 700 }
+.muted, small { color: var(--on-surface-variant); font-size: 14px }
+.month { display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: var(--deep) }
+.ask { background: var(--soft); color: var(--deep); display: flex; gap: 14px; align-items: center; font-weight: 600 }
+.ask span { flex: 1 } .ask small { color: inherit; display: block; font-weight: 400 }
+.btn { background: var(--tone); color: var(--ink); border-radius: 4px; padding: 11px 18px; font-weight: 600; text-align: center }
+.btn.soft { background: var(--soft); color: var(--deep) }
+.btns { display: grid; gap: 8px } .wide .btns { display: flex }
+.row { display: grid; grid-template-columns: 40px 1fr auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--outline-variant) }
+.rows .row:first-child { border-top: 0 }
+.row svg, .tile svg { width: 40px; height: 40px; padding: 9px; border-radius: 4px; background: var(--soft); color: var(--deep) }
+.row b { font-weight: 500 } .row small { display: block }
+.row em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600 }
+.row em.in { color: var(--on-label-green-container) }
+.meter { grid-column: 2 / -1; height: 6px; border-radius: 3px; background: var(--surface-variant); overflow: hidden }
+.meter i { display: block; height: 100%; background: var(--tone); border-radius: 3px }
+.over .meter i { background: var(--error) } .over small { color: var(--error) }
+.days { display: flex; align-items: end; gap: 3px; height: 96px; border-bottom: 1px solid var(--outline-variant) }
+.days i { flex: 1; background: var(--tone); border-radius: 3px 3px 0 0; min-height: 2px } .days i.none { background: var(--surface-variant) }
+.axis { display: flex; justify-content: space-between }
+.day { display: flex; justify-content: space-between; font-weight: 600; padding: 4px 0 }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: 14px } .chips span { padding: 9px 12px; border-radius: 4px } .chips span:first-child { background: var(--tone); color: var(--ink) }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px } .wide .tiles { grid-template-columns: repeat(4, 1fr); padding: 0 }
+.tile { background: var(--surface-container); border-radius: 6px; padding: 14px; display: grid; gap: 6px; align-content: start } .tile b { font: 700 18px Unbounded; letter-spacing: -.03em } .tile .meter { grid-column: auto }
+@media (max-width: 960px) { .pair { grid-template-columns: minmax(0, 1fr) } .pair .screen:first-child { max-width: 372px } .wide .body { grid-template-columns: minmax(0, 1fr); padding: 14px } .wide .tiles { grid-template-columns: 1fr 1fr } main > section { padding-inline: 12px } .top { padding-inline: 12px } }
+.row > svg.plain { background: none; padding: 0; width: 28px; height: 28px; justify-self: center; color: var(--on-surface-variant) }
+.level { display: flex; gap: 3px } .level i { width: 16px; height: 6px; border-radius: 3px; background: var(--surface-variant) } .level i.on { background: var(--tone) } .level.low i.on { background: var(--error) }
+.warn { color: var(--error) !important } .add { background: var(--soft); color: var(--deep); border-radius: 4px; padding: 9px 12px; font-weight: 600; font-size: 14px }
+.find { border-bottom: 2px solid var(--outline-variant); padding: 8px 0; color: var(--on-surface-variant) }
+.head { display: flex; justify-content: space-between; align-items: baseline } .head h3 { flex: 1 }
+.box { width: 26px; height: 26px; border: 2px solid var(--outline); border-radius: 5px; justify-self: center } .box.on { background: var(--tone); border-color: var(--tone) } .box.on + b { text-decoration: line-through; color: var(--on-surface-variant) }
+.shelf { background: var(--surface-container); padding: 16px 16px 0 } .wide .shelf { border-radius: 6px; padding: 18px 24px 0 }
+.board { display: flex; gap: 8px; align-items: end; overflow-x: auto; border-bottom: 8px solid var(--soft); margin: 0 -16px 16px; padding: 12px 16px 0 } .wide .board { margin-inline: -24px; padding-inline: 24px; flex-wrap: wrap }
+.jar { flex: 0 0 92px; display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 14px; line-height: 1.25 } .jar > span { position: relative; width: 60px; height: 72px; border-radius: 6px 6px 0 0; background: var(--surface-variant); overflow: hidden; display: grid; place-items: center }
+.jar > span i { position: absolute; inset: auto 0 0; background: var(--soft); border-top: 2px solid var(--tone) } .jar svg { position: relative; width: 28px; height: 28px; color: var(--deep) } .jar small { font-size: 13px }
+</style>
+<body>
+<nav class="top"><a href="#A">А Обзор</a><a href="#B">Б Полки</a><a href="#C">В Список</a>
+<fieldset aria-label="Тема"><label><input type="radio" name="theme" value="light" checked><b>Светлая</b></label><label><input type="radio" name="theme" value="dark"><b>Тёмная</b></label></fieldset></nav>
+<main></main>
+<script>
+{
+const ICONS = {
+  milk: '<path d="M8 3h8v3l2 4v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V10l2-4zM6 13h12"/>',
+  bowl: '<path d="M3 11h18a9 9 0 0 1-6 8.5V21H9v-1.500A9 9 0 0 1 3 11zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>',
+  egg: '<path d="M12 3c4 0 7 7 7 11a7 7 0 0 1-14 0c0-4 3-11 7-11z"/>',
+  meat: '<path d="M14 4a6 6 0 0 1 4 10c-3 3-8 2-10 4l-2 3-2-2 2-3c1-2 0-6 3-9a6 6 0 0 1 5-3zM14.500 9h.01"/>',
+  grain: '<path d="M12 21V8M12 8c0-3 1.500-4 0-5-1.500 1 0 2 0 5zM12 13c-3 0-5-1-5-4 3 0 5 1 5 4zM12 13c3 0 5-1 5-4-3 0-5 1-5 4zM12 18c-3 0-5-1-5-4 3 0 5 1 5 4zM12 18c3 0 5-1 5-4-3 0-5 1-5 4z"/>',
+  carrot: '<path d="M4 20l5-12 7 7zM15 9c0-3 2-5 5-5 0 3-2 5-5 5zM10 12l2 2M8 16l1 1"/>',
+  bread: '<path d="M5 11a4 4 0 0 1 2-7h10a4 4 0 0 1 2 7v9H5z"/>',
+  drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+  soap: '<path d="M8 9h8v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1zM10 9V6h4v3M12 6V3h4"/>',
+  snow: '<path d="M12 3v18M4 7.500l16 9M20 7.500l-16 9"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+};
+const icon = (n, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+// Made-up products: picture, name, what is left, part of the usual amount, note.
+const FRIDGE = [["milk", "Молоко", "450 мл", 25, "Хватит примерно до завтра"], ["bowl", "Сметана", "200 г", 60, "До 26 декабря"], ["egg", "Яйца", "7 шт", 70, ""], ["meat", "Куриное филе", "600 г", 80, "До 26 декабря"], ["carrot", "Морковь", "4 шт", 65, ""]];
+const PANTRY = [["grain", "Гречка", "1,2 кг", 90, ""], ["grain", "Рис", "Мало", 25, ""], ["drop", "Масло подсолнечное", "Есть", 90, ""], ["bread", "Хлеб", "Нет", 0, ""]];
+const FREEZER = [["snow", "Пельмени", "800 г", 90, ""], ["meat", "Фарш говяжий", "500 г", 50, ""]];
+const BATH = [["soap", "Средство для посуды", "Мало", 25, ""], ["soap", "Зубная паста", "2 шт", 90, ""]];
+const BUY = [["Молоко", "1 л", "Осталось мало"], ["Хлеб", "1 шт", "Закончился"], ["Лук", "3 шт", "Гречка с курицей, завтра"], ["Рис", "1 пачка", "Осталось мало"], ["Средство для посуды", "1 шт", "Осталось мало"], ["Батарейки AA", "4 шт", "Добавлено вручную"]];
+const bar = (at) => `<div class="bar"><div><strong>Хранилище</strong><span aria-hidden="true">✕</span></div><div class="tabs" style="min-height:0"><span>${at}</span><span>${at === "Дома" ? "Купить 6" : "Дома"}</span><span>Меню</span></div></div>`;
+const row = ([i, name, left, part, note]) => `<div class="row">${icon(i)}<b>${name}${note ? `<small class="${note.startsWith("До") ? "warn" : ""}">${note}</small>` : ""}</b><em class="${part <= 25 ? "warn" : ""}">${left}</em></div>`;
+const place = (name, list) => `<div class="block"><div class="head"><h3>${name}</h3><small>${list.length}</small></div><div class="rows">${list.map(row).join("")}</div></div>`;
+const ask = `<div class="block ask" style="display:flex"><span>Чек от вчера: 3 новых товара<small>Скажи один раз, что это, дальше раздел запомнит</small></span><span class="btn">Разобрать</span></div>`;
+const soon = `<div class="block"><h3>Съесть первым</h3><div class="rows"><div class="row">${icon("bowl")}<b>Сметана<small class="warn">До завтра</small></b><em>200 г</em></div><div class="row">${icon("meat")}<b>Куриное филе<small class="warn">До завтра</small></b><em>600 г</em></div></div><span class="muted">Подойдёт гречка с курицей: не хватает только лука</span></div>`;
+const low = `<div class="block"><h3>Заканчивается</h3><div class="rows">${[["milk", "Молоко", "450 мл, обычно хватает на 2 дня"], ["bread", "Хлеб", "Нет"], ["grain", "Рис", "Мало"], ["soap", "Средство для посуды", "Мало"]].map(([i, n, t]) => `<div class="row">${icon(i)}<b>${n}<small>${t}</small></b><span class="add">В списке</span></div>`).join("")}</div></div>`;
+const act = `<div class="block"><div class="big">13 товаров</div><span class="muted">2 нужно съесть до завтра, 4 заканчиваются</span><div class="btns"><span class="btn">Добавить продукты</span><span class="btn soft">Что-то закончилось</span></div></div>`;
+const buyRow = ([name, much, why], n) => `<div class="row"><span class="box${n > 4 ? " on" : ""}"></span><b>${name}<small>${why}</small></b><em>${much}</em></div>`;
+const buy = `<div class="block"><div class="head"><h3>Купить</h3><small>6 позиций</small></div><div class="rows">${BUY.map(buyRow).join("")}</div><div class="btns"><span class="btn soft">Добавить в список</span></div></div>`;
+const jar = ([i, name, left, part]) => `<div class="jar"><span><i style="height:${part}%"></i>${icon(i)}</span><b>${name}</b><small class="${part <= 25 ? "warn" : ""}">${left}</small></div>`;
+const shelf = (name, list) => `<div class="shelf"><div class="head"><h3 style="margin:0;font-size:16px">${name}</h3></div><div class="board">${list.map(jar).join("")}</div></div>`;
+const shelves = shelf("Холодильник", FRIDGE) + shelf("Морозилка", FREEZER) + shelf("Кладовка", PANTRY) + shelf("Ванная", BATH);
+const chips = `<div class="block"><h3>Что есть дома</h3><div class="find">Найти продукт</div><div class="chips"><span>Холодильник 5</span><span>Морозилка 2</span><span>Кладовка 4</span><span>Ванная 2</span></div><div class="rows">${FRIDGE.slice(0, 4).map(row).join("")}</div></div>`;
+const SCREENS = [
+  ["A", "А. Обзор", "Сверху то, что требует внимания: новые товары из чека, что съесть первым и что заканчивается. Ниже все остатки по местам. Одного взгляда хватает, чтобы решить, что готовить и нужно ли в магазин.", true, bar("Дома") + `<div class="body">${act}${ask}${soon}${low}${place("Холодильник", FRIDGE)}</div>`, bar("Дома") + `<div class="body"><div class="full">${ask}</div><div class="col">${act}${soon}${low}</div><div class="col">${place("Холодильник", FRIDGE)}${place("Кладовка", PANTRY)}</div></div>`],
+  ["B", "Б. Полки", "Хранилище похоже на настоящие полки: видно, сколько осталось в каждой банке. Наглядно и приятно, но длинные названия и большие запасы помещаются хуже, а срочное теряется среди остального.", false, bar("Дома") + `<div class="body">${ask}${shelves}</div>`, bar("Дома") + `<div class="body"><div class="full">${ask}</div><div class="col">${shelf("Холодильник", FRIDGE)}${shelf("Морозилка", FREEZER)}</div><div class="col">${shelf("Кладовка", PANTRY)}${shelf("Ванная", BATH)}</div></div>`],
+  ["C", "В. Сначала список", "Открывается сразу список покупок с причиной у каждой строки, остатки под ним. Лучше всего в магазине, но дома до остатков приходится листать.", false, bar("Купить") + `<div class="body">${buy}${ask}${chips}</div>`, bar("Купить") + `<div class="body"><div class="col">${buy}</div><div class="col">${ask}${chips}</div></div>`],
+];
+document.querySelector("main").innerHTML = `<section><h1>Хранилище: три варианта главного экрана</h1><p>Продукты и количества выдуманы. Цвет раздела оранжевый: красный, синий, бирюзовый и фиолетовый уже заняты другими разделами.</p></section>` + SCREENS.map(([id, name, text, chosen, phone, wide]) => `<section id="${id}"><h2>${name}${chosen ? '<span class="chosen">Этот я и делаю</span>' : ""}</h2><p>${text}</p><div class="pair"><div class="screen">${phone}</div><div class="screen wide">${wide}</div></div></section>`).join("");
+document.querySelector("fieldset").addEventListener("change", (event) => {
+  for (const node of document.querySelectorAll(".screen")) node.classList.toggle("dark", event.target.value === "dark");
+});
+}
+</script>
+</body>
+</html>
