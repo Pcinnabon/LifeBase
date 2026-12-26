@@ -102,6 +102,11 @@ describe('timers in a workout', () => {
     act(async () => {
       await vi.advanceTimersByTimeAsync(ms)
     })
+  /** Only `wait` moves the time: a slow computer cannot outlast the 2 seconds that the
+   * end of a timer is shown. */
+  const holdTime = () => vi.setTimerTickMode('manual')
+  /** The time goes on: a click needs it. */
+  const letTimeGo = () => vi.setTimerTickMode('interval')
   const push = (set: number) =>
     screen.getByRole('button', { name: `Mark Push-ups, set ${set}` })
   /** The first of the two plank sets that has a timer. */
@@ -163,6 +168,7 @@ describe('timers in a workout', () => {
     expect(
       big.getByRole('timer', { name: 'Right side · 2 / 2' }),
     ).toBeInTheDocument()
+    holdTime()
     await wait(30_000)
 
     // The end stays in sight for a moment, then the sets are back.
@@ -171,6 +177,7 @@ describe('timers in a workout', () => {
     )
     await wait(OVER_MS)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    letTimeGo()
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'Mark Plank, set 1' }),
@@ -200,6 +207,7 @@ describe('timers in a workout', () => {
       await events.click(
         screen.getByRole('button', { name: 'Expand the timer' }),
       )
+      holdTime()
       await wait(90_500)
       return within(screen.getByRole('dialog', { name: 'Rest is over' }))
     }
@@ -208,7 +216,9 @@ describe('timers in a workout', () => {
     await wait(OVER_MS)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
+    letTimeGo()
     const second = await restOver(2)
+    letTimeGo()
     await events.click(second.getByRole('button', { name: 'Back to sets' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
