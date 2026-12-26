@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/Pcinnabon/LifeBase/compare/v0.16.0...v0.17.0) (2026-12-26)
+
+
+### Features
+
+* Bring in the section Home and kitchen ([#382](https://github.com/Pcinnabon/LifeBase/issues/382)) ([e7fba06](https://github.com/Pcinnabon/LifeBase/commit/e7fba06b7c61502251195bb0f1c4bf66e0985db0))
+
 ## [0.16.0](https://github.com/Pcinnabon/LifeBase/compare/v0.15.0...v0.16.0) (2026-12-26)
 
 
