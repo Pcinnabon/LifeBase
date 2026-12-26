@@ -1,4 +1,5 @@
 import { useLocation, useNavigate, type Location } from 'react-router'
+import { sectionAt } from './navigation'
 
 /** What a link to a page one level down passes on: the address it was opened from. */
 export interface OpenedFrom {
@@ -28,6 +29,15 @@ export function openerOf({ state }: Location, otherwise: string): string {
 export function isOpenedFrom(location: Location, address: string): boolean {
   const opener = openerOf(location, '')
   return opener !== '' && pathOf(opener) === pathOf(address)
+}
+
+/**
+ * Where the arrow of a page leads: one level up. A page that was opened right from a
+ * shared screen (a reminder on Today) returns there, as the phone's own Back does.
+ */
+export function useBackTarget(up: string | undefined): string | undefined {
+  const opener = openerOf(useLocation(), '')
+  return up && opener && !sectionAt(pathOf(opener)) ? opener : up
 }
 
 /**

@@ -21,7 +21,6 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { ChooseArt } from '@/illustrations/ChooseArt'
 import { BarSearch } from '@/layout/BarSearch'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { isOpenedFrom, openedFrom, type OpenedFrom } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { addAddress, listAddress, titleAddress } from './addresses'
@@ -125,7 +124,6 @@ function RowText({
 function SearchTitles({ watchlist }: { watchlist: WatchlistResponse }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('watchlist')
-  const close = useCloseTarget()
   const navigate = useNavigate()
   const location = useLocation()
   const genres = useGenres()
@@ -281,7 +279,6 @@ function SearchTitles({ watchlist }: { watchlist: WatchlistResponse }) {
       title={s('add.title')}
       section="watchlist"
       back={listAddress(watchlist.id)}
-      close={close}
       search={
         <BarSearch
           cover
@@ -311,7 +308,6 @@ function NewTitle({
 }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('watchlist')
-  const close = useCloseTarget()
   const navigate = useNavigate()
   const refresh = useRefreshEntries()
   const [name, setName] = useState(found?.title ?? typed)
@@ -368,7 +364,7 @@ function NewTitle({
   }
   const back = `${addAddress(watchlist.id)}${typed ? `?${new URLSearchParams({ q: typed }).toString()}` : ''}`
   return (
-    <Page title={s('add.form')} section="watchlist" back={back} close={close}>
+    <Page title={s('add.form')} section="watchlist" back={back}>
       <form
         noValidate
         className="grid gap-3"

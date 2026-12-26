@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { BarSave } from '@/layout/BarSave'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { UserAvatar } from '@/profile/UserAvatar'
@@ -56,7 +55,6 @@ function Settings({ watchlist }: { watchlist: WatchlistResponse }) {
   const { t: s } = useTranslation('watchlist')
   const form = useId()
   const location = useLocation()
-  const close = useCloseTarget()
   const online = useOnline()
   const cache = useWatchlistCache()
   // Until the member types it is the name of the list, also when a newer one arrives.
@@ -80,7 +78,6 @@ function Settings({ watchlist }: { watchlist: WatchlistResponse }) {
       title={s('settings.title')}
       section="watchlist"
       back={listAddress(watchlist.id)}
-      close={close}
       tools={
         <BarSave
           form={form}

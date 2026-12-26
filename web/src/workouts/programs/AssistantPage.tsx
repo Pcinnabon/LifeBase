@@ -26,7 +26,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openerOf } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { downloadText } from '@/lib/download'
@@ -80,15 +79,9 @@ function Assistant({
     refetch: () => unknown
   }
 }) {
-  const close = useCloseTarget()
   const location = useLocation()
   return (
-    <Page
-      title={title}
-      section="workouts"
-      back={openerOf(location, back)}
-      close={close}
-    >
+    <Page title={title} section="workouts" back={openerOf(location, back)}>
       {request.data ? (
         <Steps request={request.data} program={program} />
       ) : request.isError ? (

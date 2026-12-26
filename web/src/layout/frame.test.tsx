@@ -13,7 +13,12 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { lazy, useState } from 'react'
-import { createMemoryRouter, Link, RouterProvider } from 'react-router'
+import {
+  createMemoryRouter,
+  Link,
+  MemoryRouter,
+  RouterProvider,
+} from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGetCurrentUserQueryKey } from '@/api/generated'
 import { SessionGate } from '@/auth/SessionGate'
@@ -28,6 +33,7 @@ import { renderRoute, testQueryClient } from '@/test/render'
 import { BarSave } from './BarSave'
 import { BarTabs } from './BarTabs'
 import { NetworkStrip } from './NetworkStrip'
+import { PageBar } from './PageBar'
 import { SectionFrame } from './SectionFrame'
 import { syncStatusBar } from './statusBar'
 
@@ -147,6 +153,117 @@ describe('tabs of the bar', () => {
     )
     await userEvent.click(tabs.getByRole('button', { name: 'Watched 3' }))
     expect(select).toHaveBeenCalledOnce()
+  })
+
+  describe('with a line under the open one', () => {
+    /** The places the line was put in at once, without a slide. */
+    let drawn: string[] = []
+    const frame = () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve)
+      })
+    beforeEach(async () => {
+      // The bar of the test before hands its line on until the next frame.
+      await frame()
+      drawn = []
+      // Every tab is 80 px wide with 16 px between them.
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: Element) {
+          if (this instanceof HTMLSpanElement && this.ariaHidden === 'true') {
+            drawn.push(this.style.translate)
+          }
+          const index = [...(this.parentElement?.children ?? [])].indexOf(this)
+          return this.matches('nav > a')
+            ? new DOMRect(20 + index * 96, 0, 80, 46)
+            : new DOMRect(0, 0, 400, 46)
+        },
+      )
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    const bar = (current: string, label = 'Section') => (
+      <BarTabs
+        label={label}
+        current={current}
+        tabs={[
+          { id: 'today', label: 'Today', to: '/' },
+          { id: 'stats', label: 'Statistics', to: '/stats' },
+        ]}
+      />
+    )
+    const line = () =>
+      screen
+        .getByRole('navigation')
+        .querySelector<HTMLElement>('span[aria-hidden]')!.style
+
+    it('goes on from the last page to the next one', async () => {
+      const router = createMemoryRouter([
+        { path: '/', element: <div>{bar('today')}</div> },
+        { path: '/stats', element: <section>{bar('stats')}</section> },
+      ])
+      render(<RouterProvider router={router} />)
+      expect(line().translate).toBe('20px')
+      expect(line().scale).toBe('0.8 1')
+      expect(drawn).toEqual(['20px'])
+      await userEvent.click(screen.getByRole('link', { name: 'Statistics' }))
+      expect(line().translate).toBe('116px')
+      // The new page has the line where it was, and it slides from there.
+      expect(drawn).toEqual(['20px', '20px'])
+    })
+
+    it('starts anew in another section and after a while', async () => {
+      const view = render(<MemoryRouter>{bar('stats')}</MemoryRouter>)
+      view.rerender(
+        <MemoryRouter key="other">{bar('today', 'Other')}</MemoryRouter>,
+      )
+      expect(drawn).toEqual(['116px', '20px'])
+      view.unmount()
+      await frame()
+      render(<MemoryRouter>{bar('stats', 'Other')}</MemoryRouter>)
+      expect(drawn).toEqual(['116px', '20px', '116px'])
+    })
+  })
+})
+
+describe('the way out of a page', () => {
+  /** A page inside Workouts, opened by a link from the given address. */
+  function openFrom(from: string) {
+    const router = createMemoryRouter(
+      [
+        { path: from, element: <Link {...inner(from)}>Open</Link> },
+        {
+          path: '/workouts/programs/1',
+          element: <PageBar title="Program" back="/workouts/programs" />,
+        },
+        { path: '/workouts/programs', element: <p>All programs</p> },
+      ],
+      { initialEntries: [from] },
+    )
+    render(<RouterProvider router={router} />)
+    return router
+  }
+  const inner = (from: string) => ({
+    to: '/workouts/programs/1',
+    state: { from },
+  })
+
+  it('is one level up from a page inside a section', async () => {
+    const router = openFrom('/workouts/calendar')
+    await userEvent.click(screen.getByRole('link', { name: 'Open' }))
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('link', { name: 'Back' }))
+    expect(router.state.location.pathname).toBe('/workouts/programs')
+  })
+
+  it('is Today for a page that was opened from it', async () => {
+    const router = openFrom('/')
+    await userEvent.click(screen.getByRole('link', { name: 'Open' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Back' }))
+    expect(router.state.location.pathname).toBe('/')
+    // It goes back in the history: Back of the phone does not open the page again.
+    expect(router.state.historyAction).toBe('POP')
   })
 })
 

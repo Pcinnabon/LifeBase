@@ -248,14 +248,16 @@
 .page-bar-save:disabled:not([aria-busy]) {
   opacity: 0.4;
 }
+/* No further than the padding of the bar: the button may stand at the edge of the screen. */
 @keyframes bar-save-in {
   from {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateX(8px);
   }
 }
 
 .page-bar-tabs {
+  position: relative;
   display: flex;
   gap: 16px;
   overflow-x: auto;
@@ -273,9 +275,27 @@
   font-weight: 500;
 }
 .page-bar-tabs > [aria-current='page'] {
-  box-shadow: inset 0 -3px var(--bar-ink);
   color: var(--bar-ink);
   font-weight: 700;
+}
+/* The line under the open tab slides to the next one, as in the bottom bar. useTabLine.ts
+   moves it and stretches it from 100 px. */
+.page-bar-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100px;
+  height: 3px;
+  background: var(--bar-ink);
+  transform-origin: 0 0;
+  transition:
+    translate var(--duration-base) var(--motion-ease-draw),
+    scale var(--duration-base) var(--motion-ease-draw);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-bar-tabs[data-moving] {
+    scroll-behavior: smooth;
+  }
 }
 /* Stays at the right edge while the tabs scroll under it. */
 .page-bar-pinned {

@@ -23,7 +23,6 @@ import {
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { BarTabs } from '@/layout/BarTabs'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { Page } from '@/layout/Page'
 import { cn } from '@/lib/utils'
 import { useHoldAppUpdate } from '@/pwa/hold'
@@ -68,7 +67,6 @@ export function SessionPage() {
   const { t } = useTranslation()
   const { sessionId = '' } = useParams()
   const { from, result } = sessionState(useLocation().state)
-  const close = useCloseTarget()
   const query = useGetWorkoutSession(sessionId)
   // A workout that was open here goes straight to its result, with no glimpse of the
   // record in between. The address remembers it for a reload.
@@ -91,8 +89,8 @@ export function SessionPage() {
     <Page
       title={t('sections.workouts.title')}
       section="workouts"
-      back={from ?? TODAY}
-      close={close}
+      close={from ?? TODAY}
+      closeLabel={t('common.close')}
     >
       {query.isError ? (
         <>
@@ -145,7 +143,6 @@ function Session({
   const { t } = useTranslation()
   const { open, workout: plan } = workout
   const { stages } = plan
-  const close = useCloseTarget()
   const changes = useSessionChanges(workout)
   const [stage, setStage] = useState(() => firstStage(workout))
   const [about, setAbout] = useState<number | null>(null)
@@ -185,10 +182,9 @@ function Session({
         title={workout.program_name}
         sub={[title, place].filter(Boolean).join(' · ') || undefined}
         section="workouts"
-        // An open workout is put aside with the cross, a record is one level down.
-        back={open ? undefined : back}
-        close={open ? back : close}
-        closeLabel={open ? t('common.close') : undefined}
+        // An open workout lies over the page and is put aside with the cross, a record is
+        // one level down.
+        {...(open ? { close: back, closeLabel: t('common.close') } : { back })}
         offline={s('session.offline')}
         className={cn(
           inColumns(current) && 'max-w-260 md:px-8',

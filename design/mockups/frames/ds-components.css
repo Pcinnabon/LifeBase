@@ -616,23 +616,26 @@ dialog .ds-choice {
 .card[aria-checked="true"] p {
   color: inherit;
 }
-/* The colour spreads from the point of the tap over its own pale tint. */
+/* The colour spreads from the point of the tap to the farthest corner. */
+@property --fill {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
 @media (prefers-reduced-motion: no-preference) {
   .filling.filling {
     background: radial-gradient(
-        circle at var(--at, 50%) 50%,
-        var(--tone, var(--primary)) 70%,
-        transparent 71%
-      )
-      var(--at, 50%) 50% / 300% 900% no-repeat;
-    animation: option-fill var(--motion-duration-base) var(--motion-ease-out)
+      circle farthest-corner at var(--at, 50%) 50%,
+      var(--tone, var(--primary)) var(--fill),
+      transparent calc(var(--fill) + 1%)
+    );
+    animation: option-fill var(--motion-duration-sheet) var(--motion-ease-out)
       backwards;
   }
 }
 @keyframes option-fill {
   from {
-    background-color: var(--tint, var(--primary-container));
-    background-size: 0% 0%;
+    --fill: 0%;
     color: var(--deep, var(--on-primary-container));
   }
 }

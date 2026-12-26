@@ -166,14 +166,12 @@ function List({
       }
       large={!searching}
       section="watchlist"
-      back={
-        searching
-          ? listAddress(watchlist.id) + quiet
-          : several
-            ? section.path
-            : undefined
-      }
-      close={close}
+      // The only list is the main page of the section, one of several is inside it.
+      {...(searching
+        ? { back: listAddress(watchlist.id) + quiet }
+        : several
+          ? { back: section.path }
+          : { close })}
       offline={t('offline')}
       search={searching ? search : undefined}
       tools={

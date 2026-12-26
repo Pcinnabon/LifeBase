@@ -92,7 +92,6 @@ export function InnerPage({
       title={title}
       section="expenses"
       back={back}
-      close={useCloseTarget()}
       offline={offline ?? s('offline')}
       tabs={tabs}
       className={wide ? WIDE : undefined}

@@ -188,9 +188,10 @@
         (sub ? "<small>" + sub + "</small>" : "") +
         "</hgroup>" +
         tools +
+        // One way out: a page with Back has no Close.
         (me
           ? DS.home("bar.avatar", words[2], me === true ? "" : me)
-          : close
+          : close && !back
             ? barIcon("close", "X", words[1], close)
             : "") +
         "</div>" +
@@ -214,7 +215,6 @@
       title: "Кино по пятницам",
       sub: "3 участника",
       back: "W1",
-      close: "H1",
       large: true,
     }),
   );
