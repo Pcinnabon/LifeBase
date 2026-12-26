@@ -11,7 +11,7 @@ export function RemindersPage() {
       <SectionReminders
         section="storage"
         texts={{
-          calendar: t('reminders.calendar'),
+          date: t('reminders.date'),
           event: t('reminders.event'),
         }}
       />

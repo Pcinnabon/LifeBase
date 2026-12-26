@@ -47,11 +47,12 @@ export function ReceiptsPage() {
     const done = all.filter((receipt) => receipt.open === 0)
     content = (
       <>
-        {open.map((receipt) => (
+        {open.map((receipt, index) => (
           <OpenReceipt
             // A row that is asked again brings its own offer.
             key={`${receipt.id}-${receipt.open}`}
             receipt={receipt}
+            explained={index === 0}
             today={today}
           />
         ))}
@@ -119,9 +120,12 @@ function useRowName() {
 
 function OpenReceipt({
   receipt,
+  explained,
   today,
 }: {
   receipt: StorageReceiptResponse
+  /** The first one says what to do, for all of them. */
+  explained: boolean
   today: string
 }) {
   const { t, i18n } = useTranslation()
@@ -200,9 +204,12 @@ function OpenReceipt({
         </>
       }
     >
-      <p className="pt-1 pb-3 text-sm/5 text-muted-foreground">
-        {s('receipts.text')} {s('receipts.private')}
-      </p>
+      {explained ? (
+        <div className="grid gap-2 pt-1 pb-3 text-sm/5 text-muted-foreground">
+          <p>{s('receipts.text')}</p>
+          <p>{s('receipts.private')}</p>
+        </div>
+      ) : null}
       {rows.map((row) => (
         <RowButton
           key={row.id}

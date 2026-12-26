@@ -425,7 +425,7 @@
   "reminders": {
     "title": "Reminders",
     "text": "What to remind of on Today",
-    "calendar": "Comes a day before the date. Once the food is eaten or gone, it is quiet.",
+    "date": "It comes a day before the date. Eat it or take it out, and there is no reminder.",
     "event": "Comes while there is a reason and leaves by itself."
   }
 }

@@ -7,10 +7,14 @@ export function useRecipeText() {
   return ({ minutes, missing, soon }: RecipeResponse): string =>
     [
       minutes ? t('menu.minutes', { count: minutes }) : null,
-      missing > 0
-        ? t('recipes.missing', { count: missing })
-        : t('recipes.allHere'),
-      soon > 0 ? t('recipes.soon') : null,
+      [
+        missing > 0
+          ? t('recipes.missing', { count: missing })
+          : t('recipes.allHere'),
+        soon > 0 ? t('recipes.soon') : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
     ]
       .filter(Boolean)
       .join(' · ')

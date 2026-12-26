@@ -10,6 +10,10 @@
     "title": "On a schedule",
     "text": "They come on their day. Once done, they stay quiet until the next one."
   },
+  "date": {
+    "title": "By a date",
+    "text": "They come before the date. Once it is done, they stay quiet."
+  },
   "event": {
     "title": "After an event",
     "text": "They come when something waits for you and leave by themselves once it is done."

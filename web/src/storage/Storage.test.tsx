@@ -637,7 +637,12 @@ describe('the household', () => {
   it('has categories of its own', async () => {
     const { events, data } = open('/storage/categories')
     await events.click(await findButton('Add a category'))
-    await events.type(await screen.findByLabelText('Name'), 'Pets')
+    const name = await screen.findByLabelText('Name')
+    await events.type(name, 'groceries')
+    expect(name).toBeInvalid()
+    expect(button('Save')).toBeDisabled()
+    await events.clear(name)
+    await events.type(name, 'Pets')
     await events.click(button('Save'))
     expect(await findButton('Pets')).toBeInTheDocument()
     expect(data.categories.at(-1)?.name).toBe('Pets')

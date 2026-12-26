@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
 import { LoadFailed } from '@/components/LoadFailed'
+import { sameName } from '@/components/names'
 import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
@@ -92,11 +93,15 @@ function CategorySheet({
   const remove = useDeleteStorageCategory({ mutation })
   const pending = create.isPending || update.isPending
   const error = create.error ?? update.error
-  const isTaken = hasCode(error, ErrorCode.storage_name_exists)
+  // The API keeps only codes of the starting ones, so their names are compared here.
+  const same = sameName(useCategories().categories, name)
+  const isTaken =
+    hasCode(error, ErrorCode.storage_name_exists) ||
+    (same !== undefined && same.id !== category?.id)
   const trimmed = name.trim()
   const changed = trimmed !== (category?.name ?? '')
   const submit = () => {
-    if (!trimmed || pending) return
+    if (!trimmed || pending || isTaken) return
     // A starting category keeps its translated name until it is renamed.
     if (!changed) onClose()
     else if (category) {
@@ -107,7 +112,7 @@ function CategorySheet({
     <GuardedSheet
       changed={changed}
       text={s('categories.unsaved')}
-      canSave={trimmed !== ''}
+      canSave={trimmed !== '' && !isTaken}
       saving={pending}
       onSave={submit}
       onClose={onClose}
@@ -134,7 +139,7 @@ function CategorySheet({
           value={name}
           maxLength={NAME_MAX}
           autoComplete="off"
-          error={isTaken ? errorMessage(t, error) : undefined}
+          error={isTaken ? t('errors.storage_name_exists') : undefined}
           onChange={({ target }) => {
             setName(target.value)
             create.reset()
