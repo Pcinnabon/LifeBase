@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.16.0](https://github.com/Pcinnabon/LifeBase/compare/v0.15.0...v0.16.0) (2026-12-26)
+
+
+### Features
+
+* Go back to an answer about a payment and change it ([#380](https://github.com/Pcinnabon/LifeBase/issues/380)) ([d5b5680](https://github.com/Pcinnabon/LifeBase/commit/d5b5680d1acb14830106cbe8b1d81a0c7cd52fde))
+* Make the timer and ticks of a workout easy to hit ([#377](https://github.com/Pcinnabon/LifeBase/issues/377)) ([446ef34](https://github.com/Pcinnabon/LifeBase/commit/446ef344e095439166cb7282e2af94cfc8e84778))
+* **web:** Refresh a page by pulling it down without loading the website again ([#381](https://github.com/Pcinnabon/LifeBase/issues/381)) ([62cdcf3](https://github.com/Pcinnabon/LifeBase/commit/62cdcf37f13b42870af0fe08e56227122f8ba3c2))
+
+
+### Bug Fixes
+
+* **web:** Fix small annoyances found by members ([#376](https://github.com/Pcinnabon/LifeBase/issues/376)) ([4c90581](https://github.com/Pcinnabon/LifeBase/commit/4c905812e77c8ca4e4faa3434f35de9bdcb7112d))
+* **web:** Leave one way out on every page and smooth the tabs and choices ([#374](https://github.com/Pcinnabon/LifeBase/issues/374)) ([f877b98](https://github.com/Pcinnabon/LifeBase/commit/f877b9839755479d30ba106411dda1fe57a1f5a8))
+
 ## [0.15.0](https://github.com/Pcinnabon/LifeBase/compare/v0.14.0...v0.15.0) (2026-12-25)
 
 
