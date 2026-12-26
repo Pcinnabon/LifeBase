@@ -3,6 +3,7 @@
 import uuid
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Household, StorageCategory
@@ -49,11 +50,15 @@ def ensure_categories(session: Session, household: Household) -> list[StorageCat
     found = list_categories(session, household)
     if found:
         return found
-    session.add_all(
-        StorageCategory(household_id=household.id, code=code, position=position)
-        for position, code in enumerate(STARTING)
-    )
-    session.flush()
+    try:
+        with session.begin_nested():
+            session.add_all(
+                StorageCategory(household_id=household.id, code=code, position=position)
+                for position, code in enumerate(STARTING)
+            )
+    except IntegrityError:
+        # Another request of the same first visit has made them.
+        pass
     return list_categories(session, household)
 
 

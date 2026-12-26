@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -56,13 +57,21 @@ def household_of(session: Session, user: User) -> Household | None:
 def ensure_household(session: Session, user: User) -> Household:
     """The person's household; the first time, one of their own."""
     found = household_of(session, user)
-    if found is None:
-        found = Household()
-        session.add(found)
-        session.flush()
-        session.add(HouseholdMember(user_id=user.id, household_id=found.id))
-        session.flush()
-    return found
+    if found is not None:
+        return found
+    made = Household()
+    try:
+        with session.begin_nested():
+            session.add(made)
+            session.flush()
+            session.add(HouseholdMember(user_id=user.id, household_id=made.id))
+    except IntegrityError:
+        # The section opens with several requests at once, and another one was first.
+        found = household_of(session, user)
+        if found is None:
+            raise
+        return found
+    return made
 
 
 def members_of(session: Session, household_id: uuid.UUID) -> list[User]:

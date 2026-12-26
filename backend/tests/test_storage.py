@@ -16,10 +16,10 @@ from app.cli.load_demo_expenses import main as load_demo_expenses
 from app.cli.load_demo_storage import main as load_demo_storage
 from app.core.config import get_settings
 from app.models import StockMovement, User
+from app.services import household
 from app.services.expenses.ofd import ParsedItem, ParsedReceipt, ReceiptLink
 from app.services.expenses.receipts import add_receipt, delete_receipt
-from app.services.household import leave_household
-from app.services.storage import reminders
+from app.services.storage import categories, reminders
 from app.services.storage.guess import clean_name, guess, kind_of, size_in
 from tests.conftest import SignedInUser
 
@@ -759,6 +759,37 @@ def test_a_full_household(home: Home, other: Home, monkeypatch: pytest.MonkeyPat
     assert other.refused("POST", "household/join", 409, body) == "household_full"
 
 
+def test_two_first_requests_at_once(
+    home: Home, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The section opens with several requests: whoever comes second finds a home made."""
+    home.get("overview")
+    user = db_session.get_one(User, home.user.user.id)
+    made = household.household_of(db_session, user)
+    assert made is not None
+    rows = categories.list_categories(db_session, made)
+
+    real_of, real_list = household.household_of, categories.list_categories
+    # The first look of the second request came before the first one had finished.
+    looks = {"home": 0, "categories": 0}
+
+    def late_home(session: Session, person: User) -> Any:
+        looks["home"] += 1
+        return None if looks["home"] == 1 else real_of(session, person)
+
+    def late_categories(session: Session, one: Any) -> Any:
+        looks["categories"] += 1
+        return [] if looks["categories"] == 1 else real_list(session, one)
+
+    monkeypatch.setattr(household, "household_of", late_home)
+    monkeypatch.setattr(categories, "list_categories", late_categories)
+    assert household.ensure_household(db_session, user).id == made.id
+    assert [row.id for row in categories.ensure_categories(db_session, made)] == [
+        row.id for row in rows
+    ]
+    assert looks == {"home": 2, "categories": 2}
+
+
 def test_leaving_keeps_what_was_brought(
     home: Home, other: Home, buy: Buy, db_session: Session
 ) -> None:
@@ -775,7 +806,7 @@ def test_leaving_keeps_what_was_brought(
     db_session.commit()
     assert home.get(f"items/{milk['id']}")["amount"] == 2000
     # Alone, everything goes.
-    leave_household(db_session, db_session.get_one(User, home.user.user.id))
+    household.leave_household(db_session, db_session.get_one(User, home.user.user.id))
     db_session.commit()
     assert db_session.query(StockMovement).count() == 0
 
