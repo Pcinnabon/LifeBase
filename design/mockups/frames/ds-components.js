@@ -257,6 +257,12 @@ const library = {
     (text = "Имя видят участники общих списков.") =>
       '<p data-ds="text.body">' + text + "</p>",
   ],
+  "text.hint": [
+    0,
+    "Пояснение",
+    (text = "До неё округляется список покупок.") =>
+      '<p class="hint" data-ds="text.hint">' + text + "</p>",
+  ],
   "text.success": [
     1,
     "Подтверждение",

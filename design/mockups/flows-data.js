@@ -822,6 +822,169 @@ flow(
   "EXP.overview.loading|Категории|EXP.categories.loading EXP.categories.error",
   "EXP.overview.loading|Ответы|EXP.rules.loading EXP.rules.error",
 );
+section("Дом и кухня: хранилище", "fridge");
+flow(
+  "storage-first",
+  "Включить раздел и заполнить",
+  "C1.storage STO.overview.first STO.overview.add STO.new STO.new.filled STO.new.saved",
+  "STO.overview.first|Чеки уже есть|STO.overview.taken STO.receipts",
+  "STO.overview.first|Чеков за неделю нет|STO.overview.noReceipts",
+  "STO.new|По весу|STO.new.weight",
+  "STO.new|На глаз|STO.new.level",
+  "STO.new.filled|Такое название есть|STO.new.wrong",
+  "STO.new.filled|Больше не помещается|STO.new.limit",
+  "STO.new.filled|Выйти без сохранения|STO.new.leave",
+);
+flow(
+  "storage-overview",
+  "Посмотреть, что требует внимания",
+  "STO.overview STO.minimum STO.new.saved",
+  "STO.overview|Ничего не требуется|STO.overview.calm",
+);
+flow(
+  "storage-stock",
+  "Найти товар и записать расход",
+  "STO.stock STO.stock.found STO.item STO.item.saved",
+  "STO.stock|Закончилось|STO.stock.gone",
+  "STO.stock|Ничего не закончилось|STO.stock.goneEmpty",
+  "STO.stock|Товаров много|STO.stock.more",
+  "STO.stock|Не нашлось|STO.stock.nothing STO.new",
+  "STO.item|Пополнить|STO.item.add",
+  "STO.item|Исправить остаток|STO.item.set",
+  "STO.item|Не число|STO.item.wrong",
+  "STO.item|Много упаковок|STO.item.packs",
+  "STO.item|На глаз|STO.item.level",
+  "STO.item|Отменить запись|STO.item.undo",
+  "STO.item|В список покупок|STO.item.listed",
+);
+flow(
+  "storage-edit",
+  "Изменить товар",
+  "STO.item STO.item.edit STO.item.saved",
+  "STO.item.edit|Удалить|STO.item.delete",
+  "STO.item.edit|Выйти без сохранения|STO.item.leave",
+  "STO.item|Связать штрихкод|STO.scan.link",
+);
+flow(
+  "storage-receipts",
+  "Разобрать покупки из чека",
+  "STO.overview STO.receipts STO.receipts.unnamed STO.receipts.ready STO.receipts.saved",
+  "STO.receipts|Товар уже есть|STO.receipts.known STO.receipts.typing",
+  "STO.receipts|Новый товар|STO.receipts.new",
+  "STO.receipts|Не добавлять|STO.receipts.skip",
+  "STO.receipts.unnamed|Выйти без сохранения|STO.receipts.leave",
+  "STO.receipts.ready|Не сохранилось|STO.receipts.failed",
+  "STO.receipts.saved|Исправить ответ|STO.receipts.done STO.receipts.reopen",
+  "STO.receipts|Чеков ещё нет|STO.receipts.empty EXP.add",
+);
+flow(
+  "storage-scan",
+  "Отсканировать покупки без чека",
+  "STO.overview.add STO.scan STO.scan.list STO.scan.added",
+  "STO.scan|Камера закрыта|STO.scan.denied",
+  "STO.scan|Камера не открылась|STO.scan.noCamera",
+  "STO.scan|На фото нет кода|STO.scan.noCode",
+  "STO.scan|Ввести цифры|STO.scan.digits STO.scan.misread",
+  "STO.scan|Незнакомый штрихкод|STO.scan.unknown STO.scan.fill",
+  "STO.scan.unknown|Товар уже есть|STO.scan.known",
+  "STO.scan.list|Уточнить количество|STO.scan.exact",
+  "STO.scan.list|Уже добавлено по чеку|STO.scan.received",
+  "STO.scan|Это QR-код чека|STO.scan.receipt EXP.add.reading",
+  "STO.scan.list|Нет сети|STO.scan.offline",
+);
+flow(
+  "storage-buy",
+  "Сходить в магазин",
+  "STO.buy STO.buy.typing STO.buy.cart EXP.add",
+  "STO.buy|Список длинный|STO.buy.shelves",
+  "STO.buy.cart|Без чека|STO.buy.finished",
+  "STO.buy|Покупать нечего|STO.buy.empty",
+);
+flow(
+  "storage-loading",
+  "Загрузка хранилища",
+  "STO.overview.loading STO.stock.loading STO.item.loading STO.buy.loading STO.receipts.loading",
+  "STO.overview.loading|Сбой|STO.overview.error",
+  "STO.overview.loading|Нет сети|STO.overview.offline",
+  "STO.stock.loading|Сбой|STO.stock.error",
+  "STO.item.loading|Сбой|STO.item.error",
+  "STO.buy.loading|Сбой|STO.buy.error",
+  "STO.receipts.loading|Сбой|STO.receipts.error",
+);
+section("Дом и кухня: кухня и настройки", "fridge");
+flow(
+  "kitchen-menu",
+  "Составить меню и приготовить",
+  "STO.menu STO.menu.choose STO.menu.dish STO.menu.cooked STO.menu.done",
+  "STO.menu|Меню пустое|STO.menu.empty",
+  "STO.menu.choose|Не нашлось|STO.menu.chooseNothing",
+  "STO.menu.choose|Рецептов ещё нет|STO.menu.chooseEmpty",
+  "STO.menu.done|Вернуть продукты|STO.menu.cookedDish",
+  "STO.menu.cookedDish|Убрать из меню|STO.menu.remove",
+);
+flow(
+  "kitchen-recipes",
+  "Открыть рецепт",
+  "STO.recipes STO.recipe STO.recipe.added",
+  "STO.recipes|Не нашлось|STO.recipes.nothing",
+  "STO.recipe|Удалить|STO.recipe.delete",
+);
+flow(
+  "kitchen-ai",
+  "Рецепты от нейросети",
+  "STO.recipes.empty STO.ai STO.ai.copied STO.ai.checking STO.ai.found STO.recipes.saved",
+  "STO.ai|Не скопировалось|STO.ai.copyFailed",
+  "STO.ai.copied|Вставить текст|STO.ai.paste",
+  "STO.ai.checking|Ответ не подошёл|STO.ai.wrong",
+);
+flow(
+  "storage-share",
+  "Вести хранилище вместе",
+  "STO.settings.alone STO.settings.invite STO.settings.copied STO.join STO.overview",
+  "STO.settings.alone|Мест больше нет|STO.settings.full",
+  "STO.join|Своё хранилище уже есть|STO.join.own",
+  "STO.join|Вы уже здесь|STO.join.mine",
+  "STO.join|Ссылка не работает|STO.join.broken",
+  "STO.settings.copied|Выйти|STO.settings STO.settings.leave",
+);
+flow(
+  "storage-categories",
+  "Свои категории",
+  "STO.settings STO.categories STO.categories.new",
+  "STO.categories.new|Такое название есть|STO.categories.wrong",
+  "STO.categories|Переименовать|STO.categories.edit STO.categories.delete",
+  "STO.categories.new|Выйти без сохранения|STO.categories.leave",
+);
+flow(
+  "storage-rules",
+  "Забыть ответ о покупке",
+  "STO.settings STO.rules STO.rules.forget",
+  "STO.rules|Ответов ещё нет|STO.rules.empty",
+);
+flow(
+  "storage-reminders",
+  "Напоминания о продуктах",
+  "H1.storage STO.menu STO.recipes",
+  "H1.storage|Разобрать покупки|STO.receipts",
+  "H1.storage|Список покупок|STO.buy",
+  "H1.storage|Настроить|STO.reminders STO.reminders.expiry",
+  "STO.reminders|О чеках|STO.reminders.receipts",
+  "STO.reminders|О том, что заканчивается|STO.reminders.low",
+  "STO.reminders|Отключить|STO.reminders.off",
+);
+flow(
+  "kitchen-loading",
+  "Загрузка кухни и настроек",
+  "STO.menu.loading STO.recipes.loading STO.recipe.loading STO.settings.loading STO.categories.loading STO.rules.loading STO.join.loading",
+  "STO.menu.loading|Сбой|STO.menu.error",
+  "STO.menu.loading|Нет сети|STO.menu.offline",
+  "STO.recipes.loading|Сбой|STO.recipes.error",
+  "STO.recipe.loading|Сбой|STO.recipe.error",
+  "STO.settings.loading|Сбой|STO.settings.error",
+  "STO.categories.loading|Сбой|STO.categories.error",
+  "STO.rules.loading|Сбой|STO.rules.error",
+  "STO.join.loading|Сбой|STO.join.error",
+);
 section("Система", "monitor");
 flow(
   "install",

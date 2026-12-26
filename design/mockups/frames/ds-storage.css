@@ -1,0 +1,217 @@
+/* Home and kitchen: food, the shopping list, the scanner and portions. */
+.storage,
+.jr-layout.storage {
+  --tone: var(--storage);
+  --ink: var(--on-storage);
+  --tint: var(--storage-container);
+  --deep: var(--on-storage-container);
+}
+.ex-sum.low,
+.app-block small.wrong,
+.app-sheet small.wrong {
+  color: var(--error);
+}
+/* A name and a number need less air than a row with an icon. */
+.jr-layout .st-item.st-item {
+  min-height: 64px;
+}
+/* A quiet number before the arrow: how many portions, how many on the receipt. */
+:is(.st-row, .st-line) em {
+  flex: none;
+  margin-left: auto;
+  font: 400 15px/20px "Golos Text";
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.st-row.hm-item > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A row with something to press at its end. */
+.st-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 0;
+}
+.st-line > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.st-line small {
+  display: block;
+  margin-top: 3px;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.st-line + .st-line {
+  margin-top: -14px;
+  border-top: 1px solid var(--outline-variant);
+}
+.jr-layout .st-line > .soft {
+  flex: none;
+  width: auto;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+}
+/* The signs stand close to the edge of the block, their area of a tap reaches over it. */
+.jr-layout :is(.st-line, .st-buy, .st-portions) .icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  color: var(--on-surface);
+}
+.jr-layout :is(.st-line, .st-buy) .icon:last-child {
+  margin-right: -10px;
+}
+.st-buy {
+  gap: 10px;
+}
+.st-buy .ex-open {
+  min-height: 60px;
+}
+.st-buy u {
+  text-decoration: none;
+}
+.st-buy.done u {
+  text-decoration: line-through;
+  color: var(--on-surface-variant);
+}
+.st-scanned {
+  gap: 0;
+}
+.jr-layout .st-scanned .ex-open {
+  flex: 1;
+  width: auto;
+  min-height: 44px;
+  margin-right: 4px;
+  padding: 0;
+}
+.st-scanned em {
+  font-weight: 600;
+  color: var(--deep);
+}
+.st-quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+.jr-layout .st-quick > button {
+  width: auto;
+  margin: 0;
+}
+.st-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 12px;
+}
+.st-portions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.st-portions span {
+  flex: 1;
+  font-weight: 500;
+}
+.st-portions b {
+  min-width: 40px;
+  font-size: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.jr-layout .st-portions .icon {
+  border-radius: var(--r-control);
+  background: var(--tint);
+  color: var(--deep);
+}
+.jr-layout .st-portions .icon:disabled {
+  opacity: 0.45;
+}
+.jr-layout .st-select {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--r-control);
+  background: var(--field);
+  color: var(--on-surface);
+  font-weight: 500;
+  text-align: left;
+}
+.st-select small {
+  display: block;
+  font: 400 13px/18px "Golos Text";
+  color: var(--on-surface-variant);
+}
+/* How much there is, under the name of the card. */
+.st-left b {
+  display: block;
+  font: 700 26px/32px Unbounded;
+}
+.st-left p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+.st-categories .ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.st-categories.st-categories {
+  gap: 4px;
+}
+.st-categories svg {
+  width: 18px;
+  height: 18px;
+}
+.jr-layout .st-add {
+  justify-self: start;
+  justify-content: flex-start;
+  gap: 8px;
+  width: auto;
+  margin: 0 0 0 -4px;
+  padding: 0 8px 0 0;
+  background: none;
+  font-weight: 600;
+}
+.st-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 22px;
+  line-height: 24px;
+  list-style: decimal;
+}
+.st-steps li {
+  display: list-item;
+}
+/* A field to add with stays over the drawing, on a card like the search. */
+body.one-colour .st-quick {
+  padding: 8px 14px 14px;
+  border-radius: var(--r-control);
+  background: var(--calm-card);
+}
+@media (min-width: 760px) {
+  body.one-colour .st-quick {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+}

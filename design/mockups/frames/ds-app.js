@@ -76,6 +76,19 @@
       pinned +
       "</nav>",
   );
+  // A section of two parts: the switch stands in the place of the title.
+  add(
+    "bar.parts",
+    "Две части раздела",
+    (parts = [["Хранилище"], ["Кухня"]], on = 0) =>
+      '<nav class="app-parts">' +
+      parts
+        .map(([name, to], i) =>
+          go('<button aria-current="' + (i === on ? "page" : "false") + '">' + name + "</button>", to),
+        )
+        .join("") +
+      "</nav>",
+  );
   // Stays at the right edge while the tabs scroll under it. The number counts the filters.
   add(
     "bar.filter",
@@ -157,6 +170,7 @@
     ["watchlist", "Киносписки"],
     ["health", "Здоровье"],
     ["expenses", "Траты"],
+    ["storage", "Дом и кухня"],
     ["plain", "Сегодня"],
   ])
     add(
@@ -174,14 +188,18 @@
         pinned = "",
         offline = "",
         large = false,
+        parts,
+        part = 0,
         words = ["Назад", "Закрыть", "Профиль"],
       } = {}) =>
         '<header class="app-bar ' +
         tone +
         (back ? " nested" : "") +
         (large ? " large" : "") +
+        (parts ? " parted" : "") +
         '"><div>' +
         (back ? barIcon("back", "ArrowLeft", words[0], back) : "") +
+        (parts ? DS.home("bar.parts", parts, part) : "") +
         "<hgroup><h1>" +
         title +
         "</h1>" +
@@ -257,11 +275,13 @@
     "sheet",
     "Шторка и диалог с формой",
     // On a phone the handle shows that the sheet closes with a swipe down. On a computer
-    // a sheet without a button that leaves it has a cross, named by `close`.
+    // a sheet without a button that leaves it has a cross, named by `close`. A card may
+    // have one more sign beside the cross: [icon, name, target].
     (
       title = "Новая метка",
       content = DS.field("sheetName", "Название", 60),
       close = "",
+      tool,
     ) =>
       '<dialog class="app-sheet" aria-labelledby="question"' +
       (location.pathname.endsWith("components.html") ? " open" : "") +
@@ -269,6 +289,7 @@
       title +
       "</h1>" +
       content +
+      (tool ? DS.button("sheetTool", art[tool[0]], "icon", tool[1]).replace("<button", '<button data-jump="' + tool[2] + '"') : "") +
       (close ? DS.button("closeSheet", art.X, "icon", close) : "") +
       "</dialog>",
     4,

@@ -108,5 +108,10 @@ everything around it. The card of the catalogue is `C1.expenses`, the reminders 
 ### Storage
 
 `storage-variants.html`: three variants of the main screen of the section Storage, on a phone and
-on a computer. The first is built, with categories instead of places. The boards for every
-state are still to be drawn from the working draft.
+on a computer. The author chose the first, with categories instead of places.
+
+The boards are on the journey canvas under `STO.*`, their notes in `9.27.html`.
+`frames/storage.js` holds what is at home, the shopping list, the scanner and receipts,
+`frames/kitchen.js` the menu, recipes, sharing and settings. The card of the catalogue is
+`C1.storage`, the reminders on Today are `H1.storage`. Parts shared with Expenses (the camera,
+a read row, the steps of an assistant) take the colour of the section that shows them.

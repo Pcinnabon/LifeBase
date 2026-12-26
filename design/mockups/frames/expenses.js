@@ -3,7 +3,9 @@
 const MAY = "Май 2027|May 2027",
   CARD = "Freedom · •• 4412";
 const choices = (options, chosen = -1, disabled = false) =>
-  '<div class="ds-choices expenses">' +
+  '<div class="ds-choices ' +
+  tone +
+  '">' +
   options
     .map(([name, detail, to], i) => {
       const html = DS.choice("option" + seq++, t(name), i === chosen, t(detail || ""));
@@ -12,7 +14,7 @@ const choices = (options, chosen = -1, disabled = false) =>
     .join("") +
   "</div>";
 const busy = (name) =>
-  DS.button("next", t(name), "primary", "", "expenses", true);
+  DS.button("next", t(name), "primary", "", tone, true);
 const inert = (name) =>
   DS.button("next", t(name), "primary").replace("<button", "<button disabled");
 const pickTitle = (name) => h("expense.title", t(name));
