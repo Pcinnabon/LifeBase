@@ -15,7 +15,6 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openerOf } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { useOnline } from '@/pwa/online'
@@ -29,6 +28,7 @@ import { isDue, RECENT, useSaveWeight } from './weight'
  * The workout is in the address (`beforeAddress`), so the page can be opened again. */
 export function BeforePage() {
   const { t } = useTranslation('health')
+  const { t: common } = useTranslation()
   const opener = openerOf(useLocation(), workouts.path)
   const [params] = useSearchParams()
   const today = useGetWorkoutsToday()
@@ -46,8 +46,9 @@ export function BeforePage() {
     <Page
       title={t('before.title')}
       section="health"
-      back={opener}
-      close={useCloseTarget()}
+      // It stands over the page that starts the workout, like the workout itself.
+      close={opener}
+      closeLabel={common('common.close')}
     >
       {today.data && stats.data ? (
         <Question

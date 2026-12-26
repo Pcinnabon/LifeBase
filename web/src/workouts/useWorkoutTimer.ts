@@ -29,8 +29,19 @@ const TICK_MS = 250
  * was not running (the phone locked, another app in front).
  */
 const LATE_MS = 2000
+/** The timer on the whole screen shows "00:00" this long, then gives way to the sets. */
+export const OVER_MS = 2000
 
-type Timers = { timer: ActiveTimer | null; ended: TimerEnded | null }
+interface Timers {
+  timer: ActiveTimer | null
+  ended: TimerEnded | null
+  /** The timer takes the whole screen. */
+  open: boolean
+  /** The time that has just run out on the whole screen: a set by its name, or a rest. */
+  over: { name: string | null } | null
+}
+
+const NONE: Timers = { timer: null, ended: null, open: false, over: null }
 
 /** The stretch of a timed set that follows the present one. */
 function stepOn(timer: ActiveTimer & { kind: 'set' }, at: number) {
@@ -49,10 +60,7 @@ function restFor(seconds: number, at: number): ActiveTimer {
  */
 export function useWorkoutTimer(onSetDone: (place: SetPlace) => void) {
   const { t } = useTranslation('workouts')
-  const [{ timer, ended }, setTimers] = useState<Timers>({
-    timer: null,
-    ended: null,
-  })
+  const [{ timer, ended, open, over }, setTimers] = useState(NONE)
   const [now, setNow] = useState(() => Date.now())
   const setDone = useRef(onSetDone)
   useEffect(() => {
@@ -82,13 +90,18 @@ export function useWorkoutTimer(onSetDone: (place: SetPlace) => void) {
       signal()
       const unseen =
         document.visibilityState === 'hidden' || at - timer.endsAt > LATE_MS
-      const over = (kind: TimerEnded['kind']): Timers => ({
-        timer: null,
-        ended: { kind, at: timer.endsAt, unseen },
-      })
+      const finish = (next: ActiveTimer | null) =>
+        setTimers((current) => ({
+          timer: next,
+          ended: next ? null : { kind: timer.kind, at: timer.endsAt, unseen },
+          open: current.open,
+          over: current.open
+            ? { name: timer.kind === 'set' ? timer.name : null }
+            : null,
+        }))
       if (timer.kind === 'rest') {
         notifyTimer(t('timer.restOverTitle'), t('timer.restOverText'))
-        setTimers(over('rest'))
+        finish(null)
         return
       }
       if (timer.step + 1 < timer.steps.length) {
@@ -97,7 +110,7 @@ export function useWorkoutTimer(onSetDone: (place: SetPlace) => void) {
           `${timer.name}: ${timerLabel(t, following)}`,
           clockText(following.seconds),
         )
-        setTimers({ timer: following, ended: null })
+        setTimers((current) => ({ ...current, timer: following }))
         return
       }
       notifyTimer(
@@ -106,20 +119,27 @@ export function useWorkoutTimer(onSetDone: (place: SetPlace) => void) {
           ? t('timer.restStarted', { time: clockText(timer.rest) })
           : t('timer.doneText'),
       )
-      setTimers(
-        timer.rest > 0
-          ? { timer: restFor(timer.rest, at), ended: null }
-          : over('set'),
-      )
+      finish(timer.rest > 0 ? restFor(timer.rest, at) : null)
       setDone.current(timer.place)
     }, TICK_MS)
     return () => clearInterval(id)
   }, [timer, t])
 
+  // The whole screen is for the time itself. A rest that follows goes on in the bar, so
+  // the member can look at the exercises to come.
+  useEffect(() => {
+    if (!over) return undefined
+    const id = setTimeout(
+      () => setTimers((current) => ({ ...current, open: false, over: null })),
+      OVER_MS,
+    )
+    return () => clearTimeout(id)
+  }, [over])
+
   const begin = (next: ActiveTimer) => {
     unlockSound()
     setNow(Date.now())
-    setTimers({ timer: next, ended: null })
+    setTimers({ ...NONE, timer: next, open: next.kind === 'set' })
   }
   const change = (next: (timer: ActiveTimer, at: number) => ActiveTimer) => {
     const at = Date.now()
@@ -134,6 +154,12 @@ export function useWorkoutTimer(onSetDone: (place: SetPlace) => void) {
     now,
     /** The last timer, once it has ended and until the next one starts. */
     ended,
+    /** Whether the timer takes the whole screen: a set does, a rest only when asked. */
+    open,
+    /** What has just run out there. */
+    over,
+    setOpen: (next: boolean) =>
+      setTimers((current) => ({ ...current, open: next, over: null })),
     startRest: (seconds: number) => begin(restFor(seconds, Date.now())),
     /** A timed set: its time (each side in turn), then the rest. */
     startSet: (
@@ -187,7 +213,7 @@ export function useWorkoutTimer(onSetDone: (place: SetPlace) => void) {
           ? stepOn(current, at)
           : current,
       ),
-    stop: () => setTimers({ timer: null, ended: null }),
+    stop: () => setTimers(NONE),
   }
 }
 

@@ -28,6 +28,7 @@ globalThis.fetch = () => Promise.resolve(new Response(null, { status: 503 }))
 // The service worker exists only in the build: tests see no new version unless a
 // test says otherwise (src/pwa/UpdateBanner.test.tsx).
 vi.mock('@/pwa/register', () => ({
+  checkForUpdate: () => {},
   useAppUpdate: () => ({ available: false, apply: () => {} }),
 }))
 

@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { useTabLine } from './useTabLine'
 
 export interface BarTab {
   id: string
@@ -14,11 +15,11 @@ export interface BarTab {
   onSelect?: () => void
 }
 
-/** What stays free beside the open tab: the edge of the bar, or the pinned button. */
-const ROOM = 20
+/** The pinned button covers this much of the row. */
 const PINNED_ROOM = 60
 
-/** Tabs in the top bar. They scroll sideways; `pinned` stays at the right edge. */
+/** Tabs in the top bar, with a line that slides to the open one. They scroll sideways;
+ * `pinned` stays at the right edge. */
 export function BarTabs({
   label,
   tabs,
@@ -30,26 +31,14 @@ export function BarTabs({
   current: string
   pinned?: ReactNode
 }) {
-  const nav = useRef<HTMLElement>(null)
-  const room = pinned ? PINNED_ROOM : ROOM
   const open = tabs.findIndex((tab) => tab.id === current)
-  // A page can open at a tab that lies beyond the edge or under the pinned button.
-  useEffect(() => {
-    const row = nav.current
-    const tab = row?.children[open]
-    if (!row || !tab) return
-    const [edge, box] = [
-      row.getBoundingClientRect(),
-      tab.getBoundingClientRect(),
-    ]
-    const right = edge.right - room
-    if (box.right > right) row.scrollLeft += box.right - right
-    else if (box.left < edge.left + ROOM) {
-      row.scrollLeft -= edge.left + ROOM - box.left
-    }
-  }, [open, room])
+  const { row, line } = useTabLine(
+    label,
+    open,
+    pinned ? PINNED_ROOM : undefined,
+  )
   return (
-    <nav ref={nav} aria-label={label} className="page-bar-tabs">
+    <nav ref={row} aria-label={label} className="page-bar-tabs">
       {tabs.map((tab) => {
         const content = (
           <>
@@ -76,6 +65,12 @@ export function BarTabs({
           </Link>
         )
       })}
+      <span
+        ref={line}
+        aria-hidden="true"
+        hidden={open < 0}
+        className="page-bar-line"
+      />
       {pinned ? <div className="page-bar-pinned">{pinned}</div> : null}
     </nav>
   )

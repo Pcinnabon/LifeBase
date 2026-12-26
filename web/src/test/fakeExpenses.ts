@@ -682,7 +682,7 @@ export function fakeExpenses(
       one.kind = kind === 'expense' && one.amount_minor > 0 ? 'refund' : kind
       one.category_id = category_id
       if (name) one.name = name
-      if (answer.note) one.note = answer.note
+      if (typeof answer.note === 'string') one.note = answer.note || null
       one.review = null
     }
     if (answer.remember !== false && open.length > 0) {

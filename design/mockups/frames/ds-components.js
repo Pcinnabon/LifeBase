@@ -296,6 +296,24 @@ library.toast = [
   "Временное уведомление",
   () => DS.toast("Приглашение отозвано"),
 ];
+// Pulling a page down from its top: the page stays, the circle comes out from under the top
+// bar, turns while the data is asked for and goes. Here the three moments stand side by side.
+DS.pull = () =>
+  '<div data-ds="pull" class="ds-pull">' +
+  ["pulled", "ready", "busy"]
+    .map(
+      (state) =>
+        '<i class="' +
+        state +
+        '"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></b></i>',
+    )
+    .join("") +
+  "</div>";
+library.pull = [
+  8,
+  "Обновление свайпом: тянут, можно отпускать, обновляется",
+  () => DS.pull(),
+];
 library["toast.action"] = [
   8,
   "Временное уведомление с отменой",

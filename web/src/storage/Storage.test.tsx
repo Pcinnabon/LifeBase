@@ -242,6 +242,36 @@ describe('at home', () => {
   })
 })
 
+describe('the way out', () => {
+  it('is a cross on the main pages and an arrow inside', async () => {
+    const { events, router } = open('/storage/menu')
+    await screen.findByRole('heading', { name: 'Today' })
+    expect(
+      screen.getByRole('link', { name: 'Close section' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Back' })).not.toBeInTheDocument()
+    await events.click(screen.getByRole('link', { name: 'Settings' }))
+    await events.click(await screen.findByRole('link', { name: 'Back' }))
+    expect(router.state.location.pathname).toBe('/storage/menu')
+  })
+
+  it.each([
+    'scan',
+    'receipts',
+    'settings',
+    'categories',
+    'reminders',
+    'rules',
+    'recipes/assistant',
+  ])('is only an arrow on %s', async (page) => {
+    open(`/storage/${page}`)
+    expect(await screen.findByRole('link', { name: 'Back' })).toBeVisible()
+    expect(
+      screen.queryByRole('link', { name: 'Close section' }),
+    ).not.toBeInTheDocument()
+  })
+})
+
 describe('the card of an item', () => {
   it('has settings, and deleting under them after a question', async () => {
     const { events, data } = open('/storage/stock')

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -73,6 +73,27 @@ describe('Choices', () => {
     expect(
       screen.getByRole('button', { name: 'Light', pressed: false }),
     ).toBeInTheDocument()
+  })
+
+  it('fills it from the tap to the farthest corner and draws its tick', async () => {
+    render(<Themes />)
+    const dark = screen.getByRole('button', { name: 'Dark' })
+    const light = screen.getByRole('button', { name: 'Light' })
+    const tick = (option: HTMLElement) =>
+      option.querySelector<SVGElement>('[data-slot=tick]')!.dataset.drawn
+    expect([tick(light), tick(dark)]).toEqual(['true', 'false'])
+    vi.spyOn(dark, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(100, 0, 120, 48),
+    )
+    fireEvent.click(dark, { detail: 1, clientX: 130, clientY: 8 })
+    expect(dark.style.getPropertyValue('--x')).toBe('30px')
+    expect(dark.style.getPropertyValue('--y')).toBe('8px')
+    // 90 px to the right edge and 40 px to the bottom one.
+    expect(dark.style.getPropertyValue('--reach')).toBe('99px')
+    expect([tick(light), tick(dark)]).toEqual(['false', 'true'])
+    // A tap on the chosen one does not fill it again.
+    fireEvent.click(dark, { detail: 1, clientX: 200, clientY: 8 })
+    expect(dark.style.getPropertyValue('--x')).toBe('30px')
   })
 
   it('has rows with an explanation for a list in a window', async () => {

@@ -1,11 +1,12 @@
 import { Ellipsis } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { OpenReminderResponse } from '@/api/generated'
 import { Block, RowButton, RowLink } from '@/components/Block'
 import { Tone } from '@/components/Tone'
 import { Button } from '@/components/ui/button'
+import { openedFrom } from '@/layout/goBack'
 import { HERO_BUTTON, HomeHero } from '@/pages/HomeHero'
 import { SECTIONS } from '@/sections'
 import { REMINDER_KINDS, type ReminderLook } from './kinds'
@@ -60,6 +61,7 @@ function useMenu({ reminder, today }: ReminderProps) {
 function ReminderRow({ reminder, today }: ReminderProps) {
   const words = useReminderWords()
   const { dots, menu } = useMenu({ reminder, today })
+  const from = openedFrom(useLocation())
   const [open, setOpen] = useState(false)
   const look = REMINDER_KINDS[reminder.kind]
   if (!look) return null
@@ -83,7 +85,7 @@ function ReminderRow({ reminder, today }: ReminderProps) {
             onClick={() => setOpen(true)}
           />
         ) : (
-          <RowLink {...content} to={addressOf(look, reminder)} />
+          <RowLink {...content} to={addressOf(look, reminder)} state={from} />
         )}
         <span className="-mr-3 shrink-0 text-muted-foreground">{dots}</span>
       </div>
@@ -137,6 +139,7 @@ export function ReminderHero({ reminder, today }: ReminderProps) {
   const { t: r } = useTranslation('reminders')
   const words = useReminderWords()
   const { dots, menu, show } = useMenu({ reminder, today })
+  const from = openedFrom(useLocation())
   const [open, setOpen] = useState(false)
   const look = REMINDER_KINDS[reminder.kind]
   const section = SECTIONS.find(({ id }) => id === reminder.section)
@@ -176,7 +179,9 @@ export function ReminderHero({ reminder, today }: ReminderProps) {
             </Button>
           ) : (
             <Button asChild className={HERO_BUTTON}>
-              <Link to={addressOf(look, reminder)}>{action}</Link>
+              <Link to={addressOf(look, reminder)} state={from}>
+                {action}
+              </Link>
             </Button>
           )}
           {later}

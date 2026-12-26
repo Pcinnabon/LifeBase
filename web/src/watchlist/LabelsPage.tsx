@@ -24,7 +24,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { Page } from '@/layout/Page'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
@@ -46,7 +45,6 @@ export function LabelsPage() {
 
 function Labels({ watchlist }: { watchlist: WatchlistResponse }) {
   const { t } = useTranslation('watchlist')
-  const close = useCloseTarget()
   const online = useOnline()
   const labels = useListWatchlistLabels(watchlist.id, ALL_LABELS)
   const refresh = useRefreshEntries()
@@ -69,7 +67,6 @@ function Labels({ watchlist }: { watchlist: WatchlistResponse }) {
       title={t('labels.title')}
       section="watchlist"
       back={settingsAddress(watchlist.id)}
-      close={close}
     >
       {items?.length ? (
         <Block rows>

@@ -9,12 +9,14 @@ import { StatementArt } from '@/illustrations/StatementArt'
 import { sentence } from '@/workouts/format'
 import { monthAddress } from './addresses'
 import { moneyText, monthName } from './money'
+import { PreviousButton } from './Question'
 
 /** No question is on the screen: all are answered, or the rest is put off. */
 export function Questioned({
   left,
   month,
   today,
+  onPrevious,
   onAgain,
 }: {
   /** How many wait. */
@@ -22,6 +24,8 @@ export function Questioned({
   /** Of the last statement: the questions came with it. */
   month: string
   today: string
+  /** Back to the last question; absent when nothing was asked. */
+  onPrevious?: () => void
   onAgain: () => void
 }) {
   const { t, i18n } = useTranslation('expenses')
@@ -35,6 +39,7 @@ export function Questioned({
       </Link>
     </Button>
   )
+  const back = onPrevious ? <PreviousButton onClick={onPrevious} /> : null
   if (left > 0) {
     return (
       <Summary
@@ -46,6 +51,7 @@ export function Questioned({
         <Button variant="secondary" onClick={onAgain}>
           {t('questions.again')}
         </Button>
+        {back}
       </Summary>
     )
   }
@@ -72,6 +78,7 @@ export function Questioned({
       }
     >
       {toMonth}
+      {back}
     </Summary>
   )
 }

@@ -98,6 +98,17 @@ describe('before a workout without today’s weight', () => {
     )
   })
 
+  it('lies over the page it was opened from: the cross closes only it', async () => {
+    const { calls, events, router, known } = open({ path: '/' })
+    await known()
+    await events.click(await start())
+    await question()
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
+    await events.click(screen.getByRole('link', { name: 'Close' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(changesOf(calls)).toEqual([])
+  })
+
   it('starts without the weight after "Skip"', async () => {
     const { calls, events, known } = open({ path: '/' })
     await known()

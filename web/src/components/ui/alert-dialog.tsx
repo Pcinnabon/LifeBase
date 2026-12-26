@@ -6,6 +6,7 @@ import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
 
 import { useTone } from '@/components/useTone'
 import { Button } from '@/components/ui/button'
+import { shadeStatusBar } from '@/layout/statusBar'
 
 function AlertDialog({
   ...props
@@ -54,7 +55,7 @@ function AlertDialogContent({
   const section = useTone()
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay />
+      <AlertDialogOverlay ref={shadeStatusBar} />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-section={section}

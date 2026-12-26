@@ -389,6 +389,12 @@ def test_an_answer_is_taken_back(
     again = get(client, user_a, "questions")["items"]
     assert [one["key"] for one in again] == [one["key"] for one in asked]
 
+    # Another answer without a note keeps the words, empty words take them away.
+    for note, kept in ((None, "For mom"), ("", None)):
+        answered = reply(client, user_a, asked[0]["key"], "gifts", note=note).json()
+        assert get(client, user_a, "transactions")["items"][0]["note"] == kept
+        client.delete(f"{API}/answers/{answered['id']}", headers=user_a.headers)
+
 
 def test_a_question_has_the_whole_words_of_every_transfer(
     client: TestClient, user_a: SignedInUser, card: Callable[..., bytes]

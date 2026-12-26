@@ -43,17 +43,15 @@ describe('questions', () => {
     expect(
       screen.getByText(/counts neither as spending nor as income/),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'I’ll mark the next transfers to “Anna K” the same way.',
-      ),
-    ).toBeInTheDocument()
-    await events.click(screen.getByRole('switch'))
+    // A person is not remembered unless the member says so.
+    expect(screen.getByRole('switch')).not.toBeChecked()
+    expect(screen.getByText('I’ll ask again next time.')).toBeInTheDocument()
     await events.click(button('Save'))
 
     expect(await findTitle(KIOSK)).toBeInTheDocument()
     expect(screen.getByText('2 of 2')).toBeInTheDocument()
-    expect(screen.getByText('“Anna K”: not counted')).toBeInTheDocument()
+    // A shop is.
+    expect(screen.getByRole('switch')).toBeChecked()
     expect(screen.getByText('−₸500')).toBeInTheDocument()
     expect(
       screen.getByText('On the statement: KIOSK 7 ALMATY KZ'),
@@ -97,29 +95,116 @@ describe('questions', () => {
     expect(router.state.location.search).toBe('?month=2026-12')
   })
 
-  it('take an answer back and ask again', async () => {
+  it('lead back to an answer, which can be read and changed', async () => {
     const { calls, events, data } = openExpenses(PAGE)
     await findTitle(ANNA)
+    // Nothing is before the first question.
+    expect(
+      screen.queryByRole('button', { name: 'Previous' }),
+    ).not.toBeInTheDocument()
     await events.click(button(/^Yes, it is spending/))
     await events.type(screen.getByLabelText('What for'), 'Lunch')
     await events.click(button('Cafes and restaurants'))
     await events.click(button('Save'))
     await findTitle(KIOSK)
-    expect(
-      screen.getByText('“Anna K”: Cafes and restaurants'),
-    ).toBeInTheDocument()
-    expect(changesOf(calls)[0].body).toMatchObject({
-      kind: 'expense',
-      note: 'Lunch',
-    })
-    await events.click(button('Undo'))
+    // No message covers the next question.
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    await events.click(button('Previous'))
     expect(await findTitle(ANNA)).toBeInTheDocument()
     expect(screen.getByText('1 of 2')).toBeInTheDocument()
-    expect(data.rules.map(({ name }) => name)).toEqual(['Birch'])
+    expect(button(/^Yes, it is spending/)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(button('Cafes and restaurants')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByLabelText('What for')).toHaveValue('Lunch')
+    // Only looked at: nothing is sent, whichever button leads on.
+    await events.click(button('Next'))
+    await findTitle(KIOSK)
+    await events.click(button('Previous'))
+    await events.click(button('Save'))
+    await findTitle(KIOSK)
+    expect(changesOf(calls)).toHaveLength(1)
+
+    await events.click(button('Previous'))
+    await events.clear(screen.getByLabelText('What for'))
+    await events.click(button('Save'))
+    expect(await findTitle(KIOSK)).toBeInTheDocument()
+    expect(screen.getByText('2 of 2')).toBeInTheDocument()
+    expect(changesOf(calls).map(({ method }) => method)).toEqual([
+      'POST',
+      'DELETE',
+      'POST',
+    ])
+    expect(changesOf(calls)[2].body).toMatchObject({
+      kind: 'expense',
+      category_id: CAFES.id,
+      note: '',
+    })
+    const anna = data.transactions.find(({ key }) => key === 'to:anna k')
+    expect(anna).toMatchObject({ kind: 'expense', note: null })
   })
 
-  it('say when an answer was not undone', async () => {
-    const { events } = openExpenses(
+  it('lead back over several questions and from the end', async () => {
+    const { events } = openExpenses(PAGE)
+    await findTitle(ANNA)
+    await events.click(button(/^No, do not count it/))
+    await events.click(button('Skip'))
+    await findTitle(KIOSK)
+    await events.click(button('Cafes and restaurants'))
+    await events.click(button('Save'))
+    await findTitle('The rest can wait')
+
+    await events.click(button('Previous'))
+    await findTitle(KIOSK)
+    expect(button('Cafes and restaurants')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await events.click(button('Previous'))
+    // It was put off, not answered: what was chosen is still there.
+    await findTitle(ANNA)
+    expect(button(/^No, do not count it/)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await events.click(button('Save'))
+    await findTitle(KIOSK)
+    await events.click(button('Next'))
+    expect(await findTitle('All sorted')).toBeInTheDocument()
+  })
+
+  it('ask about each one also after they had one answer', async () => {
+    const { calls, events } = openExpenses(PAGE, {
+      transactions: [
+        toAnna(1, '2026-12-20', -10000),
+        toAnna(2, '2026-12-12', -20000),
+      ],
+    })
+    await findTitle('2 transfers to “Anna K”: count them as spending?')
+    await events.click(button(/^No, do not count it/))
+    await events.click(button('Save'))
+    await findTitle('All sorted')
+    await events.click(button('Previous'))
+    await events.click(button(/^They differ/))
+    expect(await screen.findByText('−₸100 · December 20')).toBeInTheDocument()
+    expect(await screen.findByText('1 of 2')).toBeInTheDocument()
+    await events.click(button(/^No, do not count it/))
+    await events.click(button('Save'))
+    expect(await screen.findByText('−₸200 · December 12')).toBeInTheDocument()
+    expect(changesOf(calls).map(({ method }) => method)).toEqual([
+      'POST',
+      'DELETE',
+      'POST',
+    ])
+  })
+
+  it('keep the old answer when it could not be changed', async () => {
+    const { calls, events, data } = openExpenses(
       PAGE,
       {},
       {
@@ -133,11 +218,20 @@ describe('questions', () => {
     await events.click(button(/^No, do not count it/))
     await events.click(button('Save'))
     await findTitle(KIOSK)
-    await events.click(button('Undo'))
+    await events.click(button('Previous'))
+    await events.click(screen.getByRole('switch'))
+    await events.click(button('Save'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The answer was not saved. Check your connection and try again.',
+    )
+    expect(await findTitle(ANNA)).toBeInTheDocument()
+    expect(changesOf(calls).map(({ method }) => method)).toEqual([
+      'POST',
+      'DELETE',
+    ])
     expect(
-      await screen.findByText(/The answer was not undone/),
-    ).toBeInTheDocument()
-    expect(await findTitle(KIOSK)).toBeInTheDocument()
+      data.transactions.find(({ key }) => key === 'to:anna k')?.review,
+    ).toBeNull()
   })
 
   it('ask about each transfer when they differ', async () => {
@@ -309,7 +403,7 @@ describe('questions', () => {
   })
 
   it('ask what the money that came was', async () => {
-    const { events } = openExpenses(PAGE, {
+    const { calls, events } = openExpenses(PAGE, {
       transactions: [
         fakeTransaction(1, {
           name: 'Oleg',
@@ -329,8 +423,13 @@ describe('questions', () => {
     expect(screen.getByRole('group', { name: 'Category' })).toBeInTheDocument()
     expect(button('Save')).toBeDisabled()
     await events.click(button(/^Income/))
+    expect(screen.getByRole('switch')).not.toBeChecked()
     await events.click(button('Save'))
-    expect(await screen.findByText('“Oleg”: income')).toBeInTheDocument()
+    expect(await findTitle('All sorted')).toBeInTheDocument()
+    expect(changesOf(calls)[0].body).toMatchObject({
+      kind: 'income',
+      remember: false,
+    })
   })
 
   it('count cash at once or not at all', async () => {
@@ -358,8 +457,9 @@ describe('questions', () => {
     expect(
       screen.queryByRole('group', { name: 'Category' }),
     ).not.toBeInTheDocument()
+    expect(screen.getByRole('switch')).not.toBeChecked()
     await events.click(button('Save'))
-    expect(await screen.findByText('“Cash”: Other')).toBeInTheDocument()
+    expect(await findTitle('All sorted')).toBeInTheDocument()
     expect(changesOf(calls)[0].body).toMatchObject({
       kind: 'expense',
       category_id: null,

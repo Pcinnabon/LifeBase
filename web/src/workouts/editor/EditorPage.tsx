@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { BarSave } from '@/layout/BarSave'
 import { BarStrip } from '@/layout/BarStrip'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom, openerOf, useLeaveTo } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { cn } from '@/lib/utils'
@@ -78,7 +77,6 @@ export function NewEditorPage() {
 export function EditorPage() {
   const { t } = useTranslation('workouts')
   const { programId = '' } = useParams()
-  const close = useCloseTarget()
   const program = useGetProgram(programId)
   // The program as it was when the page opened: a refetch does not touch the draft.
   const [first, setFirst] = useState<ProgramDraft | null>(null)
@@ -95,12 +93,7 @@ export function EditorPage() {
     )
   }
   return (
-    <Page
-      title={t('editor.title')}
-      section="workouts"
-      back={back}
-      close={close}
-    >
+    <Page title={t('editor.title')} section="workouts" back={back}>
       {program.isError ? (
         <LoadFailed
           error={program.error}
@@ -143,7 +136,6 @@ function Editor({
   const { t: s } = useTranslation('workouts')
   const location = useLocation()
   const navigate = useNavigate()
-  const close = useCloseTarget()
   const leave = useLeaveTo()
   const refresh = useRefreshWorkouts()
   const [params] = useSearchParams()
@@ -212,7 +204,6 @@ function Editor({
       title={workout ? workout.name || s('editor.newWorkout') : title}
       section="workouts"
       back={workout ? location.pathname : openerOf(location, back)}
-      close={close}
       className={cn(
         !workout && draft.workouts.length > 1 && 'max-w-260 md:px-8',
       )}

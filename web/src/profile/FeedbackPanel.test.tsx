@@ -25,6 +25,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   onlineManager.setOnline(true)
+  localStorage.clear()
   for (let id = 0; id < 50; id += 1) hideToast(id)
   vi.unstubAllGlobals()
 })
@@ -176,6 +177,34 @@ describe('feedback', () => {
     await events.click(again.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/profile'))
     expect(sent()).toHaveLength(1)
+  })
+
+  it('keeps the words on the device once the limit of the day is reached', async () => {
+    let answer = json(429, { error: { code: 'rate_limited' } })
+    const { events, router, attach } = await open(() => answer)
+    await events.click(await screen.findByRole('button', { name: 'Idea' }))
+    const idea = () => screen.findByRole('textbox', { name: 'Your idea' })
+    await events.type(await idea(), 'A dark icon')
+    await attach(picture('one.png'))
+    // From the question of the page that is left, as well as from the button.
+    await events.click(screen.getByRole('link', { name: 'Back' }))
+    const asked = within(await screen.findByRole('dialog'))
+    await events.click(asked.getByRole('button', { name: 'Send' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your text is kept on this device',
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // Asking again would never end: nothing more can be sent today.
+    await events.click(screen.getByRole('link', { name: 'Back' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile'))
+
+    await events.click(await screen.findByRole('link', { name: 'Feedback' }))
+    expect(await idea()).toHaveValue('A dark icon')
+    answer = json(201, receipt)
+    await events.click(send())
+    await waitFor(() => expect(router.state.location.pathname).toBe('/profile'))
+    await events.click(await screen.findByRole('link', { name: 'Feedback' }))
+    expect(await text()).toHaveValue('')
   })
 
   it('is left without a question while nothing is written', async () => {

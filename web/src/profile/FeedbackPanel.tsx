@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { ErrorCode, FeedbackKind, useSendFeedback } from '@/api/generated'
 import { ApiError } from '@/api/http'
+import { useCurrentUser } from '@/auth/session'
 import { Block } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { LeaveGuard } from '@/components/LeaveGuard'
@@ -13,6 +14,11 @@ import { Button } from '@/components/ui/button'
 import { describeDevice } from '@/lib/device'
 import { shrinkPhoto } from '@/lib/photo'
 import { useOnline } from '@/pwa/online'
+import {
+  clearFeedbackDraft,
+  loadFeedbackDraft,
+  saveFeedbackDraft,
+} from './feedbackDraft'
 import { FEEDBACK_MAX_LENGTH, FEEDBACK_MAX_PHOTOS } from './limits'
 import type { PanelProps } from './panel'
 
@@ -27,8 +33,12 @@ export function FeedbackPanel({ heading }: PanelProps) {
   const online = useOnline()
   const navigate = useNavigate()
   const send = useSendFeedback()
-  const [kind, setKind] = useState<FeedbackKind>(FeedbackKind.problem)
-  const [text, setText] = useState('')
+  const { id: userId } = useCurrentUser()
+  const [draft] = useState(() => loadFeedbackDraft(userId))
+  const [kind, setKind] = useState<FeedbackKind>(
+    draft?.kind ?? FeedbackKind.problem,
+  )
+  const [text, setText] = useState(draft?.text ?? '')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [problem, setProblem] = useState('')
   const [reading, setReading] = useState(false)
@@ -49,10 +59,19 @@ export function FeedbackPanel({ heading }: PanelProps) {
   }, [done, navigate])
 
   const written = text.trim() !== ''
-  const changed = !done && (written || photos.length > 0)
   const canSend = online && written && !reading
   const enough =
     send.error instanceof ApiError && send.error.code === ErrorCode.rate_limited
+  // Nothing more can be sent today: from then on the words are kept on the device, and
+  // the page is left without a question.
+  const [kept, setKept] = useState(draft !== null)
+  if (enough && !kept) setKept(true)
+  useEffect(() => {
+    if (!kept) return
+    if (written && !done) saveFeedbackDraft(userId, { kind, text })
+    else clearFeedbackDraft()
+  }, [kept, written, done, userId, kind, text])
+  const changed = !done && !kept && (written || photos.length > 0)
 
   async function submit() {
     await send.mutateAsync({

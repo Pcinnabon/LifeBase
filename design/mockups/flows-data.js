@@ -677,17 +677,17 @@ flow(
 flow(
   "sort",
   "Разобрать непонятные операции",
-  "EXP.sort.transfer EXP.sort.aside EXP.sort.saving EXP.sort.saved EXP.sort.money EXP.sort.cash EXP.sort.done",
+  "EXP.sort.transfer EXP.sort.aside EXP.sort.saving EXP.sort EXP.sort.money EXP.sort.cash EXP.sort.done",
   "EXP.sort.transfer|Считать тратой|EXP.sort.spent",
   "EXP.sort.transfer|Пропустить|EXP.sort.later EXP.overview.questions",
   "EXP.sort.saving|Сбой|EXP.sort.error",
-  "EXP.sort.saved|Сообщение исчезло|EXP.sort",
-  "EXP.sort.saved|Раскрыть операции|EXP.sort.opened",
+  "EXP.sort|Предыдущий|EXP.sort.answered",
+  "EXP.sort|Раскрыть операции|EXP.sort.opened",
 );
 flow(
   "sort-several",
   "Несколько переводов одному человеку",
-  "EXP.sort.several EXP.sort.saved",
+  "EXP.sort.several EXP.sort",
   "EXP.sort.several|Они разные|EXP.sort.transfer",
 );
 flow(

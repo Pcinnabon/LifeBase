@@ -1,5 +1,6 @@
 import { Check, CircleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { swipeAway } from './swipeAway'
 import { hideToast, useToastMessage, type ToastMessage } from './toastStore'
 
 /** How long a message stays, and one that offers an action (more to read and reach). */
@@ -27,6 +28,11 @@ function Toast({ message }: { message: ToastMessage }) {
     timer = setTimeout(leave, action ? TOAST_ACTION_TIME : TOAST_TIME)
     return () => clearTimeout(timer)
   }, [id, action])
+  const pushable = useCallback(
+    (element: HTMLDivElement | null) =>
+      element ? swipeAway(element, () => hideToast(id)) : undefined,
+    [id],
+  )
   const hold = () => {
     held.current = true
   }
@@ -35,6 +41,7 @@ function Toast({ message }: { message: ToastMessage }) {
   }
   return (
     <div
+      ref={pushable}
       className="toast"
       role={message.failed ? 'alert' : undefined}
       data-section={message.section}

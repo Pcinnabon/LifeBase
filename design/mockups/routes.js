@@ -447,6 +447,11 @@ function draw() {
       : -1;
   const origin =
     path[Math.max(entryIndex, beforeWeight)] || (step === 14 ? "C1" : "H1");
+  // The main screens of a section have only ×, the nested ones only "Back".
+  const root =
+    ["TRAIN.today", "PROG.list", "CAL.day", "CAL.stats", "W1", "Z.weight"].includes(id) ||
+    (id === "W2" && prev !== "W1") ||
+    id.startsWith("SEC.");
   let actions = [];
   if (id === "A1" && ["PROFILE.root", "PROFILE.account"].includes(prev))
     actions.push(link(["A1"], "Остаться на приветствии"));
@@ -465,20 +470,9 @@ function draw() {
         "Выйти без сохранения",
       ),
     );
-  else if (back && id !== "W1" && !(id === "W2" && prev !== "W1"))
+  else if (back && !root)
     actions.push(link(returnPath(back), "← Назад · " + screens[back][1]));
-  if (
-    ((step === 14 && id.startsWith("SEC.")) ||
-      id === "HOME.order" ||
-      (step >= 16 && step <= 22)) &&
-    ![
-      "T5",
-      "TRAIN.practice",
-      "PROG.edit",
-      "PROG.confirm",
-      "TRAIN.timer",
-    ].includes(id)
-  )
+  if (root && step >= 14 && step <= 22)
     actions.push(
       link(
         path.includes(origin) ? forward(origin) : [origin],
@@ -489,7 +483,7 @@ function draw() {
     '<h2>Возврат</h2><div class="row">' +
     actions.join("") +
     link([id], "Открыть без истории") +
-    '</div><p class="sub">N6 · × возвращает к точке входа, без неё — на H1. Назад поднимает на уровень. Отмена в диалоге закрывает верхний слой и возвращает фокус к вызвавшей кнопке.</p>';
+    '</div><p class="sub">N6 · На экране один выход. × стоит на главных экранах раздела и возвращает к точке входа, без неё — на H1. Назад поднимает на уровень вложенный экран. Отмена в диалоге закрывает верхний слой и возвращает фокус к вызвавшей кнопке.</p>';
 }
 onhashchange = draw;
 draw();

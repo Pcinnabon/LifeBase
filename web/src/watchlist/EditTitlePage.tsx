@@ -14,7 +14,6 @@ import { NoteField } from '@/components/NoteField'
 import { PageLoading } from '@/components/PageLoading'
 import { errorMessage } from '@/i18n/errors'
 import { BarSave } from '@/layout/BarSave'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { useLeaveTo } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { titleAddress } from './addresses'
@@ -66,7 +65,6 @@ function EditTitle({
   back: string
 }) {
   const { t } = useTranslation('watchlist')
-  const close = useCloseTarget()
   const { data: title, error, refetch } = useTitle(titleId)
   if (title) return <Form watchlist={watchlist} title={title} back={back} />
   return (
@@ -74,7 +72,6 @@ function EditTitle({
       title={t('edit.title')}
       section="watchlist"
       back={back}
-      close={close}
       offline={t('offline')}
     >
       {error ? (
@@ -98,7 +95,6 @@ function Form({
   const { t } = useTranslation()
   const { t: s } = useTranslation('watchlist')
   const form = useId()
-  const close = useCloseTarget()
   const leave = useLeaveTo()
   const refresh = useRefreshEntries()
   // What the form was opened with: another member's change does not reset it.
@@ -146,7 +142,6 @@ function Form({
       title={s('edit.title')}
       section="watchlist"
       back={back}
-      close={close}
       tools={
         <BarSave form={form} changed={changed} valid={valid} pending={saving} />
       }

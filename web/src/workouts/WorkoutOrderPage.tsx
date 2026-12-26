@@ -9,7 +9,6 @@ import { PageLoading } from '@/components/PageLoading'
 import { moved } from '@/components/sortable'
 import { SortableList } from '@/components/SortableList'
 import { BarSave } from '@/layout/BarSave'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { useLeaveTo } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { PROGRAMS } from './addresses'
@@ -43,13 +42,7 @@ function Frame({
 }) {
   const { t } = useTranslation('today')
   return (
-    <Page
-      title={t('order')}
-      section="workouts"
-      back={PROGRAMS}
-      close={useCloseTarget()}
-      tools={tools}
-    >
+    <Page title={t('order')} section="workouts" back={PROGRAMS} tools={tools}>
       {children}
     </Page>
   )

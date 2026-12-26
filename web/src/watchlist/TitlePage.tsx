@@ -7,7 +7,6 @@ import { PageLoading } from '@/components/PageLoading'
 import { Skeleton } from '@/components/Skeleton'
 import { Button } from '@/components/ui/button'
 import { MovieNightArt } from '@/illustrations/MovieNightArt'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom, useLeaveTo } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { useOnline } from '@/pwa/online'
@@ -27,7 +26,6 @@ interface Props {
 export function TitlePage({ watchlist, titleId }: Props) {
   const { t } = useTranslation('watchlist')
   const { search } = useLocation()
-  const close = useCloseTarget()
   const leave = useLeaveTo()
   const { full } = useTitleWords()
   const { data: title, error, refetch } = useTitle(titleId)
@@ -40,7 +38,6 @@ export function TitlePage({ watchlist, titleId }: Props) {
       large
       section="watchlist"
       back={back}
-      close={close}
       offline={t('offline')}
       tools={
         title ? (

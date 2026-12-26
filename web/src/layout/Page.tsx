@@ -6,7 +6,12 @@ import { Tone } from '@/components/Tone'
 import { cn } from '@/lib/utils'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { NetworkStrip } from './NetworkStrip'
-import { PageBar, type PageBarProps, type PageTone } from './PageBar'
+import {
+  PageBar,
+  type PageBarContent,
+  type PageExit,
+  type PageTone,
+} from './PageBar'
 
 /** The member's picture at the right end of the bar: the way to the profile. */
 function ProfileLink() {
@@ -40,7 +45,7 @@ function useScrolledAway(active: boolean) {
   return { hero, away: active && away }
 }
 
-interface PageProps extends Omit<PageBarProps, 'plain' | 'strip'> {
+interface PageContent extends Omit<PageBarContent, 'plain' | 'strip'> {
   /** Shows the member's picture, the way to the profile. */
   profile?: boolean
   /** The main task of the day: joined to the bar and coloured by `section`. */
@@ -53,6 +58,8 @@ interface PageProps extends Omit<PageBarProps, 'plain' | 'strip'> {
   className?: string
   children: ReactNode
 }
+
+type PageProps = PageContent & PageExit
 
 /**
  * A page of the portal: the top bar and the content under it. `section` colours the bar

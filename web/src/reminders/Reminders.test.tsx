@@ -6,6 +6,7 @@ import type { UserResponse } from '@/api/generated'
 import { hideToast } from '@/components/toastStore'
 import en from '@/locales/en/reminders.json'
 import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
+import { fakeExpenses, sampleExpenses } from '@/test/fakeExpenses'
 import { combine } from '@/test/fakePrograms'
 import {
   demoReminder,
@@ -99,6 +100,23 @@ describe('on Today', () => {
     expect(screen.getByRole('button', { name: 'Rate' })).toBeVisible()
     expect(screen.queryByText('All done for today')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Reminders' })).toBeNull()
+  })
+
+  it('a page opened from one leads back to Today', async () => {
+    fakeApi(
+      demoUser({ enabled_sections: ['expenses'] }),
+      combine(
+        fakeReminders([demoWaiting('expenses.receipts')]),
+        fakeExpenses(sampleExpenses()),
+      ),
+    )
+    const { router } = renderRoute('/')
+    const events = userEvent.setup()
+    await events.click(await screen.findByRole('link', { name: 'Add' }))
+    expect(router.state.location.pathname).toBe('/expenses/add')
+    expect(screen.queryByRole('link', { name: 'Close section' })).toBeNull()
+    await events.click(await screen.findByRole('link', { name: 'Back' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
   })
 
   it('at most three show at once', async () => {

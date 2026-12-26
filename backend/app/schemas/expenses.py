@@ -581,7 +581,10 @@ class ExpenseAnswer(BaseModel):
         default=None, description="Needed for spending, but not for cash and not for a shop."
     )
     name: Name | None = Field(default=None, description="Instead of the bank's name.")
-    note: Note | None = Field(default=None, description="What for: a note on these transactions.")
+    note: Note | None = Field(
+        default=None,
+        description="What for: a note on these transactions. Empty text takes a note away.",
+    )
     remember: bool = Field(default=True, description="False: ask again next time.")
     transaction_id: uuid.UUID | None = Field(
         default=None, description="Answer about this one only; the others stay open."

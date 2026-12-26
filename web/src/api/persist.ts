@@ -14,6 +14,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import type { Query, QueryClient } from '@tanstack/react-query'
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client'
 import { del, get, set } from 'idb-keyval'
+import { clearFeedbackDraft } from '@/profile/feedbackDraft'
 import { clearSetupDraft } from '@/profile/setupDraft'
 import { clearOutbox } from '@/workouts/outbox'
 import {
@@ -108,11 +109,12 @@ function removeOldDrafts(): void {
 }
 
 /** Erases the personal data kept on this device: the saved cache, the unfinished first
- * run, workout changes not sent yet and drafts of an earlier version. Never fails: a
+ * run, a feedback message not sent yet, workout changes not sent yet and drafts of an earlier version. Never fails: a
  * browser without IndexedDB has nothing saved. */
 export async function forgetSavedData(): Promise<void> {
   removeOldDrafts()
   clearSetupDraft()
+  clearFeedbackDraft()
   await clearOutbox()
   try {
     await del(SAVED_DATA_KEY)

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { BarParts } from '@/layout/BarParts'
 import { BarTabs } from '@/layout/BarTabs'
 import { useCloseTarget } from '@/layout/closeTarget'
-import { openedFrom } from '@/layout/goBack'
+import { openedFrom, openerOf } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { OVERVIEW, MENU, RECIPES, SETTINGS, SHOPPING, STOCK } from './addresses'
 
@@ -90,13 +90,15 @@ export function SectionPage({
   )
 }
 
-/** A page one level down, opened from one of the main ones. */
+/** A page one level down. Its arrow leads to the page it was opened from: settings open
+ * from every tab, receipts from the overview and from settings. */
 export function InnerPage({
   title,
   back,
   children,
 }: {
   title: string
+  /** Where it belongs, when it was opened by its address. */
   back: string
   children: ReactNode
 }) {
@@ -105,8 +107,7 @@ export function InnerPage({
     <Page
       title={title}
       section="storage"
-      back={back}
-      close={useCloseTarget()}
+      back={openerOf(useLocation(), back)}
       offline={s('offline')}
     >
       {children}

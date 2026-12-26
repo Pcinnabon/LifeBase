@@ -15,7 +15,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart'
 import { dateText } from '@/workouts/format'
-import { chartScale, middleDay, timeOf } from './chartScale'
+import { chartScale, middleDay, roomFor, timeOf } from './chartScale'
 import { kgNumber } from './weight'
 
 const LINE = 'var(--on-tone-container)'
@@ -32,6 +32,8 @@ const HALO = {
 const HEIGHT = 190
 const TOP = 12
 const BOTTOM = 8
+/** What the words over the goal's line take. */
+const GOAL_WORDS = 24
 const SCALE_WIDTH = 46
 
 /** Only the last weight is a point, with its value. The place comes from the chart. */
@@ -111,6 +113,11 @@ export default function WeightChart({
   const years = first.slice(0, 4) !== last.date.slice(0, 4)
   // Under its point, unless the bottom or the goal's line is there.
   const at = (kg: number) => (kg - low) / (high - low)
+  // A goal above every weight stands at the top edge: its words need their own room.
+  const top =
+    goalKg === null
+      ? TOP
+      : Math.max(TOP, roomFor(GOAL_WORDS, 1 - at(goalKg), HEIGHT - BOTTOM))
   const above =
     at(last.weight_kg) < 0.2 ||
     (goalKg !== null &&
@@ -129,7 +136,7 @@ export default function WeightChart({
       >
         <AreaChart
           data={data}
-          margin={{ left: 4, right: 0, top: TOP, bottom: BOTTOM }}
+          margin={{ left: 4, right: 0, top, bottom: BOTTOM }}
         >
           <defs>
             <linearGradient id="weight-shade" x1="0" y1="0" x2="0" y2="1">

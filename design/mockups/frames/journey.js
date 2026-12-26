@@ -161,7 +161,8 @@ const retry = (reason, to) =>
   summary("Не получилось|Something went wrong", "", reason, "CircleAlert") +
   go("Повторить|Try again", to);
 
-// Workouts has four tabs. Everything deeper is a nested screen with Back.
+// Workouts has four tabs with Close. Everything deeper is a nested screen with Back only,
+// and what lies over a page (an open workout) has Close only.
 const workoutTabs = [
   ["Сегодня|Today", "TRAIN.today"],
   ["Программы|Programs", "PROG.list"],
@@ -175,7 +176,6 @@ const fullscreen = [
   "TRAIN.timer",
   "TRAIN.practice",
   "TRAIN.result",
-  "PROG.edit",
 ].includes(shown.base);
 const tab = workoutTabs.findIndex(([, to]) => to === shown.base);
 const words = [t("Назад|Back"), t("Закрыть|Close"), t("Профиль|Profile")];
