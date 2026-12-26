@@ -389,6 +389,10 @@
     "updateText": "A new version is ready",
     "reload": "Reload"
   },
+  "refresh": {
+    "busy": "Refreshing…",
+    "failed": "Some of it was not refreshed. Try again."
+  },
   "network": {
     "offline": "You’re offline",
     "sending": "Sending changes",

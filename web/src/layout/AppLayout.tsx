@@ -8,6 +8,7 @@ import { useDeviceTimeZone } from '@/timezone/useDeviceTimeZone'
 import { useSendOutbox } from '@/workouts/useSendOutbox'
 import { CloseTargetContext } from './closeTarget'
 import { navItems, sectionAt, type NavItem } from './navigation'
+import { PullToRefresh } from './PullToRefresh'
 
 function SideMenu({ items }: { items: NavItem[] }) {
   const { t } = useTranslation()
@@ -69,7 +70,7 @@ function BottomBar({ items }: { items: NavItem[] }) {
 
 /**
  * What stays around the pages of the portal: the side menu of a computer, the bottom bar
- * of a phone on the shared screens, and short messages. A page draws its own top bar
+ * of a phone on the shared screens, short messages and the pull that refreshes a page. A page draws its own top bar
  * (Page.tsx).
  */
 export function AppLayout() {
@@ -95,6 +96,7 @@ export function AppLayout() {
           {tabs ? <BottomBar items={items} /> : null}
         </div>
         <Toaster />
+        <PullToRefresh />
       </div>
     </CloseTargetContext>
   )
