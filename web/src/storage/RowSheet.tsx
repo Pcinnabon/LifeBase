@@ -1,24 +1,29 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   getStockHint,
-  type StockItemResponse,
+  listStockItems,
+  useListStockItems,
   type StockUnit,
 } from '@/api/generated'
-import { Choices } from '@/components/Choices'
+import { ChoiceRow, Choices } from '@/components/Choices'
 import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
+import { sameName } from '@/components/names'
 import { Remember } from '@/components/Remember'
+import { SuggestField } from '@/components/SuggestField'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { quantityText } from '@/expenses/money'
 import { amountText } from './amounts'
 import { CategoryChips } from './CategoryChips'
 import { HOWS, NAME_MAX } from './limits'
-import { isReady, type RowAnswer } from './receiptAnswers'
+import { isReady, usualPack, type RowAnswer } from './receiptAnswers'
 import { useAmountInput } from './useAmountInput'
+
+/** As many as may have the same words in their names. */
+const FOUND = 20
 
 /** What a row of a receipt is: something the household keeps, something new, or nothing
  * to keep. */
@@ -27,7 +32,6 @@ export function RowSheet({
   quantity,
   code,
   answer: start,
-  items,
   saving = false,
   error = null,
   onSave,
@@ -39,7 +43,6 @@ export function RowSheet({
   /** A scanned bar code instead of a row of a receipt: it is always remembered. */
   code?: string
   answer: RowAnswer
-  items: StockItemResponse[]
   saving?: boolean
   error?: string | null
   onSave: (answer: RowAnswer) => void
@@ -47,42 +50,81 @@ export function RowSheet({
 }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('storage')
-  const [answer, setAnswer] = useState(start)
+  const [said, say] = useState(start)
   const change = (changes: Partial<RowAnswer>) =>
-    setAnswer({ ...answer, ...changes })
-  const { choice, itemId } = answer
+    say((now) => ({ ...now, ...changes }))
+  const { choice } = said
+  /** The name of a thing at home, as it is typed. */
+  const [typed, setTyped] = useState(start.item?.name ?? '')
+  /** What was typed as the amount of one, and for which thing. */
+  const [typedPack, setTypedPack] = useState({ of: '', pack: 0 })
+  const words = typed.trim()
+  const search = useListStockItems(
+    { q: words, limit: FOUND, offset: 0 },
+    {
+      query: {
+        enabled: choice === 'known' && words !== '',
+        placeholderData: keepPreviousData,
+      },
+    },
+  )
+  const found = words ? (search.data?.items ?? []) : []
+  const item =
+    sameName(said.item ? [said.item, ...found] : found, typed) ?? null
+  const unit = choice === 'known' ? (item?.unit ?? null) : said.unit
+  const packOf = choice === 'known' ? (item?.id ?? '') : `new-${unit}`
+  /** What is known of one: a pack of another unit would mean nothing. */
+  const offeredPack = () => {
+    if (choice !== 'known' || !item)
+      return unit === start.unit ? start.pack : usualPack(unit)
+    const isSaid = code ? item.id === start.item?.id : item.unit === start.unit
+    return isSaid ? start.pack : (item.pack ?? 1)
+  }
+  const pack = typedPack.of === packOf ? typedPack.pack : offeredPack()
+  const answer: RowAnswer = { ...said, item, pack }
   /** The name of a scanned thing says how such things are usually kept, unless that was
    * chosen already. */
   const hint = async () => {
-    const name = answer.name.trim()
-    const same = items.find(
-      (item) => item.name.toLowerCase() === name.toLowerCase(),
-    )
-    if (same) {
-      change({ choice: 'known', itemId: same.id, pack: same.pack ?? 1 })
-    } else if (name && answer.unit === start.unit && !answer.categoryId) {
-      const kind = await getStockHint({ name }).catch(() => null)
-      if (!kind) return
-      setAnswer((now) => ({
-        ...now,
-        unit: kind.unit,
-        pack: kind.unit === 'g' || kind.unit === 'ml' ? 1000 : 1,
-        categoryId: kind.category_id,
-        shelfDays: kind.shelf_days,
-      }))
+    const name = said.name.trim()
+    if (!name) return
+    try {
+      const { items } = await listStockItems({
+        q: name,
+        limit: FOUND,
+        offset: 0,
+      })
+      const same = sameName(items, name)
+      if (same) {
+        setTyped(same.name)
+        change({ choice: 'known', item: same })
+      } else if (said.unit === start.unit && !said.categoryId) {
+        const kind = await getStockHint({ name })
+        change({
+          unit: kind.unit,
+          categoryId: kind.category_id,
+          shelfDays: kind.shelf_days,
+        })
+      }
+    } catch {
+      // The form works without it.
     }
   }
-  const known = items.find(({ id }) => id === itemId)
-  const unit = choice === 'known' ? (known?.unit ?? null) : answer.unit
-  const choices = (['known', 'new', 'skip'] as const).filter((value) =>
-    value === 'known'
-      ? items.length > 0
-      : value === 'new' || code === undefined,
-  )
+  const choices = [
+    { value: 'known', about: 'known' },
+    { value: 'new', about: code ? 'scanned' : 'new' },
+    ...(code ? [] : [{ value: 'skip', about: 'skip' } as const]),
+  ] as const
+  const isUnknown =
+    choice === 'known' &&
+    words !== '' &&
+    item === null &&
+    search.isSuccess &&
+    !search.isPlaceholderData &&
+    found.length === 0
   return (
     <GuardedSheet
-      changed={answer !== start}
-      text={s('item.unsaved')}
+      changed={said !== start || typed !== (start.item?.name ?? '')}
+      text={s('row.unsaved')}
       canSave={isReady(answer)}
       saving={saving}
       onSave={() => onSave(answer)}
@@ -112,56 +154,39 @@ export function RowSheet({
             {error}
           </p>
         ) : null}
-        <Choices
-          label={s('row.choice')}
-          options={choices.map((value) => ({
-            value,
-            label: s(`row.${value}`),
-          }))}
-          value={choice}
-          onChange={(value) => change({ choice: value })}
-        />
-        {choice === 'skip' ? (
-          <p className="text-sm/5 text-muted-foreground">{s('row.skipText')}</p>
-        ) : null}
-        {choice === 'known' ? (
-          <div className="grid gap-1">
-            <Label htmlFor="row-item">{s('row.item')}</Label>
-            <NativeSelect
-              id="row-item"
-              className="w-full"
-              value={itemId ?? ''}
-              onChange={({ target }) => {
-                const found = items.find(({ id }) => id === target.value)
-                change({
-                  itemId: found?.id ?? null,
-                  // A pack of the former unit means nothing for another one.
-                  pack:
-                    found && found.unit !== unit
-                      ? (found.pack ?? 1)
-                      : answer.pack,
-                })
-              }}
+        <div
+          role="group"
+          aria-label={s('row.choice')}
+          className="-mx-3 grid gap-1"
+        >
+          {choices.map(({ value, about }) => (
+            <ChoiceRow
+              key={value}
+              selected={value === choice}
+              detail={s(`row.about.${about}`)}
+              onSelect={() => change({ choice: value })}
             >
-              <NativeSelectOption value="">
-                {s('row.choose')}
-              </NativeSelectOption>
-              {items.map(({ id, name }) => (
-                <NativeSelectOption key={id} value={id}>
-                  {name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </div>
+              {s(`row.${value}`)}
+            </ChoiceRow>
+          ))}
+        </div>
+        {choice === 'known' ? (
+          <SuggestField
+            label={s('row.item')}
+            names={found.map(({ name }) => name)}
+            value={typed}
+            maxLength={NAME_MAX}
+            error={isUnknown ? s('row.noItem') : undefined}
+            onChange={setTyped}
+          />
         ) : null}
         {choice === 'new' ? (
           <>
             <Field
               label={s('item.name')}
-              value={answer.name}
+              value={said.name}
               maxLength={NAME_MAX}
               autoComplete="off"
-              error={answer.name.trim() ? undefined : s('item.noName')}
               onChange={({ target }) => change({ name: target.value })}
               onBlur={code ? () => void hint() : undefined}
             />
@@ -171,36 +196,34 @@ export function RowSheet({
                 value,
                 label: s(`unit.how.${value}`),
               }))}
-              value={answer.unit ?? 'level'}
+              value={said.unit ?? 'level'}
               onChange={(value) =>
-                change({
-                  unit: value === 'level' ? null : value,
-                  // A kilogram or a litre is what shops sell by.
-                  pack: value === 'g' || value === 'ml' ? 1000 : 1,
-                })
+                change({ unit: value === 'level' ? null : value })
               }
-            />
-            <CategoryChips
-              value={answer.categoryId}
-              onChange={(categoryId) => change({ categoryId })}
             />
           </>
         ) : null}
         {choice !== 'skip' && unit ? (
           <Pack
-            key={`${unit}-${itemId}-${choice}`}
+            key={packOf}
             unit={unit}
-            pack={answer.pack}
+            pack={pack}
             quantity={Math.abs(quantity)}
             isScanned={code !== undefined}
-            onChange={(pack) => change({ pack })}
+            onChange={(amount) => setTypedPack({ of: packOf, pack: amount })}
+          />
+        ) : null}
+        {choice === 'new' ? (
+          <CategoryChips
+            value={said.categoryId}
+            onChange={(categoryId) => change({ categoryId })}
           />
         ) : null}
         {code ? null : (
           <Remember
             label={s('row.rememberLabel')}
             text={s('row.remember')}
-            checked={answer.remember}
+            checked={said.remember}
             onChange={(remember) => change({ remember })}
           />
         )}

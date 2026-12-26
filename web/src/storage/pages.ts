@@ -1,6 +1,8 @@
 /** Every page of the section, loaded together with its texts when the section opens. */
+import { addAssistantTexts } from '@/assistant/texts'
 import { addStorageTexts } from './texts'
 
+addAssistantTexts()
 addStorageTexts()
 
 export { AssistantPage } from './AssistantPage'

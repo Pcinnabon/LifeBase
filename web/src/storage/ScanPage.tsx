@@ -10,13 +10,14 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import {
   createStockItem,
+  ErrorCode,
   findStockBarcode,
   getStockHint,
   linkStockBarcode,
   useGetStockItem,
-  useListStockItems,
   usePutAwayScanned,
 } from '@/api/generated'
+import { hasCode } from '@/api/http'
 import { useCurrentUser } from '@/auth/session'
 import { Block, RowButton } from '@/components/Block'
 import { Field } from '@/components/Field'
@@ -31,7 +32,7 @@ import { pastDayText } from '@/workouts/format'
 import { OVERVIEW } from './addresses'
 import { amountText } from './amounts'
 import { CodeCamera } from './CodeCamera'
-import type { RowAnswer } from './receiptAnswers'
+import { usualPack, type RowAnswer } from './receiptAnswers'
 import { RowSheet } from './RowSheet'
 import { ScannedSheet } from './ScannedSheet'
 import {
@@ -55,7 +56,11 @@ export function ScanPage() {
   const itemId = params.get('item')
   const back = openerOf(useLocation(), OVERVIEW)
   return (
-    <InnerPage title={t(itemId ? 'scan.linkTitle' : 'scan.title')} back={back}>
+    <InnerPage
+      title={t(itemId ? 'scan.linkTitle' : 'scan.title')}
+      back={back}
+      offline={itemId ? undefined : t('scan.offline')}
+    >
       {itemId ? <LinkOne itemId={itemId} back={back} /> : <Many back={back} />}
     </InnerPage>
   )
@@ -65,19 +70,29 @@ export function ScanPage() {
 function Codes({
   paused,
   pending,
-  error,
+  problem,
   onCode,
 }: {
   paused: boolean
   pending: boolean
-  error: string | null
+  /** The last code was not found out. */
+  problem: unknown
   onCode: (code: string) => void
 }) {
+  const { t: common } = useTranslation()
   const { t } = useTranslation('storage')
   const file = useRef<HTMLInputElement>(null)
   const [typing, setTyping] = useState(false)
   const [digits, setDigits] = useState('')
   const [noCode, setNoCode] = useState(false)
+  const error = noCode
+    ? t('scan.noCode')
+    : problem
+      ? errorMessage(common, problem)
+      : null
+  // Wrong digits are corrected where they are typed.
+  const isMistyped =
+    typing && hasCode(problem, ErrorCode.storage_barcode_invalid)
   const readPhoto = async (photo: File) => {
     const { scanPhoto } = await import('./scanCode')
     const code = await scanPhoto(photo)
@@ -105,34 +120,39 @@ function Codes({
           if (photo) void readPhoto(photo)
         }}
       />
-      {(noCode ? t('scan.noCode') : error) ? (
+      {error && !isMistyped ? (
         <p role="alert" className="text-sm/5 text-destructive">
-          {noCode ? t('scan.noCode') : error}
+          {error}
         </p>
       ) : null}
       {typing ? (
         <form
           noValidate
-          className="flex items-end gap-3"
+          className="flex items-start gap-3"
           onSubmit={(event: FormEvent) => {
             event.preventDefault()
             if (!digits.trim() || pending) return
             setNoCode(false)
             onCode(digits.trim())
-            setDigits('')
           }}
         >
           <Field
             className="flex-1"
             label={t('scan.digits')}
             value={digits}
+            error={isMistyped ? error : undefined}
             inputMode="numeric"
             autoComplete="off"
             enterKeyHint="done"
             autoFocus
             onChange={({ target }) => setDigits(target.value)}
           />
-          <Button type="submit" pending={pending} disabled={!digits.trim()}>
+          <Button
+            type="submit"
+            className="mt-3"
+            pending={pending}
+            disabled={!digits.trim()}
+          >
             {t('scan.find')}
           </Button>
         </form>
@@ -152,27 +172,26 @@ function Codes({
 
 /** Looks codes up one at a time, in the order they were seen. */
 function useLookUp(onFound: (code: string) => Promise<void>) {
-  const { t } = useTranslation()
   const [waiting, setWaiting] = useState(0)
-  const [error, setError] = useState<string | null>(null)
+  const [problem, setProblem] = useState<unknown>(null)
   const queue = useRef(Promise.resolve())
   const lookUp = (code: string) => {
-    setError(null)
+    setProblem(null)
     setWaiting((count) => count + 1)
     queue.current = queue.current
       .then(() => onFound(code))
-      .catch((problem: unknown) => setError(errorMessage(t, problem)))
+      .catch(setProblem)
       .finally(() => setWaiting((count) => count - 1))
   }
-  return { lookUp, error, pending: waiting > 0 }
+  return { lookUp, problem, pending: waiting > 0 }
 }
 
 /** What the member says a code is: the item is made when it is new, and remembered. */
 async function learn(code: string, answer: RowAnswer) {
-  const { choice, itemId, pack } = answer
+  const { choice, item, pack } = answer
   const id =
-    choice === 'known' && itemId
-      ? itemId
+    choice === 'known' && item
+      ? item.id
       : (
           await createStockItem({
             name: answer.name.trim(),
@@ -191,10 +210,10 @@ async function firstAnswer(name: string | null): Promise<RowAnswer> {
   const unit = hint ? hint.unit : 'pcs'
   return {
     choice: 'new',
-    itemId: null,
+    item: null,
     name: name ?? '',
     unit,
-    pack: unit === 'g' || unit === 'ml' ? 1000 : 1,
+    pack: usualPack(unit),
     categoryId: hint?.category_id ?? null,
     shelfDays: hint?.shelf_days ?? null,
     remember: true,
@@ -219,17 +238,14 @@ function AskSheet({
 }) {
   const { t } = useTranslation()
   const refresh = useRefreshStorage()
-  const items = useListStockItems({ limit: 100, offset: 0 })
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  if (!items.data) return null
   return (
     <RowSheet
       code={asked.code}
       title={asked.answer.name}
       quantity={asked.times}
       answer={asked.answer}
-      items={items.data.items}
       saving={saving}
       error={error}
       onSave={(answer) => {
@@ -263,7 +279,7 @@ function Many({ back }: { back: string }) {
   const [open, setOpen] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<string | null>(null)
   useEffect(() => keepScanned(lines), [lines])
-  const { lookUp, error, pending } = useLookUp(async (code) => {
+  const { lookUp, problem, pending } = useLookUp(async (code) => {
     const found = await findStockBarcode(code)
     setLines((now) => withLine(now, lineOf(found)))
     navigator.vibrate?.(60)
@@ -320,7 +336,7 @@ function Many({ back }: { back: string }) {
           asked !== null || chosen !== undefined || put.isPending || !online
         }
         pending={pending}
-        error={error ?? (online ? null : s('offline'))}
+        problem={problem}
         onCode={(code) => (isReceipt(code) ? setReceipt(code) : lookUp(code))}
       />
       {receipt && enabled.includes('expenses') ? (
@@ -484,6 +500,9 @@ function Known({
   const count = toAdd(line) / pack
   const isMany = item.unit !== 'pcs' && Number.isInteger(count) && count > 1
   const details = [
+    line.weight !== null && item.unit === 'g' && pack === line.weight
+      ? t('scan.weighed')
+      : null,
     item.unit && isMany
       ? t('pack.left', {
           count,
@@ -556,7 +575,7 @@ function LinkOne({ itemId, back }: { itemId: string; back: string }) {
   useEffect(() => {
     if (isLinked) leave()
   }, [isLinked])
-  const { lookUp, error, pending } = useLookUp(async (code) => {
+  const { lookUp, problem, pending } = useLookUp(async (code) => {
     // Refuses what is not a code of goods.
     const found = await findStockBarcode(code)
     if (!item) return
@@ -567,7 +586,7 @@ function LinkOne({ itemId, back }: { itemId: string; back: string }) {
       answer: {
         ...(await firstAnswer(null)),
         choice: 'known',
-        itemId: item.id,
+        item,
         pack: item.pack ?? 1,
       },
     })
@@ -581,7 +600,7 @@ function LinkOne({ itemId, back }: { itemId: string; back: string }) {
       <Codes
         paused={asked !== null || !online}
         pending={pending}
-        error={error}
+        problem={problem}
         onCode={(code) => {
           if (!isReceipt(code)) lookUp(code)
         }}

@@ -1,6 +1,6 @@
-import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import {
   getListStorageRulesQueryOptions,
   useDeleteStorageRule,
@@ -10,10 +10,13 @@ import { Block, RowButton } from '@/components/Block'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
+import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
+import { ShelfArt } from '@/illustrations/ShelfArt'
 import { useOnline } from '@/pwa/online'
-import { SETTINGS } from './addresses'
+import { OVERVIEW, SETTINGS } from './addresses'
 import { InnerPage } from './SectionPage'
+import { usePages } from './usePages'
 import { useRefreshStorage } from './useRefreshStorage'
 
 const PAGE = 50
@@ -23,16 +26,10 @@ export function RulesPage() {
   const { t } = useTranslation('storage')
   const online = useOnline()
   const refresh = useRefreshStorage()
-  const [pages, setPages] = useState(1)
   const [chosen, choose] = useState<StorageRuleResponse | null>(null)
-  const lists = useQueries({
-    queries: Array.from({ length: pages }, (_, index) =>
-      getListStorageRulesQueryOptions({ limit: PAGE, offset: index * PAGE }),
-    ),
-  })
-  const [first] = lists
-  const items = lists.flatMap(({ data }) => data?.items ?? [])
-  const failed = lists.find(({ isError }) => isError)
+  const { first, items, left, failed, showMore } = usePages(PAGE, (part) =>
+    getListStorageRulesQueryOptions(part),
+  )
   const forget = useDeleteStorageRule({
     mutation: {
       onSuccess: () => {
@@ -51,11 +48,15 @@ export function RulesPage() {
       ) : first.isPending ? (
         <PageLoading shape="rows" />
       ) : items.length === 0 ? (
-        <Block>
-          <p className="py-6 text-center text-muted-foreground">
-            {t('rules.empty')}
-          </p>
-        </Block>
+        <Summary
+          art={<ShelfArt />}
+          title={t('rules.empty')}
+          text={t('rules.emptyText')}
+        >
+          <Button asChild>
+            <Link to={OVERVIEW}>{t('rules.toOverview')}</Link>
+          </Button>
+        </Summary>
       ) : (
         <Block rows>
           {items.map((rule) => (
@@ -73,13 +74,9 @@ export function RulesPage() {
           ))}
         </Block>
       )}
-      {(first.data?.total ?? 0) > items.length && items.length > 0 ? (
-        <Button
-          variant="secondary"
-          className="mx-4 md:mx-0"
-          onClick={() => setPages(pages + 1)}
-        >
-          {t('home.more')}
+      {left > 0 ? (
+        <Button variant="secondary" className="mx-4 md:mx-0" onClick={showMore}>
+          {t('home.more', { left })}
         </Button>
       ) : null}
       <ConfirmDialog

@@ -25,6 +25,7 @@ import { RECIPES } from './addresses'
 import { amountText } from './amounts'
 import { menuDays, useDayName } from './days'
 import { Portions } from './Portions'
+import { stepsOf } from './recipeText'
 import { InnerPage } from './SectionPage'
 import { useRefreshStorage } from './useRefreshStorage'
 
@@ -128,13 +129,13 @@ function Dish({
       </Block>
       {recipe.text ? (
         <Block title={t('recipes.steps')}>
-          <p className="break-words whitespace-pre-line">{recipe.text}</p>
+          <Steps lines={stepsOf(recipe.text)} />
         </Block>
       ) : null}
       {online ? (
         <Button
-          variant="ghost"
-          className="mx-4 text-destructive md:mx-0"
+          variant="destructive"
+          className="mx-4 md:mx-0 md:justify-self-start"
           onClick={() => setDeleting(true)}
         >
           {t('recipes.delete')}
@@ -151,6 +152,18 @@ function Dish({
         onConfirm={() => remove.mutate({ recipeId: recipe.id })}
       />
     </>
+  )
+}
+
+/** What to do, one thing after another. */
+function Steps({ lines }: { lines: string[] }) {
+  if (lines.length === 1) return <p className="break-words">{lines[0]}</p>
+  return (
+    <ol className="grid list-decimal gap-2 pl-5.5 break-words">
+      {lines.map((line, index) => (
+        <li key={index}>{line}</li>
+      ))}
+    </ol>
   )
 }
 

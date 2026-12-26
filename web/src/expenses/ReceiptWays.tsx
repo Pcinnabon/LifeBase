@@ -1,5 +1,5 @@
 import { ImageUp, Link2, ScanQrCode, Sparkles } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { useAddExpenseReceipt } from '@/api/generated'
@@ -7,10 +7,10 @@ import { ApiError } from '@/api/http'
 import { Block, RowButton, RowLink } from '@/components/Block'
 import { showToast } from '@/components/toastStore'
 import { errorMessage } from '@/i18n/errors'
-import { openedFrom } from '@/layout/goBack'
+import { openedFrom, openerOf } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { ASSISTANT, monthTransactions } from './addresses'
-import { HiddenFile } from './HiddenFile'
+import { HiddenFile } from '@/components/HiddenFile'
 import { moneyText } from './money'
 import { ReceiptSheet, type ReceiptStep } from './ReceiptSheet'
 import { TransactionSheet } from './TransactionSheet'
@@ -36,8 +36,9 @@ export function ReceiptWays({ today }: { today: string }) {
   const location = useLocation()
   const refresh = useRefreshExpenses()
   const file = useRef<HTMLInputElement>(null)
+  // The scanner of Storage has met a receipt: the member has said "add it" there.
   const [link, setLink] = useState(() => receiptOf(location.state))
-  const [step, setStep] = useState<ReceiptStep | null>(link ? 'link' : null)
+  const [step, setStep] = useState<ReceiptStep | null>(null)
   // The purchase of a receipt that has just been added.
   const [opened, setOpened] = useState<string | null>(null)
   // The member can leave the page before the operator answers.
@@ -90,6 +91,18 @@ export function ReceiptWays({ today }: { today: string }) {
     setStep('reading')
     add.mutate({ data: { url } })
   }
+  const isSent = useRef(false)
+  const sendScanned = useEffectEvent(() => {
+    if (!link || isSent.current) return
+    isSent.current = true
+    // Another visit or a reload is not another receipt.
+    void navigate('.', {
+      replace: true,
+      state: { from: openerOf(location, '') },
+    })
+    send(link)
+  })
+  useEffect(() => sendScanned(), [])
   const readPhoto = async (photo: File) => {
     setStep('reading')
     try {

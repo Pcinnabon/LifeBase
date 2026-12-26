@@ -1,5 +1,4 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { ClipboardPaste } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -9,15 +8,19 @@ import {
   useGetRecipesRequest,
   useListMeals,
   type RecipeData,
-  type RecipesProblem,
+  type RecipesCheck,
 } from '@/api/generated'
+import { AssistantSteps } from '@/assistant/AssistantSteps'
+import {
+  askWhole,
+  brokenAnswer,
+  noteAbout,
+  type Failure,
+} from '@/assistant/failure'
 import { Block } from '@/components/Block'
-import { CopyButton } from '@/components/CopyButton'
 import { Field } from '@/components/Field'
 import { LoadFailed } from '@/components/LoadFailed'
-import { NoteField } from '@/components/NoteField'
 import { PageLoading } from '@/components/PageLoading'
-import { PasteSheet } from '@/components/PasteSheet'
 import { Step } from '@/components/Step'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
@@ -32,6 +35,12 @@ import { useRefreshStorage } from './useRefreshStorage'
 const WISHES_MAX = 300
 /** The API takes a text of a million characters. */
 const MAX_TEXT = 1_000_000
+
+/** What the member feels like this time. */
+interface Wish {
+  portions: number
+  wishes: string
+}
 
 /** The value once it has stopped changing. */
 function useSettled<Value>(value: Value): Value {
@@ -48,13 +57,18 @@ function useSettled<Value>(value: Value): Value {
 export function AssistantPage() {
   const { t } = useTranslation('storage')
   const usual = useListMeals()
-  const [found, setFound] = useState<RecipeData[] | null>(null)
+  const [wish, setWish] = useState<Wish | null>(null)
+  const [found, setFound] = useState<RecipesCheck | null>(null)
   return (
     <InnerPage title={t('assistant.title')} back={RECIPES}>
       {found ? (
-        <Found recipes={found} onBack={() => setFound(null)} />
+        <Found check={found} onBack={() => setFound(null)} />
       ) : usual.data ? (
-        <Steps portions={usual.data.portions} onFound={setFound} />
+        <Steps
+          wish={wish ?? { portions: usual.data.portions, wishes: '' }}
+          onWish={setWish}
+          onFound={setFound}
+        />
       ) : usual.isError ? (
         <LoadFailed error={usual.error} onRetry={() => void usual.refetch()} />
       ) : (
@@ -64,147 +78,113 @@ export function AssistantPage() {
   )
 }
 
+/** Why there are no recipes to show, and what to do. */
+function useFailure() {
+  const { t } = useTranslation('storage')
+  return (check: RecipesCheck): Failure | null => {
+    if (!check.problem) return null
+    const broken = brokenAnswer(check, (name) =>
+      t('assistant.cutNear', { name }),
+    )
+    const reason =
+      broken ??
+      t(
+        check.problem === 'too_many'
+          ? 'assistant.tooMany'
+          : 'assistant.foreign',
+      )
+    return {
+      text: `${reason} ${broken ? askWhole() : t('assistant.sendAgain')}`,
+      note: noteAbout(reason),
+    }
+  }
+}
+
 function Steps({
-  portions: usual,
+  wish: { portions, wishes },
+  onWish,
   onFound,
 }: {
-  portions: number
-  onFound: (recipes: RecipeData[]) => void
+  wish: Wish
+  onWish: (wish: Wish) => void
+  onFound: (check: RecipesCheck) => void
 }) {
-  const { t } = useTranslation()
-  const { t: s } = useTranslation('storage')
-  const online = useOnline()
-  const [portions, setPortions] = useState(usual)
-  const [wishes, setWishes] = useState('')
+  const { t } = useTranslation('storage')
+  const failureOf = useFailure()
   const asked = useSettled(wishes.trim())
   const request = useGetRecipesRequest(
     { portions, wishes: asked },
     { query: { placeholderData: keepPreviousData } },
   )
-  // The text on the button is the one for what is typed now.
-  const isReady =
-    !!request.data && !request.isPlaceholderData && asked === wishes.trim()
-  const text = request.data?.text ?? ''
-  const [sent, setSent] = useState(false)
-  const [refused, setRefused] = useState(false)
-  const [pasting, setPasting] = useState(false)
-  const [problem, setProblem] = useState<RecipesProblem | null>(null)
+  // What is copied is the request for what is typed now.
+  const isReady = !request.isPlaceholderData && asked === wishes.trim()
+  const [answer, setAnswer] = useState('')
   const check = useCheckRecipes({
     mutation: {
-      onSuccess: (answer) => {
-        setPasting(false)
-        setProblem(answer.problem ?? null)
-        if (!answer.problem) onFound(answer.recipes ?? [])
+      onSuccess: (read) => {
+        if (!read.problem) onFound(read)
       },
     },
   })
+  const send = (text: string) => {
+    setAnswer(text)
+    check.mutate({ data: { text } })
+  }
   return (
-    <>
-      <Block>
-        <ol className="grid gap-6">
-          <Step
-            number={1}
-            title={s('assistant.wishes')}
-            text={s('assistant.wishesText')}
-          >
-            <div className="grid w-full gap-3">
-              <Portions value={portions} onChange={setPortions} />
-              <Field
-                label={s('assistant.wishesLabel')}
-                hint={s('assistant.wishesHint')}
-                value={wishes}
-                maxLength={WISHES_MAX}
-                autoComplete="off"
-                onChange={({ target }) => setWishes(target.value)}
-              />
-            </div>
-          </Step>
-          <Step
-            number={2}
-            title={s('assistant.send')}
-            text={s('assistant.sendText')}
-          >
-            {request.error ? (
-              <p role="alert" className="w-full text-destructive">
-                {errorMessage(t, request.error)}
-              </p>
-            ) : null}
-            <CopyButton
-              variant={sent ? 'secondary' : 'default'}
-              disabled={!isReady}
-              text={text}
-              label={s('assistant.copy')}
-              copied={s('assistant.copied')}
-              onCopied={() => {
-                setSent(true)
-                setRefused(false)
-              }}
-              onFailed={() => setRefused(true)}
+    <AssistantSteps
+      before={
+        <Step
+          number={1}
+          title={t('assistant.wishes')}
+          text={t('assistant.wishesText')}
+        >
+          <div className="grid w-full gap-3">
+            <Portions
+              value={portions}
+              onChange={(value) => onWish({ portions: value, wishes })}
             />
-            {refused ? (
-              <div className="grid w-full gap-2">
-                <p role="alert" className="text-sm text-destructive">
-                  {s('assistant.copyFailed')}
-                </p>
-                <NoteField
-                  readOnly
-                  label={s('assistant.request')}
-                  value={text}
-                  spellCheck={false}
-                  className="max-h-60 min-h-28 pt-7 pb-3"
-                  onFocus={({ target }) => target.select()}
-                />
-              </div>
-            ) : null}
-          </Step>
-          <Step
-            number={3}
-            title={s('assistant.load')}
-            text={problem ? undefined : s('assistant.loadText')}
-          >
-            {problem ? (
-              <p role="alert" className="w-full text-destructive">
-                {s(`assistant.problem.${problem}`)}
-              </p>
-            ) : null}
-            <Button
-              variant={sent ? 'default' : 'secondary'}
-              disabled={!online}
-              onClick={() => {
-                check.reset()
-                setPasting(true)
-              }}
-            >
-              <ClipboardPaste />
-              {s('assistant.paste')}
-            </Button>
-          </Step>
-        </ol>
-      </Block>
-      {pasting ? (
-        <PasteSheet
-          title={s('assistant.paste')}
-          text={s('assistant.pasteText')}
-          label={s('assistant.pasteLabel')}
-          submit={s('assistant.check')}
-          pending={check.isPending}
-          error={check.error}
-          onCheck={(answer) =>
-            check.mutate({ data: { text: answer.slice(0, MAX_TEXT) } })
-          }
-          onClose={() => setPasting(false)}
-        />
-      ) : null}
-    </>
+            <Field
+              label={t('assistant.wishesLabel')}
+              hint={t('assistant.wishesHint')}
+              value={wishes}
+              maxLength={WISHES_MAX}
+              autoComplete="off"
+              onChange={({ target }) =>
+                onWish({ portions, wishes: target.value })
+              }
+            />
+          </div>
+        </Step>
+      }
+      request={isReady ? (request.data?.text ?? null) : null}
+      requestFailed={
+        request.error
+          ? { error: request.error, onRetry: () => void request.refetch() }
+          : undefined
+      }
+      words={{
+        fileName: t('assistant.fileName'),
+        request: t('assistant.request'),
+        sendTitle: t('assistant.sendTitle'),
+        send: t('assistant.send'),
+        load: t('assistant.load'),
+      }}
+      maxLength={MAX_TEXT}
+      checking={check.isPending}
+      failure={check.data ? failureOf(check.data) : null}
+      error={check.error}
+      onAnswer={send}
+      onRetry={() => send(answer)}
+    />
   )
 }
 
 /** The dishes of the answer, to look through before they are stored. */
 function Found({
-  recipes,
+  check: { recipes = [], updates = [] },
   onBack,
 }: {
-  recipes: RecipeData[]
+  check: RecipesCheck
   onBack: () => void
 }) {
   const { t } = useTranslation()
@@ -227,6 +207,14 @@ function Found({
       },
     },
   })
+  const describe = ({ name, minutes, ingredients }: RecipeData) =>
+    [
+      minutes ? s('menu.minutes', { count: minutes }) : null,
+      s('assistant.products', { count: ingredients.length }),
+      updates.includes(name) ? s('assistant.updates') : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
   return (
     <Block
       rows
@@ -243,7 +231,7 @@ function Found({
             pending={save.isPending}
             onClick={() => save.mutate({ data: { recipes: chosen } })}
           >
-            {s('assistant.save')}
+            {s('assistant.save', { count: chosen.length })}
           </Button>
           <Button variant="ghost" disabled={save.isPending} onClick={onBack}>
             {t('common.back')}
@@ -272,14 +260,7 @@ function Found({
           >
             {recipe.name}
             <small className="mt-0.75 block text-sm/5 font-normal text-muted-foreground">
-              {[
-                recipe.minutes
-                  ? s('menu.minutes', { count: recipe.minutes })
-                  : null,
-                recipe.ingredients.map(({ name }) => name).join(', '),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              {describe(recipe)}
             </small>
           </label>
         </div>

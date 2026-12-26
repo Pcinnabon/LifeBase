@@ -713,6 +713,7 @@ def _receipts(
             offer = StorageReceiptOffer(
                 skip=said.skip,
                 item_id=said.item.id if said.item and line.printed else None,
+                item_name=said.item.name if said.item and line.printed else None,
                 name=said.name if line.printed else "",
                 unit=said.item.unit if said.item and line.printed else said.kind.unit,
                 pack=said.pack,
@@ -1105,7 +1106,7 @@ def get_my_recipes_request(
 
 
 @router.post("/recipes/check", response_model=RecipesCheck, operation_id="check_recipes")
-def check_my_recipes(body: RecipesText, household: Mine) -> RecipesCheck:
+def check_my_recipes(body: RecipesText, household: Mine, db: Db) -> RecipesCheck:
     """Read an assistant's answer, with or without words around the JSON, and store nothing:
     the member looks it through first."""
     try:
@@ -1116,7 +1117,9 @@ def check_my_recipes(body: RecipesText, household: Mine) -> RecipesCheck:
         return RecipesCheck(problem=RecipesProblem.FOREIGN)
     except assistant_recipes.TooManyError:
         return RecipesCheck(problem=RecipesProblem.TOO_MANY)
+    known = _recipes_by_name(db, household)
     return RecipesCheck(
+        updates=[one.name for one in found if one.name.lower() in known],
         recipes=[
             RecipeData(
                 name=one.name,
@@ -1126,7 +1129,7 @@ def check_my_recipes(body: RecipesText, household: Mine) -> RecipesCheck:
                 ingredients=[IngredientData(**vars(row)) for row in one.ingredients],
             )
             for one in found
-        ]
+        ],
     )
 
 
@@ -1148,11 +1151,15 @@ def add_my_recipes(
     return RecipesAdded(added=added)
 
 
-def _add_all(db: Session, household: Household, data: Sequence[meals.RecipeInput]) -> int:
-    known = {
+def _recipes_by_name(db: Session, household: Household) -> dict[str, Recipe]:
+    return {
         recipe.name.lower(): recipe
         for recipe in db.scalars(select(Recipe).where(Recipe.household_id == household.id))
     }
+
+
+def _add_all(db: Session, household: Household, data: Sequence[meals.RecipeInput]) -> int:
+    known = _recipes_by_name(db, household)
     for one in data:
         recipe = meals.save_recipe(db, household, one, known.get(one.name.lower()))
         known[recipe.name.lower()] = recipe
@@ -1354,8 +1361,12 @@ def uncook_my_meal(meal_id: uuid.UUID, user: CurrentUser, household: Mine, db: D
 # ---- The household ----
 
 
-def _household(db: Session, user: User, household: Household) -> HouseholdResponse:
+def _household(
+    db: Session, user: User, household: Household, settings: Settings
+) -> HouseholdResponse:
+    members = households.members_of(db, household.id)
     return HouseholdResponse(
+        full=len(members) >= settings.max_household_members,
         members=[
             HouseholdMemberResponse(
                 display_name=one.display_name,
@@ -1364,15 +1375,17 @@ def _household(db: Session, user: User, household: Household) -> HouseholdRespon
                 avatar_url=avatar_url(one.avatar_token),
                 me=one.id == user.id,
             )
-            for one in households.members_of(db, household.id)
+            for one in members
         ],
     )
 
 
 @router.get("/household", response_model=HouseholdResponse, operation_id="get_household")
-def get_my_household(user: CurrentUser, household: Mine, db: Db) -> HouseholdResponse:
+def get_my_household(
+    user: CurrentUser, household: Mine, db: Db, settings: Config
+) -> HouseholdResponse:
     """Who shares this storage."""
-    return _household(db, user, household)
+    return _household(db, user, household, settings)
 
 
 @router.post(
@@ -1472,7 +1485,7 @@ def join_a_household(
         raise ApiError(409, ErrorCode.HOUSEHOLD_IN_USE) from None
     open_section(db, user, Section.STORAGE)
     db.commit()
-    return _household(db, user, household)
+    return _household(db, user, household, settings)
 
 
 @router.delete("/household/me", status_code=204, operation_id="leave_household")

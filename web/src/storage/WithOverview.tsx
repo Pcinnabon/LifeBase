@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import {
@@ -40,13 +40,17 @@ export function WithOverview({
 }
 
 /** The way to add a receipt, for whoever has Expenses. */
-export function ReceiptLink() {
+export function ReceiptLink({
+  variant,
+}: {
+  variant?: ComponentProps<typeof Button>['variant']
+}) {
   const { t } = useTranslation('storage')
   const { enabled_sections: enabled } = useCurrentUser()
   const state = openedFrom(useLocation())
   if (!enabled.includes('expenses')) return null
   return (
-    <Button asChild>
+    <Button asChild variant={variant}>
       <Link to={`${expenses.path}/add`} state={state}>
         {t('home.receipt')}
       </Link>

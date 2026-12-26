@@ -1,22 +1,29 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useListStockItems } from '@/api/generated'
+import { useSearchParams } from 'react-router'
+import { getListStockItemsQueryOptions } from '@/api/generated'
 import { Block } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { LoadFailed } from '@/components/LoadFailed'
+import { PageLoading } from '@/components/PageLoading'
 import { SearchField } from '@/components/SearchField'
-import { Skeleton } from '@/components/Skeleton'
+import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
+import { ChooseArt } from '@/illustrations/ChooseArt'
 import { useOnline } from '@/pwa/online'
 import { useCategories } from './categories'
 import { ItemForm } from './ItemForm'
 import { ItemRow } from './ItemRow'
 import { ItemSheet } from './ItemSheet'
 import { SectionPage } from './SectionPage'
+import { usePages } from './usePages'
 import { WithOverview } from './WithOverview'
 
+/** The most the API gives at once. */
 const PAGE = 100
+/** So many pages come together: a home with more than 200 things is a rare one. */
+const STEP = 2
 
 /** Everything there is, by category. */
 export function StockPage() {
@@ -30,30 +37,23 @@ export function StockPage() {
 function Stock({ today }: { today: string }) {
   const { t } = useTranslation('storage')
   const online = useOnline()
+  const [params, setParams] = useSearchParams()
+  const show = params.get('show') === 'gone' ? 'gone' : 'home'
   const [open, setOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
-  const [show, setShow] = useState<'home' | 'gone'>('home')
   const [search, setSearch] = useState('')
-  const [limit, setLimit] = useState(PAGE)
   const { categories } = useCategories()
   const words = search.trim()
-  const first = useListStockItems(
-    // What is looked for is found whether it is at home or not.
-    {
-      limit: PAGE,
-      offset: 0,
-      ...(words ? { q: words } : { at_home: show === 'home' }),
-    },
-    { query: { placeholderData: keepPreviousData } },
+  // What is looked for is found whether it is at home or not.
+  const { first, items, left, showMore, startOver } = usePages(
+    PAGE,
+    (part) =>
+      getListStockItemsQueryOptions(
+        { ...(words ? { q: words } : { at_home: show === 'home' }), ...part },
+        { query: { placeholderData: keepPreviousData } },
+      ),
+    STEP,
   )
-  const second = useListStockItems(
-    { limit: PAGE, offset: PAGE, at_home: show === 'home' },
-    { query: { enabled: limit > PAGE && !words } },
-  )
-  const items = [
-    ...(first.data?.items ?? []),
-    ...(limit > PAGE && !words ? (second.data?.items ?? []) : []),
-  ]
   const byCategory = [
     ...categories.map(({ id, name }) => ({
       id,
@@ -68,13 +68,18 @@ function Stock({ today }: { today: string }) {
       ),
     },
   ].filter((group) => group.items.length > 0)
+  const isEmpty = !first.isPending && !first.isError && items.length === 0
+  const notFound = isEmpty && words !== ''
   return (
     <>
-      <Block>
+      <Block className={notFound ? 'bg-transparent pb-0' : undefined}>
         <SearchField
           label={t('home.search')}
           value={search}
-          onChange={setSearch}
+          onChange={(value) => {
+            setSearch(value)
+            startOver()
+          }}
         />
         {words ? null : (
           <Choices
@@ -84,30 +89,40 @@ function Stock({ today }: { today: string }) {
               { value: 'gone', label: t('home.gone') },
             ]}
             value={show}
-            onChange={setShow}
+            onChange={(value) => {
+              startOver()
+              setParams(value === 'gone' ? { show: value } : {}, {
+                replace: true,
+                preventScrollReset: true,
+              })
+            }}
           />
         )}
       </Block>
       {first.isError && !first.data ? (
         <LoadFailed error={first.error} onRetry={() => void first.refetch()} />
       ) : first.isPending ? (
-        <Block>
-          <Skeleton shape="rows" count={4} />
-        </Block>
-      ) : byCategory.length === 0 ? (
-        <Block>
-          <p className="py-6 text-center text-muted-foreground">
-            {t('home.notFound')}
-          </p>
-          {words && online ? (
-            <Button
-              variant="secondary"
-              aria-haspopup="dialog"
-              onClick={() => setAdding(true)}
-            >
-              {t('home.add')}
+        <PageLoading shape="rows" />
+      ) : notFound ? (
+        <Summary
+          art={<ChooseArt />}
+          title={t('stock.notFound')}
+          text={t('stock.notFoundText')}
+        >
+          {online ? (
+            <Button aria-haspopup="dialog" onClick={() => setAdding(true)}>
+              {t('stock.addNamed', { name: words })}
             </Button>
           ) : null}
+          <Button variant="secondary" onClick={() => setSearch('')}>
+            {t('stock.showAll')}
+          </Button>
+        </Summary>
+      ) : isEmpty ? (
+        <Block>
+          <p className="text-muted-foreground">
+            {t(show === 'gone' ? 'stock.gone' : 'stock.noneHome')}
+          </p>
         </Block>
       ) : (
         byCategory.map((group) => (
@@ -123,13 +138,9 @@ function Stock({ today }: { today: string }) {
           </Block>
         ))
       )}
-      {!words && (first.data?.total ?? 0) > PAGE && limit === PAGE ? (
-        <Button
-          variant="secondary"
-          className="mx-4 md:mx-0"
-          onClick={() => setLimit(PAGE * 2)}
-        >
-          {t('home.more')}
+      {left > 0 ? (
+        <Button variant="secondary" className="mx-4 md:mx-0" onClick={showMore}>
+          {t('home.more', { left })}
         </Button>
       ) : null}
       {open ? (

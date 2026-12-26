@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useLocation } from 'react-router'
 import {
   useAddToShoppingList,
   useFinishShopping,
@@ -19,8 +20,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { errorMessage } from '@/i18n/errors'
 import { DoneArt } from '@/illustrations/DoneArt'
 import { cn } from '@/lib/utils'
+import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
+import { MENU } from './addresses'
 import { amountText } from './amounts'
 import { useCategories } from './categories'
 import { NAME_MAX } from './limits'
@@ -34,11 +37,13 @@ export function ShoppingPage() {
   const { t } = useTranslation('storage')
   const list = useGetShoppingList()
   const { data } = list
+  const state = openedFrom(useLocation())
+  const isEmpty = data?.items.length === 0
   return (
     <SectionPage tab="shopping">
       {data ? (
         <>
-          <Add />
+          <Add plain={isEmpty} />
           <List items={data.items} today={data.today} />
         </>
       ) : list.isError ? (
@@ -46,18 +51,29 @@ export function ShoppingPage() {
       ) : (
         <PageLoading shape="rows" />
       )}
-      {data?.items.length === 0 ? (
+      {isEmpty ? (
         <Summary
           art={<DoneArt />}
           title={t('shopping.empty')}
           text={t('shopping.emptyText')}
-        />
+        >
+          <Button asChild variant="secondary">
+            <Link to={MENU} state={state}>
+              {t('shopping.openMenu')}
+            </Link>
+          </Button>
+        </Summary>
       ) : null}
     </SectionPage>
   )
 }
 
-function Add() {
+function Add({
+  plain = false,
+}: {
+  /** On the colour of an empty page, not on a white block. */
+  plain?: boolean
+}) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('storage')
   const online = useOnline()
@@ -72,7 +88,7 @@ function Add() {
     },
   })
   return (
-    <Block>
+    <Block className={plain ? 'bg-transparent pb-0' : undefined}>
       <form
         noValidate
         className="flex items-end gap-3"

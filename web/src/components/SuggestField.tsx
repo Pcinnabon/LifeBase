@@ -20,6 +20,7 @@ export function SuggestField({
   names,
   value,
   onChange,
+  onBlur,
   ...props
 }: Omit<ComponentProps<typeof Field>, 'onChange' | 'value'> & {
   /** Everything to offer, the most used first. */
@@ -76,7 +77,10 @@ export function SuggestField({
       }}
       onFocus={() => show(true)}
       onClick={() => setOpen(true)}
-      onBlur={() => show(false)}
+      onBlur={(event) => {
+        show(false)
+        onBlur?.(event)
+      }}
       onKeyDown={onKeyDown}
     >
       {isOpen ? (

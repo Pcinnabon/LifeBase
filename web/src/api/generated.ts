@@ -1598,6 +1598,8 @@ export interface HouseholdMemberResponse {
 
 export interface HouseholdResponse {
   members: HouseholdMemberResponse[]
+  /** No more people fit, so there is nobody to invite. */
+  full: boolean
 }
 
 export type StockUnit = (typeof StockUnit)[keyof typeof StockUnit]
@@ -2658,6 +2660,8 @@ export interface RecipesCheck {
   near?: string | null
   line?: number | null
   recipes?: RecipeData[]
+  /** The names among them that the household has already. */
+  updates?: string[]
 }
 
 export interface RecipesCreate {
@@ -3243,6 +3247,8 @@ export interface StorageReceiptOffer {
   skip: boolean
   /** An item the household has already. */
   item_id: string | null
+  /** What the household calls that item. */
+  item_name: string | null
   name: string
   unit: StockUnit | null
   /** How much one unit of the receipt is. */

@@ -15,3 +15,10 @@ export function useRecipeText() {
       .filter(Boolean)
       .join(' · ')
 }
+
+/** The steps of a recipe: a line each. An assistant may have numbered them itself. */
+export const stepsOf = (text: string): string[] =>
+  text
+    .split('\n')
+    .map((line) => line.replace(/^\s*(?:\d{1,2}[.)]|[-*•])\s+/, '').trim())
+    .filter(Boolean)

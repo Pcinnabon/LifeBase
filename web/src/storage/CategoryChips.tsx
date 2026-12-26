@@ -16,11 +16,7 @@ export function CategoryChips({
   return (
     <div>
       <p className="pb-1 text-sm/5 text-muted-foreground">{label}</p>
-      <div
-        role="group"
-        aria-label={label}
-        className="-mx-2 flex flex-wrap gap-1"
-      >
+      <div role="group" aria-label={label} className="flex flex-wrap gap-1">
         {categories.map(({ id, name, icon: Icon }) => (
           <ChoiceChip
             key={id}

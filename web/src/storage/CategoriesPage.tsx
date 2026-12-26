@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  ErrorCode,
   useCreateStorageCategory,
   useDeleteStorageCategory,
   useUpdateStorageCategory,
 } from '@/api/generated'
+import { hasCode } from '@/api/http'
 import { Block, RowButton } from '@/components/Block'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
@@ -90,6 +92,7 @@ function CategorySheet({
   const remove = useDeleteStorageCategory({ mutation })
   const pending = create.isPending || update.isPending
   const error = create.error ?? update.error
+  const isTaken = hasCode(error, ErrorCode.storage_name_exists)
   const trimmed = name.trim()
   const changed = trimmed !== (category?.name ?? '')
   const submit = () => {
@@ -119,9 +122,9 @@ function CategorySheet({
         }}
       >
         <DialogTitle>
-          {s(category ? 'categories.edit' : 'categories.add')}
+          {s(category ? 'categories.edit' : 'categories.new')}
         </DialogTitle>
-        {error ? (
+        {error && !isTaken ? (
           <p role="alert" className="text-sm text-destructive">
             {errorMessage(t, error)}
           </p>
@@ -131,12 +134,26 @@ function CategorySheet({
           value={name}
           maxLength={NAME_MAX}
           autoComplete="off"
-          onChange={({ target }) => setName(target.value)}
+          error={isTaken ? errorMessage(t, error) : undefined}
+          onChange={({ target }) => {
+            setName(target.value)
+            create.reset()
+            update.reset()
+          }}
         />
         <DialogFooter>
-          <Button type="submit" pending={pending} disabled={!trimmed}>
+          <Button
+            type="submit"
+            pending={pending}
+            disabled={!trimmed || isTaken}
+          >
             {t('common.save')}
           </Button>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" disabled={pending}>
+              {t('common.cancel')}
+            </Button>
+          </DialogClose>
           {category ? (
             <Button
               type="button"
@@ -147,11 +164,6 @@ function CategorySheet({
               {s('categories.delete')}
             </Button>
           ) : null}
-          <DialogClose asChild>
-            <Button type="button" variant="ghost" disabled={pending}>
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
         </DialogFooter>
       </form>
       {category ? (

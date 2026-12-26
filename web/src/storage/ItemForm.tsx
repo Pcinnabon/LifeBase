@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import { flushSync } from 'react-dom'
 import {
+  ErrorCode,
   getStockHint,
   useCreateStockItem,
   useDeleteStockItem,
@@ -9,6 +12,7 @@ import {
   type StockLevel,
   type StockUnit,
 } from '@/api/generated'
+import { hasCode } from '@/api/http'
 import { Choices } from '@/components/Choices'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
@@ -18,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
+import { STOCK_GONE } from './addresses'
 import { amountText } from './amounts'
 import { CategoryChips } from './CategoryChips'
 import { HOWS, NAME_MAX, type How } from './limits'
@@ -73,6 +78,18 @@ export function ItemForm({
   })
   const pending = create.isPending || update.isPending
   const error = create.error ?? update.error
+  const isTaken = hasCode(error, ErrorCode.storage_name_exists)
+  const isFull = hasCode(error, ErrorCode.storage_limit_reached)
+  const navigate = useNavigate()
+  const openGone = () => {
+    // An open form keeps the member on the page, so it goes first.
+    flushSync(onClose)
+    void navigate(STOCK_GONE)
+  }
+  const clearError = () => {
+    create.reset()
+    update.reset()
+  }
   const trimmed = name.trim()
   // A count without a size would be lost without a word.
   const isSized = unit === 'pcs' || !now.count.changed || now.size.amount
@@ -133,7 +150,7 @@ export function ItemForm({
   return (
     <GuardedSheet
       changed={changed}
-      text={s('item.unsaved')}
+      text={s(item ? 'item.unsaved' : 'item.unsavedNew')}
       canSave={valid}
       saving={pending}
       onSave={submit}
@@ -149,9 +166,9 @@ export function ItemForm({
         }}
       >
         <DialogTitle>{s(item ? 'item.edit' : 'item.add')}</DialogTitle>
-        {error ? (
+        {error && !isTaken ? (
           <p role="alert" className="text-sm text-destructive">
-            {errorMessage(t, error)}
+            {isFull ? s('item.full') : errorMessage(t, error)}
           </p>
         ) : null}
         <Field
@@ -160,7 +177,11 @@ export function ItemForm({
           maxLength={NAME_MAX}
           autoComplete="off"
           autoFocus={!item}
-          onChange={({ target }) => setName(target.value)}
+          error={isTaken ? errorMessage(t, error) : undefined}
+          onChange={({ target }) => {
+            setName(target.value)
+            if (error) clearError()
+          }}
           onBlur={() => void hint()}
         />
         {/* What has a history is counted one way for good. */}
@@ -202,11 +223,14 @@ export function ItemForm({
               hint={s('item.minimumHint')}
             />
             {offer && minimum.amount === null ? (
-              <div className="flex items-center justify-between gap-3 text-sm/5">
-                <p className="text-muted-foreground">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-medium">
                   {s('item.offer', {
                     amount: amountText(offer, unit, s, language),
                   })}
+                  <small className="mt-0.5 block text-sm/5 font-normal text-muted-foreground">
+                    {s('item.offerText')}
+                  </small>
                 </p>
                 <Button
                   type="button"
@@ -234,13 +258,24 @@ export function ItemForm({
           hint={s('item.shelfHint')}
         />
         <DialogFooter>
-          <Button
-            type="submit"
-            pending={pending}
-            disabled={!online || !trimmed || !isSized}
-          >
-            {t('common.save')}
-          </Button>
+          {isFull ? (
+            <Button type="button" onClick={openGone}>
+              {s('item.openGone')}
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              pending={pending}
+              disabled={!online || !trimmed || !isSized || isTaken}
+            >
+              {t('common.save')}
+            </Button>
+          )}
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" disabled={pending}>
+              {t('common.cancel')}
+            </Button>
+          </DialogClose>
           {item ? (
             <Button
               type="button"
@@ -251,11 +286,6 @@ export function ItemForm({
               {s('item.delete')}
             </Button>
           ) : null}
-          <DialogClose asChild>
-            <Button type="button" variant="ghost" disabled={pending}>
-              {t('common.cancel')}
-            </Button>
-          </DialogClose>
         </DialogFooter>
       </form>
       {item ? (

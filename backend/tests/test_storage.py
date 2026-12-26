@@ -352,6 +352,7 @@ def test_a_receipt_asks_once(home: Home, buy: Buy) -> None:
     rows = rows_of(home)
     assert [row["offer"]["name"] for row in rows][1:] == ["Rice long", "Bag", "Beef"]
     assert rows[0]["offer"]["item_id"] is not None
+    assert [row["offer"]["item_name"] for row in rows] == ["Milk", None, None, None]
     assert accept(home, rows)["open"] == 0
     at_home = {one["name"]: one for one in home.get("items", at_home=True)["items"]}
     assert at_home["Milk"]["amount"] == 2000
@@ -640,8 +641,11 @@ def test_recipes_from_an_assistant(home: Home) -> None:
         "optional": False,
     }
     assert stew["ingredients"][1]["optional"]
+    assert found["updates"] == []
     assert home.get("recipes")["total"] == 0
     assert home.call("POST", "recipes/batch", 201, json={"recipes": [stew]}) == {"added": 1}
+    again = home.call("POST", "recipes/check", json={"text": json.dumps(answer)})
+    assert again["updates"] == [stew["name"]]
     # The same dish again is its new version.
     home.call("POST", "recipes/batch", 201, json={"recipes": [stew]})
     assert home.get("recipes")["total"] == 1
@@ -874,8 +878,10 @@ def test_from_one_shared_home_to_another(
 
 def test_a_full_household(home: Home, other: Home, monkeypatch: pytest.MonkeyPatch) -> None:
     url = home.call("POST", "household/invites", 201)["url"]
+    assert not home.get("household")["full"]
     monkeypatch.setenv("MAX_HOUSEHOLD_MEMBERS", "1")
     get_settings.cache_clear()
+    assert home.get("household")["full"]
     assert home.refused("POST", "household/invites", 409) == "household_full"
     body = {"token": url.rsplit("/", 1)[1]}
     assert other.refused("POST", "household/join", 409, body) == "household_full"

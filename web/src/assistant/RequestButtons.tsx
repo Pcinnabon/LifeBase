@@ -14,21 +14,24 @@ export function RequestButtons({
   sent,
   onSent,
 }: {
-  request: string
+  /** Null while it is being put together. */
+  request: string | null
   fileName: string
   /** It is out already: another button of the page is the main one now. */
   sent: boolean
   onSent: () => void
 }) {
-  const { t: s } = useTranslation('expenses')
+  const { t: s } = useTranslation('assistant')
   const [refused, setRefused] = useState(false)
+  const text = request ?? ''
   return (
     <>
       <CopyButton
         variant={sent ? 'secondary' : 'default'}
-        text={request}
-        label={s('assistant.copy')}
-        copied={s('assistant.copied')}
+        disabled={request === null}
+        text={text}
+        label={s('steps.copy')}
+        copied={s('steps.copied')}
         onCopied={() => {
           onSent()
           setRefused(false)
@@ -37,23 +40,24 @@ export function RequestButtons({
       />
       <Button
         variant="secondary"
+        disabled={request === null}
         onClick={() => {
-          downloadText(fileName, request, 'text/plain')
+          downloadText(fileName, text, 'text/plain')
           onSent()
         }}
       >
         <Download />
-        {s('assistant.download')}
+        {s('steps.download')}
       </Button>
       {refused ? (
         <div className="grid w-full gap-2">
           <p role="alert" className="text-sm text-destructive">
-            {s('assistant.copyFailed')}
+            {s('steps.copyFailed')}
           </p>
           <NoteField
             readOnly
-            label={s('assistant.requestLabel')}
-            value={request}
+            label={s('steps.requestLabel')}
+            value={text}
             spellCheck={false}
             className="max-h-60 min-h-28 pt-7 pb-3"
             onFocus={({ target }) => target.select()}

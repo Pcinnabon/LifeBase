@@ -12,6 +12,7 @@ import {
 } from '@/test/fakeStorage'
 import { renderRoute } from '@/test/render'
 import { amountText, parseAmount } from './amounts'
+import { stepsOf } from './recipeText'
 import { addStorageTexts, storageTexts } from './texts'
 
 afterEach(async () => {
@@ -235,10 +236,53 @@ describe('at home', () => {
   it('offers to add what is not found', async () => {
     const { events } = open('/storage/stock')
     await events.type(await screen.findByLabelText('Find a product'), 'unicorn')
-    expect(await screen.findByText('Nothing found.')).toBeInTheDocument()
-    await events.click(button('Add a thing'))
+    expect(await heading('Nothing was found')).toBeInTheDocument()
+    await events.click(button('Add “unicorn”'))
     const form = within(await screen.findByRole('dialog'))
     expect(form.getByLabelText('Name')).toHaveValue('unicorn')
+    await events.click(form.getByRole('button', { name: 'Cancel' }))
+    await events.click(button('Show everything'))
+    expect(await findButton(/^Milk/)).toBeInTheDocument()
+  })
+
+  it('says what is wrong with a new thing where it is', async () => {
+    const { events, data, router } = open('/storage')
+    await events.click(await findButton('Add things'))
+    await events.click(await findButton(/^Type it in/))
+    const form = within(
+      await screen.findByRole('dialog', { name: 'New thing' }),
+    )
+    await events.type(form.getByLabelText('Name'), 'Milk')
+    await events.click(form.getByRole('button', { name: 'Save' }))
+    expect(
+      await form.findByText('There is one with this name already.'),
+    ).toBeInTheDocument()
+    expect(form.getByLabelText('Name')).toBeInvalid()
+    expect(form.getByRole('button', { name: 'Save' })).toBeDisabled()
+
+    data.isFull = true
+    await events.type(form.getByLabelText('Name'), ' shake')
+    await events.click(form.getByRole('button', { name: 'Save' }))
+    expect(await form.findByRole('alert')).toHaveTextContent('is full')
+    await events.click(form.getByRole('button', { name: /has run out/ }))
+    await waitFor(() => expect(router.state.location.search).toBe('?show=gone'))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows a long list by parts', async () => {
+    const data = emptyStorage()
+    for (let n = 1; n <= 230; n += 1)
+      data.items.push(
+        fakeItem(`Thing ${n}`, { category: 'grocery', amount: 1 }),
+      )
+    const { events } = open('/storage/stock', data)
+    const shelf = await block('Groceries')
+    await waitFor(() => expect(shelf.getAllByRole('button')).toHaveLength(200))
+    await events.click(button('Show more · 30'))
+    await waitFor(() => expect(shelf.getAllByRole('button')).toHaveLength(230))
+    expect(
+      screen.queryByRole('button', { name: /^Show more/ }),
+    ).not.toBeInTheDocument()
   })
 })
 
@@ -316,6 +360,58 @@ describe('receipts', () => {
     ])
   })
 
+  it('find the thing at home by a part of its name', async () => {
+    const { events, calls, data } = open('/storage/receipts')
+    await events.click(await findButton(/A product without a name/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.click(sheet.getByRole('button', { name: /^In the storage/ }))
+    const field = sheet.getByLabelText('Thing')
+    await events.type(field, 'unicorn')
+    expect(await sheet.findByText(/There is no such thing/)).toBeVisible()
+    expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await events.clear(field)
+    await events.type(field, 'egg')
+    await events.click(await sheet.findByRole('option', { name: 'Eggs' }))
+    expect(sheet.getByLabelText(/^How many are|^How much is one/)).toHaveValue(
+      '1',
+    )
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(await findButton(/without a name\s*Eggs · 1 pc/)).toBeVisible()
+    await events.click(button('All right'))
+    const eggs = data.items.find(({ name }) => name === 'Eggs')!
+    await waitFor(() =>
+      expect(changesOf(calls).at(-1)).toEqual([
+        'POST receipts/answers',
+        {
+          rows: expect.arrayContaining([
+            expect.objectContaining({ item_id: eggs.id, pack: 1 }),
+          ]),
+        },
+      ]),
+    )
+  })
+
+  it('say that a refund goes out', async () => {
+    const data = sampleStorage()
+    const [receipt] = data.receipts
+    receipt.rows = [{ ...receipt.rows[0], quantity: -1 }]
+    open('/storage/receipts', data)
+    expect(
+      await findButton(/^Refund: Milk "Meadow".*Milk · 900 ml goes out/),
+    ).toBeInTheDocument()
+  })
+
+  it('lead to Expenses while there are none', async () => {
+    const data = sampleStorage()
+    data.receipts = []
+    open('/storage/receipts', data)
+    expect(await heading('No receipts yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add a receipt' })).toHaveAttribute(
+      'href',
+      '/expenses/add',
+    )
+  })
+
   it('ask again about a sorted row', async () => {
     const data = sampleStorage()
     const [receipt] = data.receipts
@@ -354,6 +450,10 @@ describe('the shopping list', () => {
     )
     await events.click(button(/Remove.*Batteries/))
     expect(await heading('Nothing to buy')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the menu' })).toHaveAttribute(
+      'href',
+      '/storage/menu',
+    )
   })
 
   it('goes shelf by shelf when it is long', async () => {
@@ -369,18 +469,20 @@ describe('the shopping list', () => {
 })
 
 describe('the menu', () => {
-  it('plans a dish for as many as will eat', async () => {
+  it('plans a dish in one tap, for as many as usual', async () => {
     const { events, data } = open('/storage/menu')
     await events.click(await findButton('Add a dish: Tomorrow'))
     const sheet = within(
       await screen.findByRole('dialog', { name: 'Tomorrow' }),
     )
-    await events.click(sheet.getByRole('button', { name: 'More portions' }))
+    await events.type(sheet.getByLabelText('Find a recipe'), 'unicorn')
+    expect(await sheet.findByText(/^No such recipe/)).toBeInTheDocument()
+    await events.click(sheet.getByRole('button', { name: 'Show every recipe' }))
     await events.click(
       await sheet.findByRole('button', { name: /Tomato soup/ }),
     )
     expect(await screen.findByText('Missing: Tomatoes')).toBeInTheDocument()
-    expect(data.meals[1]).toMatchObject({ date: '2026-12-26', portions: 3 })
+    expect(data.meals[1]).toMatchObject({ date: '2026-12-26', portions: 2 })
   })
 
   it('takes the food out when the dish is cooked', async () => {
@@ -425,6 +527,21 @@ describe('recipes', () => {
     expect(data.meals[1].portions).toBe(5)
   })
 
+  it('have their steps one under another, whoever numbered them', async () => {
+    expect(stepsOf('1. Cut.\n2) Fry 2 eggs.\n\n- Serve.')).toEqual([
+      'Cut.',
+      'Fry 2 eggs.',
+      'Serve.',
+    ])
+    const { events } = open('/storage/recipes')
+    await events.type(await screen.findByLabelText('Find a recipe'), 'unicorn')
+    expect(await heading('Nothing was found')).toBeInTheDocument()
+    await events.click(button('Show every recipe'))
+    expect(
+      await screen.findByRole('link', { name: /Tomato soup/ }),
+    ).toBeInTheDocument()
+  })
+
   it('come from an assistant and are looked through', async () => {
     const { events, data, router } = open('/storage/recipes/assistant')
     const copied = vi
@@ -436,8 +553,8 @@ describe('recipes', () => {
     await events.click(copy)
     expect(copied.mock.calls[0][0]).toContain('Wishes: no fish')
 
-    await events.click(button('Paste the answer'))
-    await events.click(await screen.findByLabelText('Answer'))
+    await events.click(button('Paste the text'))
+    await events.click(await screen.findByLabelText(/assistant.s answer/))
     await events.paste('Sorry, no.')
     await events.click(button('Check'))
     expect(await screen.findByRole('alert')).toHaveTextContent('JSON')
@@ -446,15 +563,29 @@ describe('recipes', () => {
     const recipes = [
       { ...dish, name: 'Omelette', ingredients: [{ name: 'Eggs', amount: 4 }] },
       { ...dish, name: 'Porridge', ingredients: [{ name: 'Oats' }] },
+      { ...dish, name: 'Tomato soup', ingredients: [{ name: 'Tomatoes' }] },
     ]
-    await events.click(button('Paste the answer'))
-    await events.click(await screen.findByLabelText('Answer'))
+    await events.click(button('Paste the text'))
+    await events.click(await screen.findByLabelText(/assistant.s answer/))
     await events.paste(`Here: ${JSON.stringify({ recipes })}`)
     await events.click(button('Check'))
     await events.click(
       await screen.findByRole('checkbox', { name: /Porridge/ }),
     )
-    await events.click(button('Save the recipes'))
+    expect(
+      screen.getByText('10 min · 1 product · gets updated'),
+    ).toBeInTheDocument()
+    // A look back does not lose what was asked for.
+    await events.click(button('Back'))
+    expect(await screen.findByLabelText('Wishes')).toHaveValue('no fish')
+    await events.click(button('Paste the text'))
+    await events.click(await screen.findByLabelText(/assistant.s answer/))
+    await events.paste(JSON.stringify({ recipes }))
+    await events.click(button('Check'))
+    await events.click(
+      await screen.findByRole('checkbox', { name: /Porridge/ }),
+    )
+    await events.click(button('Save the recipes: 2'))
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/storage/recipes'),
     )
@@ -474,11 +605,23 @@ describe('the household', () => {
     )
   })
 
+  it('invites nobody once it is full', async () => {
+    const data = sampleStorage()
+    data.full = true
+    open('/storage/settings', data)
+    expect(await screen.findByText(/^A storage holds no more/)).toBeVisible()
+    expect(button('Invite')).toBeDisabled()
+  })
+
   it('warns before the own storage goes', async () => {
     const data = sampleStorage()
     data.invite = { members: ['Ann', 'Ben'], mine: false, in_use: true }
     const { events, calls, router } = open('/storage/join/some-token', data)
     expect(await screen.findByText(/Ann, Ben/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Keep mine' })).toHaveAttribute(
+      'href',
+      '/storage',
+    )
     await events.click(button('Delete mine and join'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/storage'))
     expect(changesOf(calls)).toEqual([
@@ -658,27 +801,33 @@ describe('bar codes', () => {
     const { events } = open('/storage/scan')
     await screen.findByText(/camera did not open/)
     await typeCode(events, '123')
-    expect(
-      await screen.findByText(/not the bar code of goods/),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/not a bar code of goods/)).toBeVisible()
+    const field = screen.getByLabelText('Digits under the bar code')
+    expect(field).toBeInvalid()
+    expect(field).toHaveValue('123')
     expect(screen.queryByText('Scanned')).not.toBeInTheDocument()
   })
 
   it('give way to a receipt when its code comes into sight', async () => {
     fakeCamera(working)
     frames.push('https://receipt.example.test/?i=1')
-    const { events, router } = open('/storage/scan')
+    const { calls, events, router } = open('/storage/scan')
     await events.click(
       await screen.findByRole('link', { name: 'Add a receipt' }),
     )
     expect(router.state.location.pathname).toBe('/expenses/add')
-    expect(router.state.location.state).toEqual({
-      from: '/storage/scan',
-      receipt: 'https://receipt.example.test/?i=1',
-    })
+    // It is sent at once, and once; the link can be corrected if it did not work.
+    await events.click(await findButton('Correct the link'))
     expect(
       await screen.findByDisplayValue('https://receipt.example.test/?i=1'),
     ).toBeInTheDocument()
+    expect(changesOf(calls)).toEqual([
+      [
+        'POST /api/v1/expenses/receipts',
+        { url: 'https://receipt.example.test/?i=1' },
+      ],
+    ])
+    expect(router.state.location.state).toEqual({ from: '/storage/scan' })
   })
 
   it('are read in a photo when the camera is closed', async () => {

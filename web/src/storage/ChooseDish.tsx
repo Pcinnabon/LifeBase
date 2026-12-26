@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useCreateMeal, useListRecipes } from '@/api/generated'
 import { RowButton } from '@/components/Block'
 import { SearchField } from '@/components/SearchField'
@@ -9,17 +9,17 @@ import { Skeleton } from '@/components/Skeleton'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
+import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { ASSISTANT } from './addresses'
-import { Portions } from './Portions'
 import { useRecipeText } from './recipeText'
 import { useRefreshStorage } from './useRefreshStorage'
 
-/** A dish for a day: first for how many, then a tap on the dish. */
+/** A dish for a day, in one tap: for how many is changed on the dish itself. */
 export function ChooseDish({
   title,
   day,
-  portions: usual,
+  portions,
   onClose,
 }: {
   title: string
@@ -30,9 +30,9 @@ export function ChooseDish({
   const { t } = useTranslation()
   const { t: s } = useTranslation('storage')
   const online = useOnline()
+  const state = openedFrom(useLocation())
   const refresh = useRefreshStorage()
   const describe = useRecipeText()
-  const [portions, setPortions] = useState(usual)
   const [search, setSearch] = useState('')
   const words = search.trim()
   const recipes = useListRecipes(
@@ -63,12 +63,13 @@ export function ChooseDish({
             <>
               <p className="text-muted-foreground">{s('menu.chooseEmpty')}</p>
               <Button asChild>
-                <Link to={ASSISTANT}>{s('recipes.assistant')}</Link>
+                <Link to={ASSISTANT} state={state}>
+                  {s('recipes.assistant')}
+                </Link>
               </Button>
             </>
           ) : (
             <>
-              <Portions value={portions} onChange={setPortions} />
               <SearchField
                 label={s('recipes.search')}
                 value={search}
@@ -90,9 +91,19 @@ export function ChooseDish({
                     />
                   ))}
                   {recipes.data.items.length === 0 ? (
-                    <p className="py-4 text-muted-foreground">
-                      {s('recipes.notFound')}
-                    </p>
+                    <div className="grid gap-2 py-4">
+                      <p className="pb-2 text-muted-foreground">
+                        {s('menu.chooseNothing')}
+                      </p>
+                      <Button variant="secondary" onClick={() => setSearch('')}>
+                        {s('recipes.showAll')}
+                      </Button>
+                      <Button asChild variant="secondary">
+                        <Link to={ASSISTANT} state={state}>
+                          {s('recipes.assistant')}
+                        </Link>
+                      </Button>
+                    </div>
                   ) : null}
                 </div>
               ) : recipes.isPending ? (

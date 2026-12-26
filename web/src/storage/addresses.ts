@@ -3,6 +3,7 @@ import { storage } from '@/sections'
 /** The addresses of the section's pages. */
 export const OVERVIEW = storage.path
 export const STOCK = `${OVERVIEW}/stock`
+export const STOCK_GONE = `${STOCK}?show=gone`
 export const SCAN = `${OVERVIEW}/scan`
 export const RECEIPTS = `${OVERVIEW}/receipts`
 export const SHOPPING = `${OVERVIEW}/shopping`

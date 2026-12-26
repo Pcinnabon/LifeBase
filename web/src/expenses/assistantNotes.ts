@@ -5,46 +5,16 @@ import type {
   ExpenseReceiptsCheck,
   ExpenseStatementCheck,
 } from '@/api/generated'
+import {
+  askWhole,
+  brokenAnswer,
+  noteAbout,
+  noteOf,
+  type Failure,
+} from '@/assistant/failure'
 import { moneyText } from './money'
 
 type T = TFunction<'expenses'>
-
-/** Why an answer of an assistant does not fit. */
-export interface Failure {
-  /** For the member: the reason and what to do. */
-  text: string
-  /** For the assistant: it corrects itself by this. */
-  note?: string
-  /** The notes hold the start of the statement. */
-  hasFile?: boolean
-}
-
-/** What every kind of answer can be: not JSON at all, or a broken one. */
-function brokenAnswer(
-  t: T,
-  {
-    problem,
-    line,
-    near,
-  }: { problem?: string | null } & Partial<
-    Pick<ExpenseReceiptsCheck, 'line' | 'near'>
-  >,
-): string | null {
-  switch (problem) {
-    case 'no_json':
-      return t('reason.noJson')
-    case 'cut':
-      return near ? t('reason.cutNear', { name: near }) : t('reason.cut')
-    case 'broken':
-      return line ? t('reason.brokenLine', { line }) : t('reason.broken')
-    default:
-      return null
-  }
-}
-
-function noteOf(...parts: (string | false | null | undefined)[]): string {
-  return parts.filter(Boolean).join('\n\n')
-}
 
 const bullets = (lines: string[]) => lines.map((line) => `- ${line}`).join('\n')
 
@@ -73,7 +43,7 @@ export function bankFailure(
 ): Failure | null {
   const { problem, mistakes = [], count = 0, lines_total = 0, seen } = check
   if (!problem && check.whole) return null
-  const broken = brokenAnswer(t, check)
+  const broken = brokenAnswer(check, (name) => t('reason.cutNear', { name }))
   const reason =
     broken ??
     (problem === 'foreign'
@@ -86,7 +56,7 @@ export function bankFailure(
   const money = (minor = 0) =>
     moneyText(minor, check.currency ?? 'KZT', language)
   return {
-    text: `${reason} ${t(broken ? 'next.whole' : 'next.template')}`,
+    text: `${reason} ${broken ? askWhole() : t('next.template')}`,
     note: noteOf(
       t('note.bank'),
       [
@@ -108,7 +78,7 @@ export function bankFailure(
       seen && `${t('note.seen')}\n\`\`\`\n${seen}\n\`\`\``,
       t('note.askBank'),
     ),
-    hasFile: Boolean(seen),
+    aboutNote: seen ? t('assistant.noteText') : undefined,
   }
 }
 
@@ -124,7 +94,7 @@ export function statementFailure(
 ): Failure | null {
   const { problem, mistakes = [], found = [], refused = [], seen } = check
   if (!problem && check.whole) return null
-  const broken = brokenAnswer(t, check)
+  const broken = brokenAnswer(check, (name) => t('reason.cutNear', { name }))
   const reason =
     broken ??
     (problem === 'foreign'
@@ -137,7 +107,7 @@ export function statementFailure(
             ? t('reason.nothingNew')
             : gapText(t, check, language, true))
   return {
-    text: `${reason} ${t(broken ? 'next.whole' : problem === 'invalid' ? 'next.template' : 'next.search')}`,
+    text: `${reason} ${broken ? askWhole() : t(problem === 'invalid' ? 'next.template' : 'next.search')}`,
     note: noteOf(
       t('note.statement'),
       [
@@ -155,7 +125,7 @@ export function statementFailure(
       seen && `${t('note.seen')}\n\`\`\`\n${seen}\n\`\`\``,
       t('note.askStatement'),
     ),
-    hasFile: Boolean(seen),
+    aboutNote: seen ? t('assistant.noteText') : undefined,
   }
 }
 
@@ -166,7 +136,7 @@ export function receiptsFailure(
 ): Failure | null {
   const { problem } = check
   if (!problem) return null
-  const broken = brokenAnswer(t, check)
+  const broken = brokenAnswer(check, (name) => t('reason.cutNear', { name }))
   const reason =
     broken ??
     (problem === 'foreign'
@@ -175,7 +145,7 @@ export function receiptsFailure(
         ? t('reason.manyReceipts')
         : t('reason.noReceipts'))
   return {
-    text: `${reason} ${t(broken ? 'next.whole' : problem === 'empty' ? 'next.photos' : 'next.receipts')}`,
-    note: noteOf(t('note.receipts'), reason, t('note.askReceipts')),
+    text: `${reason} ${broken ? askWhole() : t(problem === 'empty' ? 'next.photos' : 'next.receipts')}`,
+    note: noteAbout(reason),
   }
 }

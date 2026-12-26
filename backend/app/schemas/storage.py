@@ -194,6 +194,7 @@ class StorageReceiptOffer(BaseModel):
 
     skip: bool = Field(description="Not for the storage: a bag, a delivery.")
     item_id: uuid.UUID | None = Field(description="An item the household has already.")
+    item_name: str | None = Field(description="What the household calls that item.")
     name: str
     unit: StockUnit | None
     pack: int = Field(description="How much one unit of the receipt is.")
@@ -430,6 +431,9 @@ class RecipesCheck(BaseModel):
     near: str | None = None
     line: int | None = None
     recipes: list[RecipeData] = []
+    updates: list[str] = Field(
+        default=[], description="The names among them that the household has already."
+    )
 
 
 class RecipesCreate(Strict):
@@ -502,6 +506,7 @@ class HouseholdMemberResponse(BaseModel):
 
 class HouseholdResponse(BaseModel):
     members: list[HouseholdMemberResponse]
+    full: bool = Field(description="No more people fit, so there is nobody to invite.")
 
 
 class HouseholdInviteResponse(BaseModel):

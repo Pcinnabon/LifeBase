@@ -95,11 +95,14 @@ export function SectionPage({
 export function InnerPage({
   title,
   back,
+  offline,
   children,
 }: {
   title: string
   /** Where it belongs, when it was opened by its address. */
   back: string
+  /** What to say without a network, when it is not about a saved copy. */
+  offline?: string
   children: ReactNode
 }) {
   const { t: s } = useTranslation('storage')
@@ -108,7 +111,7 @@ export function InnerPage({
       title={title}
       section="storage"
       back={openerOf(useLocation(), back)}
-      offline={s('offline')}
+      offline={offline ?? s('offline')}
     >
       {children}
     </Page>

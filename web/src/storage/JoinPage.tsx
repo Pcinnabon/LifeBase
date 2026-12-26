@@ -5,21 +5,21 @@ import {
   useGetHouseholdInvite,
   useJoinHousehold,
 } from '@/api/generated'
-import { ApiError } from '@/api/http'
+import { hasCode } from '@/api/http'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { ShelfArt } from '@/illustrations/ShelfArt'
+import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { useOnline } from '@/pwa/online'
 import { OVERVIEW } from './addresses'
 import { InnerPage } from './SectionPage'
 import { useRefreshStorage } from './useRefreshStorage'
 
 const hasEnded = (error: unknown) =>
-  error instanceof ApiError &&
-  error.code === ErrorCode.household_invite_not_found
+  hasCode(error, ErrorCode.household_invite_not_found)
 
 /** The address an invite link opens: one storage for the people of one home. */
 export function JoinPage() {
@@ -50,7 +50,7 @@ export function JoinPage() {
   if (hasEnded(invite.error) || hasEnded(join.error)) {
     content = (
       <Summary
-        art={<ShelfArt />}
+        art={<UnavailableArt />}
         title={s('join.broken')}
         text={s('join.brokenText')}
       >
@@ -59,7 +59,11 @@ export function JoinPage() {
     )
   } else if (data?.mine) {
     content = (
-      <Summary art={<ShelfArt />} title={s('join.mine')}>
+      <Summary
+        art={<ShelfArt />}
+        title={s('join.mine')}
+        text={s('join.mineText')}
+      >
         {open}
       </Summary>
     )
@@ -69,11 +73,8 @@ export function JoinPage() {
         art={<ShelfArt />}
         caption={s('join.with', { names: data.members.join(', ') })}
         title={s('join.title')}
-        text={s('join.text')}
+        text={s(data.in_use ? 'join.inUse' : 'join.text')}
       >
-        {data.in_use ? (
-          <p className="text-sm/5 text-destructive">{s('join.inUse')}</p>
-        ) : null}
         {join.error ? (
           <p role="alert" className="text-sm text-destructive">
             {errorMessage(t, join.error)}
@@ -86,6 +87,11 @@ export function JoinPage() {
           onClick={() => join.mutate({ data: { token, leave: data.in_use } })}
         >
           {s(data.in_use ? 'join.joinAnyway' : 'join.join')}
+        </Button>
+        <Button asChild variant={data.in_use ? 'secondary' : 'ghost'}>
+          <Link to={OVERVIEW} replace>
+            {s(data.in_use ? 'join.keep' : 'join.later')}
+          </Link>
         </Button>
       </Summary>
     )

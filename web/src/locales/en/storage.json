@@ -27,9 +27,9 @@
     },
     "how": {
       "pcs": "Pieces",
-      "g": "By weight",
-      "ml": "By volume",
-      "level": "Yes or no"
+      "g": "Weight",
+      "ml": "Volume",
+      "level": "By eye"
     },
     "label": "How to count",
     "levelText": "No exact amount: enough, low or none. Good for cereals, spices and cleaning."
@@ -83,7 +83,6 @@
     "soon_other": "{{count}} spoil soon",
     "low_one": "{{count}} runs out",
     "low_other": "{{count}} run out",
-    "add": "Add a thing",
     "receipt": "Add a receipt",
     "lowTitle": "Running out",
     "toList": "To the shopping list",
@@ -94,8 +93,7 @@
     "search": "Find a product",
     "all": "All",
     "gone": "Run out",
-    "notFound": "Nothing found.",
-    "more": "Show more",
+    "more": "Show more · {{left}}",
     "offerTitle": "Set a minimum",
     "offer": "{{amount}} usually goes in 3 days",
     "offerSet": "Set",
@@ -107,7 +105,13 @@
     "typeText": "For what has no bar code"
   },
   "stock": {
-    "have": "At home"
+    "have": "At home",
+    "gone": "Nothing has run out yet.",
+    "noneHome": "There is nothing left at home.",
+    "notFound": "Nothing was found",
+    "notFoundText": "Check the name or add a new thing.",
+    "addNamed": "Add “{{name}}”",
+    "showAll": "Show everything"
   },
   "receipts": {
     "title": "Receipts",
@@ -130,8 +134,12 @@
     "skipped": "Not added",
     "reopen": "Ask again",
     "reopenText": "The purchase leaves the storage, and I'll forget the answer and ask again.",
-    "refund": "Refund",
-    "private": "Only you see the receipt and its prices, the others see only what is left."
+    "refund": "Refund: {{name}}",
+    "private": "Only you see the prices and the shop. The names, the amounts and the day are seen by everybody who keeps this storage with you.",
+    "refunded": "{{amount}} goes out",
+    "sayWhat": "Say what it was",
+    "empty": "No receipts yet",
+    "emptyText": "Add a receipt in Expenses: its purchases come here."
   },
   "scan": {
     "title": "Scanner",
@@ -144,7 +152,7 @@
     "type": "Type the digits",
     "digits": "Digits under the bar code",
     "find": "Find",
-    "noCode": "No code can be seen in the photo. Take it closer and straighter.",
+    "noCode": "No code can be seen in the photo. Take it closer and straighter or type the digits.",
     "receipt": "This is the QR code of a receipt",
     "receiptText": "The receipt adds every purchase at once, with no need to scan them.",
     "list": "Scanned",
@@ -162,30 +170,37 @@
     "pack": "How much is in one package",
     "packHint": "{{quantity}} scanned, {{total}} in all",
     "linkText": "Scan the package. The scanner will know \"{{name}}\" by it.",
-    "linked": "Bar code linked"
+    "linked": "Bar code linked",
+    "offline": "What is scanned stays. You can add it once you’re online.",
+    "weighed": "The weight of the label"
   },
   "row": {
     "choice": "What is it",
     "known": "In the storage",
-    "new": "New",
+    "new": "A new thing",
     "skip": "Do not add",
-    "item": "Product",
+    "item": "Thing",
     "pack": "How much is one of the receipt",
     "packHint": "The receipt has {{quantity}}, {{total}} in all",
     "remember": "I won't ask next time.",
-    "skipText": "A bag, a delivery or anything not worth keeping track of.",
-    "choose": "Choose a product",
-    "rememberLabel": "Remember"
+    "rememberLabel": "Remember",
+    "about": {
+      "known": "It adds to a thing you keep already",
+      "new": "I’ll start keeping count of it",
+      "scanned": "I’ll start keeping it and know it next time",
+      "skip": "A bag, a delivery or anything not worth keeping track of"
+    },
+    "noItem": "There is no such thing. Choose one of the list or add a new one.",
+    "unsaved": "The answer is not saved."
   },
   "item": {
-    "add": "New product",
+    "add": "New thing",
     "edit": "Edit",
     "name": "Name",
-    "noName": "Enter a name",
     "category": "Category",
     "minimum": "Minimum",
     "minimumHint": "Below it the product goes to the shopping list.",
-    "offer": "{{amount}} usually lasts 3 days",
+    "offer": "{{amount}} would do",
     "take": "Use it",
     "pack": "Usual package",
     "packHint": "The shopping list rounds up to it.",
@@ -198,7 +213,11 @@
     "deleteTitle": "Delete \"{{name}}\"?",
     "deleteText": "Its amount, history and place in recipes go too. I'll ask about it again if a receipt has it.",
     "saved": "Saved",
-    "deleted": "Deleted"
+    "deleted": "Deleted",
+    "offerText": "It usually lasts 3 days",
+    "unsavedNew": "The thing is not saved yet.",
+    "full": "The storage is full, no more things fit. Delete what you no longer use.",
+    "openGone": "Open what has run out"
   },
   "minimum": {
     "title": "Minimum: {{name}}",
@@ -262,7 +281,8 @@
     "remove": "Remove \"{{name}}\" from the list",
     "inCart": "\"{{name}}\" is in the cart",
     "addShort": "Add",
-    "other": "Everything else"
+    "other": "Everything else",
+    "openMenu": "Open the menu"
   },
   "menu": {
     "add": "Add a dish",
@@ -291,7 +311,8 @@
     "fewer": "Fewer portions",
     "more": "More portions",
     "soon": "Eat first",
-    "soonCook": "What to cook"
+    "soonCook": "What to cook",
+    "chooseNothing": "No such recipe. Check the name or ask an assistant."
   },
   "recipes": {
     "title": "Recipes",
@@ -303,7 +324,7 @@
     "missing_other": "{{count}} products missing",
     "soon": "uses what spoils soon",
     "search": "Find a recipe",
-    "notFound": "No such recipe.",
+    "notFound": "Nothing was found",
     "ingredients": "Ingredients",
     "steps": "How to cook",
     "optional": "optional",
@@ -313,39 +334,34 @@
     "addedToMenu": "Added to the menu",
     "delete": "Delete the recipe",
     "deleteTitle": "Delete \"{{name}}\"?",
-    "deleteText": "The dish leaves the menu too."
+    "deleteText": "The dish leaves the menu too.",
+    "notFoundText": "There is no such recipe yet. Check the name or ask an assistant.",
+    "showAll": "Show every recipe"
   },
   "assistant": {
+    "title": "Recipes from an assistant",
+    "fileName": "lifebase-recipes.txt",
     "wishes": "Say what you feel like",
     "wishesText": "The number of portions can be different every time.",
     "wishesLabel": "Wishes",
     "wishesHint": "For example: quick, no dairy, for guests",
-    "title": "Recipes from an assistant",
-    "send": "Send the request",
-    "sendText": "Copy it to ChatGPT, Claude or another assistant. It has the list of what is at home, without names or shops.",
-    "copy": "Copy the request",
-    "copied": "Copied",
-    "copyFailed": "Could not copy. Select the text and copy it yourself.",
-    "request": "Request",
-    "load": "Paste the answer",
-    "loadText": "Copy the whole answer: words around the recipes do no harm.",
-    "paste": "Paste the answer",
-    "pasteText": "The whole answer of the assistant.",
-    "pasteLabel": "Answer",
-    "check": "Check",
+    "request": "It has the list of what is at home, without names or shops. What spoils soon comes first.",
+    "sendTitle": "Send it to an assistant",
+    "send": "Any will do: ChatGPT, Claude or another one.",
+    "load": "Words around the recipes do no harm.",
+    "cutNear": "The answer breaks off at the recipe {{name}}.",
+    "foreign": "This is JSON, but it has no recipes.",
+    "tooMany": "The answer has over 50 recipes.",
+    "sendAgain": "Send the notes to the assistant, and it will send the recipes again.",
     "found_one": "{{count}} recipe",
     "found_other": "{{count}} recipes",
     "foundText": "Clear what you do not need. A recipe with the same name is updated.",
-    "save": "Save the recipes",
+    "products_one": "{{count}} product",
+    "products_other": "{{count}} products",
+    "updates": "gets updated",
+    "save": "Save the recipes: {{count}}",
     "saved_one": "{{count}} recipe saved",
-    "saved_other": "{{count}} recipes saved",
-    "problem": {
-      "no_json": "The answer has no recipes in the right form. Ask the assistant for JSON.",
-      "cut": "The answer is cut off. Ask for all of it.",
-      "broken": "The answer has a mistake and cannot be read. Ask the assistant to correct the JSON.",
-      "foreign": "These are not recipes. Check that you copied the right answer.",
-      "too_many": "Too many recipes at once, up to 50."
-    }
+    "saved_other": "{{count}} recipes saved"
   },
   "settings": {
     "title": "Settings",
@@ -367,27 +383,34 @@
     "leave": "Leave the shared storage",
     "leaveTitle": "Leave the shared storage?",
     "leaveText": "The others keep what there is, and you start with an empty storage of your own.",
-    "categoriesText": "How the food is sorted"
+    "categoriesText": "How the food is sorted",
+    "seen": "Whoever joins by it sees the food, the menu, the list and the names of purchases. The prices and shops of your receipts stay with you.",
+    "full": "A storage holds no more than {{limit}} people."
   },
   "rules": {
     "title": "What is remembered",
-    "empty": "Nothing yet. Your answers about receipts will be here.",
+    "empty": "No answers yet",
     "skip": "Not added, only you see this",
     "forget": "Forget",
     "forgetTitle": "Forget \"{{name}}\"?",
-    "forgetText": "I'll ask about it in the next receipt. What is at home does not change."
+    "forgetText": "I'll ask about it in the next receipt. What is at home does not change.",
+    "emptyText": "Your answers about receipts will be here.",
+    "toOverview": "To the overview"
   },
   "join": {
     "title": "Shared storage",
-    "text": "One storage, shopping list and menu for everybody. Each person sees only their own receipts and prices.",
+    "text": "One storage, shopping list and menu for everybody. What was bought and when is seen by all. Only the owner of a receipt sees its prices and shop.",
     "with": "Invited by: {{names}}",
-    "inUse": "You already have a storage of your own. Joining deletes it.",
+    "inUse": "You already have a storage of your own. Joining deletes it with its food, menu and recipes.",
     "join": "Join",
     "joinAnyway": "Delete mine and join",
     "mine": "You are here already",
     "open": "Open the storage",
     "broken": "The link does not work",
-    "brokenText": "It has been used or is out of date. Ask for a new one."
+    "brokenText": "It has been used or is out of date. Ask for a new one.",
+    "mineText": "The link leads to your own storage.",
+    "later": "Not now",
+    "keep": "Keep mine"
   },
   "categories": {
     "title": "Categories",
@@ -396,7 +419,8 @@
     "unsaved": "The name is not saved.",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
-    "deleteText": "The items stay, without this category."
+    "deleteText": "The items stay, without this category.",
+    "new": "New category"
   },
   "reminders": {
     "title": "Reminders",

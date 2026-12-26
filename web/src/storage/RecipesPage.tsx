@@ -3,18 +3,22 @@ import { ChefHat, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import { useListRecipes } from '@/api/generated'
+import { getListRecipesQueryOptions } from '@/api/generated'
 import { Block, RowLink } from '@/components/Block'
 import { SearchField } from '@/components/SearchField'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
+import { ChooseArt } from '@/illustrations/ChooseArt'
 import { ShelfArt } from '@/illustrations/ShelfArt'
 import { openedFrom } from '@/layout/goBack'
 import { ASSISTANT, recipeAddress } from './addresses'
 import { useRecipeText } from './recipeText'
 import { SectionPage } from './SectionPage'
+import { usePages } from './usePages'
+
+const PAGE = 100
 
 /** The dishes an assistant has suggested. First what uses the food that spoils. */
 export function RecipesPage() {
@@ -23,13 +27,22 @@ export function RecipesPage() {
   const describe = useRecipeText()
   const [search, setSearch] = useState('')
   const words = search.trim()
-  const recipes = useListRecipes(
-    { limit: 100, offset: 0, ...(words ? { q: words } : {}) },
-    { query: { placeholderData: keepPreviousData } },
+  const {
+    first: recipes,
+    items,
+    left,
+    showMore,
+    startOver,
+  } = usePages(PAGE, (part) =>
+    getListRecipesQueryOptions(
+      { ...(words ? { q: words } : {}), ...part },
+      { query: { placeholderData: keepPreviousData } },
+    ),
   )
   const { data } = recipes
-  const ask = (
-    <Button asChild>
+  const notFound = data !== undefined && items.length === 0 && words !== ''
+  const ask = (variant?: 'secondary') => (
+    <Button asChild variant={variant}>
       <Link to={ASSISTANT} state={state}>
         <Sparkles />
         {t('recipes.assistant')}
@@ -53,20 +66,37 @@ export function RecipesPage() {
           title={t('recipes.empty')}
           text={t('recipes.emptyText')}
         >
-          {ask}
+          {ask()}
         </Summary>
       ) : (
         <>
-          <Block actions={ask}>
+          <Block
+            className={notFound ? 'bg-transparent pb-0' : undefined}
+            actions={notFound ? null : ask('secondary')}
+          >
             <SearchField
               label={t('recipes.search')}
               value={search}
-              onChange={setSearch}
+              onChange={(value) => {
+                setSearch(value)
+                startOver()
+              }}
             />
           </Block>
-          {data.items.length > 0 ? (
+          {notFound ? (
+            <Summary
+              art={<ChooseArt />}
+              title={t('recipes.notFound')}
+              text={t('recipes.notFoundText')}
+            >
+              {ask()}
+              <Button variant="secondary" onClick={() => setSearch('')}>
+                {t('recipes.showAll')}
+              </Button>
+            </Summary>
+          ) : (
             <Block rows>
-              {data.items.map((recipe) => (
+              {items.map((recipe) => (
                 <RowLink
                   key={recipe.id}
                   to={recipeAddress(recipe.id)}
@@ -77,13 +107,16 @@ export function RecipesPage() {
                 />
               ))}
             </Block>
-          ) : (
-            <Block>
-              <p className="py-6 text-center text-muted-foreground">
-                {t('recipes.notFound')}
-              </p>
-            </Block>
           )}
+          {left > 0 ? (
+            <Button
+              variant="secondary"
+              className="mx-4 md:mx-0"
+              onClick={showMore}
+            >
+              {t('home.more', { left })}
+            </Button>
+          ) : null}
         </>
       )}
     </SectionPage>

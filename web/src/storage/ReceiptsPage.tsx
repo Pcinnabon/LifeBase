@@ -1,13 +1,11 @@
-import { Check, CircleSlash, PackagePlus } from 'lucide-react'
+import { Check, CircleAlert, CircleSlash, PackagePlus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useAnswerStorageReceipts,
   useGetStorageOverview,
-  useListStockItems,
   useListStorageReceipts,
   useReopenStorageReceiptRow,
-  type StockItemResponse,
   type StorageReceiptResponse,
   type StorageReceiptRowResponse,
 } from '@/api/generated'
@@ -20,7 +18,7 @@ import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { quantityText } from '@/expenses/money'
 import { errorMessage } from '@/i18n/errors'
-import { DoneArt } from '@/illustrations/DoneArt'
+import { ShelfArt } from '@/illustrations/ShelfArt'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
 import { OVERVIEW } from './addresses'
@@ -29,19 +27,21 @@ import { isReady, offered, toApi, type RowAnswer } from './receiptAnswers'
 import { RowSheet } from './RowSheet'
 import { InnerPage } from './SectionPage'
 import { useRefreshStorage } from './useRefreshStorage'
+import { ReceiptLink } from './WithOverview'
 
 const PAGE = 20
+
+const ICONS = { known: Check, new: PackagePlus, skip: CircleSlash }
 
 /** What came home by the member's receipts: open rows to look through, then the rest. */
 export function ReceiptsPage() {
   const { t } = useTranslation('storage')
   const overview = useGetStorageOverview()
   const receipts = useListStorageReceipts({ limit: PAGE, offset: 0 })
-  const items = useListStockItems({ limit: 100, offset: 0 })
   const today = overview.data?.today
-  const failed = receipts.error ?? overview.error ?? items.error
+  const failed = receipts.error ?? overview.error
   let content
-  if (receipts.data && items.data && today) {
+  if (receipts.data && today) {
     const all = receipts.data.items
     const open = all.filter((receipt) => receipt.open > 0)
     const done = all.filter((receipt) => receipt.open === 0)
@@ -52,16 +52,27 @@ export function ReceiptsPage() {
             // A row that is asked again brings its own offer.
             key={`${receipt.id}-${receipt.open}`}
             receipt={receipt}
-            items={items.data.items}
             today={today}
           />
         ))}
-        {open.length === 0 ? (
-          <Summary
-            art={<DoneArt />}
+        {open.length === 0 && done.length > 0 ? (
+          <Block
             title={t('receipts.done')}
-            text={t('receipts.doneText')}
-          />
+            actions={<ReceiptLink variant="secondary" />}
+          >
+            <p className="text-sm/5 text-muted-foreground">
+              {t('receipts.doneText')}
+            </p>
+          </Block>
+        ) : null}
+        {all.length === 0 ? (
+          <Summary
+            art={<ShelfArt />}
+            title={t('receipts.empty')}
+            text={t('receipts.emptyText')}
+          >
+            <ReceiptLink />
+          </Summary>
         ) : null}
         {done.map((receipt) => (
           <SortedReceipt key={receipt.id} receipt={receipt} today={today} />
@@ -75,7 +86,6 @@ export function ReceiptsPage() {
         onRetry={() => {
           void receipts.refetch()
           void overview.refetch()
-          void items.refetch()
         }}
       />
     )
@@ -95,13 +105,23 @@ function useReceiptTitle(today: string) {
     `${seller} · ${pastDayText(date, today, i18n.language)}`
 }
 
+/** What the receipt prints, and that the shop has taken it back. */
+function useRowName() {
+  const { t } = useTranslation('storage')
+  return (
+    { printed_name: printed, quantity }: StorageReceiptRowResponse,
+    name = '',
+  ) => {
+    const known = printed ?? (name || t('receipts.unnamed'))
+    return quantity < 0 ? t('receipts.refund', { name: known }) : known
+  }
+}
+
 function OpenReceipt({
   receipt,
-  items,
   today,
 }: {
   receipt: StorageReceiptResponse
-  items: StockItemResponse[]
   today: string
 }) {
   const { t, i18n } = useTranslation()
@@ -109,6 +129,7 @@ function OpenReceipt({
   const online = useOnline()
   const refresh = useRefreshStorage()
   const title = useReceiptTitle(today)
+  const nameOf = useRowName()
   const rows = receipt.rows.filter(({ state }) => state === 'open')
   const [answers, setAnswers] = useState<Record<string, RowAnswer>>(() =>
     Object.fromEntries(rows.map((row) => [row.id, offered(row)])),
@@ -126,20 +147,29 @@ function OpenReceipt({
     answers[row.id] ?? offered(row)
   const unnamed = rows.filter((row) => !isReady(answerOf(row))).length
   const describe = (row: StorageReceiptRowResponse) => {
-    const { choice, itemId, name, unit, pack } = answerOf(row)
+    const answer = answerOf(row)
+    const { choice, item, name, unit, pack } = answer
     if (choice === 'skip') return s('receipts.skip')
-    const known = items.find(({ id }) => id === itemId)
-    const kept = choice === 'known' ? (known?.unit ?? null) : unit
-    const sum = Math.round(Math.abs(row.quantity) * pack)
+    if (!isReady(answer)) return s('receipts.sayWhat')
+    const kept = choice === 'known' ? item?.unit : unit
+    const amount = kept
+      ? amountText(
+          Math.round(Math.abs(row.quantity) * pack),
+          kept,
+          s,
+          i18n.language,
+        )
+      : null
     return [
-      choice === 'known' ? known?.name : name || null,
-      kept ? amountText(sum, kept, s, i18n.language) : null,
+      choice === 'known' ? item?.name : name,
+      amount && row.quantity < 0 ? s('receipts.refunded', { amount }) : amount,
       choice === 'new' ? s('receipts.new') : null,
     ]
       .filter(Boolean)
       .join(' · ')
   }
-  const icons = { known: Check, new: PackagePlus, skip: CircleSlash }
+  const iconOf = (answer: RowAnswer) =>
+    isReady(answer) ? ICONS[answer.choice] : CircleAlert
   return (
     <Block
       rows
@@ -176,11 +206,9 @@ function OpenReceipt({
       {rows.map((row) => (
         <RowButton
           key={row.id}
-          icon={icons[answerOf(row).choice]}
-          title={
-            row.printed_name ?? (answerOf(row).name || s('receipts.unnamed'))
-          }
-          detail={`${row.quantity < 0 ? `${s('receipts.refund')} · ` : ''}${describe(row)}`}
+          icon={iconOf(answerOf(row))}
+          title={nameOf(row)}
+          detail={describe(row)}
           value={`× ${quantityText(Math.abs(row.quantity), i18n.language)}`}
           disabled={!online}
           aria-haspopup="dialog"
@@ -192,7 +220,6 @@ function OpenReceipt({
           title={editing.printed_name}
           quantity={editing.quantity}
           answer={answerOf(editing)}
-          items={items}
           onClose={() => edit(null)}
           onSave={(answer) => {
             setAnswers({ ...answers, [editing.id]: answer })
@@ -216,6 +243,7 @@ function SortedReceipt({
   const online = useOnline()
   const refresh = useRefreshStorage()
   const title = useReceiptTitle(today)
+  const nameOf = useRowName()
   const [asking, ask] = useState<StorageReceiptRowResponse | null>(null)
   const reopen = useReopenStorageReceiptRow({
     mutation: {
@@ -229,7 +257,8 @@ function SortedReceipt({
     <Block rows title={title(receipt)}>
       {receipt.rows.map((row) => {
         const content = {
-          title: row.printed_name ?? row.item_name ?? t('receipts.unnamed'),
+          icon: row.item_name ? Check : CircleSlash,
+          title: nameOf(row, row.item_name ?? undefined),
           detail: row.item_name
             ? t('receipts.added', { name: row.item_name })
             : t('receipts.skipped'),

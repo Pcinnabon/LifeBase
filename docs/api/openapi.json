@@ -21246,11 +21246,17 @@
             },
             "type": "array",
             "title": "Members"
+          },
+          "full": {
+            "type": "boolean",
+            "title": "Full",
+            "description": "No more people fit, so there is nobody to invite."
           }
         },
         "type": "object",
         "required": [
-          "members"
+          "members",
+          "full"
         ],
         "title": "HouseholdResponse"
       },
@@ -24600,6 +24606,15 @@
             "type": "array",
             "title": "Recipes",
             "default": []
+          },
+          "updates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Updates",
+            "description": "The names among them that the household has already.",
+            "default": []
           }
         },
         "type": "object",
@@ -26959,6 +26974,18 @@
             "title": "Item Id",
             "description": "An item the household has already."
           },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name",
+            "description": "What the household calls that item."
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -27006,6 +27033,7 @@
         "required": [
           "skip",
           "item_id",
+          "item_name",
           "name",
           "unit",
           "pack",

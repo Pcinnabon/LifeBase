@@ -116,7 +116,9 @@ function People() {
       actions={
         <>
           <p className="w-full text-sm/5 text-muted-foreground">
-            {s('settings.peopleText')}
+            {data.full
+              ? s('settings.full', { limit: data.members.length })
+              : s('settings.peopleText')}
           </p>
           {invite.error ? (
             <p role="alert" className="w-full text-sm text-destructive">
@@ -125,7 +127,7 @@ function People() {
           ) : null}
           <Button
             variant="secondary"
-            disabled={!online}
+            disabled={!online || data.full}
             pending={invite.isPending}
             onClick={() => invite.mutate()}
           >
@@ -196,6 +198,7 @@ function InviteReady({
           className="min-h-20 pt-7 pb-3 break-all"
           onFocus={({ target }) => target.select()}
         />
+        <p className="text-sm/5 text-muted-foreground">{t('settings.seen')}</p>
         {refused ? (
           <p role="alert" className="text-sm text-destructive">
             {t('settings.copyFailed')}

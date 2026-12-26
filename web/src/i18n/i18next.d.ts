@@ -1,5 +1,7 @@
 // Typed translation keys: a misspelled key is a type error.
 import type { resources } from './index'
+// The texts of an assistant's steps, loaded with the sections that use them.
+import type assistant from '../locales/en/assistant.json'
 // The texts of the Expenses section, loaded with its pages (src/expenses/texts.ts).
 import type expenses from '../locales/en/expenses.json'
 // The texts of the Health section, loaded with its pages (src/health/texts.ts).
@@ -17,6 +19,7 @@ declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'translation'
     resources: (typeof resources)['en'] & {
+      assistant: typeof assistant
       expenses: typeof expenses
       health: typeof health
       showcase: typeof showcase

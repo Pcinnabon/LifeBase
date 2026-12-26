@@ -80,6 +80,10 @@ export interface FakeStorage {
   meals: FakeMeal[]
   marks: FakeMark[]
   members: HouseholdMemberResponse[]
+  /** No more things fit. */
+  isFull?: boolean
+  /** No more people fit. */
+  full?: boolean
   /** What a link to somebody's storage opens; none: it does not work. */
   invite?: HouseholdInvitePreview
   /** The receipts of the last days that Expenses has to give. */
@@ -176,6 +180,7 @@ export function fakeRow(
     offer: {
       skip: false,
       item_id: null,
+      item_name: null,
       name: '',
       unit: 'pcs',
       pack: 1,
@@ -683,6 +688,8 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       case 'POST items':
         if (named((sent as StockItemCreate).name))
           return json(409, { error: { code: 'storage_name_exists' } })
+        if (data.isFull)
+          return json(409, { error: { code: 'storage_limit_reached' } })
         return json(201, details(create(sent)))
       case 'GET items *': {
         if (id === 'hint') {
@@ -885,7 +892,15 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
             return json(
               200,
               read.recipes?.length
-                ? { problem: null, recipes: read.recipes }
+                ? {
+                    problem: null,
+                    recipes: read.recipes,
+                    updates: read.recipes
+                      .map(({ name }) => name)
+                      .filter((name) =>
+                        data.recipes.some((one) => one.name === name),
+                      ),
+                  }
                 : { problem: 'foreign', recipes: [] },
             )
           } catch {
@@ -976,7 +991,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       }
 
       case 'GET household':
-        return json(200, { members: data.members })
+        return json(200, { members: data.members, full: data.full ?? false })
       case 'POST household *': {
         if (id === 'invites') {
           return json(201, {
@@ -987,7 +1002,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         const { leave } = sent as { leave: boolean }
         if (data.invite?.in_use && !leave)
           return json(409, { error: { code: 'household_in_use' } })
-        return json(200, { members: data.members })
+        return json(200, { members: data.members, full: data.full ?? false })
       }
       case 'DELETE household *':
         data.members = data.members.filter((one) => one.me)
