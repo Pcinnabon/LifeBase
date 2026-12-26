@@ -104,3 +104,9 @@ The boards are on the journey canvas under `EXP.*`, their notes in
 `9.26.html`. `frames/expenses.js` holds the way of a bank statement, `frames/expenses-more.js`
 everything around it. The card of the catalogue is `C1.expenses`, the reminders on Today are
 `H1.expenses`. The menu and the catalogue of the other boards show the section too.
+
+### Storage
+
+`storage-variants.html`: three variants of the main screen of the section Storage, on a phone and
+on a computer. The first is built, with categories instead of places. The boards for every
+state are still to be drawn from the working draft.

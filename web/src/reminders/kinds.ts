@@ -4,6 +4,9 @@ import {
   Play,
   Scale,
   Star,
+  ReceiptText,
+  ShoppingCart,
+  Timer,
   type LucideIcon,
 } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
@@ -11,6 +14,7 @@ import type { OpenReminderResponse } from '@/api/generated'
 import { ADD, UPLOAD } from '@/expenses/addresses'
 import { WeightWindow } from '@/health/WeightWindow'
 import { RateWindow, WatchingLead, WatchingRow } from '@/pages/HomeWatch'
+import { MENU, RECEIPTS, SHOPPING } from '@/storage/addresses'
 
 export interface ReminderWindowProps {
   open: boolean
@@ -48,4 +52,7 @@ export const REMINDER_KINDS: Record<string, ReminderLook | undefined> = {
   'watchlist.unrated': { icon: Star, Window: RateWindow },
   'expenses.receipts': { icon: Camera, to: ADD },
   'expenses.statement': { icon: FileUp, to: UPLOAD },
+  'storage.expiry': { icon: Timer, to: MENU },
+  'storage.receipts': { icon: ReceiptText, to: RECEIPTS },
+  'storage.low': { icon: ShoppingCart, to: SHOPPING },
 }

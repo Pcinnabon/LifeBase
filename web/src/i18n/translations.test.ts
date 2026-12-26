@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ErrorCode } from '../api/generated'
 import { baseKeys, leaves, type Tree } from '../test/translationKeys'
 import { expensesTexts } from '../expenses/texts'
+import { storageTexts } from '../storage/texts'
 import { healthTexts } from '../health/texts'
 import { watchlistTexts } from '../watchlist/texts'
 import { workoutsTexts } from '../workouts/texts'
@@ -12,6 +13,7 @@ const all = {
   en: {
     ...resources.en,
     expenses: expensesTexts.en,
+    storage: storageTexts.en,
     health: healthTexts.en,
     watchlist: watchlistTexts.en,
     workouts: workoutsTexts.en,
@@ -19,6 +21,7 @@ const all = {
   ru: {
     ...resources.ru,
     expenses: expensesTexts.ru,
+    storage: storageTexts.ru,
     health: healthTexts.ru,
     watchlist: watchlistTexts.ru,
     workouts: workoutsTexts.ru,

@@ -2,6 +2,7 @@ import {
   Activity,
   Clapperboard,
   Dumbbell,
+  Refrigerator,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
@@ -43,7 +44,15 @@ export const expenses = defineSection('expenses', {
   trial: true,
 })
 
-export const SECTIONS = [watchlist, workouts, health, expenses] as const
+export const storage = defineSection('storage', { icon: Refrigerator })
+
+export const SECTIONS = [
+  watchlist,
+  workouts,
+  health,
+  expenses,
+  storage,
+] as const
 export type Section = (typeof SECTIONS)[number]
 
 export function enabledSections(enabledIds?: readonly SectionId[]): Section[] {

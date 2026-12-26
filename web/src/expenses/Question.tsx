@@ -21,7 +21,7 @@ import { recentDayText } from './days'
 import { KindRows } from './KindRows'
 import { moneyText, monthName } from './money'
 import { PickTitle } from './PickTitle'
-import { Remember } from './Remember'
+import { Remember } from '@/components/Remember'
 import { Transfers } from './Transfers'
 
 const NAME_MAX = 200
@@ -218,7 +218,7 @@ export function Question({
         ) : null}
         {kind ? (
           <Remember
-            title={s('questions.remember')}
+            label={s('questions.remember')}
             text={s(`questions.next.${about}`, { name: question.name })}
             checked={remember}
             onChange={setRemember}

@@ -1,0 +1,696 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import i18n from '@/i18n'
+import { demoUser, fakeApi } from '@/test/fakeApi'
+import { fakeExpenses, sampleExpenses } from '@/test/fakeExpenses'
+import {
+  emptyStorage,
+  fakeItem,
+  fakeStorage,
+  sampleStorage,
+} from '@/test/fakeStorage'
+import { renderRoute } from '@/test/render'
+import { amountText, parseAmount } from './amounts'
+import { addStorageTexts, storageTexts } from './texts'
+
+afterEach(async () => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  await i18n.changeLanguage('en')
+})
+
+const member = demoUser({
+  enabled_sections: ['storage', 'expenses'],
+  completed_section_setups: ['storage', 'expenses'],
+})
+
+function open(path = '/storage', data = sampleStorage(), user = member) {
+  const storage = fakeStorage(data)
+  const expenses = fakeExpenses(sampleExpenses())
+  const calls = fakeApi(user, (call) => storage(call) ?? expenses(call))
+  const events = userEvent.setup()
+  const { router } = renderRoute(path)
+  return { calls, events, router, data }
+}
+
+const changesOf = (calls: ReturnType<typeof fakeApi>) =>
+  calls
+    .filter(({ method }) => method !== 'GET')
+    .map(({ method, path, body }) => [
+      `${method} ${path.replace('/api/v1/storage/', '')}`,
+      body,
+    ])
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const findButton = (name: string | RegExp) =>
+  screen.findByRole('button', { name })
+const heading = (name: string | RegExp) =>
+  screen.findByRole('heading', { name })
+/** A block of the page by its title. */
+const block = async (name: string) =>
+  within((await heading(name)).closest('section')!)
+
+describe('amounts', () => {
+  it('are written and read the way people do', () => {
+    addStorageTexts()
+    const t = i18n.getFixedT('en', 'storage')
+    expect(amountText(900, 'ml', t, 'en')).toBe('900 ml')
+    expect(amountText(1500, 'g', t, 'en')).toBe('1.5 kg')
+    expect(parseAmount('900', 'ml', t)).toBe(900)
+    expect(parseAmount('1,5 kg', 'g', t)).toBe(1500)
+    expect(parseAmount('0.9', 'ml', t)).toBe(900)
+    expect(parseAmount('2.5', 'pcs', t)).toBeNull()
+    expect(parseAmount('some', 'g', t)).toBeNull()
+  })
+})
+
+describe('at home', () => {
+  it('starts with what needs a look', async () => {
+    open()
+    expect(await heading('5 things')).toBeInTheDocument()
+    expect((await block('Running out')).getByText('Eggs')).toBeInTheDocument()
+    expect(screen.queryByText('Dairy and eggs')).not.toBeInTheDocument()
+  })
+
+  it('leaves what spoils to the kitchen, next to the dish of today', async () => {
+    const { events, router } = open()
+    await events.click(
+      await screen.findByRole('link', { name: /^1 spoils soon\s*Cream/ }),
+    )
+    expect(router.state.location.pathname).toBe('/storage/menu')
+    expect((await block('Eat first')).getByText('Cream')).toBeInTheDocument()
+    expect(
+      (await block('Today')).getByText('Chicken with rice'),
+    ).toBeInTheDocument()
+    await events.click(button(/^Cream/))
+    expect(
+      await screen.findByRole('dialog', { name: 'Cream' }),
+    ).toBeInTheDocument()
+  })
+
+  it('keeps everything by category on a page of its own', async () => {
+    const { events, router } = open()
+    await events.click(await screen.findByRole('link', { name: 'At home' }))
+    expect(router.state.location.pathname).toBe('/storage/stock')
+    const dairy = await block('Dairy and eggs')
+    expect(dairy.getAllByRole('button').map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Cream'),
+      expect.stringContaining('Eggs'),
+      expect.stringContaining('Milk'),
+    ])
+  })
+
+  it('takes a no for milk that has run out', async () => {
+    const { events, calls, data } = open()
+    await events.click(await findButton('Milk: No'))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Milk: No' }),
+      ).not.toBeInTheDocument(),
+    )
+    const milk = data.items.find(({ name }) => name === 'Milk')!
+    expect(changesOf(calls)).toEqual([
+      [`POST items/${milk.id}/changes`, { kind: 'set', amount: 0 }],
+    ])
+  })
+
+  it('lets the member set a minimum of their own', async () => {
+    const { events, data } = open()
+    expect(
+      await screen.findByText('500 g usually goes in 3 days'),
+    ).toBeInTheDocument()
+    const chicken = data.items.find(({ name }) => name === 'Chicken')!
+    await events.click(button('Chicken: Set'))
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'Minimum: Chicken' }),
+    )
+    // The suggestion only fills the field; typing takes its place.
+    const field = sheet.getByLabelText('Minimum, g')
+    expect(field).toHaveValue('500')
+    expect(chicken.minimum).toBeNull()
+    await events.tab()
+    while (document.activeElement !== field) await events.tab()
+    await events.keyboard('1.2 kg')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(chicken.minimum).toBe(1200))
+    await waitFor(() =>
+      expect(screen.queryByText('Set a minimum')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('does not suggest a declined minimum again', async () => {
+    const { events, data } = open()
+    await events.click(await findButton('Chicken: Set'))
+    await events.click(await findButton('No minimum needed'))
+    await waitFor(() =>
+      expect(screen.queryByText('Set a minimum')).not.toBeInTheDocument(),
+    )
+    expect(data.items.find(({ name }) => name === 'Chicken')!.minimum).toBe(0)
+  })
+
+  it('writes down what was taken and takes it back', async () => {
+    const { events, data } = open('/storage/stock')
+    await events.click(
+      (await block('Meat and fish')).getByRole('button', { name: /Chicken/ }),
+    )
+    const card = within(await screen.findByRole('dialog', { name: 'Chicken' }))
+    await events.type(card.getByLabelText('How much, g'), '0.3 kg')
+    await events.click(card.getByRole('button', { name: 'Record' }))
+    expect(await card.findByText('−300 g')).toBeInTheDocument()
+    const chicken = data.items.find(({ name }) => name === 'Chicken')!
+    expect(chicken.amount).toBe(500)
+    await events.click(
+      card.getByRole('button', { name: /^Take this back.*300 g/ }),
+    )
+    const sure = within(await screen.findByRole('alertdialog'))
+    await events.click(sure.getByRole('button', { name: 'Take this back' }))
+    await waitFor(() => expect(chicken.amount).toBe(800))
+  })
+
+  it('adds an item the way such things are kept', async () => {
+    const { events, data } = open('/storage', emptyStorage())
+    expect(await heading('What is at home?')).toBeInTheDocument()
+    await events.click(button('Add things'))
+    await events.click(await findButton(/^Type it in/))
+    const form = within(await screen.findByRole('dialog'))
+    await events.type(form.getByLabelText('Name'), 'Kefir')
+    await events.tab()
+    // The hint of the API: millilitres, dairy, six days.
+    const size = await form.findByLabelText('Volume of one, ml')
+    // Eight packages without a size say nothing yet.
+    await events.clear(form.getByLabelText('How many'))
+    await events.type(form.getByLabelText('How many'), '8')
+    expect(form.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await events.type(size, '450')
+    expect(form.getByText('3.6 l in all')).toBeInTheDocument()
+    await events.click(form.getByRole('button', { name: 'Save' }))
+    expect(await heading('1 thing')).toBeInTheDocument()
+    expect(data.items[0]).toMatchObject({
+      name: 'Kefir',
+      unit: 'ml',
+      amount: 3600,
+      pack: 450,
+      shelf_days: 6,
+    })
+    await events.click(screen.getByRole('link', { name: 'At home' }))
+    expect(await heading('Dairy and eggs')).toBeInTheDocument()
+
+    // One is taken by a press, and the next purchase starts with the same size.
+    await events.click(await findButton(/^Kefir\s*8 of 450 ml/))
+    let card = within(await screen.findByRole('dialog', { name: 'Kefir' }))
+    expect(card.getByLabelText('How much, ml')).toHaveValue('450')
+    await events.click(card.getByRole('button', { name: 'Record' }))
+    expect(await screen.findByText('7 of 450 ml')).toBeInTheDocument()
+    card = within(screen.getByRole('dialog', { name: 'Kefir' }))
+    expect(card.getByText(/^Eaten or used/)).toBeInTheDocument()
+    await events.click(card.getByRole('button', { name: 'Top up' }))
+    expect(card.getByText(/^More was bought/)).toBeInTheDocument()
+    expect(card.getByLabelText('Volume of one, ml')).toHaveValue('450')
+    await events.clear(card.getByLabelText('How many'))
+    await events.type(card.getByLabelText('How many'), '3')
+    await events.click(card.getByRole('button', { name: 'Record' }))
+    await waitFor(() => expect(data.items[0].amount).toBe(4500))
+  })
+
+  it('switches to the kitchen in the bar', async () => {
+    const { events, router } = open()
+    const parts = within(
+      await screen.findByRole('navigation', { name: 'Parts of the section' }),
+    )
+    const tabs = () =>
+      within(screen.getByRole('navigation', { name: 'Pages of the section' }))
+        .getAllByRole('link')
+        .map(({ textContent }) => textContent?.replace(/[\s\d]+$/, ''))
+    await waitFor(() =>
+      expect(tabs()).toEqual(['Overview', 'At home', 'To buy']),
+    )
+    expect(parts.getByRole('link', { current: true })).toHaveTextContent(
+      'Storage',
+    )
+    await events.click(parts.getByRole('link', { name: 'Kitchen' }))
+    expect(router.state.location.pathname).toBe('/storage/menu')
+    await waitFor(() => expect(tabs()).toEqual(['Menu', 'Recipes']))
+  })
+
+  it('offers to add what is not found', async () => {
+    const { events } = open('/storage/stock')
+    await events.type(await screen.findByLabelText('Find a product'), 'unicorn')
+    expect(await screen.findByText('Nothing found.')).toBeInTheDocument()
+    await events.click(button('Add a thing'))
+    const form = within(await screen.findByRole('dialog'))
+    expect(form.getByLabelText('Name')).toHaveValue('unicorn')
+  })
+})
+
+describe('the card of an item', () => {
+  it('has settings, and deleting under them after a question', async () => {
+    const { events, data } = open('/storage/stock')
+    await events.click(await findButton(/^Eggs/))
+    await events.click(await findButton('Edit'))
+    const form = within(await screen.findByRole('dialog', { name: 'Edit' }))
+    expect(form.getByLabelText('Name')).toHaveValue('Eggs')
+    await events.click(form.getByRole('button', { name: 'Delete' }))
+    const question = within(
+      await screen.findByRole('alertdialog', { name: 'Delete "Eggs"?' }),
+    )
+    expect(data.items.some(({ name }) => name === 'Eggs')).toBe(true)
+    await events.click(question.getByRole('button', { name: 'Delete' }))
+    await waitFor(() =>
+      expect(data.items.some(({ name }) => name === 'Eggs')).toBe(false),
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})
+
+describe('receipts', () => {
+  it('fill the storage after a look', async () => {
+    const { events, data, calls } = open('/storage/receipts')
+    expect(await heading(/^Birch/)).toBeInTheDocument()
+    // The row without a name has to be named first.
+    expect(button('All right')).toBeDisabled()
+    await events.click(button(/A product without a name/))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByRole('switch', { name: 'Remember' })).toBeChecked()
+    await events.type(sheet.getByLabelText('Name'), 'Sponges')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await events.click(await findButton('All right'))
+    expect(await heading('Every receipt is sorted out')).toBeInTheDocument()
+    const milk = data.items.find(({ name }) => name === 'Milk')!
+    expect(milk.amount).toBe(2700)
+    expect(data.items.some(({ name }) => name === 'Sponges')).toBe(true)
+    expect(changesOf(calls)).toHaveLength(1)
+    expect(data.receipts[0].rows.map(({ state }) => state)).toEqual([
+      'added',
+      'skipped',
+      'added',
+    ])
+  })
+
+  it('ask again about a sorted row', async () => {
+    const data = sampleStorage()
+    const [receipt] = data.receipts
+    receipt.open = 0
+    receipt.rows = [{ ...receipt.rows[0], state: 'added', item_name: 'Milk' }]
+    const { events } = open('/storage/receipts', data)
+    await events.click(await findButton(/Milk "Meadow"/))
+    const sure = within(await screen.findByRole('alertdialog'))
+    await events.click(sure.getByRole('button', { name: 'Ask again' }))
+    expect(await findButton('All right')).toBeEnabled()
+  })
+})
+
+describe('the shopping list', () => {
+  it('counts itself, takes a line by hand and goes into the storage', async () => {
+    const { events, data, router } = open('/storage/shopping')
+    // Six eggs are wanted, four are there: a whole pack.
+    expect(await screen.findByText('10 pcs')).toBeInTheDocument()
+    await events.type(
+      screen.getByLabelText('Food, a household item or a parcel'),
+      'Batteries{Enter}',
+    )
+    expect(await screen.findByText('Batteries')).toBeInTheDocument()
+    await events.click(screen.getByRole('checkbox', { name: /Eggs/ }))
+    expect(
+      await screen.findByRole('link', { name: 'Add a receipt' }),
+    ).toHaveAttribute('href', '/expenses/add')
+    await events.click(screen.getByRole('link', { name: 'Add a receipt' }))
+    await events.click(await screen.findByRole('link', { name: 'Back' }))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/storage/shopping'),
+    )
+    await events.click(await findButton('Put away without a receipt'))
+    await waitFor(() =>
+      expect(data.items.find(({ name }) => name === 'Eggs')!.amount).toBe(14),
+    )
+    await events.click(button(/Remove.*Batteries/))
+    expect(await heading('Nothing to buy')).toBeInTheDocument()
+  })
+
+  it('goes shelf by shelf when it is long', async () => {
+    const data = emptyStorage()
+    for (const name of ['Milk', 'Cream', 'Cheese', 'Eggs'])
+      data.items.push(fakeItem(name, { category: 'dairy', minimum: 1 }))
+    for (const name of ['Beef', 'Fish', 'Ham'])
+      data.items.push(fakeItem(name, { category: 'meat', minimum: 1 }))
+    open('/storage/shopping', data)
+    const meat = await block('Meat and fish')
+    expect(meat.getAllByRole('checkbox')).toHaveLength(3)
+  })
+})
+
+describe('the menu', () => {
+  it('plans a dish for as many as will eat', async () => {
+    const { events, data } = open('/storage/menu')
+    await events.click(await findButton('Add a dish: Tomorrow'))
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'Tomorrow' }),
+    )
+    await events.click(sheet.getByRole('button', { name: 'More portions' }))
+    await events.click(
+      await sheet.findByRole('button', { name: /Tomato soup/ }),
+    )
+    expect(await screen.findByText('Missing: Tomatoes')).toBeInTheDocument()
+    expect(data.meals[1]).toMatchObject({ date: '2026-12-26', portions: 3 })
+  })
+
+  it('takes the food out when the dish is cooked', async () => {
+    const { events, data } = open('/storage/menu')
+    await events.click(await findButton(/Chicken with rice/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.click(sheet.getByRole('button', { name: 'More portions' }))
+    await waitFor(() => expect(data.meals[0].portions).toBe(3))
+    await events.click(sheet.getByRole('button', { name: 'Cooked it' }))
+    const result = within(
+      await screen.findByRole('dialog', { name: 'Chicken with rice' }),
+    )
+    expect(
+      await result.findByText('Taken out: Chicken 600 g, Cream 150 g'),
+    ).toBeInTheDocument()
+    // Nobody measures rice.
+    await events.click(
+      within(result.getByRole('group', { name: 'Rice' })).getByRole('button', {
+        name: 'Low',
+      }),
+    )
+    await waitFor(() =>
+      expect(data.items.find(({ name }) => name === 'Rice')!.level).toBe('low'),
+    )
+  })
+})
+
+describe('recipes', () => {
+  it('are counted for the chosen number of portions', async () => {
+    const { events, data } = open('/storage/recipes')
+    await events.click(
+      await screen.findByRole('link', { name: /Chicken with rice/ }),
+    )
+    const food = await block('Ingredients')
+    expect(food.getByText('400 g')).toBeInTheDocument()
+    for (let more = 0; more < 3; more += 1)
+      await events.click(button('More portions'))
+    expect(await screen.findByText('1 kg')).toBeInTheDocument()
+    expect(await screen.findByText('missing')).toBeInTheDocument()
+    await events.click(button('Add to the menu'))
+    await waitFor(() => expect(data.meals).toHaveLength(2))
+    expect(data.meals[1].portions).toBe(5)
+  })
+
+  it('come from an assistant and are looked through', async () => {
+    const { events, data, router } = open('/storage/recipes/assistant')
+    const copied = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockResolvedValue()
+    await events.type(await screen.findByLabelText('Wishes'), 'no fish')
+    const copy = await findButton('Copy the request')
+    await waitFor(() => expect(copy).toBeEnabled())
+    await events.click(copy)
+    expect(copied.mock.calls[0][0]).toContain('Wishes: no fish')
+
+    await events.click(button('Paste the answer'))
+    await events.click(await screen.findByLabelText('Answer'))
+    await events.paste('Sorry, no.')
+    await events.click(button('Check'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('JSON')
+
+    const dish = { portions: 2, minutes: 10, text: null }
+    const recipes = [
+      { ...dish, name: 'Omelette', ingredients: [{ name: 'Eggs', amount: 4 }] },
+      { ...dish, name: 'Porridge', ingredients: [{ name: 'Oats' }] },
+    ]
+    await events.click(button('Paste the answer'))
+    await events.click(await screen.findByLabelText('Answer'))
+    await events.paste(`Here: ${JSON.stringify({ recipes })}`)
+    await events.click(button('Check'))
+    await events.click(
+      await screen.findByRole('checkbox', { name: /Porridge/ }),
+    )
+    await events.click(button('Save the recipes'))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/storage/recipes'),
+    )
+    const names = data.recipes.map(({ name }) => name)
+    expect(names).toContain('Omelette')
+    expect(names).not.toContain('Porridge')
+  })
+})
+
+describe('the household', () => {
+  it('invites by a link shown once', async () => {
+    const { events } = open('/storage/settings')
+    expect(await screen.findByText('Demo User')).toBeInTheDocument()
+    await events.click(button('Invite'))
+    expect(await screen.findByLabelText('Link')).toHaveValue(
+      `https://lifebase.example.test/storage/join/${'x'.repeat(32)}`,
+    )
+  })
+
+  it('warns before the own storage goes', async () => {
+    const data = sampleStorage()
+    data.invite = { members: ['Ann', 'Ben'], mine: false, in_use: true }
+    const { events, calls, router } = open('/storage/join/some-token', data)
+    expect(await screen.findByText(/Ann, Ben/)).toBeInTheDocument()
+    await events.click(button('Delete mine and join'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/storage'))
+    expect(changesOf(calls)).toEqual([
+      ['POST household/join', { token: 'some-token', leave: true }],
+    ])
+  })
+
+  it('says when a link does not work', async () => {
+    open('/storage/join/old')
+    expect(await heading('The link does not work')).toBeInTheDocument()
+  })
+
+  it('has categories of its own', async () => {
+    const { events, data } = open('/storage/categories')
+    await events.click(await findButton('Add a category'))
+    await events.type(await screen.findByLabelText('Name'), 'Pets')
+    await events.click(button('Save'))
+    expect(await findButton('Pets')).toBeInTheDocument()
+    expect(data.categories.at(-1)?.name).toBe('Pets')
+  })
+
+  it('forgets an answer about receipts', async () => {
+    const data = sampleStorage()
+    data.rules.push({ id: 'one', name: 'Bag', item_name: null })
+    const { events } = open('/storage/rules', data)
+    await events.click(await findButton(/Bag/))
+    await events.click(button('Forget'))
+    await waitFor(() => expect(data.rules).toEqual([]))
+  })
+})
+
+describe('Today', () => {
+  it('leads to the section with what matters now, in Russian too', async () => {
+    await i18n.changeLanguage('ru')
+    const { events, router } = open('/', sampleStorage(), {
+      ...member,
+      locale: 'ru',
+    })
+    const links = await screen.findAllByRole('link', {
+      name: new RegExp(i18n.t('sections.storage.title')),
+    })
+    await events.click(links[0])
+    expect(router.state.location.pathname).toBe('/storage')
+    expect(
+      await screen.findByRole('button', {
+        name: storageTexts.ru.home.addMany,
+      }),
+    ).toBeInTheDocument()
+  })
+})
+
+/** What the camera sees, look by look, and what a photo has. */
+const frames: (string | null)[] = []
+const photo = vi.hoisted(() => ({ code: null as string | null }))
+vi.mock('./scanCode', () => ({
+  scanFrame: () => frames.shift() ?? null,
+  scanPhoto: async () => photo.code,
+}))
+
+/** A camera of the browser, which jsdom does not have. */
+function fakeCamera(answer: () => Promise<MediaStream>) {
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, {
+      mediaDevices: { value: { getUserMedia: answer } },
+    }),
+  )
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+}
+
+const MILK = '4870000000012'
+const NEW = '4870000000029'
+
+describe('bar codes', () => {
+  const stop = vi.fn<() => void>()
+  const working = async () => {
+    const track = Object.assign(new EventTarget(), { stop })
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: only the tracks are used
+    return { getTracks: () => [track] } as unknown as MediaStream
+  }
+  afterEach(() => {
+    frames.length = 0
+    photo.code = null
+    stop.mockClear()
+    sessionStorage.clear()
+  })
+  const typeCode = async (
+    events: ReturnType<typeof userEvent.setup>,
+    code: string,
+  ) => {
+    const type = screen.queryByRole('button', { name: 'Type the digits' })
+    if (type) await events.click(type)
+    await events.type(
+      screen.getByLabelText('Digits under the bar code'),
+      `${code}{Enter}`,
+    )
+  }
+
+  it('come from the camera one after another and go to storage at once', async () => {
+    fakeCamera(working)
+    // One look is not enough, and the same package in sight is not two.
+    frames.push(MILK, MILK, MILK, NEW, null, NEW, NEW)
+    const { events, calls, data, router } = open('/storage')
+    await events.click(await findButton('Add things'))
+    expect(screen.getByText(/Do not add them again/)).toBeInTheDocument()
+    await events.click(await screen.findByRole('link', { name: /^Scan bar/ }))
+    expect(await findButton(/^Milk\s*900 ml/)).toBeInTheDocument()
+    expect(await findButton(/^Unknown bar code/)).toBeInTheDocument()
+    await events.click(button('Milk: more'))
+    expect(button(/^Milk\s*2 of 900 ml\s*1.8 l/)).toBeInTheDocument()
+
+    // Nobody knows the other one yet: the member says what it is.
+    await events.click(button(/^Unknown bar code/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.type(sheet.getByLabelText('Name'), 'Tea')
+    await events.click(sheet.getByRole('button', { name: 'Pieces' }))
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(await findButton('Tea: more')).toBeInTheDocument()
+
+    await events.click(button('Add to storage: 2'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/storage'))
+    await waitFor(() => expect(stop).toHaveBeenCalled())
+    const amountOf = (name: string) =>
+      data.items.find((one) => one.name === name)
+    expect(amountOf('Milk')?.amount).toBe(2700)
+    expect(amountOf('Tea')?.barcodes[0].code).toBe(NEW)
+    expect(changesOf(calls).at(-1)![0]).toBe('POST scans')
+    expect(sessionStorage).toHaveLength(0)
+  })
+
+  it('do not add again what a receipt has brought', async () => {
+    const data = sampleStorage()
+    const milk = data.items.find(({ name }) => name === 'Milk')!
+    data.received = { [milk.id]: 900 }
+    const { events } = open('/storage/scan', data)
+    // Without a camera the digits still work.
+    expect(await screen.findByText(/camera did not open/)).toBeInTheDocument()
+    await typeCode(events, MILK)
+    expect(
+      await screen.findByText(/900 ml already added by a receipt/),
+    ).toBeInTheDocument()
+    expect(button('Add to storage: 0')).toBeDisabled()
+    await events.click(button('Milk: more'))
+    await events.click(button('Add to storage: 1'))
+    await waitFor(() => expect(milk.amount).toBe(1800))
+  })
+
+  it('take an exact amount and a date', async () => {
+    const { events, calls } = open('/storage/scan')
+    await screen.findByText(/camera did not open/)
+    await typeCode(events, MILK)
+    await events.click(await findButton(/^Milk\s*900 ml/))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Milk' }))
+    const field = sheet.getByLabelText('Volume of one, ml')
+    await events.clear(field)
+    await events.type(field, '500')
+    await events.type(sheet.getByLabelText('Good until'), '2026-12-30')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await events.click(await findButton('Add to storage: 1'))
+    await waitFor(() =>
+      expect(changesOf(calls).at(-1)).toEqual([
+        'POST scans',
+        {
+          lines: [
+            expect.objectContaining({
+              amount: 500,
+              pack: 500,
+              expires_on: '2026-12-30',
+            }),
+          ],
+        },
+      ]),
+    )
+  })
+
+  it('refuse what is not a code of goods', async () => {
+    const { events } = open('/storage/scan')
+    await screen.findByText(/camera did not open/)
+    await typeCode(events, '123')
+    expect(
+      await screen.findByText(/not the bar code of goods/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Scanned')).not.toBeInTheDocument()
+  })
+
+  it('give way to a receipt when its code comes into sight', async () => {
+    fakeCamera(working)
+    frames.push('https://receipt.example.test/?i=1')
+    const { events, router } = open('/storage/scan')
+    await events.click(
+      await screen.findByRole('link', { name: 'Add a receipt' }),
+    )
+    expect(router.state.location.pathname).toBe('/expenses/add')
+    expect(router.state.location.state).toEqual({
+      from: '/storage/scan',
+      receipt: 'https://receipt.example.test/?i=1',
+    })
+    expect(
+      await screen.findByDisplayValue('https://receipt.example.test/?i=1'),
+    ).toBeInTheDocument()
+  })
+
+  it('are read in a photo when the camera is closed', async () => {
+    fakeCamera(() => Promise.reject(new DOMException('no', 'NotAllowedError')))
+    const { events } = open('/storage/scan')
+    expect(
+      await screen.findByText(/may not use the camera/),
+    ).toBeInTheDocument()
+    const file = screen.getByLabelText('Photo of the bar code')
+    await events.upload(file, new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
+    expect(await screen.findByText(/^No code can be seen/)).toBeInTheDocument()
+    photo.code = MILK
+    await events.upload(file, new File(['x'], 'b.jpg', { type: 'image/jpeg' }))
+    expect(await findButton('Milk: more')).toBeInTheDocument()
+    expect(screen.queryByText(/^No code can be seen/)).not.toBeInTheDocument()
+  })
+
+  it('are linked and unlinked from the card of an item', async () => {
+    const { events, data, router } = open('/storage/stock')
+    const eggs = data.items.find(({ name }) => name === 'Eggs')!
+    await events.click(await findButton(/^Eggs/))
+    await events.click(
+      await screen.findByRole('link', { name: 'Link a bar code' }),
+    )
+    expect(
+      await screen.findByText(/will know "Eggs" by it/),
+    ).toBeInTheDocument()
+    await screen.findByText(/camera did not open/)
+    await typeCode(events, NEW)
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByLabelText(/^How much is in one package/)).toHaveValue(
+      '10',
+    )
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/storage/stock'),
+    )
+    expect(eggs.barcodes).toEqual([
+      { id: expect.any(String), code: NEW, pack: 10 },
+    ])
+    await events.click(await findButton(/^Eggs/))
+    await events.click(await findButton(`Remove the bar code: ${NEW}`))
+    await waitFor(() => expect(eggs.barcodes).toEqual([]))
+  })
+})

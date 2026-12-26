@@ -1,4 +1,4 @@
-import { expenses, health, watchlist, workouts } from '@/sections'
+import { expenses, health, storage, watchlist, workouts } from '@/sections'
 import { lazy } from 'react'
 import {
   createBrowserRouter,
@@ -52,6 +52,15 @@ function healthPage(name: keyof typeof import('@/health/pages')) {
 function expensesPage(name: keyof typeof import('@/expenses/pages')) {
   const Page = lazy(async () => {
     const pages = await loadPages(import('@/expenses/pages'))
+    return { default: pages[name] }
+  })
+  return <Page />
+}
+
+/** A page of Storage, loaded the same way. */
+function storagePage(name: keyof typeof import('@/storage/pages')) {
+  const Page = lazy(async () => {
+    const pages = await loadPages(import('@/storage/pages'))
     return { default: pages[name] }
   })
   return <Page />
@@ -213,6 +222,36 @@ const pages: RouteObject[] = [
               { path: 'categories', element: expensesPage('CategoriesPage') },
               { path: 'rules', element: expensesPage('RulesPage') },
               { path: 'reminders', element: expensesPage('RemindersPage') },
+            ],
+          },
+          {
+            path: storage.path,
+            element: (
+              <SectionFrame
+                section={storage}
+                shape="rows"
+                className="max-w-260 md:px-8"
+              />
+            ),
+            errorElement: <SectionFailed section={storage} />,
+            children: [
+              { index: true, element: storagePage('OverviewPage') },
+              { path: 'stock', element: storagePage('StockPage') },
+              { path: 'scan', element: storagePage('ScanPage') },
+              { path: 'receipts', element: storagePage('ReceiptsPage') },
+              { path: 'shopping', element: storagePage('ShoppingPage') },
+              { path: 'menu', element: storagePage('MenuPage') },
+              { path: 'recipes', element: storagePage('RecipesPage') },
+              {
+                path: 'recipes/assistant',
+                element: storagePage('AssistantPage'),
+              },
+              { path: 'recipes/:recipeId', element: storagePage('RecipePage') },
+              { path: 'settings', element: storagePage('SettingsPage') },
+              { path: 'categories', element: storagePage('CategoriesPage') },
+              { path: 'reminders', element: storagePage('RemindersPage') },
+              { path: 'rules', element: storagePage('RulesPage') },
+              { path: 'join/:token', element: storagePage('JoinPage') },
             ],
           },
         ],

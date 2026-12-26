@@ -22,6 +22,7 @@ from app.services.expenses.learning import answer, learn, rules_of, settle
 from app.services.expenses.ofd import ParsedReceipt, ReceiptLink
 from app.services.expenses.products import codes_of, product_of
 from app.services.profile import open_section
+from app.services.storage.receipts import receipt_added
 
 NEAR = timedelta(days=3)
 
@@ -180,6 +181,8 @@ def add_receipt(
             )
         )
     session.flush()
+    # The section Storage takes in what was bought.
+    receipt_added(session, user, receipt)
     return receipt
 
 

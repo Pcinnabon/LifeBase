@@ -38,7 +38,7 @@
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		# The camera reads the QR code of a receipt; only our own pages may ask for it.
+		# The camera reads the QR code of a receipt and bar codes; only our own pages may ask for it.
 		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
 		-Server
 	}

@@ -133,6 +133,32 @@
         "last": "The last one was uploaded {{day}}",
         "none": "No statements yet"
       }
+    },
+    "storage": {
+      "expiry": {
+        "name": "Good until",
+        "title": "Eat first",
+        "action": "See what to cook",
+        "due": "Good until {{day}}"
+      },
+      "receipts": {
+        "name": "Purchases of receipts",
+        "title": "Say what you bought",
+        "action": "Sort out",
+        "count_one": "{{count}} purchase of a receipt",
+        "count_other": "{{count}} purchases of receipts",
+        "rule": "While there are purchases to sort out",
+        "about": "It comes while I do not know what a receipt has. Answer, and it leaves by itself."
+      },
+      "low": {
+        "name": "Running out",
+        "title": "Time to go shopping",
+        "action": "Shopping list",
+        "count_one": "{{count}} product is running out",
+        "count_other": "{{count}} products are running out",
+        "rule": "While something is running out",
+        "about": "It comes while there is less of something than its minimum. Buy more, and it leaves by itself."
+      }
     }
   }
 }

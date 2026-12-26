@@ -21,6 +21,10 @@
   --color-on-expenses: var(--on-expenses);
   --color-expenses-container: var(--expenses-container);
   --color-on-expenses-container: var(--on-expenses-container);
+  --color-storage: var(--storage);
+  --color-on-storage: var(--on-storage);
+  --color-storage-container: var(--storage-container);
+  --color-on-storage-container: var(--on-storage-container);
   --color-rating-1: var(--rating-1);
   --color-on-rating-1: var(--on-rating-1);
   --color-rating-1-container: var(--rating-1-container);
@@ -143,6 +147,10 @@
   --on-expenses: #FFFFFF;
   --expenses-container: #F1E6FF;
   --on-expenses-container: #6A2BB3;
+  --storage: #B04A00;
+  --on-storage: #FFFFFF;
+  --storage-container: #FFECE0;
+  --on-storage-container: #8F3D00;
   --rating-1: #6B6F78;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #ECEDF0;
@@ -249,6 +257,10 @@
   --on-expenses: #FFFFFF;
   --expenses-container: #2F1D47;
   --on-expenses-container: #D0ABFF;
+  --storage: #B85410;
+  --on-storage: #FFFFFF;
+  --storage-container: #42210A;
+  --on-storage-container: #FFB37A;
   --rating-1: #70747E;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #2A2D33;
@@ -346,4 +358,11 @@
   --on-tone: var(--on-expenses);
   --tone-container: var(--expenses-container);
   --on-tone-container: var(--on-expenses-container);
+}
+
+[data-section='storage'] {
+  --tone: var(--storage);
+  --on-tone: var(--on-storage);
+  --tone-container: var(--storage-container);
+  --on-tone-container: var(--on-storage-container);
 }

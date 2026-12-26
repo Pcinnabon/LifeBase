@@ -1,0 +1,547 @@
+"""The section Storage through the API. Amounts are whole numbers in the unit of the item:
+pieces, grams or millilitres."""
+
+import uuid
+from datetime import date as Date
+from datetime import datetime
+from enum import StrEnum
+from typing import Annotated, Self
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.models.storage import (
+    CATEGORY_NAME_MAX_LENGTH,
+    RECIPE_NAME_MAX_LENGTH,
+    RECIPE_TEXT_MAX_LENGTH,
+    STOCK_NAME_MAX_LENGTH,
+    MovementReason,
+    ReceiptRowState,
+    StockLevel,
+    StockUnit,
+)
+from app.schemas.pagination import PageInfo
+from app.services.profile import DefaultAvatar
+from app.services.storage.assistant_recipes import (
+    MAX_AMOUNT,
+    MAX_INGREDIENTS,
+    MAX_PORTIONS,
+    MAX_RECIPES,
+)
+from app.services.storage.shopping import ShoppingReason
+
+ItemName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=STOCK_NAME_MAX_LENGTH)
+]
+CategoryName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=CATEGORY_NAME_MAX_LENGTH)
+]
+RecipeName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=RECIPE_NAME_MAX_LENGTH)
+]
+RecipeText = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=RECIPE_TEXT_MAX_LENGTH)
+]
+Amount = Annotated[int, Field(ge=0, le=MAX_AMOUNT)]
+PositiveAmount = Annotated[int, Field(gt=0, le=MAX_AMOUNT)]
+Portions = Annotated[int, Field(ge=1, le=MAX_PORTIONS)]
+Minutes = Annotated[int, Field(ge=1, le=1440)]
+ShelfDays = Annotated[int, Field(ge=1, le=3650)]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---- Categories ----
+
+
+class StorageCategoryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    code: str | None = Field(description="Of the starting set: clients translate it.")
+    name: str | None = Field(description="The household's own name; it goes before the code's.")
+
+
+class StorageCategoryList(BaseModel):
+    items: list[StorageCategoryResponse]
+
+
+class StorageCategoryCreate(Strict):
+    name: CategoryName
+
+
+class StorageCategoryUpdate(Strict):
+    name: CategoryName
+
+
+# ---- What is at home ----
+
+
+class StockLot(BaseModel):
+    expires_on: Date
+    amount: int | None
+
+
+class StockPackages(BaseModel):
+    count: int = Field(description="Whole ones; what is over is an open one.")
+    size: int
+
+
+class StockItemResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    category_id: uuid.UUID | None
+    unit: StockUnit | None = Field(description="Null: it has a level instead of an amount.")
+    amount: int | None
+    level: StockLevel | None = Field(description="Null: nobody has said yet.")
+    minimum: int | None = Field(description="Below it the item goes to the shopping list.")
+    pack: int | None = Field(description="The usual package.")
+    shelf_days: int | None = Field(description="How long it stays good; null: does not spoil.")
+    packages: StockPackages | None = Field(
+        description="What is left, when it all came in packages of one size and there are several."
+    )
+    at_home: bool
+    low: bool = Field(description="On the shopping list by itself.")
+    expires_on: Date | None = Field(description="The first part of it is good until this day.")
+    days_left: int | None = Field(description="How long it lasts at the usual speed.")
+    doubtful: bool = Field(
+        description="By the usual speed it has probably run out: worth asking the member."
+    )
+    offered_minimum: int | None = Field(description="A minimum by the history of purchases.")
+
+
+class StockItemPage(PageInfo):
+    items: list[StockItemResponse]
+
+
+class StockMovementResponse(BaseModel):
+    id: uuid.UUID
+    date: Date
+    delta: int | None
+    level: StockLevel | None
+    reason: MovementReason
+    expires_on: Date | None
+    member: str | None = Field(description="Who did it.")
+    meal: str | None = Field(description="What was cooked.")
+
+
+class StockBarcode(BaseModel):
+    id: uuid.UUID
+    code: str = Field(description="The digits under the bars.")
+    pack: int = Field(description="How much of the item one package is.")
+
+
+class StockItemDetails(StockItemResponse):
+    lots: list[StockLot] = Field(description="What is left by the day it spoils.")
+    history: list[StockMovementResponse] = Field(description="The latest 50, newest first.")
+    names: list[str] = Field(description="What the shops call it.")
+    barcodes: list[StockBarcode]
+
+
+class StockItemCreate(Strict):
+    name: ItemName
+    unit: StockUnit | None = StockUnit.PIECE
+    category_id: uuid.UUID | None = None
+    minimum: Amount | None = Field(default=None, description="Zero: do not offer one.")
+    pack: PositiveAmount | None = None
+    shelf_days: ShelfDays | None = None
+    # What is there now.
+    amount: Amount | None = None
+    level: StockLevel | None = None
+    expires_on: Date | None = None
+
+
+class StockItemUpdate(Strict):
+    """Only the fields sent change; null empties a field, except the name."""
+
+    name: ItemName | None = None
+    unit: StockUnit | None = None
+    category_id: uuid.UUID | None = None
+    minimum: Amount | None = Field(default=None, description="Zero: do not offer one.")
+    pack: PositiveAmount | None = None
+    shelf_days: ShelfDays | None = None
+
+
+class StockChangeKind(StrEnum):
+    # More has come.
+    ADD = "add"
+    # Some is gone.
+    TAKE = "take"
+    # There is exactly this much, whatever the journal says.
+    SET = "set"
+
+
+class StockChange(Strict):
+    kind: StockChangeKind
+    amount: Amount | None = None
+    level: StockLevel | None = None
+    expires_on: Date | None = Field(default=None, description="Of what has come.")
+    pack: PositiveAmount | None = Field(
+        default=None, description="The size of one package of what has come; the item keeps it."
+    )
+
+
+class StockMovementUpdate(Strict):
+    expires_on: Date | None
+
+
+# ---- From receipts ----
+
+
+class StorageReceiptOffer(BaseModel):
+    """What the row probably is."""
+
+    skip: bool = Field(description="Not for the storage: a bag, a delivery.")
+    item_id: uuid.UUID | None = Field(description="An item the household has already.")
+    name: str
+    unit: StockUnit | None
+    pack: int = Field(description="How much one unit of the receipt is.")
+    category_id: uuid.UUID | None
+    shelf_days: int | None
+
+
+class StorageReceiptRowResponse(BaseModel):
+    id: uuid.UUID
+    printed_name: str | None = Field(description="Null: the receipt has only a code.")
+    quantity: float = Field(description="Negative for a refund.")
+    state: ReceiptRowState
+    # Of an added row.
+    item_name: str | None
+    offer: StorageReceiptOffer | None = Field(description="For an open row.")
+
+
+class StorageReceiptResponse(BaseModel):
+    id: uuid.UUID
+    date: Date
+    seller: str
+    open: int
+    rows: list[StorageReceiptRowResponse]
+
+
+class StorageReceiptPage(PageInfo):
+    items: list[StorageReceiptResponse]
+
+
+class StorageReceiptAnswer(Strict):
+    """`skip`, an item of the household, or a new item."""
+
+    row_id: uuid.UUID
+    skip: bool = False
+    item_id: uuid.UUID | None = None
+    item: StockItemCreate | None = None
+    pack: PositiveAmount = 1
+    remember: bool = Field(default=True, description="Answer the next receipts the same way.")
+
+    @model_validator(mode="after")
+    def _one_answer(self) -> Self:
+        if sum((self.skip, self.item_id is not None, self.item is not None)) != 1:
+            raise ValueError("Give one of skip, item_id and item")
+        return self
+
+
+class StorageReceiptAnswers(Strict):
+    rows: list[StorageReceiptAnswer] = Field(min_length=1, max_length=500)
+
+
+class StorageReceiptsImport(Strict):
+    days: int = Field(default=7, ge=1, le=60)
+
+
+class StorageReceiptsImported(BaseModel):
+    receipts: int
+    open: int = Field(description="Rows that wait for an answer.")
+
+
+# ---- Bar codes ----
+
+
+class StockBarcodeFound(BaseModel):
+    """What a scanned code is; without an item the household does not know it yet."""
+
+    code: str
+    item: StockItemResponse | None
+    pack: int
+    weight: int | None = Field(description="Grams, for what a shop has weighed itself.")
+    name: str | None = Field(description="What the member's receipts call it.")
+    received: int | None = Field(
+        description="How much of the item receipts have brought in the last days: scanning it "
+        "again would count it twice."
+    )
+    received_on: Date | None
+
+
+class StockBarcodeLink(Strict):
+    item_id: uuid.UUID
+    pack: PositiveAmount = 1
+
+
+class StockScanLine(Strict):
+    item_id: uuid.UUID
+    amount: PositiveAmount | None = Field(default=None, description="Null for a level.")
+    pack: PositiveAmount | None = Field(default=None, description="The size of one package.")
+    expires_on: Date | None = Field(default=None, description="Of what has come.")
+
+
+class StockScans(Strict):
+    lines: list[StockScanLine] = Field(min_length=1, max_length=200)
+
+
+class StockScanned(BaseModel):
+    items: int
+
+
+# ---- What is remembered ----
+
+
+class StorageRuleResponse(BaseModel):
+    id: uuid.UUID
+    name: str = Field(description="As a receipt prints it.")
+    item_name: str | None = Field(description="Null: never goes to the storage.")
+
+
+class StorageRulePage(PageInfo):
+    items: list[StorageRuleResponse]
+
+
+# ---- Shopping ----
+
+
+class ShoppingLineResponse(BaseModel):
+    row_id: uuid.UUID | None
+    item_id: uuid.UUID | None = Field(description="Null: not kept in the storage.")
+    name: str
+    amount: int | None
+    unit: StockUnit | None
+    pack: int | None
+    category_id: uuid.UUID | None
+    reason: ShoppingReason
+    meal: str | None = Field(description="The first dish that needs it.")
+    need_by: Date | None
+    checked: bool
+
+
+class ShoppingList(BaseModel):
+    today: Date
+    items: list[ShoppingLineResponse]
+
+
+class ShoppingAdd(Strict):
+    """An item of the household, or anything in words."""
+
+    item_id: uuid.UUID | None = None
+    text: ItemName | None = None
+    amount: PositiveAmount | None = None
+
+    @model_validator(mode="after")
+    def _one_thing(self) -> Self:
+        if (self.item_id is None) == (self.text is None):
+            raise ValueError("Give either item_id or text")
+        return self
+
+
+class ShoppingState(StrEnum):
+    OPEN = "open"
+    # In the cart.
+    CHECKED = "checked"
+    # Not now: back when the item moves.
+    REMOVED = "removed"
+
+
+class ShoppingMark(Strict):
+    item_id: uuid.UUID | None = None
+    row_id: uuid.UUID | None = None
+    state: ShoppingState | None = None
+    amount: PositiveAmount | None = None
+
+    @model_validator(mode="after")
+    def _one_row(self) -> Self:
+        if (self.item_id is None) == (self.row_id is None):
+            raise ValueError("Give either item_id or row_id")
+        return self
+
+
+class ShoppingFinished(BaseModel):
+    added: int
+
+
+# ---- Recipes and the menu ----
+
+
+class IngredientData(Strict):
+    name: ItemName
+    amount: PositiveAmount | None = Field(default=None, description="For all the portions.")
+    unit: StockUnit | None = None
+    optional: bool = False
+
+
+class RecipeData(Strict):
+    name: RecipeName
+    portions: Portions
+    minutes: Minutes | None = None
+    text: RecipeText | None = None
+    ingredients: list[IngredientData] = Field(max_length=MAX_INGREDIENTS)
+
+
+class IngredientResponse(BaseModel):
+    item_id: uuid.UUID
+    name: str
+    amount: int | None
+    unit: StockUnit | None
+    optional: bool
+    missing: bool = Field(description="Too little at home for these portions.")
+    soon: bool = Field(description="Spoils soon.")
+
+
+class RecipeResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    portions: int
+    minutes: int | None
+    text: str | None
+    ingredients: list[IngredientResponse]
+    missing: int
+    soon: int
+
+
+class RecipePage(PageInfo):
+    items: list[RecipeResponse]
+
+
+class RecipesRequest(BaseModel):
+    text: str
+
+
+class RecipesText(Strict):
+    text: str = Field(min_length=1, max_length=1_000_000)
+
+
+class RecipesProblem(StrEnum):
+    NO_JSON = "no_json"
+    CUT = "cut"
+    BROKEN = "broken"
+    # JSON without recipes.
+    FOREIGN = "foreign"
+    TOO_MANY = "too_many"
+
+
+class RecipesCheck(BaseModel):
+    problem: RecipesProblem | None = None
+    near: str | None = None
+    line: int | None = None
+    recipes: list[RecipeData] = []
+
+
+class RecipesCreate(Strict):
+    recipes: list[RecipeData] = Field(min_length=1, max_length=MAX_RECIPES)
+
+
+class RecipesAdded(BaseModel):
+    added: int
+
+
+class MealResponse(BaseModel):
+    id: uuid.UUID
+    date: Date
+    recipe_id: uuid.UUID
+    name: str
+    minutes: int | None
+    portions: int
+    cooked: bool
+    missing: list[str] = Field(description="What there is too little of for this dish.")
+
+
+class MealList(BaseModel):
+    today: Date
+    portions: int = Field(description="As many as the last time, to start with.")
+    items: list[MealResponse]
+
+
+class MealCreate(Strict):
+    recipe_id: uuid.UUID
+    date: Date
+    portions: Portions | None = Field(
+        default=None, description="By default as many as the last time."
+    )
+
+
+class MealUpdate(Strict):
+    date: Date | None = None
+    portions: Portions | None = None
+
+
+class MealTaken(BaseModel):
+    name: str
+    amount: int
+    unit: StockUnit
+
+
+class MealAsked(BaseModel):
+    item_id: uuid.UUID
+    name: str
+
+
+class MealCooked(BaseModel):
+    meal: MealResponse
+    taken: list[MealTaken] = Field(description="What went out of the storage.")
+    asked: list[MealAsked] = Field(description="Has a level: is there still enough?")
+
+
+# ---- The household ----
+
+
+class HouseholdMemberResponse(BaseModel):
+    """Never the email."""
+
+    display_name: str
+    username: str
+    default_avatar: DefaultAvatar | None
+    avatar_url: str | None
+    me: bool
+
+
+class HouseholdResponse(BaseModel):
+    members: list[HouseholdMemberResponse]
+
+
+class HouseholdInviteResponse(BaseModel):
+    url: str = Field(description="Works once; shown only now.")
+    expires_at: datetime
+
+
+class HouseholdInvitePreview(BaseModel):
+    members: list[str] = Field(description="Who is in the household.")
+    mine: bool = Field(description="The person is in it already.")
+    in_use: bool = Field(description="Joining drops what the person keeps now.")
+
+
+class HouseholdJoin(Strict):
+    token: str = Field(min_length=20, max_length=100)
+    leave: bool = Field(default=False, description="Drop what I keep now.")
+
+
+# ---- The overview ----
+
+
+class StorageOverview(BaseModel):
+    today: Date
+    at_home: int = Field(description="How many things there are.")
+    soon: list[StockItemResponse] = Field(description="Spoils within three days, or has.")
+    low: list[StockItemResponse]
+    doubtful: list[StockItemResponse] = Field(description="At most three questions at a time.")
+    offers: list[StockItemResponse] = Field(
+        description="By the history a minimum would help: the member confirms or declines it."
+    )
+    to_buy: int
+    receipts: int = Field(description="The member's receipts with open rows.")
+    receipt_rows: int
+    members: int
+    empty: bool = Field(description="Nothing has been kept here yet.")
+
+
+class StorageIngredientHint(BaseModel):
+    """What is usual for a thing with this name."""
+
+    unit: StockUnit | None
+    category_id: uuid.UUID | None
+    shelf_days: int | None

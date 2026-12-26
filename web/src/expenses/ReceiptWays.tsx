@@ -16,6 +16,16 @@ import { ReceiptSheet, type ReceiptStep } from './ReceiptSheet'
 import { TransactionSheet } from './TransactionSheet'
 import { useRefreshExpenses } from './useRefreshExpenses'
 
+/** The scanner of Storage passes on the link of a receipt it has met. */
+function receiptOf(state: unknown): string {
+  return typeof state === 'object' &&
+    state !== null &&
+    'receipt' in state &&
+    typeof state.receipt === 'string'
+    ? state.receipt
+    : ''
+}
+
 /** The ways to add a receipt. What comes of it is never shown here: a receipt that is in
  * says so in a message, one that is not explains itself in the window. */
 export function ReceiptWays({ today }: { today: string }) {
@@ -26,8 +36,8 @@ export function ReceiptWays({ today }: { today: string }) {
   const location = useLocation()
   const refresh = useRefreshExpenses()
   const file = useRef<HTMLInputElement>(null)
-  const [step, setStep] = useState<ReceiptStep | null>(null)
-  const [link, setLink] = useState('')
+  const [link, setLink] = useState(() => receiptOf(location.state))
+  const [step, setStep] = useState<ReceiptStep | null>(link ? 'link' : null)
   // The purchase of a receipt that has just been added.
   const [opened, setOpened] = useState<string | null>(null)
   // The member can leave the page before the operator answers.

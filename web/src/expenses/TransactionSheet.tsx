@@ -18,6 +18,7 @@ import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
 import { NoteField } from '@/components/NoteField'
 import { Skeleton } from '@/components/Skeleton'
+import { Remember } from '@/components/Remember'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,7 +44,6 @@ import { KindRows } from './KindRows'
 import { moneyText } from './money'
 import { PastDialog } from './PastDialog'
 import { PickTitle } from './PickTitle'
-import { Remember } from './Remember'
 import { useMoneyInput } from './useMoneyInput'
 import { useRefreshExpenses } from './useRefreshExpenses'
 import { useSuggestions } from './useSuggestions'
@@ -320,6 +320,7 @@ function Form({
         )}
         {isRuled && (!receipt || review) ? (
           <Remember
+            label={s('fields.remember')}
             text={s(`sheet.remember.${aboutOf(key)}`)}
             checked={remember}
             onChange={setRemember}

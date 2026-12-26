@@ -42,6 +42,11 @@
       "title": "Expenses",
       "summary": "Statements, receipts and limits",
       "disabled": "Your transactions, receipts and answers will be kept."
+    },
+    "storage": {
+      "title": "Home and kitchen",
+      "summary": "Food at home, shopping, menu and recipes",
+      "disabled": "Your food, recipes and answers are kept."
     }
   },
   "invite": {
@@ -179,7 +184,7 @@
     },
     "collected": {
       "title": "What we store",
-      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, the invitations you create and your answers to them.\n\nIn Expenses, if you use it: the transactions of the statements you upload (date, sum, shop or name of the recipient, the last 4 digits of the card), the expenses you write down, the products of your receipts, the templates of your banks, your categories and answers. The statement file, its password and the lines that could not be read are not kept. LifeBase does not send statements or receipts to AI assistants: if you decide to use one, you give it the files yourself, under the terms of that service.\n\nWho invited whom: whose link you joined LifeBase by.\n\nFeedback you send from the profile: its text and photos (without the place and other hidden data of the photo file), the LifeBase version and your device details: browser, system, model, screen size and whether the app is installed.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
+      "text": "From Google, when you sign in: your email address, name and Google account identifier. We do not receive your Google password or profile photo and get no access to your mail, contacts or any other Google data.\n\nWhat you enter: your display name, username, language, theme and avatar (a picture you upload or a built-in one), the sections you use and their content, such as watchlists with their entries, notes, labels and ratings, the invitations you create and your answers to them.\n\nIn Expenses, if you use it: the transactions of the statements you upload (date, sum, shop or name of the recipient, the last 4 digits of the card), the expenses you write down, the products of your receipts, the templates of your banks, your categories and answers. The statement file, its password and the lines that could not be read are not kept. LifeBase does not send statements or receipts to AI assistants: if you decide to use one, you give it the files yourself, under the terms of that service.\n\nIn Home and kitchen, if you use it: what is at home and how it changed, recipes, the menu, the shopping list and who shares them with you.\n\nWho invited whom: whose link you joined LifeBase by.\n\nFeedback you send from the profile: its text and photos (without the place and other hidden data of the photo file), the LifeBase version and your device details: browser, system, model, screen size and whether the app is installed.\n\nTechnical data: your sign-in sessions (when they started and end, website or app); the server's request logs with your IP address, the address requested and the time; short-lived request counters that keep your IP address only as an irreversible code."
     },
     "purposes": {
       "title": "Why, and on what basis",
@@ -187,7 +192,7 @@
     },
     "visible": {
       "title": "Who can see what",
-      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name, username and avatar on the invitation; whoever holds a link you sent sees your username even before signing in.\n\nAny member of LifeBase who enters your exact username sees your name, username and avatar, and can invite you to their watchlist. There are no hints or lists of members. People you share a watchlist with, and you and the person whose link brought one of you here, see each other without a search; the person who invited you also sees the day you joined.\n\nFeedback is read only by the operator, who may use an AI assistant to work on it. It carries your display name, username, language and theme, never your email address or anything from your sections.\n\nYour personal sections, such as workouts and expenses, are visible only to you."
+      "text": "Nobody else ever sees your email address. Members of a watchlist you belong to see your display name, username, avatar, role and your ratings in that watchlist; the entries, statuses, notes and labels of a shared watchlist belong to all its members. A person you invite sees your name, username and avatar on the invitation; whoever holds a link you sent sees your username even before signing in.\n\nAny member of LifeBase who enters your exact username sees your name, username and avatar, and can invite you to their watchlist. There are no hints or lists of members. People you share a watchlist with, and you and the person whose link brought one of you here, see each other without a search; the person who invited you also sees the day you joined.\n\nThe people of your household see everything in Home and kitchen, with your name beside your changes; your receipts and their prices stay visible only to you.\n\nFeedback is read only by the operator, who may use an AI assistant to work on it. It carries your display name, username, language and theme, never your email address or anything from your sections.\n\nYour personal sections, such as workouts and expenses, are visible only to you."
     },
     "storage": {
       "title": "Where it is kept",
@@ -233,7 +238,7 @@
     "intro": "These are the simple rules of LifeBase. By using the site, you accept them.",
     "about": {
       "title": "What LifeBase is",
-      "text": "A personal, non-commercial project for friends and family: shared watchlists, workouts, body weight and expenses. It is free and has no ads."
+      "text": "A personal, non-commercial project for friends and family: shared watchlists, workouts, body weight, expenses and food at home. It is free and has no ads."
     },
     "access": {
       "title": "Who can use it",
@@ -359,7 +364,18 @@
     "receipt_unavailable": "The receipt service does not answer now. Try again later.",
     "receipt_exists": "This receipt is already added.",
     "statement_no_text": "The file has no text: it is a scan or a photo. Order a PDF statement in the bank’s app.",
-    "statement_empty": "The statement has no transactions. Order one for another period."
+    "statement_empty": "The statement has no transactions. Order one for another period.",
+    "storage_not_found": "No such record. It may have been deleted.",
+    "storage_category_not_found": "No such category. Refresh the page.",
+    "storage_name_exists": "This name is taken.",
+    "storage_limit_reached": "The limit is reached. Delete what you do not need.",
+    "storage_unit_in_use": "The product has a history, so it cannot be counted in another way. Add a new one.",
+    "storage_amount_invalid": "This product is counted in another way. Refresh the page.",
+    "storage_barcode_invalid": "This is not the bar code of goods. Check the digits.",
+    "household_invite_not_found": "The link does not work: it has been used or is out of date.",
+    "household_invite_limit_reached": "Too many unused links. Wait until the old ones expire.",
+    "household_full": "This storage has as many people as allowed.",
+    "household_in_use": "You already have a storage of your own."
   },
   "weight": {
     "none": "No weight recorded yet",

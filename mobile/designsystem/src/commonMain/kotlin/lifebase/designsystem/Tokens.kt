@@ -52,6 +52,7 @@ data class LifeBaseColors(
     val workouts: ColorSet,
     val health: ColorSet,
     val expenses: ColorSet,
+    val storage: ColorSet,
     val rating: List<ColorSet>,
     val art: ArtColors,
     val label: LabelColors,
@@ -102,6 +103,7 @@ val LightLifeBaseColors: LifeBaseColors = LifeBaseColors(
     workouts = ColorSet(color = Color(0xFF1F4FFF), onColor = Color(0xFFFFFFFF), container = Color(0xFFE1E8FF), onContainer = Color(0xFF1A43D9)),
     health = ColorSet(color = Color(0xFF14BBC2), onColor = Color(0xFF002021), container = Color(0xFFCEFAFC), onContainer = Color(0xFF00686C)),
     expenses = ColorSet(color = Color(0xFF7A35C9), onColor = Color(0xFFFFFFFF), container = Color(0xFFF1E6FF), onContainer = Color(0xFF6A2BB3)),
+    storage = ColorSet(color = Color(0xFFB04A00), onColor = Color(0xFFFFFFFF), container = Color(0xFFFFECE0), onContainer = Color(0xFF8F3D00)),
     rating = listOf(
         ColorSet(color = Color(0xFF6B6F78), onColor = Color(0xFFFFFFFF), container = Color(0xFFECEDF0), onContainer = Color(0xFF565A63)),
         ColorSet(color = Color(0xFF776970), onColor = Color(0xFFFFFFFF), container = Color(0xFFEFE8EA), onContainer = Color(0xFF5E555B)),
@@ -177,6 +179,7 @@ val DarkLifeBaseColors: LifeBaseColors = LifeBaseColors(
     workouts = ColorSet(color = Color(0xFF5577FF), onColor = Color(0xFF050A24), container = Color(0xFF1A2147), onContainer = Color(0xFF93A9FF)),
     health = ColorSet(color = Color(0xFF4ECCD3), onColor = Color(0xFF001B1C), container = Color(0xFF023538), onContainer = Color(0xFF5CE9F0)),
     expenses = ColorSet(color = Color(0xFF8A4AD6), onColor = Color(0xFFFFFFFF), container = Color(0xFF2F1D47), onContainer = Color(0xFFD0ABFF)),
+    storage = ColorSet(color = Color(0xFFB85410), onColor = Color(0xFFFFFFFF), container = Color(0xFF42210A), onContainer = Color(0xFFFFB37A)),
     rating = listOf(
         ColorSet(color = Color(0xFF70747E), onColor = Color(0xFFFFFFFF), container = Color(0xFF2A2D33), onContainer = Color(0xFFC3C6CE)),
         ColorSet(color = Color(0xFF7F7077), onColor = Color(0xFFFFFFFF), container = Color(0xFF312C31), onContainer = Color(0xFFCAC6CC)),

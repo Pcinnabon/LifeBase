@@ -17,7 +17,9 @@ export function Field({
   prefix,
   children,
   ...props
-}: Omit<React.ComponentProps<'input'>, 'prefix'> & {
+}: Omit<React.ComponentProps<'input'>, 'prefix' | 'type'> & {
+  /** Never a search: that is a box of its own (SearchField.tsx). */
+  type?: 'text' | 'email' | 'date' | 'time' | 'url' | 'number'
   label: string
   hint?: React.ReactNode
   error?: React.ReactNode

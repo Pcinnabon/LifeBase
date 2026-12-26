@@ -585,6 +585,17 @@ export const ErrorCode = {
   receipt_missing: 'receipt_missing',
   receipt_unavailable: 'receipt_unavailable',
   receipt_exists: 'receipt_exists',
+  storage_not_found: 'storage_not_found',
+  storage_category_not_found: 'storage_category_not_found',
+  storage_name_exists: 'storage_name_exists',
+  storage_limit_reached: 'storage_limit_reached',
+  storage_unit_in_use: 'storage_unit_in_use',
+  storage_amount_invalid: 'storage_amount_invalid',
+  storage_barcode_invalid: 'storage_barcode_invalid',
+  household_invite_not_found: 'household_invite_not_found',
+  household_invite_limit_reached: 'household_invite_limit_reached',
+  household_full: 'household_full',
+  household_in_use: 'household_in_use',
 } as const
 
 /**
@@ -1549,6 +1560,78 @@ export interface HealthResponse {
   build: string
 }
 
+export interface HouseholdInvitePreview {
+  /** Who is in the household. */
+  members: string[]
+  /** The person is in it already. */
+  mine: boolean
+  /** Joining drops what the person keeps now. */
+  in_use: boolean
+}
+
+export interface HouseholdInviteResponse {
+  /** Works once; shown only now. */
+  url: string
+  expires_at: string
+}
+
+export interface HouseholdJoin {
+  /**
+   * @minLength 20
+   * @maxLength 100
+   */
+  token: string
+  /** Drop what I keep now. */
+  leave?: boolean
+}
+
+/**
+ * Never the email.
+ */
+export interface HouseholdMemberResponse {
+  display_name: string
+  username: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+  me: boolean
+}
+
+export interface HouseholdResponse {
+  members: HouseholdMemberResponse[]
+}
+
+export type StockUnit = (typeof StockUnit)[keyof typeof StockUnit]
+
+export const StockUnit = {
+  pcs: 'pcs',
+  g: 'g',
+  ml: 'ml',
+} as const
+
+export interface IngredientData {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /** For all the portions. */
+  amount?: number | null
+  unit?: StockUnit | null
+  optional?: boolean
+}
+
+export interface IngredientResponse {
+  item_id: string
+  name: string
+  amount: number | null
+  unit: StockUnit | null
+  optional: boolean
+  /** Too little at home for these portions. */
+  missing: boolean
+  /** Spoils soon. */
+  soon: boolean
+}
+
 export interface InvitationCreate {
   /** The member of LifeBase to invite. */
   user_id: string
@@ -1717,6 +1800,56 @@ export const Locale = {
   ru: 'ru',
 } as const
 
+export interface MealAsked {
+  item_id: string
+  name: string
+}
+
+export interface MealResponse {
+  id: string
+  date: string
+  recipe_id: string
+  name: string
+  minutes: number | null
+  portions: number
+  cooked: boolean
+  /** What there is too little of for this dish. */
+  missing: string[]
+}
+
+export interface MealTaken {
+  name: string
+  amount: number
+  unit: StockUnit
+}
+
+export interface MealCooked {
+  meal: MealResponse
+  /** What went out of the storage. */
+  taken: MealTaken[]
+  /** Has a level: is there still enough? */
+  asked: MealAsked[]
+}
+
+export interface MealCreate {
+  recipe_id: string
+  date: string
+  /** By default as many as the last time. */
+  portions?: number | null
+}
+
+export interface MealList {
+  today: string
+  /** As many as the last time, to start with. */
+  portions: number
+  items: MealResponse[]
+}
+
+export interface MealUpdate {
+  date?: string | null
+  portions?: number | null
+}
+
 export type TmdbMediaType = (typeof TmdbMediaType)[keyof typeof TmdbMediaType]
 
 export const TmdbMediaType = {
@@ -1832,6 +1965,18 @@ export const MistakeCode = {
   too_many_sets: 'too_many_sets',
 } as const
 
+export type MovementReason =
+  (typeof MovementReason)[keyof typeof MovementReason]
+
+export const MovementReason = {
+  receipt: 'receipt',
+  manual: 'manual',
+  shopping: 'shopping',
+  recipe: 'recipe',
+  inventory: 'inventory',
+  scan: 'scan',
+} as const
+
 /**
  * The portal's sections (mini-apps). Each user enables the ones they use.
  */
@@ -1842,6 +1987,7 @@ export const Section = {
   workouts: 'workouts',
   health: 'health',
   expenses: 'expenses',
+  storage: 'storage',
 } as const
 
 export type ReminderTrigger =
@@ -2447,6 +2593,93 @@ export interface RatingSet {
   rating: number
 }
 
+export type ReceiptRowState =
+  (typeof ReceiptRowState)[keyof typeof ReceiptRowState]
+
+export const ReceiptRowState = {
+  open: 'open',
+  added: 'added',
+  skipped: 'skipped',
+} as const
+
+export interface RecipeData {
+  /**
+   * @minLength 1
+   * @maxLength 150
+   */
+  name: string
+  /**
+   * @minimum 1
+   * @maximum 50
+   */
+  portions: number
+  minutes?: number | null
+  text?: string | null
+  /** @maxItems 60 */
+  ingredients: IngredientData[]
+}
+
+export interface RecipeResponse {
+  id: string
+  name: string
+  portions: number
+  minutes: number | null
+  text: string | null
+  ingredients: IngredientResponse[]
+  missing: number
+  soon: number
+}
+
+export interface RecipePage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: RecipeResponse[]
+}
+
+export interface RecipesAdded {
+  added: number
+}
+
+export type RecipesProblem =
+  (typeof RecipesProblem)[keyof typeof RecipesProblem]
+
+export const RecipesProblem = {
+  no_json: 'no_json',
+  cut: 'cut',
+  broken: 'broken',
+  foreign: 'foreign',
+  too_many: 'too_many',
+} as const
+
+export interface RecipesCheck {
+  problem?: RecipesProblem | null
+  near?: string | null
+  line?: number | null
+  recipes?: RecipeData[]
+}
+
+export interface RecipesCreate {
+  /**
+   * @minItems 1
+   * @maxItems 50
+   */
+  recipes: RecipeData[]
+}
+
+export interface RecipesRequest {
+  text: string
+}
+
+export interface RecipesText {
+  /**
+   * @minLength 1
+   * @maxLength 1000000
+   */
+  text: string
+}
+
 /**
  * Mobile apps send the refresh token in the body; the website uses its cookie.
  */
@@ -2595,6 +2828,64 @@ export interface SetMark {
 }
 
 /**
+ * An item of the household, or anything in words.
+ */
+export interface ShoppingAdd {
+  item_id?: string | null
+  text?: string | null
+  amount?: number | null
+}
+
+export interface ShoppingFinished {
+  added: number
+}
+
+export type ShoppingReason =
+  (typeof ShoppingReason)[keyof typeof ShoppingReason]
+
+export const ShoppingReason = {
+  meal: 'meal',
+  low: 'low',
+  manual: 'manual',
+} as const
+
+export interface ShoppingLineResponse {
+  row_id: string | null
+  /** Null: not kept in the storage. */
+  item_id: string | null
+  name: string
+  amount: number | null
+  unit: StockUnit | null
+  pack: number | null
+  category_id: string | null
+  reason: ShoppingReason
+  /** The first dish that needs it. */
+  meal: string | null
+  need_by: string | null
+  checked: boolean
+}
+
+export interface ShoppingList {
+  today: string
+  items: ShoppingLineResponse[]
+}
+
+export type ShoppingState = (typeof ShoppingState)[keyof typeof ShoppingState]
+
+export const ShoppingState = {
+  open: 'open',
+  checked: 'checked',
+  removed: 'removed',
+} as const
+
+export interface ShoppingMark {
+  item_id?: string | null
+  row_id?: string | null
+  state?: ShoppingState | null
+  amount?: number | null
+}
+
+/**
  * How a period is split for a chart: days for a month or a quarter, calendar months
  * for a year or all time.
  */
@@ -2642,6 +2933,380 @@ export interface StatsTotal {
   completion: number | null
   sets_done: number
   sets_total: number
+}
+
+export interface StockBarcode {
+  id: string
+  /** The digits under the bars. */
+  code: string
+  /** How much of the item one package is. */
+  pack: number
+}
+
+/**
+ * For what nobody measures: cereals, spices, oil.
+ */
+export type StockLevel = (typeof StockLevel)[keyof typeof StockLevel]
+
+export const StockLevel = {
+  enough: 'enough',
+  low: 'low',
+  none: 'none',
+} as const
+
+export interface StockPackages {
+  /** Whole ones; what is over is an open one. */
+  count: number
+  size: number
+}
+
+export interface StockItemResponse {
+  id: string
+  name: string
+  category_id: string | null
+  /** Null: it has a level instead of an amount. */
+  unit: StockUnit | null
+  amount: number | null
+  /** Null: nobody has said yet. */
+  level: StockLevel | null
+  /** Below it the item goes to the shopping list. */
+  minimum: number | null
+  /** The usual package. */
+  pack: number | null
+  /** How long it stays good; null: does not spoil. */
+  shelf_days: number | null
+  /** What is left, when it all came in packages of one size and there are several. */
+  packages: StockPackages | null
+  at_home: boolean
+  /** On the shopping list by itself. */
+  low: boolean
+  /** The first part of it is good until this day. */
+  expires_on: string | null
+  /** How long it lasts at the usual speed. */
+  days_left: number | null
+  /** By the usual speed it has probably run out: worth asking the member. */
+  doubtful: boolean
+  /** A minimum by the history of purchases. */
+  offered_minimum: number | null
+}
+
+/**
+ * What a scanned code is; without an item the household does not know it yet.
+ */
+export interface StockBarcodeFound {
+  code: string
+  item: StockItemResponse | null
+  pack: number
+  /** Grams, for what a shop has weighed itself. */
+  weight: number | null
+  /** What the member's receipts call it. */
+  name: string | null
+  /** How much of the item receipts have brought in the last days: scanning it again would count it twice. */
+  received: number | null
+  received_on: string | null
+}
+
+export interface StockBarcodeLink {
+  item_id: string
+  /**
+   * @maximum 1000000
+   * @exclusiveMinimum 0
+   */
+  pack?: number
+}
+
+export type StockChangeKind =
+  (typeof StockChangeKind)[keyof typeof StockChangeKind]
+
+export const StockChangeKind = {
+  add: 'add',
+  take: 'take',
+  set: 'set',
+} as const
+
+export interface StockChange {
+  kind: StockChangeKind
+  amount?: number | null
+  level?: StockLevel | null
+  /** Of what has come. */
+  expires_on?: string | null
+  /** The size of one package of what has come; the item keeps it. */
+  pack?: number | null
+}
+
+export interface StockItemCreate {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  unit?: StockUnit | null
+  category_id?: string | null
+  /** Zero: do not offer one. */
+  minimum?: number | null
+  pack?: number | null
+  shelf_days?: number | null
+  amount?: number | null
+  level?: StockLevel | null
+  expires_on?: string | null
+}
+
+export interface StockLot {
+  expires_on: string
+  amount: number | null
+}
+
+export interface StockMovementResponse {
+  id: string
+  date: string
+  delta: number | null
+  level: StockLevel | null
+  reason: MovementReason
+  expires_on: string | null
+  /** Who did it. */
+  member: string | null
+  /** What was cooked. */
+  meal: string | null
+}
+
+export interface StockItemDetails {
+  id: string
+  name: string
+  category_id: string | null
+  /** Null: it has a level instead of an amount. */
+  unit: StockUnit | null
+  amount: number | null
+  /** Null: nobody has said yet. */
+  level: StockLevel | null
+  /** Below it the item goes to the shopping list. */
+  minimum: number | null
+  /** The usual package. */
+  pack: number | null
+  /** How long it stays good; null: does not spoil. */
+  shelf_days: number | null
+  /** What is left, when it all came in packages of one size and there are several. */
+  packages: StockPackages | null
+  at_home: boolean
+  /** On the shopping list by itself. */
+  low: boolean
+  /** The first part of it is good until this day. */
+  expires_on: string | null
+  /** How long it lasts at the usual speed. */
+  days_left: number | null
+  /** By the usual speed it has probably run out: worth asking the member. */
+  doubtful: boolean
+  /** A minimum by the history of purchases. */
+  offered_minimum: number | null
+  /** What is left by the day it spoils. */
+  lots: StockLot[]
+  /** The latest 50, newest first. */
+  history: StockMovementResponse[]
+  /** What the shops call it. */
+  names: string[]
+  barcodes: StockBarcode[]
+}
+
+export interface StockItemPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: StockItemResponse[]
+}
+
+/**
+ * Only the fields sent change; null empties a field, except the name.
+ */
+export interface StockItemUpdate {
+  name?: string | null
+  unit?: StockUnit | null
+  category_id?: string | null
+  /** Zero: do not offer one. */
+  minimum?: number | null
+  pack?: number | null
+  shelf_days?: number | null
+}
+
+export interface StockMovementUpdate {
+  expires_on: string | null
+}
+
+export interface StockScanLine {
+  item_id: string
+  /** Null for a level. */
+  amount?: number | null
+  /** The size of one package. */
+  pack?: number | null
+  /** Of what has come. */
+  expires_on?: string | null
+}
+
+export interface StockScanned {
+  items: number
+}
+
+export interface StockScans {
+  /**
+   * @minItems 1
+   * @maxItems 200
+   */
+  lines: StockScanLine[]
+}
+
+export interface StorageCategoryCreate {
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  name: string
+}
+
+export interface StorageCategoryResponse {
+  id: string
+  /** Of the starting set: clients translate it. */
+  code: string | null
+  /** The household's own name; it goes before the code's. */
+  name: string | null
+}
+
+export interface StorageCategoryList {
+  items: StorageCategoryResponse[]
+}
+
+export interface StorageCategoryUpdate {
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  name: string
+}
+
+/**
+ * What is usual for a thing with this name.
+ */
+export interface StorageIngredientHint {
+  unit: StockUnit | null
+  category_id: string | null
+  shelf_days: number | null
+}
+
+export interface StorageOverview {
+  today: string
+  /** How many things there are. */
+  at_home: number
+  /** Spoils within three days, or has. */
+  soon: StockItemResponse[]
+  low: StockItemResponse[]
+  /** At most three questions at a time. */
+  doubtful: StockItemResponse[]
+  /** By the history a minimum would help: the member confirms or declines it. */
+  offers: StockItemResponse[]
+  to_buy: number
+  /** The member's receipts with open rows. */
+  receipts: number
+  receipt_rows: number
+  members: number
+  /** Nothing has been kept here yet. */
+  empty: boolean
+}
+
+/**
+ * `skip`, an item of the household, or a new item.
+ */
+export interface StorageReceiptAnswer {
+  row_id: string
+  skip?: boolean
+  item_id?: string | null
+  item?: StockItemCreate | null
+  /**
+   * @maximum 1000000
+   * @exclusiveMinimum 0
+   */
+  pack?: number
+  /** Answer the next receipts the same way. */
+  remember?: boolean
+}
+
+export interface StorageReceiptAnswers {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  rows: StorageReceiptAnswer[]
+}
+
+/**
+ * What the row probably is.
+ */
+export interface StorageReceiptOffer {
+  /** Not for the storage: a bag, a delivery. */
+  skip: boolean
+  /** An item the household has already. */
+  item_id: string | null
+  name: string
+  unit: StockUnit | null
+  /** How much one unit of the receipt is. */
+  pack: number
+  category_id: string | null
+  shelf_days: number | null
+}
+
+export interface StorageReceiptRowResponse {
+  id: string
+  /** Null: the receipt has only a code. */
+  printed_name: string | null
+  /** Negative for a refund. */
+  quantity: number
+  state: ReceiptRowState
+  item_name: string | null
+  /** For an open row. */
+  offer: StorageReceiptOffer | null
+}
+
+export interface StorageReceiptResponse {
+  id: string
+  date: string
+  seller: string
+  open: number
+  rows: StorageReceiptRowResponse[]
+}
+
+export interface StorageReceiptPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: StorageReceiptResponse[]
+}
+
+export interface StorageReceiptsImport {
+  /**
+   * @minimum 1
+   * @maximum 60
+   */
+  days?: number
+}
+
+export interface StorageReceiptsImported {
+  receipts: number
+  /** Rows that wait for an answer. */
+  open: number
+}
+
+export interface StorageRuleResponse {
+  id: string
+  /** As a receipt prints it. */
+  name: string
+  /** Null: never goes to the storage. */
+  item_name: string | null
+}
+
+export interface StorageRulePage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: StorageRuleResponse[]
 }
 
 /**
@@ -3350,6 +4015,94 @@ export type ListExpenseSellersParams = {
    * @minimum 0
    */
   offset?: number
+}
+
+export type ListStockItemsParams = {
+  /** Only what there is, or is not. */
+  at_home?: boolean | null
+  category_id?: string | null
+  q?: string | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type GetStockHintParams = {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+}
+
+export type ListStorageReceiptsParams = {
+  /** With open rows only. */
+  open?: boolean
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListStorageRulesParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListRecipesParams = {
+  q?: string | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type GetRecipesRequestParams = {
+  /** By default as last time. */
+  portions?: number | null
+  /** @maxLength 300 */
+  wishes?: string
+}
+
+export type GetRecipeParams = {
+  /** Counted for so many. */
+  portions?: number | null
+}
+
+export type ListMealsParams = {
+  /** By default the member's today. */
+  first?: string | null
 }
 
 export type ListWorkoutSessionsParams = {
@@ -19734,6 +20487,5919 @@ export function useGetExpenseSeller<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetStorageOverviewUrl = () => {
+  return `/api/v1/storage/overview`
+}
+
+/**
+ * What needs a look: what spoils, what runs out, what a receipt has brought that the
+ * section does not know.
+ * @summary Get My Storage
+ */
+export const getStorageOverview = async (
+  options?: Parameters<typeof http>[1],
+): Promise<StorageOverview> => {
+  return http<StorageOverview>(getGetStorageOverviewUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetStorageOverviewQueryKey = () => {
+  const queryKey = [`/api/v1/storage/overview`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getStorageOverview>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetStorageOverviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStorageOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getStorageOverview>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetStorageOverviewQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStorageOverview>>
+  > = ({ signal }) => getStorageOverview({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStorageOverview>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStorageOverview>>,
+      TError
+    >
+  }
+}
+
+export type GetStorageOverviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStorageOverview>>
+>
+export type GetStorageOverviewQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What needs a look: what spoils, what runs out, what a receipt has brought that the
+ * section does not know.
+ * @summary Get My Storage
+ */
+export function useGetStorageOverview<
+  TData = Awaited<ReturnType<typeof getStorageOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStorageOverview>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStorageOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getStorageOverview>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getStorageOverview>>,
+    TError
+  >
+}
+/**
+ * What needs a look: what spoils, what runs out, what a receipt has brought that the
+ * section does not know.
+ * @summary Get My Storage
+ */
+export function useGetStorageOverview<
+  TData = Awaited<ReturnType<typeof getStorageOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStorageOverview>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStorageOverview>>,
+          TError,
+          Awaited<ReturnType<typeof getStorageOverview>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getStorageOverview>>,
+    TError
+  >
+}
+/**
+ * What needs a look: what spoils, what runs out, what a receipt has brought that the
+ * section does not know.
+ * @summary Get My Storage
+ */
+export function useGetStorageOverview<
+  TData = Awaited<ReturnType<typeof getStorageOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStorageOverview>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getStorageOverview>>,
+    TError
+  >
+}
+/**
+ * What needs a look: what spoils, what runs out, what a receipt has brought that the
+ * section does not know.
+ * @summary Get My Storage
+ */
+export function useGetStorageOverview<
+  TData = Awaited<ReturnType<typeof getStorageOverview>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getStorageOverview>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getStorageOverview>>,
+    TError
+  >
+} {
+  const queryOptions = getGetStorageOverviewQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStorageOverview>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListStockItemsUrl = (params?: ListStockItemsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/items?${stringifiedParams}`
+    : `/api/v1/storage/items`
+}
+
+/**
+ * What the household keeps, by name.
+ * @summary List My Items
+ */
+export const listStockItems = async (
+  params?: ListStockItemsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemPage> => {
+  return http<StockItemPage>(getListStockItemsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListStockItemsQueryKey = (params?: ListStockItemsParams) => {
+  const queryKey = [
+    `/api/v1/storage/items`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listStockItems>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListStockItemsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStockItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStockItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStockItems>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListStockItemsQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listStockItems>>> = ({
+    signal,
+  }) => listStockItems(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStockItems>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStockItems>>,
+      TError
+    >
+  }
+}
+
+export type ListStockItemsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStockItems>>
+>
+export type ListStockItemsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What the household keeps, by name.
+ * @summary List My Items
+ */
+export function useListStockItems<
+  TData = Awaited<ReturnType<typeof listStockItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListStockItemsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStockItems>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockItems>>,
+          TError,
+          Awaited<ReturnType<typeof listStockItems>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStockItems>>,
+    TError
+  >
+}
+/**
+ * What the household keeps, by name.
+ * @summary List My Items
+ */
+export function useListStockItems<
+  TData = Awaited<ReturnType<typeof listStockItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStockItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStockItems>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStockItems>>,
+          TError,
+          Awaited<ReturnType<typeof listStockItems>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStockItems>>,
+    TError
+  >
+}
+/**
+ * What the household keeps, by name.
+ * @summary List My Items
+ */
+export function useListStockItems<
+  TData = Awaited<ReturnType<typeof listStockItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStockItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStockItems>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStockItems>>,
+    TError
+  >
+}
+/**
+ * What the household keeps, by name.
+ * @summary List My Items
+ */
+export function useListStockItems<
+  TData = Awaited<ReturnType<typeof listStockItems>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStockItemsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listStockItems>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStockItems>>,
+    TError
+  >
+} {
+  const queryOptions = getListStockItemsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStockItems>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateStockItemUrl = () => {
+  return `/api/v1/storage/items`
+}
+
+/**
+ * Keep count of one more thing. The section turns on by itself.
+ * @summary Create My Item
+ */
+export const createStockItem = async (
+  stockItemCreate: StockItemCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getCreateStockItemUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockItemCreate),
+  })
+}
+
+export const getCreateStockItemMutationKey = () => ['createStockItem'] as const
+
+export const getCreateStockItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStockItem>>,
+    TError,
+    CreateStockItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStockItem>>,
+  TError,
+  CreateStockItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStockItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStockItem>>,
+    CreateStockItemMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createStockItem(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateStockItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStockItem>>
+>
+export type CreateStockItemMutationBody = StockItemCreate
+export type CreateStockItemMutationError = ErrorType<ErrorResponse>
+export type CreateStockItemMutationVariables = { data: StockItemCreate }
+
+/**
+ * Keep count of one more thing. The section turns on by itself.
+ * @summary Create My Item
+ */
+export const useCreateStockItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStockItem>>,
+      TError,
+      CreateStockItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStockItem>>,
+  TError,
+  CreateStockItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateStockItemMutationOptions(options), queryClient)
+}
+
+export const getGetStockHintUrl = (params: GetStockHintParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/items/hint?${stringifiedParams}`
+    : `/api/v1/storage/items/hint`
+}
+
+/**
+ * How a thing with this name is usually kept, to fill in a form.
+ * @summary Get My Hint
+ */
+export const getStockHint = async (
+  params: GetStockHintParams,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageIngredientHint> => {
+  return http<StorageIngredientHint>(getGetStockHintUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetStockHintQueryKey = (params?: GetStockHintParams) => {
+  const queryKey = [
+    `/api/v1/storage/items/hint`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getStockHint>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetStockHintQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStockHint>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetStockHintParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockHint>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetStockHintQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStockHint>>> = ({
+    signal,
+  }) => getStockHint(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStockHint>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStockHint>>,
+      TError
+    >
+  }
+}
+
+export type GetStockHintQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStockHint>>
+>
+export type GetStockHintQueryError = ErrorType<ErrorResponse>
+
+/**
+ * How a thing with this name is usually kept, to fill in a form.
+ * @summary Get My Hint
+ */
+export function useGetStockHint<
+  TData = Awaited<ReturnType<typeof getStockHint>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetStockHintParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockHint>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockHint>>,
+          TError,
+          Awaited<ReturnType<typeof getStockHint>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockHint>>, TError>
+}
+/**
+ * How a thing with this name is usually kept, to fill in a form.
+ * @summary Get My Hint
+ */
+export function useGetStockHint<
+  TData = Awaited<ReturnType<typeof getStockHint>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetStockHintParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockHint>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockHint>>,
+          TError,
+          Awaited<ReturnType<typeof getStockHint>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockHint>>, TError>
+}
+/**
+ * How a thing with this name is usually kept, to fill in a form.
+ * @summary Get My Hint
+ */
+export function useGetStockHint<
+  TData = Awaited<ReturnType<typeof getStockHint>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetStockHintParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockHint>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockHint>>, TError>
+}
+/**
+ * How a thing with this name is usually kept, to fill in a form.
+ * @summary Get My Hint
+ */
+export function useGetStockHint<
+  TData = Awaited<ReturnType<typeof getStockHint>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GetStockHintParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockHint>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockHint>>, TError>
+} {
+  const queryOptions = getGetStockHintQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStockHint>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetStockItemUrl = (itemId: string) => {
+  return `/api/v1/storage/items/${itemId}`
+}
+
+/**
+ * An item with its journal and what spoils when.
+ * @summary Get My Item
+ */
+export const getStockItem = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getGetStockItemUrl(itemId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetStockItemQueryKey = (itemId: string) => {
+  const queryKey = [`/api/v1/storage/items/${itemId}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getStockItem>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetStockItemQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStockItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockItem>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetStockItemQueryKey(itemId)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStockItem>>> = ({
+    signal,
+  }) => getStockItem(itemId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: itemId !== null && itemId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStockItem>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStockItem>>,
+      TError
+    >
+  }
+}
+
+export type GetStockItemQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStockItem>>
+>
+export type GetStockItemQueryError = ErrorType<ErrorResponse>
+
+/**
+ * An item with its journal and what spoils when.
+ * @summary Get My Item
+ */
+export function useGetStockItem<
+  TData = Awaited<ReturnType<typeof getStockItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockItem>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockItem>>,
+          TError,
+          Awaited<ReturnType<typeof getStockItem>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockItem>>, TError>
+}
+/**
+ * An item with its journal and what spoils when.
+ * @summary Get My Item
+ */
+export function useGetStockItem<
+  TData = Awaited<ReturnType<typeof getStockItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockItem>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockItem>>,
+          TError,
+          Awaited<ReturnType<typeof getStockItem>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockItem>>, TError>
+}
+/**
+ * An item with its journal and what spoils when.
+ * @summary Get My Item
+ */
+export function useGetStockItem<
+  TData = Awaited<ReturnType<typeof getStockItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockItem>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockItem>>, TError>
+}
+/**
+ * An item with its journal and what spoils when.
+ * @summary Get My Item
+ */
+export function useGetStockItem<
+  TData = Awaited<ReturnType<typeof getStockItem>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockItem>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockItem>>, TError>
+} {
+  const queryOptions = getGetStockItemQueryOptions(itemId, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStockItem>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateStockItemUrl = (itemId: string) => {
+  return `/api/v1/storage/items/${itemId}`
+}
+
+/**
+ * @summary Update My Item
+ */
+export const updateStockItem = async (
+  itemId: string,
+  stockItemUpdate: StockItemUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getUpdateStockItemUrl(itemId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockItemUpdate),
+  })
+}
+
+export const getUpdateStockItemMutationKey = () => ['updateStockItem'] as const
+
+export const getUpdateStockItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStockItem>>,
+    TError,
+    UpdateStockItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateStockItem>>,
+  TError,
+  UpdateStockItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateStockItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStockItem>>,
+    UpdateStockItemMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {}
+
+    return updateStockItem(itemId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateStockItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStockItem>>
+>
+export type UpdateStockItemMutationBody = StockItemUpdate
+export type UpdateStockItemMutationError = ErrorType<ErrorResponse>
+export type UpdateStockItemMutationVariables = {
+  itemId: string
+  data: StockItemUpdate
+}
+
+/** @summary Update My Item */
+export const useUpdateStockItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateStockItem>>,
+      TError,
+      UpdateStockItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateStockItem>>,
+  TError,
+  UpdateStockItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateStockItemMutationOptions(options), queryClient)
+}
+
+export const getDeleteStockItemUrl = (itemId: string) => {
+  return `/api/v1/storage/items/${itemId}`
+}
+
+/**
+ * Stop keeping count of it: its journal, its names and its place in recipes go too.
+ * @summary Delete My Item
+ */
+export const deleteStockItem = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteStockItemUrl(itemId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteStockItemMutationKey = () => ['deleteStockItem'] as const
+
+export const getDeleteStockItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStockItem>>,
+    TError,
+    DeleteStockItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStockItem>>,
+  TError,
+  DeleteStockItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteStockItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStockItem>>,
+    DeleteStockItemMutationVariables
+  > = (props) => {
+    const { itemId } = props ?? {}
+
+    return deleteStockItem(itemId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteStockItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStockItem>>
+>
+
+export type DeleteStockItemMutationError = ErrorType<ErrorResponse>
+export type DeleteStockItemMutationVariables = { itemId: string }
+
+/**
+ * Stop keeping count of it: its journal, its names and its place in recipes go too.
+ * @summary Delete My Item
+ */
+export const useDeleteStockItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteStockItem>>,
+      TError,
+      DeleteStockItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStockItem>>,
+  TError,
+  DeleteStockItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteStockItemMutationOptions(options), queryClient)
+}
+
+export const getChangeStockItemUrl = (itemId: string) => {
+  return `/api/v1/storage/items/${itemId}/changes`
+}
+
+/**
+ * More has come, some is gone, or somebody looked and says how much there is. A level
+ * is always what somebody has seen.
+ * @summary Change My Item
+ */
+export const changeStockItem = async (
+  itemId: string,
+  stockChange: StockChange,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getChangeStockItemUrl(itemId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockChange),
+  })
+}
+
+export const getChangeStockItemMutationKey = () => ['changeStockItem'] as const
+
+export const getChangeStockItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof changeStockItem>>,
+    TError,
+    ChangeStockItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof changeStockItem>>,
+  TError,
+  ChangeStockItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getChangeStockItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof changeStockItem>>,
+    ChangeStockItemMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {}
+
+    return changeStockItem(itemId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ChangeStockItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof changeStockItem>>
+>
+export type ChangeStockItemMutationBody = StockChange
+export type ChangeStockItemMutationError = ErrorType<ErrorResponse>
+export type ChangeStockItemMutationVariables = {
+  itemId: string
+  data: StockChange
+}
+
+/**
+ * More has come, some is gone, or somebody looked and says how much there is. A level
+ * is always what somebody has seen.
+ * @summary Change My Item
+ */
+export const useChangeStockItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof changeStockItem>>,
+      TError,
+      ChangeStockItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof changeStockItem>>,
+  TError,
+  ChangeStockItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getChangeStockItemMutationOptions(options), queryClient)
+}
+
+export const getUpdateStockMovementUrl = (movementId: string) => {
+  return `/api/v1/storage/movements/${movementId}`
+}
+
+/**
+ * Correct until when a purchase is good: a receipt does not say it.
+ * @summary Update My Movement
+ */
+export const updateStockMovement = async (
+  movementId: string,
+  stockMovementUpdate: StockMovementUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getUpdateStockMovementUrl(movementId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockMovementUpdate),
+  })
+}
+
+export const getUpdateStockMovementMutationKey = () =>
+  ['updateStockMovement'] as const
+
+export const getUpdateStockMovementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStockMovement>>,
+    TError,
+    UpdateStockMovementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateStockMovement>>,
+  TError,
+  UpdateStockMovementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateStockMovementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStockMovement>>,
+    UpdateStockMovementMutationVariables
+  > = (props) => {
+    const { movementId, data } = props ?? {}
+
+    return updateStockMovement(movementId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateStockMovementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStockMovement>>
+>
+export type UpdateStockMovementMutationBody = StockMovementUpdate
+export type UpdateStockMovementMutationError = ErrorType<ErrorResponse>
+export type UpdateStockMovementMutationVariables = {
+  movementId: string
+  data: StockMovementUpdate
+}
+
+/**
+ * Correct until when a purchase is good: a receipt does not say it.
+ * @summary Update My Movement
+ */
+export const useUpdateStockMovement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateStockMovement>>,
+      TError,
+      UpdateStockMovementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateStockMovement>>,
+  TError,
+  UpdateStockMovementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateStockMovementMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteStockMovementUrl = (movementId: string) => {
+  return `/api/v1/storage/movements/${movementId}`
+}
+
+/**
+ * Take one row of the journal back, whatever it came from.
+ * @summary Delete My Movement
+ */
+export const deleteStockMovement = async (
+  movementId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getDeleteStockMovementUrl(movementId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteStockMovementMutationKey = () =>
+  ['deleteStockMovement'] as const
+
+export const getDeleteStockMovementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStockMovement>>,
+    TError,
+    DeleteStockMovementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStockMovement>>,
+  TError,
+  DeleteStockMovementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteStockMovementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStockMovement>>,
+    DeleteStockMovementMutationVariables
+  > = (props) => {
+    const { movementId } = props ?? {}
+
+    return deleteStockMovement(movementId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteStockMovementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStockMovement>>
+>
+
+export type DeleteStockMovementMutationError = ErrorType<ErrorResponse>
+export type DeleteStockMovementMutationVariables = { movementId: string }
+
+/**
+ * Take one row of the journal back, whatever it came from.
+ * @summary Delete My Movement
+ */
+export const useDeleteStockMovement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteStockMovement>>,
+      TError,
+      DeleteStockMovementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStockMovement>>,
+  TError,
+  DeleteStockMovementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteStockMovementMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getFindStockBarcodeUrl = (code: string) => {
+  return `/api/v1/storage/barcodes/${code}`
+}
+
+/**
+ * What was scanned: an item of the household, or nothing it knows yet.
+ * @summary Find My Barcode
+ */
+export const findStockBarcode = async (
+  code: string,
+  options?: Parameters<typeof http>[1],
+): Promise<StockBarcodeFound> => {
+  return http<StockBarcodeFound>(getFindStockBarcodeUrl(code), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getFindStockBarcodeQueryKey = (code: string) => {
+  const queryKey = [`/api/v1/storage/barcodes/${code}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof findStockBarcode>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getFindStockBarcodeQueryOptions = <
+  TData = Awaited<ReturnType<typeof findStockBarcode>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  code: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findStockBarcode>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getFindStockBarcodeQueryKey(code)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof findStockBarcode>>
+  > = ({ signal }) => findStockBarcode(code, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: code !== null && code !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof findStockBarcode>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findStockBarcode>>,
+      TError
+    >
+  }
+}
+
+export type FindStockBarcodeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof findStockBarcode>>
+>
+export type FindStockBarcodeQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What was scanned: an item of the household, or nothing it knows yet.
+ * @summary Find My Barcode
+ */
+export function useFindStockBarcode<
+  TData = Awaited<ReturnType<typeof findStockBarcode>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  code: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findStockBarcode>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findStockBarcode>>,
+          TError,
+          Awaited<ReturnType<typeof findStockBarcode>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findStockBarcode>>,
+    TError
+  >
+}
+/**
+ * What was scanned: an item of the household, or nothing it knows yet.
+ * @summary Find My Barcode
+ */
+export function useFindStockBarcode<
+  TData = Awaited<ReturnType<typeof findStockBarcode>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  code: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findStockBarcode>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findStockBarcode>>,
+          TError,
+          Awaited<ReturnType<typeof findStockBarcode>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findStockBarcode>>,
+    TError
+  >
+}
+/**
+ * What was scanned: an item of the household, or nothing it knows yet.
+ * @summary Find My Barcode
+ */
+export function useFindStockBarcode<
+  TData = Awaited<ReturnType<typeof findStockBarcode>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  code: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findStockBarcode>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findStockBarcode>>,
+    TError
+  >
+}
+/**
+ * What was scanned: an item of the household, or nothing it knows yet.
+ * @summary Find My Barcode
+ */
+export function useFindStockBarcode<
+  TData = Awaited<ReturnType<typeof findStockBarcode>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  code: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof findStockBarcode>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof findStockBarcode>>,
+    TError
+  >
+} {
+  const queryOptions = getFindStockBarcodeQueryOptions(code, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof findStockBarcode>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getLinkStockBarcodeUrl = (code: string) => {
+  return `/api/v1/storage/barcodes/${code}`
+}
+
+/**
+ * This code is that item, from now on and in receipts too.
+ * @summary Link My Barcode
+ */
+export const linkStockBarcode = async (
+  code: string,
+  stockBarcodeLink: StockBarcodeLink,
+  options?: Parameters<typeof http>[1],
+): Promise<StockBarcodeFound> => {
+  return http<StockBarcodeFound>(getLinkStockBarcodeUrl(code), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockBarcodeLink),
+  })
+}
+
+export const getLinkStockBarcodeMutationKey = () =>
+  ['linkStockBarcode'] as const
+
+export const getLinkStockBarcodeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof linkStockBarcode>>,
+    TError,
+    LinkStockBarcodeMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof linkStockBarcode>>,
+  TError,
+  LinkStockBarcodeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getLinkStockBarcodeMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof linkStockBarcode>>,
+    LinkStockBarcodeMutationVariables
+  > = (props) => {
+    const { code, data } = props ?? {}
+
+    return linkStockBarcode(code, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type LinkStockBarcodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof linkStockBarcode>>
+>
+export type LinkStockBarcodeMutationBody = StockBarcodeLink
+export type LinkStockBarcodeMutationError = ErrorType<ErrorResponse>
+export type LinkStockBarcodeMutationVariables = {
+  code: string
+  data: StockBarcodeLink
+}
+
+/**
+ * This code is that item, from now on and in receipts too.
+ * @summary Link My Barcode
+ */
+export const useLinkStockBarcode = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof linkStockBarcode>>,
+      TError,
+      LinkStockBarcodeMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof linkStockBarcode>>,
+  TError,
+  LinkStockBarcodeMutationVariables,
+  TContext
+> => {
+  return useMutation(getLinkStockBarcodeMutationOptions(options), queryClient)
+}
+
+export const getUnlinkStockBarcodeUrl = (barcodeId: string) => {
+  return `/api/v1/storage/barcodes/${barcodeId}`
+}
+
+/**
+ * @summary Unlink My Barcode
+ */
+export const unlinkStockBarcode = async (
+  barcodeId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getUnlinkStockBarcodeUrl(barcodeId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getUnlinkStockBarcodeMutationKey = () =>
+  ['unlinkStockBarcode'] as const
+
+export const getUnlinkStockBarcodeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unlinkStockBarcode>>,
+    TError,
+    UnlinkStockBarcodeMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unlinkStockBarcode>>,
+  TError,
+  UnlinkStockBarcodeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUnlinkStockBarcodeMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unlinkStockBarcode>>,
+    UnlinkStockBarcodeMutationVariables
+  > = (props) => {
+    const { barcodeId } = props ?? {}
+
+    return unlinkStockBarcode(barcodeId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UnlinkStockBarcodeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unlinkStockBarcode>>
+>
+
+export type UnlinkStockBarcodeMutationError = ErrorType<ErrorResponse>
+export type UnlinkStockBarcodeMutationVariables = { barcodeId: string }
+
+/** @summary Unlink My Barcode */
+export const useUnlinkStockBarcode = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof unlinkStockBarcode>>,
+      TError,
+      UnlinkStockBarcodeMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof unlinkStockBarcode>>,
+  TError,
+  UnlinkStockBarcodeMutationVariables,
+  TContext
+> => {
+  return useMutation(getUnlinkStockBarcodeMutationOptions(options), queryClient)
+}
+
+export const getPutAwayScannedUrl = () => {
+  return `/api/v1/storage/scans`
+}
+
+/**
+ * Everything that was scanned, at once. A receipt that comes later does not count it
+ * again.
+ * @summary Put Away Scanned
+ */
+export const putAwayScanned = async (
+  stockScans: StockScans,
+  options?: Parameters<typeof http>[1],
+): Promise<StockScanned> => {
+  return http<StockScanned>(getPutAwayScannedUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockScans),
+  })
+}
+
+export const getPutAwayScannedMutationKey = () => ['putAwayScanned'] as const
+
+export const getPutAwayScannedMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof putAwayScanned>>,
+    TError,
+    PutAwayScannedMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof putAwayScanned>>,
+  TError,
+  PutAwayScannedMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPutAwayScannedMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof putAwayScanned>>,
+    PutAwayScannedMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return putAwayScanned(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type PutAwayScannedMutationResult = NonNullable<
+  Awaited<ReturnType<typeof putAwayScanned>>
+>
+export type PutAwayScannedMutationBody = StockScans
+export type PutAwayScannedMutationError = ErrorType<ErrorResponse>
+export type PutAwayScannedMutationVariables = { data: StockScans }
+
+/**
+ * Everything that was scanned, at once. A receipt that comes later does not count it
+ * again.
+ * @summary Put Away Scanned
+ */
+export const usePutAwayScanned = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof putAwayScanned>>,
+      TError,
+      PutAwayScannedMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof putAwayScanned>>,
+  TError,
+  PutAwayScannedMutationVariables,
+  TContext
+> => {
+  return useMutation(getPutAwayScannedMutationOptions(options), queryClient)
+}
+
+export const getListStorageCategoriesUrl = () => {
+  return `/api/v1/storage/categories`
+}
+
+/**
+ * Every category, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export const listStorageCategories = async (
+  options?: Parameters<typeof http>[1],
+): Promise<StorageCategoryList> => {
+  return http<StorageCategoryList>(getListStorageCategoriesUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListStorageCategoriesQueryKey = () => {
+  const queryKey = [`/api/v1/storage/categories`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listStorageCategories>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListStorageCategoriesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStorageCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof listStorageCategories>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListStorageCategoriesQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listStorageCategories>>
+  > = ({ signal }) => listStorageCategories({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStorageCategories>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageCategories>>,
+      TError
+    >
+  }
+}
+
+export type ListStorageCategoriesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStorageCategories>>
+>
+export type ListStorageCategoriesQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Every category, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListStorageCategories<
+  TData = Awaited<ReturnType<typeof listStorageCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageCategories>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageCategories>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageCategories>>,
+    TError
+  >
+}
+/**
+ * Every category, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListStorageCategories<
+  TData = Awaited<ReturnType<typeof listStorageCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageCategories>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageCategories>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageCategories>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageCategories>>,
+    TError
+  >
+}
+/**
+ * Every category, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListStorageCategories<
+  TData = Awaited<ReturnType<typeof listStorageCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageCategories>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageCategories>>,
+    TError
+  >
+}
+/**
+ * Every category, in their order; at first the starting set.
+ * @summary List My Categories
+ */
+export function useListStorageCategories<
+  TData = Awaited<ReturnType<typeof listStorageCategories>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageCategories>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageCategories>>,
+    TError
+  >
+} {
+  const queryOptions = getListStorageCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageCategories>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateStorageCategoryUrl = () => {
+  return `/api/v1/storage/categories`
+}
+
+/**
+ * @summary Create My Category
+ */
+export const createStorageCategory = async (
+  storageCategoryCreate: StorageCategoryCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageCategoryResponse> => {
+  return http<StorageCategoryResponse>(getCreateStorageCategoryUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(storageCategoryCreate),
+  })
+}
+
+export const getCreateStorageCategoryMutationKey = () =>
+  ['createStorageCategory'] as const
+
+export const getCreateStorageCategoryMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStorageCategory>>,
+    TError,
+    CreateStorageCategoryMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStorageCategory>>,
+  TError,
+  CreateStorageCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStorageCategoryMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStorageCategory>>,
+    CreateStorageCategoryMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createStorageCategory(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateStorageCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStorageCategory>>
+>
+export type CreateStorageCategoryMutationBody = StorageCategoryCreate
+export type CreateStorageCategoryMutationError = ErrorType<ErrorResponse>
+export type CreateStorageCategoryMutationVariables = {
+  data: StorageCategoryCreate
+}
+
+/** @summary Create My Category */
+export const useCreateStorageCategory = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStorageCategory>>,
+      TError,
+      CreateStorageCategoryMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStorageCategory>>,
+  TError,
+  CreateStorageCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateStorageCategoryMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getUpdateStorageCategoryUrl = (categoryId: string) => {
+  return `/api/v1/storage/categories/${categoryId}`
+}
+
+/**
+ * @summary Update My Category
+ */
+export const updateStorageCategory = async (
+  categoryId: string,
+  storageCategoryUpdate: StorageCategoryUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageCategoryResponse> => {
+  return http<StorageCategoryResponse>(
+    getUpdateStorageCategoryUrl(categoryId),
+    {
+      ...options,
+      method: 'PATCH',
+      headers: getHeaders(
+        { 'Content-Type': 'application/json' },
+        options?.headers,
+      ),
+      body: JSON.stringify(storageCategoryUpdate),
+    },
+  )
+}
+
+export const getUpdateStorageCategoryMutationKey = () =>
+  ['updateStorageCategory'] as const
+
+export const getUpdateStorageCategoryMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStorageCategory>>,
+    TError,
+    UpdateStorageCategoryMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateStorageCategory>>,
+  TError,
+  UpdateStorageCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateStorageCategoryMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStorageCategory>>,
+    UpdateStorageCategoryMutationVariables
+  > = (props) => {
+    const { categoryId, data } = props ?? {}
+
+    return updateStorageCategory(categoryId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateStorageCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStorageCategory>>
+>
+export type UpdateStorageCategoryMutationBody = StorageCategoryUpdate
+export type UpdateStorageCategoryMutationError = ErrorType<ErrorResponse>
+export type UpdateStorageCategoryMutationVariables = {
+  categoryId: string
+  data: StorageCategoryUpdate
+}
+
+/** @summary Update My Category */
+export const useUpdateStorageCategory = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateStorageCategory>>,
+      TError,
+      UpdateStorageCategoryMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateStorageCategory>>,
+  TError,
+  UpdateStorageCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateStorageCategoryMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteStorageCategoryUrl = (categoryId: string) => {
+  return `/api/v1/storage/categories/${categoryId}`
+}
+
+/**
+ * Its items stay without a category.
+ * @summary Delete My Category
+ */
+export const deleteStorageCategory = async (
+  categoryId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteStorageCategoryUrl(categoryId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteStorageCategoryMutationKey = () =>
+  ['deleteStorageCategory'] as const
+
+export const getDeleteStorageCategoryMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStorageCategory>>,
+    TError,
+    DeleteStorageCategoryMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStorageCategory>>,
+  TError,
+  DeleteStorageCategoryMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteStorageCategoryMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStorageCategory>>,
+    DeleteStorageCategoryMutationVariables
+  > = (props) => {
+    const { categoryId } = props ?? {}
+
+    return deleteStorageCategory(categoryId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteStorageCategoryMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStorageCategory>>
+>
+
+export type DeleteStorageCategoryMutationError = ErrorType<ErrorResponse>
+export type DeleteStorageCategoryMutationVariables = { categoryId: string }
+
+/**
+ * Its items stay without a category.
+ * @summary Delete My Category
+ */
+export const useDeleteStorageCategory = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteStorageCategory>>,
+      TError,
+      DeleteStorageCategoryMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStorageCategory>>,
+  TError,
+  DeleteStorageCategoryMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteStorageCategoryMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListStorageReceiptsUrl = (
+  params?: ListStorageReceiptsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/receipts?${stringifiedParams}`
+    : `/api/v1/storage/receipts`
+}
+
+/**
+ * The member's own receipts as they went to the storage, the latest first. Nobody else
+ * of the household sees them.
+ * @summary List My Storage Receipts
+ */
+export const listStorageReceipts = async (
+  params?: ListStorageReceiptsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageReceiptPage> => {
+  return http<StorageReceiptPage>(getListStorageReceiptsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListStorageReceiptsQueryKey = (
+  params?: ListStorageReceiptsParams,
+) => {
+  const queryKey = [
+    `/api/v1/storage/receipts`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listStorageReceipts>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListStorageReceiptsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStorageReceipts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageReceiptsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageReceipts>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListStorageReceiptsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listStorageReceipts>>
+  > = ({ signal }) => listStorageReceipts(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStorageReceipts>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageReceipts>>,
+      TError
+    >
+  }
+}
+
+export type ListStorageReceiptsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStorageReceipts>>
+>
+export type ListStorageReceiptsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's own receipts as they went to the storage, the latest first. Nobody else
+ * of the household sees them.
+ * @summary List My Storage Receipts
+ */
+export function useListStorageReceipts<
+  TData = Awaited<ReturnType<typeof listStorageReceipts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListStorageReceiptsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageReceipts>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageReceipts>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageReceipts>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageReceipts>>,
+    TError
+  >
+}
+/**
+ * The member's own receipts as they went to the storage, the latest first. Nobody else
+ * of the household sees them.
+ * @summary List My Storage Receipts
+ */
+export function useListStorageReceipts<
+  TData = Awaited<ReturnType<typeof listStorageReceipts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageReceiptsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageReceipts>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageReceipts>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageReceipts>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageReceipts>>,
+    TError
+  >
+}
+/**
+ * The member's own receipts as they went to the storage, the latest first. Nobody else
+ * of the household sees them.
+ * @summary List My Storage Receipts
+ */
+export function useListStorageReceipts<
+  TData = Awaited<ReturnType<typeof listStorageReceipts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageReceiptsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageReceipts>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageReceipts>>,
+    TError
+  >
+}
+/**
+ * The member's own receipts as they went to the storage, the latest first. Nobody else
+ * of the household sees them.
+ * @summary List My Storage Receipts
+ */
+export function useListStorageReceipts<
+  TData = Awaited<ReturnType<typeof listStorageReceipts>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageReceiptsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageReceipts>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageReceipts>>,
+    TError
+  >
+} {
+  const queryOptions = getListStorageReceiptsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageReceipts>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getImportStorageReceiptsUrl = () => {
+  return `/api/v1/storage/receipts/import`
+}
+
+/**
+ * Take in the receipts of the last days that were added before this section.
+ * @summary Import My Receipts
+ */
+export const importStorageReceipts = async (
+  storageReceiptsImport: StorageReceiptsImport,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageReceiptsImported> => {
+  return http<StorageReceiptsImported>(getImportStorageReceiptsUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(storageReceiptsImport),
+  })
+}
+
+export const getImportStorageReceiptsMutationKey = () =>
+  ['importStorageReceipts'] as const
+
+export const getImportStorageReceiptsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importStorageReceipts>>,
+    TError,
+    ImportStorageReceiptsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importStorageReceipts>>,
+  TError,
+  ImportStorageReceiptsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getImportStorageReceiptsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importStorageReceipts>>,
+    ImportStorageReceiptsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return importStorageReceipts(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ImportStorageReceiptsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importStorageReceipts>>
+>
+export type ImportStorageReceiptsMutationBody = StorageReceiptsImport
+export type ImportStorageReceiptsMutationError = ErrorType<ErrorResponse>
+export type ImportStorageReceiptsMutationVariables = {
+  data: StorageReceiptsImport
+}
+
+/**
+ * Take in the receipts of the last days that were added before this section.
+ * @summary Import My Receipts
+ */
+export const useImportStorageReceipts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof importStorageReceipts>>,
+      TError,
+      ImportStorageReceiptsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof importStorageReceipts>>,
+  TError,
+  ImportStorageReceiptsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getImportStorageReceiptsMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getAnswerStorageReceiptsUrl = () => {
+  return `/api/v1/storage/receipts/answers`
+}
+
+/**
+ * Say what open rows are, all at once: an item, a new one, or nothing to keep. What is
+ * remembered answers the next receipts of the whole household.
+ * @summary Answer My Receipts
+ */
+export const answerStorageReceipts = async (
+  storageReceiptAnswers: StorageReceiptAnswers,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageReceiptsImported> => {
+  return http<StorageReceiptsImported>(getAnswerStorageReceiptsUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(storageReceiptAnswers),
+  })
+}
+
+export const getAnswerStorageReceiptsMutationKey = () =>
+  ['answerStorageReceipts'] as const
+
+export const getAnswerStorageReceiptsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof answerStorageReceipts>>,
+    TError,
+    AnswerStorageReceiptsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof answerStorageReceipts>>,
+  TError,
+  AnswerStorageReceiptsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAnswerStorageReceiptsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof answerStorageReceipts>>,
+    AnswerStorageReceiptsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return answerStorageReceipts(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AnswerStorageReceiptsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof answerStorageReceipts>>
+>
+export type AnswerStorageReceiptsMutationBody = StorageReceiptAnswers
+export type AnswerStorageReceiptsMutationError = ErrorType<ErrorResponse>
+export type AnswerStorageReceiptsMutationVariables = {
+  data: StorageReceiptAnswers
+}
+
+/**
+ * Say what open rows are, all at once: an item, a new one, or nothing to keep. What is
+ * remembered answers the next receipts of the whole household.
+ * @summary Answer My Receipts
+ */
+export const useAnswerStorageReceipts = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof answerStorageReceipts>>,
+      TError,
+      AnswerStorageReceiptsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof answerStorageReceipts>>,
+  TError,
+  AnswerStorageReceiptsMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAnswerStorageReceiptsMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getReopenStorageReceiptRowUrl = (rowId: string) => {
+  return `/api/v1/storage/receipts/rows/${rowId}/reopen`
+}
+
+/**
+ * The answer was wrong: take back what the row has brought and ask again.
+ * @summary Reopen My Row
+ */
+export const reopenStorageReceiptRow = async (
+  rowId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getReopenStorageReceiptRowUrl(rowId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getReopenStorageReceiptRowMutationKey = () =>
+  ['reopenStorageReceiptRow'] as const
+
+export const getReopenStorageReceiptRowMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reopenStorageReceiptRow>>,
+    TError,
+    ReopenStorageReceiptRowMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reopenStorageReceiptRow>>,
+  TError,
+  ReopenStorageReceiptRowMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReopenStorageReceiptRowMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reopenStorageReceiptRow>>,
+    ReopenStorageReceiptRowMutationVariables
+  > = (props) => {
+    const { rowId } = props ?? {}
+
+    return reopenStorageReceiptRow(rowId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ReopenStorageReceiptRowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reopenStorageReceiptRow>>
+>
+
+export type ReopenStorageReceiptRowMutationError = ErrorType<ErrorResponse>
+export type ReopenStorageReceiptRowMutationVariables = { rowId: string }
+
+/**
+ * The answer was wrong: take back what the row has brought and ask again.
+ * @summary Reopen My Row
+ */
+export const useReopenStorageReceiptRow = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reopenStorageReceiptRow>>,
+      TError,
+      ReopenStorageReceiptRowMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reopenStorageReceiptRow>>,
+  TError,
+  ReopenStorageReceiptRowMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReopenStorageReceiptRowMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListStorageRulesUrl = (params?: ListStorageRulesParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/rules?${stringifiedParams}`
+    : `/api/v1/storage/rules`
+}
+
+/**
+ * How rows of receipts are recognized, by name: shared ones, and what the member never
+ * puts into the storage, which only they see.
+ * @summary List My Rules
+ */
+export const listStorageRules = async (
+  params?: ListStorageRulesParams,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageRulePage> => {
+  return http<StorageRulePage>(getListStorageRulesUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListStorageRulesQueryKey = (
+  params?: ListStorageRulesParams,
+) => {
+  const queryKey = [
+    `/api/v1/storage/rules`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listStorageRules>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListStorageRulesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStorageRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageRules>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListStorageRulesQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listStorageRules>>
+  > = ({ signal }) => listStorageRules(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStorageRules>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageRules>>,
+      TError
+    >
+  }
+}
+
+export type ListStorageRulesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStorageRules>>
+>
+export type ListStorageRulesQueryError = ErrorType<ErrorResponse>
+
+/**
+ * How rows of receipts are recognized, by name: shared ones, and what the member never
+ * puts into the storage, which only they see.
+ * @summary List My Rules
+ */
+export function useListStorageRules<
+  TData = Awaited<ReturnType<typeof listStorageRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListStorageRulesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageRules>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageRules>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageRules>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageRules>>,
+    TError
+  >
+}
+/**
+ * How rows of receipts are recognized, by name: shared ones, and what the member never
+ * puts into the storage, which only they see.
+ * @summary List My Rules
+ */
+export function useListStorageRules<
+  TData = Awaited<ReturnType<typeof listStorageRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageRules>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageRules>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageRules>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageRules>>,
+    TError
+  >
+}
+/**
+ * How rows of receipts are recognized, by name: shared ones, and what the member never
+ * puts into the storage, which only they see.
+ * @summary List My Rules
+ */
+export function useListStorageRules<
+  TData = Awaited<ReturnType<typeof listStorageRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageRules>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageRules>>,
+    TError
+  >
+}
+/**
+ * How rows of receipts are recognized, by name: shared ones, and what the member never
+ * puts into the storage, which only they see.
+ * @summary List My Rules
+ */
+export function useListStorageRules<
+  TData = Awaited<ReturnType<typeof listStorageRules>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageRulesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageRules>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageRules>>,
+    TError
+  >
+} {
+  const queryOptions = getListStorageRulesQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageRules>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getDeleteStorageRuleUrl = (ruleId: string) => {
+  return `/api/v1/storage/rules/${ruleId}`
+}
+
+/**
+ * Forget it: the next receipt asks again. What is at home stays.
+ * @summary Delete My Rule
+ */
+export const deleteStorageRule = async (
+  ruleId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteStorageRuleUrl(ruleId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteStorageRuleMutationKey = () =>
+  ['deleteStorageRule'] as const
+
+export const getDeleteStorageRuleMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStorageRule>>,
+    TError,
+    DeleteStorageRuleMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStorageRule>>,
+  TError,
+  DeleteStorageRuleMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteStorageRuleMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStorageRule>>,
+    DeleteStorageRuleMutationVariables
+  > = (props) => {
+    const { ruleId } = props ?? {}
+
+    return deleteStorageRule(ruleId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteStorageRuleMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStorageRule>>
+>
+
+export type DeleteStorageRuleMutationError = ErrorType<ErrorResponse>
+export type DeleteStorageRuleMutationVariables = { ruleId: string }
+
+/**
+ * Forget it: the next receipt asks again. What is at home stays.
+ * @summary Delete My Rule
+ */
+export const useDeleteStorageRule = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteStorageRule>>,
+      TError,
+      DeleteStorageRuleMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStorageRule>>,
+  TError,
+  DeleteStorageRuleMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteStorageRuleMutationOptions(options), queryClient)
+}
+
+export const getGetShoppingListUrl = () => {
+  return `/api/v1/storage/shopping`
+}
+
+/**
+ * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * @summary Get My Shopping
+ */
+export const getShoppingList = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ShoppingList> => {
+  return http<ShoppingList>(getGetShoppingListUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetShoppingListQueryKey = () => {
+  const queryKey = [`/api/v1/storage/shopping`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getShoppingList>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetShoppingListQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShoppingList>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetShoppingListQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getShoppingList>>> = ({
+    signal,
+  }) => getShoppingList({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getShoppingList>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getShoppingList>>,
+      TError
+    >
+  }
+}
+
+export type GetShoppingListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShoppingList>>
+>
+export type GetShoppingListQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * @summary Get My Shopping
+ */
+export function useGetShoppingList<
+  TData = Awaited<ReturnType<typeof getShoppingList>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getShoppingList>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShoppingList>>,
+          TError,
+          Awaited<ReturnType<typeof getShoppingList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getShoppingList>>,
+    TError
+  >
+}
+/**
+ * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * @summary Get My Shopping
+ */
+export function useGetShoppingList<
+  TData = Awaited<ReturnType<typeof getShoppingList>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getShoppingList>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShoppingList>>,
+          TError,
+          Awaited<ReturnType<typeof getShoppingList>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getShoppingList>>,
+    TError
+  >
+}
+/**
+ * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * @summary Get My Shopping
+ */
+export function useGetShoppingList<
+  TData = Awaited<ReturnType<typeof getShoppingList>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getShoppingList>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getShoppingList>>,
+    TError
+  >
+}
+/**
+ * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * @summary Get My Shopping
+ */
+export function useGetShoppingList<
+  TData = Awaited<ReturnType<typeof getShoppingList>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getShoppingList>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getShoppingList>>,
+    TError
+  >
+} {
+  const queryOptions = getGetShoppingListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getShoppingList>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAddToShoppingListUrl = () => {
+  return `/api/v1/storage/shopping`
+}
+
+/**
+ * Add a row by hand. The words of a known item find it.
+ * @summary Add To My Shopping
+ */
+export const addToShoppingList = async (
+  shoppingAdd: ShoppingAdd,
+  options?: Parameters<typeof http>[1],
+): Promise<ShoppingList> => {
+  return http<ShoppingList>(getAddToShoppingListUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(shoppingAdd),
+  })
+}
+
+export const getAddToShoppingListMutationKey = () =>
+  ['addToShoppingList'] as const
+
+export const getAddToShoppingListMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addToShoppingList>>,
+    TError,
+    AddToShoppingListMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addToShoppingList>>,
+  TError,
+  AddToShoppingListMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddToShoppingListMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addToShoppingList>>,
+    AddToShoppingListMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return addToShoppingList(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddToShoppingListMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addToShoppingList>>
+>
+export type AddToShoppingListMutationBody = ShoppingAdd
+export type AddToShoppingListMutationError = ErrorType<ErrorResponse>
+export type AddToShoppingListMutationVariables = { data: ShoppingAdd }
+
+/**
+ * Add a row by hand. The words of a known item find it.
+ * @summary Add To My Shopping
+ */
+export const useAddToShoppingList = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addToShoppingList>>,
+      TError,
+      AddToShoppingListMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addToShoppingList>>,
+  TError,
+  AddToShoppingListMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddToShoppingListMutationOptions(options), queryClient)
+}
+
+export const getMarkShoppingRowUrl = () => {
+  return `/api/v1/storage/shopping/marks`
+}
+
+/**
+ * Put a row in the cart, take it back, remove it or say how much. A removed item comes
+ * back when what is at home changes.
+ * @summary Mark My Shopping
+ */
+export const markShoppingRow = async (
+  shoppingMark: ShoppingMark,
+  options?: Parameters<typeof http>[1],
+): Promise<ShoppingList> => {
+  return http<ShoppingList>(getMarkShoppingRowUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(shoppingMark),
+  })
+}
+
+export const getMarkShoppingRowMutationKey = () => ['markShoppingRow'] as const
+
+export const getMarkShoppingRowMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markShoppingRow>>,
+    TError,
+    MarkShoppingRowMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markShoppingRow>>,
+  TError,
+  MarkShoppingRowMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMarkShoppingRowMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markShoppingRow>>,
+    MarkShoppingRowMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return markShoppingRow(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type MarkShoppingRowMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markShoppingRow>>
+>
+export type MarkShoppingRowMutationBody = ShoppingMark
+export type MarkShoppingRowMutationError = ErrorType<ErrorResponse>
+export type MarkShoppingRowMutationVariables = { data: ShoppingMark }
+
+/**
+ * Put a row in the cart, take it back, remove it or say how much. A removed item comes
+ * back when what is at home changes.
+ * @summary Mark My Shopping
+ */
+export const useMarkShoppingRow = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof markShoppingRow>>,
+      TError,
+      MarkShoppingRowMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof markShoppingRow>>,
+  TError,
+  MarkShoppingRowMutationVariables,
+  TContext
+> => {
+  return useMutation(getMarkShoppingRowMutationOptions(options), queryClient)
+}
+
+export const getFinishShoppingUrl = () => {
+  return `/api/v1/storage/shopping/finish`
+}
+
+/**
+ * Put the cart into the storage: for a purchase without a receipt. With one, the
+ * receipt does it and clears the list.
+ * @summary Finish My Shopping
+ */
+export const finishShopping = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ShoppingFinished> => {
+  return http<ShoppingFinished>(getFinishShoppingUrl(), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getFinishShoppingMutationKey = () => ['finishShopping'] as const
+
+export const getFinishShoppingMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof finishShopping>>,
+    TError,
+    void,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof finishShopping>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getFinishShoppingMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof finishShopping>>,
+    void
+  > = () => {
+    return finishShopping(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type FinishShoppingMutationResult = NonNullable<
+  Awaited<ReturnType<typeof finishShopping>>
+>
+
+export type FinishShoppingMutationError = ErrorType<ErrorResponse>
+
+/**
+ * Put the cart into the storage: for a purchase without a receipt. With one, the
+ * receipt does it and clears the list.
+ * @summary Finish My Shopping
+ */
+export const useFinishShopping = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof finishShopping>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof finishShopping>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getFinishShoppingMutationOptions(options), queryClient)
+}
+
+export const getListRecipesUrl = (params?: ListRecipesParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/recipes?${stringifiedParams}`
+    : `/api/v1/storage/recipes`
+}
+
+/**
+ * First the dishes that use what spoils, then those that need the fewest purchases.
+ * @summary List My Recipes
+ */
+export const listRecipes = async (
+  params?: ListRecipesParams,
+  options?: Parameters<typeof http>[1],
+): Promise<RecipePage> => {
+  return http<RecipePage>(getListRecipesUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListRecipesQueryKey = (params?: ListRecipesParams) => {
+  const queryKey = [
+    `/api/v1/storage/recipes`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listRecipes>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListRecipesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listRecipes>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRecipesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRecipes>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListRecipesQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listRecipes>>> = ({
+    signal,
+  }) => listRecipes(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listRecipes>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipes>>, TError>
+  }
+}
+
+export type ListRecipesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listRecipes>>
+>
+export type ListRecipesQueryError = ErrorType<ErrorResponse>
+
+/**
+ * First the dishes that use what spoils, then those that need the fewest purchases.
+ * @summary List My Recipes
+ */
+export function useListRecipes<
+  TData = Awaited<ReturnType<typeof listRecipes>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListRecipesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRecipes>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listRecipes>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipes>>, TError>
+}
+/**
+ * First the dishes that use what spoils, then those that need the fewest purchases.
+ * @summary List My Recipes
+ */
+export function useListRecipes<
+  TData = Awaited<ReturnType<typeof listRecipes>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRecipesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRecipes>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRecipes>>,
+          TError,
+          Awaited<ReturnType<typeof listRecipes>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipes>>, TError>
+}
+/**
+ * First the dishes that use what spoils, then those that need the fewest purchases.
+ * @summary List My Recipes
+ */
+export function useListRecipes<
+  TData = Awaited<ReturnType<typeof listRecipes>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRecipesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRecipes>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipes>>, TError>
+}
+/**
+ * First the dishes that use what spoils, then those that need the fewest purchases.
+ * @summary List My Recipes
+ */
+export function useListRecipes<
+  TData = Awaited<ReturnType<typeof listRecipes>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListRecipesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listRecipes>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipes>>, TError>
+} {
+  const queryOptions = getListRecipesQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listRecipes>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getGetRecipesRequestUrl = (params?: GetRecipesRequestParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/recipes/assistant-request?${stringifiedParams}`
+    : `/api/v1/storage/recipes/assistant-request`
+}
+
+/**
+ * A text, in the member's language, that asks any assistant for dishes from what is at
+ * home. The member copies it there and brings the answer back.
+ * @summary Get My Recipes Request
+ */
+export const getRecipesRequest = async (
+  params?: GetRecipesRequestParams,
+  options?: Parameters<typeof http>[1],
+): Promise<RecipesRequest> => {
+  return http<RecipesRequest>(getGetRecipesRequestUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetRecipesRequestQueryKey = (
+  params?: GetRecipesRequestParams,
+) => {
+  const queryKey = [
+    `/api/v1/storage/recipes/assistant-request`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getRecipesRequest>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetRecipesRequestQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRecipesRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetRecipesRequestParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getRecipesRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRecipesRequestQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getRecipesRequest>>
+  > = ({ signal }) => getRecipesRequest(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getRecipesRequest>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getRecipesRequest>>,
+      TError
+    >
+  }
+}
+
+export type GetRecipesRequestQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRecipesRequest>>
+>
+export type GetRecipesRequestQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A text, in the member's language, that asks any assistant for dishes from what is at
+ * home. The member copies it there and brings the answer back.
+ * @summary Get My Recipes Request
+ */
+export function useGetRecipesRequest<
+  TData = Awaited<ReturnType<typeof getRecipesRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | GetRecipesRequestParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getRecipesRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecipesRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getRecipesRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getRecipesRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant for dishes from what is at
+ * home. The member copies it there and brings the answer back.
+ * @summary Get My Recipes Request
+ */
+export function useGetRecipesRequest<
+  TData = Awaited<ReturnType<typeof getRecipesRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetRecipesRequestParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getRecipesRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecipesRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getRecipesRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getRecipesRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant for dishes from what is at
+ * home. The member copies it there and brings the answer back.
+ * @summary Get My Recipes Request
+ */
+export function useGetRecipesRequest<
+  TData = Awaited<ReturnType<typeof getRecipesRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetRecipesRequestParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getRecipesRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getRecipesRequest>>,
+    TError
+  >
+}
+/**
+ * A text, in the member's language, that asks any assistant for dishes from what is at
+ * home. The member copies it there and brings the answer back.
+ * @summary Get My Recipes Request
+ */
+export function useGetRecipesRequest<
+  TData = Awaited<ReturnType<typeof getRecipesRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetRecipesRequestParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getRecipesRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getRecipesRequest>>,
+    TError
+  >
+} {
+  const queryOptions = getGetRecipesRequestQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getRecipesRequest>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCheckRecipesUrl = () => {
+  return `/api/v1/storage/recipes/check`
+}
+
+/**
+ * Read an assistant's answer, with or without words around the JSON, and store nothing:
+ * the member looks it through first.
+ * @summary Check My Recipes
+ */
+export const checkRecipes = async (
+  recipesText: RecipesText,
+  options?: Parameters<typeof http>[1],
+): Promise<RecipesCheck> => {
+  return http<RecipesCheck>(getCheckRecipesUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(recipesText),
+  })
+}
+
+export const getCheckRecipesMutationKey = () => ['checkRecipes'] as const
+
+export const getCheckRecipesMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkRecipes>>,
+    TError,
+    CheckRecipesMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkRecipes>>,
+  TError,
+  CheckRecipesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckRecipesMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkRecipes>>,
+    CheckRecipesMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkRecipes(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckRecipesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkRecipes>>
+>
+export type CheckRecipesMutationBody = RecipesText
+export type CheckRecipesMutationError = ErrorType<ErrorResponse>
+export type CheckRecipesMutationVariables = { data: RecipesText }
+
+/**
+ * Read an assistant's answer, with or without words around the JSON, and store nothing:
+ * the member looks it through first.
+ * @summary Check My Recipes
+ */
+export const useCheckRecipes = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkRecipes>>,
+      TError,
+      CheckRecipesMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkRecipes>>,
+  TError,
+  CheckRecipesMutationVariables,
+  TContext
+> => {
+  return useMutation(getCheckRecipesMutationOptions(options), queryClient)
+}
+
+export const getAddRecipesUrl = () => {
+  return `/api/v1/storage/recipes/batch`
+}
+
+/**
+ * Add the recipes the member has looked through. One with a known name is replaced.
+ * @summary Add My Recipes
+ */
+export const addRecipes = async (
+  recipesCreate: RecipesCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<RecipesAdded> => {
+  return http<RecipesAdded>(getAddRecipesUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(recipesCreate),
+  })
+}
+
+export const getAddRecipesMutationKey = () => ['addRecipes'] as const
+
+export const getAddRecipesMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addRecipes>>,
+    TError,
+    AddRecipesMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addRecipes>>,
+  TError,
+  AddRecipesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddRecipesMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addRecipes>>,
+    AddRecipesMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return addRecipes(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddRecipesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addRecipes>>
+>
+export type AddRecipesMutationBody = RecipesCreate
+export type AddRecipesMutationError = ErrorType<ErrorResponse>
+export type AddRecipesMutationVariables = { data: RecipesCreate }
+
+/**
+ * Add the recipes the member has looked through. One with a known name is replaced.
+ * @summary Add My Recipes
+ */
+export const useAddRecipes = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addRecipes>>,
+      TError,
+      AddRecipesMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addRecipes>>,
+  TError,
+  AddRecipesMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddRecipesMutationOptions(options), queryClient)
+}
+
+export const getGetRecipeUrl = (recipeId: string, params?: GetRecipeParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/recipes/${recipeId}?${stringifiedParams}`
+    : `/api/v1/storage/recipes/${recipeId}`
+}
+
+/**
+ * A recipe, by default for as many as it was written for.
+ * @summary Get My Recipe
+ */
+export const getRecipe = async (
+  recipeId: string,
+  params?: GetRecipeParams,
+  options?: Parameters<typeof http>[1],
+): Promise<RecipeResponse> => {
+  return http<RecipeResponse>(getGetRecipeUrl(recipeId, params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetRecipeQueryKey = (
+  recipeId: string,
+  params?: GetRecipeParams,
+) => {
+  const queryKey = [
+    `/api/v1/storage/recipes/${recipeId}`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getRecipe>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetRecipeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRecipe>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  recipeId: string,
+  params?: GetRecipeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetRecipeQueryKey(recipeId, params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRecipe>>> = ({
+    signal,
+  }) => getRecipe(recipeId, params, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: recipeId !== null && recipeId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError>
+  }
+}
+
+export type GetRecipeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRecipe>>
+>
+export type GetRecipeQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A recipe, by default for as many as it was written for.
+ * @summary Get My Recipe
+ */
+export function useGetRecipe<
+  TData = Awaited<ReturnType<typeof getRecipe>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  recipeId: string,
+  params: undefined | GetRecipeParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecipe>>,
+          TError,
+          Awaited<ReturnType<typeof getRecipe>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError>
+}
+/**
+ * A recipe, by default for as many as it was written for.
+ * @summary Get My Recipe
+ */
+export function useGetRecipe<
+  TData = Awaited<ReturnType<typeof getRecipe>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  recipeId: string,
+  params?: GetRecipeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRecipe>>,
+          TError,
+          Awaited<ReturnType<typeof getRecipe>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError>
+}
+/**
+ * A recipe, by default for as many as it was written for.
+ * @summary Get My Recipe
+ */
+export function useGetRecipe<
+  TData = Awaited<ReturnType<typeof getRecipe>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  recipeId: string,
+  params?: GetRecipeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError>
+}
+/**
+ * A recipe, by default for as many as it was written for.
+ * @summary Get My Recipe
+ */
+export function useGetRecipe<
+  TData = Awaited<ReturnType<typeof getRecipe>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  recipeId: string,
+  params?: GetRecipeParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getRecipe>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError>
+} {
+  const queryOptions = getGetRecipeQueryOptions(recipeId, params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRecipe>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getDeleteRecipeUrl = (recipeId: string) => {
+  return `/api/v1/storage/recipes/${recipeId}`
+}
+
+/**
+ * Delete a recipe and its days in the menu. What was cooked stays taken out.
+ * @summary Delete My Recipe
+ */
+export const deleteRecipe = async (
+  recipeId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteRecipeUrl(recipeId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteRecipeMutationKey = () => ['deleteRecipe'] as const
+
+export const getDeleteRecipeMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteRecipe>>,
+    TError,
+    DeleteRecipeMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteRecipe>>,
+  TError,
+  DeleteRecipeMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteRecipeMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteRecipe>>,
+    DeleteRecipeMutationVariables
+  > = (props) => {
+    const { recipeId } = props ?? {}
+
+    return deleteRecipe(recipeId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteRecipeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteRecipe>>
+>
+
+export type DeleteRecipeMutationError = ErrorType<ErrorResponse>
+export type DeleteRecipeMutationVariables = { recipeId: string }
+
+/**
+ * Delete a recipe and its days in the menu. What was cooked stays taken out.
+ * @summary Delete My Recipe
+ */
+export const useDeleteRecipe = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteRecipe>>,
+      TError,
+      DeleteRecipeMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteRecipe>>,
+  TError,
+  DeleteRecipeMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteRecipeMutationOptions(options), queryClient)
+}
+
+export const getListMealsUrl = (params?: ListMealsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/meals?${stringifiedParams}`
+    : `/api/v1/storage/meals`
+}
+
+/**
+ * The menu of seven days.
+ * @summary List My Meals
+ */
+export const listMeals = async (
+  params?: ListMealsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<MealList> => {
+  return http<MealList>(getListMealsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListMealsQueryKey = (params?: ListMealsParams) => {
+  const queryKey = [
+    `/api/v1/storage/meals`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listMeals>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListMealsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMeals>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMeals>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListMealsQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMeals>>> = ({
+    signal,
+  }) => listMeals(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMeals>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMeals>>, TError>
+  }
+}
+
+export type ListMealsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMeals>>
+>
+export type ListMealsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The menu of seven days.
+ * @summary List My Meals
+ */
+export function useListMeals<
+  TData = Awaited<ReturnType<typeof listMeals>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListMealsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMeals>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMeals>>,
+          TError,
+          Awaited<ReturnType<typeof listMeals>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMeals>>, TError>
+}
+/**
+ * The menu of seven days.
+ * @summary List My Meals
+ */
+export function useListMeals<
+  TData = Awaited<ReturnType<typeof listMeals>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMeals>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMeals>>,
+          TError,
+          Awaited<ReturnType<typeof listMeals>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMeals>>, TError>
+}
+/**
+ * The menu of seven days.
+ * @summary List My Meals
+ */
+export function useListMeals<
+  TData = Awaited<ReturnType<typeof listMeals>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMeals>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMeals>>, TError>
+}
+/**
+ * The menu of seven days.
+ * @summary List My Meals
+ */
+export function useListMeals<
+  TData = Awaited<ReturnType<typeof listMeals>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListMealsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMeals>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMeals>>, TError>
+} {
+  const queryOptions = getListMealsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMeals>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateMealUrl = () => {
+  return `/api/v1/storage/meals`
+}
+
+/**
+ * Put a dish on a day. What it needs and is not at home goes to the shopping list.
+ * @summary Create My Meal
+ */
+export const createMeal = async (
+  mealCreate: MealCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<MealResponse> => {
+  return http<MealResponse>(getCreateMealUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(mealCreate),
+  })
+}
+
+export const getCreateMealMutationKey = () => ['createMeal'] as const
+
+export const getCreateMealMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createMeal>>,
+    TError,
+    CreateMealMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createMeal>>,
+  TError,
+  CreateMealMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateMealMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createMeal>>,
+    CreateMealMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createMeal(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateMealMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createMeal>>
+>
+export type CreateMealMutationBody = MealCreate
+export type CreateMealMutationError = ErrorType<ErrorResponse>
+export type CreateMealMutationVariables = { data: MealCreate }
+
+/**
+ * Put a dish on a day. What it needs and is not at home goes to the shopping list.
+ * @summary Create My Meal
+ */
+export const useCreateMeal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createMeal>>,
+      TError,
+      CreateMealMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createMeal>>,
+  TError,
+  CreateMealMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateMealMutationOptions(options), queryClient)
+}
+
+export const getUpdateMealUrl = (mealId: string) => {
+  return `/api/v1/storage/meals/${mealId}`
+}
+
+/**
+ * @summary Update My Meal
+ */
+export const updateMeal = async (
+  mealId: string,
+  mealUpdate: MealUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<MealResponse> => {
+  return http<MealResponse>(getUpdateMealUrl(mealId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(mealUpdate),
+  })
+}
+
+export const getUpdateMealMutationKey = () => ['updateMeal'] as const
+
+export const getUpdateMealMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateMeal>>,
+    TError,
+    UpdateMealMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateMeal>>,
+  TError,
+  UpdateMealMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateMealMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateMeal>>,
+    UpdateMealMutationVariables
+  > = (props) => {
+    const { mealId, data } = props ?? {}
+
+    return updateMeal(mealId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateMealMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateMeal>>
+>
+export type UpdateMealMutationBody = MealUpdate
+export type UpdateMealMutationError = ErrorType<ErrorResponse>
+export type UpdateMealMutationVariables = { mealId: string; data: MealUpdate }
+
+/** @summary Update My Meal */
+export const useUpdateMeal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateMeal>>,
+      TError,
+      UpdateMealMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateMeal>>,
+  TError,
+  UpdateMealMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateMealMutationOptions(options), queryClient)
+}
+
+export const getDeleteMealUrl = (mealId: string) => {
+  return `/api/v1/storage/meals/${mealId}`
+}
+
+/**
+ * Take a dish off the menu; a cooked one puts its food back.
+ * @summary Delete My Meal
+ */
+export const deleteMeal = async (
+  mealId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteMealUrl(mealId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteMealMutationKey = () => ['deleteMeal'] as const
+
+export const getDeleteMealMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteMeal>>,
+    TError,
+    DeleteMealMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteMeal>>,
+  TError,
+  DeleteMealMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteMealMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteMeal>>,
+    DeleteMealMutationVariables
+  > = (props) => {
+    const { mealId } = props ?? {}
+
+    return deleteMeal(mealId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteMealMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteMeal>>
+>
+
+export type DeleteMealMutationError = ErrorType<ErrorResponse>
+export type DeleteMealMutationVariables = { mealId: string }
+
+/**
+ * Take a dish off the menu; a cooked one puts its food back.
+ * @summary Delete My Meal
+ */
+export const useDeleteMeal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteMeal>>,
+      TError,
+      DeleteMealMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteMeal>>,
+  TError,
+  DeleteMealMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteMealMutationOptions(options), queryClient)
+}
+
+export const getCookMealUrl = (mealId: string) => {
+  return `/api/v1/storage/meals/${mealId}/cooked`
+}
+
+/**
+ * The dish is ready: its food goes out of the storage. Calling it twice changes
+ * nothing.
+ * @summary Cook My Meal
+ */
+export const cookMeal = async (
+  mealId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<MealCooked> => {
+  return http<MealCooked>(getCookMealUrl(mealId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getCookMealMutationKey = () => ['cookMeal'] as const
+
+export const getCookMealMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof cookMeal>>,
+    TError,
+    CookMealMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof cookMeal>>,
+  TError,
+  CookMealMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCookMealMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof cookMeal>>,
+    CookMealMutationVariables
+  > = (props) => {
+    const { mealId } = props ?? {}
+
+    return cookMeal(mealId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CookMealMutationResult = NonNullable<
+  Awaited<ReturnType<typeof cookMeal>>
+>
+
+export type CookMealMutationError = ErrorType<ErrorResponse>
+export type CookMealMutationVariables = { mealId: string }
+
+/**
+ * The dish is ready: its food goes out of the storage. Calling it twice changes
+ * nothing.
+ * @summary Cook My Meal
+ */
+export const useCookMeal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof cookMeal>>,
+      TError,
+      CookMealMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof cookMeal>>,
+  TError,
+  CookMealMutationVariables,
+  TContext
+> => {
+  return useMutation(getCookMealMutationOptions(options), queryClient)
+}
+
+export const getUncookMealUrl = (mealId: string) => {
+  return `/api/v1/storage/meals/${mealId}/cooked`
+}
+
+/**
+ * Not cooked after all: the food is back.
+ * @summary Uncook My Meal
+ */
+export const uncookMeal = async (
+  mealId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<MealResponse> => {
+  return http<MealResponse>(getUncookMealUrl(mealId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getUncookMealMutationKey = () => ['uncookMeal'] as const
+
+export const getUncookMealMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uncookMeal>>,
+    TError,
+    UncookMealMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uncookMeal>>,
+  TError,
+  UncookMealMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUncookMealMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uncookMeal>>,
+    UncookMealMutationVariables
+  > = (props) => {
+    const { mealId } = props ?? {}
+
+    return uncookMeal(mealId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UncookMealMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uncookMeal>>
+>
+
+export type UncookMealMutationError = ErrorType<ErrorResponse>
+export type UncookMealMutationVariables = { mealId: string }
+
+/**
+ * Not cooked after all: the food is back.
+ * @summary Uncook My Meal
+ */
+export const useUncookMeal = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uncookMeal>>,
+      TError,
+      UncookMealMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uncookMeal>>,
+  TError,
+  UncookMealMutationVariables,
+  TContext
+> => {
+  return useMutation(getUncookMealMutationOptions(options), queryClient)
+}
+
+export const getGetHouseholdUrl = () => {
+  return `/api/v1/storage/household`
+}
+
+/**
+ * Who shares this storage.
+ * @summary Get My Household
+ */
+export const getHousehold = async (
+  options?: Parameters<typeof http>[1],
+): Promise<HouseholdResponse> => {
+  return http<HouseholdResponse>(getGetHouseholdUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetHouseholdQueryKey = () => {
+  const queryKey = [`/api/v1/storage/household`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getHousehold>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetHouseholdQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHousehold>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getHousehold>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetHouseholdQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getHousehold>>> = ({
+    signal,
+  }) => getHousehold({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHousehold>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getHousehold>>,
+      TError
+    >
+  }
+}
+
+export type GetHouseholdQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHousehold>>
+>
+export type GetHouseholdQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Who shares this storage.
+ * @summary Get My Household
+ */
+export function useGetHousehold<
+  TData = Awaited<ReturnType<typeof getHousehold>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getHousehold>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHousehold>>,
+          TError,
+          Awaited<ReturnType<typeof getHousehold>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHousehold>>, TError>
+}
+/**
+ * Who shares this storage.
+ * @summary Get My Household
+ */
+export function useGetHousehold<
+  TData = Awaited<ReturnType<typeof getHousehold>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getHousehold>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHousehold>>,
+          TError,
+          Awaited<ReturnType<typeof getHousehold>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHousehold>>, TError>
+}
+/**
+ * Who shares this storage.
+ * @summary Get My Household
+ */
+export function useGetHousehold<
+  TData = Awaited<ReturnType<typeof getHousehold>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getHousehold>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHousehold>>, TError>
+}
+/**
+ * Who shares this storage.
+ * @summary Get My Household
+ */
+export function useGetHousehold<
+  TData = Awaited<ReturnType<typeof getHousehold>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getHousehold>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getHousehold>>, TError>
+} {
+  const queryOptions = getGetHouseholdQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getHousehold>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateHouseholdInviteUrl = () => {
+  return `/api/v1/storage/household/invites`
+}
+
+/**
+ * A one-time link for one more person of the household.
+ * @summary Create My Household Invite
+ */
+export const createHouseholdInvite = async (
+  options?: Parameters<typeof http>[1],
+): Promise<HouseholdInviteResponse> => {
+  return http<HouseholdInviteResponse>(getCreateHouseholdInviteUrl(), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getCreateHouseholdInviteMutationKey = () =>
+  ['createHouseholdInvite'] as const
+
+export const getCreateHouseholdInviteMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createHouseholdInvite>>,
+    TError,
+    void,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createHouseholdInvite>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getCreateHouseholdInviteMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createHouseholdInvite>>,
+    void
+  > = () => {
+    return createHouseholdInvite(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateHouseholdInviteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createHouseholdInvite>>
+>
+
+export type CreateHouseholdInviteMutationError = ErrorType<ErrorResponse>
+
+/**
+ * A one-time link for one more person of the household.
+ * @summary Create My Household Invite
+ */
+export const useCreateHouseholdInvite = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createHouseholdInvite>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createHouseholdInvite>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(
+    getCreateHouseholdInviteMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getGetHouseholdInviteUrl = (token: string) => {
+  return `/api/v1/storage/household/invites/${token}`
+}
+
+/**
+ * Whose household the link opens.
+ * @summary Get A Household Invite
+ */
+export const getHouseholdInvite = async (
+  token: string,
+  options?: Parameters<typeof http>[1],
+): Promise<HouseholdInvitePreview> => {
+  return http<HouseholdInvitePreview>(getGetHouseholdInviteUrl(token), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetHouseholdInviteQueryKey = (token: string) => {
+  const queryKey = [`/api/v1/storage/household/invites/${token}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getHouseholdInvite>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetHouseholdInviteQueryOptions = <
+  TData = Awaited<ReturnType<typeof getHouseholdInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHouseholdInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetHouseholdInviteQueryKey(token)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getHouseholdInvite>>
+  > = ({ signal }) => getHouseholdInvite(token, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: token !== null && token !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getHouseholdInvite>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getHouseholdInvite>>,
+      TError
+    >
+  }
+}
+
+export type GetHouseholdInviteQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getHouseholdInvite>>
+>
+export type GetHouseholdInviteQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Whose household the link opens.
+ * @summary Get A Household Invite
+ */
+export function useGetHouseholdInvite<
+  TData = Awaited<ReturnType<typeof getHouseholdInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHouseholdInvite>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHouseholdInvite>>,
+          TError,
+          Awaited<ReturnType<typeof getHouseholdInvite>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getHouseholdInvite>>,
+    TError
+  >
+}
+/**
+ * Whose household the link opens.
+ * @summary Get A Household Invite
+ */
+export function useGetHouseholdInvite<
+  TData = Awaited<ReturnType<typeof getHouseholdInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHouseholdInvite>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHouseholdInvite>>,
+          TError,
+          Awaited<ReturnType<typeof getHouseholdInvite>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getHouseholdInvite>>,
+    TError
+  >
+}
+/**
+ * Whose household the link opens.
+ * @summary Get A Household Invite
+ */
+export function useGetHouseholdInvite<
+  TData = Awaited<ReturnType<typeof getHouseholdInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHouseholdInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getHouseholdInvite>>,
+    TError
+  >
+}
+/**
+ * Whose household the link opens.
+ * @summary Get A Household Invite
+ */
+export function useGetHouseholdInvite<
+  TData = Awaited<ReturnType<typeof getHouseholdInvite>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getHouseholdInvite>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getHouseholdInvite>>,
+    TError
+  >
+} {
+  const queryOptions = getGetHouseholdInviteQueryOptions(token, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getHouseholdInvite>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getJoinHouseholdUrl = () => {
+  return `/api/v1/storage/household/join`
+}
+
+/**
+ * Join by a one-time link. The section turns on by itself.
+ * @summary Join A Household
+ */
+export const joinHousehold = async (
+  householdJoin: HouseholdJoin,
+  options?: Parameters<typeof http>[1],
+): Promise<HouseholdResponse> => {
+  return http<HouseholdResponse>(getJoinHouseholdUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(householdJoin),
+  })
+}
+
+export const getJoinHouseholdMutationKey = () => ['joinHousehold'] as const
+
+export const getJoinHouseholdMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof joinHousehold>>,
+    TError,
+    JoinHouseholdMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof joinHousehold>>,
+  TError,
+  JoinHouseholdMutationVariables,
+  TContext
+> => {
+  const mutationKey = getJoinHouseholdMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof joinHousehold>>,
+    JoinHouseholdMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return joinHousehold(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type JoinHouseholdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof joinHousehold>>
+>
+export type JoinHouseholdMutationBody = HouseholdJoin
+export type JoinHouseholdMutationError = ErrorType<ErrorResponse>
+export type JoinHouseholdMutationVariables = { data: HouseholdJoin }
+
+/**
+ * Join by a one-time link. The section turns on by itself.
+ * @summary Join A Household
+ */
+export const useJoinHousehold = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof joinHousehold>>,
+      TError,
+      JoinHouseholdMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof joinHousehold>>,
+  TError,
+  JoinHouseholdMutationVariables,
+  TContext
+> => {
+  return useMutation(getJoinHouseholdMutationOptions(options), queryClient)
+}
+
+export const getLeaveHouseholdUrl = () => {
+  return `/api/v1/storage/household/me`
+}
+
+/**
+ * Leave. The others keep everything; whoever is alone loses it.
+ * @summary Leave My Household
+ */
+export const leaveHousehold = async (
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getLeaveHouseholdUrl(), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getLeaveHouseholdMutationKey = () => ['leaveHousehold'] as const
+
+export const getLeaveHouseholdMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof leaveHousehold>>,
+    TError,
+    void,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof leaveHousehold>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = getLeaveHouseholdMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof leaveHousehold>>,
+    void
+  > = () => {
+    return leaveHousehold(requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type LeaveHouseholdMutationResult = NonNullable<
+  Awaited<ReturnType<typeof leaveHousehold>>
+>
+
+export type LeaveHouseholdMutationError = ErrorType<ErrorResponse>
+
+/**
+ * Leave. The others keep everything; whoever is alone loses it.
+ * @summary Leave My Household
+ */
+export const useLeaveHousehold = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof leaveHousehold>>,
+      TError,
+      void,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof leaveHousehold>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getLeaveHouseholdMutationOptions(options), queryClient)
 }
 
 export const getGetWorkoutsTodayUrl = () => {

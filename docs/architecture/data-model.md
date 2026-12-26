@@ -7,6 +7,7 @@ Part of the [architecture map](../ARCHITECTURE.md). Changed together with the mo
 - **Workouts:** programs, any number active at once, each on its own days of the week, from morning exercises to a strength plan; nothing is tied to one sport. There is one kind for all of them, and what is not needed (several workouts, variants that take turns, stages, a short version, a length) is simply absent. A member gets a program from an AI assistant of their choice (LifeBase writes the request and checks the answer), from a sample, from a file or builds it in the editor, and changes it as it goes without touching past days. Sets are ticked off as done (actual reps and weight later, #109), a workout counts from 70% of the sets of its required stages, any workout of the program can be done today, and missed days have two reasons. Raising the load is the assistant's work, not a table for months ahead. Plus rest and exercise timers, a calendar, charts and statistics. Personal data, never shared for now (streaks and milestones in the profile are a later idea, #74).
 - **Health:** body weight, one record a day, with an optional goal, a chart and the history. It was a part of Workouts until step 11.6; sleep comes later. Personal data, never shared.
 - **Expenses:** what was spent, on what and where, from bank statements, fiscal receipts and manual entries. Personal data.
+- **Storage:** (a test version) what a household has at home, what to buy and what to cook. Shared by the household.
 - **Later:** notes, to-dos and other sections.
 
 The portal is a hub of sections (mini-apps): each user enables the sections they use. Navigation and the home page (a summary of cards, one per enabled section) are built from the enabled sections; a section may ask for its own data when it is enabled (for example the first weight for Health).
@@ -17,7 +18,7 @@ ISO 8601 dates, weight in kg, time in seconds. All `id` columns are UUIDs. Peopl
 ### Common
 
 - `users`: id, email (unique, stored in lower case), display_name, locale (en / ru), timezone (IANA name such as `Europe/Berlin`; null until the website fills it from the browser, UTC meanwhile; see Workouts), telegram_id (nullable), role (user / admin / assistant), is_active, theme (system / light / dark), workout_program_order (ordered program IDs for Today, empty by default), onboarding_completed_at (null until the first-visit setup is done), default_avatar (code of a default picture, plain text so codes can be added without migrations), avatar_token (random name of the uploaded picture; it is part of the picture's public address and changes with every upload; an uploaded and a default avatar are never set together; never the provider's photo), deletion_scheduled_at (when a requested account deletion is carried out; null if none, and signing in before then clears it), username (unique nickname shown to other people next to the display name: Latin letters, digits and underscores, 3-30 characters, unique ignoring case; suggested from the display name at sign-up, never from the email; chosen freely in onboarding, afterwards changed at most once in 30 days (`USERNAME_CHANGE_INTERVAL`); a few names such as `admin` or `support` are reserved), username_changed_at, created_at, updated_at. No passwords. Other users see only display_name, username and avatar, never the email.
-- `user_sections`: user_id, section (watchlist / workouts / health / expenses), created_at. One row per enabled section; a new user has none (nothing is imposed, sections are chosen in onboarding or later).
+- `user_sections`: user_id, section (watchlist / workouts / health / expenses / storage), created_at. One row per enabled section; a new user has none (nothing is imposed, sections are chosen in onboarding or later).
 - `user_section_setups`: user_id, section, completed_at. A section whose own short first-use setup (for example choosing a workout program) is done or skipped; kept apart from `user_sections`, so turning a section off and on does not ask again. Exposed as `completed_section_setups` in `GET/PATCH /auth/me`. Changing the list updates `users.updated_at`.
 - `allowed_emails`: email, created_at. Used when the registration mode is `allowlist`.
 - `user_identities`: id, user_id, provider (google / telegram), subject (the provider's user ID), created_at. Unique (provider, subject) and (user_id, provider): one account per provider per user. Deleted together with the user.
@@ -70,3 +71,16 @@ Money is stored in minor units (`*_minor`, tiyn or cents) with its currency; mon
 - `expense_categories`: a starting set by `code` (clients translate it) and the member's own by `name`; icon, position, an optional monthly limit.
 - `expense_receipts` and `expense_receipt_items`: a receipt of one transaction and its rows; the fiscal numbers are null when an assistant has read it. A receipt never adds spending of its own when a statement has the purchase.
 - `expense_products` and `expense_product_aliases`: a product of the member's receipts and manual entries and what it is recognized by (bar code, catalogue code, printed name). A product with a category of its own moves its part of the purchase there.
+
+### Storage
+
+Amounts are whole numbers in the unit of the item (pieces, grams, millilitres). Every table but the two of a member's receipts has `household_id`.
+
+- `households`, `household_members` (user_id is the key: one household per person), `household_invites` (the hash of a one-time token, who made it, until when).
+- `storage_categories`: a starting set by `code` (clients translate it) and the household's own by `name`.
+- `stock_items`: name, category, unit (null: a level instead of an amount), minimum (zero: never offer one), the usual package, how many days it stays good.
+- `stock_movements`: the journal: a change of the amount or a new level, the reason (receipt / manual / shopping / recipe / inventory / scan), the size of the packages it came in, the date, until when it is good, who did it, the row of a receipt or the dish it came from; `confirmed_row_id` is the row of a later receipt about the same purchase, so that it is not counted twice.
+- `stock_aliases`: what the shops call an item, and how much one unit of a receipt is. A bar code is one of them: `gtin:` with 14 digits, or `shop:` with the first 7 of a code for weighed goods. `stock_skips`: what a member never puts into the storage; only that member sees it.
+- `storage_receipt_rows`: each row of the member's receipts: open, added or skipped.
+- `recipes`, `recipe_ingredients` (an item, an amount for all the portions, optional), `meals` (a recipe on a date for so many portions, when it was cooked).
+- `shopping_rows`: only the marks of the list and lines written by hand; the list itself is not stored.

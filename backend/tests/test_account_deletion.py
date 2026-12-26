@@ -326,6 +326,27 @@ def test_anonymous_requests_are_rejected(client: TestClient) -> None:
     assert client.delete(DELETION).status_code == 401
 
 
+def fill_storage(client: TestClient, headers: dict[str, str]) -> None:
+    """Something in every table of the section."""
+    api = "/api/v1/storage"
+
+    def post(path: str, body: dict[str, object] | None = None) -> None:
+        response = client.post(f"{api}/{path}", json=body, headers=headers)
+        assert response.status_code < 300, response.text
+
+    [receipt, *_] = client.get(f"{api}/receipts?open=true", headers=headers).json()["items"]
+    first, second, *_ = receipt["rows"]
+    item = {"name": "Demo food", "unit": "pcs"}
+    post(
+        "receipts/answers",
+        {"rows": [{"row_id": first["id"], "item": item}, {"row_id": second["id"], "skip": True}]},
+    )
+    recipe = client.get(f"{api}/recipes", headers=headers).json()["items"][0]
+    post("meals", {"recipe_id": recipe["id"], "date": "2026-12-24"})
+    post("shopping", {"text": "Batteries"})
+    post("household/invites")
+
+
 def test_purge_removes_all_of_the_users_data(
     client: TestClient,
     db_session: Session,
@@ -396,8 +417,18 @@ def test_purge_removes_all_of_the_users_data(
     demo = json.loads(EXPENSES.read_text(encoding="utf-8"))
     account = reload(db_session, user_a.user.id)
     assert account is not None
+    # Storage: the household takes the receipts in, cooks and shops.
+    omelette = {
+        "name": "Omelette",
+        "portions": 2,
+        "ingredients": [{"name": "Eggs", "amount": 4, "unit": "pcs"}],
+    }
+    batch = {"recipes": [omelette]}
+    client.post("/api/v1/storage/recipes/batch", json=batch, headers=user_a.headers)
+    db_session.refresh(account)
     fill_expenses(db_session, account, demo, date(2026, 12, 24))
     db_session.commit()
+    fill_storage(client, user_a.headers)
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
     assert len(list(files.root.rglob("*.webp"))) == 3

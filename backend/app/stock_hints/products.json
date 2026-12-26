@@ -1,0 +1,25 @@
+{
+  "units": {
+    "г": ["g", 1], "гр": ["g", 1], "кг": ["g", 1000], "мл": ["ml", 1], "л": ["ml", 1000], "шт": ["pcs", 1],
+    "g": ["g", 1], "kg": ["g", 1000], "ml": ["ml", 1], "l": ["ml", 1000], "pcs": ["pcs", 1], "pc": ["pcs", 1]
+  },
+  "by_weight": ["кг", "kg"],
+  "skip": ["пакет", "доставка", "сервисный сбор", "bag", "delivery", "сертификат", "депозит"],
+  "groups": [
+    { "words": ["мороженое", "пельмени", "вареники", "замороженн", "ice cream", "frozen", "dumpling"], "category": "frozen", "unit": "g" },
+    { "words": ["молоко", "кефир", "ряженк", "айран", "milk", "kefir"], "category": "dairy", "unit": "ml", "shelf_days": 6 },
+    { "words": ["сметан", "йогурт", "творог", "сливки", "cream", "yogurt", "yoghurt", "curd"], "category": "dairy", "unit": "g", "shelf_days": 7 },
+    { "words": ["сыр", "масло сливочн", "cheese", "butter"], "category": "dairy", "unit": "g", "shelf_days": 20 },
+    { "words": ["курин", "курица", "фарш", "говядин", "баранин", "свинин", "индейк", "рыба", "филе", "chicken", "beef", "mince", "fish"], "but": ["яйц", "egg"], "category": "meat", "unit": "g", "shelf_days": 3 },
+    { "words": ["колбас", "сосиск", "ветчин", "sausage", "ham"], "category": "meat", "unit": "g", "shelf_days": 10 },
+    { "words": ["яйц", "egg"], "category": "dairy", "unit": "pcs", "shelf_days": 25 },
+    { "words": ["хлеб", "батон", "лаваш", "булк", "bread", "loaf"], "category": "bakery", "unit": "pcs", "shelf_days": 4 },
+    { "words": ["зелень", "укроп", "петрушк", "салат", "огурц", "помидор", "томат", "банан", "ягод", "lettuce", "cucumber", "tomato", "banana"], "category": "produce", "unit": "g", "shelf_days": 6 },
+    { "words": ["яблок", "груш", "апельсин", "мандарин", "лимон", "морков", "капуст", "перец", "свекл", "apple", "pear", "orange", "lemon", "carrot", "cabbage"], "category": "produce", "unit": "g", "shelf_days": 20 },
+    { "words": ["картофел", "картошк", "лук ", "лук", "чеснок", "potato", "onion", "garlic"], "category": "produce", "unit": "g" },
+    { "words": ["греч", "рис", "макарон", "спагетти", "мука", "сахар", "соль", "крупа", "овсян", "чечевиц", "фасол", "специ", "приправ", "чай", "кофе", "масло", "уксус", "rice", "pasta", "flour", "sugar", "salt", "oat", "lentil", "spice", "tea", "coffee", "oil", "vinegar", "buckwheat"], "category": "grocery", "unit": null },
+    { "words": ["порошок стирал", "средство", "губк", "полотенца", "мусор", "отбеливат", "кондиционер для", "detergent", "sponge", "dish soap", "paper towel", "bleach"], "category": "cleaning", "unit": null },
+    { "words": ["паста зубн", "зубная паста", "шампун", "мыло", "туалетная бумага", "бумага туалетн", "гель для душа", "дезодорант", "прокладк", "салфетк", "toothpaste", "shampoo", "soap", "toilet paper", "shower gel", "deodorant", "tissue"], "category": "hygiene", "unit": null },
+    { "words": ["вода", "сок", "напиток", "лимонад", "water", "juice", "drink"], "category": "drinks", "unit": "ml" }
+  ]
+}

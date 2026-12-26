@@ -54,7 +54,8 @@
     "watchlist": "Watchlist",
     "workouts": "Workouts",
     "health": "Health",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "storage": "Storage"
   },
   "demo": {
     "name": "Alex",
@@ -454,7 +455,8 @@
       "watchlist": "Movies, series and anime to watch together.",
       "workouts": "Programs, practices, sets and statistics.",
       "health": "Body weight and its goal; sleep later.",
-      "expenses": "Statements, receipts, products and limits."
+      "expenses": "Statements, receipts, products and limits.",
+      "storage": "Food at home, shopping, recipes and the menu."
     }
   },
   "frame": {
