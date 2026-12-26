@@ -92,7 +92,7 @@ def name_of(session: Session, user: User, code: Code) -> str | None:
 
 
 def link(
-    session: Session, household: Household, code: Code, item: StockItem, pack: int
+    session: Session, household: Household, user: User, code: Code, item: StockItem, pack: int
 ) -> StockAlias:
     alias = find(session, household, code)
     if alias is None:
@@ -104,7 +104,7 @@ def link(
     alias.updated_at = utc_now()
     session.flush()
     # The same thing can wait for an answer in a receipt.
-    receipts.settle_everybody(session, household)
+    receipts.settle_everybody(session, household, user)
     return alias
 
 

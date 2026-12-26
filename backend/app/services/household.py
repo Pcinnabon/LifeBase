@@ -12,12 +12,17 @@ from app.models import (
     Household,
     HouseholdInvite,
     HouseholdMember,
+    MovementReason,
+    Recipe,
+    ShoppingRow,
     StockItem,
     StockMovement,
+    StorageReceiptRow,
     User,
 )
 from app.models.common import utc_now
 from app.services.one_time_links import TOKEN_PATTERN, hash_token, new_token
+from app.services.people import is_reachable
 
 # The website page that opens an invite (web/src: route /storage/join/:token).
 JOIN_PAGE_PATH = "/storage/join/"
@@ -127,9 +132,13 @@ def create_invite(
 
 
 def find_invite(session: Session, token: str, now: datetime | None = None) -> HouseholdInvite:
+    """The open link. While the account of the person who made it is disabled or about to be
+    deleted, it lets nobody in, like every other link."""
     if TOKEN_PATTERN.match(token):
         invite = session.scalars(
-            select(HouseholdInvite).where(HouseholdInvite.token_hash == hash_token(token))
+            select(HouseholdInvite)
+            .join(User, User.id == HouseholdInvite.created_by)
+            .where(HouseholdInvite.token_hash == hash_token(token), is_reachable())
         ).one_or_none()
         if invite is not None and invite.expires_at > (now or utc_now()):
             return invite
@@ -137,10 +146,23 @@ def find_invite(session: Session, token: str, now: datetime | None = None) -> Ho
 
 
 def keeps_something(session: Session, household_id: uuid.UUID) -> bool:
-    return (
-        session.scalar(select(StockItem.id).where(StockItem.household_id == household_id).limit(1))
+    return any(
+        session.scalar(select(kept.id).where(kept.household_id == household_id).limit(1))
         is not None
+        for kept in (StockItem, Recipe, ShoppingRow)
     )
+
+
+def _use(session: Session, invite_id: uuid.UUID) -> None:
+    """One conditional DELETE, so two people who open the same link at once cannot both
+    get in."""
+    used = session.execute(
+        delete(HouseholdInvite)
+        .where(HouseholdInvite.id == invite_id)
+        .execution_options(synchronize_session=False)
+    )
+    if getattr(used, "rowcount", 0) != 1:
+        raise InviteUnknownError
 
 
 def join(
@@ -153,6 +175,8 @@ def join(
     current = household_of(session, user)
     if current is not None and current.id == household.id:
         return household
+    # Before the people are counted: whoever comes second waits here, then finds no link.
+    _use(session, invite.id)
     if _count(session, household.id) >= max_members:
         raise MemberLimitError
     if current is not None:
@@ -160,7 +184,6 @@ def join(
             raise HouseholdInUseError
         leave_household(session, user)
     session.add(HouseholdMember(user_id=user.id, household_id=household.id))
-    session.delete(invite)
     session.flush()
     return household
 
@@ -185,6 +208,18 @@ def leave_household(session: Session, user: User) -> None:
                 StockMovement.member_id == user.id,
             )
             .values(receipt_row_id=None, member_id=None)
+            .execution_options(synchronize_session=False)
+        )
+        # What the others had put away and a receipt of the person's confirmed stays
+        # confirmed: whatever happens to that receipt later, this home does not notice.
+        their_rows = select(StorageReceiptRow.id).where(StorageReceiptRow.user_id == user.id)
+        session.execute(
+            update(StockMovement)
+            .where(
+                StockMovement.household_id == household.id,
+                StockMovement.confirmed_row_id.in_(their_rows),
+            )
+            .values(reason=MovementReason.RECEIPT, confirmed_row_id=None)
             .execution_options(synchronize_session=False)
         )
     session.flush()

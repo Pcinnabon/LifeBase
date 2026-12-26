@@ -575,7 +575,7 @@ def link_my_barcode(
 ) -> StockBarcodeFound:
     """This code is that item, from now on and in receipts too."""
     read = _code(code)
-    barcodes.link(db, household, read, _item(db, household, body.item_id), body.pack)
+    barcodes.link(db, household, user, read, _item(db, household, body.item_id), body.pack)
     db.commit()
     return _found(db, user, household, read)
 
@@ -818,7 +818,7 @@ def answer_my_receipts(
         receipts.put(db, user, line, item, answer.pack)
         if answer.remember:
             receipts.learn(db, household, user, line, item, answer.pack)
-    receipts.settle_everybody(db, household)
+    receipts.settle_everybody(db, household, user)
     db.commit()
     return StorageReceiptsImported(receipts=0, open=receipts.count_open(db, user)[1])
 

@@ -9,14 +9,17 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.cli.load_demo_expenses import main as load_demo_expenses
 from app.cli.load_demo_storage import main as load_demo_storage
 from app.core.config import get_settings
-from app.models import StockMovement, User
+from app.core.storage import get_storage
+from app.models import HouseholdInvite, HouseholdMember, StockMovement, StorageReceiptRow, User
+from app.models.common import utc_now
 from app.services import household
+from app.services.account_deletion import purge_due_accounts
 from app.services.expenses.ofd import ParsedItem, ParsedReceipt, ReceiptLink
 from app.services.expenses.receipts import add_receipt, delete_receipt
 from app.services.storage import categories, reminders
@@ -25,6 +28,8 @@ from tests.conftest import SignedInUser
 
 API = "/api/v1/storage"
 TODAY = date(2026, 12, 25)
+MILK_BARS = "4870000000012"
+BARE = {"portions": 2, "ingredients": []}
 MILK = "\u041c\u043e\u043b\u043e\u043a\u043e"  # "Milk" in Russian: receipts are printed so.
 
 
@@ -694,16 +699,44 @@ def test_one_storage_for_the_household(home: Home, other: Home, buy: Buy) -> Non
     assert home.get(f"items/{milk['id']}")["amount"] == 2600
 
 
-def test_another_household_sees_nothing(home: Home, other: Home) -> None:
+def test_another_household_sees_nothing(home: Home, other: Home, buy: Buy) -> None:
     milk = home.item("Milk", unit="ml", amount=1000)
     dish = home.recipe("Soup", ("Milk", 100, "ml"))
     meal = home.meal(dish)
     dairy = home.categories()["dairy"]
     row = home.call("POST", "shopping", json={"text": "Batteries"})["items"][0]
     movement = milk["history"][0]["id"]
+    # A rule, a bar code and a receipt with an answer.
+    home.call("PUT", f"barcodes/{MILK_BARS}", json={"item_id": milk["id"], "pack": 1000})
+    buy(home, ("Whole milk", 1), ("Bag of A", 1))
+    rows = rows_of(home)
+    accept(home, rows[:1])
+    rule = home.get("rules")["items"][0]
     for path in ("items", "recipes", "meals", "shopping", "rules", "receipts"):
-        assert other.get(path)["items"] == []
+        assert other.get(path)["items"] == [], path
+        assert home.get(path)["items"], path
     assert other.get("overview")["at_home"] == 0
+    assert other.get(f"barcodes/{MILK_BARS}")["item"] is None
+    assert not set(home.categories().values()) & set(other.categories().values())
+    pets = home.call("POST", "categories", 201, json={"name": "Pets"})
+    assert "Pets" not in json.dumps(other.get("categories"))
+    hint = other.get("items/hint", name="Milk")
+    assert hint["category_id"] == other.categories()["dairy"]
+    assert "Milk" not in other.get("recipes/assistant-request")["text"]
+    assert [one["display_name"] for one in other.get("household")["members"]] == ["User B"]
+    # A dish, a purchase and a "bought it all" of the same name stay at each one's home.
+    own = other.recipe("Soup", ("Beet", 1, "pcs"), portions=6)
+    assert home.get(f"recipes/{dish['id']}")["portions"] == 2
+    other.call("POST", "shopping/finish")
+    assert "Batteries" in home.shopping()
+    other.call("POST", "receipts/import", json={"days": 7})
+    assert other.get("receipts")["items"] == []
+    tea = other.item("Tea", unit="g")
+    buy(other, ("Green tea", 1))
+    [theirs] = rows_of(other)
+    answer = {"row_id": theirs["id"]}
+    new = {"name": "Mine", "unit": "g", "category_id": pets["id"]}
+    assert own["id"] != dish["id"]
     for method, path, body in (
         ("GET", f"items/{milk['id']}", None),
         ("PATCH", f"items/{milk['id']}", {"name": "Mine"}),
@@ -723,9 +756,18 @@ def test_another_household_sees_nothing(home: Home, other: Home) -> None:
         ("DELETE", f"meals/{meal['id']}", None),
         ("POST", f"meals/{meal['id']}/cooked", None),
         ("DELETE", f"meals/{meal['id']}/cooked", None),
+        ("POST", "items", {"name": "Mine", "category_id": pets["id"]}),
+        ("PATCH", f"items/{tea['id']}", {"category_id": pets["id"]}),
+        ("PUT", f"barcodes/{MILK_BARS}", {"item_id": milk["id"], "pack": 1}),
+        ("POST", "scans", {"lines": [{"item_id": milk["id"], "amount": 1}]}),
+        ("POST", "receipts/answers", {"rows": [answer | {"item_id": milk["id"]}]}),
+        ("POST", "receipts/answers", {"rows": [answer | {"item": new}]}),
+        ("POST", "receipts/answers", {"rows": [{"row_id": rows[1]["id"], "skip": True}]}),
+        ("POST", f"receipts/rows/{rows[0]['id']}/reopen", None),
+        ("DELETE", f"rules/{rule['id']}", None),
     ):
         other.refused(method, path, 404, body)
-    assert home.get(f"items/{milk['id']}")["amount"] == 1000
+    assert home.get(f"items/{milk['id']}")["amount"] == 1000 + rows[0]["offer"]["pack"]
 
 
 def test_invites(home: Home, other: Home, sign_in: Any, client: TestClient) -> None:
@@ -748,6 +790,86 @@ def test_invites(home: Home, other: Home, sign_in: Any, client: TestClient) -> N
         home.call("POST", "household/invites", 201)
     code = home.refused("POST", "household/invites", 409)
     assert code == "household_invite_limit_reached"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("deletion_scheduled_at", utc_now()), ("is_active", False)]
+)
+def test_a_link_of_a_closed_account_lets_nobody_in(
+    home: Home, other: Home, db_session: Session, field: str, value: Any
+) -> None:
+    url = home.call("POST", "household/invites", 201)["url"]
+    token = url.rsplit("/", 1)[1]
+    setattr(db_session.get_one(User, home.user.user.id), field, value)
+    db_session.commit()
+    seen = other.refused("GET", f"household/invites/{token}", 404)
+    joined = other.refused("POST", "household/join", 404, {"token": token})
+    assert seen == joined == "household_invite_not_found"
+
+
+def test_an_old_link_lets_nobody_in(home: Home, other: Home, db_session: Session) -> None:
+    url = home.call("POST", "household/invites", 201)["url"]
+    token = url.rsplit("/", 1)[1]
+    invite = db_session.scalars(select(HouseholdInvite)).one()
+    invite.expires_at = utc_now() - timedelta(minutes=1)
+    db_session.commit()
+    code = other.refused("POST", "household/join", 404, {"token": token})
+    assert code == "household_invite_not_found"
+    # A link goes with whoever made it.
+    url = home.call("POST", "household/invites", 201)["url"]
+    home.call("DELETE", "household/me", 204)
+    token = url.rsplit("/", 1)[1]
+    other.refused("GET", f"household/invites/{token}", 404)
+
+
+def test_two_people_open_one_link_at_once(
+    home: Home, other: Home, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other.item("Tea")
+    url = home.call("POST", "household/invites", 201)["url"]
+    real = household.find_invite
+
+    def second(session: Session, token: str, now: Any = None) -> HouseholdInvite:
+        found = real(session, token, now)
+        # Somebody else comes in between the look and the step.
+        used = delete(HouseholdInvite).where(HouseholdInvite.id == found.id)
+        session.execute(used.execution_options(synchronize_session=False))
+        return found
+
+    monkeypatch.setattr(household, "find_invite", second)
+    body = {"token": url.rsplit("/", 1)[1], "leave": True}
+    code = other.refused("POST", "household/join", 404, body)
+    assert code == "household_invite_not_found"
+    # Nothing of their own is lost on the way.
+    assert [one["name"] for one in other.get("items")["items"]] == ["Tea"]
+    assert len(home.get("household")["members"]) == 1
+
+
+def test_joining_warns_of_recipes_and_purchases_too(
+    home: Home, other: Home, client: TestClient, sign_in: Any
+) -> None:
+    other.call("POST", "recipes/batch", 201, json={"recipes": [{**BARE, "name": "Toast"}]})
+    third = Home(client, sign_in("third@example.test"))
+    third.call("POST", "shopping", json={"text": "Batteries"})
+    url = home.call("POST", "household/invites", 201)["url"]
+    token = url.rsplit("/", 1)[1]
+    for one in (other, third):
+        assert one.get(f"household/invites/{token}")["in_use"]
+        code = one.refused("POST", "household/join", 409, {"token": token})
+        assert code == "household_in_use"
+
+
+def test_from_one_shared_home_to_another(
+    home: Home, other: Home, client: TestClient, sign_in: Any
+) -> None:
+    third = Home(client, sign_in("third@example.test", "User C"))
+    home.item("Milk")
+    third.item("Tea")
+    join(home, other)
+    join(third, other, leave=True)
+    assert [one["name"] for one in other.get("items")["items"]] == ["Tea"]
+    assert [one["name"] for one in home.get("items")["items"]] == ["Milk"]
+    assert [one["display_name"] for one in home.get("household")["members"]] == ["User A"]
 
 
 def test_a_full_household(home: Home, other: Home, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -811,6 +933,89 @@ def test_leaving_keeps_what_was_brought(
     assert db_session.query(StockMovement).count() == 0
 
 
+def test_after_leaving_a_receipt_changes_nothing_there(
+    home: Home, other: Home, buy: Buy, db_session: Session
+) -> None:
+    """What a receipt has brought or confirmed at the old home is out of its owner's reach."""
+    milk = home.item("Milk", unit="ml")
+    home.call("PUT", f"barcodes/{MILK_BARS}", json={"item_id": milk["id"], "pack": 1000})
+    join(home, other)
+    scan(home, {"item_id": milk["id"], "amount": 1000})
+    # Two cartons, one of them was scanned by A already.
+    first = buy(other, ("MILK 1L", 2), gtin=MILK_BARS.zfill(14))
+    assert amount_of(home, milk) == 2000
+    other.call("DELETE", "household/me", 204)
+    [receipt] = other.get("receipts")["items"]
+    other.call("POST", f"receipts/rows/{receipt['rows'][0]['id']}/reopen", 204)
+    assert amount_of(home, milk) == 2000
+    delete_receipt(db_session, db_session.get_one(User, other.user.user.id), first)
+    db_session.commit()
+    assert amount_of(home, milk) == 2000
+    # The scan stays confirmed: the next receipt is counted in full.
+    buy(home, ("MILK 1L", 1), gtin=MILK_BARS.zfill(14))
+    assert amount_of(home, milk) == 3000
+
+
+def turn_on(home: Home, on: bool) -> None:
+    """The section in the catalogue, and the home that its first page makes."""
+    body = {"enabled_sections": ["storage"] if on else []}
+    response = home.client.patch("/api/v1/auth/me", json=body, headers=home.user.headers)
+    assert response.status_code == 200, response.text
+    home.get("overview")
+
+
+def test_old_purchases_wait_for_their_owner(home: Home, other: Home, buy: Buy) -> None:
+    """An answer of one member never shows what another bought before joining."""
+    turn_on(home, True)
+    turn_on(other, True)
+    buy(other, ("Bread white", 1), day=TODAY - timedelta(days=3))
+    join(home, other)
+    buy(other, ("Bread white", 1))
+    buy(home, ("Bread white", 1))
+    accept(home, rows_of(home))
+    [bread] = home.get("items")["items"]
+    history = home.get(f"items/{bread['id']}")["history"]
+    assert sorted((one["member"], one["date"]) for one in history) == [
+        ("User A", TODAY.isoformat()),
+        ("User B", TODAY.isoformat()),
+    ]
+    assert other.get("overview")["receipt_rows"] == 1
+    # Their own answer takes the old one in.
+    accept(other, rows_of(other))
+    assert other.get("overview")["receipt_rows"] == 0
+
+
+def test_a_section_turned_off_is_left_alone(home: Home, other: Home, buy: Buy) -> None:
+    turn_on(home, True)
+    join(home, other)
+    buy(other, ("Bread white", 1))
+    turn_on(other, False)
+    buy(home, ("Bread white", 1))
+    accept(home, rows_of(home))
+    [bread] = home.get("items")["items"]
+    history = home.get(f"items/{bread['id']}")["history"]
+    assert [one["member"] for one in history] == ["User A"]
+
+
+def test_an_account_that_is_deleted_leaves_the_home_whole(
+    home: Home, other: Home, buy: Buy, db_session: Session
+) -> None:
+    home.item("Milk", unit="ml")
+    join(home, other)
+    buy(other, ("Milk 1 l", 1))
+    accept(other, rows_of(other))
+    db_session.get_one(User, other.user.user.id).deletion_scheduled_at = utc_now()
+    db_session.commit()
+    assert purge_due_accounts(db_session, get_storage()) == [other.user.user.email]
+    db_session.commit()
+    [milk] = home.get("items")["items"]
+    details = home.get(f"items/{milk['id']}")
+    assert (details["amount"], details["history"][0]["member"]) == (1000, None)
+    for model in (HouseholdMember, StorageReceiptRow):
+        left = select(func.count()).select_from(model)
+        assert db_session.scalar(left.where(model.user_id == other.user.user.id)) == 0
+
+
 # ---- Reminders ----
 
 
@@ -836,6 +1041,25 @@ def test_what_it_reminds_of(home: Home, buy: Buy, db_session: Session) -> None:
     home.change(cream, "set", amount=0)
     response = home.client.get("/api/v1/reminders/today", headers=home.user.headers)
     assert "storage.expiry" not in [one["kind"] for one in response.json()["items"]]
+
+
+def test_reminders_stay_at_home(home: Home, other: Home, buy: Buy, sign_in: Any) -> None:
+    third = Home(home.client, sign_in("third@example.test"))
+    third.get("overview")
+    join(home, other)
+    home.item("Cream", unit="g", amount=200, expires_on="2026-12-26")
+    home.item("Rice", unit=None, level="low")
+    buy(home, ("Bag", 1))
+
+    def kinds(one: Home) -> set[str]:
+        response = one.client.get("/api/v1/reminders/today", headers=one.user.headers)
+        found = {item["kind"] for item in response.json()["items"]}
+        return {kind for kind in found if kind.startswith("storage.")}
+
+    # The food is everybody's at home, a receipt is only its owner's.
+    assert kinds(home) == {"storage.expiry", "storage.low", "storage.receipts"}
+    assert kinds(other) == {"storage.expiry", "storage.low"}
+    assert kinds(third) == set()
 
 
 def test_the_demo_home(
@@ -872,8 +1096,6 @@ def test_everything_needs_a_sign_in(client: TestClient) -> None:
 
 
 # ---- Bar codes ----
-
-MILK_BARS = "4870000000012"
 
 
 def scan(home: Home, *lines: dict[str, Any]) -> Any:
@@ -958,11 +1180,12 @@ def test_a_deleted_receipt_leaves_what_was_scanned(
     assert amount_of(home, milk) == 1000
 
 
-def test_the_scanner_knows_what_a_receipt_has_brought(home: Home, buy: Buy) -> None:
+def test_the_scanner_knows_what_a_receipt_has_brought(home: Home, other: Home, buy: Buy) -> None:
     milk = home.item("Milk", unit="ml")
     buy(home, ("MILK 1L", 2), gtin=MILK_BARS.zfill(14))
     # The receipt waits for an answer: its name helps, and the scanner's answer is enough.
     assert home.get(f"barcodes/{MILK_BARS}")["name"] == "MILK 1L"
+    assert other.get(f"barcodes/{MILK_BARS}")["name"] is None
     found = home.call("PUT", f"barcodes/{MILK_BARS}", json={"item_id": milk["id"], "pack": 1000})
     assert (found["received"], found["received_on"]) == (2000, TODAY.isoformat())
     assert amount_of(home, milk) == 2000

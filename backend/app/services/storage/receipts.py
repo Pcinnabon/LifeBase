@@ -6,7 +6,7 @@ them. The household sees what came home, never the shop or the price."""
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -188,10 +188,17 @@ def name_key(printed: str) -> str:
 
 
 def settle_known(
-    session: Session, household: Household, user: User, *, receipt_id: uuid.UUID | None = None
+    session: Session,
+    household: Household,
+    user: User,
+    *,
+    receipt_id: uuid.UUID | None = None,
+    since: datetime | None = None,
 ) -> int:
     """Answer the open rows that the section already knows; returns how many are left."""
     lines = lines_of(session, user, receipt_ids=None if receipt_id is None else [receipt_id])
+    if since is not None:
+        lines = [line for line in lines if line.row.created_at >= since]
     keys = {key for line in lines for key in line.keys}
     aliases = {
         alias.key: alias
@@ -339,12 +346,13 @@ def skip(session: Session, user: User, line: Line, *, remember: bool) -> None:
 def reopen(session: Session, household: Household, user: User, line: Line) -> None:
     """A wrong answer: take back what the row has brought, forget what was learned from it
     and ask again."""
+    ours = StockMovement.household_id == household.id
     for movement in session.scalars(
-        select(StockMovement).where(StockMovement.receipt_row_id == line.row.id)
+        select(StockMovement).where(ours, StockMovement.receipt_row_id == line.row.id)
     ):
         session.delete(movement)
     for movement in session.scalars(
-        select(StockMovement).where(StockMovement.confirmed_row_id == line.row.id)
+        select(StockMovement).where(ours, StockMovement.confirmed_row_id == line.row.id)
     ):
         movement.confirmed_row_id = None
     for alias in session.scalars(
@@ -361,14 +369,18 @@ def reopen(session: Session, household: Household, user: User, line: Line) -> No
     session.flush()
 
 
-def settle_everybody(session: Session, household: Household) -> None:
-    """After an answer: the same product can wait in the other receipts too."""
-    for member in session.scalars(
-        select(User)
+def settle_everybody(session: Session, household: Household, user: User) -> None:
+    """After the member's answer: the same product can wait in the other receipts too. Of
+    the others only what they have bought for this home: a purchase from before they joined,
+    or one of somebody who has turned the section off, waits for its owner."""
+    settle_known(session, household, user)
+    for member, joined in session.execute(
+        select(User, HouseholdMember.created_at)
         .join(HouseholdMember, HouseholdMember.user_id == User.id)
-        .where(HouseholdMember.household_id == household.id)
-    ):
-        settle_known(session, household, member)
+        .where(HouseholdMember.household_id == household.id, User.id != user.id)
+    ).all():
+        if Section.STORAGE in member.enabled_sections:
+            settle_known(session, household, member, since=joined)
 
 
 def count_open(session: Session, user: User) -> tuple[int, int]:
