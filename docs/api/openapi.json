@@ -13528,7 +13528,7 @@
               }
             ],
             "title": "Note",
-            "description": "What for: a note on these transactions."
+            "description": "What for: a note on these transactions. Empty text takes a note away."
           },
           "remember": {
             "type": "boolean",

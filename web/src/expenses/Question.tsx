@@ -1,10 +1,11 @@
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/http'
 import {
-  useAnswerExpenseQuestion,
-  type ExpenseAnswered,
+  answerExpenseQuestion,
+  undoExpenseAnswer,
   type ExpenseKind,
   type ExpenseQuestionResponse,
 } from '@/api/generated'
@@ -13,9 +14,9 @@ import { Field } from '@/components/Field'
 import { Lead } from '@/components/Lead'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
 import { BankWords } from './BankWords'
-import { useCategories } from './categories'
 import { CategoryChips } from './CategoryChips'
 import { recentDayText } from './days'
 import { KindRows } from './KindRows'
@@ -23,9 +24,62 @@ import { moneyText, monthName } from './money'
 import { PickTitle } from './PickTitle'
 import { Remember } from './Remember'
 import { Transfers } from './Transfers'
+import { useRefreshExpenses } from './useRefreshExpenses'
 
 const NAME_MAX = 200
 const NOTE_MAX = 500
+
+/** What the member has chosen for a question. */
+export interface Draft {
+  kind: ExpenseKind | undefined
+  category: string | null
+  name: string
+  note: string
+  remember: boolean
+}
+
+/** Nothing is chosen for the member, but a shop is a purchase. Only a shop is remembered
+ * without being asked to: a transfer is for lunch today and a loan paid back tomorrow. */
+function firstDraft(question: ExpenseQuestionResponse, alone: boolean): Draft {
+  const isShop = question.about === 'merchant'
+  return {
+    kind: isShop ? 'expense' : undefined,
+    category: question.suggested_category_id,
+    name: question.name,
+    note: '',
+    remember: isShop && !alone,
+  }
+}
+
+function isSame(one: Draft, other: Draft): boolean {
+  return (
+    one.kind === other.kind &&
+    one.category === other.category &&
+    one.name.trim() === other.name.trim() &&
+    one.note.trim() === other.note.trim() &&
+    one.remember === other.remember
+  )
+}
+
+/** The words stand in the middle of the button, as in the one beside it: the arrow does
+ * not move them. */
+export function PreviousButton(props: {
+  disabled?: boolean
+  onClick: () => void
+}) {
+  const { t } = useTranslation('expenses')
+  return (
+    <Button variant="ghost" className="md:pl-10" {...props}>
+      <span className="relative">
+        <ArrowLeft
+          aria-hidden="true"
+          className="absolute top-1/2 right-full mr-1.5 size-5 -translate-y-1/2"
+        />
+        {t('questions.previous')}
+      </span>
+    </Button>
+  )
+}
 
 /** One question with its answer. A shop is asked what it sells; a transfer, money that
  * came and cash are asked whether they count at all. */
@@ -35,8 +89,12 @@ export function Question({
   alone,
   today,
   place,
+  given,
+  answerId,
+  onPrevious,
   onSkip,
   onDiffer,
+  onTakenBack,
   onAnswered,
 }: {
   question: ExpenseQuestionResponse
@@ -45,25 +103,30 @@ export function Question({
   today: string
   /** "1 of 4". */
   place: string
-  onSkip: () => void
+  /** What was chosen when the question was on the screen before. */
+  given?: Draft
+  /** It is answered already: the answer can be read and changed. */
+  answerId: string | null
+  /** Absent on the first question. */
+  onPrevious?: (draft: Draft) => void
+  /** On to the next one with nothing saved. */
+  onSkip: (draft: Draft) => void
   onDiffer: () => void
-  /** With what to say about it. */
-  onAnswered: (answer: ExpenseAnswered, text: string) => unknown
+  /** The old answer is gone, the new one is not saved yet. */
+  onTakenBack: (draft: Draft) => void
+  onAnswered: (answerId: string, draft: Draft) => unknown
 }) {
   const { t } = useTranslation()
   const { t: s, i18n } = useTranslation('expenses')
   const { language } = i18n
   const online = useOnline()
-  const categories = useCategories()
   const isShop = about === 'merchant'
   const came = question.amount_minor > 0 && !isShop
-  const [kind, setKind] = useState<ExpenseKind | undefined>(
-    isShop ? 'expense' : undefined,
-  )
-  const [category, setCategory] = useState(question.suggested_category_id)
-  const [name, setName] = useState(question.name)
-  const [note, setNote] = useState('')
-  const [remember, setRemember] = useState(!alone)
+  const [first] = useState(() => given ?? firstDraft(question, alone))
+  const [draft, setDraft] = useState(first)
+  const { kind, category, name, note, remember } = draft
+  const choose = (change: Partial<Draft>) =>
+    setDraft((current) => ({ ...current, ...change }))
   const top = useRef<HTMLDivElement>(null)
   // The next question begins at the top, whatever the last one was scrolled to.
   useEffect(() => {
@@ -79,34 +142,34 @@ export function Question({
   const label = name.trim()
   // A shop may stay without one; money for a person is asked what it was for.
   const ready = !!kind && (!hasCategory || isShop || !!category) && label !== ''
-  const answer = useAnswerExpenseQuestion({
-    mutation: {
-      onSuccess: (result) => {
-        const chosen = hasCategory ? categories.of(category) : categories.other
-        return onAnswered(
-          result,
-          s(`questions.saved.${kind ?? 'transfer'}`, {
-            name: label,
-            category:
-              chosen?.name ?? s(isShop ? 'category.none' : 'category.other'),
-          }),
-        )
-      },
+  const refresh = useRefreshExpenses()
+  const answer = useMutation({
+    mutationFn: async (chosen: ExpenseKind) => {
+      if (answerId) {
+        await undoExpenseAnswer(answerId)
+        onTakenBack(draft)
+      }
+      return answerExpenseQuestion({
+        key,
+        kind: chosen,
+        category_id: hasCategory ? category : null,
+        name: isSold ? label : null,
+        // Empty words take away a note that was saved with the old answer.
+        note: note.trim() || (first.note ? '' : null),
+        remember,
+        transaction_id: alone ? transactions[0].id : null,
+      })
+    },
+    onSuccess: ({ id }) => onAnswered(id, draft),
+    // The old answer can be gone already: the question waits again.
+    onError: () => {
+      if (given) void refresh()
     },
   })
   const save = () => {
     if (!kind || !ready) return
-    answer.mutate({
-      data: {
-        key,
-        kind,
-        category_id: hasCategory ? category : null,
-        name: isSold ? label : null,
-        note: note.trim() || null,
-        remember,
-        transaction_id: alone ? transactions[0].id : null,
-      },
-    })
+    if (answerId && isSame(draft, first)) onSkip(draft)
+    else answer.mutate(kind)
   }
 
   const sum = moneyText(question.amount_minor, currency, language, {
@@ -172,7 +235,7 @@ export function Question({
             about={about}
             came={came}
             value={kind}
-            onChange={setKind}
+            onChange={(next) => choose({ kind: next })}
             onDiffer={isSeveral ? onDiffer : undefined}
           />
         )}
@@ -185,7 +248,7 @@ export function Question({
             <CategoryChips
               none={isShop ? s('category.none') : undefined}
               value={category}
-              onChange={setCategory}
+              onChange={(next) => choose({ category: next })}
             />
           </>
         ) : null}
@@ -197,12 +260,12 @@ export function Question({
               maxLength={NAME_MAX}
               autoComplete="off"
               error={label === '' ? s('fields.noName') : undefined}
-              onChange={({ target }) => setName(target.value)}
+              onChange={({ target }) => choose({ name: target.value })}
             />
             <Button
               variant="ghost"
               className="md:justify-self-start"
-              onClick={() => setKind('transfer')}
+              onClick={() => choose({ kind: 'transfer' })}
             >
               {s('questions.notSpending')}
             </Button>
@@ -213,15 +276,19 @@ export function Question({
             value={note}
             maxLength={NOTE_MAX}
             autoComplete="off"
-            onChange={({ target }) => setNote(target.value)}
+            onChange={({ target }) => choose({ note: target.value })}
           />
         ) : null}
         {kind ? (
           <Remember
             title={s('questions.remember')}
-            text={s(`questions.next.${about}`, { name: question.name })}
+            text={
+              remember
+                ? s(`questions.next.${about}`, { name: question.name })
+                : s('questions.next.ask')
+            }
             checked={remember}
-            onChange={setRemember}
+            onChange={(next) => choose({ remember: next })}
           />
         ) : null}
         {answer.error ? (
@@ -241,9 +308,23 @@ export function Question({
           >
             {t(answer.isPending ? 'common.saving' : 'common.save')}
           </Button>
-          <Button variant="ghost" disabled={answer.isPending} onClick={onSkip}>
-            {s('questions.skip')}
-          </Button>
+          <div
+            className={cn('grid gap-2 md:flex', onPrevious && 'grid-cols-2')}
+          >
+            {onPrevious ? (
+              <PreviousButton
+                disabled={answer.isPending}
+                onClick={() => onPrevious(draft)}
+              />
+            ) : null}
+            <Button
+              variant="ghost"
+              disabled={answer.isPending}
+              onClick={() => onSkip(draft)}
+            >
+              {s(answerId ? 'questions.forward' : 'questions.skip')}
+            </Button>
+          </div>
         </div>
       </Block>
     </div>

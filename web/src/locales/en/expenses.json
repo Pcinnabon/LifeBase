@@ -77,17 +77,13 @@
       "person": "I’ll mark the next transfers to “{{name}}” the same way.",
       "sender": "I’ll mark the next money from “{{name}}” the same way.",
       "operation": "I’ll mark the next ones like this the same way.",
-      "cash": "All cash withdrawals will be marked this way."
+      "cash": "All cash withdrawals will be marked this way.",
+      "ask": "I’ll ask again next time."
     },
     "skip": "Skip",
+    "previous": "Previous",
+    "forward": "Next",
     "notSaved": "The answer was not saved. Check your connection and try again.",
-    "saved": {
-      "expense": "“{{name}}”: {{category}}",
-      "transfer": "“{{name}}”: not counted",
-      "income": "“{{name}}”: income",
-      "refund": "“{{name}}”: a refund"
-    },
-    "undo": "Undo",
     "notUndone": "The answer was not undone. Check your connection and try again.",
     "done": "All sorted",
     "doneText": "{{month}} is counted in full: {{sum}}.",

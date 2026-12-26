@@ -165,6 +165,18 @@
 .ex-question {
   gap: 16px;
 }
+/* Back and on in two equal halves. The words stand in the middle of each: the arrow lies
+   beside them and does not move them. */
+.ex-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+[data-previous] svg {
+  width: 20px;
+  height: 20px;
+  margin-left: -26px;
+}
 /* The title of a choice is told from its options by the display face, not by weight alone. */
 .ex-title {
   margin: 0;
