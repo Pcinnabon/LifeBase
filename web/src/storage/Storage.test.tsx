@@ -627,6 +627,10 @@ describe('the household', () => {
     expect(changesOf(calls)).toEqual([
       ['POST household/join', { token: 'some-token', leave: true }],
     ])
+    // The used link is not asked about again: the page would call it broken.
+    expect(calls.filter(({ path }) => path.includes('/invites/'))).toHaveLength(
+      1,
+    )
   })
 
   it('says when a link does not work', async () => {

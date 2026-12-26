@@ -1002,6 +1002,8 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         const { leave } = sent as { leave: boolean }
         if (data.invite?.in_use && !leave)
           return json(409, { error: { code: 'household_in_use' } })
+        // A link works once.
+        data.invite = undefined
         return json(200, { members: data.members, full: data.full ?? false })
       }
       case 'DELETE household *':

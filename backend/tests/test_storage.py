@@ -728,6 +728,10 @@ def test_another_household_sees_nothing(home: Home, other: Home, buy: Buy) -> No
     assert hint["category_id"] == other.categories()["dairy"]
     assert "Milk" not in other.get("recipes/assistant-request")["text"]
     assert [one["display_name"] for one in other.get("household")["members"]] == ["User B"]
+    # An answer of an assistant does not tell whether somebody else has such a recipe.
+    answer_text = json.dumps({"recipes": [{"name": "Soup", "ingredients": []}]})
+    for who, known in ((other, []), (home, ["Soup"])):
+        assert who.call("POST", "recipes/check", json={"text": answer_text})["updates"] == known
     # A dish, a purchase and a "bought it all" of the same name stay at each one's home.
     own = other.recipe("Soup", ("Beet", 1, "pcs"), portions=6)
     assert home.get(f"recipes/{dish['id']}")["portions"] == 2
@@ -736,8 +740,10 @@ def test_another_household_sees_nothing(home: Home, other: Home, buy: Buy) -> No
     other.call("POST", "receipts/import", json={"days": 7})
     assert other.get("receipts")["items"] == []
     tea = other.item("Tea", unit="g")
-    buy(other, ("Green tea", 1))
-    [theirs] = rows_of(other)
+    buy(other, ("Green tea", 1), ("Whole milk", 1))
+    [theirs, same] = rows_of(other)
+    # The same purchase: neither the answer nor the item of the first household is offered.
+    assert (same["offer"]["item_id"], same["offer"]["item_name"]) == (None, None)
     answer = {"row_id": theirs["id"]}
     new = {"name": "Mine", "unit": "g", "category_id": pets["id"]}
     assert own["id"] != dish["id"]
@@ -885,6 +891,16 @@ def test_a_full_household(home: Home, other: Home, monkeypatch: pytest.MonkeyPat
     assert home.refused("POST", "household/invites", 409) == "household_full"
     body = {"token": url.rsplit("/", 1)[1]}
     assert other.refused("POST", "household/join", 409, body) == "household_full"
+
+
+def test_a_full_household_is_nobody_elses_news(
+    home: Home, other: Home, client: TestClient, sign_in: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MAX_HOUSEHOLD_MEMBERS", "2")
+    get_settings.cache_clear()
+    join(home, Home(client, sign_in("third@example.test", "User C")))
+    assert home.get("household")["full"]
+    assert not other.get("household")["full"]
 
 
 def test_two_first_requests_at_once(

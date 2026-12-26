@@ -29,7 +29,11 @@ export function JoinPage() {
   const online = useOnline()
   const navigate = useNavigate()
   const refresh = useRefreshStorage()
-  const invite = useGetHouseholdInvite(token, { query: { retry: false } })
+  // The link works once: asked about again after joining, it would be called broken. So it
+  // is asked about once for every visit of the page.
+  const invite = useGetHouseholdInvite(token, {
+    query: { retry: false, staleTime: 'static', gcTime: 0 },
+  })
   const join = useJoinHousehold({
     mutation: {
       onSuccess: async () => {
