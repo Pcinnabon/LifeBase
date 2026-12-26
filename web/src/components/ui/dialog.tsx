@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { swipeToClose } from '@/components/swipeToClose'
 import { useTone } from '@/components/useTone'
 import { Button } from '@/components/ui/button'
+import { shadeStatusBar } from '@/layout/statusBar'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 
 function Dialog({
@@ -77,7 +78,8 @@ function DialogContent({
   const handle = phone && sheet
   return (
     <DialogPortal>
-      <DialogOverlay />
+      {/* Given here: the portal joins it with a ref of its own. */}
+      <DialogOverlay ref={shadeStatusBar} />
       <DialogPrimitive.Content
         ref={handle ? swipeToClose : undefined}
         data-slot="dialog-content"

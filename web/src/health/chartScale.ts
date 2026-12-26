@@ -35,3 +35,12 @@ export function chartScale(weights: readonly number[], goal: number | null) {
   }
   return { low, high, ticks }
 }
+
+/**
+ * The margin over a scale that leaves `needed` pixels above a line. The line stands at
+ * `share` of the scale from its top, and the margin with the scale takes `height`.
+ */
+export function roomFor(needed: number, share: number, height: number): number {
+  if (share >= 1) return 0
+  return Math.max(0, Math.ceil((needed - share * height) / (1 - share)))
+}

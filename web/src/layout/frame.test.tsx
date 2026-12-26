@@ -27,6 +27,12 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Toaster, TOAST_ACTION_TIME, TOAST_TIME } from '@/components/Toaster'
 import { showToast } from '@/components/toastStore'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { workouts } from '@/sections'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { renderRoute, testQueryClient } from '@/test/render'
@@ -396,6 +402,52 @@ describe('short messages', () => {
     expect(undo).toHaveBeenCalledOnce()
     expect(screen.queryByText('Workout skipped')).not.toBeInTheDocument()
   })
+
+  it('are pushed away with a finger, but not by a small or a wrong move', () => {
+    // jsdom knows no fingers to hold.
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockReturnValue()
+    const undo = vi.fn()
+    render(<Toaster />)
+    act(() =>
+      showToast({
+        text: 'Workout skipped',
+        action: { label: 'Undo', onSelect: undo },
+      }),
+    )
+    const button = screen.getByRole('button', { name: 'Undo' })
+    const push = (x: number, y: number) => {
+      const at = (clientX: number, clientY: number) => ({
+        clientX,
+        clientY,
+        isPrimary: true,
+        button: 0,
+      })
+      fireEvent.pointerDown(button, at(100, 100))
+      fireEvent.pointerMove(button, at(100 + x / 2, 100 + y / 2))
+      // Slow enough not to be a throw.
+      wait(500)
+      fireEvent.pointerMove(button, at(100 + x, 100 + y))
+      fireEvent.pointerUp(button, at(100 + x, 100 + y))
+      fireEvent.click(button)
+      wait(250)
+    }
+    push(20, 0)
+    // Up on a phone is away from its edge.
+    push(0, -200)
+    expect(screen.getByText('Workout skipped')).toBeInTheDocument()
+    push(0, 80)
+    expect(screen.queryByText('Workout skipped')).not.toBeInTheDocument()
+    // The finger began on the button and moved: that is no tap.
+    expect(undo).not.toHaveBeenCalled()
+
+    act(() => showToast({ text: 'Saved' }))
+    const message = screen.getByText('Saved')
+    fireEvent.pointerDown(message, { clientX: 200, isPrimary: true })
+    fireEvent.pointerMove(message, { clientX: 100, isPrimary: true })
+    fireEvent.pointerUp(message, { clientX: 100, isPrimary: true })
+    wait(250)
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+  })
 })
 
 describe('a page that did not load', () => {
@@ -438,5 +490,35 @@ describe('the status bar of a phone', () => {
     expect(document.querySelector('meta')?.content).toBe('#1f4fff')
     document.head.innerHTML = ''
     document.body.innerHTML = ''
+  })
+
+  it('goes dark under a window and under a window over it, and light again', async () => {
+    document.head.innerHTML = '<meta name="theme-color" content="#ffffff">'
+    const colour = () => document.querySelector('meta')?.content
+    const windows = (form: boolean, question: boolean) => (
+      <>
+        <header className="page-bar" style={{ '--bar': '#1f4fff' }} />
+        <Dialog open={form}>
+          <DialogContent sheet aria-describedby={undefined}>
+            <DialogTitle>Goal</DialogTitle>
+          </DialogContent>
+        </Dialog>
+        <AlertDialog open={question}>
+          <AlertDialogContent aria-describedby={undefined}>
+            <AlertDialogTitle>Delete?</AlertDialogTitle>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
+    )
+    const { rerender, unmount } = render(windows(true, false))
+    expect(colour()).toBe('#102a87')
+    rerender(windows(true, true))
+    expect(colour()).toBe('#091648')
+    rerender(windows(true, false))
+    await waitFor(() => expect(colour()).toBe('#102a87'))
+    rerender(windows(false, false))
+    await waitFor(() => expect(colour()).toBe('#1f4fff'))
+    unmount()
+    document.head.innerHTML = ''
   })
 })
