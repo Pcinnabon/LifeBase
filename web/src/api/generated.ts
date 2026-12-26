@@ -627,7 +627,7 @@ export interface ExpenseAnswer {
   category_id?: string | null
   /** Instead of the bank's name. */
   name?: string | null
-  /** What for: a note on these transactions. */
+  /** What for: a note on these transactions. Empty text takes a note away. */
   note?: string | null
   /** False: ask again next time. */
   remember?: boolean

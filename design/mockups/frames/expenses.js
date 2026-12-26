@@ -514,12 +514,23 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
     ["Нет, не считать|No, do not count it", "Свой счёт, в долг, вернули долг|Your own account, a loan, a loan paid back", "EXP.sort.aside"],
   ];
   const categories = "Продукты/Кафе/Топливо/Дом/Здоровье/Подарки/Развлечения/Другое|Groceries/Cafes/Fuel/Home/Health/Gifts/Entertainment/Other";
-  const question = ({ n, name, detail, bank, body, save, remember, to = "EXP.sort.saved", error = "" }) =>
+  // Back to the question before, with its answer. The arrow does not move the words.
+  const previous = (to) =>
+    ghost("Предыдущий|Previous", to).replace(">", ' data-previous>' + art.ArrowLeft);
+  // Only a shop is remembered without being asked to.
+  const question = ({ n, name, detail, bank, body, save, remember, on = false, to = "EXP.sort", back = "", next = "Пропустить|Skip", skip = back ? to : "EXP.sort.later", error = "" }) =>
     panel(
       summary(name, n + " из 4|" + n + " of 4", detail),
       bank ? note("В выписке: " + bank + "|On the statement: " + bank) : "",
       body,
-      remember ? h("expense.remember", t("Запомнить ответ|Remember the answer"), t(remember)) : "",
+      remember
+        ? h(
+            "expense.remember",
+            t("Запомнить ответ|Remember the answer"),
+            t(on ? remember : "В следующий раз спрошу снова.|I’ll ask again next time."),
+            on,
+          )
+        : "",
       error ? h("text.error", t(error)) : "",
       actions(
         save === "busy"
@@ -527,7 +538,9 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
           : save
             ? go("Сохранить|Save", to)
             : inert("Сохранить|Save"),
-        ghost("Пропустить|Skip", "EXP.sort.later"),
+        back
+          ? '<div class="ex-ways">' + previous(back) + ghost(next, skip) + "</div>"
+          : ghost(next, skip),
       ),
     ).replace('class="jr-panel"', 'class="jr-panel ex-question"');
   const transfer = (chosen, extra = {}) =>
@@ -572,6 +585,8 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
         field("Как называть|What to call it", "Зелёная лавка|Green Shop") +
         ghost("Это не трата|This is not spending", "EXP.sort.aside"),
       remember: "Об этом магазине больше не спрошу.|I won’t ask about this shop again.",
+      on: true,
+      back: "EXP.sort.answered",
       save: true,
       to: "EXP.sort.money",
     });
@@ -598,13 +613,8 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       save: false,
     }),
   );
-  p("saved", title, () =>
-    DS.toast(t("«Лена К.»: не считать|“Lena K.”: not counted"), {
-      tone: "expenses",
-      action: t("Отменить|Undo"),
-      to: "EXP.sort.aside",
-    }) + shop(),
-  );
+  // Reached with Previous: the answer is chosen already and can be changed.
+  p("answered", title, () => transfer(1, { next: "Следующий|Next", skip: "EXP.sort" }));
   p("money", title, () =>
     question({
       n: 3,
@@ -621,6 +631,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       ),
       remember: "Следующие деньги от «Марат С.» отмечу так же.|I’ll mark the next money from “Marat S.” the same way.",
       save: true,
+      back: "EXP.sort",
       to: "EXP.sort.cash",
     }),
   );
@@ -638,6 +649,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       ),
       remember: "Так будет со всеми снятиями наличных.|All cash withdrawals will be marked this way.",
       save: true,
+      back: "EXP.sort.money",
       to: "EXP.sort.done",
     }),
   );
@@ -651,7 +663,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       "Всё разобрано|All sorted",
       "",
       "Траты за май посчитаны целиком: 214 600 ₸.|May is counted in full: ₸214,600.",
-      go("К обзору за май|To May’s overview", "EXP.overview.past"),
+      go("К обзору за май|To May’s overview", "EXP.overview.past") + previous("EXP.sort.cash"),
     ),
   );
   p("later", title, () =>
@@ -662,6 +674,7 @@ groupOf(26, "EXP.sort", "EXP.overview", (p) => {
       "3 вопроса будут ждать в обзоре. Покупки уже посчитаны, переводы в траты пока не входят.|3 questions wait in the overview. Purchases are counted already, transfers are not yet.",
       go("К обзору за май|To May’s overview", "EXP.overview.questions"),
       alt("Вернуться к вопросам|Back to the questions", "EXP.sort"),
+      previous("EXP.sort.transfer"),
     ),
   );
   p("loading", title, () => j("loading"));

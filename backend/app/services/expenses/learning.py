@@ -426,7 +426,8 @@ def answer(
     for transaction in rows:
         settle(transaction, rule)
         transaction.answer_id = answer_id
-        transaction.note = note or transaction.note
+        if note is not None:
+            transaction.note = note or None
     session.flush()
     return Answered(answer_id, len(rows))
 
