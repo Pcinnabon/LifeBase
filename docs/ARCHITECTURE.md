@@ -2,7 +2,7 @@
 
 This document is a map of the project: what each part is responsible for and why it is built this way. Day-to-day rules and conventions live in [AGENTS.md](../AGENTS.md); setup instructions are in the [README](../README.md#getting-started).
 
-> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring), the Watchlist section (shared watchlists, invites and invitations, TMDB, the website's pages, import), the Workouts section (programs, logged workouts, missed days, statistics, the program editor), the Health section (body weight and its goal) and the Expenses section (statements, receipts, products) exist, the Storage section (food at home, shopping, the menu) as a draft; the website installs as a PWA, shows the last loaded data offline and logs workouts without a network.
+> **Status legend.** ✅ implemented · 🚧 partly implemented · 🗓️ designed, not implemented yet. The backend, the delivery pipeline, authentication (Google sign-in, sessions, profile, avatars, account deletion), the website's foundation (welcome screen, onboarding, profile, navigation built from the enabled sections), the Docker setup, the production server (releases, backups, monitoring), the Watchlist section (shared watchlists, invites and invitations, TMDB, the website's pages, import), the Workouts section (programs, logged workouts, missed days, statistics, the program editor), the Health section (body weight and its goal), the Expenses section (statements, receipts, products) and the Storage section (food at home, shopping, the menu, recipes) exist; the website installs as a PWA, shows the last loaded data offline and logs workouts without a network.
 
 ## 1. Overview
 
@@ -12,7 +12,7 @@ LifeBase is a portal for personal and shared use. The real deployment serves a s
 - **Workouts** (personal): several training programs at once, each on its own days, from a morning routine to a strength plan, logged workouts with timers, missed days and statistics.
 - **Health** (personal): body weight with an optional goal, a chart and the history.
 - **Expenses** (personal, ✅): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
-- **Home and kitchen** (`storage`, of a household, a test version): what is at home, what to buy and what to cook; a receipt of Expenses fills it.
+- **Home and kitchen** (`storage`, of a household, ✅): what is at home, what to buy and what to cook; a receipt of Expenses fills it.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 

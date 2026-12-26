@@ -37,7 +37,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Shops: how much and how often is spent at each one, by month, and what was bought there.
 - A month's overview: categories with limits, days, monthly payments, income; cash can be written down by hand: what for and, if you like, where, with suggestions from earlier entries.
 
-**Home and kitchen** (shared by a household, a test version)
+**Home and kitchen** (shared by a household)
 - What is at home, by category: amounts (8 cartons of 450 ml are typed just so), or just "enough, low, none" for what nobody measures.
 - A receipt added in Expenses fills it: a new name is asked about once, then goes in by itself.
 - Without a receipt, bar codes scanned one after another do the same; an unknown one is filled in once. A receipt added later counts nothing twice.
