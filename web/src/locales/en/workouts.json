@@ -67,7 +67,6 @@
     "set": "Set {{number}}",
     "mark": "Mark {{name}}",
     "markSet": "Mark {{name}}, set {{number}}",
-    "startTimer": "Start · {{time}}",
     "startTimerOf": "Start the timer, {{time}}: {{name}}",
     "about": "About {{name}}",
     "edit": "Edit exercise",

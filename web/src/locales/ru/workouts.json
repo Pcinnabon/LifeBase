@@ -77,7 +77,6 @@
     "set": "Подход {{number}}",
     "mark": "Отметить: {{name}}",
     "markSet": "Отметить: {{name}}, подход {{number}}",
-    "startTimer": "Старт · {{time}}",
     "startTimerOf": "Запустить таймер, {{time}}: {{name}}",
     "about": "Подробнее: {{name}}",
     "edit": "Изменить упражнение",

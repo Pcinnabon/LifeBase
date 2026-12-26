@@ -59,8 +59,8 @@ An optional field may be left out or be `null`.
 | Field | Type | Required | Rules |
 |---|---|---|---|
 | `name` | string | yes | 1-100 characters |
-| `hint` | string | no | Up to 100 characters: the one thing to keep in mind, always visible |
-| `description` | string | no | Up to 500 characters: how to do it, opens on a tap |
+| `hint` | string | no | Up to 100 characters: the short description, what to do or keep in mind, always visible |
+| `description` | string | no | Up to 500 characters: the full description, how to do it, opens on a tap |
 | `per_side` | boolean | no | `true` when repetitions or time are for each side |
 | `rest_seconds` | integer | no | 0-1800: rest after each set; 0 is the same as none |
 | `sets` | list of Set | yes | At most 20 sets together |

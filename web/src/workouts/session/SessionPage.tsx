@@ -146,7 +146,6 @@ function Session({
   const changes = useSessionChanges(workout)
   const [stage, setStage] = useState(() => firstStage(workout))
   const [about, setAbout] = useState<number | null>(null)
-  const [expanded, setExpanded] = useState(false)
   // No "new version" banner while the workout is open: a reload would stop its timer.
   useHoldAppUpdate(open)
   // The screen stays on while the workout is open: timers and ticks stay in view.
@@ -234,7 +233,6 @@ function Session({
               perSide: exercise.per_side === true,
               rest: exercise.rest_seconds ?? 0,
             })
-            setExpanded(true)
           }}
           end={
             open ? (
@@ -262,12 +260,8 @@ function Session({
       </Page>
       {open ? (
         <>
-          <TimerBar clock={clock} onExpand={() => setExpanded(true)} />
-          <TimerScreen
-            clock={clock}
-            open={expanded}
-            onOpenChange={setExpanded}
-          />
+          <TimerBar clock={clock} />
+          <TimerScreen clock={clock} />
         </>
       ) : null}
       {about === null || !current.exercises[about] ? null : (

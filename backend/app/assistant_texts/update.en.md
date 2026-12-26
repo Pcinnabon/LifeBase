@@ -17,6 +17,7 @@ If I mention pain, an injury, an illness or pregnancy, don't diagnose. Advise me
 List them briefly, without code: what to add, what to make easier, what to replace and why. Ask whether I agree.
 
 - Change only what there is a reason to change. The program shouldn't get more complicated without need.
+- Descriptions are an exception: if an exercise has no `hint` or no `description`, or its `hint` only names the side, write them without asking. Keep the descriptions that are already good.
 - Raise the load little by little. After a break of more than two weeks, lower it first.
 - Don't rename the exercises that stay: I recognize them in my history by name.
 - Use only the equipment and weights I have. If the program doesn't make them clear, ask.
