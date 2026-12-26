@@ -88,6 +88,18 @@ def test_the_example_in_the_rules_is_a_valid_program(
     data = response.json()
     assert (data["problem"], data["mistakes"], data["unknown_fields"]) == (None, [], [])
     assert data["document"]["total_workouts"] == 12
+    # An assistant copies the example, so it has what the rules ask for: a short
+    # description (`hint`) and a full one for every exercise.
+    exercises = [
+        exercise
+        for workout in data["document"]["workouts"]
+        for variant in workout["variants"]
+        for stage in variant["stages"]
+        for exercise in stage["exercises"]
+    ]
+    assert exercises
+    for exercise in exercises:
+        assert exercise["hint"] and exercise["description"]
 
 
 def test_a_language_without_its_own_text_falls_back_to_english(

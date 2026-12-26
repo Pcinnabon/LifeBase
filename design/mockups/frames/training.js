@@ -179,7 +179,7 @@ const exercises = (...items) => {
         j(
           "single." + (done ? "done" : "open"),
           t(name),
-          t(start && !done ? timed(value) : value),
+          start && !done ? timed(value) : t(value),
           [side && eachSide, hint].filter(Boolean).map(t).join(" · "),
           about,
           done ? "" : start,
@@ -200,7 +200,7 @@ const exercises = (...items) => {
         .map(([value, done, to, start], i) =>
           setRow(
             i + 1,
-            start && !done ? "<em>" + t(timed(value)) + "</em>" : value,
+            start && !done ? "<em>" + timed(value) + "</em>" : value,
             done,
             start || to,
           ),
@@ -212,7 +212,8 @@ const exercises = (...items) => {
   flush();
   return out;
 };
-const timed = (time) => "Старт · " + time + "|Start · " + time;
+// A time that starts the timer: a small button with a play sign.
+const timed = (time) => art.Play + time;
 const eachSide = "На каждую сторону|Each side";
 const rest = (time) => "Отдых " + time + "|Rest " + time;
 // A record is deleted from its summary or from the history, never from an open session.
@@ -422,7 +423,7 @@ groupOf(19, "TRAIN.timer", "T5", (p) => {
           t(
             {
               prepare: "Боковая планка|Side plank",
-              done: "20 секунд назад|20 seconds ago",
+              done: "Пора делать следующий подход|Time for the next set",
             }[key] ?? label,
           ),
           pct,

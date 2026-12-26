@@ -1,9 +1,10 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Play } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PlanExercise, PlanStage, SetMark } from '@/api/generated'
 import { Block } from '@/components/Block'
 import { TickIcon } from '@/components/TickIcon'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { conditions, doseText, setText } from '../load'
 import { inColumns } from '../plan'
@@ -30,7 +31,7 @@ interface ExerciseProps extends Actions {
 function Tick({ done }: { done: boolean }) {
   return (
     <i aria-hidden="true" className="set-tick">
-      <TickIcon drawn={done} className="size-5" />
+      <TickIcon drawn={done} className="size-6" />
     </i>
   )
 }
@@ -62,23 +63,23 @@ function StartTimer({
   place,
   timing,
   onStart,
-  children,
 }: Pick<ExerciseProps, 'exercise' | 'timing' | 'onStart'> & {
   place: SetPlace
-  children: (time: string) => string
 }) {
   const { t } = useTranslation('workouts')
   const time = clockText(exercise.sets[place.set].duration_seconds ?? 0)
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="sm"
       disabled={timing}
       aria-label={t('session.startTimerOf', { time, name: exercise.name })}
       onClick={() => onStart(place)}
-      className="min-h-12 shrink-0 pl-3 text-base font-semibold text-on-tone-container disabled:opacity-50"
+      className="ml-3 pl-2.5 tabular-nums"
     >
-      {children(time)}
-    </button>
+      <Play aria-hidden="true" className="size-4 fill-current" />
+      {time}
+    </Button>
   )
 }
 
@@ -95,18 +96,18 @@ function SingleExercise(props: ExerciseProps) {
   const place = { stage, exercise: index, set: 0 }
   const detail = [...conditions(t, exercise), exercise.hint].filter(Boolean)
   return (
-    <div className="flex min-h-15 items-center py-2">
+    <div className="flex min-h-15 items-center">
       <button
         type="button"
         aria-pressed={done}
         aria-label={t('session.mark', { name: exercise.name })}
         disabled={!open}
         onClick={() => onToggle(place, !done)}
-        className="flex h-12 w-11 shrink-0 items-center"
+        className="-ml-1 flex w-14 shrink-0 items-center self-stretch pl-1"
       >
         <Tick done={done} />
       </button>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 py-2">
         <div className="text-base/5.5 font-semibold">
           <Name {...props} />
         </div>
@@ -117,9 +118,7 @@ function SingleExercise(props: ExerciseProps) {
         ) : null}
       </div>
       {open && !done && isTimed(exercise, 0) ? (
-        <StartTimer {...props} place={place}>
-          {(time) => time}
-        </StartTimer>
+        <StartTimer {...props} place={place} />
       ) : (
         <span className="shrink-0 pl-3 text-base text-muted-foreground">
           {setText(t, i18n.language, exercise.sets[0])}
@@ -188,11 +187,7 @@ function ExerciseBlock(props: ExerciseProps) {
                   </span>
                 )}
               </button>
-              {timer ? (
-                <StartTimer {...props} place={place}>
-                  {(time) => t('session.startTimer', { time })}
-                </StartTimer>
-              ) : null}
+              {timer ? <StartTimer {...props} place={place} /> : null}
             </div>
           )
         })}

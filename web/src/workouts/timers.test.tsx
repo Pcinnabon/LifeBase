@@ -10,6 +10,7 @@ import {
 } from '@/test/fakePrograms'
 import { demoToday, fakeWorkouts, newSession } from '@/test/fakeWorkouts'
 import { renderRoute } from '@/test/render'
+import { OVER_MS } from './useWorkoutTimer'
 import {
   clockText,
   elapsedShare,
@@ -143,7 +144,7 @@ describe('timers in a workout', () => {
     expect(SIGNAL_VIBRATION_MS).toBeGreaterThan(1000)
   })
 
-  it('takes the whole screen for a timed set, ticks it off and rests', async () => {
+  it('takes the whole screen for a timed set, ticks it off and rests in the bar', async () => {
     const { calls, events } = await openWorkout()
     await events.click(startPlank())
     const big = within(await screen.findByRole('dialog', { name: 'Plank' }))
@@ -164,8 +165,12 @@ describe('timers in a workout', () => {
     ).toBeInTheDocument()
     await wait(30_000)
 
-    const rest = within(await screen.findByRole('dialog', { name: 'Rest' }))
-    await events.click(rest.getByRole('button', { name: 'Collapse the timer' }))
+    // The end stays in sight for a moment, then the sets are back.
+    expect(big.getByRole('timer', { name: 'Time is up' })).toHaveTextContent(
+      '00:00',
+    )
+    await wait(OVER_MS)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'Mark Plank, set 1' }),
@@ -182,6 +187,30 @@ describe('timers in a workout', () => {
     await waitFor(() =>
       expect(screen.queryByRole('timer')).not.toBeInTheDocument(),
     )
+    // The next rest starts in the bar again.
+    await events.click(push(1))
+    expect(screen.getByRole('timer', { name: 'Rest' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('leaves the whole screen after a rest, by itself or at once', async () => {
+    const { events } = await openWorkout()
+    const restOver = async (set: number) => {
+      await events.click(push(set))
+      await events.click(
+        screen.getByRole('button', { name: 'Expand the timer' }),
+      )
+      await wait(90_500)
+      return within(screen.getByRole('dialog', { name: 'Rest is over' }))
+    }
+    const first = await restOver(1)
+    expect(first.getByText('Time for the next set')).toBeInTheDocument()
+    await wait(OVER_MS)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    const second = await restOver(2)
+    await events.click(second.getByRole('button', { name: 'Back to sets' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('tells how long ago a rest ended while the page was away', async () => {

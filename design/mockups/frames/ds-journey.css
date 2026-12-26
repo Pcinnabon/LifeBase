@@ -244,18 +244,36 @@
 .jr-set span {
   font-weight: 400;
 }
-/* A load that starts the timer. */
-.jr-set em {
+/* A load that starts the timer: a small button with a play sign. */
+.jr-set em,
+.jr-single .jr-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--r-control);
+  background: var(--tint);
+  font-size: 15px;
   font-style: normal;
   font-weight: 600;
   color: var(--deep);
+}
+:is(.jr-set em, .jr-start) svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+:is(.jr-set, .jr-tick) i svg {
+  width: 24px;
+  height: 24px;
 }
 .jr-set i,
 .jr-single i {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   flex: none;
   box-shadow: inset 0 0 0 2px var(--outline);
 }
@@ -926,14 +944,11 @@
 }
 .jr-single .jr-tick {
   flex: none;
-  width: 44px;
+  align-self: stretch;
+  width: 56px;
+  margin-left: -4px;
+  padding-left: 4px;
   justify-content: start;
-}
-.jr-single .jr-tick i {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
 }
 .jr-single .jr-name {
   display: block;
@@ -960,8 +975,7 @@
   font: 400 14px/20px "Golos Text";
   color: var(--on-surface-variant);
 }
-.jr-single > span,
-.jr-single .jr-start {
+.jr-single > span {
   flex: none;
   padding-left: 12px;
   font-size: 16px;
@@ -969,8 +983,8 @@
   color: var(--on-surface-variant);
 }
 .jr-single .jr-start {
-  font-weight: 600;
-  color: var(--deep);
+  flex: none;
+  margin-left: 12px;
 }
 
 /* A stage in the editor */
