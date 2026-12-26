@@ -517,6 +517,62 @@
   color: var(--on-tone-container);
   font-weight: 600;
 }
+/* Pulling a page down (layout/pullGesture.ts): the circle comes out from under the top bar. */
+.pull-circle {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  display: grid;
+  visibility: hidden;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -40px 0 0 -20px;
+  border-radius: 50%;
+  background: var(--sheet);
+  box-shadow: 0 2px 14px #0000001f;
+  color: var(--on-surface-variant);
+  translate: 0 var(--pull, 0);
+}
+.pull-circle[data-state] {
+  visibility: visible;
+}
+.pull-circle[data-ready] {
+  color: var(--on-primary-container);
+}
+.pull-circle svg {
+  rotate: var(--turn, 0turn);
+}
+.pull-circle:is([data-state='busy'], [data-state='back'], [data-state='done']) {
+  transition:
+    opacity calc(250ms * var(--motion-scale)) var(--motion-ease-out),
+    scale calc(250ms * var(--motion-scale)) var(--motion-ease-out),
+    translate calc(250ms * var(--motion-scale)) var(--motion-ease-out);
+}
+.pull-circle:is([data-state='busy'], [data-state='done']) {
+  translate: 0 56px;
+}
+.pull-circle[data-state='busy'] svg {
+  animation: pull-turn 1s linear infinite;
+}
+.pull-circle[data-state='back'] {
+  translate: 0 0;
+}
+.pull-circle[data-state='done'] {
+  opacity: 0;
+  scale: 0.5;
+}
+@keyframes pull-turn {
+  to {
+    rotate: calc(var(--turn, 0turn) + 1turn);
+  }
+}
+/* In the middle of the page, not of the window: the side menu is 224 px wide. */
+@media (min-width: 47.5rem) {
+  .pull-circle {
+    left: calc(50% + 7rem);
+  }
+}
 @keyframes toast-in {
   from {
     opacity: 0;
