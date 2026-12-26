@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartScale, middleDay } from './chartScale'
+import { chartScale, middleDay, roomFor } from './chartScale'
 
 describe('chartScale', () => {
   it('includes the goal and leaves its value to its own label', () => {
@@ -39,5 +39,17 @@ describe('middleDay', () => {
 
   it('is absent between neighbours', () => {
     expect(middleDay('2026-06-01', '2026-06-02')).toBeNull()
+  })
+})
+
+describe('roomFor', () => {
+  it('leaves room for words over a line at the top of the scale', () => {
+    expect(roomFor(24, 0, 182)).toBe(24)
+  })
+
+  it('counts what is already above a line further down', () => {
+    expect(roomFor(24, 0.1, 182)).toBe(7)
+    expect(roomFor(24, 0.5, 182)).toBe(0)
+    expect(roomFor(24, 1, 182)).toBe(0)
   })
 })

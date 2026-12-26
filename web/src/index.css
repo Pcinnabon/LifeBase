@@ -209,6 +209,16 @@
   html {
     @apply font-sans;
   }
+  /* A finger does not need scroll bars, and on a phone they lie over the page. A mouse
+     keeps them. */
+  @media (hover: none) and (pointer: coarse) {
+    * {
+      scrollbar-width: none;
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  }
   h1,
   h2,
   h3 {

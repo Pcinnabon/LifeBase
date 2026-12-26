@@ -482,7 +482,15 @@
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.25rem;
+  /* A finger pushes it away (swipeAway.ts). */
+  touch-action: none;
+  user-select: none;
   animation: toast-in var(--duration-sheet) var(--motion-ease-sheet) backwards;
+}
+.toast[data-pushed] {
+  transition:
+    opacity calc(250ms * var(--motion-scale)) var(--motion-ease-out),
+    translate calc(250ms * var(--motion-scale)) var(--motion-ease-out);
 }
 .toast[data-leaving] {
   opacity: 0;

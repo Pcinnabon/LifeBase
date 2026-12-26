@@ -149,7 +149,7 @@
     "send": "Send",
     "sent": "Thank you, your message is sent",
     "failed": "Couldn’t send. Your text and photos are still here, try again.",
-    "limit": "That is enough messages for today. Your text stays here until you close the page.",
+    "limit": "That is enough messages for today. Your text is kept on this device, send it tomorrow. Photos have to be added again.",
     "leaveTitle": "Send the message?",
     "leaveText": "You haven’t sent it yet.",
     "leaveDiscard": "Don’t send"
