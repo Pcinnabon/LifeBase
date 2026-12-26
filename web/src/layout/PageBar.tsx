@@ -4,14 +4,34 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Section } from '@/api/generated'
 import { Button } from '@/components/ui/button'
-import { useGoBack } from './goBack'
+import { useBackTarget, useGoBack } from './goBack'
 import { syncStatusBar } from './statusBar'
 import { useFold } from './useFold'
 
 /** Whose colour a page takes. */
 export type PageTone = Section
 
-export interface PageBarProps {
+/**
+ * A page has one way out. The arrow leads from a page inside a section one level up. The
+ * cross closes: on the main pages of a section the section itself, on something that lies
+ * over a page (an open workout) only that.
+ */
+export type PageExit =
+  | {
+      /** One level up; a page opened from there goes back in the history (goBack.ts). */
+      back?: string
+      close?: undefined
+      closeLabel?: undefined
+    }
+  | {
+      back?: undefined
+      /** Where the cross leads. */
+      close?: string
+      /** What the cross says to a screen reader when it does not close the section. */
+      closeLabel?: string
+    }
+
+export interface PageBarContent {
   title: string
   /** A second, smaller line under the title. */
   sub?: ReactNode
@@ -19,12 +39,6 @@ export interface PageBarProps {
   section?: PageTone
   /** Keeps the bar white inside a section (the main task of Today has scrolled away). */
   plain?: boolean
-  /** One level up; a page opened from there goes back in the history (goBack.ts). */
-  back?: string
-  /** Leaves the section. */
-  close?: string
-  /** What the cross says to a screen reader when it does not close the section. */
-  closeLabel?: string
   /** False when the page has a heading of its own. */
   heading?: boolean
   /** On a phone the title stands large on its own line and folds into the row while the
@@ -39,6 +53,8 @@ export interface PageBarProps {
   /** What has to stay in sight: the offline strip, the progress of a workout. */
   strip?: ReactNode
 }
+
+export type PageBarProps = PageBarContent & PageExit
 
 /** The one top bar of every page. Its look is in web/src/styles/frame.css. */
 export function PageBar({
@@ -59,6 +75,7 @@ export function PageBar({
   const { t } = useTranslation()
   useEffect(syncStatusBar, [section, plain])
   const goBack = useGoBack()
+  const up = useBackTarget(back)
   const { bar, big } = useFold(large ? title : undefined)
   const Title = heading ? 'h1' : 'div'
   // Leaving to the page this one was opened from does not make the history longer.
@@ -74,13 +91,13 @@ export function PageBar({
       data-plain={plain ? '' : undefined}
       data-large={large ? '' : undefined}
     >
-      <div className="page-bar-row" data-nested={back ? '' : undefined}>
-        {back ? (
+      <div className="page-bar-row" data-nested={up ? '' : undefined}>
+        {up ? (
           <Button asChild variant="ghost" size="icon">
             <Link
-              to={back}
+              to={up}
               aria-label={t('common.back')}
-              onClick={(event) => leave(event, back)}
+              onClick={(event) => leave(event, up)}
             >
               <ArrowLeft />
             </Link>

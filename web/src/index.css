@@ -280,22 +280,58 @@
   color: var(--error);
 }
 
-/* A chosen option fills with its colour from the point of the tap (Choices.tsx). */
+/* A chosen option (Choices.tsx) fills with its colour from the point of the tap: a circle
+   grows just as far as the farthest corner (--reach), so the whole motion is seen. The one
+   chosen before fades. Without a tap the colour is there at once. */
 @keyframes option-fill {
   from {
-    background-color: var(--tone-container);
-    background-size: 0% 0%;
-    color: var(--on-tone-container);
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(var(--reach) at var(--x) var(--y));
   }
 }
-[data-fill][aria-pressed='true'] {
-  background: radial-gradient(
-      circle at var(--at, 50%) 50%,
-      var(--tone) 70%,
-      transparent 71%
-    )
-    var(--at, 50%) 50% / 300% 900% no-repeat;
-  animation: option-fill var(--duration-base) var(--motion-ease-out) backwards;
+@utility option-fill {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tone);
+    content: '';
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--motion-ease-out);
+  }
+  &[aria-pressed='true'] {
+    color: var(--on-tone);
+    &::before {
+      opacity: 1;
+      transition: none;
+    }
+  }
+  &[data-fill][aria-pressed='true']::before {
+    animation: option-fill var(--duration-sheet) var(--motion-ease-out);
+  }
+}
+/* Its tick makes room for itself first and is drawn once the colour is under it. */
+@utility option-tick {
+  width: 0;
+  /* The gap of the option, which an empty place must not take. */
+  margin-left: -0.375rem;
+  overflow: hidden;
+  transition:
+    width var(--duration-base) var(--motion-ease-out),
+    margin-left var(--duration-base) var(--motion-ease-out);
+  [aria-pressed='true'] > & {
+    width: 1.125rem;
+    margin-left: 0;
+    transition-duration: var(--duration-sheet);
+  }
+}
+[data-fill][aria-pressed='true'] [data-slot='tick'] path {
+  transition-delay: calc(var(--duration-fast) * 0.7);
 }
 
 /* A window over a dark page is as light as the grey of the page's controls, so the

@@ -3,22 +3,31 @@ import type { MouseEvent, ReactNode } from 'react'
 import { TickIcon } from '@/components/TickIcon'
 import { cn } from '@/lib/utils'
 
-/** The colour of a chosen option spreads from the point of the tap: remember it. The
- * animation itself is in index.css (`data-fill`). */
+/** The colour of a chosen option spreads from the point of the tap to the farthest corner:
+ * remember both. The animation itself is in index.css (`option-fill`). */
 function fillFrom(event: MouseEvent<HTMLElement>) {
   const option = event.currentTarget
-  const box = option.getBoundingClientRect()
+  // The one that is chosen already has its colour.
+  if (option.getAttribute('aria-pressed') === 'true') return
+  const { left, top, width, height } = option.getBoundingClientRect()
   // A key press has no point: the colour spreads from the middle.
-  const at = event.detail
-    ? Math.round(((event.clientX - box.left) / box.width) * 100)
-    : 50
-  option.style.setProperty('--at', `${at}%`)
+  const x = event.detail ? event.clientX - left : width / 2
+  const y = event.detail ? event.clientY - top : height / 2
+  const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y))
+  option.style.setProperty('--x', `${Math.round(x)}px`)
+  option.style.setProperty('--y', `${Math.round(y)}px`)
+  option.style.setProperty('--reach', `${Math.ceil(reach)}px`)
   option.dataset.fill = ''
 }
 
 const CHIP =
   'items-center rounded-md font-semibold transition-[scale,filter] duration-(--duration-press) ease-standard outline-none select-none hover:brightness-[0.96] active:scale-y-[0.95833] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus disabled:pointer-events-none'
-const OPTION = cn(CHIP, 'aria-pressed:bg-tone aria-pressed:text-on-tone')
+/** Only the words of the chosen one fade into their colour: the others would lag behind the
+ * page when it changes its theme. */
+const OPTION = cn(
+  CHIP,
+  'option-fill aria-pressed:transition-[color,scale,filter]',
+)
 
 export interface Choice<Value extends string> {
   value: Value
@@ -77,14 +86,16 @@ export function Choices<Value extends string>({
             />
           ) : null}
           <span className="truncate">{text}</span>
-          {option === value && options.length <= 3 ? (
-            <TickIcon
+          {options.length <= 3 ? (
+            <span
               className={cn(
-                'size-4.5 shrink-0',
+                'option-tick shrink-0',
                 // Three words need the room of the tick in a narrow column.
                 options.length === 3 && 'hidden @min-[19rem]/choices:block',
               )}
-            />
+            >
+              <TickIcon drawn={option === value} className="size-4.5" />
+            </span>
           ) : null}
         </button>
       ))}
@@ -160,7 +171,7 @@ export function ChoiceRow({
           </small>
         ) : null}
       </span>
-      {selected ? <TickIcon className="size-4.5 shrink-0" /> : null}
+      <TickIcon drawn={selected} className="size-4.5 shrink-0" />
     </button>
   )
 }

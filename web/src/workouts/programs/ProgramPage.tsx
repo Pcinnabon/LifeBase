@@ -32,7 +32,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom, openerOf } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { downloadText } from '@/lib/download'
@@ -68,7 +67,6 @@ export function ProgramPage() {
       title={data?.document.name ?? t('sections.workouts.title')}
       section="workouts"
       back={openerOf(location, PROGRAMS)}
-      close={useCloseTarget()}
       tools={
         data ? (
           <Button

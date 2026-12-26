@@ -5,7 +5,6 @@ import { useListProgramSamples, type ProgramDocument } from '@/api/generated'
 import { Block, RowLink } from '@/components/Block'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { NEW_PREVIEW, PROGRAMS } from '../addresses'
@@ -75,12 +74,7 @@ export function SamplesPage() {
   const { t } = useTranslation('workouts')
   const location = useLocation()
   return (
-    <Page
-      title={t('add.samples')}
-      section="workouts"
-      back={PROGRAMS}
-      close={useCloseTarget()}
-    >
+    <Page title={t('add.samples')} section="workouts" back={PROGRAMS}>
       <SampleRows
         linkOf={(document) => ({
           to: NEW_PREVIEW,

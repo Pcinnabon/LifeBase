@@ -270,10 +270,11 @@ html {
     transform: rotate(1turn);
   }
 }
+/* No further than the padding of the bar: the button may stand at the edge of the screen. */
 @keyframes save-in {
   from {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateX(8px);
   }
 }
 .app-fab {
