@@ -351,11 +351,11 @@ flow(
   "friend-answer",
   "Ответить на запрос",
   "H1.friends H1.friendsDone",
-  "H1.friends|Запросов несколько|H1.friendsMany PROFILE.friends PROFILE.friends.accepted",
+  "H1.friends|Запросов несколько|H1.friendsMany PROFILE.friends.several",
   "H1.friends|Других дел нет|H1.friendsFree",
-  "H1.friends|Вариант: ответ на странице|H1.friendsRow",
-  "PROFILE.friends|Отклонить|PROFILE.friends.declined",
-  "PROFILE.friends|Сбой|PROFILE.friends.error",
+  "PROFILE.friends.several|Принять|PROFILE.friends.accepted",
+  "PROFILE.friends.several|Отклонить|PROFILE.friends.declined",
+  "PROFILE.friends.several|Сбой|PROFILE.friends.error",
 );
 flow(
   "friend-add",

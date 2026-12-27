@@ -409,14 +409,6 @@ const tabs = [
     "D56Light",
     "D56Dark",
   ],
-  [
-    "Вариант: ответ на странице",
-    "H1.friendsRow · Вариант: ответ на странице",
-    13,
-    "M57",
-    "D57Light",
-    "D57Dark",
-  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

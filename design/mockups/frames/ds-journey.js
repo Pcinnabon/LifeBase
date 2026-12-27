@@ -598,6 +598,35 @@
           ),
       ),
   );
+  // The same request on Today: no title above it, so it says what it is and names both
+  // answers.
+  add(
+    "friendAsks",
+    "Запрос в друзья на «Сегодня»",
+    (
+      name = "Лев Орлов",
+      detail = "Хочет дружить",
+      image = 7,
+      accept = "Принять",
+      decline = "Отклонить",
+      to = "",
+      no = "",
+    ) => {
+      const answer = (key, label, kind, target) =>
+        DS.button(key + image, label, kind, label + " · " + name).replace(
+          "<button",
+          target ? '<button data-preview="' + target + '"' : "<button",
+        );
+      return (
+        '<div class="jr-panel jr-asks">' +
+        person(name, detail, image, "") +
+        "<div>" +
+        answer("accept", accept, "primary", to) +
+        answer("decline", decline, "soft", no) +
+        "</div></div>"
+      );
+    },
+  );
   add(
     "memberFriend",
     "Друг",

@@ -1006,6 +1006,10 @@
         : people(
             r("Хотят дружить", "Friend requests"),
             j("memberAsks", leo, "@lev_o", 7, accept, decline, to("accepted"), to("declined")),
+            is("several") ? j("memberAsks", nina, "@nina_r", 2, accept, decline, to(), to()) : "",
+            is("several")
+              ? j("memberAsks", r("Тимур Асанов", "Tim Asher"), "@timur_a", 9, accept, decline, to(), to())
+              : "",
           )) +
       people(
         r("Мои друзья", "My friends"),

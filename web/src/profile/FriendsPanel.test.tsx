@@ -168,28 +168,45 @@ describe('friends in the profile', () => {
 })
 
 describe('friend requests on Today', () => {
-  it('are answered there, and the rest waits on the page of friends', async () => {
+  const workouts = { enabled_sections: ['workouts' as const] }
+
+  it('lead to the page of friends while there are several', async () => {
     const { data, events } = open(
       '/',
-      { received: ['Ann', 'Bob', 'Kim'].map((name) => fakeFriend(name)) },
-      { enabled_sections: ['workouts'] },
+      { received: ['Ann', 'Bob'].map((name) => fakeFriend(name)) },
+      workouts,
     )
-    expect(await screen.findByRole('link', { name: '1 more' })).toHaveAttribute(
-      'href',
-      '/profile/friends',
-    )
-    expect(screen.queryByText('Kim')).not.toBeInTheDocument()
+    const row = await screen.findByRole('link', {
+      name: /^You have friend requests/,
+    })
+    expect(screen.queryByText('Ann')).not.toBeInTheDocument()
+    await events.click(row)
     await events.click(await button('Accept the request: Ann'))
-    expect(await screen.findByText('Kim')).toBeInTheDocument()
-    expect(names(data.friends)).toEqual(['Ann'])
+    await waitFor(() => expect(names(data.friends)).toEqual(['Ann']))
+  })
+
+  it('are answered there when there is one', async () => {
+    const { data, events } = open(
+      '/',
+      { received: [fakeFriend('Ann')] },
+      workouts,
+    )
+    expect(await screen.findByText('Wants to be friends')).toBeInTheDocument()
+    expect(screen.queryByText('Friend requests')).not.toBeInTheDocument()
+    await events.click(await button('Decline the request: Ann'))
+    expect(await screen.findByText('Request declined')).toBeInTheDocument()
+    expect(screen.queryByText('Wants to be friends')).not.toBeInTheDocument()
+    expect(data.received).toEqual([])
+    expect(data.friends).toEqual([])
   })
 
   it('are there without any section and leave with the network', async () => {
-    open('/', { received: [fakeFriend('Ann')] })
-    expect(await button('Accept the request: Ann')).toBeInTheDocument()
+    const { events, data } = open('/', { received: [fakeFriend('Ann')] })
+    const accept = await button('Accept the request: Ann')
     onlineManager.setOnline(false)
-    await waitFor(() =>
-      expect(screen.queryByText('Friend requests')).not.toBeInTheDocument(),
-    )
+    await waitFor(() => expect(accept).not.toBeInTheDocument())
+    onlineManager.setOnline(true)
+    await events.click(await button('Accept the request: Ann'))
+    await waitFor(() => expect(names(data.friends)).toEqual(['Ann']))
   })
 })
