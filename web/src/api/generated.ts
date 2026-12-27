@@ -596,6 +596,7 @@ export const ErrorCode = {
   household_invite_limit_reached: 'household_invite_limit_reached',
   household_full: 'household_full',
   household_in_use: 'household_in_use',
+  friend_limit_reached: 'friend_limit_reached',
 } as const
 
 /**
@@ -1539,6 +1540,38 @@ export interface ExpenseTransactionUpdate {
 export interface FeedbackReceipt {
   id: string
   created_at: string
+}
+
+export interface FriendPerson {
+  id: string
+  display_name: string
+  username: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+}
+
+export type FriendState = (typeof FriendState)[keyof typeof FriendState]
+
+export const FriendState = {
+  none: 'none',
+  sent: 'sent',
+  received: 'received',
+  friend: 'friend',
+} as const
+
+export interface FriendFound {
+  person: FriendPerson
+  state: FriendState
+}
+
+export interface FriendsResponse {
+  friends: FriendPerson[]
+  /** They have asked and wait for an answer. */
+  received: FriendPerson[]
+  /** The member has asked and waits. */
+  sent: FriendPerson[]
+  /** People the member knows from a watchlist or an invitation, not asked yet. */
+  known: FriendPerson[]
 }
 
 /**
@@ -4021,6 +4054,14 @@ export type ListExpenseSellersParams = {
    * @minimum 0
    */
   offset?: number
+}
+
+export type FindFriendParams = {
+  /**
+   * Latin letters, digits and underscores, 3-30 characters; case is ignored.
+   * @pattern ^[A-Za-z0-9_]{3,30}$
+   */
+  username: string
 }
 
 export type ListStockItemsParams = {
@@ -20493,6 +20534,529 @@ export function useGetExpenseSeller<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListFriendsUrl = () => {
+  return `/api/v1/friends`
+}
+
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export const listFriends = async (
+  options?: Parameters<typeof http>[1],
+): Promise<FriendsResponse> => {
+  return http<FriendsResponse>(getListFriendsUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListFriendsQueryKey = () => {
+  const queryKey = [`/api/v1/friends`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listFriends>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListFriendsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListFriendsQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listFriends>>> = ({
+    signal,
+  }) => listFriends({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listFriends>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+  }
+}
+
+export type ListFriendsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listFriends>>
+>
+export type ListFriendsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFriends>>,
+          TError,
+          Awaited<ReturnType<typeof listFriends>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+}
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFriends>>,
+          TError,
+          Awaited<ReturnType<typeof listFriends>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+}
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+}
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+} {
+  const queryOptions = getListFriendsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getFindFriendUrl = (params: FindFriendParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/friends/search?${stringifiedParams}`
+    : `/api/v1/friends/search`
+}
+
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export const findFriend = async (
+  params: FindFriendParams,
+  options?: Parameters<typeof http>[1],
+): Promise<FriendFound> => {
+  return http<FriendFound>(getFindFriendUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getFindFriendQueryKey = (params?: FindFriendParams) => {
+  const queryKey = [
+    `/api/v1/friends/search`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof findFriend>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getFindFriendQueryOptions = <
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getFindFriendQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof findFriend>>> = ({
+    signal,
+  }) => findFriend(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof findFriend>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+  }
+}
+
+export type FindFriendQueryResult = NonNullable<
+  Awaited<ReturnType<typeof findFriend>>
+>
+export type FindFriendQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findFriend>>,
+          TError,
+          Awaited<ReturnType<typeof findFriend>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+}
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findFriend>>,
+          TError,
+          Awaited<ReturnType<typeof findFriend>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+}
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+}
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+} {
+  const queryOptions = getFindFriendQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAddFriendUrl = (personId: string) => {
+  return `/api/v1/friends/${personId}`
+}
+
+/**
+ * Ask a person to be friends, or accept their request.
+ * @summary Add Friend
+ */
+export const addFriend = async (
+  personId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<FriendFound> => {
+  return http<FriendFound>(getAddFriendUrl(personId), {
+    ...options,
+    method: 'PUT',
+  })
+}
+
+export const getAddFriendMutationKey = () => ['addFriend'] as const
+
+export const getAddFriendMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addFriend>>,
+    TError,
+    AddFriendMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addFriend>>,
+  TError,
+  AddFriendMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddFriendMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addFriend>>,
+    AddFriendMutationVariables
+  > = (props) => {
+    const { personId } = props ?? {}
+
+    return addFriend(personId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddFriendMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addFriend>>
+>
+
+export type AddFriendMutationError = ErrorType<ErrorResponse>
+export type AddFriendMutationVariables = { personId: string }
+
+/**
+ * Ask a person to be friends, or accept their request.
+ * @summary Add Friend
+ */
+export const useAddFriend = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addFriend>>,
+      TError,
+      AddFriendMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addFriend>>,
+  TError,
+  AddFriendMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddFriendMutationOptions(options), queryClient)
+}
+
+export const getRemoveFriendUrl = (personId: string) => {
+  return `/api/v1/friends/${personId}`
+}
+
+/**
+ * End a friendship, take a request back or decline one. The other person is not
+ * told. What the two handed to each other goes back to its owner.
+ * @summary Remove Friend
+ */
+export const removeFriend = async (
+  personId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getRemoveFriendUrl(personId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getRemoveFriendMutationKey = () => ['removeFriend'] as const
+
+export const getRemoveFriendMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeFriend>>,
+    TError,
+    RemoveFriendMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeFriend>>,
+  TError,
+  RemoveFriendMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRemoveFriendMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeFriend>>,
+    RemoveFriendMutationVariables
+  > = (props) => {
+    const { personId } = props ?? {}
+
+    return removeFriend(personId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type RemoveFriendMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeFriend>>
+>
+
+export type RemoveFriendMutationError = ErrorType<ErrorResponse>
+export type RemoveFriendMutationVariables = { personId: string }
+
+/**
+ * End a friendship, take a request back or decline one. The other person is not
+ * told. What the two handed to each other goes back to its owner.
+ * @summary Remove Friend
+ */
+export const useRemoveFriend = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof removeFriend>>,
+      TError,
+      RemoveFriendMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof removeFriend>>,
+  TError,
+  RemoveFriendMutationVariables,
+  TContext
+> => {
+  return useMutation(getRemoveFriendMutationOptions(options), queryClient)
 }
 
 export const getGetStorageOverviewUrl = () => {

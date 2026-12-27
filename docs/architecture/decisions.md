@@ -70,4 +70,5 @@ Part of the [architecture map](../ARCHITECTURE.md). What was chosen, what else w
 | A weight or a volume typed as a count and the size of one | Only the whole amount; counting packages without their size | People bring home eight cartons, not 3.6 litres, while recipes and minimums need the sum. The size is asked once and then offered |
 | Categories without places of storage | Places (fridge, pantry) beside categories | Asked, the author wants one way of sorting; frozen food is a category, and its days are not counted |
 | A household of its own for Storage | Sharing item by item; a role in a watchlist | One home has one fridge. The links between members that are planned for the portal can replace the invite |
+| Friends as one list for all of LifeBase | People chosen inside each section; a household with shared errands | One place to agree and to part. A section only stores whom it handed something to. The author chose friends over a household |
 | PR-only `main` with CI and squash merge | Direct commits | Every change on `main` is reviewed, tested and easy to read in history |

@@ -21,6 +21,7 @@ import { OfflineArt } from '@/illustrations/OfflineArt'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { Page } from '@/layout/Page'
 import type { PageTone } from '@/layout/PageBar'
+import { useFriendRequests } from '@/profile/useFriends'
 import { useOnline } from '@/pwa/online'
 import { UpdateBanner } from '@/pwa/UpdateBanner'
 import { Adjusting } from '@/reminders/Adjusting'
@@ -36,6 +37,7 @@ import { nextDay } from '@/workouts/format'
 import { HomeWorkout } from '@/workouts/HomeWorkout'
 import { useInOrder } from '@/workouts/programOrder'
 import { RefusedChanges } from '@/workouts/RefusedChanges'
+import { HomeFriends } from './HomeFriends'
 import { HomeInvitation } from './HomeInvitation'
 import { isFirstVisit } from './HomeVisit'
 import { useWaitingInvitation } from './useWaitingInvitation'
@@ -111,12 +113,14 @@ export function HomePage() {
             />
           ))}
         </Block>
+        <HomeFriends />
       </Today>
     )
   }
   if (sections.length === 0) {
     return (
       <Today hero={invitationHero(invitation)}>
+        <HomeFriends />
         <Summary art={<ChooseArt />} title={t('choose')} text={t('chooseText')}>
           <Button asChild>
             <Link to="/sections">{t('openSections')}</Link>
@@ -165,6 +169,7 @@ function TodayTasks() {
     { query: { enabled: workouts && !!date } },
   )
   const { invitation, isLoading: asking } = useWaitingInvitation()
+  const { requests, isLoading: meeting } = useFriendRequests()
   const open = useOpenReminders()
   const cinema = ({ section }: OpenReminderResponse) => section === 'watchlist'
   const {
@@ -183,7 +188,10 @@ function TodayTasks() {
     open.query,
   ]
   const loading =
-    asking || calendar.isLoading || queries.some((query) => query.isLoading)
+    asking ||
+    meeting ||
+    calendar.isLoading ||
+    queries.some((query) => query.isLoading)
   const failed = queries.some((query) => query.isLoadingError)
   // Waits for the network, so it is not on the device.
   const missing = queries.some((query) => query.isPending && !query.isLoading)
@@ -251,7 +259,10 @@ function TodayTasks() {
         .filter(Boolean)
         .slice(0, 2)
 
-  if (!hero && rows.length === 0 && others.length === 0) {
+  // Somebody asks to be friends: under the tasks, over the reminders.
+  const wanted = !loading && requests.length > 0
+
+  if (!hero && rows.length === 0 && others.length === 0 && !wanted) {
     return (
       <Today>
         {loading ? (
@@ -270,6 +281,7 @@ function TodayTasks() {
   return (
     <Today hero={hero}>
       {rows.length > 0 ? <Block rows>{rows}</Block> : null}
+      {wanted ? <HomeFriends /> : null}
       <HomeReminders reminders={others} today={open.today} />
       {loading ? <Skeleton shape="cards" count={1} /> : null}
       {failed ? <PartFailed /> : null}

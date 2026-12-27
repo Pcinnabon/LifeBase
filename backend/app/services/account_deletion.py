@@ -21,6 +21,7 @@ from app.models.user import normalize_email
 from app.services.auth_sessions import revoke_user_sessions
 from app.services.avatars import remove_uploaded_avatar
 from app.services.feedback import remove_photos_of
+from app.services.friends import forget
 from app.services.household import leave_household
 from app.services.watchlists import hand_over_watchlists
 
@@ -87,7 +88,7 @@ def purge_due_accounts(
     The database removes the rows that belong to the user (foreign keys with
     ON DELETE CASCADE); their files are removed from the storage here, and the
     watchlists they own pass to another member or are deleted, and so does what their
-    household keeps. Tests check that
+    household keeps. What friends handed to them goes back to its owner. Tests check that
     no table and no file keeps any of the user's data.
     """
     moment = now or utc_now()
@@ -107,6 +108,7 @@ def purge_due_accounts(
         remove_photos_of(session, storage, user.id)
         hand_over_watchlists(session, user)
         leave_household(session, user)
+        forget(session, user.id)
         session.delete(user)
     session.flush()
     return emails

@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     max_programs_per_user: int = Field(default=100, ge=1)
     # Programs one person trains by at the same time, short routines included.
     max_active_programs_per_user: int = Field(default=15, ge=1)
+    # Friends and unanswered requests sent by one person.
+    max_friends: int = Field(default=200, ge=1)
     # Expense categories of one person, the starting set included.
     max_expense_categories: int = Field(default=60, ge=1)
     # People in one household (the section Storage).
