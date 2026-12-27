@@ -97,9 +97,12 @@ class StockItem(UUIDPrimaryKey, Timestamps, Base):
     )
     # Null: only a level is kept, not an amount.
     unit: Mapped[StockUnit | None] = mapped_column(str_enum(StockUnit, "stock_unit"))
-    # Goes to the shopping list below this amount. Zero: never, and no minimum is offered.
-    # An item with a level goes there when it is low.
+    # Set by a member: with so much left it goes to the shopping list. Null: counted
+    # (stock.py). Zero: when nothing is left, and never without `enough`. An item with a
+    # level goes there when it is low.
     minimum: Mapped[int | None] = mapped_column(Integer)
+    # As much as the household wants to have: the shopping list buys up to it.
+    enough: Mapped[int | None] = mapped_column(Integer)
     # The usual package: the shopping list rounds up to it.
     pack: Mapped[int | None] = mapped_column(Integer)
     # How many days it stays good; null for what does not spoil.

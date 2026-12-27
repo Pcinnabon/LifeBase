@@ -822,7 +822,7 @@ flow(
   "EXP.overview.loading|Категории|EXP.categories.loading EXP.categories.error",
   "EXP.overview.loading|Ответы|EXP.rules.loading EXP.rules.error",
 );
-section("Дом и кухня: хранилище", "fridge");
+section("Дом и кухня: склад", "fridge");
 flow(
   "storage-first",
   "Включить раздел и заполнить",
@@ -838,7 +838,7 @@ flow(
 flow(
   "storage-overview",
   "Посмотреть, что требует внимания",
-  "STO.overview STO.minimum STO.new.saved",
+  "STO.overview STO.menu",
   "STO.overview|Ничего не требуется|STO.overview.calm",
 );
 flow(
@@ -856,6 +856,13 @@ flow(
   "STO.item|На глаз|STO.item.level",
   "STO.item|Отменить запись|STO.item.undo",
   "STO.item|В список покупок|STO.item.listed",
+);
+flow(
+  "storage-enough",
+  "Задать, сколько достаточно",
+  "STO.stock STO.item STO.minimum STO.buy",
+  "STO.minimum|Покупок уже три|STO.minimum.speed",
+  "STO.minimum|Своё число|STO.minimum.own",
 );
 flow(
   "storage-edit",
@@ -902,7 +909,7 @@ flow(
 );
 flow(
   "storage-loading",
-  "Загрузка хранилища",
+  "Загрузка склада",
   "STO.overview.loading STO.stock.loading STO.item.loading STO.buy.loading STO.receipts.loading",
   "STO.overview.loading|Сбой|STO.overview.error",
   "STO.overview.loading|Нет сети|STO.overview.offline",
@@ -939,10 +946,10 @@ flow(
 );
 flow(
   "storage-share",
-  "Вести хранилище вместе",
+  "Вести склад вместе",
   "STO.settings.alone STO.settings.invite STO.settings.copied STO.join STO.overview",
   "STO.settings.alone|Мест больше нет|STO.settings.full",
-  "STO.join|Своё хранилище уже есть|STO.join.own",
+  "STO.join|Свой склад уже есть|STO.join.own",
   "STO.join|Вы уже здесь|STO.join.mine",
   "STO.join|Ссылка не работает|STO.join.broken",
   "STO.settings.copied|Выйти|STO.settings STO.settings.leave",

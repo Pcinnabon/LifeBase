@@ -11,6 +11,7 @@ import type {
   StockItemDetails,
   StockItemResponse,
   StockLevel,
+  StockMinimum,
   StockMovementResponse,
   StockScanLine,
   StockUnit,
@@ -36,11 +37,12 @@ export interface FakeItem extends Pick<
   | 'amount'
   | 'level'
   | 'minimum'
+  | 'enough'
+  | 'expected'
   | 'pack'
   | 'shelf_days'
   | 'expires_on'
   | 'days_left'
-  | 'offered_minimum'
   | 'doubtful'
   | 'history'
   | 'names'
@@ -48,6 +50,8 @@ export interface FakeItem extends Pick<
 > {
   /** All that is left came in packages of this size. */
   packed?: number | null
+  /** The usual use in three days, when there is enough history. */
+  usual?: number
 }
 
 interface FakeMark {
@@ -115,6 +119,8 @@ const CODES = [
 const categoryId = (code: string) =>
   `00000000-0000-4000-9100-${String(CODES.indexOf(code) + 1).padStart(12, '0')}`
 
+const NOTHING = { names: [], barcodes: [] }
+
 export function fakeItem(
   name: string,
   { category, ...changes }: Partial<FakeItem> & { category?: string } = {},
@@ -127,11 +133,12 @@ export function fakeItem(
     amount: changes.unit === null ? null : 0,
     level: null,
     minimum: null,
+    enough: null,
+    expected: null,
     pack: null,
     shelf_days: null,
     expires_on: null,
     days_left: null,
-    offered_minimum: null,
     doubtful: false,
     history: [],
     names: [],
@@ -208,20 +215,23 @@ export function sampleStorage(): FakeStorage {
     pack: 900,
     days_left: 0,
     doubtful: true,
+    expected: 0,
+    usual: 700,
     names: ['Milk "Meadow" 0.9 l'],
     barcodes: [{ id: newId(), code: '4870000000012', pack: 900 }],
   })
   const eggs = fakeItem('Eggs', {
     category: 'dairy',
     amount: 4,
-    minimum: 6,
+    minimum: 5,
+    enough: 12,
     pack: 10,
   })
   const chicken = fakeItem('Chicken', {
     category: 'meat',
     unit: 'g',
     amount: 800,
-    offered_minimum: 500,
+    usual: 500,
   })
   const rice = fakeItem('Rice', {
     category: 'grocery',
@@ -301,29 +311,61 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
 
   const isHome = ({ unit, amount, level }: FakeItem) =>
     unit === null ? level === 'enough' || level === 'low' : !!amount
-  const isLow = ({ unit, amount, level, minimum }: FakeItem) =>
-    unit === null
-      ? level === 'low' || level === 'none'
-      : minimum !== null && (amount ?? 0) < minimum
+  /** The API counts it from the purchases; here three days are given. */
+  const countedMinimum = (
+    { unit, pack, usual }: FakeItem,
+    enough: number | null,
+  ): StockMinimum => {
+    const step = unit === 'pcs' ? 1 : (pack ?? 100)
+    const half = enough ? Math.floor(enough / step / 2) * step : Infinity
+    if (usual)
+      return {
+        amount: Math.min(Math.ceil(usual / step) * step, half),
+        by: 'speed',
+      }
+    if (!unit) return { amount: null, by: null }
+    if (!enough) return { amount: 0, by: 'gone' }
+    const parts = enough / step
+    return {
+      amount: Math.max(Math.round(parts / 3), parts >= 2 ? 1 : 0) * step,
+      by: 'enough',
+    }
+  }
+  const minimumOf = (item: FakeItem): StockMinimum =>
+    item.unit === null || (item.minimum === 0 && !item.enough)
+      ? { amount: null, by: null }
+      : item.minimum === null
+        ? countedMinimum(item, item.enough)
+        : { amount: item.minimum, by: 'hand' }
+  const probable = ({ amount, expected }: FakeItem) => expected ?? amount ?? 0
+  const isLow = (item: FakeItem) => {
+    const { amount, by } = minimumOf(item)
+    return item.unit === null
+      ? item.level === 'low' || item.level === 'none'
+      : amount != null &&
+          probable(item) <= amount &&
+          (by !== 'gone' || item.history.length > 0)
+  }
   const shown = ({
-    history: _history,
+    history,
     names: _names,
     barcodes: _barcodes,
     packed,
+    usual,
     ...item
   }: FakeItem): StockItemResponse => ({
     ...item,
-    minimum: item.minimum,
+    buy_at: minimumOf({ ...item, usual, history, ...NOTHING }).amount ?? null,
+    minimum_by: minimumOf({ ...item, usual, history, ...NOTHING }).by ?? null,
     packages:
       packed && item.unit !== 'pcs' && (item.amount ?? 0) >= 2 * packed
         ? { count: Math.floor(item.amount! / packed), size: packed }
         : null,
-    expires_on: isHome({ ...item, history: [], names: [], barcodes: [] })
+    expires_on: isHome({ ...item, history, ...NOTHING })
       ? item.expires_on
       : null,
-    offered_minimum: item.minimum === null ? item.offered_minimum : null,
-    at_home: isHome({ ...item, history: [], names: [], barcodes: [] }),
-    low: isLow({ ...item, history: [], names: [], barcodes: [] }),
+    at_home: isHome({ ...item, history, ...NOTHING }),
+    low: isLow({ ...item, usual, history, ...NOTHING }),
   })
   const details = (item: FakeItem): StockItemDetails => {
     const state = shown(item)
@@ -356,6 +398,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
     }
     // Somebody has just looked.
     item.doubtful = false
+    item.expected = null
     item.days_left = null
     // A mark in the list is about what was at home then.
     data.marks = data.marks.filter((mark) => mark.item_id !== item.id)
@@ -476,8 +519,12 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
     for (const item of data.items) {
       const mark = data.marks.find((one) => one.item_id === item.id)
       const wanted = needs.get(item.id)
+      const left = probable(item) - (wanted?.amount ?? 0)
+      const { amount: at, by } = minimumOf(item)
       const lack =
-        (wanted?.amount ?? 0) + (item.minimum ?? 0) - (item.amount ?? 0)
+        at != null && by !== 'gone' && left <= at
+          ? Math.max(item.enough ?? (item.usual ?? 0) * 2, at + 1) - left
+          : -left
       const forMeal =
         wanted !== undefined &&
         (item.unit === null
@@ -503,6 +550,9 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         meal: forMeal ? wanted.meal : null,
         need_by: forMeal ? wanted.by : null,
         checked: mark?.checked ?? false,
+        left: item.unit === null ? null : probable(item),
+        guessed: probable(item) !== (item.amount ?? 0),
+        enough: item.enough || null,
       })
     }
     for (const mark of data.marks) {
@@ -519,6 +569,9 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         meal: null,
         need_by: null,
         checked: mark.checked,
+        left: null,
+        guessed: false,
+        enough: null,
       })
     }
     return lines.sort((a, b) => Number(a.checked) - Number(b.checked))
@@ -567,9 +620,8 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
             until !== null && until <= addDays(data.today, SOON),
         )
         .sort((a, b) => a.expires_on!.localeCompare(b.expires_on!)),
-      low: items.filter((one) => one.low),
-      doubtful: items.filter((one) => one.doubtful && !one.low).slice(0, 3),
-      offers: items.filter((one) => one.offered_minimum !== null).slice(0, 3),
+      low: items.filter((one) => one.low && !one.doubtful),
+      doubtful: items.filter((one) => one.doubtful).slice(0, 3),
       to_buy: shopping().filter((line) => !line.checked).length,
       receipts: open.length,
       receipt_rows: open.reduce((sum, receipt) => sum + receipt.open, 0),
@@ -701,6 +753,12 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         }
         const item = itemOf(id)
         return item ? json(200, details(item)) : missing()
+      }
+      case 'GET items minimum': {
+        const item = itemOf(id)
+        return item
+          ? json(200, countedMinimum(item, Number(query.get('enough'))))
+          : missing()
       }
       case 'PATCH items *': {
         const item = itemOf(id)

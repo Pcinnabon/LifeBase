@@ -80,7 +80,7 @@
   add(
     "bar.parts",
     "Две части раздела",
-    (parts = [["Хранилище"], ["Кухня"]], on = 0) =>
+    (parts = [["Склад"], ["Кухня"]], on = 0) =>
       '<nav class="app-parts">' +
       parts
         .map(([name, to], i) =>

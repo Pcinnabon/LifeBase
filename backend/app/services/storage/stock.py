@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from enum import StrEnum
 from math import ceil, floor
 
 from sqlalchemy import func, select
@@ -28,8 +29,12 @@ from app.services.storage.categories import FROZEN
 HISTORY = timedelta(days=180)
 # A forecast needs this many purchases.
 PURCHASES = 3
-# A minimum that is offered lasts this many days.
+# A minimum that is counted by the usual speed lasts this many days.
 MINIMUM_DAYS = 3
+# While nobody has said how much is enough, a purchase is for this many days.
+BUY_DAYS = 7
+# What has run out this long ago and was not bought again is probably not needed.
+GONE_LATELY = timedelta(days=30)
 BOUGHT = (
     MovementReason.RECEIPT,
     MovementReason.SHOPPING,
@@ -54,6 +59,23 @@ class Packages:
     size: int
 
 
+class MinimumBy(StrEnum):
+    # A member has set it, and it stays.
+    HAND = "hand"
+    # It lasts MINIMUM_DAYS at the usual speed.
+    SPEED = "speed"
+    # A third of enough, while there is no speed.
+    ENOUGH = "enough"
+    # Nothing to count it from: when the item has run out.
+    GONE = "gone"
+
+
+@dataclass(frozen=True)
+class Minimum:
+    amount: int
+    by: MinimumBy
+
+
 @dataclass
 class ItemState:
     item: StockItem
@@ -63,6 +85,8 @@ class ItemState:
     level: StockLevel | None = None
     # When it last changed.
     moved_at: datetime | None = None
+    # Its last change was a short time ago.
+    moved_lately: bool = False
     lots: list[Lot] = field(default_factory=list)
     # Only when all that is left came in packages of one size, and there are several.
     packages: Packages | None = None
@@ -86,7 +110,43 @@ class ItemState:
         """Goes to the shopping list by itself."""
         if self.item.unit is None:
             return self.level in (StockLevel.LOW, StockLevel.NONE)
-        return self.item.minimum is not None and (self.amount or 0) < self.item.minimum
+        if self.minimum is None or (self.probable or 0) > self.minimum.amount:
+            return False
+        # Something that only a recipe names has never been at home.
+        return self.minimum.by is not MinimumBy.GONE or self.moved_lately
+
+    @property
+    def probable(self) -> int | None:
+        """What is left by the usual speed, or by the journal while there is no speed."""
+        return self.amount if self.expected is None else self.expected
+
+    @property
+    def minimum(self) -> Minimum | None:
+        """With so much left it is time to buy; nothing when the item is not watched."""
+        own, enough = self.item.minimum, self.item.enough
+        if self.item.unit is None or (own == 0 and not enough):
+            return None
+        return self.counted_minimum(enough) if own is None else Minimum(own, MinimumBy.HAND)
+
+    def counted_minimum(self, enough: int | None) -> Minimum:
+        """The one LifeBase counts by itself. Never more than a half of enough: otherwise a
+        purchase would be on the list again the next day."""
+        step = _step(self.item)
+        if self.daily:
+            amount = ceil(self.daily * MINIMUM_DAYS / step) * step
+            if enough:
+                amount = min(amount, enough // step // 2 * step)
+            return Minimum(amount, MinimumBy.SPEED)
+        if not enough:
+            return Minimum(0, MinimumBy.GONE)
+        parts = enough / step
+        return Minimum(max(round(parts / 3), int(parts >= 2)) * step, MinimumBy.ENOUGH)
+
+    @property
+    def buy_to(self) -> int:
+        """How much there should be after a purchase."""
+        above = self.minimum.amount + 1 if self.minimum else 0
+        return max(above, self.item.enough or ceil((self.daily or 0) * BUY_DAYS))
 
     @property
     def expires_on(self) -> date | None:
@@ -101,15 +161,12 @@ class ItemState:
     @property
     def doubtful(self) -> bool:
         """By the journal there is enough, by the usual speed there is not: worth asking."""
-        if self.daily is None or self.expected is None or not self.amount:
-            return False
-        return not self.low and self.expected < max(1, self.item.minimum or 0)
+        return bool(self.amount) and self.expected == 0
 
-    @property
-    def offered_minimum(self) -> int | None:
-        if self.daily is None or self.item.minimum is not None:
-            return None
-        return round_up(ceil(self.daily * MINIMUM_DAYS), self.item)
+
+def _step(item: StockItem) -> int:
+    """What an amount at home is counted in: cartons, but eggs one by one."""
+    return 1 if item.unit is StockUnit.PIECE else item.pack or 100
 
 
 def round_up(amount: int, item: StockItem) -> int:
@@ -134,13 +191,14 @@ def list_states(
         ours.append(row.item_id.in_(ids))
     items = session.scalars(wanted.order_by(func.lower(StockItem.name), StockItem.id)).all()
     states = {item.id: ItemState(item, raw=None if item.unit is None else 0) for item in items}
-    for item_id, total, moved_at in session.execute(
-        select(row.item_id, func.sum(row.delta), func.max(row.created_at))
+    for item_id, total, moved_at, day in session.execute(
+        select(row.item_id, func.sum(row.delta), func.max(row.created_at), func.max(row.date))
         .where(*ours)
         .group_by(row.item_id)
     ):
         state = states[item_id]
         state.moved_at = moved_at
+        state.moved_lately = day >= today - GONE_LATELY
         if state.item.unit is not None:
             state.raw = int(total or 0)
     order = func.row_number().over(
@@ -224,14 +282,24 @@ def _forecast(state: ItemState, movements: list[StockMovement], today: date) -> 
     # What was bought last is still being used.
     used = sum(one.delta or 0 for one in bought if one.date < days[-1])
     state.daily = used / (days[-1] - days[0]).days
-    known = max(one.date for one in movements if one.reason is not MovementReason.RECIPE)
-    cooked = -sum(
-        one.delta or 0
-        for one in movements
-        if one.reason is MovementReason.RECIPE and one.date >= known
-    )
-    gone = max(0.0, state.daily * (today - known).days - cooked)
-    state.expected = max(0, round((state.amount or 0) - gone))
+    # Nobody writes down every glass, so what was left before a purchase is a guess too.
+    # Only a word on what is left, or on what was taken, is believed as it stands.
+    movements = sorted(movements, key=lambda one: one.date)
+    journal = (state.raw or 0) - sum(one.delta or 0 for one in movements)
+    left, since, cooked = float(max(0, journal)), movements[0].date, 0
+    for one in movements:
+        delta = one.delta or 0
+        journal += delta
+        if one.reason is MovementReason.RECIPE:
+            cooked -= delta
+            continue
+        if one.reason in BOUGHT and delta > 0:
+            left = max(0.0, left - max(cooked, state.daily * (one.date - since).days)) + delta
+        else:
+            left = max(0, journal)
+        since, cooked = one.date, 0
+    left -= max(cooked, state.daily * (today - since).days)
+    state.expected = min(max(0, round(left)), state.amount or 0)
 
 
 # ---- Changes ----

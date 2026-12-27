@@ -78,6 +78,7 @@ from app.schemas.storage import (
     StockItemResponse,
     StockItemUpdate,
     StockLot,
+    StockMinimum,
     StockMovementResponse,
     StockMovementUpdate,
     StockPackages,
@@ -115,6 +116,7 @@ from app.services.storage import (
     shopping,
     stock,
 )
+from app.services.storage.assistant_recipes import MAX_AMOUNT
 from app.services.storage.stock import ItemState
 
 router = APIRouter(prefix="/storage", tags=["storage"])
@@ -203,8 +205,8 @@ def get_my_storage(user: CurrentUser, household: Mine, db: Db) -> StorageOvervie
         today=today,
         at_home=sum(1 for one in states if one.at_home),
         soon=[_shown(one) for one in sorted(soon, key=lambda one: one.expires_on or today)],
-        low=[_shown(one) for one in states if one.low],
-        offers=[_shown(one) for one in states if one.offered_minimum is not None][:MAX_QUESTIONS],
+        # What may be there or not is a question first; the shopping list has it already.
+        low=[_shown(one) for one in states if one.low and not one.doubtful],
         doubtful=[_shown(one) for one in doubtful[:MAX_QUESTIONS]],
         to_buy=sum(1 for one in shopping.list_shopping(db, household, today) if not one.checked),
         receipts=receipts_open,
@@ -226,7 +228,11 @@ def _shown(state: ItemState) -> StockItemResponse:
         unit=item.unit,
         amount=state.amount,
         level=state.level,
+        enough=item.enough,
         minimum=item.minimum,
+        buy_at=state.minimum and state.minimum.amount,
+        minimum_by=state.minimum and state.minimum.by,
+        expected=state.expected,
         pack=item.pack,
         shelf_days=item.shelf_days,
         at_home=state.at_home,
@@ -236,7 +242,6 @@ def _shown(state: ItemState) -> StockItemResponse:
         expires_on=state.expires_on,
         days_left=state.days_left,
         doubtful=state.doubtful,
-        offered_minimum=state.offered_minimum,
     )
 
 
@@ -390,6 +395,28 @@ def get_my_item(item_id: uuid.UUID, user: CurrentUser, household: Mine, db: Db) 
     return _details(db, user, household, _item(db, household, item_id))
 
 
+@router.get(
+    "/items/{item_id}/minimum",
+    response_model=StockMinimum,
+    operation_id="count_stock_minimum",
+    responses=NOT_FOUND,
+)
+def count_my_minimum(
+    item_id: uuid.UUID,
+    user: CurrentUser,
+    household: Mine,
+    db: Db,
+    enough: Annotated[int | None, Query(ge=0, le=MAX_AMOUNT)] = None,
+) -> StockMinimum:
+    """The minimum LifeBase would count for this much of enough, to fill in a form."""
+    _item(db, household, item_id)
+    state = stock.get_state(db, household, user_today(user), item_id)
+    if state is None or state.item.unit is None:
+        return StockMinimum()
+    counted = state.counted_minimum(enough)
+    return StockMinimum(amount=counted.amount, by=counted.by)
+
+
 @router.patch(
     "/items/{item_id}",
     response_model=StockItemDetails,
@@ -416,7 +443,7 @@ def update_my_item(
         moved = select(StockMovement.id).where(StockMovement.item_id == item.id).limit(1)
         if db.scalar(moved) is not None:
             raise ApiError(409, ErrorCode.STORAGE_UNIT_IN_USE)
-        item.minimum = item.pack = None
+        item.minimum = item.enough = item.pack = None
     for field, value in values.items():
         setattr(item, field, value)
     db.commit()
@@ -926,6 +953,9 @@ def _shopping(db: Session, user: User, household: Household) -> ShoppingList:
                 meal=line.meal,
                 need_by=line.need_by,
                 checked=line.checked,
+                left=line.state.probable if line.state else None,
+                guessed=line.state is not None and line.state.probable != line.state.amount,
+                enough=(line.item.enough or None) if line.item else None,
             )
             for line in shopping.list_shopping(db, household, today)
         ],
@@ -934,7 +964,7 @@ def _shopping(db: Session, user: User, household: Household) -> ShoppingList:
 
 @router.get("/shopping", response_model=ShoppingList, operation_id="get_shopping_list")
 def get_my_shopping(user: CurrentUser, household: Mine, db: Db) -> ShoppingList:
-    """What to buy and why: for the menu of the week, below its minimum, or added by hand."""
+    """What to buy and why: for the menu of the week, its minimum is left, or added by hand."""
     return _shopping(db, user, household)
 
 

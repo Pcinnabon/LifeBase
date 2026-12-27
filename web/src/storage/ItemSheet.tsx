@@ -13,7 +13,7 @@ import {
   type StockMovementResponse,
   type StockUnit,
 } from '@/api/generated'
-import { Row, RowLink } from '@/components/Block'
+import { Row, RowButton, RowLink } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
@@ -31,7 +31,8 @@ import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
 import { SCAN } from './addresses'
-import { amountText, leftText, packagesText } from './amounts'
+import { amountText, leftText, packagesText, packOf } from './amounts'
+import { BuySheet } from './BuySheet'
 import { ItemForm, Levels } from './ItemForm'
 import { PackageFields } from './PackageFields'
 import { useAmountInput } from './useAmountInput'
@@ -49,10 +50,19 @@ export function ItemSheet({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<'item' | 'buy' | null>(null)
   const details = useGetStockItem(id)
-  if (details.data && editing) {
+  if (details.data && editing === 'item') {
     return <ItemForm item={details.data} onClose={onClose} />
+  }
+  if (details.data?.unit && editing === 'buy') {
+    return (
+      <BuySheet
+        item={details.data}
+        unit={details.data.unit}
+        onClose={() => setEditing(null)}
+      />
+    )
   }
   return (
     <Dialog open onOpenChange={onClose}>
@@ -61,7 +71,8 @@ export function ItemSheet({
           <Card
             item={details.data}
             today={today}
-            onEdit={() => setEditing(true)}
+            onEdit={() => setEditing('item')}
+            onBuy={() => setEditing('buy')}
           />
         ) : (
           <>
@@ -84,18 +95,32 @@ function Card({
   item,
   today,
   onEdit,
+  onBuy,
 }: {
   item: StockItemDetails
   today: string
   onEdit: () => void
+  onBuy: () => void
 }) {
   const { t, i18n } = useTranslation()
   const { t: s } = useTranslation('storage')
   const { language } = i18n
   const online = useOnline()
   const refresh = useRefreshStorage()
-  const mutation = { onSuccess: refresh }
-  const change = useChangeStockItem({ mutation })
+  const change = useChangeStockItem({
+    mutation: {
+      onSuccess: (changed) => {
+        // It leaves the page behind the card, so say where it is now.
+        if (item.at_home && !changed.at_home) {
+          showToast({
+            text: s(changed.low ? 'sheet.goneToBuy' : 'sheet.goneOnly'),
+            section: 'storage',
+          })
+        }
+        return refresh()
+      },
+    },
+  })
   const list = useAddToShoppingList({
     mutation: {
       onSuccess: () => {
@@ -112,11 +137,6 @@ function Card({
       ? days > 0
         ? s('sheet.lasts', { count: days })
         : s('sheet.lastsOut')
-      : null,
-    unit && item.minimum
-      ? s('sheet.minimum', {
-          amount: amountText(item.minimum, unit, s, language),
-        })
       : null,
     ...lots.map(({ expires_on, amount }) =>
       unit && amount && lots.length > 1
@@ -182,6 +202,7 @@ function Card({
           onChange={(data) => change.mutate({ itemId: item.id, data })}
         />
       )}
+      {unit ? <Enough item={item} unit={unit} onOpen={onBuy} /> : null}
       <DialogFooter>
         <Button
           variant="secondary"
@@ -200,6 +221,51 @@ function Card({
         </p>
       ) : null}
     </div>
+  )
+}
+
+/** How much is enough, and when the item goes to the shopping list. */
+function Enough({
+  item,
+  unit,
+  onOpen,
+}: {
+  item: StockItemDetails
+  unit: StockUnit
+  onOpen: () => void
+}) {
+  const { t, i18n } = useTranslation('storage')
+  const online = useOnline()
+  const { enough, buy_at: at } = item
+  // Twelve cartons, and once the size of one.
+  const pack = packOf(item, enough, at)
+  const text = (amount: number) =>
+    pack
+      ? t('unit.pcs', { count: amount / pack })
+      : amountText(amount, unit, t, i18n.language)
+  const when =
+    at === null
+      ? t('buy.off')
+      : at === 0
+        ? t('buy.atNothing')
+        : t('buy.at', { amount: text(at) })
+  return (
+    <RowButton
+      title={t('buy.enough')}
+      detail={
+        pack && (enough || at)
+          ? `${t('buy.each', { size: amountText(pack, unit, t, i18n.language) })} ${when}`
+          : when
+      }
+      value={
+        <b className="text-base font-semibold text-foreground">
+          {enough ? text(enough) : t('buy.set')}
+        </b>
+      }
+      disabled={!online}
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    />
   )
 }
 

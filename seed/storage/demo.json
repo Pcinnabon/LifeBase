@@ -1,13 +1,14 @@
 {
   "items": [
     { "name": "Молоко", "category": "dairy", "unit": "ml", "pack": 1000, "shelf_days": 6, "came": [[15, 2000], [10, 2000], [6, 2000], [2, 2000]], "left": 1200 },
+    { "name": "Молоко безлактозное", "category": "dairy", "unit": "ml", "pack": 500, "enough": 6000, "shelf_days": 90, "came": [[24, 6000], [12, 6000]], "left": 2000 },
     { "name": "Сметана", "category": "dairy", "unit": "g", "pack": 250, "shelf_days": 7, "came": [[6, 250]], "left": 180 },
-    { "name": "Яйца", "category": "dairy", "unit": "pcs", "pack": 10, "minimum": 6, "shelf_days": 25, "came": [[16, 10], [9, 10]], "left": 4 },
+    { "name": "Яйца", "category": "dairy", "unit": "pcs", "pack": 10, "enough": 12, "shelf_days": 25, "came": [[16, 10], [9, 10]], "left": 4 },
     { "name": "Сыр", "category": "dairy", "unit": "g", "pack": 200, "shelf_days": 20, "came": [[4, 200]], "left": 150 },
     { "name": "Куриное филе", "category": "meat", "unit": "g", "shelf_days": 3, "came": [[12, 700], [2, 820]], "left": 820 },
     { "name": "Огурцы", "category": "produce", "unit": "g", "shelf_days": 6, "came": [[4, 600]], "left": 400 },
     { "name": "Яблоки", "category": "produce", "unit": "g", "shelf_days": 20, "came": [[5, 1500]], "left": 900 },
-    { "name": "Лук", "category": "produce", "unit": "g", "minimum": 300, "came": [[14, 1000]], "left": 600 },
+    { "name": "Лук", "category": "produce", "unit": "g", "enough": 600, "came": [[14, 1000]], "left": 600 },
     { "name": "Хлеб", "category": "bakery", "unit": "pcs", "pack": 1, "shelf_days": 4, "came": [[9, 1], [6, 1], [3, 1]], "left": 0 },
     { "name": "Гречка", "category": "grocery", "level": "enough" },
     { "name": "Рис", "category": "grocery", "level": "low" },
@@ -15,7 +16,7 @@
     { "name": "Кофе в зёрнах", "category": "grocery", "unit": "g", "pack": 250, "minimum": 100, "came": [[20, 250], [8, 250]], "left": 180 },
     { "name": "Пельмени", "category": "frozen", "unit": "g", "pack": 800, "came": [[11, 800]], "left": 800 },
     { "name": "Средство для посуды", "category": "cleaning", "level": "low" },
-    { "name": "Туалетная бумага", "category": "hygiene", "unit": "pcs", "pack": 8, "minimum": 4, "came": [[13, 8]], "left": 5 }
+    { "name": "Туалетная бумага", "category": "hygiene", "unit": "pcs", "pack": 8, "enough": 8, "came": [[13, 8]], "left": 5 }
   ],
   "recipes": [
     {

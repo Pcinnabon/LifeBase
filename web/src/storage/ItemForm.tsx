@@ -54,7 +54,8 @@ export function ItemForm({
   const [touched, setTouched] = useState(false)
   const unit: StockUnit = how === 'level' ? 'pcs' : how
   const now = usePackageInput(unit, { count: 1, size: null })
-  const minimum = useAmountInput(unit, item?.minimum || null)
+  // A new item: in packages when their size is known.
+  const enough = useAmountInput(now.pack ? 'pcs' : unit)
   const pack = useAmountInput(unit, item?.pack)
   const shelf = useAmountInput('pcs', item?.shelf_days)
   const [deleting, setDeleting] = useState(false)
@@ -93,7 +94,7 @@ export function ItemForm({
   const trimmed = name.trim()
   // A count without a size would be lost without a word.
   const isSized = unit === 'pcs' || !now.count.changed || now.size.amount
-  const fields = [minimum, pack, shelf, now]
+  const fields = [enough, pack, shelf, now]
   const valid = trimmed !== '' && !!isSized && fields.every(({ ok }) => ok)
   const changed =
     trimmed !== (item?.name ?? givenName) ||
@@ -113,16 +114,12 @@ export function ItemForm({
       // The form works without it.
     }
   }
+  const wanted = enough.amount ? enough.amount * (now.pack ?? 1) : null
   const submit = () => {
     if (!valid || pending) return
     const data = {
       name: trimmed,
       category_id: category,
-      minimum:
-        how === 'level'
-          ? null
-          : // Zero is "do not offer": it stays while the field is empty.
-            (minimum.amount ?? (item?.minimum === 0 ? 0 : null)),
       pack: how === 'level' ? null : item ? pack.amount || null : now.pack,
       shelf_days: shelf.amount || null,
     }
@@ -137,7 +134,9 @@ export function ItemForm({
         data: {
           ...data,
           unit: kept,
-          ...(kept === null ? { level } : { amount: now.amount }),
+          ...(kept === null
+            ? { level }
+            : { amount: now.amount, enough: wanted }),
         },
       })
     }
@@ -146,7 +145,6 @@ export function ItemForm({
     setTouched(true)
     setHow(value)
   }
-  const offer = item?.offered_minimum
   return (
     <GuardedSheet
       changed={changed}
@@ -215,41 +213,25 @@ export function ItemForm({
             setCategory(id)
           }}
         />
-        {how === 'level' ? null : (
-          <>
-            <Field
-              {...minimum.field}
-              label={`${s('item.minimum')}, ${s(`unit.names.${unit}`)}`}
-              hint={s('item.minimumHint')}
-            />
-            {offer && minimum.amount === null ? (
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-medium">
-                  {s('item.offer', {
-                    amount: amountText(offer, unit, s, language),
-                  })}
-                  <small className="mt-0.5 block text-sm/5 font-normal text-muted-foreground">
-                    {s('item.offerText')}
-                  </small>
-                </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => minimum.set(offer)}
-                >
-                  {s('item.take')}
-                </Button>
-              </div>
-            ) : null}
-            {item ? (
-              <Field
-                {...pack.field}
-                label={`${s('item.pack')}, ${s(`unit.names.${unit}`)}`}
-                hint={s('item.packHint')}
-              />
-            ) : null}
-          </>
+        {how === 'level' ? null : item ? (
+          <Field
+            {...pack.field}
+            label={`${s('item.pack')}, ${s(`unit.names.${unit}`)}`}
+            hint={s('item.packHint')}
+          />
+        ) : (
+          <Field
+            {...enough.field}
+            label={`${s('buy.enough')}, ${s(`unit.names.${now.pack ? 'pcs' : unit}`)}`}
+            hint={
+              now.pack && wanted
+                ? s('buy.packs', {
+                    size: amountText(now.pack, unit, s, language),
+                    total: amountText(wanted, unit, s, language),
+                  })
+                : s('buy.newHint')
+            }
+          />
         )}
         <Field
           {...shelf.field}

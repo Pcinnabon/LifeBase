@@ -15,10 +15,9 @@ import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
 import { AddItems } from './AddItems'
 import { MENU, RECEIPTS, SHOPPING } from './addresses'
-import { amountText, leftText } from './amounts'
+import { leftText } from './amounts'
 import { ItemRow } from './ItemRow'
 import { ItemSheet } from './ItemSheet'
-import { MinimumSheet } from './MinimumSheet'
 import { SectionPage } from './SectionPage'
 import { useRefreshStorage } from './useRefreshStorage'
 import { WithOverview } from './WithOverview'
@@ -37,9 +36,9 @@ function Overview({ data }: { data: StorageOverview }) {
   const online = useOnline()
   const state = openedFrom(useLocation())
   const [open, setOpen] = useState<string | null>(null)
-  const { today, soon, low, doubtful, offers } = data
+  const { today, soon, low, doubtful } = data
   // Two columns on a computer, when there is something for both.
-  const isSplit = doubtful.length + offers.length > 0 && low.length > 0
+  const isSplit = doubtful.length > 0 && low.length > 0
   return (
     <>
       <Block>
@@ -87,13 +86,6 @@ function Overview({ data }: { data: StorageOverview }) {
             <Block rows title={t('home.doubtTitle')}>
               {doubtful.map((item) => (
                 <Doubt key={item.id} item={item} />
-              ))}
-            </Block>
-          ) : null}
-          {offers.length > 0 ? (
-            <Block rows title={t('home.offerTitle')}>
-              {offers.map((item) => (
-                <Offer key={item.id} item={item} />
               ))}
             </Block>
           ) : null}
@@ -161,39 +153,6 @@ function Doubt({ item }: { item: StockItemResponse }) {
       >
         {t('home.no')}
       </Button>
-    </div>
-  )
-}
-
-/** By the history of purchases a minimum would help: the member sets their own. */
-function Offer({ item }: { item: StockItemResponse }) {
-  const { t, i18n } = useTranslation('storage')
-  const online = useOnline()
-  const [open, setOpen] = useState(false)
-  const { unit, offered_minimum: offer } = item
-  if (!unit || !offer) return null
-  const amount = amountText(offer, unit, t, i18n.language)
-  return (
-    <div className="flex items-center gap-2">
-      <Row title={item.name} detail={t('home.offer', { amount })} />
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={!online}
-        aria-haspopup="dialog"
-        aria-label={`${item.name}: ${t('home.offerSet')}`}
-        onClick={() => setOpen(true)}
-      >
-        {t('home.offerSet')}
-      </Button>
-      {open ? (
-        <MinimumSheet
-          item={item}
-          unit={unit}
-          offer={offer}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
     </div>
   )
 }

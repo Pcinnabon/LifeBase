@@ -41,6 +41,7 @@ def fill(session: Session, user: User, data: dict[str, Any], today: date) -> tup
             category_id=codes[one["category"]],
             unit=one.get("unit"),
             pack=one.get("pack"),
+            enough=one.get("enough"),
             minimum=one.get("minimum"),
             shelf_days=one.get("shelf_days"),
         )

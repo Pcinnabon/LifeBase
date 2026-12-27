@@ -94,9 +94,6 @@
     "all": "All",
     "gone": "Run out",
     "more": "Show more · {{left}}",
-    "offerTitle": "Set a minimum",
-    "offer": "{{amount}} usually goes in 3 days",
-    "offerSet": "Set",
     "addMany": "Add things",
     "fromReceipts": "Things from the receipts added in Expenses get here by themselves. Do not add them again, or they will count twice.",
     "scan": "Scan bar codes",
@@ -198,10 +195,6 @@
     "edit": "Edit",
     "name": "Name",
     "category": "Category",
-    "minimum": "Minimum",
-    "minimumHint": "Below it the product goes to the shopping list.",
-    "offer": "{{amount}} would do",
-    "take": "Use it",
     "pack": "Usual package",
     "packHint": "The shopping list rounds up to it.",
     "shelf": "Keeps for, days",
@@ -214,15 +207,33 @@
     "deleteText": "Its amount, history and place in recipes go too. I'll ask about it again if a receipt has it.",
     "saved": "Saved",
     "deleted": "Deleted",
-    "offerText": "It usually lasts 3 days",
     "unsavedNew": "The thing is not saved yet.",
     "full": "The storage is full, no more things fit. Delete what you no longer use.",
     "openGone": "Open what has run out"
   },
-  "minimum": {
-    "title": "Minimum: {{name}}",
-    "none": "No minimum needed",
-    "unsaved": "The minimum is not saved."
+  "buy": {
+    "title": "When to buy: {{name}}",
+    "enough": "Enough at home",
+    "enoughHint": "As much as you want to have: I'll make up a purchase to this amount.",
+    "newHint": "I'll tell you to buy it before it runs out.",
+    "packs": "Of {{size}} each, {{total}} in all",
+    "minimum": "Minimum",
+    "minimumHint": "With so much left the product goes to the shopping list.",
+    "by": {
+      "enough": "Counted automatically: a third of enough.",
+      "speed": "Counted automatically from your purchases: about 3 days of use.",
+      "gone": "It's not clear yet how fast it goes: I'll tell you when it runs out."
+    },
+    "own": "Your own number, I won't change it.",
+    "count": "Count it automatically",
+    "over": "The minimum has to be less than enough.",
+    "never": "Do not suggest it",
+    "unsaved": "The numbers are not saved.",
+    "set": "Set",
+    "off": "It doesn't go to the shopping list by itself.",
+    "at": "On the shopping list when {{amount}} is left.",
+    "atNothing": "On the shopping list when nothing is left.",
+    "each": "Of {{size}} each."
   },
   "sheet": {
     "lasts_one": "Lasts about {{count}} day",
@@ -231,7 +242,6 @@
     "until": "Until {{day}}",
     "untilPast": "Was good until {{day}}",
     "untilAmount": "{{amount}} until {{day}}",
-    "minimum": "Minimum {{amount}}",
     "change": "What has changed",
     "add": "Top up",
     "take": "Use",
@@ -262,17 +272,22 @@
     "exactly": "Now: {{level}}",
     "barcodes": "Bar codes",
     "link": "Link a bar code",
-    "unlink": "Remove the bar code"
+    "unlink": "Remove the bar code",
+    "goneToBuy": "Run out. It is on the shopping list now",
+    "goneOnly": "Run out. It is among what has run out, in the stock"
   },
   "shopping": {
     "empty": "Nothing to buy",
-    "emptyText": "Products below their minimum and food for the menu come here by themselves.",
+    "emptyText": "Products that are running low and food for the menu come here by themselves.",
     "add": "Add to the list",
     "addLabel": "Food, a household item or a parcel",
     "reason": {
       "low": "Running out",
       "manual": "Added by hand",
-      "meal": "{{meal}}, {{day}}"
+      "meal": "{{meal}}, {{day}}",
+      "gone": "Run out",
+      "left": "{{amount}} left",
+      "leftGuess": "About {{amount}} left"
     },
     "cart": "In the cart",
     "finish": "Put away without a receipt",
@@ -282,7 +297,9 @@
     "inCart": "\"{{name}}\" is in the cart",
     "addShort": "Add",
     "other": "Everything else",
-    "openMenu": "Open the menu"
+    "openMenu": "Open the menu",
+    "each": "of {{size}}",
+    "of": "{{left}} of {{enough}}"
   },
   "menu": {
     "add": "Add a dish",

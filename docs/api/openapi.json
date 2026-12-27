@@ -11160,6 +11160,116 @@
         }
       }
     },
+    "/api/v1/storage/items/{item_id}/minimum": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Count My Minimum",
+        "description": "The minimum LifeBase would count for this much of enough, to fill in a form.",
+        "operationId": "count_stock_minimum",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "enough",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 1000000,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Enough"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMinimum"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/storage/items/{item_id}/changes": {
       "post": {
         "tags": [
@@ -12725,7 +12835,7 @@
           "storage"
         ],
         "summary": "Get My Shopping",
-        "description": "What to buy and why: for the menu of the week, below its minimum, or added by hand.",
+        "description": "What to buy and why: for the menu of the week, its minimum is left, or added by hand.",
         "operationId": "get_shopping_list",
         "responses": {
           "200": {
@@ -22459,6 +22569,16 @@
         "title": "MemberResponse",
         "description": "A person in a watchlist, as the other members see them. Never the email."
       },
+      "MinimumBy": {
+        "type": "string",
+        "enum": [
+          "hand",
+          "speed",
+          "enough",
+          "gone"
+        ],
+        "title": "MinimumBy"
+      },
       "MissedCounts": {
         "properties": {
           "skipped_unable": {
@@ -25368,6 +25488,35 @@
           "checked": {
             "type": "boolean",
             "title": "Checked"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "What is there: null for a level and for plain words."
+          },
+          "guessed": {
+            "type": "boolean",
+            "title": "Guessed",
+            "description": "`left` is counted by the usual speed."
+          },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough",
+            "description": "As much as the household wants to have."
           }
         },
         "type": "object",
@@ -25382,7 +25531,10 @@
           "reason",
           "meal",
           "need_by",
-          "checked"
+          "checked",
+          "left",
+          "guessed",
+          "enough"
         ],
         "title": "ShoppingLineResponse"
       },
@@ -25831,7 +25983,20 @@
               }
             ],
             "title": "Minimum",
-            "description": "Zero: do not offer one."
+            "description": "Null: counted. Zero: when nothing is left; never, without enough."
+          },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough"
           },
           "pack": {
             "anyOf": [
@@ -25958,6 +26123,18 @@
             ],
             "description": "Null: nobody has said yet."
           },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough",
+            "description": "As much as the household wants to have at home."
+          },
           "minimum": {
             "anyOf": [
               {
@@ -25968,7 +26145,42 @@
               }
             ],
             "title": "Minimum",
-            "description": "Below it the item goes to the shopping list."
+            "description": "Set by a member. Null: it is counted."
+          },
+          "buy_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy At",
+            "description": "The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched."
+          },
+          "minimum_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MinimumBy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the minimum in force comes from."
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected",
+            "description": "What is probably left at the usual speed."
           },
           "pack": {
             "anyOf": [
@@ -26054,7 +26266,8 @@
               }
             ],
             "title": "Offered Minimum",
-            "description": "A minimum by the history of purchases."
+            "description": "Always null: a minimum is counted by itself.",
+            "deprecated": true
           },
           "lots": {
             "items": {
@@ -26096,7 +26309,11 @@
           "unit",
           "amount",
           "level",
+          "enough",
           "minimum",
+          "buy_at",
+          "minimum_by",
+          "expected",
           "pack",
           "shelf_days",
           "packages",
@@ -26105,7 +26322,6 @@
           "expires_on",
           "days_left",
           "doubtful",
-          "offered_minimum",
           "lots",
           "history",
           "names",
@@ -26201,6 +26417,18 @@
             ],
             "description": "Null: nobody has said yet."
           },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough",
+            "description": "As much as the household wants to have at home."
+          },
           "minimum": {
             "anyOf": [
               {
@@ -26211,7 +26439,42 @@
               }
             ],
             "title": "Minimum",
-            "description": "Below it the item goes to the shopping list."
+            "description": "Set by a member. Null: it is counted."
+          },
+          "buy_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy At",
+            "description": "The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched."
+          },
+          "minimum_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MinimumBy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the minimum in force comes from."
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected",
+            "description": "What is probably left at the usual speed."
           },
           "pack": {
             "anyOf": [
@@ -26297,7 +26560,8 @@
               }
             ],
             "title": "Offered Minimum",
-            "description": "A minimum by the history of purchases."
+            "description": "Always null: a minimum is counted by itself.",
+            "deprecated": true
           }
         },
         "type": "object",
@@ -26308,7 +26572,11 @@
           "unit",
           "amount",
           "level",
+          "enough",
           "minimum",
+          "buy_at",
+          "minimum_by",
+          "expected",
           "pack",
           "shelf_days",
           "packages",
@@ -26316,8 +26584,7 @@
           "low",
           "expires_on",
           "days_left",
-          "doubtful",
-          "offered_minimum"
+          "doubtful"
         ],
         "title": "StockItemResponse"
       },
@@ -26370,7 +26637,20 @@
               }
             ],
             "title": "Minimum",
-            "description": "Zero: do not offer one."
+            "description": "Null: counted. Zero: when nothing is left; never, without enough."
+          },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough"
           },
           "pack": {
             "anyOf": [
@@ -26439,6 +26719,34 @@
           "amount"
         ],
         "title": "StockLot"
+      },
+      "StockMinimum": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MinimumBy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "StockMinimum",
+        "description": "A counted minimum; empty for an item with a level."
       },
       "StockMovementResponse": {
         "properties": {
@@ -26838,7 +27146,9 @@
             },
             "type": "array",
             "title": "Offers",
-            "description": "By the history a minimum would help: the member confirms or declines it."
+            "description": "Always empty: a minimum is counted by itself.",
+            "default": [],
+            "deprecated": true
           },
           "to_buy": {
             "type": "integer",
@@ -26870,7 +27180,6 @@
           "soon",
           "low",
           "doubtful",
-          "offers",
           "to_buy",
           "receipts",
           "receipt_rows",

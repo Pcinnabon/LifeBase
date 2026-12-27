@@ -1935,6 +1935,15 @@ export interface MemberRating {
   rating: number
 }
 
+export type MinimumBy = (typeof MinimumBy)[keyof typeof MinimumBy]
+
+export const MinimumBy = {
+  hand: 'hand',
+  speed: 'speed',
+  enough: 'enough',
+  gone: 'gone',
+} as const
+
 /**
  * Missed scheduled days by reason.
  */
@@ -2867,6 +2876,12 @@ export interface ShoppingLineResponse {
   meal: string | null
   need_by: string | null
   checked: boolean
+  /** What is there: null for a level and for plain words. */
+  left: number | null
+  /** `left` is counted by the usual speed. */
+  guessed: boolean
+  /** As much as the household wants to have. */
+  enough: number | null
 }
 
 export interface ShoppingList {
@@ -2973,8 +2988,16 @@ export interface StockItemResponse {
   amount: number | null
   /** Null: nobody has said yet. */
   level: StockLevel | null
-  /** Below it the item goes to the shopping list. */
+  /** As much as the household wants to have at home. */
+  enough: number | null
+  /** Set by a member. Null: it is counted. */
   minimum: number | null
+  /** The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched. */
+  buy_at: number | null
+  /** Where the minimum in force comes from. */
+  minimum_by: MinimumBy | null
+  /** What is probably left at the usual speed. */
+  expected: number | null
   /** The usual package. */
   pack: number | null
   /** How long it stays good; null: does not spoil. */
@@ -2990,8 +3013,11 @@ export interface StockItemResponse {
   days_left: number | null
   /** By the usual speed it has probably run out: worth asking the member. */
   doubtful: boolean
-  /** A minimum by the history of purchases. */
-  offered_minimum: number | null
+  /**
+   * Always null: a minimum is counted by itself.
+   * @deprecated
+   */
+  offered_minimum?: number | null
 }
 
 /**
@@ -3046,8 +3072,9 @@ export interface StockItemCreate {
   name: string
   unit?: StockUnit | null
   category_id?: string | null
-  /** Zero: do not offer one. */
+  /** Null: counted. Zero: when nothing is left; never, without enough. */
   minimum?: number | null
+  enough?: number | null
   pack?: number | null
   shelf_days?: number | null
   amount?: number | null
@@ -3082,8 +3109,16 @@ export interface StockItemDetails {
   amount: number | null
   /** Null: nobody has said yet. */
   level: StockLevel | null
-  /** Below it the item goes to the shopping list. */
+  /** As much as the household wants to have at home. */
+  enough: number | null
+  /** Set by a member. Null: it is counted. */
   minimum: number | null
+  /** The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched. */
+  buy_at: number | null
+  /** Where the minimum in force comes from. */
+  minimum_by: MinimumBy | null
+  /** What is probably left at the usual speed. */
+  expected: number | null
   /** The usual package. */
   pack: number | null
   /** How long it stays good; null: does not spoil. */
@@ -3099,8 +3134,11 @@ export interface StockItemDetails {
   days_left: number | null
   /** By the usual speed it has probably run out: worth asking the member. */
   doubtful: boolean
-  /** A minimum by the history of purchases. */
-  offered_minimum: number | null
+  /**
+   * Always null: a minimum is counted by itself.
+   * @deprecated
+   */
+  offered_minimum?: number | null
   /** What is left by the day it spoils. */
   lots: StockLot[]
   /** The latest 50, newest first. */
@@ -3125,10 +3163,19 @@ export interface StockItemUpdate {
   name?: string | null
   unit?: StockUnit | null
   category_id?: string | null
-  /** Zero: do not offer one. */
+  /** Null: counted. Zero: when nothing is left; never, without enough. */
   minimum?: number | null
+  enough?: number | null
   pack?: number | null
   shelf_days?: number | null
+}
+
+/**
+ * A counted minimum; empty for an item with a level.
+ */
+export interface StockMinimum {
+  amount?: number | null
+  by?: MinimumBy | null
 }
 
 export interface StockMovementUpdate {
@@ -3203,8 +3250,11 @@ export interface StorageOverview {
   low: StockItemResponse[]
   /** At most three questions at a time. */
   doubtful: StockItemResponse[]
-  /** By the history a minimum would help: the member confirms or declines it. */
-  offers: StockItemResponse[]
+  /**
+   * Always empty: a minimum is counted by itself.
+   * @deprecated
+   */
+  offers?: StockItemResponse[]
   to_buy: number
   /** The member's receipts with open rows. */
   receipts: number
@@ -4047,6 +4097,10 @@ export type GetStockHintParams = {
    * @maxLength 100
    */
   name: string
+}
+
+export type CountStockMinimumParams = {
+  enough?: number | null
 }
 
 export type ListStorageReceiptsParams = {
@@ -21557,6 +21611,249 @@ export const useDeleteStockItem = <
   return useMutation(getDeleteStockItemMutationOptions(options), queryClient)
 }
 
+export const getCountStockMinimumUrl = (
+  itemId: string,
+  params?: CountStockMinimumParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/items/${itemId}/minimum?${stringifiedParams}`
+    : `/api/v1/storage/items/${itemId}/minimum`
+}
+
+/**
+ * The minimum LifeBase would count for this much of enough, to fill in a form.
+ * @summary Count My Minimum
+ */
+export const countStockMinimum = async (
+  itemId: string,
+  params?: CountStockMinimumParams,
+  options?: Parameters<typeof http>[1],
+): Promise<StockMinimum> => {
+  return http<StockMinimum>(getCountStockMinimumUrl(itemId, params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getCountStockMinimumQueryKey = (
+  itemId: string,
+  params?: CountStockMinimumParams,
+) => {
+  const queryKey = [
+    `/api/v1/storage/items/${itemId}/minimum`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof countStockMinimum>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getCountStockMinimumQueryOptions = <
+  TData = Awaited<ReturnType<typeof countStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  params?: CountStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof countStockMinimum>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getCountStockMinimumQueryKey(itemId, params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof countStockMinimum>>
+  > = ({ signal }) =>
+    countStockMinimum(itemId, params, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: itemId !== null && itemId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof countStockMinimum>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof countStockMinimum>>,
+      TError
+    >
+  }
+}
+
+export type CountStockMinimumQueryResult = NonNullable<
+  Awaited<ReturnType<typeof countStockMinimum>>
+>
+export type CountStockMinimumQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The minimum LifeBase would count for this much of enough, to fill in a form.
+ * @summary Count My Minimum
+ */
+export function useCountStockMinimum<
+  TData = Awaited<ReturnType<typeof countStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  params: undefined | CountStockMinimumParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof countStockMinimum>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof countStockMinimum>>,
+          TError,
+          Awaited<ReturnType<typeof countStockMinimum>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof countStockMinimum>>,
+    TError
+  >
+}
+/**
+ * The minimum LifeBase would count for this much of enough, to fill in a form.
+ * @summary Count My Minimum
+ */
+export function useCountStockMinimum<
+  TData = Awaited<ReturnType<typeof countStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  params?: CountStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof countStockMinimum>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof countStockMinimum>>,
+          TError,
+          Awaited<ReturnType<typeof countStockMinimum>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof countStockMinimum>>,
+    TError
+  >
+}
+/**
+ * The minimum LifeBase would count for this much of enough, to fill in a form.
+ * @summary Count My Minimum
+ */
+export function useCountStockMinimum<
+  TData = Awaited<ReturnType<typeof countStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  params?: CountStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof countStockMinimum>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof countStockMinimum>>,
+    TError
+  >
+}
+/**
+ * The minimum LifeBase would count for this much of enough, to fill in a form.
+ * @summary Count My Minimum
+ */
+export function useCountStockMinimum<
+  TData = Awaited<ReturnType<typeof countStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  itemId: string,
+  params?: CountStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof countStockMinimum>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof countStockMinimum>>,
+    TError
+  >
+} {
+  const queryOptions = getCountStockMinimumQueryOptions(itemId, params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof countStockMinimum>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
 export const getChangeStockItemUrl = (itemId: string) => {
   return `/api/v1/storage/items/${itemId}/changes`
 }
@@ -23732,7 +24029,7 @@ export const getGetShoppingListUrl = () => {
 }
 
 /**
- * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * What to buy and why: for the menu of the week, its minimum is left, or added by hand.
  * @summary Get My Shopping
  */
 export const getShoppingList = async (
@@ -23789,7 +24086,7 @@ export type GetShoppingListQueryResult = NonNullable<
 export type GetShoppingListQueryError = ErrorType<ErrorResponse>
 
 /**
- * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * What to buy and why: for the menu of the week, its minimum is left, or added by hand.
  * @summary Get My Shopping
  */
 export function useGetShoppingList<
@@ -23823,7 +24120,7 @@ export function useGetShoppingList<
   >
 }
 /**
- * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * What to buy and why: for the menu of the week, its minimum is left, or added by hand.
  * @summary Get My Shopping
  */
 export function useGetShoppingList<
@@ -23857,7 +24154,7 @@ export function useGetShoppingList<
   >
 }
 /**
- * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * What to buy and why: for the menu of the week, its minimum is left, or added by hand.
  * @summary Get My Shopping
  */
 export function useGetShoppingList<
@@ -23883,7 +24180,7 @@ export function useGetShoppingList<
   >
 }
 /**
- * What to buy and why: for the menu of the week, below its minimum, or added by hand.
+ * What to buy and why: for the menu of the week, its minimum is left, or added by hand.
  * @summary Get My Shopping
  */
 export function useGetShoppingList<

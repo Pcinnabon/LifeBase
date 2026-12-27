@@ -5,7 +5,7 @@ const stoTitle = "Дом и кухня|Home and kitchen";
 const stoPage = (half, on, toBuy = 6) => ({
   half,
   parts: [
-    ["Хранилище|Storage", "STO.overview"],
+    ["Склад|Storage", "STO.overview"],
     ["Кухня|Kitchen", "STO.menu"],
   ],
   on,
@@ -61,7 +61,7 @@ const foodCategory = (on = -1) =>
 const HOW = "Штуки/Вес/Объём/На глаз|Pieces/Weight/Volume/By eye";
 // What the others at home see of a receipt is said where the receipt is sorted.
 const SEEN =
-  "Цены и магазин видите только вы. Названия, количество и день покупки видят все, кто ведёт хранилище с вами.|Only you see the prices and the shop. The names, the amounts and the day are seen by everybody who keeps this storage with you.";
+  "Цены и магазин видите только вы. Названия, количество и день покупки видят все, кто ведёт склад с вами.|Only you see the prices and the shop. The names, the amounts and the day are seen by everybody who keeps this storage with you.";
 
 const milk = (state) => item("Молоко|Milk", "До 18 июня|Until June 18", "1,2 л|1.2 l", { next: "STO.item", ...state });
 const rice = (to = "STO.item.level") => item("Рис|Rice", "", "Мало|Low", { low: true, next: to });
@@ -97,16 +97,7 @@ groupOf(27, "STO.overview", "", (p) => {
               [t("Есть|Yes"), "STO.overview"],
               [t("Нет|No"), "STO.overview"],
             ]),
-          ) +
-            panel(
-              heading("Поставить минимум|Set a minimum"),
-              h("storage.question", t("Молоко|Milk"), t("За 3 дня обычно уходит 1,8 л|1.8 l usually goes in 3 days"), [
-                [t("Задать|Set"), "STO.minimum"],
-              ]),
-              h("storage.question", t("Кефир|Kefir"), t("За 3 дня обычно уходит 900 мл|900 ml usually goes in 3 days"), [
-                [t("Задать|Set"), "STO.minimum"],
-              ]),
-            ),
+          ),
           panel(
             heading("Заканчивается|Running out"),
             rice(),
@@ -327,7 +318,6 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       left(
         "3,6 л|3.6 l",
         "8 шт по 450 мл|8 of 450 ml",
-        "Минимум 900 мл|Minimum 900 ml",
         "1,8 л до 16 июня|1.8 l until June 16",
         "1,8 л до 24 июня|1.8 l until June 24",
       ),
@@ -336,6 +326,7 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       field("Сколько, мл|How much, ml", "450"),
       go("Записать|Record", "STO.item.saved"),
       alt("Закончилось|Run out", "STO.item.saved"),
+      task("Достаточно дома: 12 шт|Enough at home: 12 pcs", "По 450 мл. В «Купить», когда останется 4 шт.|Of 450 ml each. On the shopping list when 4 pcs is left.", "STO.minimum", "ShoppingCart"),
       list(),
       heading("История|History"),
       entry("+3,6 л|+3.6 l", "По штрихкоду · сегодня · Лена|By a bar code · today · Lena"),
@@ -382,11 +373,6 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       "Изменить|Edit",
       field("Название|Name", "Молоко|Milk"),
       foodCategory(0),
-      field("Минимум, мл|Minimum, ml", ""),
-      hint("Когда останется меньше, товар попадёт в список покупок.|Below it the product goes to the shopping list."),
-      h("storage.question", t("Предлагаю 1,8 л|1.8 l would do"), t("Этого обычно хватает на 3 дня|It usually lasts 3 days"), [
-        [t("Поставить|Use it"), "STO.item.edit"],
-      ]),
       field("Обычная упаковка, мл|Usual package, ml", "1000"),
       hint("До неё округляется список покупок.|The shopping list rounds up to it."),
       field("Сколько дней хранится|Keeps for, days", "6"),
@@ -423,8 +409,8 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
       ...(how === 3
         ? []
         : [
-            field(how ? "Минимум, г|Minimum, g" : "Минимум, шт|Minimum, pcs", ""),
-            hint("Когда останется меньше, товар попадёт в список покупок.|Below it the product goes to the shopping list."),
+            field("Достаточно дома, шт|Enough at home, pcs", ""),
+            hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
           ]),
       field("Сколько дней хранится|Keeps for, days", how === 1 ? "3" : ""),
       hint("Пусто, если не портится. В заморозке не считается.|Empty if it does not spoil. Not counted for frozen food."),
@@ -463,7 +449,7 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
     sheet(
       "STO.overview",
       "Новый товар|New thing",
-      bad("В хранилище уже 1000 товаров, больше не помещается. Удалите то, чем больше не пользуетесь.|There are 1000 things in the storage, and no more fit. Delete what you no longer use."),
+      bad("На складе уже 1000 товаров, больше не помещается. Удалите то, чем больше не пользуетесь.|There are 1000 things in the storage, and no more fit. Delete what you no longer use."),
       field("Название|Name", "Губки|Sponges"),
       go("Открыть закончившееся|Open what has run out", "STO.stock.gone"),
       ghost("Отмена|Cancel", "STO.overview"),
@@ -473,20 +459,29 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
   p("leave", stoTitle, () => leaving("STO.overview", "Товар ещё не сохранён.|The thing is not saved yet.", "STO.new.saved", "STO.overview"));
 });
 
-groupOf(27, "STO.minimum", "STO.overview", (p) =>
-  p("", stoTitle, () =>
+groupOf(27, "STO.minimum", "STO.item", (p) => {
+  const form = (minimum, about, ...more) =>
     sheet(
-      "STO.overview",
-      "Минимум: Молоко|Minimum: Milk",
-      note("За 3 дня обычно уходит 1,8 л|1.8 l usually goes in 3 days"),
-      field("Минимум, мл|Minimum, ml", "1800"),
-      hint("Когда останется меньше, товар попадёт в список покупок.|Below it the product goes to the shopping list."),
-      go("Сохранить|Save", "STO.new.saved"),
-      alt("Минимум не нужен|No minimum needed", "STO.overview"),
-      ghost("Отмена|Cancel", "STO.overview"),
-    ),
-  ),
-);
+      "STO.item",
+      "Когда покупать: Молоко|When to buy: Milk",
+      field("Достаточно дома, шт|Enough at home, pcs", "12"),
+      hint("По 500 мл, всего 6 л|Of 500 ml each, 6 l in all"),
+      field("Минимум, шт|Minimum, pcs", minimum),
+      hint(about),
+      ...more,
+      go("Сохранить|Save", "STO.item"),
+      alt("Не предлагать|Do not suggest it", "STO.item"),
+      ghost("Отмена|Cancel", "STO.item"),
+    );
+  p("", stoTitle, () => form("4", "Считаю автоматически: треть от достаточного.|Counted automatically: a third of enough."));
+  // The third purchase gives the usual speed.
+  p("speed", stoTitle, () =>
+    form("3", "Считаю автоматически по вашим покупкам: хватит примерно на 3 дня.|Counted automatically from your purchases: about 3 days of use."),
+  );
+  p("own", stoTitle, () =>
+    form("6", "Ваше число, менять его не буду.|Your own number, I won’t change it.", alt("Считать автоматически|Count it automatically", "STO.minimum")),
+  );
+});
 
 groupOf(27, "STO.buy", "", (p) => {
   const nav = stoPage(0, 2);
@@ -506,7 +501,7 @@ groupOf(27, "STO.buy", "", (p) => {
     rice: ["Рис|Rice", "Заканчивается|Running out"],
     soap: ["Средство для посуды|Dish soap", "Заканчивается|Running out"],
     batteries: ["Батарейки|Batteries", "Добавлено вручную|Added by hand"],
-    milk: ["Молоко|Milk", "Заканчивается|Running out", "2 л|2 l"],
+    milk: ["Молоко|Milk", "Осталось 4 из 12 шт|4 of 12 pcs left", "8 шт|8 pcs"],
     parcel: ["Забрать посылку|Pick up the parcel", "Добавлено вручную|Added by hand"],
   };
   const lines = (done, ...keys) => keys.map((key) => line(LIST[key], done));
@@ -522,7 +517,7 @@ groupOf(27, "STO.buy", "", (p) => {
       panel(
         heading("В корзине|In the cart"),
         ...lines(true, "eggs", "potatoes"),
-        actions(go("Добавить чек|Add a receipt", "EXP.add"), alt("Убрать в хранилище без чека|Put away without a receipt", "STO.buy.finished")),
+        actions(go("Добавить чек|Add a receipt", "EXP.add"), alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.finished")),
       ),
     "",
     stoPage(0, 2, 4),
@@ -544,7 +539,7 @@ groupOf(27, "STO.buy", "", (p) => {
   p(
     "finished",
     stoTitle,
-    () => toast("2 покупки убраны в хранилище|2 purchases put away") + panel(quick()) + panel(...lines(false, "carrots", "batteries", "rice", "soap")),
+    () => toast("2 покупки убраны на склад|2 purchases put away") + panel(quick()) + panel(...lines(false, "carrots", "batteries", "rice", "soap")),
     "",
     stoPage(0, 2, 4),
   );
@@ -557,7 +552,7 @@ groupOf(27, "STO.buy", "", (p) => {
         "CircleCheck",
         "Покупать нечего|Nothing to buy",
         "",
-        "Сюда сами попадают товары, которых меньше минимума, и продукты для блюд из меню.|Things below their minimum and food for the menu come here by themselves.",
+        "Сюда сами попадают товары, которых осталось мало, и продукты для блюд из меню.|Things that are running low and food for the menu come here by themselves.",
         alt("Открыть меню|Open the menu", "STO.menu"),
       ),
     "",
@@ -590,7 +585,7 @@ groupOf(27, "STO.scan", "STO.overview", (p) => {
   const unknown = () =>
     h("storage.scanned", t("Незнакомый штрихкод|Unknown bar code"), "4870000000029", "", { fill: t("Заполнить|Fill in"), next: "STO.scan.unknown", words: WORDS() });
   const found = (rows, count, more = "") =>
-    panel(heading("Отсканировано|Scanned"), ...rows, more ? hint(more) : "", count ? go("Добавить в хранилище: " + count + "|Add to storage: " + count, "STO.scan.added") : inert("Добавить в хранилище: 0|Add to storage: 0"));
+    panel(heading("Отсканировано|Scanned"), ...rows, more ? hint(more) : "", count ? go("Добавить на склад: " + count + "|Add to storage: " + count, "STO.scan.added") : inert("Добавить на склад: 0|Add to storage: 0"));
   const LEFT = "1 незнакомый товар останется в списке, пока вы его не заполните.|1 unknown thing stays in the list until you fill it in.";
   p("", title, () => camera());
   p("denied", title, () =>
@@ -639,7 +634,7 @@ groupOf(27, "STO.scan", "STO.overview", (p) => {
       hint("4870000000029"),
       choices(
         [
-          ["Есть в хранилище|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.scan.known"],
+          ["Есть на складе|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.scan.known"],
           ["Новый товар|A new thing", "Заведу его и узнаю в следующий раз|I’ll start keeping it and know it next time", "STO.scan.fill"],
         ],
         known ? 0 : 1,
@@ -702,8 +697,8 @@ groupOf(27, "STO.receipts", "STO.overview", (p) => {
   const sorted = (name, to = "STO.receipts.reopen") =>
     panel(
       heading(name),
-      stoRow("Check", "Хлеб пшеничный|Wheat bread", "В хранилище: Хлеб|In the storage: Bread", "× 1", to),
-      stoRow("Check", "Филе куриное охл., кг|Chilled chicken fillet, kg", "В хранилище: Куриное филе|In the storage: Chicken fillet", "× 0,82|× 0.82", to),
+      stoRow("Check", "Хлеб пшеничный|Wheat bread", "На складе: Хлеб|In the storage: Bread", "× 1", to),
+      stoRow("Check", "Филе куриное охл., кг|Chilled chicken fillet, kg", "На складе: Куриное филе|In the storage: Chicken fillet", "× 0,82|× 0.82", to),
       stoRow("CircleSlash", "Доставка|Delivery", "Не добавлено|Not added", "× 1", to),
     );
   const done = () =>
@@ -716,7 +711,7 @@ groupOf(27, "STO.receipts", "STO.overview", (p) => {
   p("", title, () => open(false) + old());
   p("ready", title, () => open(true) + old());
   p("failed", title, () => open(true, bad("Не сохранилось. Проверьте подключение и нажмите ещё раз.|It was not saved. Check your connection and try again.")) + old());
-  p("saved", title, () => toast("Покупки добавлены в хранилище|The purchases are in the storage") + done() + sorted("Зелёная лавка · сегодня|Green Shop · today") + old());
+  p("saved", title, () => toast("Покупки добавлены на склад|The purchases are in the storage") + done() + sorted("Зелёная лавка · сегодня|Green Shop · today") + old());
   p("done", title, () => done() + old());
   p("empty", title, () =>
     outcome(
@@ -745,7 +740,7 @@ groupOf(27, "STO.receipts", "STO.overview", (p) => {
       name,
       choices(
         [
-          ["Есть в хранилище|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.receipts.known"],
+          ["Есть на складе|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.receipts.known"],
           ["Новый товар|A new thing", "Заведу его и буду следить за остатком|I’ll start keeping count of it", "STO.receipts.new"],
           ["Не добавлять|Do not add", "Пакет, доставка или то, за чем не нужно следить|A bag, a delivery or anything not worth keeping track of", "STO.receipts.skip"],
         ],

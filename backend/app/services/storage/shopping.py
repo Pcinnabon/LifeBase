@@ -21,7 +21,7 @@ from app.models import (
 )
 from app.services.storage import stock
 from app.services.storage.meals import scaled
-from app.services.storage.stock import ItemState, round_up
+from app.services.storage.stock import ItemState, MinimumBy, round_up
 
 # The list looks this far into the menu, today included.
 MENU_DAYS = 7
@@ -30,7 +30,7 @@ MENU_DAYS = 7
 class ShoppingReason(StrEnum):
     # A dish of the menu needs it.
     MEAL = "meal"
-    # Below its minimum, or marked as low.
+    # Its minimum or less is left, or it is marked as low.
     LOW = "low"
     # Added by hand.
     MANUAL = "manual"
@@ -47,6 +47,8 @@ class ShoppingLine:
     meal: str | None
     need_by: date | None
     checked: bool
+    # What is left of the item.
+    state: ItemState | None = None
 
 
 @dataclass
@@ -91,8 +93,18 @@ def _lacking(state: ItemState, need: _Need | None) -> tuple[ShoppingReason, int 
     there, wanted = state.amount or 0, need.amount if need else 0
     if need and need.some and not wanted and not there:
         return ShoppingReason.MEAL, item.pack
-    lack = wanted + (item.minimum or 0) - there
-    if lack <= 0:
+    # The dishes of the week go first, and what they leave is compared with the minimum.
+    left = (state.probable or 0) - wanted
+    minimum = state.minimum
+    is_counted = minimum is not None and minimum.by is not MinimumBy.GONE
+    if is_counted and minimum and left <= minimum.amount:
+        lack = state.buy_to - left
+    elif there < wanted:
+        lack = wanted - there
+    elif state.low:
+        # It has run out, and nobody has said how much is enough.
+        return ShoppingReason.LOW, item.pack
+    else:
         return None
     return (
         ShoppingReason.MEAL if there < wanted else ShoppingReason.LOW,
@@ -142,6 +154,7 @@ def list_shopping(session: Session, household: Household, today: date) -> list[S
                 meal=need.recipe if is_meal and need else None,
                 need_by=need.day if is_meal and need else None,
                 checked=bool(mark and _holds(mark.checked_at, state)),
+                state=state,
             )
         )
     lines.sort(key=lambda one: (one.checked, one.need_by or date.max, one.name.lower()))

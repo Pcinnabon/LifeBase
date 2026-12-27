@@ -289,20 +289,20 @@ groupOf(27, "STO.settings", "STO.overview", (p) => {
   const me = () => j("member", t("Лена|Lena"), t("вы|you"), 4);
   const people = (...others) =>
     panel(
-      heading("Кто ведёт хранилище|Who keeps this storage"),
+      heading("Кто ведёт склад|Who keeps this storage"),
       me(),
       ...others,
       hint(SAME),
       actions(
         alt("Пригласить|Invite", "STO.settings.invite"),
-        others.length ? ghost("Выйти из общего хранилища|Leave the shared storage", "STO.settings.leave") : "",
+        others.length ? ghost("Выйти с общего склада|Leave the shared storage", "STO.settings.leave") : "",
       ),
     );
   const rest = () =>
     panel(
       task("Категории|Categories", "Как сортируются продукты|How the food is sorted", "STO.categories", "Shapes"),
       task("Что запомнено|What is remembered", "Как узнавать покупки в чеках|How purchases are recognized", "STO.rules", "BookCheck"),
-      task("Чеки|Receipts", "Что из них попало в хранилище|What of them went to the storage", "STO.receipts.done", "ReceiptText"),
+      task("Чеки|Receipts", "Что из них попало на склад|What of them went to the storage", "STO.receipts.done", "ReceiptText"),
       task("Напоминания|Reminders", "О чём напоминать на «Сегодня»|What to remind of on Today", "STO.reminders", "Bell"),
     );
   const artem = () => j("member", t("Артём|Artem"), "", 5);
@@ -325,17 +325,17 @@ groupOf(27, "STO.settings", "STO.overview", (p) => {
   p("copied", title, () => toast("Ссылка скопирована|Link copied") + people(artem()) + rest());
   p("full", title, () =>
     panel(
-      heading("Кто ведёт хранилище|Who keeps this storage"),
+      heading("Кто ведёт склад|Who keeps this storage"),
       me(),
       artem(),
-      hint("И ещё 8 человек. Больше 10 в одном хранилище не помещается.|And 8 more. A storage holds no more than 10 people."),
-      actions(inert("Пригласить|Invite"), ghost("Выйти из общего хранилища|Leave the shared storage", "STO.settings.leave")),
+      hint("И ещё 8 человек. Больше 10 на одном складе не помещается.|And 8 more. A storage holds no more than 10 people."),
+      actions(inert("Пригласить|Invite"), ghost("Выйти с общего склада|Leave the shared storage", "STO.settings.leave")),
     ) + rest(),
   );
   p("leave", title, () =>
     confirmAction(
-      "Выйти из общего хранилища?|Leave the shared storage?",
-      "Остатки останутся у остальных, а у вас начнётся своё пустое хранилище.|The others keep what there is, and you start with an empty storage of your own.",
+      "Выйти с общего склада?|Leave the shared storage?",
+      "Остатки останутся у остальных, а у вас начнётся свой пустой склад.|The others keep what there is, and you start with an empty storage of your own.",
       "Выйти|Leave",
       "STO.overview.first",
       "STO.settings",
@@ -346,11 +346,11 @@ groupOf(27, "STO.settings", "STO.overview", (p) => {
 });
 
 groupOf(27, "STO.join", "STO.overview", (p) => {
-  const title = "Общее хранилище|Shared storage";
+  const title = "Общий склад|Shared storage";
   const SHARED =
     "Одни остатки, список покупок и меню на всех. Что и когда куплено, видят все. Цены и магазин видит только тот, кто добавил чек.|One storage, shopping list and menu for everybody. What was bought and when is seen by all. Only the owner of a receipt sees its prices and shop.";
   const WHO = "Вас зовут: Лена, Артём|Invited by: Lena, Artem";
-  const enter = () => go("Открыть хранилище|Open the storage", "STO.overview");
+  const enter = () => go("Открыть склад|Open the storage", "STO.overview");
   p("", title, () =>
     outcome("Shelf", title, WHO, SHARED, go("Присоединиться|Join", "STO.overview"), ghost("Не сейчас|Not now", "STO.overview.first")),
   );
@@ -359,13 +359,13 @@ groupOf(27, "STO.join", "STO.overview", (p) => {
       "Shelf",
       title,
       WHO,
-      "У вас уже есть своё хранилище. При входе в общее оно удалится вместе с остатками, меню и рецептами.|You already have a storage of your own. Joining deletes it with its food, menu and recipes.",
+      "У вас уже есть свой склад. При входе на общий он удалится вместе с остатками, меню и рецептами.|You already have a storage of your own. Joining deletes it with its food, menu and recipes.",
       go("Удалить своё и присоединиться|Delete mine and join", "STO.overview", "danger"),
       alt("Оставить своё|Keep mine", "STO.overview"),
     ),
   );
   p("mine", title, () =>
-    outcome("Shelf", "Вы уже здесь|You are here already", "", "Это ссылка в ваше же хранилище.|The link leads to your own storage.", enter()),
+    outcome("Shelf", "Вы уже здесь|You are here already", "", "Это ссылка на ваш же склад.|The link leads to your own storage.", enter()),
   );
   p("broken", title, () =>
     outcome(
@@ -492,7 +492,7 @@ groupOf(27, "STO.reminders", "STO.settings", (p) => {
   p("low", title, () =>
     form(
       "Заканчивается|Running out",
-      note("Приходит, пока дома чего-то меньше минимума. Пополните запас, и напоминание уйдёт само.|It comes while there is less of something than its minimum. Buy more, and it leaves by itself."),
+      note("Приходит, пока чего-то осталось столько, сколько пора докупать. Пополните запас, и напоминание уйдёт само.|It comes while there is something it is time to buy again. Buy more, and it leaves by itself."),
       importance(0),
     ),
   );

@@ -68,6 +68,7 @@ Part of the [architecture map](../ARCHITECTURE.md). What was chosen, what else w
 | Bar codes learned from the household and its receipts | An outside database of goods (Open Food Facts) | Few local goods are there, and asking it would tell others what a home buys |
 | The amount at home is the sum of a journal | A number changed in place | A receipt, a dish or a mistake can be taken back, and the history gives the speed of use |
 | A weight or a volume typed as a count and the size of one | Only the whole amount; counting packages without their size | People bring home eight cartons, not 3.6 litres, while recipes and minimums need the sum. The size is asked once and then offered |
+| A minimum that is counted until the member sets one | A minimum the member confirms; one that follows the speed even after a change by hand | Asked, the author wants it filled in by itself and open to change. A number of the member's own that moves would not be trusted |
 | Categories without places of storage | Places (fridge, pantry) beside categories | Asked, the author wants one way of sorting; frozen food is a category, and its days are not counted |
 | A household of its own for Storage | Sharing item by item; a role in a watchlist | One home has one fridge. The links between members that are planned for the portal can replace the invite |
 | PR-only `main` with CI and squash merge | Direct commits | Every change on `main` is reviewed, tested and easy to read in history |

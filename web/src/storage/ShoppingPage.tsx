@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -24,7 +25,7 @@ import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
 import { MENU } from './addresses'
-import { amountText } from './amounts'
+import { amountText, packOf } from './amounts'
 import { useCategories } from './categories'
 import { NAME_MAX } from './limits'
 import { SectionPage } from './SectionPage'
@@ -212,6 +213,33 @@ function List({
   )
 }
 
+/** Why an item that runs out is here: "4 of 12 pcs left". */
+function lowText(
+  { unit, left, enough, guessed, pack }: ShoppingLineResponse,
+  t: TFunction<'storage'>,
+  language: string,
+): string {
+  if (!unit || left === null) return t('shopping.reason.low')
+  if (left === 0) return t(guessed ? 'sheet.lastsOut' : 'shopping.reason.gone')
+  // An open carton is a part of one.
+  const size = packOf({ unit, pack }, enough)
+  const part = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
+  const some = enough
+    ? size
+      ? t('shopping.of', {
+          left: part.format(left / size),
+          enough: t('unit.pcs', { count: enough / size }),
+        })
+      : t('shopping.of', {
+          left: amountText(left, unit, t, language),
+          enough: amountText(enough, unit, t, language),
+        })
+    : amountText(left, unit, t, language)
+  return t(guessed ? 'shopping.reason.leftGuess' : 'shopping.reason.left', {
+    amount: some,
+  })
+}
+
 function Line({ line, today }: { line: ShoppingLineResponse; today: string }) {
   const { t, i18n } = useTranslation('storage')
   const online = useOnline()
@@ -230,7 +258,14 @@ function Line({ line, today }: { line: ShoppingLineResponse; today: string }) {
           meal: line.meal,
           day: pastDayText(line.need_by, today, i18n.language),
         })
-      : t(`shopping.reason.${line.reason === 'low' ? 'low' : 'manual'}`)
+      : line.reason === 'low'
+        ? lowText(line, t, i18n.language)
+        : t('shopping.reason.manual')
+  const size =
+    line.unit && line.amount
+      ? packOf({ unit: line.unit, pack: line.pack }, line.amount)
+      : null
+  const packs = size && line.amount ? line.amount / size : 1
   return (
     <div className="flex min-h-15 items-center gap-4 py-2">
       <Checkbox
@@ -258,9 +293,20 @@ function Line({ line, today }: { line: ShoppingLineResponse; today: string }) {
         </small>
       </label>
       {line.amount && line.unit ? (
-        <b className="shrink-0 font-semibold tabular-nums">
-          {amountText(line.amount, line.unit, t, i18n.language)}
-        </b>
+        <span className="shrink-0 text-right">
+          <b className="font-semibold tabular-nums">
+            {packs > 1
+              ? t('unit.pcs', { count: packs })
+              : amountText(line.amount, line.unit, t, i18n.language)}
+          </b>
+          {packs > 1 && size ? (
+            <small className="mt-0.75 block text-sm/5 text-muted-foreground">
+              {t('shopping.each', {
+                size: amountText(size, line.unit, t, i18n.language),
+              })}
+            </small>
+          ) : null}
+        </span>
       ) : null}
       <Button
         variant="ghost"

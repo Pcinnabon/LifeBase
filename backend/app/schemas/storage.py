@@ -28,6 +28,7 @@ from app.services.storage.assistant_recipes import (
     MAX_RECIPES,
 )
 from app.services.storage.shopping import ShoppingReason
+from app.services.storage.stock import MinimumBy
 
 ItemName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=STOCK_NAME_MAX_LENGTH)
@@ -95,7 +96,14 @@ class StockItemResponse(BaseModel):
     unit: StockUnit | None = Field(description="Null: it has a level instead of an amount.")
     amount: int | None
     level: StockLevel | None = Field(description="Null: nobody has said yet.")
-    minimum: int | None = Field(description="Below it the item goes to the shopping list.")
+    enough: int | None = Field(description="As much as the household wants to have at home.")
+    minimum: int | None = Field(description="Set by a member. Null: it is counted.")
+    buy_at: int | None = Field(
+        description="The minimum in force: with so much left the item goes to the shopping list. "
+        "Null: it is not watched."
+    )
+    minimum_by: MinimumBy | None = Field(description="Where the minimum in force comes from.")
+    expected: int | None = Field(description="What is probably left at the usual speed.")
     pack: int | None = Field(description="The usual package.")
     shelf_days: int | None = Field(description="How long it stays good; null: does not spoil.")
     packages: StockPackages | None = Field(
@@ -108,7 +116,16 @@ class StockItemResponse(BaseModel):
     doubtful: bool = Field(
         description="By the usual speed it has probably run out: worth asking the member."
     )
-    offered_minimum: int | None = Field(description="A minimum by the history of purchases.")
+    offered_minimum: int | None = Field(
+        default=None, deprecated=True, description="Always null: a minimum is counted by itself."
+    )
+
+
+class StockMinimum(BaseModel):
+    """A counted minimum; empty for an item with a level."""
+
+    amount: int | None = None
+    by: MinimumBy | None = None
 
 
 class StockItemPage(PageInfo):
@@ -143,7 +160,11 @@ class StockItemCreate(Strict):
     name: ItemName
     unit: StockUnit | None = StockUnit.PIECE
     category_id: uuid.UUID | None = None
-    minimum: Amount | None = Field(default=None, description="Zero: do not offer one.")
+    minimum: Amount | None = Field(
+        default=None,
+        description="Null: counted. Zero: when nothing is left; never, without enough.",
+    )
+    enough: Amount | None = None
     pack: PositiveAmount | None = None
     shelf_days: ShelfDays | None = None
     # What is there now.
@@ -158,7 +179,11 @@ class StockItemUpdate(Strict):
     name: ItemName | None = None
     unit: StockUnit | None = None
     category_id: uuid.UUID | None = None
-    minimum: Amount | None = Field(default=None, description="Zero: do not offer one.")
+    minimum: Amount | None = Field(
+        default=None,
+        description="Null: counted. Zero: when nothing is left; never, without enough.",
+    )
+    enough: Amount | None = None
     pack: PositiveAmount | None = None
     shelf_days: ShelfDays | None = None
 
@@ -320,6 +345,9 @@ class ShoppingLineResponse(BaseModel):
     meal: str | None = Field(description="The first dish that needs it.")
     need_by: Date | None
     checked: bool
+    left: int | None = Field(description="What is there: null for a level and for plain words.")
+    guessed: bool = Field(description="`left` is counted by the usual speed.")
+    enough: int | None = Field(description="As much as the household wants to have.")
 
 
 class ShoppingList(BaseModel):
@@ -535,7 +563,7 @@ class StorageOverview(BaseModel):
     low: list[StockItemResponse]
     doubtful: list[StockItemResponse] = Field(description="At most three questions at a time.")
     offers: list[StockItemResponse] = Field(
-        description="By the history a minimum would help: the member confirms or declines it."
+        default=[], deprecated=True, description="Always empty: a minimum is counted by itself."
     )
     to_buy: int
     receipts: int = Field(description="The member's receipts with open rows.")
