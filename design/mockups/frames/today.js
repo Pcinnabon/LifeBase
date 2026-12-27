@@ -472,6 +472,53 @@ if (order) {
         h("reminder.row", "storage", r("Разобрать покупки", "Say what you bought"), r("6 покупок из чеков", "6 purchases of receipts"), "ReceiptText", act, "journey.html#STO.receipts", menuOf) +
         h("reminder.row", "storage", r("Пора в магазин", "Time to go shopping"), r("3 товара заканчиваются", "3 products are running out"), "Cart", act, "journey.html#STO.buy", menuOf);
       break;
+    // Somebody wants to be friends: the answer is one tap away, right here. More than two
+    // wait on the page of friends. Without other tasks the requests stand alone.
+    case 53:
+    case 54:
+    case 55:
+    case 56: {
+      const asks = (name, nick, n) =>
+        h(
+          "journey.memberAsks",
+          name,
+          nick,
+          n,
+          r("Принять", "Accept"),
+          r("Отклонить", "Decline"),
+          "today.html#H1.friendsDone",
+          "today.html#H1.reminders",
+        );
+      const wanted = h(
+        "journey.panel",
+        title(r("Хотят дружить", "Friend requests")) +
+        asks(r("Лев Орлов", "Leo Marsh"), "@lev_o", 7) +
+        (s === 54
+          ? asks(r("Нина Рощина", "Nina Reeves"), "@nina_r", 2) +
+            h("reminder.rest", r("Ещё 2", "2 more")).replace(
+              "<button",
+              '<button data-preview="profile.html#PROFILE.friends"',
+            )
+          : ""),
+      );
+      if (s !== 56) hero = plan();
+      cards =
+        s === 55
+          ? DS.toast(r("Теперь вы друзья", "You’re friends now")) + remind("weight", "film")
+          : s === 56
+            ? wanted
+            : wanted + remind("weight", "film");
+      break;
+    }
+    // The other choice for the author: one row that leads to the page of friends.
+    case 57:
+      hero = plan();
+      cards =
+        h("task.primary", r("Хотят дружить", "Friend requests"), r("Лев Орлов", "Leo Marsh"), "UsersRound").replace(
+          "<button",
+          '<button data-preview="profile.html#PROFILE.friends"',
+        ) + remind("weight", "film");
+      break;
     case 43:
       hero = leading(
         h(

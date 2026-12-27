@@ -532,6 +532,11 @@ dialog .jr-record p,
     border-radius: var(--r-card) var(--r-card) 0 0;
   }
 }
+/* A group in a sheet has the surface of the sheet. */
+.app-sheet > .jr-panel {
+  padding: 0;
+  background: none;
+}
 /* The place in a series of sheets stands apart from the title. */
 .app-sheet h1:has(small) {
   display: flex;

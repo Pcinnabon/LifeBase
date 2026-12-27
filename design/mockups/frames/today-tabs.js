@@ -377,6 +377,46 @@ const tabs = [
     "D52Light",
     "D52Dark",
   ],
+  [
+    "Запрос в друзья",
+    "H1.friends · Запрос в друзья",
+    13,
+    "M53",
+    "D53Light",
+    "D53Dark",
+  ],
+  [
+    "Несколько запросов",
+    "H1.friendsMany · Несколько запросов",
+    13,
+    "M54",
+    "D54Light",
+    "D54Dark",
+  ],
+  [
+    "Запрос принят",
+    "H1.friendsDone · Запрос принят",
+    13,
+    "M55",
+    "D55Light",
+    "D55Dark",
+  ],
+  [
+    "Запрос без других дел",
+    "H1.friendsFree · Запрос без других дел",
+    13,
+    "M56",
+    "D56Light",
+    "D56Dark",
+  ],
+  [
+    "Вариант: ответ на странице",
+    "H1.friendsRow · Вариант: ответ на странице",
+    13,
+    "M57",
+    "D57Light",
+    "D57Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);
