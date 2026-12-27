@@ -64,6 +64,10 @@ x-backend-environment: &backend-environment
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   RATE_LIMIT_STATEMENTS: ${RATE_LIMIT_STATEMENTS:-60/1h}
   RATE_LIMIT_RECEIPTS: ${RATE_LIMIT_RECEIPTS:-60/1h}
+  RATE_LIMIT_ASSISTANT: ${RATE_LIMIT_ASSISTANT:-240/1m}
+  RATE_LIMIT_ASSISTANT_SIGN_IN: ${RATE_LIMIT_ASSISTANT_SIGN_IN:-120/1m}
+  MAX_ASSISTANT_CONNECTIONS: ${MAX_ASSISTANT_CONNECTIONS:-10}
+  ASSISTANT_RETURN_HOSTS: ${ASSISTANT_RETURN_HOSTS:-claude.ai,claude.com,chatgpt.com}
   # Inside the container: the database and files live in the data volume.
   DATABASE_URL: sqlite:////data/lifebase.db
   STORAGE_DIR: /data/files

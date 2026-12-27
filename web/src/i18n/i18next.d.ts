@@ -2,6 +2,8 @@
 import type { resources } from './index'
 // The texts of an assistant's steps, loaded with the sections that use them.
 import type assistant from '../locales/en/assistant.json'
+// The texts about connected assistants (src/assistants/texts.ts).
+import type assistants from '../locales/en/assistants.json'
 // The texts of the Expenses section, loaded with its pages (src/expenses/texts.ts).
 import type expenses from '../locales/en/expenses.json'
 // The texts of the Health section, loaded with its pages (src/health/texts.ts).
@@ -20,6 +22,7 @@ declare module 'i18next' {
     defaultNS: 'translation'
     resources: (typeof resources)['en'] & {
       assistant: typeof assistant
+      assistants: typeof assistants
       expenses: typeof expenses
       health: typeof health
       showcase: typeof showcase

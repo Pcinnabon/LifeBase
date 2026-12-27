@@ -1,0 +1,82 @@
+{
+  "text": "Connect your own AI assistant: it adds statements and receipts by itself, corrects what could not be read and answers questions about your spending. For now it works with Expenses only.",
+  "connected": "Connected",
+  "none": "None yet",
+  "used": "last here {{date}}",
+  "neverUsed": "not used yet",
+  "until": "until {{date}}",
+  "copied": "Copied",
+  "copyFailed": "Couldn’t copy. Select the text and copy it by hand.",
+  "link": {
+    "title": "By a link",
+    "text": "For chats such as Claude and ChatGPT that can connect services of your own.",
+    "address": "Address for the assistant",
+    "copy": "Copy address",
+    "step1": "Open the settings of your assistant and add a custom connector.",
+    "step2": "Paste the address. LifeBase opens and asks what the assistant may do.",
+    "step3": "Write to it: “Add a statement to LifeBase”."
+  },
+  "key": {
+    "title": "By a key",
+    "text": "For programs on a computer, such as Claude Code. You copy ready instructions with a key and paste them into your project.",
+    "create": "Create key",
+    "new": "New key",
+    "name": "Name",
+    "nameHint": "To know it in the list, such as “Claude Code”.",
+    "days": "How long it works",
+    "daysCount_one": "{{count}} day",
+    "daysCount_other": "{{count}} days",
+    "make": "Create"
+  },
+  "ready": {
+    "title": "Instructions are ready",
+    "text": "Paste them into your assistant as the first message or as the instructions of a project.",
+    "label": "Instructions with the key",
+    "secret": "The key to your expenses is inside, and it is shown once. Don’t send this text to other people.",
+    "copy": "Copy instructions",
+    "done": "Done"
+  },
+  "may": {
+    "title": "What it may do",
+    "read": "See expenses",
+    "readText": "Transactions, receipts, categories, shops and products.",
+    "readShort": "sees",
+    "write": "Add and correct",
+    "writeText": "Statements, receipts, purchases, answers to questions.",
+    "writeShort": "adds",
+    "delete": "Delete",
+    "deleteText": "It shows first what it would delete, and asks you.",
+    "deleteShort": "deletes"
+  },
+  "connect": {
+    "title": "Connect {{name}}?",
+    "text": "You are signed in as @{{username}}. Choose what it may do with your expenses.",
+    "host": "After you answer, you go back to {{host}}.",
+    "local": "A program on this device asks for it. Agree only if you are connecting it yourself right now.",
+    "outside": "What it reads goes to that assistant. You can disconnect it in your profile.",
+    "yes": "Connect",
+    "no": "Don’t connect",
+    "wrong": "Can’t be connected",
+    "wrongText": "The request is incomplete, too old, or comes from a service I don’t know. Start again in your assistant.",
+    "home": "Go to Today"
+  },
+  "disconnect": "Disconnect",
+  "disconnectTitle": "Disconnect “{{name}}”?",
+  "disconnectText": "It loses access at once. Everything it has added stays.",
+  "disconnected": "Assistant disconnected",
+  "log": {
+    "title": "What it has changed",
+    "empty": "Nothing yet",
+    "refused": "failed",
+    "transaction": "Wrote down a purchase",
+    "correction": "Corrected a transaction",
+    "receipt": "Added receipts",
+    "statement": "Added a statement",
+    "file": "Sent the file of a statement",
+    "answer": "Answered a question",
+    "bank": "Added a bank",
+    "category": "Changed a category",
+    "delete": "Deleted a record",
+    "other": "Another change"
+  }
+}

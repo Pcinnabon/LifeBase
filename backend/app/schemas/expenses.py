@@ -780,3 +780,67 @@ class ExpenseSellerDetails(ExpenseSellerResponse):
         description="Of its receipts, the most expensive in all first, up to 50."
     )
     history: list[ExpenseTransactionResponse] = Field(description="The latest first, up to 100.")
+
+
+class ExpenseWaitingResponse(BaseModel):
+    """A statement handed to a connected assistant."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str = Field(description="Of the file.")
+    bank: str | None = Field(description="An id from the list of banks; null: not said.")
+    created_at: datetime
+    expires_at: datetime = Field(description="When the file is deleted if nobody adds it.")
+
+
+class ExpenseWaitingPage(PageInfo):
+    items: list[ExpenseWaitingResponse]
+
+
+class ExpenseWaitingText(BaseModel):
+    text: str
+    next: int | None = Field(description="The `start` of the next part; null: this is the end.")
+
+
+_WAITING_BANK = Field(
+    default=None,
+    max_length=40,
+    description="An id from the list of banks. Null: the one said when the file was sent.",
+)
+
+
+class ExpenseWaitingAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer: Annotated[str, StringConstraints(max_length=MAX_FIX_LENGTH)] = Field(
+        description='JSON as a string: {"format": "lifebase.statement", "version": 1, '
+        '"operations": [{"date": "2026-12-24", "amount": -3900.00, "currency": "KZT", '
+        '"name": "KOFE 3", "operation": "purchase"}]}. Only operations that were not read; '
+        "`amount` is in whole units, not minor ones, money that left with a minus. For a bank "
+        "of the member's own it can hold a corrected `template` too."
+    )
+    bank: str | None = _WAITING_BANK
+
+
+class ExpenseWaitingTemplate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    template: Annotated[str, StringConstraints(max_length=50_000)] = Field(
+        description="JSON as a string, in the format of the request for a bank."
+    )
+
+
+class ExpenseWaitingAdd(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bank: str | None = _WAITING_BANK
+    answer: Annotated[str, StringConstraints(max_length=MAX_FIX_LENGTH)] | None = Field(
+        default=None,
+        description="The same answer that `check` has taken: what it has found is added too.",
+    )
+    as_is: bool = Field(
+        default=False,
+        description="Add what was read though something is missing. Only when the member "
+        "has said so.",
+    )

@@ -45,7 +45,7 @@
 
 	# Only these addresses take a bank statement: up to 10 MB by the backend, and the rest of
 	# the form beside it. They stand before the common limit of the API.
-	@statements path /api/v1/expenses/statements /api/v1/expenses/statements/check /api/v1/expenses/banks/check
+	@statements path /api/v1/expenses/statements /api/v1/expenses/statements/check /api/v1/expenses/banks/check /api/v1/expenses/waiting-statements
 	handle @statements {
 		request_body {
 			max_size 12MB
@@ -58,6 +58,16 @@
 		# Avatars are limited to 5 MB by the backend; larger bodies stop here.
 		request_body {
 			max_size 6MB
+		}
+		reverse_proxy backend:8000
+	}
+
+	# Assistants of members: their protocols (MCP, OAuth) set these addresses, so they are
+	# outside /api. The page /connect, where a member says yes, is a page of the website.
+	@assistants path /mcp /oauth/register /oauth/token /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server
+	handle @assistants {
+		request_body {
+			max_size 2MB
 		}
 		reverse_proxy backend:8000
 	}

@@ -1,5 +1,6 @@
 import {
   Bell,
+  Bot,
   CircleAlert,
   Inbox,
   LogOut,
@@ -40,11 +41,20 @@ const InvitePanel = lazy(async () => {
   return { default: Panel }
 })
 
+/** Only a few members open it, so it loads when it opens. */
+const AssistantsPanel = lazy(async () => {
+  const { AssistantsPanel: Panel } = await loadPages(
+    import('@/assistants/AssistantsPanel'),
+  )
+  return { default: Panel }
+})
+
 const PANELS = [
   'details',
   'avatar',
   'interface',
   'reminders',
+  'assistants',
   'invite',
   'account',
   'feedback',
@@ -60,6 +70,11 @@ const CONTENT: Record<Panel, (props: PanelProps) => ReactNode> = {
   avatar: (props) => <AvatarPanel {...props} />,
   interface: (props) => <InterfacePanel {...props} />,
   reminders: (props) => <RemindersPanel {...props} />,
+  assistants: (props) => (
+    <Suspense fallback={<Skeleton shape="cards" count={2} />}>
+      <AssistantsPanel {...props} />
+    </Suspense>
+  ),
   invite: (props) => (
     <Suspense fallback={<Skeleton shape="cards" count={2} />}>
       <InvitePanel {...props} />
@@ -163,6 +178,7 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
             i18n.language.toUpperCase(),
           )}
           {item('reminders', Bell, r('title'))}
+          {item('assistants', Bot, s('assistants'))}
           {/* A phone has it in the bottom bar. */}
           {wide ? (
             <RowLink
@@ -202,6 +218,7 @@ export function ProfilePage() {
     avatar: t('profile.avatar'),
     interface: s('interface'),
     reminders: r('title'),
+    assistants: s('assistants'),
     invite: s('invite.title'),
     account: t('profile.accountTitle'),
     feedback: s('feedback.title'),

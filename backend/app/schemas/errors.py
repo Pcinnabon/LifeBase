@@ -189,6 +189,19 @@ class ErrorCode(StrEnum):
     # The member has added this receipt before.
     RECEIPT_EXISTS = "receipt_exists"
 
+    # As many statements wait for an assistant as allowed.
+    EXPENSE_WAITING_LIMIT_REACHED = "expense_waiting_limit_reached"
+
+    # Assistants.
+    # The connection of this assistant does not allow it: the member chose so, or it is
+    # not for assistants at all.
+    ASSISTANT_NOT_ALLOWED = "assistant_not_allowed"
+    # The member has as many assistants connected as allowed.
+    ASSISTANT_LIMIT_REACHED = "assistant_limit_reached"
+    # A request to connect that is not in order: an unknown address to return to, no code
+    # challenge, a permission that does not exist.
+    ASSISTANT_REQUEST_INVALID = "assistant_request_invalid"
+
     # Storage.
     # No such item, movement, receipt row, shopping row, recipe or meal of the household's.
     STORAGE_NOT_FOUND = "storage_not_found"

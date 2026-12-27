@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/http'
 import { Summary } from '@/components/Summary'
@@ -29,6 +30,7 @@ export function UploadFailed({
   onFile,
   onBank,
   onRetry,
+  other,
 }: {
   error: unknown
   /** The name of the chosen bank. */
@@ -36,6 +38,8 @@ export function UploadFailed({
   onFile: () => void
   onBank: () => void
   onRetry: () => void
+  /** Another way for a file of a bank the section does not know. */
+  other?: ReactNode
 }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('expenses')
@@ -73,6 +77,7 @@ export function UploadFailed({
       <Button variant="secondary" onClick={onBank}>
         {s('failed.otherBank')}
       </Button>
+      {reason === 'unknown' ? other : null}
     </Summary>
   )
 }

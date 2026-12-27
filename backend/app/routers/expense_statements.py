@@ -115,8 +115,7 @@ class _Read:
         return banks.saved_template(self.own) if self.own else None
 
 
-async def _read(db: Session, user: CurrentUser, file: UploadFile, bank: str) -> _Read:
-    data = await read_file(file)
+async def read_data(db: Session, user: CurrentUser, data: bytes, bank: str) -> _Read:
     try:
         own, code = banks.bank_of(db, user, bank)
         template = banks.saved_template(own) if own else None
@@ -129,36 +128,10 @@ async def _read(db: Session, user: CurrentUser, file: UploadFile, bank: str) -> 
     return _Read(own, cards, pages)
 
 
-@router.post(
-    "",
-    response_model=ExpenseImportResponse,
-    operation_id="upload_expense_statement",
-    dependencies=[Depends(limit_statements)],
-    responses={**FILE_RESPONSES, **NOT_FOUND},
-)
-async def upload_my_statement(
-    file: UploadFile,
-    user: CurrentUser,
-    db: Db,
-    bank: BankId = FORMATS[0],
-    answer: Annotated[
-        str | None,
-        Form(
-            max_length=MAX_FIX_LENGTH,
-            description="An assistant's answer that `POST /expenses/statements/check` has "
-            "taken: what it has found is added too.",
-        ),
-    ] = None,
-    as_is: Annotated[
-        bool, Form(description="Add what was read though something is missing.")
-    ] = False,
+async def add_read(
+    db: Session, user: CurrentUser, read: _Read, *, answer: str | None, as_is: bool
 ) -> ExpenseImportResponse:
-    """Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows
-    that are here already are not added again. When a line could not be read or the sum is
-    not the bank's total, nothing is stored and the status is `partly`: the member fixes it
-    with an assistant, adds it as it is, or leaves it. The file is not kept. The section
-    turns on by itself."""
-    read = await _read(db, user, file, bank)
+    """Add a statement, together with what an assistant has found; `partly` adds nothing."""
     cards, template = read.cards, read.template
     better = None
     if answer is not None:
@@ -204,6 +177,39 @@ async def upload_my_statement(
     )
 
 
+@router.post(
+    "",
+    response_model=ExpenseImportResponse,
+    operation_id="upload_expense_statement",
+    dependencies=[Depends(limit_statements)],
+    responses={**FILE_RESPONSES, **NOT_FOUND},
+)
+async def upload_my_statement(
+    file: UploadFile,
+    user: CurrentUser,
+    db: Db,
+    bank: BankId = FORMATS[0],
+    answer: Annotated[
+        str | None,
+        Form(
+            max_length=MAX_FIX_LENGTH,
+            description="An assistant's answer that `POST /expenses/statements/check` has "
+            "taken: what it has found is added too.",
+        ),
+    ] = None,
+    as_is: Annotated[
+        bool, Form(description="Add what was read though something is missing.")
+    ] = False,
+) -> ExpenseImportResponse:
+    """Read a PDF statement (up to 10 MB) of the chosen bank and add its transactions. Rows
+    that are here already are not added again. When a line could not be read or the sum is
+    not the bank's total, nothing is stored and the status is `partly`: the member fixes it
+    with an assistant, adds it as it is, or leaves it. The file is not kept. The section
+    turns on by itself."""
+    read = await read_data(db, user, await read_file(file), bank)
+    return await add_read(db, user, read, answer=answer, as_is=as_is)
+
+
 def _found(rows: Sequence[StatementRow]) -> list[ExpenseFoundRow]:
     return [
         ExpenseFoundRow(
@@ -214,6 +220,40 @@ def _found(rows: Sequence[StatementRow]) -> list[ExpenseFoundRow]:
         )
         for row in rows[:MAX_SHOWN]
     ]
+
+
+async def check_answer(
+    db: Session, user: CurrentUser, data: bytes, bank: str, answer: str
+) -> ExpenseStatementCheck:
+    """What an assistant's answer adds to the statement; nothing is stored."""
+    try:
+        read_answer = corrections.read_answer(answer)
+    except UnreadableError as error:
+        return ExpenseStatementCheck(problem=ExpenseFixProblem(error.problem), line=error.line)
+    except banks.ForeignError:
+        return ExpenseStatementCheck(problem=ExpenseFixProblem.FOREIGN)
+    except banks.InvalidError as error:
+        return ExpenseStatementCheck(problem=ExpenseFixProblem.INVALID, mistakes=error.mistakes)
+    except corrections.TooManyFoundError:
+        return ExpenseStatementCheck(problem=ExpenseFixProblem.TOO_MANY)
+    read = await read_data(db, user, data, bank)
+    result = await run_in_threadpool(
+        corrections.correct, read.cards, read_answer, read.template, read.pages
+    )
+    is_new = bool(result.found or result.template or result.is_whole)
+    lines, lines_total = shown_lines(result.cards)
+    return ExpenseStatementCheck(
+        problem=None if is_new else ExpenseFixProblem.NOTHING_NEW,
+        whole=result.is_whole,
+        found=_found(result.found),
+        found_total=len(result.found),
+        refused=_found(result.refused),
+        gap_minor=total_gap(result.cards),
+        currency=result.cards[0].currency,
+        lines=lines,
+        lines_total=lines_total,
+        seen=result.seen,
+    )
 
 
 @router.post(
@@ -233,34 +273,8 @@ async def check_my_statement(
     """Compare an assistant's answer with the statement it was asked about, without storing
     either. An operation counts only when the statement has its day and its sum; for a bank
     of the member's own the answer can also correct its template."""
-    try:
-        read_answer = corrections.read_answer(answer)
-    except UnreadableError as error:
-        return ExpenseStatementCheck(problem=ExpenseFixProblem(error.problem), line=error.line)
-    except banks.ForeignError:
-        return ExpenseStatementCheck(problem=ExpenseFixProblem.FOREIGN)
-    except banks.InvalidError as error:
-        return ExpenseStatementCheck(problem=ExpenseFixProblem.INVALID, mistakes=error.mistakes)
-    except corrections.TooManyFoundError:
-        return ExpenseStatementCheck(problem=ExpenseFixProblem.TOO_MANY)
-    read = await _read(db, user, file, bank)
-    result = await run_in_threadpool(
-        corrections.correct, read.cards, read_answer, read.template, read.pages
-    )
-    is_new = bool(result.found or result.template or result.is_whole)
-    lines, lines_total = shown_lines(result.cards)
-    return ExpenseStatementCheck(
-        problem=None if is_new else ExpenseFixProblem.NOTHING_NEW,
-        whole=result.is_whole,
-        found=_found(result.found),
-        found_total=len(result.found),
-        refused=_found(result.refused),
-        gap_minor=total_gap(result.cards),
-        currency=result.cards[0].currency,
-        lines=lines,
-        lines_total=lines_total,
-        seen=result.seen,
-    )
+    data = await read_file(file)
+    return await check_answer(db, user, data, bank, answer)
 
 
 @router.get("", response_model=ExpenseStatementPage, operation_id="list_expense_statements")

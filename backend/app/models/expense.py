@@ -19,6 +19,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     UniqueConstraint,
     false,
@@ -276,3 +277,21 @@ class ExpenseReceiptItem(UUIDPrimaryKey, Timestamps, Base):
     quantity: Mapped[float] = mapped_column(Float)
     # What was paid for the row, with its discount.
     total_minor: Mapped[int] = mapped_column(BigInteger)
+
+
+class ExpenseWaitingStatement(UUIDPrimaryKey, Timestamps, Base):
+    """The file of a statement a member has handed to an assistant to finish. The only place
+    where a file of theirs is kept: until it is added or `expires_at`, whichever is first."""
+
+    __tablename__ = "expense_waiting_statements"
+    __table_args__ = (
+        Index("ix_expense_waiting_statements_user_id_expires_at", "user_id", "expires_at"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # Of the file, as the member called it.
+    name: Mapped[str] = mapped_column(String(EXPENSE_NAME_MAX_LENGTH))
+    # An id of `GET /expenses/banks`; null when nobody has said it yet.
+    bank: Mapped[str | None] = mapped_column(String(40))
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)

@@ -523,6 +523,20 @@
     "found": "Found",
     "add": "Add the transactions"
   },
+  "hand": {
+    "open": "Hand to my assistant",
+    "title": "Waiting for your assistant",
+    "text": "Write to it in your chat. The file is deleted once the statement is added, or on {{date}} at the latest.",
+    "say": "Finish the statement that waits for you in LifeBase.",
+    "copy": "Copy the message",
+    "copied": "Copied",
+    "waiting": "Waiting for the assistant",
+    "until": "until {{date}}",
+    "take": "Take back",
+    "takeTitle": "Take the statement back?",
+    "takeText": "The file is deleted, nothing is added.",
+    "taken": "Statement taken back"
+  },
   "reason": {
     "cutNear": "The answer breaks off at the receipt of {{name}}.",
     "foreignBank": "This is JSON, but it has no template of a bank.",

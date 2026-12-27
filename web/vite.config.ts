@@ -59,6 +59,10 @@ export default defineConfig({
     // Origin headers are passed through unchanged.
     proxy: {
       '/api': { target: apiTarget },
+      // Assistants of members: addresses set by their protocols (MCP, OAuth).
+      '/mcp': { target: apiTarget },
+      '/oauth': { target: apiTarget },
+      '/.well-known/oauth': { target: apiTarget },
     },
   },
   test: {

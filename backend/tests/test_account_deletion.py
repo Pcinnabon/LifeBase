@@ -417,6 +417,17 @@ def test_purge_removes_all_of_the_users_data(
     demo = json.loads(EXPENSES.read_text(encoding="utf-8"))
     account = reload(db_session, user_a.user.id)
     assert account is not None
+    # An assistant: a key, a change in the log and a statement that waits for it.
+    made = client.post(
+        "/api/v1/assistant/connections",
+        json={"name": "Demo", "permissions": ["expenses:write"]},
+        headers=user_a.headers,
+    ).json()
+    client.post(
+        "/api/v1/expenses/waiting-statements",
+        files={"file": ("demo.pdf", b"%PDF demo", "application/pdf")},
+        headers={"Authorization": f"Bearer {made['key']}"},
+    )
     # Storage: the household takes the receipts in, cooks and shops.
     omelette = {
         "name": "Omelette",

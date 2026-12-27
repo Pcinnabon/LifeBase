@@ -96,6 +96,11 @@ class Settings(BaseSettings):
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
     max_open_app_invites: int = Field(default=5, ge=1)
+    # Assistants one member may have connected at a time.
+    max_assistant_connections: int = Field(default=10, ge=1)
+    # Where an assistant may send a member back after they connect it by a link: host names
+    # with a comma between them. Programs on the member's own computer need no entry.
+    assistant_return_hosts: str = "claude.ai,claude.com,chatgpt.com"
     # How often one member may invite the same person to watchlists within 7 days.
     max_invitations_per_person: int = Field(default=3, ge=1)
     # How long an invite link works and an invitation waits for an answer.
@@ -135,6 +140,11 @@ class Settings(BaseSettings):
     rate_limit_statements: RateLimit = Limit(60, timedelta(hours=1))
     # Receipts asked from a fiscal operator per user.
     rate_limit_receipts: RateLimit = Limit(60, timedelta(hours=1))
+    # Requests of one connected assistant.
+    rate_limit_assistant: RateLimit = Limit(240, timedelta(minutes=1))
+    # Requests of assistants without a key yet, per address. The servers of one company
+    # share a few addresses, so this is far above what one member needs.
+    rate_limit_assistant_sign_in: RateLimit = Limit(120, timedelta(minutes=1))
 
     @field_validator(
         "secret_key",

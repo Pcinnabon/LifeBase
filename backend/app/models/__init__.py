@@ -1,5 +1,11 @@
 """Database models. Import every new model here so Alembic can see it."""
 
+from app.models.assistant import (
+    AssistantAction,
+    AssistantConnection,
+    AssistantPermission,
+    ConnectionKind,
+)
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
@@ -17,6 +23,7 @@ from app.models.expense import (
     ExpenseSource,
     ExpenseStatement,
     ExpenseTransaction,
+    ExpenseWaitingStatement,
 )
 from app.models.feedback import FeedbackKind, FeedbackMessage
 from app.models.household import Household, HouseholdInvite, HouseholdMember
@@ -87,11 +94,15 @@ __all__ = [
     "SKIP_STATUSES",
     "AllowedEmail",
     "AppInvite",
+    "AssistantAction",
+    "AssistantConnection",
+    "AssistantPermission",
     "AuthSession",
     "Base",
     "BodyWeight",
     "BodyWeightGoal",
     "ClientType",
+    "ConnectionKind",
     "FeedbackKind",
     "FeedbackMessage",
     "ExpenseAccount",
@@ -107,6 +118,7 @@ __all__ = [
     "ExpenseSource",
     "ExpenseStatement",
     "ExpenseTransaction",
+    "ExpenseWaitingStatement",
     "Genre",
     "Household",
     "HouseholdInvite",
