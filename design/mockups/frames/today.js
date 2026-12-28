@@ -485,14 +485,17 @@ if (order) {
               '<button data-preview="profile.html#PROFILE.friends.several"',
             )
           : h(
-              "journey.friendAsks",
-              r("Лев Орлов", "Leo Marsh"),
-              r("Хочет дружить", "Wants to be friends"),
-              7,
-              r("Принять", "Accept"),
-              r("Отклонить", "Decline"),
-              "today.html#H1.friendsDone",
-              "today.html#H1.reminders",
+              "journey.panel",
+              h(
+                "journey.memberAsks",
+                r("Лев Орлов", "Leo Marsh"),
+                r("Хочет дружить", "Wants to be friends"),
+                7,
+                r("Принять", "Accept"),
+                r("Отклонить", "Decline"),
+                "today.html#H1.friendsDone",
+                "today.html#H1.reminders",
+              ),
             );
       if (s !== 56) hero = plan();
       cards =

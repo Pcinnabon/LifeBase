@@ -564,14 +564,13 @@
         name,
         detail,
         image,
-        "<span>" +
-          status +
-          "</span>" +
+        (status && "<span>" + status + "</span>") +
           DS.button("revoke" + image, art.X, "icon", revoke + " · " + name),
       ),
   );
   // A person who asks to be friends, and a friend. Both rows end with a cross: decline or
-  // remove. Removing a friend asks first.
+  // remove. Removing a friend asks first. On Today the request has no title above it, so
+  // "Wants to be friends" stands in place of the username.
   add(
     "memberAsks",
     "Запрос в друзья",
@@ -597,35 +596,6 @@
             no ? '<button data-preview="' + no + '"' : "<button",
           ),
       ),
-  );
-  // The same request on Today: no title above it, so it says what it is and names both
-  // answers.
-  add(
-    "friendAsks",
-    "Запрос в друзья на «Сегодня»",
-    (
-      name = "Лев Орлов",
-      detail = "Хочет дружить",
-      image = 7,
-      accept = "Принять",
-      decline = "Отклонить",
-      to = "",
-      no = "",
-    ) => {
-      const answer = (key, label, kind, target) =>
-        DS.button(key + image, label, kind, label + " · " + name).replace(
-          "<button",
-          target ? '<button data-preview="' + target + '"' : "<button",
-        );
-      return (
-        '<div class="jr-panel jr-asks">' +
-        person(name, detail, image, "") +
-        "<div>" +
-        answer("accept", accept, "primary", to) +
-        answer("decline", decline, "soft", no) +
-        "</div></div>"
-      );
-    },
   );
   add(
     "memberFriend",

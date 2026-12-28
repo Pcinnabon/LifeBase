@@ -99,6 +99,7 @@ export function FriendsPanel({ heading }: PanelProps) {
                   key={person.id}
                   person={person}
                   state={FriendState.sent}
+                  titled
                 />
               ))}
             </Block>

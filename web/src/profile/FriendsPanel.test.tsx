@@ -71,6 +71,8 @@ describe('friends in the profile', () => {
     await events.type(field, '@Mike{Enter}')
     await events.click(await button('Add as a friend: Mike'))
     expect(await button('Take the request back: Mike')).toBeInTheDocument()
+    // Said once: in the sheet, not under the title of the block behind it.
+    expect(screen.getAllByText('Waiting')).toHaveLength(1)
     expect(names(data.sent)).toEqual(['Mike'])
     // Somebody who has asked already is answered at the same place.
     await events.clear(field)

@@ -171,7 +171,6 @@
     "sent": "Ждут ответа",
     "waiting": "Ждёт ответа",
     "accept": "Принять",
-    "decline": "Отклонить",
     "acceptPerson": "Принять запрос: {{name}}",
     "declinePerson": "Отклонить запрос: {{name}}",
     "withdrawPerson": "Отозвать запрос: {{name}}",

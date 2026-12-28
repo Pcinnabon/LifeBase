@@ -1004,7 +1004,7 @@
       inviting = r("Пригласить в LifeBase", "Invite to LifeBase"),
       yes = is("accepted"),
       gone = is("accepted", "declined"),
-      wait = (name, nick, n) => j("memberWaiting", name, nick, n, waits, back);
+      wait = (name, nick, n, status = waits) => j("memberWaiting", name, nick, n, status, back);
     const people = (title, ...rows) => j("panel", head(title) + rows.join(""));
     body =
       (gone
@@ -1026,7 +1026,7 @@
       ) +
       people(
         r("Ждут ответа", "Waiting for an answer"),
-        wait(owen, "@oleg_petrov", 6),
+        wait(owen, "@oleg_petrov", 6, ""),
       );
     // Declined: the request is simply not there any more, and nobody says why.
     if (is("gone"))

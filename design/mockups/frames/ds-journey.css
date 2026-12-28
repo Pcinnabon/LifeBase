@@ -535,24 +535,6 @@
   padding: 0 14px;
   font-size: 15px;
 }
-/* A person who asks to be friends, on Today: two answers of one width on a phone. */
-.jr-asks > div:last-child {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.jr-asks button {
-  width: auto;
-  height: 44px;
-  min-height: 44px;
-  padding: 0 14px;
-  font-size: 15px;
-}
-@media (min-width: 768px) {
-  .jr-asks > div:last-child {
-    display: flex;
-  }
-}
 .jr-split,
 .jr-editor {
   display: grid;

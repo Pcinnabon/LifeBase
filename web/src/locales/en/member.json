@@ -165,7 +165,6 @@
     "sent": "Waiting for an answer",
     "waiting": "Waiting",
     "accept": "Accept",
-    "decline": "Decline",
     "acceptPerson": "Accept the request: {{name}}",
     "declinePerson": "Decline the request: {{name}}",
     "withdrawPerson": "Take the request back: {{name}}",

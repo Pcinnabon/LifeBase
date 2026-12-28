@@ -21,7 +21,7 @@ export function HomeFriends() {
           key={person.id}
           person={person}
           state={FriendState.received}
-          alone
+          detail={t('friends.wants')}
         />
       ) : (
         <RowLink
