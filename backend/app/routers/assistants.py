@@ -2,7 +2,6 @@
 of them did, disconnecting. For the member only: an assistant cannot reach any of it."""
 
 import uuid
-from datetime import timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
@@ -38,12 +37,6 @@ Responses = dict[int | str, dict[str, Any]]
 
 NOT_FOUND: Responses = {
     404: {"model": ErrorResponse, "description": "No such connection of yours (code: not_found)"}
-}
-LIMIT: Responses = {
-    409: {
-        "model": ErrorResponse,
-        "description": "As many assistants as allowed (code: assistant_limit_reached)",
-    }
 }
 BAD_REQUEST: Responses = {
     400: {
@@ -85,7 +78,7 @@ def _own(db: Session, user: CurrentUser, connection_id: uuid.UUID) -> AssistantC
 def list_mine(
     user: CurrentUser, page: Pagination, db: Db, settings: CurrentSettings
 ) -> AssistantConnectionPage:
-    """The assistants you have connected, newest first."""
+    """The assistant you have connected: one at most."""
     rows, total = connections.list_connections(db, user, limit=page.limit, offset=page.offset)
     return AssistantConnectionPage(
         address=sign_in.mcp_address(settings),
@@ -101,24 +94,14 @@ def list_mine(
     response_model=AssistantKeyCreated,
     status_code=201,
     operation_id="create_assistant_key",
-    responses=LIMIT,
 )
 def create_key(
     body: AssistantKeyCreate, user: CurrentUser, db: Db, settings: CurrentSettings
 ) -> AssistantKeyCreated:
     """Make a key for an assistant that cannot sign in by a link. The key and the text with it
-    are in this answer only."""
-    try:
-        connection, key = connections.create_key(
-            db,
-            user,
-            name=body.name,
-            permissions=body.permissions,
-            lifetime=timedelta(days=body.days),
-            most=settings.max_assistant_connections,
-        )
-    except connections.ConnectionLimitError:
-        raise ApiError(409, ErrorCode.ASSISTANT_LIMIT_REACHED) from None
+    are in this answer only. It works for 90 days. A member has one assistant at a time: the
+    one connected before is disconnected."""
+    connection, key = connections.create_key(db, user, name=body.name, permissions=body.permissions)
     db.commit()
     return AssistantKeyCreated(
         connection=_connection(connection), key=key, text=key_text(user.locale, settings, key)
@@ -132,8 +115,10 @@ def create_key(
     responses=NOT_FOUND,
 )
 def disconnect(connection_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
-    """Disconnect an assistant: its next request is refused. What it has added stays."""
-    db.delete(_own(db, user, connection_id))
+    """Disconnect an assistant: its next request is refused. What it has added stays. One you
+    have just agreed to and that has not come yet is refused too."""
+    _own(db, user, connection_id)
+    connections.end_all(db, user.id)
     db.commit()
     return Response(status_code=204)
 
@@ -192,18 +177,16 @@ def check_request(
     "/requests",
     response_model=AssistantRequestAnswered,
     operation_id="answer_assistant_request",
-    responses={**BAD_REQUEST, **LIMIT},
+    responses=BAD_REQUEST,
 )
 def answer_request(
     body: AssistantRequestAnswer, user: CurrentUser, db: Db, settings: CurrentSettings
 ) -> AssistantRequestAnswered:
-    """Say yes, with the permissions you choose, or no. The website then sends you to `url`."""
+    """Say yes, with the permissions you choose, or no. The website then sends you to `url`.
+    When the assistant comes for its token, it takes the place of the one connected before."""
     asked = _asked(body, settings)
     if not body.permissions:
         return AssistantRequestAnswered(url=sign_in.refuse(asked, settings))
-    try:
-        url = sign_in.allow(db, user, asked, body.permissions, settings)
-    except connections.ConnectionLimitError:
-        raise ApiError(409, ErrorCode.ASSISTANT_LIMIT_REACHED) from None
+    url = sign_in.allow(db, user, asked, body.permissions, settings)
     db.commit()
     return AssistantRequestAnswered(url=url)

@@ -96,11 +96,17 @@ class Settings(BaseSettings):
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
     max_open_app_invites: int = Field(default=5, ge=1)
-    # Assistants one member may have connected at a time.
-    max_assistant_connections: int = Field(default=10, ge=1)
-    # Where an assistant may send a member back after they connect it by a link: host names
-    # with a comma between them. Programs on the member's own computer need no entry.
-    assistant_return_hosts: str = "claude.ai,claude.com,chatgpt.com"
+    # Where an assistant may send a member back after they connect it by a link: addresses
+    # without https:// and with a comma between them, a star at the end is any one name.
+    # Programs on the member's own computer need no entry.
+    assistant_return_addresses: str = (
+        "claude.ai/api/mcp/auth_callback,claude.com/api/mcp/auth_callback,"
+        "chatgpt.com/connector/oauth/*,chatgpt.com/connector_platform_oauth_redirect,"
+        # Google serves many programs from this host: only the ones a person has added to
+        # their own Gemini begin like this.
+        "oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-*,"
+        "oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-*"
+    )
     # How often one member may invite the same person to watchlists within 7 days.
     max_invitations_per_person: int = Field(default=3, ge=1)
     # How long an invite link works and an invitation waits for an answer.

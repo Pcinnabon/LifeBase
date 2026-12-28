@@ -189,15 +189,13 @@ class ErrorCode(StrEnum):
     # The member has added this receipt before.
     RECEIPT_EXISTS = "receipt_exists"
 
-    # As many statements wait for an assistant as allowed.
-    EXPENSE_WAITING_LIMIT_REACHED = "expense_waiting_limit_reached"
+    # A statement sent as data does not agree with itself: `details` says where.
+    EXPENSE_STATEMENT_WRONG = "expense_statement_wrong"
 
     # Assistants.
     # The connection of this assistant does not allow it: the member chose so, or it is
     # not for assistants at all.
     ASSISTANT_NOT_ALLOWED = "assistant_not_allowed"
-    # The member has as many assistants connected as allowed.
-    ASSISTANT_LIMIT_REACHED = "assistant_limit_reached"
     # A request to connect that is not in order: an unknown address to return to, no code
     # challenge, a permission that does not exist.
     ASSISTANT_REQUEST_INVALID = "assistant_request_invalid"
@@ -233,6 +231,9 @@ class ErrorDetail(BaseModel):
     loc: list[str | int]
     # Machine-readable problem type, for example "missing" or "string_too_short".
     type: str
+    # For a program that corrects its request: what it should have been, and what came.
+    expected: str | None = None
+    actual: str | None = None
 
 
 class ErrorBody(BaseModel):

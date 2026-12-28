@@ -1,13 +1,16 @@
 """The log of what connected assistants change, for the member to look through.
 
 Every request of an assistant that changes data leaves the operation and how it ended,
-refused ones too. What was in the request is never kept: the member sees it in the section.
+refused ones too. Only a request with a mistake in it leaves nothing: it changed nothing, and
+the assistant sends it again corrected. What was in the request is never kept: the member sees
+it in the section.
 """
 
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.exc import IntegrityError
 
 from app.core.db import get_session_factory
 from app.models import AssistantAction
@@ -24,7 +27,11 @@ def _write(caller: Caller, operation: str, status_code: int) -> None:
                 status_code=status_code,
             )
         )
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:
+            # Disconnected in the meantime, and its log has gone with it.
+            session.rollback()
 
 
 def register_assistant_log(app: FastAPI) -> None:
@@ -35,6 +42,11 @@ def register_assistant_log(app: FastAPI) -> None:
         response = await call_next(request)
         caller = getattr(request.state, "assistant", None)
         operation = getattr(request.scope.get("route"), "operation_id", None)
-        if isinstance(caller, Caller) and operation and is_change(operation):
+        if (
+            isinstance(caller, Caller)
+            and operation
+            and is_change(operation)
+            and response.status_code != 422
+        ):
             await run_in_threadpool(_write, caller, operation, response.status_code)
         return response

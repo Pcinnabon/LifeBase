@@ -14,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { NEW_BANK, UPLOADS } from './addresses'
-import { WaitingStatements } from './HandOver'
 import { PickTitle } from './PickTitle'
 import { StatementRows } from './StatementRows'
 import { useRefreshExpenses } from './useRefreshExpenses'
@@ -107,7 +106,6 @@ export function UploadForm({
           ) : null}
         </Block>
       </div>
-      <WaitingStatements />
       {statements.length > 0 ? (
         <Block
           rows

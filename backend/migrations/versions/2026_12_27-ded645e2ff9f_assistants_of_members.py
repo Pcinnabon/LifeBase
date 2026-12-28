@@ -74,34 +74,6 @@ def upgrade() -> None:
         )
 
     op.create_table(
-        "expense_waiting_statements",
-        sa.Column("user_id", sa.Uuid(), nullable=False),
-        sa.Column("name", sa.String(length=200), nullable=False),
-        sa.Column("bank", sa.String(length=40), nullable=True),
-        sa.Column("data", sa.LargeBinary(), nullable=False),
-        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("id", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["user_id"],
-            ["users.id"],
-            name=op.f("fk_expense_waiting_statements_user_id_users"),
-            ondelete="CASCADE",
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_expense_waiting_statements")),
-    )
-    with op.batch_alter_table("expense_waiting_statements", schema=None) as batch_op:
-        batch_op.create_index(
-            batch_op.f("ix_expense_waiting_statements_expires_at"), ["expires_at"], unique=False
-        )
-        batch_op.create_index(
-            "ix_expense_waiting_statements_user_id_expires_at",
-            ["user_id", "expires_at"],
-            unique=False,
-        )
-
-    op.create_table(
         "assistant_actions",
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("connection_id", sa.Uuid(), nullable=False),
@@ -142,11 +114,6 @@ def downgrade() -> None:
         batch_op.drop_index("ix_assistant_actions_connection_id_created_at")
 
     op.drop_table("assistant_actions")
-    with op.batch_alter_table("expense_waiting_statements", schema=None) as batch_op:
-        batch_op.drop_index("ix_expense_waiting_statements_user_id_expires_at")
-        batch_op.drop_index(batch_op.f("ix_expense_waiting_statements_expires_at"))
-
-    op.drop_table("expense_waiting_statements")
     with op.batch_alter_table("assistant_connections", schema=None) as batch_op:
         batch_op.drop_index(batch_op.f("ix_assistant_connections_user_id"))
         batch_op.drop_index(batch_op.f("ix_assistant_connections_previous_refresh_token_hash"))

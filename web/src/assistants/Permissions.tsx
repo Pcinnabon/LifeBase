@@ -17,7 +17,11 @@ export function PermissionRows({
   const { t } = useTranslation('assistants')
   const id = useId()
   return (
-    <div role="group" aria-label={t('may.title')} className="grid">
+    <div
+      role="group"
+      aria-label={t('may.title')}
+      className="grid divide-y divide-(--outline-variant)"
+    >
       {PERMISSIONS.filter((one) => offered.includes(one)).map((one) => {
         const word = WORDS[one]
         const isReading = one === 'expenses:read'

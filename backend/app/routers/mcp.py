@@ -252,7 +252,7 @@ async def register(request: Request, settings: CurrentSettings) -> JSONResponse:
         return _refused("invalid_client_metadata")
     addresses, name = body.get("redirect_uris"), body.get("client_name")
     try:
-        client_id = sign_in.register(
+        client_id, taken = sign_in.register(
             settings,
             settings.secret_key,
             name if isinstance(name, str) else None,
@@ -264,7 +264,7 @@ async def register(request: Request, settings: CurrentSettings) -> JSONResponse:
         {
             "client_id": client_id,
             "client_name": name,
-            "redirect_uris": addresses,
+            "redirect_uris": taken,
             "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],
             "token_endpoint_auth_method": "none",
@@ -285,10 +285,10 @@ async def token(
         return _refused("invalid_target")
     ways = {"authorization_code": sign_in.exchange, "refresh_token": sign_in.refresh}
     way = ways.get(form.get("grant_type", ""))
-    if way is None:
+    if way is None or settings.secret_key is None:
         return _refused("unsupported_grant_type")
     try:
-        tokens = await run_in_threadpool(way, db, form)
+        tokens = await run_in_threadpool(way, db, form, settings.secret_key)
     except sign_in.RequestError as error:
         # Keeps the end of a connection whose old token somebody has used again.
         db.commit()

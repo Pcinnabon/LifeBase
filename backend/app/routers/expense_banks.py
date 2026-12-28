@@ -84,8 +84,20 @@ def get_my_bank_request(user: CurrentUser) -> ExpenseBankRequest:
     return ExpenseBankRequest(text=banks.bank_request(user))
 
 
-async def check_template(template: str, data: bytes) -> ExpenseBankCheck:
-    """What the template finds in the statement; nothing is stored."""
+@router.post(
+    "/check",
+    response_model=ExpenseBankCheck,
+    operation_id="check_expense_bank",
+    dependencies=[Depends(limit_statements)],
+    responses=FILE_RESPONSES,
+)
+async def check_my_bank(
+    file: UploadFile,
+    template: Annotated[str, Form(max_length=MAX_TEMPLATE_LENGTH)],
+    user: CurrentUser,
+) -> ExpenseBankCheck:
+    """Try an assistant's template on a statement without storing either: what the section
+    would read, whether it agrees with the bank's own totals, or what is wrong."""
     try:
         read = banks.read_template(template)
     except UnreadableError as error:
@@ -94,6 +106,7 @@ async def check_template(template: str, data: bytes) -> ExpenseBankCheck:
         return ExpenseBankCheck(problem=ExpenseBankProblem.FOREIGN)
     except banks.InvalidError as error:
         return ExpenseBankCheck(problem=ExpenseBankProblem.INVALID, mistakes=error.mistakes)
+    data = await read_file(file)
     try:
         tried = await run_in_threadpool(banks.try_template, read, data)
     except StatementError as error:
@@ -126,23 +139,6 @@ async def check_template(template: str, data: bytes) -> ExpenseBankCheck:
         gap_minor=parsed.gap_minor,
         seen=tried.seen,
     )
-
-
-@router.post(
-    "/check",
-    response_model=ExpenseBankCheck,
-    operation_id="check_expense_bank",
-    dependencies=[Depends(limit_statements)],
-    responses=FILE_RESPONSES,
-)
-async def check_my_bank(
-    file: UploadFile,
-    template: Annotated[str, Form(max_length=MAX_TEMPLATE_LENGTH)],
-    user: CurrentUser,
-) -> ExpenseBankCheck:
-    """Try an assistant's template on a statement without storing either: what the section
-    would read, whether it agrees with the bank's own totals, or what is wrong."""
-    return await check_template(template, await read_file(file))
 
 
 @router.post(

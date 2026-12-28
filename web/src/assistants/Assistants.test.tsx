@@ -30,29 +30,34 @@ const page = (items: unknown[]) => ({
   offset: 0,
 })
 
+/** The latest first: receipts, a refused change nobody has a name for, and old answers. */
+const ACTIONS = Array.from({ length: 25 }, (_, index) => ({
+  id: `a${index}`,
+  created_at: new Date(Date.UTC(2026, 11, 20, 10) - index * 3_600_000)
+    .toISOString()
+    .replace('.000', ''),
+  operation:
+    ['add_expense_receipts', 'something_new'][index] ??
+    'answer_expense_question',
+  status_code: index === 1 ? 403 : 200,
+}))
+
 function fakeAssistants(
   connections: AssistantConnectionResponse[] = [],
+  actions: typeof ACTIONS = ACTIONS,
 ): FakeRoutes {
   let mine = connections
   return ({ method, path, body }) => {
     if (path.includes('/actions')) {
-      return json(
-        200,
-        page([
-          {
-            id: 'a1',
-            created_at: '2026-12-20T10:00:00Z',
-            operation: 'add_expense_receipts',
-            status_code: 201,
-          },
-          {
-            id: 'a2',
-            created_at: '2026-12-20T09:00:00Z',
-            operation: 'something_new',
-            status_code: 403,
-          },
-        ]),
-      )
+      const { searchParams } = new URL(path, 'http://localhost')
+      const offset = Number(searchParams.get('offset') ?? 0)
+      const limit = Number(searchParams.get('limit'))
+      return json(200, {
+        items: actions.slice(offset, offset + limit),
+        total: actions.length,
+        limit,
+        offset,
+      })
     }
     if (path.startsWith('/api/v1/assistant/connections')) {
       if (method === 'GET')
@@ -64,10 +69,12 @@ function fakeAssistants(
       const connection = {
         ...claude,
         id: 'two',
-        name: 'Claude Code',
+        name: 'My program',
         kind: 'key' as const,
+        last_used_at: null,
       }
-      mine = [...mine, connection]
+      // One at a time.
+      mine = [connection]
       return json(201, {
         connection,
         key: 'lbk_made-up',
@@ -106,60 +113,192 @@ function open(
   return { calls, events, copied, ...renderRoute(path) }
 }
 
-describe('connected assistants in the profile', () => {
-  it('gives the address and makes a key that is shown once', async () => {
-    const { events, copied, calls } = open('/profile')
+describe('the assistant in the profile', () => {
+  it('gives the address and names the assistants that fit', async () => {
+    const { events, copied } = open('/profile')
     await events.click(
-      await screen.findByRole('link', { name: 'AI assistants' }),
+      await screen.findByRole('link', { name: 'AI assistant' }),
     )
-    expect(await screen.findByText('None yet')).toBeInTheDocument()
-    await events.click(screen.getByRole('button', { name: 'Copy address' }))
+    await events.click(
+      await screen.findByRole('button', { name: 'Copy address' }),
+    )
     expect(copied).toEqual([ADDRESS])
+    expect(
+      screen.getByText(/ChatGPT, Gemini and Claude work now/),
+    ).toBeInTheDocument()
+  })
 
-    await events.click(screen.getByRole('button', { name: 'Create key' }))
+  it('makes a key that is shown once and allows everything by default', async () => {
+    const { events, copied, calls } = open(
+      '/profile/assistants',
+      fakeAssistants([], []),
+    )
+    await events.click(
+      await screen.findByRole('button', { name: 'Create key' }),
+    )
     const sheet = within(await screen.findByRole('dialog', { name: 'New key' }))
-    expect(sheet.getByRole('button', { name: 'Create' })).toBeDisabled()
-    // Deleting is off until the member turns it on; reading cannot be turned off.
-    expect(sheet.getByRole('switch', { name: /Delete/ })).not.toBeChecked()
+    const create = sheet.getByRole('button', { name: 'Create key' })
+    expect(create).toBeDisabled()
+    expect(sheet.getByRole('switch', { name: /Delete/ })).toBeChecked()
+    // Reading is what a connection is for.
     expect(sheet.getByRole('switch', { name: /See/ })).toBeDisabled()
-    await events.type(sheet.getByLabelText('Name'), 'Claude Code')
-    await events.click(sheet.getByRole('switch', { name: /Delete/ }))
-    await events.click(sheet.getByRole('button', { name: '30 days' }))
-    await events.click(sheet.getByRole('button', { name: 'Create' }))
+    await events.type(sheet.getByLabelText('Name'), 'My program')
+    await events.click(sheet.getByRole('switch', { name: /Add/ }))
+    await events.click(create)
 
     await screen.findByRole('dialog', { name: 'Instructions are ready' })
     expect(calls.find(({ method }) => method === 'POST')?.body).toEqual({
-      name: 'Claude Code',
-      days: 30,
-      permissions: ['expenses:read', 'expenses:write', 'expenses:delete'],
+      name: 'My program',
+      permissions: ['expenses:read', 'expenses:delete'],
     })
+    expect(document.body).not.toHaveTextContent('lbk_made-up')
     await events.click(
       screen.getByRole('button', { name: 'Copy instructions' }),
     )
     expect(copied.at(-1)).toContain('lbk_made-up')
     await events.click(screen.getByRole('button', { name: 'Done' }))
     expect(
-      await screen.findByRole('button', { name: /Claude Code/ }),
+      await screen.findByRole('heading', { name: 'My program' }),
     ).toBeInTheDocument()
-    expect(document.body).not.toHaveTextContent('lbk_made-up')
+    expect(screen.getByText(/^Until /)).toBeInTheDocument()
+    expect(screen.getByText('Not yet')).toBeInTheDocument()
+    expect(screen.getByText(/Done\. Write to it/)).toBeInTheDocument()
   })
 
-  it('shows what an assistant did and disconnects it', async () => {
+  it('shows the text when the browser does not copy', async () => {
+    const { events } = open('/profile/assistants')
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error())
+    await events.click(
+      await screen.findByRole('button', { name: 'Create key' }),
+    )
+    await events.type(await screen.findByLabelText('Name'), 'My program')
+    await events.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Create key',
+      }),
+    )
+    await events.click(
+      await screen.findByRole('button', { name: 'Copy instructions' }),
+    )
+    expect(
+      await screen.findByLabelText('Instructions with the key'),
+    ).toHaveValue('Instructions with lbk_made-up')
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t copy')
+  })
+
+  it('keeps the form when the key was not made', async () => {
+    const routes = fakeAssistants()
+    const { events } = open('/profile/assistants', (request) =>
+      request.method === 'POST'
+        ? json(500, { error: { code: 'internal_error' } })
+        : routes(request),
+    )
+    await events.click(
+      await screen.findByRole('button', { name: 'Create key' }),
+    )
+    await events.type(await screen.findByLabelText('Name'), 'My program')
+    await events.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Create key',
+      }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The key wasn’t created',
+    )
+    expect(screen.getByLabelText('Name')).toHaveValue('My program')
+  })
+
+  it('shows what the assistant did, all of it on demand', async () => {
+    const { events } = open('/profile/assistants', fakeAssistants([claude]))
+    expect(
+      await screen.findByRole('heading', { name: 'Claude' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Added receipts')).toBeInTheDocument()
+    expect(screen.getByText('Another change · failed')).toBeInTheDocument()
+    expect(screen.getAllByText('Answered a question')).toHaveLength(1)
+    expect(screen.getByText('See, add')).toBeInTheDocument()
+
+    await events.click(screen.getByRole('button', { name: 'Show all · 25' }))
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'What it has changed' }),
+    )
+    await waitFor(() =>
+      expect(sheet.getAllByText('Answered a question')).toHaveLength(18),
+    )
+    await events.click(sheet.getByRole('button', { name: 'Show more' }))
+    await waitFor(() =>
+      expect(sheet.getAllByText('Answered a question')).toHaveLength(23),
+    )
+    expect(sheet.queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
+  it('warns that a new one takes the place of the former', async () => {
+    const { events } = open('/profile/assistants', fakeAssistants([claude]))
+    const another = await screen.findByRole('button', {
+      name: 'Connect another one',
+    })
+    expect(another).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Copy address' })).toBeNull()
+    await events.click(another)
+    expect(
+      screen.getByText(/A new one replaces Claude, which loses access/),
+    ).toBeInTheDocument()
+    await events.click(screen.getByRole('button', { name: 'Create key' }))
+    expect(
+      await screen.findByText(/Claude is connected now/),
+    ).toBeInTheDocument()
+    await events.type(screen.getByLabelText('Name'), 'My program')
+    await events.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Create key',
+      }),
+    )
+    await events.click(await screen.findByRole('button', { name: 'Done' }))
+    expect(
+      await screen.findByRole('heading', { name: 'My program' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Claude' })).toBeNull()
+  })
+
+  it('disconnects it after a question', async () => {
     const { events, calls } = open(
       '/profile/assistants',
       fakeAssistants([claude]),
     )
-    await events.click(await screen.findByRole('button', { name: /Claude/ }))
-    const sheet = within(await screen.findByRole('dialog', { name: 'Claude' }))
-    expect(await sheet.findByText('Added receipts')).toBeInTheDocument()
-    expect(sheet.getByText('Another change')).toBeInTheDocument()
-    expect(sheet.getByText('failed')).toBeInTheDocument()
-    await events.click(sheet.getByRole('button', { name: 'Disconnect' }))
+    await events.click(
+      await screen.findByRole('button', { name: 'Disconnect' }),
+    )
     const question = within(await screen.findByRole('alertdialog'))
+    expect(question.getByText('Disconnect Claude?')).toBeInTheDocument()
     await events.click(question.getByRole('button', { name: 'Disconnect' }))
-    expect(await screen.findByText('None yet')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Assistant disconnected'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Create key' }),
+    ).toBeInTheDocument()
     expect(calls.some(({ method }) => method === 'DELETE')).toBe(true)
   })
+
+  it('tries again when the page did not load', async () => {
+    let isDown = true
+    const routes = fakeAssistants()
+    const { events } = open('/profile/assistants', (request) =>
+      isDown && request.path.startsWith('/api/v1/assistant')
+        ? json(503, { error: { code: 'internal_error' } })
+        : routes(request),
+    )
+    const retry = await screen.findByRole(
+      'button',
+      { name: 'Try again' },
+      { timeout: 10_000 },
+    )
+    isDown = false
+    await events.click(retry)
+    expect(
+      await screen.findByRole('button', { name: 'Create key' }),
+    ).toBeInTheDocument()
+  }, 15_000)
 })
 
 describe('a request of an assistant', () => {
@@ -173,7 +312,10 @@ describe('a request of an assistant', () => {
       await screen.findByRole('heading', { name: 'Connect Claude?' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/go back to claude\.ai/)).toBeInTheDocument()
+    expect(screen.queryByText(/is connected now/)).toBeNull()
+    expect(screen.getByRole('switch', { name: /Delete/ })).toBeChecked()
     await events.click(screen.getByRole('switch', { name: /Add/ }))
+    await events.click(screen.getByRole('switch', { name: /Delete/ }))
     await events.click(screen.getByRole('button', { name: 'Connect' }))
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith(
@@ -184,6 +326,13 @@ describe('a request of an assistant', () => {
       params: { client_id: 'made-up', state: 'x' },
       permissions: ['expenses:read'],
     })
+  })
+
+  it('names the assistant whose place it takes', async () => {
+    open(REQUEST, fakeAssistants([{ ...claude, name: 'Former' }]))
+    expect(
+      await screen.findByText(/Former is connected now\. It loses access/),
+    ).toBeInTheDocument()
   })
 
   it('says no', async () => {
@@ -217,6 +366,40 @@ describe('a request of an assistant', () => {
       await screen.findByRole('heading', { name: 'Connect Claude?' }),
     ).toBeInTheDocument()
     await waitFor(() => expect(waitingRequest()).toBeNull())
+  })
+
+  it.each(['check', 'answer'])(
+    'asks to sign in again when the session has ended before the %s',
+    async (step) => {
+      const routes = fakeAssistants()
+      const { events } = open(REQUEST, (request) => {
+        const isStep = request.path.endsWith(
+          step === 'check' ? '/requests/check' : '/assistant/requests',
+        )
+        if (!isStep) return routes(request)
+        // From now on the server knows nobody.
+        void fetch('/api/v1/auth/logout')
+        return json(401, { error: { code: 'not_authenticated' } })
+      })
+      if (step === 'answer') {
+        await events.click(
+          await screen.findByRole('button', { name: 'Connect' }),
+        )
+      }
+      expect(
+        await screen.findByRole('link', { name: 'Sign in with Google' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Can’t be connected')).toBeNull()
+      expect(waitingRequest()).toBe(REQUEST)
+    },
+  )
+
+  it('waits for the first run of a new member', async () => {
+    open(REQUEST, fakeAssistants(), demoUser({ onboarding_completed_at: null }))
+    await waitFor(() => expect(waitingRequest()).toBe(REQUEST))
+    expect(
+      screen.queryByRole('heading', { name: 'Connect Claude?' }),
+    ).toBeNull()
   })
 
   it('forgets an old request', () => {

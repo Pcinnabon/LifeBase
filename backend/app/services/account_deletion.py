@@ -18,6 +18,7 @@ from app.core.storage import FileStorage
 from app.models import User
 from app.models.common import utc_now
 from app.models.user import normalize_email
+from app.services.assistants.connections import end_all
 from app.services.auth_sessions import revoke_user_sessions
 from app.services.avatars import remove_uploaded_avatar
 from app.services.feedback import remove_photos_of
@@ -36,7 +37,8 @@ class DeletionDueError(Exception):
 def request_deletion(
     session: Session, user: User, *, confirm_email: str, grace_days: int
 ) -> datetime:
-    """Schedule the deletion and sign the user out everywhere. Returns the deletion time.
+    """Schedule the deletion and sign the user out everywhere, their assistant included.
+    Returns the deletion time.
 
     Asking again keeps the first date: the grace period is a promise to the user.
     """
@@ -45,6 +47,7 @@ def request_deletion(
     if user.deletion_scheduled_at is None:
         user.deletion_scheduled_at = utc_now() + timedelta(days=grace_days)
     revoke_user_sessions(session, user.id)
+    end_all(session, user.id)
     session.flush()
     return user.deletion_scheduled_at
 

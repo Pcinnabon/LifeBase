@@ -23,7 +23,6 @@ from app.models.expense import (
     ExpenseSource,
     ExpenseStatement,
     ExpenseTransaction,
-    ExpenseWaitingStatement,
 )
 from app.models.feedback import FeedbackKind, FeedbackMessage
 from app.models.household import Household, HouseholdInvite, HouseholdMember
@@ -118,7 +117,6 @@ __all__ = [
     "ExpenseSource",
     "ExpenseStatement",
     "ExpenseTransaction",
-    "ExpenseWaitingStatement",
     "Genre",
     "Household",
     "HouseholdInvite",

@@ -7,8 +7,9 @@ secret the assistant made for this one time (PKCE, S256).
 
 - **No table of clients.** An assistant registers before it signs in (RFC 7591), and its
   client ID is its own description signed by the server. Registering gives nothing by itself.
-- **Only known addresses to return to** (`ASSISTANT_RETURN_HOSTS`) and programs on the
+- **Only known addresses to return to** (`ASSISTANT_RETURN_ADDRESSES`) and programs on the
   member's computer: nobody can bring a member here and take the code to a site of theirs.
+  They are whole addresses and not hosts: a host can have pages that send a visitor on.
 
 Functions do not commit.
 """
@@ -34,10 +35,10 @@ from app.models.assistant import CONNECTION_NAME_MAX_LENGTH
 from app.models.common import utc_now
 from app.services.assistants.connections import (
     ACCESS_PREFIX,
-    check_room,
     hash_secret,
     new_secret,
     scope_of,
+    take_the_place,
 )
 
 MCP_PATH = "/mcp"
@@ -49,11 +50,14 @@ CODE_TTL = timedelta(minutes=5)
 ACCESS_TTL = timedelta(hours=1)
 # A link that is used goes on; one that is forgotten ends.
 LINK_TTL = timedelta(days=60)
-# An assistant that did not get our answer sends the old token once more at once.
+# An assistant that did not get our answer sends the old token once more at once, and one
+# that works on several things renews it from all of them at the same moment.
 REPEAT_GRACE = timedelta(minutes=1)
 _CLIENT_AUDIENCE = "lifebase-assistant-client"
 _ALGORITHM = "HS256"
 _CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{43}$")
+# What may stand for the star of a known address: one plain name, no dots and no slashes.
+_NAME = re.compile(r"[A-Za-z0-9_-]+")
 _LOOPBACK = ("localhost", "127.0.0.1", "::1")
 MAX_RETURN_ADDRESSES = 10
 
@@ -118,26 +122,37 @@ def _is_known_address(address: str, settings: Settings) -> bool:
         parts = urlsplit(address)
     except ValueError:
         return False
-    hosts = {one.strip().lower() for one in settings.assistant_return_hosts.split(",")} - {""}
-    # The whole host: no port, no name before it ("claude.ai@example.com").
-    return _is_loopback(address) or (parts.scheme == "https" and parts.netloc.lower() in hosts)
+    if _is_loopback(address):
+        return True
+    if parts.scheme != "https" or parts.query:
+        return False
+    # The host without a port or a name before it ("claude.ai@example.com"), and the path.
+    given = parts.netloc.lower() + parts.path
+    for known in map(str.strip, settings.assistant_return_addresses.split(",")):
+        start, star, _ = known.partition("*")
+        if given == known or (
+            star and given.startswith(start) and _NAME.fullmatch(given[len(start) :])
+        ):
+            return True
+    return False
 
 
 def register(
     settings: Settings, secret_key: SecretStr, name: str | None, redirect_uris: Iterable[Any]
-) -> str:
-    """The client ID of an assistant: what it said about itself, signed."""
-    addresses = list(redirect_uris)
-    if not 0 < len(addresses) <= MAX_RETURN_ADDRESSES or not all(
-        isinstance(one, str) and _is_known_address(one, settings) for one in addresses
-    ):
+) -> tuple[str, list[str]]:
+    """The client ID of an assistant, which is what it said about itself, signed, and the
+    addresses it may return to. Some send the addresses of their tests too: only the known
+    ones are taken."""
+    given = list(redirect_uris)
+    addresses = [one for one in given if isinstance(one, str) and _is_known_address(one, settings)]
+    if not addresses or len(given) > MAX_RETURN_ADDRESSES:
         raise RequestError("invalid_redirect_uri")
     claims = {
         "name": (name or "").strip()[:CONNECTION_NAME_MAX_LENGTH],
         "uris": addresses,
         "aud": _CLIENT_AUDIENCE,
     }
-    return jwt.encode(claims, secret_key.get_secret_value(), _ALGORITHM)
+    return jwt.encode(claims, secret_key.get_secret_value(), _ALGORITHM), addresses
 
 
 def _client_of(client_id: str, secret_key: SecretStr) -> Client:
@@ -186,6 +201,9 @@ def read_request(params: Mapping[str, str], settings: Settings, secret_key: Secr
     known = {one.value: one for one in AssistantPermission}
     # Words of other services, such as "offline_access", are not ours to give.
     asked = {known[one] for one in params.get("scope", "").split() if one in known}
+    if asked:
+        # Comes with any other permission (`scope_of`), so the member has to see it.
+        asked.add(AssistantPermission.EXPENSES_READ)
     return Asked(
         client=client,
         client_id=client_id,
@@ -216,7 +234,6 @@ def allow(
     settings: Settings,
 ) -> str:
     """The address that takes the member back to the assistant, with the code in it."""
-    check_room(session, user, settings.max_assistant_connections)
     code = new_secret(CODE_PREFIX)
     given = {*permissions} & asked.permissions
     session.add(
@@ -240,7 +257,7 @@ def allow(
 # ---- Tokens ----
 
 
-def exchange(session: Session, form: Mapping[str, str]) -> Tokens:
+def exchange(session: Session, form: Mapping[str, str], secret_key: SecretStr) -> Tokens:
     """Tokens for a code. Whatever is wrong with it, the answer is the same."""
     now = utc_now()
     code = form.get("code", "")
@@ -257,6 +274,7 @@ def exchange(session: Session, form: Mapping[str, str]) -> Tokens:
         or not hmac.compare_digest(challenge, connection.code_challenge or "")
     ):
         raise RequestError("invalid_grant")
+    _check_member(session, connection)
     # One conditional statement: of two requests with one code only one gets tokens.
     taken = session.execute(
         update(AssistantConnection)
@@ -267,14 +285,18 @@ def exchange(session: Session, form: Mapping[str, str]) -> Tokens:
     if getattr(taken, "rowcount", 0) != 1:
         raise RequestError("invalid_grant")
     session.refresh(connection)
-    return _issue(session, connection)
+    tokens = _issue(session, connection, code, secret_key)
+    take_the_place(session, connection)
+    return tokens
 
 
-def refresh(session: Session, form: Mapping[str, str]) -> Tokens:
-    """New tokens for a refresh token, which stops working. One that was replaced a while ago
-    means that somebody has a copy: the connection ends (the caller commits that)."""
+def refresh(session: Session, form: Mapping[str, str], secret_key: SecretStr) -> Tokens:
+    """New tokens for a refresh token, which stops working. Sent again at once, it gets the
+    same new ones. One that was replaced a while ago means that somebody has a copy: the
+    connection ends (the caller commits that)."""
     now = utc_now()
-    token_hash = hash_secret(form.get("refresh_token", ""))
+    token = form.get("refresh_token", "")
+    token_hash = hash_secret(token)
     connection = session.scalars(
         select(AssistantConnection).where(AssistantConnection.refresh_token_hash == token_hash)
     ).one_or_none()
@@ -295,14 +317,36 @@ def refresh(session: Session, form: Mapping[str, str]) -> Tokens:
         form.get("client_id", "")
     ):
         raise RequestError("invalid_grant")
-    if not session.get_one(User, connection.user_id).is_active:
+    _check_member(session, connection)
+    if connection.previous_refresh_token_hash == token_hash:
+        return _tokens_after(token, connection, secret_key)
+    return _issue(session, connection, token, secret_key)
+
+
+def _check_member(session: Session, connection: AssistantConnection) -> None:
+    user = session.get_one(User, connection.user_id)
+    if not user.is_active or user.deletion_scheduled_at is not None:
         raise RequestError("invalid_grant")
-    return _issue(session, connection)
 
 
-def _issue(session: Session, connection: AssistantConnection) -> Tokens:
+def _tokens_after(used: str, connection: AssistantConnection, secret_key: SecretStr) -> Tokens:
+    """The tokens that follow a used code or token: the same ones every time, though only
+    their hashes are stored. So of two answers to one token neither spoils the other. Nobody
+    can work them out without the key of the server."""
+
+    def after(prefix: str) -> str:
+        said = f"assistant:{prefix}:{connection.id}:{used}"
+        digest = hmac.new(secret_key.get_secret_value().encode(), said.encode(), hashlib.sha256)
+        return prefix + base64.urlsafe_b64encode(digest.digest()).rstrip(b"=").decode()
+
+    return Tokens(after(ACCESS_PREFIX), after(REFRESH_PREFIX), connection.scope)
+
+
+def _issue(
+    session: Session, connection: AssistantConnection, used: str, secret_key: SecretStr
+) -> Tokens:
     now = utc_now()
-    tokens = Tokens(new_secret(ACCESS_PREFIX), new_secret(REFRESH_PREFIX), connection.scope)
+    tokens = _tokens_after(used, connection, secret_key)
     connection.token_hash = hash_secret(tokens.access)
     connection.token_expires_at = now + ACCESS_TTL
     connection.previous_refresh_token_hash = connection.refresh_token_hash

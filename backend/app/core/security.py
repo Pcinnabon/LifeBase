@@ -101,10 +101,8 @@ ALLOWED_WHILE_DELETION_PENDING = frozenset(
 def assistant_caller(db: Session, settings: Settings, token: str) -> assistants.Caller:
     """The assistant a token belongs to. Counts the request and commits. What it may do is
     checked apart (`check_assistant`)."""
-    if settings.secret_key is None:
-        raise ApiError(401, ErrorCode.NOT_AUTHENTICATED)
     try:
-        caller = assistants.authenticate(db, token, settings.secret_key)
+        caller = assistants.authenticate(db, token)
     except assistants.UnknownAssistantError:
         raise ApiError(401, ErrorCode.NOT_AUTHENTICATED) from None
     try:

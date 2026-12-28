@@ -15,8 +15,6 @@ ConnectionName = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1, max_length=CONNECTION_NAME_MAX_LENGTH),
 ]
 Permissions = Annotated[set[AssistantPermission], Field(min_length=1)]
-# A year at most: a key nobody remembers must end by itself.
-KeyDays = Annotated[int, Field(ge=1, le=365)]
 
 
 class AssistantConnectionResponse(BaseModel):
@@ -41,7 +39,6 @@ class AssistantKeyCreate(BaseModel):
 
     name: ConnectionName
     permissions: Permissions
-    days: KeyDays = 90
 
 
 class AssistantKeyCreated(BaseModel):

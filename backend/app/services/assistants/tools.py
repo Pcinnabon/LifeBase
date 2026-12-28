@@ -3,8 +3,8 @@
 A tool is a thin cover over one operation of the API: its schema is built from the OpenAPI
 schema of that operation, and a call becomes a request to it with the assistant's own token.
 So a tool can never do more than the API allows this connection, and it cannot fall behind.
-Two tools have code of their own: `send_statement` (a file does not fit into a tool) and
-`delete` (it shows first what would be gone).
+Two tools have code of their own, `delete` and `merge_products`: they show first what would
+be gone.
 
 To give assistants a new operation: add it to `access.OPERATIONS` and to `TOOLS`.
 """
@@ -23,8 +23,8 @@ from fastapi import FastAPI
 
 from app.core.config import Settings
 from app.models import AssistantPermission
-from app.services.assistants.access import DELETE, OPERATIONS, WRITE
-from app.services.assistants.connections import Caller, issue_upload_pass
+from app.services.assistants.access import DELETE, OPERATIONS
+from app.services.assistants.connections import CONFIRMED, Caller
 from app.services.assistants.guide import full_guide
 
 # A preview of what a deletion takes away is good for this long.
@@ -146,60 +146,26 @@ TOOLS: tuple[Tool, ...] = (
         "Add a fiscal receipt by the link in its QR code. Better than a photo when there is "
         "one: every product is exact.",
     ),
-    Tool(
-        "send_statement",
-        "Step 1 of adding a bank statement: a ready command that sends the PDF from your "
-        "shell. The member's file goes to their LifeBase and waits there for a day. Without a "
-        "shell that reaches LifeBase, ask the member to send the file on the website.",
-        permission=WRITE,
-        schema={"type": "object", "properties": {}, "additionalProperties": False},
-    ),
-    _tool(
-        "list_waiting_statements",
-        "list_expense_waiting_statements",
-        "Statements that were sent and wait to be added.",
-    ),
     _tool(
         "add_statement",
-        "add_expense_waiting_statement",
-        "Step 2: add a waiting statement. `partly` means that something could not be read and "
-        "nothing was added: `lines`, `gap_minor` and `request` say what is missing.",
+        "add_expense_statement",
+        "Add a bank statement you have read yourself: every operation as data, never the "
+        "file. The operations are checked against the totals the bank printed. With a mistake "
+        "nothing is added and `details` says what to correct: correct it and send the whole "
+        "statement again. Read `read_guide` before the first one.",
     ),
     _tool(
-        "read_statement_text",
-        "read_expense_waiting_statement",
-        "The words of a waiting statement, in parts, to find what is missing.",
+        "list_banks",
+        "list_expense_banks",
+        "Banks the member's website knows, with the ids that `add_statement` takes. The "
+        "statement of any other bank is added by the bank's name.",
     ),
     _tool(
-        "check_statement_answer",
-        "check_expense_waiting_statement",
-        "Step 3, after `partly`: try the operations you have found. Only those the file "
-        "itself confirms count. Then call `add_statement` with the same `answer`.",
+        "list_statements",
+        "list_expense_statements",
+        "Statements added before: the name and the last digits of every card, and the days "
+        "they are for.",
     ),
-    _tool("list_banks", "list_expense_banks", "Banks whose statements can be read."),
-    _tool(
-        "get_bank_format",
-        "get_expense_bank_request",
-        "How to describe the statement of a bank that is not in the list.",
-    ),
-    _tool(
-        "check_bank",
-        "check_expense_waiting_bank",
-        "Try your description of a new bank on a waiting statement: what would be read, and "
-        "whether it agrees with the bank's own totals. Stores nothing.",
-    ),
-    _tool(
-        "add_bank",
-        "add_expense_bank",
-        "Keep the `template` that `check_bank` has returned. Then add the statement with the "
-        "`bank` you get.",
-    ),
-    _tool(
-        "drop_statement",
-        "drop_expense_waiting_statement",
-        "Forget a waiting statement: the file is deleted, nothing is added.",
-    ),
-    _tool("list_statements", "list_expense_statements", "Statements added before."),
     Tool(
         "delete",
         "Delete something for good. The first call deletes nothing: it shows what would be "
@@ -232,6 +198,29 @@ TOOLS: tuple[Tool, ...] = (
                 },
             },
             "required": ["what", "id"],
+            "additionalProperties": False,
+        },
+    ),
+    Tool(
+        "merge_products",
+        "Say that two products of receipts are one: the purchases of the other move to the "
+        "first, and the other is gone for good. The first call changes nothing: it shows both "
+        "and gives `confirm`. Call again with `confirm` only after the member says yes.",
+        permission=DELETE,
+        schema={
+            "type": "object",
+            "properties": {
+                "product_id": {"type": "string", "description": "The product that stays."},
+                "other_id": {
+                    "type": "string",
+                    "description": "The same product under another name; it goes.",
+                },
+                "confirm": {
+                    "type": "string",
+                    "description": "From the first call, after the member's yes.",
+                },
+            },
+            "required": ["product_id", "other_id"],
             "additionalProperties": False,
         },
     ),
@@ -328,8 +317,6 @@ def endpoints(app: FastAPI) -> dict[str, Endpoint]:
 
 def tools_of(caller: Caller) -> list[Tool]:
     """In one order every time, so a client can keep the list."""
-    if caller.only is not None:
-        return []
     return [tool for tool in TOOLS if tool.permission in caller.connection.permissions]
 
 
@@ -360,10 +347,10 @@ class Call:
     async def run(self, tool: Tool, arguments: dict[str, Any]) -> Result:
         if tool.name == "read_guide":
             return Result(200, {"guide": full_guide(self.caller.user.locale)})
-        if tool.name == "send_statement":
-            return self._send_statement()
         if tool.name == "delete":
             return await self._delete(arguments)
+        if tool.name == "merge_products":
+            return await self._merge(arguments)
         assert tool.operation is not None
         return await self._request(tool.operation, arguments)
 
@@ -376,14 +363,16 @@ class Call:
         path, query, body = endpoint.path, {}, {}
         for name, value in arguments.items():
             match endpoint.places[name]:
+                case "path" if str(value) in ("", ".", ".."):
+                    # Would lead to another address.
+                    return Result(422, {"error": {"code": "validation_error"}, "wrong": name})
                 case "path":
                     path = path.replace("{" + name + "}", quote(str(value), safe=""))
                 case "query":
                     if value is not None:
                         query[name] = json.dumps(value) if isinstance(value, bool) else str(value)
                 case _ if endpoint.takes_text(name) and isinstance(value, dict | list):
-                    # A template or an answer is text with JSON inside: assistants often send
-                    # the JSON itself.
+                    # Receipts are text with JSON inside: assistants often send the JSON itself.
                     body[name] = json.dumps(value, ensure_ascii=False)
                 case _:
                     body[name] = value
@@ -401,7 +390,10 @@ class Call:
                 json=body if sends_body else None,
                 headers={"Authorization": f"Bearer {self.token}"},
             )
-        data: dict[str, Any] = response.json() if response.content else {"done": True}
+        if not response.content:
+            # An answer without a body may not get one: a server breaks off a 204 with words.
+            return Result(200, {"done": True})
+        data: dict[str, Any] = response.json()
         result = Result(response.status_code, data)
         if result.is_error and (meaning := endpoint.errors.get(str(response.status_code))):
             # The codes in words: an assistant has no translations of ours. A field in the wrong
@@ -411,30 +403,40 @@ class Call:
                 data["meaning"] = meaning
         return result
 
-    def _send_statement(self) -> Result:
+    # ---- Deleting ----
+
+    async def _confirmed(self, operation: str, arguments: Mapping[str, Any]) -> Result:
+        """The only way to an operation that deletes (`Caller.may`)."""
+        before = CONFIRMED.set(True)
+        try:
+            return await self._request(operation, arguments)
+        finally:
+            CONFIRMED.reset(before)
+
+    def _confirmation(self, what: str, window: int) -> str:
         assert self.settings.secret_key is not None
-        upload_pass = issue_upload_pass(self.caller.connection, self.settings.secret_key)
-        path = endpoints(self.app)["list_expense_waiting_statements"].path
-        address = self.settings.public_url + path
+        said = f"{self.caller.connection.id}:{what}:{window}"
+        key = self.settings.secret_key.get_secret_value().encode()
+        return hmac.new(key, said.encode(), hashlib.sha256).hexdigest()[:12]
+
+    def _question(self, what: str, given: Any, shown: dict[str, Any]) -> Result | None:
+        """What to ask the member first, or null when `given` is the code of this question.
+        The code is for exactly what was shown: when that has changed, the question is new."""
+        what += ":" + json.dumps(shown, sort_keys=True)
+        window = int(time()) // CONFIRM_SECONDS
+        good = [self._confirmation(what, one) for one in (window, window - 1)]
+        confirm = str(given or "").encode()
+        if any(hmac.compare_digest(confirm, one.encode()) for one in good):
+            return None
         return Result(
             200,
             {
-                "command": f"curl -sS -H 'Authorization: Bearer {upload_pass}' "
-                f"-F 'file=@statement.pdf;type=application/pdf' '{address}'",
-                "note": "Put the path of the PDF in place of statement.pdf, one file at a "
-                "time. The pass works for 15 minutes and for sending files only. The answer "
-                "has an `id`: it is the `waiting_id` of the other tools.",
-                "without_shell": f"{self.settings.public_url}/expenses/upload",
+                **shown,
+                "confirm": good[0],
+                "next": "Nothing has changed yet. Show this to the member. Call again with "
+                "`confirm` only after they say yes to exactly this.",
             },
         )
-
-    # ---- Deleting ----
-
-    def _confirmation(self, what: str, found_id: str, window: int) -> str:
-        assert self.settings.secret_key is not None
-        said = f"{self.caller.connection.id}:{what}:{found_id}:{window}"
-        key = self.settings.secret_key.get_secret_value().encode()
-        return hmac.new(key, said.encode(), hashlib.sha256).hexdigest()[:12]
 
     async def _find(self, operation: str, found_id: str) -> Any:
         """A record of a list by its id; a list without pages gives everything at once."""
@@ -475,19 +477,23 @@ class Call:
             return Result(422, {"error": {"code": "validation_error"}, "wrong": "what"})
         if target is None or target.get("own") is False:
             return Result(404, {"error": {"code": "expense_not_found"}})
-        window = int(time()) // CONFIRM_SECONDS
-        confirm = str(arguments.get("confirm") or "")
-        good = [self._confirmation(what, found_id, one) for one in (window, window - 1)]
-        if not any(hmac.compare_digest(confirm.encode(), one.encode()) for one in good):
-            return Result(
-                200,
-                {
-                    "deleted": False,
-                    "would_delete": target,
-                    "confirm": good[0],
-                    "next": "Show this to the member. Call again with `confirm` only after "
-                    "they say yes to deleting exactly this.",
-                },
-            )
-        done = await self._request(operation, {name: target["id"]})
+        told = {"deleted": False, "would_delete": target}
+        if question := self._question(f"{what}:{found_id}", arguments.get("confirm"), told):
+            return question
+        done = await self._confirmed(operation, {name: target["id"]})
         return done if done.is_error else Result(200, {"deleted": True})
+
+    async def _merge(self, arguments: Mapping[str, Any]) -> Result:
+        stays, goes = str(arguments.get("product_id")), str(arguments.get("other_id"))
+        found = []
+        for product_id in (stays, goes):
+            product = await self._request("get_expense_product", {"product_id": product_id})
+            if product.is_error:
+                return product
+            found.append({key: one for key, one in product.data.items() if key != "history"})
+        shown = {"merged": False, "stays": found[0], "goes": found[1]}
+        if question := self._question(f"merge:{stays}:{goes}", arguments.get("confirm"), shown):
+            return question
+        both = {"product_id": stays, "other_id": goes}
+        done = await self._confirmed("merge_expense_products", both)
+        return done if done.is_error else Result(200, {"merged": True})

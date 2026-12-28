@@ -1,21 +1,20 @@
 # A bank statement
 
-1. **Send the file.** Call `send_statement`, put the path of the PDF into the command and run it in your shell. One file at a time. If you have no shell, or it cannot reach LifeBase, ask the member to add the statement themselves at the address from `without_shell`. When everything can be read, it is added at once and you have nothing to do. When not, the page has a button "Hand to my assistant": after it the file waits for you, find it with `list_waiting_statements`.
-2. **Choose the bank.** `list_banks` has the banks that can be read. If the member's bank is not there, go to "A new bank".
-3. **Add it.** Call `add_statement` with `waiting_id` and the bank.
-   - `added`: say how many operations are new, how many were here already and how many questions are open.
-   - `partly`: nothing has been added. Go on.
-4. **Find what is missing.** `gap_minor` is the difference from the bank's own total, `lines` are the lines that could not be read, `request` explains the format of the answer. Read the file with `read_statement_text`, or look at the PDF itself if you have it. Take only operations that are printed in the file.
-5. **Try it.** Send them to `check_statement_answer`. `found` were taken, `refused` were not: the file does not have that day and sum. With `whole: true` everything is found.
-6. **Add it again** with the same `answer`. If something is still missing after two tries, tell the member the difference and the lines, and ask: add it as it is (`as_is`), or leave it.
+You read the file yourself and send only what you have read. LifeBase never takes the file.
 
-A file with a password (`statement_locked`) or a scan (`statement_no_text`) cannot be read: ask the member to download the statement from the bank again as a usual PDF without a password. Never ask for the password.
+1. **Look at what is here.** `list_statements` shows the cards and the days added before. For a card that is there, use the same name of the bank and the same last digits. For a new card take the bank's id from `list_banks`, or its name as printed when it is not there.
+2. **Read the whole file.** Go through the table of operations row by row, on every page. Skip summaries, balances and advertising. Take only what is printed: never make up an operation and never fit one to the total. When a row is not clear, ask the member first, in one message about all such rows. When a statement has several cards, send each one apart.
+3. **Send it with `add_statement`.** Give the totals or the balances the bank printed (`total_out`, `total_in`, `balance_before`, `balance_after`): they show whether you have read everything. Copy them, never count them yourself. Sums go as printed: `-3900.50`, money that left with a minus.
+4. **When it is refused,** nothing was added. `details` says where the mistake is:
+   - `sum_mismatch`: `expected` is the bank's total, `actual` is the sum of your operations. The difference is often one operation that was missed, read twice or read with a wrong digit. Look at the file again and correct that row.
+   - `wrong_sign`, `zero`, `future`, `outside_period`: the row with this number, counting from 0.
+   - `same_card`: these operations are here already as those of the card in `expected`. Send its name and digits.
+   Correct it and send the whole statement again. If the totals still do not agree after three tries, tell the member the difference and ask: add it as it is (`as_is`), or leave it.
+5. **Say what came of it:** how many operations are new (`added`), how many were here already (`repeated`), how many questions are open (`questions`).
 
-# A new bank
+A long statement can be sent in parts, one after another, up to 2000 operations each. A day always goes whole into one part. Give totals only when they are of this part.
 
-1. `get_bank_format` explains how to describe the layout of a statement. Look at the file with `read_statement_text`.
-2. Send your description to `check_bank` and compare a few operations with the file. With `mistakes` or `whole: false` correct it and try again.
-3. Show the member the bank's name, how many operations were read and whether the totals agree. After that keep it with `add_bank` and add the statement with the new bank.
+If you cannot open the file, because it has a password or is only a picture you cannot read, say so and ask the member to download it from the bank again as a usual PDF. Never ask for the password.
 
 # Receipts
 
@@ -39,4 +38,4 @@ A file with a password (`statement_locked`) or a scan (`statement_no_text`) cann
 
 # Deleting
 
-The first call of `delete` only shows what would be gone. Show it to the member and wait. A yes to one thing is not a yes to the next. If there is no such tool, the member has not allowed deleting: say that it can be done on the website.
+The first call of `delete` only shows what would be gone. Show it to the member and wait. A yes to one thing is not a yes to the next. `merge_products` works the same way: one of two products goes for good. If there is no such tool, the member has not allowed deleting: say that it can be done on the website.

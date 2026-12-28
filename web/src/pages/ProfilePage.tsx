@@ -1,12 +1,12 @@
 import {
   Bell,
-  Bot,
   CircleAlert,
   Inbox,
   LogOut,
   Mail,
   MessageSquare,
   Settings,
+  Sparkles,
   UserRound,
   type LucideIcon,
 } from 'lucide-react'
@@ -178,7 +178,7 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
             i18n.language.toUpperCase(),
           )}
           {item('reminders', Bell, r('title'))}
-          {item('assistants', Bot, s('assistants'))}
+          {item('assistants', Sparkles, s('assistants'))}
           {/* A phone has it in the bottom bar. */}
           {wide ? (
             <RowLink

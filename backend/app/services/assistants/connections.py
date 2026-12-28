@@ -9,11 +9,10 @@ import hashlib
 import secrets
 import uuid
 from collections.abc import Iterable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-import jwt
-from pydantic import SecretStr
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -25,19 +24,21 @@ from app.models import (
     User,
 )
 from app.models.common import utc_now
-from app.services.assistants.access import OPERATIONS, OWN_OPERATIONS, UPLOAD_OPERATION
+from app.services.assistants.access import DELETE, OPERATIONS, OWN_OPERATIONS
 
 KEY_PREFIX = "lbk_"
 ACCESS_PREFIX = "lba_"
-UPLOAD_PREFIX = "lbu_"
-PREFIXES = (KEY_PREFIX, ACCESS_PREFIX, UPLOAD_PREFIX)
+PREFIXES = (KEY_PREFIX, ACCESS_PREFIX)
 
-UPLOAD_PASS_TTL = timedelta(minutes=15)
-_UPLOAD_AUDIENCE = "lifebase-assistant-upload"
-_ALGORITHM = "HS256"
+# A key nobody remembers ends by itself.
+KEY_TTL = timedelta(days=90)
 # "Last used" is accurate to a minute: not every request has to write it.
 _TOUCH_EVERY = timedelta(minutes=1)
 KEEP_ACTIONS = timedelta(days=90)
+
+# Set by the tools around a request whose question has been answered (tools.py). It lives
+# inside one request of this process, so nothing from outside can set it.
+CONFIRMED: ContextVar[bool] = ContextVar("assistant_confirmed", default=False)
 
 
 class UnknownAssistantError(Exception):
@@ -46,10 +47,6 @@ class UnknownAssistantError(Exception):
 
 class NotAllowedError(Exception):
     """The connection does not have this permission, or nobody may give it to one."""
-
-
-class ConnectionLimitError(Exception):
-    """The member has as many connections as allowed."""
 
 
 class ConnectionMissingError(Exception):
@@ -62,15 +59,14 @@ class Caller:
 
     connection: AssistantConnection
     user: User
-    # A pass for sending files opens this operation only.
-    only: str | None = None
 
     def may(self, operation: str) -> bool:
-        if self.only is not None:
-            return operation == self.only
+        """Deleting is open only to the tools that show first what would be gone."""
         if operation in OWN_OPERATIONS:
             return True
         needed = OPERATIONS.get(operation)
+        if needed is DELETE and not CONFIRMED.get():
+            return False
         return needed is not None and needed in self.connection.permissions
 
 
@@ -92,24 +88,17 @@ def scope_of(permissions: Iterable[AssistantPermission]) -> str:
     return " ".join(one.value for one in AssistantPermission if one in given)
 
 
-def authenticate(session: Session, token: str, secret_key: SecretStr) -> Caller:
+def authenticate(session: Session, token: str) -> Caller:
     now = utc_now()
-    if token.startswith(UPLOAD_PREFIX):
-        connection = session.get(AssistantConnection, _connection_of_pass(token, secret_key))
-        only = UPLOAD_OPERATION
-        if connection is not None and OPERATIONS[UPLOAD_OPERATION] not in connection.permissions:
-            connection = None
-    else:
-        only = None
-        connection = session.scalars(
-            select(AssistantConnection).where(
-                AssistantConnection.token_hash == hash_secret(token),
-                or_(
-                    AssistantConnection.token_expires_at.is_(None),
-                    AssistantConnection.token_expires_at > now,
-                ),
-            )
-        ).one_or_none()
+    connection = session.scalars(
+        select(AssistantConnection).where(
+            AssistantConnection.token_hash == hash_secret(token),
+            or_(
+                AssistantConnection.token_expires_at.is_(None),
+                AssistantConnection.token_expires_at > now,
+            ),
+        )
+    ).one_or_none()
     if connection is None or connection.expires_at <= now:
         raise UnknownAssistantError
     user = session.get_one(User, connection.user_id)
@@ -117,35 +106,7 @@ def authenticate(session: Session, token: str, secret_key: SecretStr) -> Caller:
         raise UnknownAssistantError
     if connection.last_used_at is None or now - connection.last_used_at > _TOUCH_EVERY:
         connection.last_used_at = now
-    return Caller(connection, user, only)
-
-
-# ---- A pass for sending files ----
-
-
-def issue_upload_pass(connection: AssistantConnection, secret_key: SecretStr) -> str:
-    """Lets a program send files for a quarter of an hour and do nothing else. An assistant
-    that is connected by a link never sees its own token, but its shell can use this."""
-    claims = {
-        "sub": str(connection.id),
-        "aud": _UPLOAD_AUDIENCE,
-        "exp": utc_now() + UPLOAD_PASS_TTL,
-    }
-    return UPLOAD_PREFIX + jwt.encode(claims, secret_key.get_secret_value(), _ALGORITHM)
-
-
-def _connection_of_pass(token: str, secret_key: SecretStr) -> uuid.UUID:
-    try:
-        claims = jwt.decode(
-            token.removeprefix(UPLOAD_PREFIX),
-            secret_key.get_secret_value(),
-            algorithms=[_ALGORITHM],
-            audience=_UPLOAD_AUDIENCE,
-            options={"require": ["sub", "exp"]},
-        )
-        return uuid.UUID(claims["sub"])
-    except (jwt.PyJWTError, ValueError, TypeError) as error:
-        raise UnknownAssistantError from error
+    return Caller(connection, user)
 
 
 # ---- The member's side ----
@@ -187,9 +148,27 @@ def get_connection(session: Session, user: User, connection_id: uuid.UUID) -> As
     return found
 
 
-def check_room(session: Session, user: User, most: int) -> None:
-    if list_connections(session, user, limit=1, offset=0)[1] >= most:
-        raise ConnectionLimitError
+def take_the_place(session: Session, connection: AssistantConnection) -> None:
+    """A member has one assistant at a time: a new one that has come for its secret takes the
+    place of the former, which is disconnected at once. A link the assistant never comes back
+    for replaces nobody, and one the member agreed to earlier than to this one is off."""
+    # Two that come at the same moment go one after another.
+    session.get_one(User, connection.user_id, with_for_update=True)
+    session.execute(
+        delete(AssistantConnection).where(
+            AssistantConnection.user_id == connection.user_id,
+            AssistantConnection.id != connection.id,
+            or_(
+                AssistantConnection.token_hash.is_not(None),
+                AssistantConnection.created_at <= connection.created_at,
+            ),
+        )
+    )
+
+
+def end_all(session: Session, user_id: uuid.UUID) -> None:
+    """The member has no assistant any more, not even one that has yet to come for its token."""
+    session.execute(delete(AssistantConnection).where(AssistantConnection.user_id == user_id))
 
 
 def create_key(
@@ -198,11 +177,8 @@ def create_key(
     *,
     name: str,
     permissions: Iterable[AssistantPermission],
-    lifetime: timedelta,
-    most: int,
 ) -> tuple[AssistantConnection, str]:
     """A connection and its key. The key is returned here once and never again."""
-    check_room(session, user, most)
     key = new_secret(KEY_PREFIX)
     connection = AssistantConnection(
         user_id=user.id,
@@ -210,10 +186,11 @@ def create_key(
         kind=ConnectionKind.KEY,
         scope=scope_of(permissions),
         token_hash=hash_secret(key),
-        expires_at=utc_now() + lifetime,
+        expires_at=utc_now() + KEY_TTL,
     )
     session.add(connection)
     session.flush()
+    take_the_place(session, connection)
     return connection, key
 
 

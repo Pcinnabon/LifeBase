@@ -19,6 +19,7 @@
     invite: r("Пригласить в LifeBase", "Invite to LifeBase"),
     feedback: r("Обратная связь", "Feedback"),
     reminders: r("Напоминания", "Reminders"),
+    assistants: r("Нейросеть", "AI assistant"),
   };
   const today = r("Сегодня", "Today"),
     sections = r("Разделы", "Sections"),
@@ -129,6 +130,7 @@
       "group",
       item("ui", "Settings", en ? "EN" : "RU") +
         item("reminders", "Bell") +
+        item("assistants", "Spark") +
         row(sections, "Inbox").replace(
           'class="pf-row',
           'class="desktop pf-row',
@@ -970,6 +972,356 @@
         ) + level(1),
       );
   }
+  if (g === "assistants" || g === "connect") {
+    // Made-up examples: a member can connect any of them.
+    const former = "Claude",
+      chat = "ChatGPT",
+      program = "Codex",
+      // Reading is what a connection is for, so it cannot be switched off.
+      may = [
+        [
+          r("Смотреть траты", "See expenses"),
+          r("Операции, чеки, категории, магазины и товары.", "Transactions, receipts, categories, shops and products."),
+        ],
+        [
+          r("Добавлять и исправлять", "Add and correct"),
+          r("Выписки, чеки, покупки, ответы на вопросы.", "Statements, receipts, purchases, answers to questions."),
+        ],
+        [
+          r("Удалять", "Delete"),
+          r("Сначала покажет, что удалит, и спросит.", "It shows first what it would delete, and asks."),
+        ],
+      ]
+        .map(([title, detail], i) => h("expense.remember", title, detail, true, "", i === 0 || offline))
+        .join(""),
+      note = (text) => h("text.body", text),
+      fact = (title, value) => h("journey.row", title, value),
+      step = (...args) => h("journey.step", ...args),
+      connect = r("Подключить", "Connect"),
+      disconnect = r("Отключить", "Disconnect");
+    if (g === "assistants") {
+      const isKey = is("byKey"),
+        who = isKey ? program : former;
+      const ways =
+        head(r("По ссылке", "By a link")) +
+        note(
+          r(
+            "Для чатов и программ, в которые можно добавить свой сервис по адресу.",
+            "For chats and programs that let you add a service of your own by its address.",
+          ),
+        ) +
+        step(
+          1,
+          r("Скопируйте адрес LifeBase", "Copy the address of LifeBase"),
+          "",
+          m(
+            "copy",
+            r("Адрес", "Address"),
+            "https://example.test/mcp",
+            r("Скопировать адрес", "Copy address"),
+          ),
+        ) +
+        step(
+          2,
+          r("Добавьте его в нейросеть", "Add it to the assistant"),
+          r(
+            "В настройках найдите место для своих сервисов: «Коннекторы», «Плагины» или «Подключённые приложения». Откроется LifeBase и спросит, что ей можно.",
+            "In its settings find the place for services of your own: Connectors, Plugins or Connected Apps. LifeBase opens and asks what the assistant may do.",
+          ),
+        ) +
+        step(
+          3,
+          r("Напишите ей", "Write to it"),
+          r("«Добавь выписку в LifeBase» и приложите файл.", "“Add a statement to LifeBase”, with the file."),
+        ) +
+        '<p class="pf-note">' +
+        r(
+          "Сейчас подходят ChatGPT, Gemini и Claude. Добавлять свои сервисы они разрешают не на всех тарифах и не во всех странах.",
+          "ChatGPT, Gemini and Claude work now. They let you add services of your own only on some plans and in some countries.",
+        ) +
+        "</p>" +
+        head(r("По ключу", "By a key")) +
+        note(
+          r(
+            "Для программ на компьютере, которые по ссылке не подключаются. Вы получите готовую инструкцию с ключом и отправите её первым сообщением.",
+            "For programs on a computer that cannot connect by a link. You get ready instructions with a key and send them as the first message.",
+          ),
+        ) +
+        btn(r("Создать ключ", "Create key"), "soft", offline ? "off" : "");
+      const intro = note(
+        r(
+          "Подключите свою нейросеть, и в «Тратах» она сможет всё, что можете вы: добавить выписку и чеки, записать покупку, ответить на вопросы.",
+          "Connect your own AI assistant, and it can do in Expenses whatever you can: add statements and receipts, write down a purchase, answer questions.",
+        ),
+      );
+      const done = [
+        [r("Добавила выписку", "Added a statement"), r("Сегодня, 14:05", "Today, 2:05 PM")],
+        [r("Исправила операцию", "Corrected a transaction"), r("Сегодня, 14:03", "Today, 2:03 PM")],
+        [r("Удалила покупку", "Deleted a purchase"), r("Вчера, 20:40", "Yesterday, 8:40 PM")],
+        [r("Добавила чеки", "Added receipts"), r("Вчера, 20:38", "Yesterday, 8:38 PM")],
+        [r("Добавила чеки · не вышло", "Added receipts · failed"), r("9 июня, 11:20", "June 9, 11:20 AM")],
+      ];
+      const log = (rows) =>
+        rows.map(([title, value]) => fact(title, value)).join("");
+      const about =
+        head(who) +
+        fact(
+          r("Подключена", "Connected"),
+          is("new")
+            ? r("Сегодня, по ссылке", "Today, by a link")
+            : isKey
+              ? r("1 июня, по ключу", "June 1, by a key")
+              : r("26 мая, по ссылке", "May 26, by a link"),
+        ) +
+        fact(
+          r("Последний раз", "Last used"),
+          is("new") ? r("Ещё не заходила", "Not yet") : r("Сегодня, 14:05", "Today, 2:05 PM"),
+        ) +
+        fact(
+          r("Можно", "Allowed"),
+          r("Смотреть, добавлять, удалять", "See, add, delete"),
+        ) +
+        (isKey
+          ? fact(r("Ключ работает", "The key works"), r("До 30 августа", "Until August 30"))
+          : note(
+              r(
+                "Отключится сама, если не пользоваться ей 60 дней.",
+                "It disconnects by itself after 60 days without use.",
+              ),
+            ));
+      const connected =
+        (is("new")
+          ? DS.notice(
+              r(
+                "Готово. Напишите ей: «Добавь выписку в LifeBase» и приложите файл.",
+                "Done. Write to it: “Add a statement to LifeBase”, with the file.",
+              ),
+            )
+          : "") +
+        about +
+        head(r("Что она меняла", "What it has changed")) +
+        (is("new")
+          ? note(r("Пока ничего", "Nothing yet"))
+          : log(done.slice(0, 3)) + soft(r("Показать всё · 18", "Show all · 18"))) +
+        m(
+          "group",
+          // What the second row opens goes right under it.
+          row(disconnect, "X", "", "exit") +
+            row(
+              r("Подключить другую", "Connect another one"),
+              "Repeat",
+              "",
+              is("another", "replace") ? "collapse" : "expand",
+            ),
+        ) +
+        (is("another", "replace")
+          ? note(
+              r(
+                "Работает одна нейросеть. Новая заменит «Claude», и она потеряет доступ.",
+                "One assistant works at a time. A new one replaces Claude, which loses access.",
+              ),
+            ) + ways
+          : "");
+      const isFirst = is("first", "key", "creating", "keyError", "ready", "copied", "manual", "off");
+      body = isFirst ? intro + ways : connected;
+      if (is("off"))
+        body = DS.toast(r("Нейросеть отключена", "Assistant disconnected")) + body;
+      if (is("loading")) body = h("task.loading").repeat(3);
+      if (is("failed"))
+        body =
+          h(
+            "summary.CircleAlert",
+            r("Не удалось загрузить", "Couldn’t load"),
+            r(
+              "Проверьте подключение и попробуйте ещё раз.",
+              "Check your connection and try again.",
+            ),
+          ) + btn(retry);
+
+      if (is("key", "replace", "creating", "keyError"))
+        modal = h(
+          "sheet",
+          r("Новый ключ", "New key"),
+          (is("replace")
+            ? DS.notice(
+                r(
+                  "Сейчас подключена «Claude». Как только ключ будет готов, она потеряет доступ.",
+                  "Claude is connected now. It loses access as soon as the key is ready.",
+                ),
+              )
+            : "") +
+            field("assistant", r("Название", "Name"), program) +
+            '<div class="pf-may">' +
+            may +
+            "</div>" +
+            note(
+              r(
+                "Ключ работает 90 дней, потом понадобится новый.",
+                "The key works for 90 days, then you need a new one.",
+              ),
+            ) +
+            (is("keyError")
+              ? bad(
+                  r(
+                    "Ключ не создан. Попробуйте ещё раз.",
+                    "The key wasn’t created. Try again.",
+                  ),
+                )
+              : "") +
+            (is("creating")
+              ? pending(r("Создаём…", "Creating…"))
+              : btn(r("Создать ключ", "Create key"))) +
+            ghost(cancel),
+        );
+      if (is("ready", "copied", "manual"))
+        modal = h(
+          "sheet",
+          r("Инструкция готова", "Instructions are ready"),
+          note(
+            r(
+              "Отправьте её своей нейросети первым сообщением.",
+              "Send them to your assistant as the first message.",
+            ),
+          ) +
+            // The text is long, so it shows only when it has to be copied by hand.
+            (is("manual")
+              ? m(
+                  "area",
+                  r("Инструкция с ключом", "Instructions with the key"),
+                  r(
+                    "Ты подключена к LifeBase, разделу «Траты». Адрес: https://example.test/api/v1/assistant. Ключ: lbk_demo…",
+                    "You are connected to Expenses in LifeBase. Address: https://example.test/api/v1/assistant. Key: lbk_demo…",
+                  ),
+                  true,
+                ) +
+                bad(
+                  r(
+                    "Скопировать само не вышло. Выделите текст и скопируйте вручную.",
+                    "Couldn’t copy. Select the text and copy it by hand.",
+                  ),
+                )
+              : "") +
+            note(
+              r(
+                "Внутри ключ от ваших трат, и скопировать его можно только сейчас. Отправьте этот текст только своей нейросети и никому больше.",
+                "The key to your expenses is inside, and you can copy it only now. Send this text to your assistant and to nobody else.",
+              ),
+            ) +
+            btn(
+              is("copied") ? r("Скопировано", "Copied") : r("Скопировать инструкцию", "Copy instructions"),
+              is("copied") ? "soft" : "primary",
+            ) +
+            (is("copied") ? btn(r("Готово", "Done")) : ghost(r("Готово", "Done"))),
+        );
+      if (is("log"))
+        modal = h(
+          "sheet",
+          r("Что она меняла", "What it has changed"),
+          log([
+              ...done,
+              [r("Ответила на вопрос", "Answered a question"), r("9 июня, 11:12", "June 9, 11:12 AM")],
+              [r("Изменила категорию", "Changed a category"), r("8 июня, 19:02", "June 8, 7:02 PM")],
+              [r("Объединила товары", "Merged products"), r("8 июня, 18:55", "June 8, 6:55 PM")],
+            ]) +
+            note(r("Записи хранятся 90 дней.", "Records are kept for 90 days.")) +
+            soft(r("Показать ещё", "Show more")),
+          r("Закрыть", "Close"),
+        );
+      if (is("disconnect", "disconnectError"))
+        modal = DS.dialog(
+          r("Отключить «Claude»?", "Disconnect Claude?"),
+          r(
+            "Она сразу потеряет доступ. Всё, что она добавила, останется.",
+            "It loses access at once. Everything it has added stays.",
+          ),
+          (is("disconnectError")
+            ? bad(
+                r(
+                  "Отключить не вышло. Попробуйте ещё раз.",
+                  "Couldn’t disconnect. Try again.",
+                ),
+              )
+            : "") + btn(disconnect),
+          ghost(cancel),
+        );
+    } else {
+      const local = is("program");
+      const summary = (title, text, ...buttons) =>
+        h("summary.CircleAlert", title, text) + buttons.join("");
+      const home = r("На главную", "Go to Today");
+      body = is("wrong")
+        ? summary(
+            r("Подключить не получится", "Can’t be connected"),
+            r(
+              "Запрос неполный, устарел или пришёл от сервиса, которого я не знаю. Начните заново в своей нейросети.",
+              "The request is incomplete, too old, or comes from a service I don’t know. Start again in your assistant.",
+            ),
+            btn(home),
+          )
+        : is("failed")
+          ? summary(
+              r("Не удалось проверить запрос", "Couldn’t check the request"),
+              r(
+                "Проверьте подключение и попробуйте ещё раз.",
+                "Check your connection and try again.",
+              ),
+              btn(retry),
+              ghost(home),
+            )
+          : '<div class="pf-ask"><h1>' +
+            (local
+              ? r(`Подключить «${program}»?`, `Connect ${program}?`)
+              : r(`Подключить «${chat}»?`, `Connect ${chat}?`)) +
+            "</h1>" +
+            note(
+              r(
+                "Вы вошли как @mira_demo. Выберите, что ей можно в ваших тратах.",
+                "You are signed in as @mira_demo. Choose what it may do with your expenses.",
+              ),
+            ) +
+            "</div>" +
+            (is("replace")
+              ? DS.notice(
+                  r(
+                    `Сейчас подключена «${former}». Она потеряет доступ: работает одна нейросеть.`,
+                    `${former} is connected now. It loses access: one assistant works at a time.`,
+                  ),
+                )
+              : "") +
+            '<div class="pf-may">' +
+            may +
+            "</div>" +
+            note(
+              local
+                ? r(
+                    "Просит программа на этом устройстве. Соглашайтесь, только если сами её сейчас подключаете.",
+                    "A program on this device asks for it. Agree only if you are connecting it yourself right now.",
+                  )
+                : r(
+                    "После ответа вы вернётесь на chatgpt.com. Соглашайтесь, только если сами её сейчас подключаете.",
+                    "After you answer, you go back to chatgpt.com. Agree only if you are connecting it yourself right now.",
+                  ),
+            ) +
+            note(
+              r(
+                "Всё, что она прочитает, попадёт в эту нейросеть. Отключить её можно в профиле.",
+                "Whatever it reads goes to that assistant. You can disconnect it in your profile.",
+              ),
+            ) +
+            (is("error")
+              ? bad(
+                  r(
+                    "Ответ не отправлен. Попробуйте ещё раз.",
+                    "Your answer wasn’t sent. Try again.",
+                  ),
+                )
+              : "") +
+            (is("pending")
+              ? pending(r("Подключаем…", "Connecting…"))
+              : btn(connect, "primary", offline ? "off" : "")) +
+            btn(r("Не подключать", "Don’t connect"), "ghost", offline || is("pending") ? "off" : "");
+    }
+  }
   const title = root ? titles.data : titles[g];
   // Save sits in the bar and appears with the first change.
   let tools = "";
@@ -985,7 +1337,20 @@
     (g === "avatar" && is("choose", "crop", "discard"))
   )
     tools = h("save.ready", save, "", is("name", "choose"));
-  main.innerHTML =
+  const alone = g === "connect";
+  main.classList.toggle("pf-alone", alone);
+  document.body.classList.toggle("entry", alone);
+  if (alone) {
+    document.querySelector("#rail").remove();
+    main.innerHTML =
+      "<header>" +
+      DS.brand() +
+      "</header>" +
+      (offline ? warning : "") +
+      '<div class="pf-layout"><div class="stack">' +
+      body +
+      "</div></div>";
+  } else main.innerHTML =
     DS.bar({
       tools,
       title:

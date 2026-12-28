@@ -21,6 +21,8 @@ const screens = {
   "PROFILE.about": [15, "О приложении", "profile/about"],
   "PROFILE.feedback": [15, "Обратная связь", "profile/feedback"],
   "PROFILE.reminders": [15, "Напоминания", "profile/reminders"],
+  "PROFILE.assistants": [15, "Нейросеть", "profile/assistants"],
+  "PROFILE.connect": [15, "Подключение нейросети", "connect"],
   P11: [15, "Пригласить в LifeBase", ""],
   W1: [16, "Все списки", "watchlist"],
   W2: [16, "Список", "watchlist/:watchlistId"],

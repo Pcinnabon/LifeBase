@@ -7,14 +7,12 @@ import {
   useUploadExpenseStatement,
   type ExpenseBankResponse,
   type ExpenseImportResponse,
-  type ExpenseWaitingResponse,
 } from '@/api/generated'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { openerOf } from '@/layout/goBack'
 import { OVERVIEW, UPLOAD } from './addresses'
 import { FixStatement } from './FixStatement'
-import { HandedOver, HandOver } from './HandOver'
 import { HiddenFile, PDF } from '@/components/HiddenFile'
 import { InnerPage } from './SectionPage'
 import { UploadFailed } from './UploadFailed'
@@ -25,14 +23,13 @@ import { useRefreshExpenses } from './useRefreshExpenses'
 /** Statements shown under the form; all of them are on a page of their own. */
 const LATEST = 3
 
-type Step = 'result' | 'failed' | 'fix' | 'handed'
+type Step = 'result' | 'failed' | 'fix'
 
 /** What came of the last file. The file itself stays only here, in the memory of the page:
  * the server does not keep it, so every next step sends it again. */
 type Outcome =
   | { step: 'failed'; error: unknown }
   | { step: 'result'; result: ExpenseImportResponse; asIs: boolean }
-  | { step: 'handed'; waiting: ExpenseWaitingResponse }
 
 /** The step an entry of the history stands for. */
 function stepOf(state: unknown): Step | null {
@@ -40,12 +37,7 @@ function stepOf(state: unknown): Step | null {
     typeof state === 'object' && state !== null && 'step' in state
       ? state.step
       : null
-  return step === 'result' ||
-    step === 'failed' ||
-    step === 'fix' ||
-    step === 'handed'
-    ? step
-    : null
+  return step === 'result' || step === 'failed' || step === 'fix' ? step : null
 }
 
 /**
@@ -134,15 +126,6 @@ export function UploadPage() {
     )
   }
 
-  /** The file stays on the server for the member's own assistant. */
-  const handed = (waiting: ExpenseWaitingResponse) => {
-    setOutcome({ step: 'handed', waiting })
-    void navigate(here, {
-      replace: true,
-      state: { from: origin, step: 'handed' },
-    })
-  }
-
   const partly =
     outcome?.step === 'result' && outcome.result.status === 'partly'
   const isForm = step === null || (step === 'fix' && !partly)
@@ -179,10 +162,7 @@ export function UploadPage() {
           onFile={() => input.current?.click()}
           onBank={toForm}
           onRetry={() => send(file)}
-          other={<HandOver file={file} onHanded={handed} />}
         />
-      ) : outcome.step === 'handed' ? (
-        <HandedOver waiting={outcome.waiting} />
       ) : !partly ? (
         <UploadResult
           result={outcome.result}
@@ -209,7 +189,6 @@ export function UploadPage() {
           }}
           onAdd={() => add(null, true)}
           onLeave={toForm}
-          other={<HandOver file={file} bank={bank.id} onHanded={handed} />}
         />
       )}
       <HiddenFile

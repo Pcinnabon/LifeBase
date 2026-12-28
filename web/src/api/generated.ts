@@ -93,11 +93,6 @@ export interface AssistantKeyCreate {
   name: string
   /** @minItems 1 */
   permissions: AssistantPermission[]
-  /**
-   * @minimum 1
-   * @maximum 365
-   */
-  days?: number
 }
 
 export interface AssistantKeyCreated {
@@ -366,12 +361,6 @@ export interface BodyCheckExpenseStatement {
    * @maxLength 40
    */
   bank?: string
-}
-
-export interface BodyKeepExpenseWaitingStatement {
-  file: Blob | File
-  /** An id of `GET /expenses/banks`, when it is known. */
-  bank?: string | null
 }
 
 export type FeedbackKind = (typeof FeedbackKind)[keyof typeof FeedbackKind]
@@ -735,9 +724,8 @@ export const ErrorCode = {
   receipt_missing: 'receipt_missing',
   receipt_unavailable: 'receipt_unavailable',
   receipt_exists: 'receipt_exists',
-  expense_waiting_limit_reached: 'expense_waiting_limit_reached',
+  expense_statement_wrong: 'expense_statement_wrong',
   assistant_not_allowed: 'assistant_not_allowed',
-  assistant_limit_reached: 'assistant_limit_reached',
   assistant_request_invalid: 'assistant_request_invalid',
   storage_not_found: 'storage_not_found',
   storage_category_not_found: 'storage_category_not_found',
@@ -758,6 +746,8 @@ export const ErrorCode = {
 export interface ErrorDetail {
   loc: (string | number)[]
   type: string
+  expected?: string | null
+  actual?: string | null
 }
 
 export interface ErrorBody {
@@ -1554,6 +1544,82 @@ export interface ExpenseStatementCheck {
   seen?: string
 }
 
+/**
+ * `purchase`: a purchase, a service, a fee; `pending`: a purchase the bank has not confirmed yet; `refund`: money back from a shop; `transfer`: to another person; `incoming`: a salary, a deposit, a transfer from another person; `own`: between the member's own accounts, savings, a payment of a loan; `cash`: from an ATM; `reward`: interest and cashback.
+ */
+export type ExpenseStatementOperationOperation =
+  (typeof ExpenseStatementOperationOperation)[keyof typeof ExpenseStatementOperationOperation]
+
+export const ExpenseStatementOperationOperation = {
+  purchase: 'purchase',
+  pending: 'pending',
+  refund: 'refund',
+  transfer: 'transfer',
+  incoming: 'incoming',
+  own: 'own',
+  cash: 'cash',
+  reward: 'reward',
+} as const
+
+/**
+ * One line of a statement an assistant has read.
+ */
+export interface ExpenseStatementOperation {
+  /** The day of the operation. */
+  date: string
+  /** As printed, in whole units and not in hundredths: -3900.50. Money that left is negative. */
+  amount: number | string
+  /**
+   * The shop, the person or the purpose exactly as printed, without the date and the sum.
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string
+  /** `purchase`: a purchase, a service, a fee; `pending`: a purchase the bank has not confirmed yet; `refund`: money back from a shop; `transfer`: to another person; `incoming`: a salary, a deposit, a transfer from another person; `own`: between the member's own accounts, savings, a payment of a loan; `cash`: from an ATM; `reward`: interest and cashback. */
+  operation: ExpenseStatementOperationOperation
+  /** Only when it is not the currency of the statement. */
+  currency?: string | null
+}
+
+/**
+ * A statement of one card, read by an assistant. The file itself is never sent.
+ */
+export interface ExpenseStatementOperations {
+  /**
+   * An id from the list of banks, or the name of a bank that is not there. For a card that is here already use the same name as before.
+   * @minLength 1
+   * @maxLength 60
+   */
+  bank: string
+  /**
+   * The last four digits of the card or the account, the same as in earlier statements; empty when none are printed. Never the whole number.
+   * @pattern ^(\d{4})?$
+   */
+  last_digits?: string
+  /** The first day of the period. */
+  first?: string | null
+  /** The last day of the period. */
+  last?: string | null
+  /** @pattern ^[A-Z]{3}$ */
+  currency: string
+  /** What the bank printed as spent in the period, without a sign. Printed totals and balances are what the operations are checked against: send every one the statement has, and never count them yourself. */
+  total_out?: number | string | null
+  /** What the bank printed as received in the period. */
+  total_in?: number | string | null
+  /** The printed balance at the start of the period. */
+  balance_before?: number | string | null
+  /** The printed balance at the end of the period. */
+  balance_after?: number | string | null
+  /**
+   * Every operation of the statement. A day is always sent whole: operations that are here already are recognized by the other ones of their day.
+   * @minItems 1
+   * @maxItems 2000
+   */
+  operations: ExpenseStatementOperation[]
+  /** Add it though the totals do not agree. Only when the member has said so. */
+  as_is?: boolean
+}
+
 export interface ExpenseStatementResponse {
   id: string
   created_at: string
@@ -1685,61 +1751,6 @@ export interface ExpenseTransactionUpdate {
   remember?: boolean
   /** Only together with `remember`. */
   past?: boolean
-}
-
-export interface ExpenseWaitingAdd {
-  /** An id from the list of banks. Null: the one said when the file was sent. */
-  bank?: string | null
-  /** The same answer that `check` has taken: what it has found is added too. */
-  answer?: string | null
-  /** Add what was read though something is missing. Only when the member has said so. */
-  as_is?: boolean
-}
-
-export interface ExpenseWaitingAnswer {
-  /**
-   * JSON as a string: {"format": "lifebase.statement", "version": 1, "operations": [{"date": "2026-12-24", "amount": -3900.00, "currency": "KZT", "name": "KOFE 3", "operation": "purchase"}]}. Only operations that were not read; `amount` is in whole units, not minor ones, money that left with a minus. For a bank of the member's own it can hold a corrected `template` too.
-   * @maxLength 300000
-   */
-  answer: string
-  /** An id from the list of banks. Null: the one said when the file was sent. */
-  bank?: string | null
-}
-
-/**
- * A statement handed to a connected assistant.
- */
-export interface ExpenseWaitingResponse {
-  id: string
-  /** Of the file. */
-  name: string
-  /** An id from the list of banks; null: not said. */
-  bank: string | null
-  created_at: string
-  /** When the file is deleted if nobody adds it. */
-  expires_at: string
-}
-
-export interface ExpenseWaitingPage {
-  /** How many items there are in all pages together. */
-  total: number
-  limit: number
-  offset: number
-  items: ExpenseWaitingResponse[]
-}
-
-export interface ExpenseWaitingTemplate {
-  /**
-   * JSON as a string, in the format of the request for a bank.
-   * @maxLength 50000
-   */
-  template: string
-}
-
-export interface ExpenseWaitingText {
-  text: string
-  /** The `start` of the next part; null: this is the end. */
-  next: number | null
 }
 
 /**
@@ -4133,28 +4144,6 @@ export type ListExpenseStatementsParams = {
   offset?: number
 }
 
-export type ListExpenseWaitingStatementsParams = {
-  /**
-   * How many items to return.
-   * @minimum 1
-   * @maximum 100
-   */
-  limit?: number
-  /**
-   * How many items to skip.
-   * @minimum 0
-   */
-  offset?: number
-}
-
-export type ReadExpenseWaitingStatementParams = {
-  /**
-   * `next` of the answer before.
-   * @minimum 0
-   */
-  start?: number
-}
-
 export type GetExpenseOverviewParams = {
   /** For example 2026-12; by default the member's month. */
   month?: string | null
@@ -4437,7 +4426,7 @@ export type ListAssistantActionsParams = {
   offset?: number
 }
 
-export type CallAssistantToolBody = { [key: string]: unknown } | null
+export type CallAssistantToolBody = { [key: string]: unknown }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
 
@@ -16230,6 +16219,113 @@ export function useListExpenseStatements<
   return withQueryKey(query, queryOptions.queryKey)
 }
 
+export const getAddExpenseStatementUrl = () => {
+  return `/api/v1/expenses/statements/operations`
+}
+
+/**
+ * Add a statement of one card that an assistant has read itself: the operations as data,
+ * without the file. They are checked against the totals the bank printed, and with a
+ * mistake nothing is stored. Operations that are here already are not added again.
+ * @summary Add My Statement
+ */
+export const addExpenseStatement = async (
+  expenseStatementOperations: ExpenseStatementOperations,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseImportResponse> => {
+  return http<ExpenseImportResponse>(getAddExpenseStatementUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseStatementOperations),
+  })
+}
+
+export const getAddExpenseStatementMutationKey = () =>
+  ['addExpenseStatement'] as const
+
+export const getAddExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addExpenseStatement>>,
+    TError,
+    AddExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addExpenseStatement>>,
+  TError,
+  AddExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addExpenseStatement>>,
+    AddExpenseStatementMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return addExpenseStatement(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addExpenseStatement>>
+>
+export type AddExpenseStatementMutationBody = ExpenseStatementOperations
+export type AddExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type AddExpenseStatementMutationVariables = {
+  data: ExpenseStatementOperations
+}
+
+/**
+ * Add a statement of one card that an assistant has read itself: the operations as data,
+ * without the file. They are checked against the totals the bank printed, and with a
+ * mistake nothing is stored. Operations that are here already are not added again.
+ * @summary Add My Statement
+ */
+export const useAddExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addExpenseStatement>>,
+      TError,
+      AddExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addExpenseStatement>>,
+  TError,
+  AddExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAddExpenseStatementMutationOptions(options),
+    queryClient,
+  )
+}
+
 export const getCheckExpenseStatementUrl = () => {
   return `/api/v1/expenses/statements/check`
 }
@@ -16432,1034 +16528,6 @@ export const useDeleteExpenseStatement = <
 > => {
   return useMutation(
     getDeleteExpenseStatementMutationOptions(options),
-    queryClient,
-  )
-}
-
-export const getKeepExpenseWaitingStatementUrl = () => {
-  return `/api/v1/expenses/waiting-statements`
-}
-
-/**
- * Hand a PDF statement (up to 10 MB) to a connected assistant. Nothing of it is added
- * yet. The file is deleted when the assistant adds it, when the member takes it back, or
- * after a day.
- * @summary Keep Statement
- */
-export const keepExpenseWaitingStatement = async (
-  bodyKeepExpenseWaitingStatement: BodyKeepExpenseWaitingStatement,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseWaitingResponse> => {
-  const formData = new FormData()
-  formData.append(`file`, bodyKeepExpenseWaitingStatement.file)
-  if (
-    bodyKeepExpenseWaitingStatement.bank !== undefined &&
-    bodyKeepExpenseWaitingStatement.bank !== null
-  ) {
-    formData.append(`bank`, bodyKeepExpenseWaitingStatement.bank)
-  }
-
-  return http<ExpenseWaitingResponse>(getKeepExpenseWaitingStatementUrl(), {
-    ...options,
-    method: 'POST',
-    body: formData,
-  })
-}
-
-export const getKeepExpenseWaitingStatementMutationKey = () =>
-  ['keepExpenseWaitingStatement'] as const
-
-export const getKeepExpenseWaitingStatementMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof keepExpenseWaitingStatement>>,
-    TError,
-    KeepExpenseWaitingStatementMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof keepExpenseWaitingStatement>>,
-  TError,
-  KeepExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  const mutationKey = getKeepExpenseWaitingStatementMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof keepExpenseWaitingStatement>>,
-    KeepExpenseWaitingStatementMutationVariables
-  > = (props) => {
-    const { data } = props ?? {}
-
-    return keepExpenseWaitingStatement(data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type KeepExpenseWaitingStatementMutationResult = NonNullable<
-  Awaited<ReturnType<typeof keepExpenseWaitingStatement>>
->
-export type KeepExpenseWaitingStatementMutationBody =
-  BodyKeepExpenseWaitingStatement
-export type KeepExpenseWaitingStatementMutationError = ErrorType<ErrorResponse>
-export type KeepExpenseWaitingStatementMutationVariables = {
-  data: BodyKeepExpenseWaitingStatement
-}
-
-/**
- * Hand a PDF statement (up to 10 MB) to a connected assistant. Nothing of it is added
- * yet. The file is deleted when the assistant adds it, when the member takes it back, or
- * after a day.
- * @summary Keep Statement
- */
-export const useKeepExpenseWaitingStatement = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof keepExpenseWaitingStatement>>,
-      TError,
-      KeepExpenseWaitingStatementMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof keepExpenseWaitingStatement>>,
-  TError,
-  KeepExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getKeepExpenseWaitingStatementMutationOptions(options),
-    queryClient,
-  )
-}
-
-export const getListExpenseWaitingStatementsUrl = (
-  params?: ListExpenseWaitingStatementsParams,
-) => {
-  const normalizedParams = new URLSearchParams()
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  })
-
-  const stringifiedParams = normalizedParams.toString()
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/expenses/waiting-statements?${stringifiedParams}`
-    : `/api/v1/expenses/waiting-statements`
-}
-
-/**
- * The statements that wait for an assistant, the latest first.
- * @summary List Waiting Statements
- */
-export const listExpenseWaitingStatements = async (
-  params?: ListExpenseWaitingStatementsParams,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseWaitingPage> => {
-  return http<ExpenseWaitingPage>(getListExpenseWaitingStatementsUrl(params), {
-    ...options,
-    method: 'GET',
-  })
-}
-
-export const getListExpenseWaitingStatementsQueryKey = (
-  params?: ListExpenseWaitingStatementsParams,
-) => {
-  const queryKey = [
-    `/api/v1/expenses/waiting-statements`,
-    ...(params ? [params] : []),
-  ] as const
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-    ErrorType<ErrorResponse>
-  >
-}
-
-export const getListExpenseWaitingStatementsQueryOptions = <
-  TData = Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseWaitingStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey =
-    queryOptions?.queryKey ?? getListExpenseWaitingStatementsQueryKey(params)
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof listExpenseWaitingStatements>>
-  > = ({ signal }) =>
-    listExpenseWaitingStatements(params, { signal, ...requestOptions })
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-      TError
-    >
-  }
-}
-
-export type ListExpenseWaitingStatementsQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listExpenseWaitingStatements>>
->
-export type ListExpenseWaitingStatementsQueryError = ErrorType<ErrorResponse>
-
-/**
- * The statements that wait for an assistant, the latest first.
- * @summary List Waiting Statements
- */
-export function useListExpenseWaitingStatements<
-  TData = Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params: undefined | ListExpenseWaitingStatementsParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-          TError,
-          Awaited<ReturnType<typeof listExpenseWaitingStatements>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-    TError
-  >
-}
-/**
- * The statements that wait for an assistant, the latest first.
- * @summary List Waiting Statements
- */
-export function useListExpenseWaitingStatements<
-  TData = Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseWaitingStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-          TError,
-          Awaited<ReturnType<typeof listExpenseWaitingStatements>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-    TError
-  >
-}
-/**
- * The statements that wait for an assistant, the latest first.
- * @summary List Waiting Statements
- */
-export function useListExpenseWaitingStatements<
-  TData = Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseWaitingStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-    TError
-  >
-}
-/**
- * The statements that wait for an assistant, the latest first.
- * @summary List Waiting Statements
- */
-export function useListExpenseWaitingStatements<
-  TData = Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  params?: ListExpenseWaitingStatementsParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-    TError
-  >
-} {
-  const queryOptions = getListExpenseWaitingStatementsQueryOptions(
-    params,
-    options,
-  )
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof listExpenseWaitingStatements>>,
-      TError
-    >
-  }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getReadExpenseWaitingStatementUrl = (
-  waitingId: string,
-  params?: ReadExpenseWaitingStatementParams,
-) => {
-  const normalizedParams = new URLSearchParams()
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  })
-
-  const stringifiedParams = normalizedParams.toString()
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/expenses/waiting-statements/${waitingId}/text?${stringifiedParams}`
-    : `/api/v1/expenses/waiting-statements/${waitingId}/text`
-}
-
-/**
- * The words of the file as the section reads them, in parts, without the numbers of
- * accounts and cards.
- * @summary Read Waiting Text
- */
-export const readExpenseWaitingStatement = async (
-  waitingId: string,
-  params?: ReadExpenseWaitingStatementParams,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseWaitingText> => {
-  return http<ExpenseWaitingText>(
-    getReadExpenseWaitingStatementUrl(waitingId, params),
-    {
-      ...options,
-      method: 'GET',
-    },
-  )
-}
-
-export const getReadExpenseWaitingStatementQueryKey = (
-  waitingId: string,
-  params?: ReadExpenseWaitingStatementParams,
-) => {
-  const queryKey = [
-    `/api/v1/expenses/waiting-statements/${waitingId}/text`,
-    ...(params ? [params] : []),
-  ] as const
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-    ErrorType<ErrorResponse>
-  >
-}
-
-export const getReadExpenseWaitingStatementQueryOptions = <
-  TData = Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  waitingId: string,
-  params?: ReadExpenseWaitingStatementParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey =
-    queryOptions?.queryKey ??
-    getReadExpenseWaitingStatementQueryKey(waitingId, params)
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof readExpenseWaitingStatement>>
-  > = ({ signal }) =>
-    readExpenseWaitingStatement(waitingId, params, {
-      signal,
-      ...requestOptions,
-    })
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: waitingId !== null && waitingId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-      TError
-    >
-  }
-}
-
-export type ReadExpenseWaitingStatementQueryResult = NonNullable<
-  Awaited<ReturnType<typeof readExpenseWaitingStatement>>
->
-export type ReadExpenseWaitingStatementQueryError = ErrorType<ErrorResponse>
-
-/**
- * The words of the file as the section reads them, in parts, without the numbers of
- * accounts and cards.
- * @summary Read Waiting Text
- */
-export function useReadExpenseWaitingStatement<
-  TData = Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  waitingId: string,
-  params: undefined | ReadExpenseWaitingStatementParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-          TError,
-          Awaited<ReturnType<typeof readExpenseWaitingStatement>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-    TError
-  >
-}
-/**
- * The words of the file as the section reads them, in parts, without the numbers of
- * accounts and cards.
- * @summary Read Waiting Text
- */
-export function useReadExpenseWaitingStatement<
-  TData = Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  waitingId: string,
-  params?: ReadExpenseWaitingStatementParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-          TError,
-          Awaited<ReturnType<typeof readExpenseWaitingStatement>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-    TError
-  >
-}
-/**
- * The words of the file as the section reads them, in parts, without the numbers of
- * accounts and cards.
- * @summary Read Waiting Text
- */
-export function useReadExpenseWaitingStatement<
-  TData = Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  waitingId: string,
-  params?: ReadExpenseWaitingStatementParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-    TError
-  >
-}
-/**
- * The words of the file as the section reads them, in parts, without the numbers of
- * accounts and cards.
- * @summary Read Waiting Text
- */
-export function useReadExpenseWaitingStatement<
-  TData = Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  waitingId: string,
-  params?: ReadExpenseWaitingStatementParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-    TError
-  >
-} {
-  const queryOptions = getReadExpenseWaitingStatementQueryOptions(
-    waitingId,
-    params,
-    options,
-  )
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof readExpenseWaitingStatement>>,
-      TError
-    >
-  }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
-export const getCheckExpenseWaitingStatementUrl = (waitingId: string) => {
-  return `/api/v1/expenses/waiting-statements/${waitingId}/check`
-}
-
-/**
- * Compare the operations an assistant has found with the file, without storing them. An
- * operation counts only when the file has its day and its sum.
- * @summary Check Waiting
- */
-export const checkExpenseWaitingStatement = async (
-  waitingId: string,
-  expenseWaitingAnswer: ExpenseWaitingAnswer,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseStatementCheck> => {
-  return http<ExpenseStatementCheck>(
-    getCheckExpenseWaitingStatementUrl(waitingId),
-    {
-      ...options,
-      method: 'POST',
-      headers: getHeaders(
-        { 'Content-Type': 'application/json' },
-        options?.headers,
-      ),
-      body: JSON.stringify(expenseWaitingAnswer),
-    },
-  )
-}
-
-export const getCheckExpenseWaitingStatementMutationKey = () =>
-  ['checkExpenseWaitingStatement'] as const
-
-export const getCheckExpenseWaitingStatementMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof checkExpenseWaitingStatement>>,
-    TError,
-    CheckExpenseWaitingStatementMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof checkExpenseWaitingStatement>>,
-  TError,
-  CheckExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  const mutationKey = getCheckExpenseWaitingStatementMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof checkExpenseWaitingStatement>>,
-    CheckExpenseWaitingStatementMutationVariables
-  > = (props) => {
-    const { waitingId, data } = props ?? {}
-
-    return checkExpenseWaitingStatement(waitingId, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type CheckExpenseWaitingStatementMutationResult = NonNullable<
-  Awaited<ReturnType<typeof checkExpenseWaitingStatement>>
->
-export type CheckExpenseWaitingStatementMutationBody = ExpenseWaitingAnswer
-export type CheckExpenseWaitingStatementMutationError = ErrorType<ErrorResponse>
-export type CheckExpenseWaitingStatementMutationVariables = {
-  waitingId: string
-  data: ExpenseWaitingAnswer
-}
-
-/**
- * Compare the operations an assistant has found with the file, without storing them. An
- * operation counts only when the file has its day and its sum.
- * @summary Check Waiting
- */
-export const useCheckExpenseWaitingStatement = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof checkExpenseWaitingStatement>>,
-      TError,
-      CheckExpenseWaitingStatementMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof checkExpenseWaitingStatement>>,
-  TError,
-  CheckExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCheckExpenseWaitingStatementMutationOptions(options),
-    queryClient,
-  )
-}
-
-export const getCheckExpenseWaitingBankUrl = (waitingId: string) => {
-  return `/api/v1/expenses/waiting-statements/${waitingId}/check-bank`
-}
-
-/**
- * Try a template of an unknown bank on the file, without storing the template.
- * @summary Check Waiting Bank
- */
-export const checkExpenseWaitingBank = async (
-  waitingId: string,
-  expenseWaitingTemplate: ExpenseWaitingTemplate,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseBankCheck> => {
-  return http<ExpenseBankCheck>(getCheckExpenseWaitingBankUrl(waitingId), {
-    ...options,
-    method: 'POST',
-    headers: getHeaders(
-      { 'Content-Type': 'application/json' },
-      options?.headers,
-    ),
-    body: JSON.stringify(expenseWaitingTemplate),
-  })
-}
-
-export const getCheckExpenseWaitingBankMutationKey = () =>
-  ['checkExpenseWaitingBank'] as const
-
-export const getCheckExpenseWaitingBankMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof checkExpenseWaitingBank>>,
-    TError,
-    CheckExpenseWaitingBankMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof checkExpenseWaitingBank>>,
-  TError,
-  CheckExpenseWaitingBankMutationVariables,
-  TContext
-> => {
-  const mutationKey = getCheckExpenseWaitingBankMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof checkExpenseWaitingBank>>,
-    CheckExpenseWaitingBankMutationVariables
-  > = (props) => {
-    const { waitingId, data } = props ?? {}
-
-    return checkExpenseWaitingBank(waitingId, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type CheckExpenseWaitingBankMutationResult = NonNullable<
-  Awaited<ReturnType<typeof checkExpenseWaitingBank>>
->
-export type CheckExpenseWaitingBankMutationBody = ExpenseWaitingTemplate
-export type CheckExpenseWaitingBankMutationError = ErrorType<ErrorResponse>
-export type CheckExpenseWaitingBankMutationVariables = {
-  waitingId: string
-  data: ExpenseWaitingTemplate
-}
-
-/**
- * Try a template of an unknown bank on the file, without storing the template.
- * @summary Check Waiting Bank
- */
-export const useCheckExpenseWaitingBank = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof checkExpenseWaitingBank>>,
-      TError,
-      CheckExpenseWaitingBankMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof checkExpenseWaitingBank>>,
-  TError,
-  CheckExpenseWaitingBankMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getCheckExpenseWaitingBankMutationOptions(options),
-    queryClient,
-  )
-}
-
-export const getAddExpenseWaitingStatementUrl = (waitingId: string) => {
-  return `/api/v1/expenses/waiting-statements/${waitingId}/add`
-}
-
-/**
- * Add the statement like `POST /expenses/statements`: whole, with the operations an
- * assistant has found, or as it is. With `partly` nothing is added and the file waits on;
- * after `added` the file is gone.
- * @summary Add Waiting
- */
-export const addExpenseWaitingStatement = async (
-  waitingId: string,
-  expenseWaitingAdd: ExpenseWaitingAdd,
-  options?: Parameters<typeof http>[1],
-): Promise<ExpenseImportResponse> => {
-  return http<ExpenseImportResponse>(
-    getAddExpenseWaitingStatementUrl(waitingId),
-    {
-      ...options,
-      method: 'POST',
-      headers: getHeaders(
-        { 'Content-Type': 'application/json' },
-        options?.headers,
-      ),
-      body: JSON.stringify(expenseWaitingAdd),
-    },
-  )
-}
-
-export const getAddExpenseWaitingStatementMutationKey = () =>
-  ['addExpenseWaitingStatement'] as const
-
-export const getAddExpenseWaitingStatementMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof addExpenseWaitingStatement>>,
-    TError,
-    AddExpenseWaitingStatementMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof addExpenseWaitingStatement>>,
-  TError,
-  AddExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  const mutationKey = getAddExpenseWaitingStatementMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof addExpenseWaitingStatement>>,
-    AddExpenseWaitingStatementMutationVariables
-  > = (props) => {
-    const { waitingId, data } = props ?? {}
-
-    return addExpenseWaitingStatement(waitingId, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type AddExpenseWaitingStatementMutationResult = NonNullable<
-  Awaited<ReturnType<typeof addExpenseWaitingStatement>>
->
-export type AddExpenseWaitingStatementMutationBody = ExpenseWaitingAdd
-export type AddExpenseWaitingStatementMutationError = ErrorType<ErrorResponse>
-export type AddExpenseWaitingStatementMutationVariables = {
-  waitingId: string
-  data: ExpenseWaitingAdd
-}
-
-/**
- * Add the statement like `POST /expenses/statements`: whole, with the operations an
- * assistant has found, or as it is. With `partly` nothing is added and the file waits on;
- * after `added` the file is gone.
- * @summary Add Waiting
- */
-export const useAddExpenseWaitingStatement = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof addExpenseWaitingStatement>>,
-      TError,
-      AddExpenseWaitingStatementMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof addExpenseWaitingStatement>>,
-  TError,
-  AddExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getAddExpenseWaitingStatementMutationOptions(options),
-    queryClient,
-  )
-}
-
-export const getDropExpenseWaitingStatementUrl = (waitingId: string) => {
-  return `/api/v1/expenses/waiting-statements/${waitingId}`
-}
-
-/**
- * Take a file back: it is deleted, and nothing is added.
- * @summary Drop Waiting
- */
-export const dropExpenseWaitingStatement = async (
-  waitingId: string,
-  options?: Parameters<typeof http>[1],
-): Promise<void> => {
-  return http<void>(getDropExpenseWaitingStatementUrl(waitingId), {
-    ...options,
-    method: 'DELETE',
-  })
-}
-
-export const getDropExpenseWaitingStatementMutationKey = () =>
-  ['dropExpenseWaitingStatement'] as const
-
-export const getDropExpenseWaitingStatementMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof dropExpenseWaitingStatement>>,
-    TError,
-    DropExpenseWaitingStatementMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof dropExpenseWaitingStatement>>,
-  TError,
-  DropExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDropExpenseWaitingStatementMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof dropExpenseWaitingStatement>>,
-    DropExpenseWaitingStatementMutationVariables
-  > = (props) => {
-    const { waitingId } = props ?? {}
-
-    return dropExpenseWaitingStatement(waitingId, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type DropExpenseWaitingStatementMutationResult = NonNullable<
-  Awaited<ReturnType<typeof dropExpenseWaitingStatement>>
->
-
-export type DropExpenseWaitingStatementMutationError = ErrorType<ErrorResponse>
-export type DropExpenseWaitingStatementMutationVariables = { waitingId: string }
-
-/**
- * Take a file back: it is deleted, and nothing is added.
- * @summary Drop Waiting
- */
-export const useDropExpenseWaitingStatement = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof dropExpenseWaitingStatement>>,
-      TError,
-      DropExpenseWaitingStatementMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof dropExpenseWaitingStatement>>,
-  TError,
-  DropExpenseWaitingStatementMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getDropExpenseWaitingStatementMutationOptions(options),
     queryClient,
   )
 }
@@ -30323,7 +29391,7 @@ export const getListAssistantConnectionsUrl = (
 }
 
 /**
- * The assistants you have connected, newest first.
+ * The assistant you have connected: one at most.
  * @summary List Mine
  */
 export const listAssistantConnections = async (
@@ -30395,7 +29463,7 @@ export type ListAssistantConnectionsQueryResult = NonNullable<
 export type ListAssistantConnectionsQueryError = ErrorType<ErrorResponse>
 
 /**
- * The assistants you have connected, newest first.
+ * The assistant you have connected: one at most.
  * @summary List Mine
  */
 export function useListAssistantConnections<
@@ -30430,7 +29498,7 @@ export function useListAssistantConnections<
   >
 }
 /**
- * The assistants you have connected, newest first.
+ * The assistant you have connected: one at most.
  * @summary List Mine
  */
 export function useListAssistantConnections<
@@ -30465,7 +29533,7 @@ export function useListAssistantConnections<
   >
 }
 /**
- * The assistants you have connected, newest first.
+ * The assistant you have connected: one at most.
  * @summary List Mine
  */
 export function useListAssistantConnections<
@@ -30492,7 +29560,7 @@ export function useListAssistantConnections<
   >
 }
 /**
- * The assistants you have connected, newest first.
+ * The assistant you have connected: one at most.
  * @summary List Mine
  */
 export function useListAssistantConnections<
@@ -30540,7 +29608,8 @@ export const getCreateAssistantKeyUrl = () => {
 
 /**
  * Make a key for an assistant that cannot sign in by a link. The key and the text with it
- * are in this answer only.
+ * are in this answer only. It works for 90 days. A member has one assistant at a time: the
+ * one connected before is disconnected.
  * @summary Create Key
  */
 export const createAssistantKey = async (
@@ -30608,7 +29677,8 @@ export type CreateAssistantKeyMutationVariables = { data: AssistantKeyCreate }
 
 /**
  * Make a key for an assistant that cannot sign in by a link. The key and the text with it
- * are in this answer only.
+ * are in this answer only. It works for 90 days. A member has one assistant at a time: the
+ * one connected before is disconnected.
  * @summary Create Key
  */
 export const useCreateAssistantKey = <
@@ -30639,7 +29709,8 @@ export const getDeleteAssistantConnectionUrl = (connectionId: string) => {
 }
 
 /**
- * Disconnect an assistant: its next request is refused. What it has added stays.
+ * Disconnect an assistant: its next request is refused. What it has added stays. One you
+ * have just agreed to and that has not come yet is refused too.
  * @summary Disconnect
  */
 export const deleteAssistantConnection = async (
@@ -30703,7 +29774,8 @@ export type DeleteAssistantConnectionMutationVariables = {
 }
 
 /**
- * Disconnect an assistant: its next request is refused. What it has added stays.
+ * Disconnect an assistant: its next request is refused. What it has added stays. One you
+ * have just agreed to and that has not come yet is refused too.
  * @summary Disconnect
  */
 export const useDeleteAssistantConnection = <
@@ -31092,6 +30164,7 @@ export const getAnswerAssistantRequestUrl = () => {
 
 /**
  * Say yes, with the permissions you choose, or no. The website then sends you to `url`.
+ * When the assistant comes for its token, it takes the place of the one connected before.
  * @summary Answer Request
  */
 export const answerAssistantRequest = async (
@@ -31161,6 +30234,7 @@ export type AnswerAssistantRequestMutationVariables = {
 
 /**
  * Say yes, with the permissions you choose, or no. The website then sends you to `url`.
+ * When the assistant comes for its token, it takes the place of the one connected before.
  * @summary Answer Request
  */
 export const useAnswerAssistantRequest = <

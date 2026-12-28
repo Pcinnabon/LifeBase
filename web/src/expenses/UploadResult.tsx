@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { ExpenseImportResponse, LineProblem } from '@/api/generated'
@@ -128,7 +128,6 @@ export function PartlyRead({
   onFix,
   onAdd,
   onLeave,
-  other,
 }: {
   result: ExpenseImportResponse
   pending: boolean
@@ -136,8 +135,6 @@ export function PartlyRead({
   onFix: () => void
   onAdd: () => void
   onLeave: () => void
-  /** Another way to find what is missing. */
-  other?: ReactNode
 }) {
   const { t } = useTranslation()
   const { t: s, i18n } = useTranslation('expenses')
@@ -201,7 +198,6 @@ export function PartlyRead({
             {s('fix.open')}
           </Button>
         ) : null}
-        {other}
         <Button
           variant={canFix ? 'secondary' : 'default'}
           disabled={!online}

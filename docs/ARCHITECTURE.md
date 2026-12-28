@@ -50,7 +50,7 @@ flowchart LR
 | Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights, expenses, the storage | Stores all data; the only place real data lives |
 | Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts and Health sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
-| Assistants of members (MCP) | 🚧 Expenses | Claude, ChatGPT and others a member connects; act through the API with the permissions the member gave |
+| Assistants of members (MCP) | ✅ Expenses | ChatGPT, Gemini, Claude and others a member connects; act through the API with the permissions the member gave |
 | Telegram bot | 🗓️ | An entry point to the assistant; acts through the API with limited permissions |
 | TMDB | ✅ | Search and metadata for titles, cached in our database |
 
@@ -96,7 +96,7 @@ LifeBase/
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, households, the storage, rate limits
 │   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household, assistants, their tools and MCP)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview, files that wait for an assistant; assistants/: connections of members' assistants, what they may do, their tools; household: who shares one home; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview, statements an assistant has read; assistants/: connections of members' assistants, what they may do, their tools; household: who shares one home; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu)
 │   │   ├── money_formats/      Words of bank statements and receipts, one file per format
 │   │   ├── stock_hints/        How things are usually kept: words of printed names, units, days
 │   │   ├── program_samples/    Sample programs, one file per language

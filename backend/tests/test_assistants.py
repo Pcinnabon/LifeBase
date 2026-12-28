@@ -5,7 +5,7 @@ import base64
 import hashlib
 import json
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -16,21 +16,19 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 import app.main as main
+from app.core import assistant_log
 from app.core.config import REPO_ROOT, get_settings
-from app.models import AssistantAction, AssistantConnection, ExpenseWaitingStatement
+from app.models import AssistantAction, AssistantConnection, User
 from app.models.common import utc_now
 from app.routers import mcp
+from app.services import account_deletion, users
 from app.services.assistants import connections, sign_in, tools
-from app.services.assistants.access import OPERATIONS, OWN_OPERATIONS
+from app.services.assistants.access import LEFT_OUT, OPERATIONS, OWN_OPERATIONS
 from app.services.assistants.guide import MAX_SHORT_GUIDE, short_guide
-from app.services.expenses import waiting
 from tests.conftest import TEST_SECRET_KEY, SignedInUser
 
 API = "/api/v1"
 TOOLS = f"{API}/assistant/tools"
-SEED = REPO_ROOT / "seed" / "expenses"
-FREEDOM = (SEED / "statement-freedom.pdf").read_bytes()
-OTHER_BANK = (SEED / "statement-other.pdf").read_bytes()
 ALL = ["expenses:read", "expenses:write", "expenses:delete"]
 CLAUDE = "https://claude.ai/api/mcp/auth_callback"
 VERIFIER = "made-up-verifier-made-up-verifier-made-up-verifier"
@@ -130,17 +128,18 @@ def test_every_operation_of_expenses_is_decided_about(client: TestClient) -> Non
         if path.startswith(f"{API}/expenses")
         for operation in methods.values()
     }
-    assert named == set(OPERATIONS)
+    assert named == set(OPERATIONS) | LEFT_OUT
+    assert not set(OPERATIONS) & LEFT_OUT
 
 
 @pytest.mark.parametrize(
     ("permissions", "read", "write", "delete"),
     [
-        (["expenses:read"], 200, 403, 403),
-        (["expenses:read", "expenses:write"], 200, 201, 403),
+        (["expenses:read"], 200, 403, 404),
+        (["expenses:read", "expenses:write"], 200, 201, 404),
         # Whoever may delete has to see what: reading comes with it.
-        (["expenses:delete"], 200, 403, 204),
-        (ALL, 200, 201, 204),
+        (["expenses:delete"], 200, 403, 200),
+        (ALL, 200, 201, 200),
     ],
 )
 def test_the_member_chooses_what_an_assistant_may_do(
@@ -158,13 +157,37 @@ def test_the_member_chooses_what_an_assistant_may_do(
 
     assert client.get(path, headers=key).status_code == read
     assert client.post(path, json=body, headers=key).status_code == write
-    assert client.delete(f"{path}/{transaction_id}", headers=key).status_code == delete
+    asked = client.post(
+        f"{TOOLS}/delete", json={"what": "transaction", "id": transaction_id}, headers=key
+    )
+    assert asked.status_code == delete
 
     offered = {one["name"] for one in use_list(client, key)}
     assert ("add_transaction" in offered) == (write == 201)
-    assert ("delete" in offered) == (delete == 204)
+    assert ("delete" in offered) == (delete == 200)
     refused = client.post(f"{API}/assistant/tools/nothing", json={}, headers=key)
     assert refused.status_code == 404
+
+
+def test_deleting_is_only_behind_the_question(
+    client: TestClient, key: Headers, user_a: SignedInUser
+) -> None:
+    """The member was promised to see first what would be gone: a request past the tools does
+    not work, though the key may delete."""
+    transaction_id = add_coffee(client, user_a.headers)
+    straight = f"{API}/expenses/transactions/{transaction_id}"
+    for method, path in (
+        ("DELETE", straight),
+        ("DELETE", f"{API}/expenses/categories/{transaction_id}"),
+        ("POST", f"{API}/expenses/products/{transaction_id}/merge"),
+    ):
+        refused = client.request(method, path, json={}, headers=key)
+        assert refused.json()["error"]["code"] == "assistant_not_allowed", path
+    asked = use(client, key, "delete", what="transaction", id=transaction_id)
+    # A confirmed request opens nothing for the next one.
+    use(client, key, "delete", what="transaction", id=transaction_id, confirm=asked["confirm"])
+    another = f"{API}/expenses/transactions/{add_coffee(client, user_a.headers)}"
+    assert client.delete(another, headers=key).status_code == 403
 
 
 def use_list(client: TestClient, key: Headers) -> list[dict[str, Any]]:
@@ -178,30 +201,49 @@ def test_an_assistant_sees_only_its_member(
     client: TestClient, key: Headers, user_a: SignedInUser, user_b: SignedInUser
 ) -> None:
     theirs = add_coffee(client, user_b.headers)
-    file = {"file": ("b.pdf", FREEDOM, "application/pdf")}
-    path = f"{API}/expenses/waiting-statements"
-    waits = client.post(path, files=file, headers=user_b.headers).json()["id"]
+    path = f"{API}/expenses/statements"
+    added = client.post(f"{path}/operations", json=statement(), headers=user_b.headers)
+    assert added.status_code == 200, added.text
+    [sent] = client.get(path, headers=user_b.headers).json()["items"]
+    for name, total in (("Milk", 100), ("Bread", 200)):
+        body = {"receipts": [receipt(name, total)]}
+        batch = f"{API}/expenses/receipts/batch"
+        assert client.post(batch, json=body, headers=user_b.headers).status_code == 201
+    products = client.get(f"{API}/expenses/products", headers=user_b.headers).json()["items"]
+    first, second = (one["id"] for one in products)
+    listed = client.get(f"{API}/expenses/transactions", headers=user_b.headers).json()["items"]
+    with_receipt = next(one["id"] for one in listed if one["name"] == "Corner Shop")
+    made = {"name": "Hobby"}
+    category = client.post(f"{API}/expenses/categories", json=made, headers=user_b.headers)
 
     assert use(client, key, "list_transactions")["total"] == 0
-    assert use(client, key, "list_waiting_statements")["total"] == 0
+    assert use(client, key, "list_statements")["total"] == 0
+    use(client, key, "add_receipts", receipts=[receipt("Tea", 300)])
+    [mine] = use(client, key, "list_products")["items"]
     for name, arguments in (
         ("get_transaction", {"transaction_id": theirs}),
         ("update_transaction", {"transaction_id": theirs, "note": "mine"}),
         ("delete", {"what": "transaction", "id": theirs}),
-        ("add_statement", {"waiting_id": waits}),
-        ("read_statement_text", {"waiting_id": waits}),
-        ("check_statement_answer", {"waiting_id": waits, "answer": '{"operations": []}'}),
-        ("check_bank", {"waiting_id": waits, "template": "{}"}),
-        ("drop_statement", {"waiting_id": waits}),
+        ("delete", {"what": "statement", "id": sent["id"]}),
+        ("delete", {"what": "receipt", "id": with_receipt}),
+        ("delete", {"what": "category", "id": category.json()["id"]}),
+        ("get_product", {"product_id": first}),
+        ("merge_products", {"product_id": first, "other_id": second}),
+        ("merge_products", {"product_id": mine["id"], "other_id": first}),
+        ("merge_products", {"product_id": first, "other_id": mine["id"]}),
     ):
         response = client.post(f"{API}/assistant/tools/{name}", json=arguments, headers=key)
         assert response.status_code == 404, (name, response.text)
 
-    mine = client.get(f"{API}/assistant/connections", headers=user_a.headers).json()
-    [connection] = mine["items"]
+    path = f"{API}/assistant/connections"
+    [connection] = client.get(path, headers=user_a.headers).json()["items"]
     for method, end in (("GET", "/actions"), ("DELETE", "")):
         address = f"{API}/assistant/connections/{connection['id']}{end}"
         assert client.request(method, address, headers=user_b.headers).status_code == 404
+    # There was something to see and to disconnect.
+    seen = client.get(f"{path}/{connection['id']}/actions", headers=user_a.headers).json()
+    assert seen["total"] > 0
+    assert use(client, key, "list_products")["total"] == 1
     listed = client.get(f"{API}/assistant/connections", headers=user_b.headers).json()
     assert (listed["total"], listed["address"]) == (0, "http://localhost:5173/mcp")
 
@@ -214,7 +256,7 @@ def test_a_key_is_shown_once_and_stored_as_a_hash(
 ) -> None:
     created = make_key(client, user_a, ["expenses:write"])
     key = created["key"]
-    assert key.startswith("lbk_") and created["text"].count(key) >= 2
+    assert key.startswith("lbk_") and created["text"].count(key) == 1
     assert "{{" not in created["text"]
     assert created["connection"]["permissions"] == ["expenses:read", "expenses:write"]
 
@@ -261,19 +303,70 @@ def test_a_disabled_or_leaving_member_has_no_assistants(
     assert client.get(path, headers=key).status_code == 401
 
 
-def test_limits(
+def test_leaving_and_being_disabled_disconnect_for_good(
+    client: TestClient, user_a: SignedInUser, db_session: Session
+) -> None:
+    """Coming back opens nothing by itself: neither a key nor a link just agreed to."""
+    params = request_of(client)
+    for leave, come_back in (
+        (
+            lambda: account_deletion.request_deletion(
+                db_session, user_a.user, confirm_email=user_a.user.email, grace_days=7
+            ),
+            lambda: account_deletion.cancel_deletion(db_session, user_a.user),
+        ),
+        (
+            lambda: users.set_active(db_session, user_a.user.email, active=False),
+            lambda: users.set_active(db_session, user_a.user.email, active=True),
+        ),
+    ):
+        _, secret = connections.create_key(db_session, user_a.user, name="Demo", permissions=[])
+        asked = sign_in.read_request(params, get_settings(), SecretStr(TEST_SECRET_KEY))
+        code = code_of(sign_in.allow(db_session, user_a.user, asked, [], get_settings()))
+        leave()
+        come_back()
+        db_session.commit()
+        assert client.get(f"{API}/expenses/overview", headers=bearer(secret)).status_code == 401
+        assert tokens(client, params, code=code).json() == {"error": "invalid_grant"}
+
+
+def test_a_new_assistant_takes_the_place_of_the_former(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    path = f"{API}/expenses/overview"
+    theirs = bearer(make_key(client, user_b)["key"])
+    former = bearer(make_key(client, user_a)["key"])
+    params = request_of(client)
+    code = code_of(answer(client, user_a, params, ALL).json()["url"])
+    # Nobody is replaced until the assistant has come for its token.
+    assert client.get(path, headers=former).status_code == 200
+    link = bearer(tokens(client, params, code=code).json()["access_token"])
+    assert client.get(path, headers=former).status_code == 401
+    assert client.get(path, headers=link).status_code == 200
+
+    latest = bearer(make_key(client, user_a)["key"])
+    codes = [client.get(path, headers=one).status_code for one in (former, link, latest, theirs)]
+    assert codes == [401, 401, 200, 200]
+    assert client.get(f"{API}/assistant/connections", headers=user_a.headers).json()["total"] == 1
+
+
+def test_a_key_works_for_ninety_days(client: TestClient, user_a: SignedInUser) -> None:
+    connection = make_key(client, user_a)["connection"]
+    days = datetime.fromisoformat(connection["expires_at"]) - datetime.fromisoformat(
+        connection["created_at"]
+    )
+    assert abs(days - timedelta(days=90)) < timedelta(minutes=1)
+    longer = {"name": "Demo", "permissions": ALL, "days": 365}
+    refused = client.post(f"{API}/assistant/connections", json=longer, headers=user_a.headers)
+    assert refused.status_code == 422
+
+
+def test_requests_are_limited(
     make_client: Callable[[], TestClient], user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("MAX_ASSISTANT_CONNECTIONS", "1")
     monkeypatch.setenv("RATE_LIMIT_ASSISTANT", "2/1h")
     client = make_client()
     key = bearer(make_key(client, user_a)["key"])
-    more = client.post(
-        f"{API}/assistant/connections",
-        json={"name": "Second", "permissions": ALL},
-        headers=user_a.headers,
-    )
-    assert more.json()["error"]["code"] == "assistant_limit_reached"
     codes = [client.get(f"{API}/expenses/overview", headers=key).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
 
@@ -288,18 +381,14 @@ def test_tools_take_what_the_operation_takes(client: TestClient, key: Headers) -
     schema = listed["add_transaction"]["input_schema"]
     assert set(schema["required"]) == {"date", "amount_minor"}
     assert "transaction_id" in listed["update_transaction"]["input_schema"]["required"]
-    wrong = client.post(f"{TOOLS}/add_statement", json={"statement_id": "x"}, headers=key)
-    assert wrong.json()["unknown"] == ["statement_id"]
-    assert "waiting_id" in wrong.json()["takes"]
+    wrong = client.post(f"{TOOLS}/add_statement", json={"file": "x"}, headers=key)
+    assert wrong.json()["unknown"] == ["file"]
+    assert "operations" in wrong.json()["takes"]
     # A tool of the list that nothing runs, or an operation nobody can reach, is a mistake;
-    # the ones without a tool take a file or are the same as another tool.
+    # the ones without a tool of their own are behind `delete` and `merge_products`.
     used = {tool.operation for tool in tools.TOOLS if tool.operation}
     without = {
         "get_expense_suggestions",
-        "keep_expense_waiting_statement",
-        "upload_expense_statement",
-        "check_expense_statement",
-        "check_expense_bank",
         "merge_expense_products",
         "delete_expense_transaction",
         "delete_expense_receipt",
@@ -332,19 +421,28 @@ def test_an_assistant_writes_reads_and_corrects(client: TestClient, key: Headers
     for arguments in ({"no_such": 1}, {}):
         path = f"{API}/assistant/tools/get_transaction"
         assert client.post(path, json=arguments, headers=key).status_code == 422
-    assert "send_statement" in use(client, key, "read_guide")["guide"]
+    assert "add_statement" in use(client, key, "read_guide")["guide"]
+
+
+def receipt(product: str, total: int = 187000) -> dict[str, Any]:
+    return {
+        "seller": "Corner Shop",
+        "date": "2026-12-01",
+        "total_minor": total,
+        "items": [{"name": product, "quantity": 2, "total_minor": total}],
+    }
 
 
 def test_an_assistant_brings_receipts(client: TestClient, key: Headers) -> None:
     assert "lifebase.receipts" in use(client, key, "get_receipt_format")["text"]
-    receipt = {
+    read_from_photo = {
         "seller": "Corner Shop",
         "date": "2026-12-01",
         "total": 1870,
         "payment": "cash",
         "items": [{"name": "Milk", "quantity": 2, "total": 1870}],
     }
-    text = json.dumps({"format": "lifebase.receipts", "receipts": [receipt]})
+    text = json.dumps({"format": "lifebase.receipts", "receipts": [read_from_photo]})
     [read] = use(client, key, "check_receipts", text=text)["receipts"]
     assert (read["total_minor"], read.pop("known"), read.pop("here")) == (187000, False, False)
     assert use(client, key, "add_receipts", receipts=[read])["added"] == 1
@@ -360,6 +458,18 @@ def test_a_field_in_the_wrong_shape_is_told_by_its_details(
     assert "meaning" not in answer
 
 
+def test_letters_spoiled_on_the_way_are_explained(client: TestClient, key: Headers) -> None:
+    """What `curl` of Windows sends for a name that is not Latin."""
+    path = f"{TOOLS}/add_transaction"
+    spoiled = '{"date": "2026-12-01", "amount_minor": 100, "name": "Caf\u00e9"}'.encode("latin-1")
+    for body in (spoiled, b"{", b"[]"):
+        refused = client.post(path, content=body, headers=key)
+        assert (refused.status_code, refused.json()["error"]["code"]) == (400, "bad_request")
+        assert "--data-binary" in refused.json()["meaning"]
+    # A tool without arguments may come without a body.
+    assert client.post(f"{TOOLS}/list_categories", headers=key).status_code == 200
+
+
 def test_deleting_shows_first(client: TestClient, key: Headers, user_a: SignedInUser) -> None:
     first, second = add_coffee(client, user_a.headers), add_coffee(client, user_a.headers)
     asked = use(client, key, "delete", what="transaction", id=first)
@@ -371,6 +481,36 @@ def test_deleting_shows_first(client: TestClient, key: Headers, user_a: SignedIn
     done = use(client, key, "delete", what="transaction", id=first, confirm=asked["confirm"])
     assert done == {"deleted": True}
     assert use(client, key, "list_transactions")["total"] == 1
+
+
+def test_a_yes_is_for_what_was_shown(
+    client: TestClient, key: Headers, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    coffee = {"what": "transaction", "id": add_coffee(client, user_a.headers)}
+    asked = use(client, key, "delete", **coffee)
+    use(client, key, "update_transaction", transaction_id=coffee["id"], note="With friends")
+    # It has changed since the member saw it, so they are asked again.
+    again = use(client, key, "delete", **coffee, confirm=asked["confirm"])
+    assert (again["deleted"], again["would_delete"]["note"]) == (False, "With friends")
+
+    # The code of a former connection, and of another member's.
+    latest = bearer(make_key(client, user_a)["key"])
+    theirs = bearer(make_key(client, user_b)["key"])
+    other = use(client, theirs, "delete", what="transaction", id=add_coffee(client, user_b.headers))
+    for code in (again["confirm"], other["confirm"]):
+        assert use(client, latest, "delete", **coffee, confirm=code)["deleted"] is False
+    assert use(client, latest, "list_transactions")["total"] == 1
+
+
+@pytest.mark.parametrize("wrong", ["", ".", ".."])
+def test_an_id_never_leads_to_another_address(client: TestClient, key: Headers, wrong: str) -> None:
+    for tool, arguments in (
+        ("get_transaction", {"transaction_id": wrong}),
+        ("delete", {"what": "transaction", "id": wrong}),
+        ("merge_products", {"product_id": wrong, "other_id": wrong}),
+    ):
+        answer = client.post(f"{TOOLS}/{tool}", json=arguments, headers=key)
+        assert answer.status_code in (404, 422), (tool, answer.text)
 
 
 def test_deleting_from_lists(client: TestClient, key: Headers) -> None:
@@ -391,118 +531,111 @@ def test_deleting_from_lists(client: TestClient, key: Headers) -> None:
         assert response.status_code == status, arguments
 
 
+def test_two_products_become_one_after_a_yes(
+    client: TestClient, key: Headers, user_a: SignedInUser
+) -> None:
+    for name, total in (("Milk", 100), ("Cow milk", 200)):
+        use(client, key, "add_receipts", receipts=[receipt(name, total)])
+    found = {one["name"]: one["id"] for one in use(client, key, "list_products")["items"]}
+    both = {"product_id": found["Milk"], "other_id": found["Cow milk"]}
+    asked = use(client, key, "merge_products", **both)
+    assert (asked["merged"], asked["goes"]["name"]) == (False, "Cow milk")
+    assert use(client, key, "list_products")["total"] == 2
+    # The code is for this pair and this direction.
+    turned = {"product_id": both["other_id"], "other_id": both["product_id"]}
+    assert use(client, key, "merge_products", **turned, confirm=asked["confirm"])["merged"] is False
+    assert use(client, key, "merge_products", **both, confirm=asked["confirm"]) == {"merged": True}
+    assert use(client, key, "list_products")["total"] == 1
+
+    writer = bearer(make_key(client, user_a, ["expenses:read", "expenses:write"])["key"])
+    assert "merge_products" not in {one["name"] for one in use_list(client, writer)}
+
+
 # ---- Statements ----
 
 
-def upload_pass(client: TestClient, key: Headers) -> Headers:
-    command = use(client, key, "send_statement")["command"]
-    return bearer(command.partition("Bearer ")[2].partition("'")[0])
+def statement(**changes: Any) -> dict[str, Any]:
+    """Made up, like everything here."""
+    return {
+        "bank": "Demo Bank",
+        "last_digits": "4321",
+        "first": "2026-12-01",
+        "last": "2026-12-20",
+        "currency": "KZT",
+        "total_out": 8900,
+        "total_in": 200000,
+        "operations": [
+            {"date": "2026-12-02", "amount": -5000, "name": "SHOP 7", "operation": "purchase"},
+            {"date": "2026-12-03", "amount": -3900, "name": "KOFE 3", "operation": "purchase"},
+            {"date": "2026-12-05", "amount": 200000, "name": "Salary", "operation": "incoming"},
+        ],
+        **changes,
+    }
 
 
-def send(client: TestClient, headers: Headers, data: bytes, **form: str) -> Any:
-    files = {"file": ("statement.pdf", data, "application/pdf")}
-    path = f"{API}/expenses/waiting-statements"
-    return client.post(path, files=files, data=form, headers=headers)
-
-
-def test_a_statement_from_the_file_to_the_transactions(
-    client: TestClient, key: Headers, db_session: Session
-) -> None:
-    sent = send(client, upload_pass(client, key), FREEDOM)
-    assert sent.status_code == 201, sent.text
-    waiting_id = sent.json()["id"]
-    text = use(client, key, "read_statement_text", waiting_id=waiting_id)
-    assert text["next"] is None and " KZT " in text["text"]
-    added = use(client, key, "add_statement", waiting_id=waiting_id, bank="freedom")
-    assert added["status"] == "added" and added["added"] > 0
-    assert use(client, key, "list_transactions")["total"] == added["added"]
-    # The file is gone together with the need for it.
-    assert db_session.scalars(select(ExpenseWaitingStatement)).all() == []
-    again = send(client, key, FREEDOM).json()["id"]
-    assert use(client, key, "add_statement", waiting_id=again)["added"] == 0
-
-
-def test_a_statement_read_in_part_waits_for_the_rest(
-    client: TestClient, key: Headers, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from tests.test_expense_statements import KOFE, MISPRINT, SHOP, WORDS, found, text_of
-
-    monkeypatch.setattr(
-        "app.services.expenses.banks.parse_statements",
-        lambda data, bank: __import__(
-            "app.services.expenses.statements", fromlist=["parse_text"]
-        ).parse_text(WORDS, data.decode().removeprefix("%PDF")),
-    )
-    waiting_id = send(client, key, f"%PDF{text_of(SHOP, MISPRINT)}".encode()).json()["id"]
-    partly = use(client, key, "add_statement", waiting_id=waiting_id)
-    assert (partly["status"], partly["added"], partly["gap_minor"]) == ("partly", 0, 390000)
+def test_a_statement_is_corrected_until_it_agrees(client: TestClient, key: Headers) -> None:
+    whole = statement()
+    partly = statement(operations=[whole["operations"][0], whole["operations"][2]])
+    path = f"{TOOLS}/add_statement"
+    refused = client.post(path, json=partly, headers=key)
+    assert refused.status_code == 422
+    assert refused.json()["error"] == {
+        "code": "expense_statement_wrong",
+        "details": [
+            {
+                "loc": ["body", "total_out"],
+                "type": "sum_mismatch",
+                "expected": "8900.00",
+                "actual": "5000.00",
+            }
+        ],
+    }
+    assert "missing, read twice or read wrong" in refused.json()["meaning"]
     assert use(client, key, "list_transactions")["total"] == 0
 
-    invented = json.dumps(found({**KOFE, "amount": -5000}))
-    checked = use(client, key, "check_statement_answer", waiting_id=waiting_id, answer=invented)
-    assert (checked["problem"], len(checked["refused"])) == ("nothing_new", 1)
-    answer = json.dumps(found(KOFE))
-    checked = use(client, key, "check_statement_answer", waiting_id=waiting_id, answer=answer)
-    assert (checked["whole"], checked["found_total"]) == (True, 1)
-    added = use(client, key, "add_statement", waiting_id=waiting_id, answer=answer)
-    assert (added["status"], added["added"]) == ("added", 2)
+    added = use(client, key, "add_statement", **whole)
+    assert (added["status"], added["added"], added["gap_minor"]) == ("added", 3, 0)
+    assert use(client, key, "add_statement", **whole)["repeated"] == 3
+    assert use(client, key, "list_transactions")["total"] == 3
+    [kept] = use(client, key, "list_statements")["items"]
+    assert (kept["account_name"], kept["last_digits"]) == ("Demo Bank", "4321")
 
 
-def test_an_assistant_teaches_a_new_bank(client: TestClient, key: Headers) -> None:
-    template = (SEED / "template-other.json").read_text(encoding="utf-8")
-    waiting_id = send(client, key, OTHER_BANK).json()["id"]
-    assert "lifebase.bank" in use(client, key, "get_bank_format")["text"]
-    wrong = use(client, key, "check_bank", waiting_id=waiting_id, template="{}")
-    assert wrong["problem"] == "foreign"
-    checked = use(client, key, "check_bank", waiting_id=waiting_id, template=template)
-    assert checked["whole"] is True
-    # The same description as JSON, not as text with JSON inside, is understood too.
-    as_json = json.loads(template)
-    assert use(client, key, "check_bank", waiting_id=waiting_id, template=as_json) == checked
-    bank = use(client, key, "add_bank", template=checked["template"])["id"]
-    added = use(client, key, "add_statement", waiting_id=waiting_id, bank=bank)
-    assert (added["status"], added["added"]) == ("added", checked["count"])
-
-
-def test_a_pass_for_files_opens_nothing_else(
-    client: TestClient, user_a: SignedInUser, key: Headers
+def test_a_correction_is_not_in_the_log(
+    client: TestClient, key: Headers, db_session: Session
 ) -> None:
-    given = upload_pass(client, key)
-    for method, path in (
-        ("GET", "/expenses/overview"),
-        ("GET", "/expenses/waiting-statements"),
-        ("POST", "/expenses/transactions"),
-        ("GET", "/assistant/tools"),
-        ("GET", "/auth/me"),
+    client.post(f"{TOOLS}/add_statement", json=statement(total_out=1), headers=key)
+    assert db_session.scalars(select(AssistantAction)).all() == []
+
+
+def test_an_assistant_cannot_use_a_bank_of_another_member(
+    client: TestClient, key: Headers, user_b: SignedInUser
+) -> None:
+    seed = REPO_ROOT / "seed" / "expenses"
+    checked = client.post(
+        f"{API}/expenses/banks/check",
+        files={"file": ("s.pdf", (seed / "statement-other.pdf").read_bytes(), "application/pdf")},
+        data={"template": (seed / "template-other.json").read_text(encoding="utf-8")},
+        headers=user_b.headers,
+    ).json()
+    made = client.post(
+        f"{API}/expenses/banks", json={"template": checked["template"]}, headers=user_b.headers
+    ).json()
+    assert made["id"] not in {one["id"] for one in use(client, key, "list_banks")["items"]}
+    for tool, arguments in (
+        ("add_statement", statement(bank=made["id"])),
+        ("delete", {"what": "bank", "id": made["id"]}),
     ):
-        assert client.request(method, API + path, headers=given).status_code == 403, path
-    # It ends together with the connection.
-    [connection] = client.get(f"{API}/assistant/connections", headers=user_a.headers).json()[
-        "items"
-    ]
-    client.delete(f"{API}/assistant/connections/{connection['id']}", headers=user_a.headers)
-    assert send(client, given, FREEDOM).status_code == 401
-    assert send(client, bearer("lbu_made-up"), FREEDOM).status_code == 401
+        refused = client.post(f"{TOOLS}/{tool}", json=arguments, headers=key)
+        assert refused.status_code == 404, refused.text
+    assert use(client, key, "list_transactions")["total"] == 0
 
 
-def test_waiting_files_are_few_and_short_lived(
-    client: TestClient, user_a: SignedInUser, db_session: Session
-) -> None:
-    assert send(client, user_a.headers, b"not a pdf").json()["error"]["code"] == "statement_unknown"
-    assert send(client, user_a.headers, FREEDOM, bank="nobody").status_code == 404
-    codes = {send(client, user_a.headers, FREEDOM).status_code for _ in range(waiting.MAX_WAITING)}
-    assert codes == {201}
-    full = send(client, user_a.headers, FREEDOM)
-    assert full.json()["error"]["code"] == "expense_waiting_limit_reached"
-    db_session.execute(update(ExpenseWaitingStatement).values(expires_at=utc_now()))
-    db_session.commit()
-    path = f"{API}/expenses/waiting-statements"
-    assert client.get(path, headers=user_a.headers).json()["total"] == 0
-    assert waiting.purge(db_session) == waiting.MAX_WAITING
-    db_session.commit()
-    kept = send(client, user_a.headers, FREEDOM).json()["id"]
-    assert client.delete(f"{path}/{kept}", headers=user_a.headers).status_code == 204
-    assert client.delete(f"{path}/{kept}", headers=user_a.headers).status_code == 404
+def test_an_assistant_never_sends_a_file(client: TestClient, key: Headers) -> None:
+    files = {"file": ("statement.pdf", b"%PDF demo", "application/pdf")}
+    for path in ("/expenses/statements", "/expenses/statements/check", "/expenses/banks/check"):
+        refused = client.post(API + path, files=files, headers=key)
+        assert refused.json()["error"]["code"] == "assistant_not_allowed", path
 
 
 # ---- The log ----
@@ -536,6 +669,20 @@ def test_the_member_sees_what_an_assistant_changed(
     assert client.get(address, headers=user_a.headers).json()["total"] == 0
 
 
+def test_a_change_of_one_just_disconnected_does_not_fail(
+    client: TestClient, user_a: SignedInUser, db_session: Session
+) -> None:
+    connection, _ = connections.create_key(db_session, user_a.user, name="Demo", permissions=[])
+    db_session.commit()
+    db_session.refresh(connection)
+    db_session.expunge(connection)
+    caller = connections.Caller(connection, user_a.user)
+    connections.end_all(db_session, user_a.user.id)
+    db_session.commit()
+    assistant_log._write(caller, "add_expense_statement", 200)
+    assert db_session.scalars(select(AssistantAction)).all() == []
+
+
 # ---- MCP ----
 
 
@@ -550,7 +697,8 @@ def test_mcp_with_a_handshake(client: TestClient, key: Headers) -> None:
     hints = {one["name"]: one["annotations"] for one in listed}
     assert hints["get_overview"]["readOnlyHint"] is True
     assert hints["add_receipts"]["readOnlyHint"] is False
-    assert [name for name, one in hints.items() if one["destructiveHint"]] == ["delete"]
+    gone = [name for name, one in hints.items() if one["destructiveHint"]]
+    assert gone == ["delete", "merge_products"]
 
     called = rpc(
         client,
@@ -715,13 +863,28 @@ def test_tokens_of_a_link_are_renewed(
         client.get(f"{API}/expenses/overview", headers=bearer(first["access_token"])).status_code
         == 401
     )
-    # The answer was lost on its way: the same token works once more within a minute.
-    third = tokens(client, params, **renew).json()
+    assert second["access_token"] != first["access_token"]
+    # The answer was lost on its way, or two renew at once: the same new tokens for a minute.
+    assert tokens(client, params, **renew).json() == second
+    # And they stay good after that: neither of the two answers has spoiled the other.
+    db_session.execute(
+        update(AssistantConnection).values(refreshed_at=utc_now() - timedelta(minutes=5))
+    )
+    db_session.commit()
+    third = tokens(client, params, **{**renew, "refresh_token": second["refresh_token"]}).json()
+    assert third["access_token"] not in (first["access_token"], second["access_token"])
     assert (
         client.get(f"{API}/expenses/overview", headers=bearer(third["access_token"])).status_code
         == 200
     )
-    assert second["access_token"] != third["access_token"]
+    # Somebody else has only one of the two parts: the token and the ID it was given to.
+    assert tokens(
+        client,
+        params,
+        grant_type="refresh_token",
+        refresh_token=third["refresh_token"],
+        client_id="another",
+    ).json() == {"error": "invalid_grant"}
 
     long_ago = utc_now() - timedelta(minutes=5)
     db_session.execute(
@@ -736,6 +899,64 @@ def test_tokens_of_a_link_are_renewed(
         client.get(f"{API}/expenses/overview", headers=bearer(third["access_token"])).status_code
         == 401
     )
+
+
+def test_nothing_is_renewed_after_the_end(
+    client: TestClient, user_a: SignedInUser, db_session: Session
+) -> None:
+    params = request_of(client)
+
+    def connect() -> dict[str, str]:
+        code = code_of(answer(client, user_a, params, ALL).json()["url"])
+        given = tokens(client, params, code=code).json()
+        return {"grant_type": "refresh_token", "refresh_token": given["refresh_token"]}
+
+    def is_refused(form: dict[str, str]) -> bool:
+        return bool(tokens(client, params, **form).json() == {"error": "invalid_grant"})
+
+    replaced, renew = connect(), connect()
+    assert is_refused(replaced)
+    waiting = {"code": code_of(answer(client, user_a, params, ALL).json()["url"])}
+    for changes in ({"deletion_scheduled_at": utc_now()}, {"is_active": False}):
+        db_session.execute(update(User).values(**changes))
+        db_session.commit()
+        assert is_refused(renew) and is_refused(waiting), changes
+        db_session.execute(update(User).values(deletion_scheduled_at=None, is_active=True))
+        db_session.commit()
+    [connection] = client.get(f"{API}/assistant/connections", headers=user_a.headers).json()[
+        "items"
+    ]
+    address = f"{API}/assistant/connections/{connection['id']}"
+    assert client.delete(address, headers=user_a.headers).status_code == 204
+    # The one the member has agreed to but that has not come yet is off, too.
+    assert is_refused(renew) and is_refused(waiting)
+
+
+def test_the_latest_yes_wins(client: TestClient, user_a: SignedInUser) -> None:
+    params = request_of(client)
+
+    def agree() -> str:
+        return code_of(answer(client, user_a, params, ALL).json()["url"])
+
+    earlier, later = agree(), agree()
+    assert "access_token" in tokens(client, params, code=earlier).json()
+    # The one agreed to later still may come and take the place.
+    assert "access_token" in tokens(client, params, code=later).json()
+    # The member has changed their mind and made a key: the link does not push it out.
+    left = agree()
+    key = bearer(make_key(client, user_a)["key"])
+    assert tokens(client, params, code=left).json() == {"error": "invalid_grant"}
+    assert client.get(f"{API}/expenses/overview", headers=key).status_code == 200
+
+
+def test_the_member_sees_everything_that_is_given(client: TestClient, user_a: SignedInUser) -> None:
+    path = f"{API}/assistant/requests/check"
+    params = {**request_of(client), "scope": "expenses:write"}
+    asked = client.post(path, json={"params": params}, headers=user_a.headers).json()
+    assert asked["permissions"] == ["expenses:read", "expenses:write"]
+    # More than was asked for is not given, whatever the answer says.
+    code = code_of(answer(client, user_a, params, ["expenses:delete"]).json()["url"])
+    assert tokens(client, params, code=code).json()["scope"] == "expenses:read"
 
 
 @pytest.mark.parametrize(
@@ -769,14 +990,24 @@ def test_other_requests_for_tokens_are_refused(client: TestClient) -> None:
     "address",
     [
         "https://example.com/callback",
-        "http://claude.ai/callback",
-        "https://claude.ai.example.com/callback",
-        "https://claude.ai@example.com/callback",
-        "https://example.com\\@claude.ai/callback",
-        "https://claude.ai:8443/callback",
+        "http://claude.ai/api/mcp/auth_callback",
+        "https://claude.ai.example.com/api/mcp/auth_callback",
+        "https://claude.ai@example.com/api/mcp/auth_callback",
+        "https://example.com\\@claude.ai/api/mcp/auth_callback",
+        "https://claude.ai:8443/api/mcp/auth_callback",
+        # The host is known, the page is not: it could send a visitor on.
+        "https://claude.ai/redirect",
+        "https://claude.ai/api/mcp/auth_callback?next=https://example.com",
+        "https://claude.ai/api/mcp/auth_callback/../../redirect",
+        "https://chatgpt.com/connector/oauth/",
+        "https://chatgpt.com/connector/oauth/../../redirect",
+        "https://chatgpt.com/connector/oauth/%2e%2e",
+        # Google serves other people's programs from the same host.
+        "https://oauth-redirect.googleusercontent.com/r/somebody-elses-project",
+        "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-1/../x",
         "http://localhost@example.com/callback",
         "http://localhost.example.com/callback",
-        "https://claude.ai/callback#part",
+        "https://claude.ai/api/mcp/auth_callback#part",
         "javascript:alert(1)",
         "",
     ],
@@ -784,6 +1015,40 @@ def test_other_requests_for_tokens_are_refused(client: TestClient) -> None:
 def test_nobody_else_gets_a_member_back(client: TestClient, address: str) -> None:
     refused = register(client, address)
     assert (refused.status_code, refused.json()) == (400, {"error": "invalid_redirect_uri"})
+
+
+GEMINI = "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-0a1b"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://chatgpt.com/connector/oauth/a1B2_c3-d4",
+        GEMINI,
+        GEMINI.replace("/r/", "/a/"),
+    ],
+)
+def test_the_addresses_of_known_assistants(
+    client: TestClient, user_a: SignedInUser, address: str
+) -> None:
+    url = answer(client, user_a, request_of(client, address), ALL).json()["url"]
+    assert url.startswith(f"{address}?code=")
+
+
+def test_only_the_known_ones_of_several_addresses_are_taken(
+    client: TestClient, user_a: SignedInUser
+) -> None:
+    """Gemini also sends the addresses of its tests, all in one request."""
+    tests = GEMINI.replace("oauth-redirect", "oauth-redirect-test")
+    registered = register(client, GEMINI, tests, "https://example.com/callback").json()
+    assert registered["redirect_uris"] == [GEMINI]
+    changes = {"client_id": registered["client_id"]}
+    assert answer(client, user_a, request_of(client, GEMINI, **changes), ALL).status_code == 200
+    for address in (tests, "https://example.com/callback"):
+        params = request_of(client, GEMINI, **changes, redirect_uri=address)
+        assert answer(client, user_a, params, ALL).status_code == 400
 
 
 def test_a_request_out_of_order_never_leads_anywhere(
@@ -812,6 +1077,17 @@ def test_a_request_out_of_order_never_leads_anywhere(
         assert client.post("/oauth/register", content=body).status_code == 400
 
 
+def test_only_an_access_token_opens_the_api(client: TestClient, user_a: SignedInUser) -> None:
+    params = request_of(client)
+    code = code_of(answer(client, user_a, params, ALL).json()["url"])
+    given = tokens(client, params, code=code).json()
+    # The ID of an assistant is signed with the same key as a session of a member.
+    for other in (params["client_id"], code, given["refresh_token"]):
+        for path in ("/expenses/overview", "/auth/me", "/assistant/tools"):
+            assert client.get(API + path, headers=bearer(other)).status_code == 401, path
+        assert rpc(client, bearer(other), "tools/list").status_code == 401
+
+
 def test_a_member_says_no(client: TestClient, user_a: SignedInUser) -> None:
     url = answer(client, user_a, request_of(client), []).json()["url"]
     assert parse_qs(urlsplit(url).query)["error"] == ["access_denied"]
@@ -822,7 +1098,7 @@ def test_a_scope_nobody_knows_changes_nothing(auth_settings: None) -> None:
     settings, secret = get_settings(), SecretStr(TEST_SECRET_KEY)
     params = {
         "response_type": "code",
-        "client_id": sign_in.register(settings, secret, None, [CLAUDE]),
+        "client_id": sign_in.register(settings, secret, None, [CLAUDE])[0],
         "redirect_uri": CLAUDE,
         "code_challenge": CHALLENGE,
         "code_challenge_method": "S256",
