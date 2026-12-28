@@ -8,6 +8,7 @@ import {
   useDeleteStockMovement,
   useGetStockItem,
   useUnlinkStockBarcode,
+  type ShoppingLineResponse,
   type StockChangeKind,
   type StockItemDetails,
   type StockMovementResponse,
@@ -33,20 +34,27 @@ import { pastDayText } from '@/workouts/format'
 import { SCAN } from './addresses'
 import { amountText, leftText, packagesText, packOf } from './amounts'
 import { BuySheet } from './BuySheet'
+import { useCategories } from './categories'
 import { ItemForm, Levels } from './ItemForm'
+import { ItemPhoto } from './ItemPhoto'
 import { PackageFields } from './PackageFields'
+import { reasonText, toBuyText } from './shoppingLines'
 import { useAmountInput } from './useAmountInput'
 import { usePackageInput } from './usePackageInput'
 import { useRefreshStorage } from './useRefreshStorage'
 
-/** The card of an item: how much there is, what has changed, and its history. */
+/** The card of an item: what it looks like, how much there is, what has changed, and its
+ * history. From the shopping list it also says how much to buy and why. */
 export function ItemSheet({
   id,
   today,
+  line,
   onClose,
 }: {
   id: string
   today: string
+  /** Its row in the shopping list, when it was opened there. */
+  line?: ShoppingLineResponse
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -71,6 +79,7 @@ export function ItemSheet({
           <Card
             item={details.data}
             today={today}
+            line={line}
             onEdit={() => setEditing('item')}
             onBuy={() => setEditing('buy')}
           />
@@ -94,11 +103,13 @@ export function ItemSheet({
 function Card({
   item,
   today,
+  line,
   onEdit,
   onBuy,
 }: {
   item: StockItemDetails
   today: string
+  line?: ShoppingLineResponse
   onEdit: () => void
   onBuy: () => void
 }) {
@@ -130,6 +141,8 @@ function Card({
     },
   })
   const { unit, lots, days_left: days } = item
+  const category = useCategories().of(item.category_id)
+  const buy = line ? toBuyText(line, s, language) : null
   const day = (date: string) => pastDayText(date, today, language)
   const facts = [
     packagesText(item, s, language),
@@ -155,6 +168,9 @@ function Card({
       <div className="flex items-start gap-2">
         <div className="grid min-w-0 flex-1 gap-1">
           <DialogTitle>{item.name}</DialogTitle>
+          {category ? (
+            <p className="text-sm/5 text-muted-foreground">{category.name}</p>
+          ) : null}
           <p className="font-heading text-[1.625rem]/8 font-bold">
             {leftText(item, s, language)}
           </p>
@@ -176,6 +192,21 @@ function Card({
           <Settings2 />
         </Button>
       </div>
+      <ItemPhoto item={item} />
+      {line ? (
+        <Row
+          className="rounded-md bg-muted px-4"
+          title={s('sheet.toBuy')}
+          detail={reasonText(line, today, s, language)}
+          value={
+            buy ? (
+              <b className="text-base font-semibold text-foreground">
+                {[buy.amount, buy.each].filter(Boolean).join(' ')}
+              </b>
+            ) : undefined
+          }
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {errorMessage(t, error)}
@@ -203,16 +234,18 @@ function Card({
         />
       )}
       {unit ? <Enough item={item} unit={unit} onOpen={onBuy} /> : null}
-      <DialogFooter>
-        <Button
-          variant="secondary"
-          disabled={!online}
-          pending={list.isPending}
-          onClick={() => list.mutate({ data: { item_id: item.id } })}
-        >
-          {s('sheet.toList')}
-        </Button>
-      </DialogFooter>
+      {line ? null : (
+        <DialogFooter>
+          <Button
+            variant="secondary"
+            disabled={!online}
+            pending={list.isPending}
+            onClick={() => list.mutate({ data: { item_id: item.id } })}
+          >
+            {s('sheet.toList')}
+          </Button>
+        </DialogFooter>
+      )}
       <History item={item} day={day} />
       <Barcodes item={item} />
       {item.names.length > 0 ? (

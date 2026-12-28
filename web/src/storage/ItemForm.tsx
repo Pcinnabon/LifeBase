@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { flushSync } from 'react-dom'
@@ -7,9 +8,11 @@ import {
   getStockHint,
   listStockItems,
   useAddToShoppingList,
-  useCreateStockItem,
+  createStockItem,
   useDeleteStockItem,
   useUpdateStockItem,
+  uploadStockPhoto,
+  type StockItemCreate,
   type StockItemDetails,
   type StockItemResponse,
   type StockLevel,
@@ -29,6 +32,7 @@ import { useOnline } from '@/pwa/online'
 import { STOCK_GONE } from './addresses'
 import { amountText, leftText } from './amounts'
 import { CategoryChips } from './CategoryChips'
+import { PhotoBox } from './ItemPhoto'
 import { HOWS, NAME_MAX, type How } from './limits'
 import { PackageFields } from './PackageFields'
 import { useAmountInput } from './useAmountInput'
@@ -66,6 +70,7 @@ export function ItemForm({
     setTouched(true)
     setCategoryId(id)
   })
+  const [photo, setPhoto] = useState<{ file: Blob; url: string } | null>(null)
   /** What is typed is kept already. */
   const [known, setKnown] = useState<StockItemResponse | null>(null)
   const [level, setLevel] = useState<StockLevel>('enough')
@@ -88,8 +93,30 @@ export function ItemForm({
     },
   }
   const buy = useAddToShoppingList({ mutation })
-  const create = useCreateStockItem({
-    mutation: toBuy ? { onSuccess: ({ id }) => addToList(id) } : mutation,
+  // Nothing keeps the picture in memory once it is changed or the form is closed.
+  const photoUrl = photo?.url
+  useEffect(
+    () => () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl)
+    },
+    [photoUrl],
+  )
+  const create = useMutation({
+    mutationFn: async (data: StockItemCreate) => {
+      const created = await createStockItem(data)
+      if (photo) {
+        // The thing is there; its photo can be added again in its card.
+        await uploadStockPhoto(created.id, { file: photo.file }).catch(() =>
+          showToast({
+            text: s('photo.notSaved'),
+            section: 'storage',
+            failed: true,
+          }),
+        )
+      }
+      return created
+    },
+    onSuccess: ({ id }) => (toBuy ? addToList(id) : mutation.onSuccess()),
   })
   const update = useUpdateStockItem({ mutation })
   const remove = useDeleteStockItem({
@@ -126,6 +153,7 @@ export function ItemForm({
     trimmed !== (item?.name ?? givenName) ||
     fields.some((field) => field.changed) ||
     !!category.draft?.trim() ||
+    !!photo ||
     (item
       ? how !== (item.unit ?? 'level') || categoryId !== item.category_id
       : false)
@@ -186,7 +214,7 @@ export function ItemForm({
     const there = measure
       ? { amount: toBuy ? null : now.amount, enough: wanted }
       : { level: toBuy ? ('none' as const) : level }
-    create.mutate({ data: { ...data, unit: measure, ...there } })
+    create.mutate({ ...data, unit: measure, ...there })
   }
   const choose = (value: How) => {
     setTouched(true)
@@ -264,6 +292,17 @@ export function ItemForm({
         {known ? null : (
           <>
             <CategoryChips choice={category} />
+            {item ? null : (
+              <PhotoBox
+                url={photo?.url ?? null}
+                name={trimmed}
+                disabled={!online || pending}
+                onPick={(file) =>
+                  setPhoto({ file, url: URL.createObjectURL(file) })
+                }
+                onRemove={() => setPhoto(null)}
+              />
+            )}
             {how === 'level' ? null : item ? (
               <Field
                 {...pack.field}

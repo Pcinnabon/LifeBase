@@ -274,7 +274,8 @@
     "link": "Link a bar code",
     "unlink": "Remove the bar code",
     "goneToBuy": "Run out. It is on the shopping list now",
-    "goneOnly": "Run out. It is among what has run out, in the stock"
+    "goneOnly": "Run out. It is among what has run out, in the stock",
+    "toBuy": "To buy"
   },
   "shopping": {
     "empty": "Nothing to buy",
@@ -301,7 +302,29 @@
     "each": "of {{size}}",
     "of": "{{left}} of {{enough}}",
     "full": "Set the amount and category",
-    "known": "It is in the storage already, left: {{left}}. Say how much to buy."
+    "known": "It is in the storage already, left: {{left}}. Say how much to buy.",
+    "left_one": "{{count}} thing left to buy",
+    "left_other": "{{count}} things left to buy",
+    "removeTitle": "Remove \"{{name}}\" from the list?",
+    "removeItem": "It stays in the storage and comes back to the list by itself when it is needed again.",
+    "removeText": "This line is only in the list, so it will be gone for good.",
+    "removeYes": "Remove"
+  },
+  "shop": {
+    "title": "Shopping mode",
+    "close": "Back to the list",
+    "offline": "Tick things off as usual, I'll send it when the network is back.",
+    "progress": "Bought",
+    "done": "Everything is in the cart"
+  },
+  "photo": {
+    "add": "Add a photo",
+    "alt": "Photo: {{name}}",
+    "open": "Show the photo: {{name}}",
+    "remove": "Remove the photo",
+    "removeTitle": "Remove the photo?",
+    "removeText": "\"{{name}}\" stays in the storage without a photo.",
+    "notSaved": "The product is saved, but its photo did not load. Add it in the product's card."
   },
   "menu": {
     "add": "Add a dish",

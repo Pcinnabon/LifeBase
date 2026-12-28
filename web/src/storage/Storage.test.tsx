@@ -1,7 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
+import { shrinkPhoto } from '@/lib/photo'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { fakeExpenses, sampleExpenses } from '@/test/fakeExpenses'
 import {
@@ -14,6 +16,15 @@ import { renderRoute } from '@/test/render'
 import { amountText, parseAmount } from './amounts'
 import { stepsOf } from './recipeText'
 import { addStorageTexts, storageTexts } from './texts'
+
+vi.mock('@/lib/photo', { spy: true })
+
+beforeEach(() => {
+  // jsdom draws nothing.
+  URL.createObjectURL = () => 'blob:photo'
+  URL.revokeObjectURL = () => {}
+  vi.mocked(shrinkPhoto).mockImplementation((file) => Promise.resolve(file))
+})
 
 afterEach(async () => {
   vi.unstubAllGlobals()
@@ -532,6 +543,10 @@ describe('the shopping list', () => {
     // Nobody has said that the milk is finished, but it usually is by now.
     expect(screen.getByText('Gone by the usual speed')).toBeInTheDocument()
     await events.click(button(/Remove.*Milk/))
+    await events.click(button('Remove'))
+    await waitFor(() =>
+      expect(screen.queryByText('Milk')).not.toBeInTheDocument(),
+    )
     await events.type(
       screen.getByLabelText('Food, a household item or a parcel'),
       'Batteries{Enter}',
@@ -551,6 +566,9 @@ describe('the shopping list', () => {
       expect(data.items.find(({ name }) => name === 'Eggs')!.amount).toBe(14),
     )
     await events.click(button(/Remove.*Batteries/))
+    // Kept nowhere else.
+    expect(screen.getByText(/only in the list/)).toBeInTheDocument()
+    await events.click(button('Remove'))
     expect(await heading('Nothing to buy')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open the menu' })).toHaveAttribute(
       'href',
@@ -606,6 +624,48 @@ describe('the shopping list', () => {
     expect(data.items).toHaveLength(before)
   })
 
+  it('ticks a row off only in its box; the row opens the product', async () => {
+    const { events, data } = open('/storage/shopping')
+    const eggs = data.items.find(({ name }) => name === 'Eggs')!
+    eggs.photo_url = '/api/v1/storage/photos/eggs'
+    await events.click(await findButton(/^Eggs/))
+    const card = within(await screen.findByRole('dialog', { name: 'Eggs' }))
+    expect(await card.findByText('Dairy and eggs')).toBeInTheDocument()
+    expect(card.getByRole('img', { name: 'Photo: Eggs' })).toBeInTheDocument()
+    expect(card.getByText('4 pcs of 12 pcs left')).toBeInTheDocument()
+    // It is there already.
+    expect(
+      card.queryByRole('button', { name: 'To the shopping list' }),
+    ).not.toBeInTheDocument()
+    await events.keyboard('{Escape}')
+    expect(screen.getByRole('checkbox', { name: /Eggs/ })).not.toBeChecked()
+    expect(data.marks).toEqual([])
+    // The cross asks, and no is no.
+    await events.click(button(/Remove.*Eggs/))
+    await events.click(button('Cancel'))
+    expect(await findButton(/^Eggs/)).toBeInTheDocument()
+    expect(data.marks).toEqual([])
+  })
+
+  it('makes a product of a line that was only words', async () => {
+    const { events, data } = open('/storage/shopping')
+    await events.type(
+      await screen.findByLabelText('Food, a household item or a parcel'),
+      'Batteries{Enter}',
+    )
+    await events.click(await findButton(/^Batteries/))
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'Add to the list' }),
+    )
+    expect(sheet.getByLabelText('Name')).toHaveValue('Batteries')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(data.marks.filter(({ text }) => text)).toHaveLength(0),
+    )
+    expect(data.items.at(-1)!.name).toBe('Batteries')
+    expect(await screen.findAllByText('Batteries')).toHaveLength(1)
+  })
+
   it('goes shelf by shelf when it is long', async () => {
     const data = emptyStorage()
     for (const name of ['Milk', 'Cream', 'Cheese', 'Eggs'])
@@ -615,6 +675,131 @@ describe('the shopping list', () => {
     open('/storage/shopping', data)
     const meat = await block('Meat and fish')
     expect(meat.getAllByRole('checkbox')).toHaveLength(3)
+  })
+})
+
+describe('the photo of a product', () => {
+  const picture = new File(['x'], 'milk.png', { type: 'image/png' })
+  const pick = (events: ReturnType<typeof open>['events']) =>
+    events.upload(screen.getByTestId('item-photo'), picture)
+
+  it('is added in the card, and taken off after a question', async () => {
+    const { events, data } = open('/storage/stock')
+    const milk = data.items.find(({ name }) => name === 'Milk')!
+    await events.click(await findButton(/^Milk/))
+    await findButton('Add a photo')
+    await pick(events)
+    expect(
+      await screen.findByRole('img', { name: 'Photo: Milk' }),
+    ).toHaveAttribute('src', milk.photo_url)
+    await events.click(button('Remove the photo'))
+    expect(milk.photo_url).not.toBeNull()
+    await events.click(button('Remove the photo'))
+    await waitFor(() => expect(milk.photo_url).toBeNull())
+    expect(await findButton('Add a photo')).toBeInTheDocument()
+  })
+
+  it('goes with a new product', async () => {
+    const { events, data } = open('/storage')
+    await events.click(await findButton('Add things'))
+    await events.click(await findButton(/^Type it in/))
+    await events.type(screen.getByLabelText('Name'), 'Oat milk')
+    await pick(events)
+    expect(await screen.findByRole('img')).toHaveAttribute('src', 'blob:photo')
+    await events.click(button('Save'))
+    await waitFor(() =>
+      expect(data.items.at(-1)).toMatchObject({
+        name: 'Oat milk',
+        photo_url: expect.stringContaining('/photos/'),
+      }),
+    )
+  })
+
+  it('has to be a picture', async () => {
+    const { events } = open('/storage/stock')
+    await events.click(await findButton(/^Milk/))
+    await findButton('Add a photo')
+    vi.mocked(shrinkPhoto).mockRejectedValueOnce(new Error('Not a picture'))
+    await pick(events)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+})
+
+describe('the shopping mode', () => {
+  const box = (name: RegExp) => screen.findByRole('checkbox', { name })
+
+  it('has the list and nothing else, and keeps rows in their places', async () => {
+    const { events, data, router } = open('/storage/shopping')
+    await events.click(
+      await screen.findByRole('link', { name: 'Shopping mode' }),
+    )
+    expect(router.state.location.pathname).toBe('/storage/shopping/shop')
+    expect(await box(/Eggs/)).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull()
+    expect(screen.getByText('10 pcs')).toBeInTheDocument()
+    const names = () =>
+      screen.getAllByRole('checkbox').map((one) => one.ariaLabel)
+    const before = names()
+    await events.click(await box(/Eggs/))
+    expect(await box(/Eggs/)).toBeChecked()
+    await waitFor(() => expect(data.marks[0].checked).toBe(true))
+    expect(names()).toEqual(before)
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '1',
+    )
+    for (const one of screen.getAllByRole('checkbox', { checked: false }))
+      await events.click(one)
+    expect(await heading('Everything is in the cart')).toBeInTheDocument()
+    await events.click(button('Put away without a receipt'))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/storage/shopping'),
+    )
+    expect(data.items.find(({ name }) => name === 'Eggs')!.amount).toBe(14)
+  })
+
+  it('shows the photo larger', async () => {
+    const data = sampleStorage()
+    data.items.find(({ name }) => name === 'Eggs')!.photo_url = '/eggs'
+    const { events } = open('/storage/shopping/shop', data)
+    await events.click(await findButton('Show the photo: Eggs'))
+    expect(
+      within(await screen.findByRole('dialog', { name: 'Eggs' })).getByRole(
+        'img',
+      ),
+    ).toHaveAttribute('src', '/eggs')
+  })
+
+  it('folds a shelf away once everything on it is taken', async () => {
+    const data = emptyStorage()
+    for (const name of ['Milk', 'Cream', 'Cheese', 'Curd', 'Butter'])
+      data.items.push(fakeItem(name, { category: 'dairy', minimum: 1 }))
+    for (const name of ['Beef', 'Fish'])
+      data.items.push(fakeItem(name, { category: 'meat', minimum: 1 }))
+    const { events } = open('/storage/shopping/shop', data)
+    await block('Meat and fish')
+    await events.click(await box(/Beef/))
+    expect(await box(/Beef/)).toBeChecked()
+    await events.click(await box(/Fish/))
+    await events.click(await findButton(/^In the cart/))
+    expect(await box(/Beef/)).toBeChecked()
+    // A slip is taken back there.
+    await events.click(await box(/Beef/))
+    await block('Meat and fish')
+  })
+
+  it('ticks without a network and sends it later', async () => {
+    const { events, data } = open('/storage/shopping/shop')
+    await box(/Eggs/)
+    act(() => onlineManager.setOnline(false))
+    await events.click(await box(/Eggs/))
+    expect(await box(/Eggs/)).toBeChecked()
+    expect(screen.getByText('1 change will sync later')).toBeInTheDocument()
+    expect(data.marks).toEqual([])
+    act(() => onlineManager.setOnline(true))
+    await waitFor(() => expect(data.marks[0]?.checked).toBe(true))
+    expect(await box(/Eggs/)).toBeChecked()
   })
 })
 

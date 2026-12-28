@@ -116,6 +116,7 @@ class StockItemResponse(BaseModel):
     doubtful: bool = Field(
         description="By the usual speed it has probably run out: worth asking the member."
     )
+    photo_url: str | None = Field(description="Relative to the site; opens for the household only.")
     offered_minimum: int | None = Field(
         default=None, deprecated=True, description="Always null: a minimum is counted by itself."
     )
@@ -348,6 +349,7 @@ class ShoppingLineResponse(BaseModel):
     left: int | None = Field(description="What is there: null for a level and for plain words.")
     guessed: bool = Field(description="`left` is counted by the usual speed.")
     enough: int | None = Field(description="As much as the household wants to have.")
+    photo_url: str | None
 
 
 class ShoppingList(BaseModel):

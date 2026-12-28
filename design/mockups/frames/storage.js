@@ -269,7 +269,8 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
   const milkCard = (...change) =>
     itemCard(
       "Молоко|Milk",
-      left("1,2 л|1.2 l", "Хватит примерно на 2 дня|Lasts about 2 days", "До 18 июня|Until June 18"),
+      left("1,2 л|1.2 l", "Молочное и яйца|Dairy and eggs", "Хватит примерно на 2 дня|Lasts about 2 days", "До 18 июня|Until June 18"),
+      ghost("Добавить фото|Add a photo", "STO.item.photo"),
       ...change,
       list(),
       history(),
@@ -346,6 +347,37 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       entry("Стало «Есть»|Now: Enough", "По чеку · 2 июня · Лена|By a receipt · June 2 · Lena"),
       heading("Штрихкоды|Bar codes"),
       alt("Связать штрихкод|Link a bar code", "STO.scan.link"),
+    ),
+  );
+  // One photo of a thing: everybody at home sees which one to buy.
+  p("photo", stoTitle, () =>
+    itemCard(
+      "Молоко|Milk",
+      left("1,2 л|1.2 l", "Молочное и яйца|Dairy and eggs", "Хватит примерно на 2 дня|Lasts about 2 days", "До 18 июня|Until June 18"),
+      h("storage.photo", "Milk", t("Убрать фото|Remove the photo"), "STO.item.photoRemove"),
+      ...take(),
+      list(),
+      history(),
+    ),
+  );
+  p("photoWrong", stoTitle, () =>
+    itemCard(
+      "Молоко|Milk",
+      left("1,2 л|1.2 l", "Молочное и яйца|Dairy and eggs"),
+      ghost("Добавить фото|Add a photo", "STO.item.photo"),
+      bad("Не получилось прочитать картинку. Подойдут JPEG, PNG и WebP.|Could not read the picture. JPEG, PNG and WebP will do."),
+      ...take(),
+    ),
+  );
+  p("photoRemove", stoTitle, () =>
+    confirmAction(
+      "Убрать фото?|Remove the photo?",
+      "«Молоко» останется на складе без фото.|“Milk” stays in the storage without a photo.",
+      "Убрать фото|Remove the photo",
+      "STO.item",
+      "STO.item.photo",
+      "primary",
+      "STO.stock",
     ),
   );
   p("undo", stoTitle, () =>
@@ -487,8 +519,17 @@ groupOf(27, "STO.minimum", "STO.item", (p) => {
 groupOf(27, "STO.buy", "", (p) => {
   const nav = stoPage(0, 2);
   const REMOVE = "Убрать из списка|Take off the list";
-  const line = ([name, detail, value = ""], done = false) =>
-    h("storage.buy", t(name), t(detail), t(value), done, done ? "STO.buy" : "STO.buy.cart", t(REMOVE));
+  // A thing kept in the storage opens its card, words only open the form of a new one.
+  const line = ([name, detail, value = "", glyph = ""], done = false) => {
+    const isWords = detail.startsWith("Добавлено вручную");
+    return h("storage.buy", t(name), t(detail), t(value), done, done ? "STO.buy" : "STO.buy.cart", t(REMOVE), {
+      open: isWords ? "STO.buy.words" : "STO.buy.item",
+      ask: isWords ? "STO.buy.removeWords" : "STO.buy.remove",
+      glyph,
+    });
+  };
+  const toShop = (count) =>
+    h("storage.left_to_buy", t("Осталось купить: " + count + "|Left to buy: " + count), alt("Режим покупки|Shopping mode", "STO.shop"));
   const quick = (value = "") =>
     h(
       "storage.quick",
@@ -502,11 +543,66 @@ groupOf(27, "STO.buy", "", (p) => {
     rice: ["Рис|Rice", "Заканчивается|Running out"],
     soap: ["Средство для посуды|Dish soap", "Заканчивается|Running out"],
     batteries: ["Батарейки|Batteries", "Добавлено вручную|Added by hand"],
-    milk: ["Молоко|Milk", "Осталось 4 из 12 шт|4 of 12 pcs left", "8 шт|8 pcs"],
+    milk: ["Молоко|Milk", "Осталось 4 из 12 шт|4 of 12 pcs left", "8 шт|8 pcs", "Milk"],
     parcel: ["Забрать посылку|Pick up the parcel", "Добавлено вручную|Added by hand"],
   };
   const lines = (done, ...keys) => keys.map((key) => line(LIST[key], done));
-  p("", stoTitle, () => panel(quick()) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
+  p("", stoTitle, () => panel(quick()) + toShop(6) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
+  // All about the thing, from the list: the photo first, then how much to buy and why.
+  p("item", stoTitle, () =>
+    over(
+      "STO.buy",
+      h(
+        "sheet",
+        t("Молоко|Milk"),
+        [
+          h("storage.left", t("2 л|2 l"), [t("Молочное и яйца|Dairy and eggs"), t("4 шт по 500 мл|4 of 500 ml")]),
+          h("storage.photo", "Milk", t("Убрать фото|Remove the photo"), "STO.item.photoRemove"),
+          stoRow("ShoppingCart", "Купить|To buy", "Осталось 4 из 12 шт|4 of 12 pcs left", "8 шт по 500 мл|8 of 500 ml", ""),
+          segments("Пополнить/Списать/Остаток|Add/Use/Left", 1),
+          field("Сколько, мл|How much, ml", "500"),
+          go("Записать|Record", "STO.item.saved"),
+          alt("Закончилось|Run out", "STO.item.saved"),
+        ].join(""),
+        t("Закрыть|Close"),
+        ["Settings", t("Изменить|Edit"), "STO.item.edit"],
+      ),
+    ),
+  );
+  p("words", stoTitle, () =>
+    sheet(
+      "STO.buy",
+      "Добавить в список|Add to the list",
+      field("Название|Name", "Батарейки|Batteries"),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, 0, "STO.buy.words", "STO.buy.words", "STO.buy.words", "STO.buy.words"),
+      field("Сколько штук|How many", "4"),
+      foodCategory(),
+      ghost("Добавить фото|Add a photo", "STO.buy.words"),
+      go("Сохранить|Save", "STO.buy"),
+      ghost("Отмена|Cancel", "STO.buy"),
+    ),
+  );
+  p("remove", stoTitle, () =>
+    confirmAction(
+      "Убрать «Яйца» из списка?|Remove “Eggs” from the list?",
+      "На складе товар останется. В список он вернётся сам, когда снова понадобится.|It stays in the storage and comes back to the list by itself when it is needed again.",
+      "Убрать|Remove",
+      "STO.buy",
+      "STO.buy",
+      "primary",
+    ),
+  );
+  p("removeWords", stoTitle, () =>
+    confirmAction(
+      "Убрать «Батарейки» из списка?|Remove “Batteries” from the list?",
+      "Эта запись есть только в списке, поэтому исчезнет совсем.|This line is only in the list, so it will be gone for good.",
+      "Убрать|Remove",
+      "STO.buy",
+      "STO.buy",
+      "primary",
+    ),
+  );
   p("typing", stoTitle, () => panel(quick("Салфетки|Napkins")) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
   p("full", stoTitle, () =>
     sheet(
@@ -542,6 +638,7 @@ groupOf(27, "STO.buy", "", (p) => {
     stoTitle,
     () =>
       panel(quick()) +
+      toShop(4) +
       panel(...lines(false, "carrots", "batteries", "rice", "soap")) +
       panel(
         heading("В корзине|In the cart"),
@@ -557,6 +654,7 @@ groupOf(27, "STO.buy", "", (p) => {
     stoTitle,
     () =>
       panel(quick()) +
+      toShop(8) +
       panel(heading("Молочное и яйца|Dairy and eggs"), ...lines(false, "milk", "eggs")) +
       panel(heading("Овощи и фрукты|Vegetables and fruit"), ...lines(false, "potatoes", "carrots")) +
       panel(heading("Бакалея|Groceries"), ...lines(false, "rice")) +
@@ -589,6 +687,69 @@ groupOf(27, "STO.buy", "", (p) => {
   );
   p("loading", stoTitle, () => j("loading"), "", nav);
   p("error", stoTitle, () => retry("Проверьте подключение.|Check your connection.", "STO.buy"), "", nav);
+});
+
+// For the shop itself: the list and nothing else. The screen stays on, a ticked row keeps
+// its place, and a shelf with everything taken is folded into the cart below.
+groupOf(27, "STO.shop", "", (p) => {
+  const taken = (count) => {
+    meter = h("storage.taken", count, 7);
+    return "";
+  };
+  const title = "Режим покупки|Shopping mode";
+  const row = (name, value, done = false, glyph = "") =>
+    h("storage.shop", t(name), t(value), done, "STO.shop.ticked", glyph, "STO.shop.photo", t("Показать фото|Show the photo"));
+  const dairy = (milk = false, eggs = false) =>
+    panel(
+      heading("Молочное и яйца|Dairy and eggs"),
+      row("Молоко|Milk", "8 шт по 500 мл|8 of 500 ml", milk, "Milk"),
+      row("Яйца|Eggs", "10 шт|10 pcs", eggs),
+    );
+  const greens = () =>
+    panel(
+      heading("Овощи и фрукты|Vegetables and fruit"),
+      row("Картофель|Potatoes", "500 г|500 g"),
+      row("Морковь|Carrots", "200 г|200 g"),
+    );
+  const rest = () => panel(heading("Остальное|Everything else"), row("Рис|Rice", ""), row("Батарейки|Batteries", ""), row("Средство для посуды|Dish soap", ""));
+  const cart = () => panel(stoRow("ShoppingCart", "В корзине|In the cart", "", "2", "STO.shop.cart"));
+  p("", title, () => taken(0) + dairy() + greens() + rest());
+  p("ticked", title, () => taken(1) + dairy(true) + greens() + rest());
+  p("shelf", title, () => taken(2) + greens() + rest() + cart());
+  p("cart", title, () =>
+    taken(2) +
+    greens() +
+    rest() +
+    panel(
+      stoRow("ShoppingCart", "В корзине|In the cart", "", "2", "STO.shop.shelf"),
+      row("Молоко|Milk", "8 шт по 500 мл|8 of 500 ml", true, "Milk"),
+      row("Яйца|Eggs", "10 шт|10 pcs", true),
+    ),
+  );
+  p("photo", title, () =>
+    card("STO.shop", "Молоко|Milk", note("8 шт по 500 мл|8 of 500 ml"), h("storage.photo", "Milk")),
+  );
+  p("offline", title, () =>
+    offline("Отмечайте как обычно, отправлю, когда появится сеть.|Tick things off as usual, I’ll send it when the network is back.") +
+    taken(1) +
+    dairy(true) +
+    greens() +
+    rest(),
+  );
+  p("done", title, () =>
+    taken(7) +
+    outcome(
+      "CircleCheck",
+      "Всё в корзине|Everything is in the cart",
+      "",
+      "",
+      go("Добавить чек|Add a receipt", "EXP.add"),
+      alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.finished"),
+    ),
+  );
+  p("empty", title, () => outcome("CircleCheck", "Покупать нечего|Nothing to buy", "", "", alt("Вернуться к списку|Back to the list", "STO.buy.empty")));
+  p("loading", title, () => j("loading"));
+  p("error", title, () => retry("Проверьте подключение.|Check your connection.", "STO.shop"));
 });
 
 // The last resort: a purchase without a receipt, package after package before the camera.

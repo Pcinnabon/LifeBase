@@ -858,6 +858,13 @@ flow(
   "STO.item|В список покупок|STO.item.listed",
 );
 flow(
+  "storage-photo",
+  "Добавить фото товара",
+  "STO.stock STO.item STO.item.photo STO.buy.item",
+  "STO.item|Это не картинка|STO.item.photoWrong",
+  "STO.item.photo|Убрать фото|STO.item.photoRemove",
+);
+flow(
   "storage-enough",
   "Задать, сколько достаточно",
   "STO.stock STO.item STO.minimum STO.buy",
@@ -903,11 +910,26 @@ flow(
   "storage-buy",
   "Сходить в магазин",
   "STO.buy STO.buy.typing STO.buy.cart EXP.add",
+  "STO.buy|Открыть товар|STO.buy.item",
+  "STO.buy|Открыть запись словами|STO.buy.words",
+  "STO.buy|Убрать товар|STO.buy.remove",
+  "STO.buy|Убрать запись|STO.buy.removeWords",
   "STO.buy|Список длинный|STO.buy.shelves",
   "STO.buy|Полная форма|STO.buy.full",
   "STO.buy.full|Товар уже есть|STO.buy.known",
   "STO.buy.cart|Без чека|STO.buy.finished",
   "STO.buy|Покупать нечего|STO.buy.empty",
+);
+flow(
+  "storage-shop",
+  "Идти по списку в магазине",
+  "STO.buy STO.shop STO.shop.ticked STO.shop.shelf STO.shop.done EXP.add",
+  "STO.shop|Посмотреть фото|STO.shop.photo",
+  "STO.shop.shelf|Открыть корзину|STO.shop.cart",
+  "STO.shop|Нет сети|STO.shop.offline",
+  "STO.shop.done|Без чека|STO.buy.finished",
+  "STO.shop|Покупать нечего|STO.shop.empty",
+  "STO.shop|Загрузка|STO.shop.loading STO.shop.error",
 );
 flow(
   "storage-loading",

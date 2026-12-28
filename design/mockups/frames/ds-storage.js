@@ -128,7 +128,14 @@
         .join("") +
       "</div>",
   );
-  // The tick puts it into the cart, the cross takes it off the list.
+  // A photo a member has taken; the board draws a stand-in.
+  const photo = (glyph, next = "", label = "") =>
+    glyph
+      ? next
+        ? '<button class="st-photo" aria-label="' + label + '"' + to(next) + ">" + art[glyph] + "</button>"
+        : '<span class="st-photo">' + art[glyph] + "</span>"
+      : "";
+  // Only the box ticks a row off. The row opens the item, the cross asks first.
   add(
     "storage.buy",
     "Строка списка покупок",
@@ -139,6 +146,7 @@
       done = false,
       next = "",
       remove = "Убрать из списка",
+      { open = "", ask = "", glyph = "" } = {},
     ) =>
       '<div class="ex-read st-buy storage' +
       (done ? " done" : "") +
@@ -150,14 +158,66 @@
       to(next) +
       "><i>" +
       (done ? art.Check : "") +
-      '</i></button><span class="ex-open"><span><u>' +
+      '</i></button><button class="ex-open"' +
+      to(open) +
+      ">" +
+      photo(glyph) +
+      "<span><u>" +
       name +
       "</u>" +
       small(detail) +
-      "</span></span>" +
+      "</span>" +
       (value ? '<b class="ex-sum">' + value + "</b>" : "") +
-      sign("X", remove + ": " + name) +
+      "</button>" +
+      sign("X", remove + ": " + name, ask) +
       "</div>",
+  );
+  // In the shop: a large box, a large name, how much, and the photo at the other edge.
+  add(
+    "storage.shop",
+    "Строка режима покупки",
+    (name = "Молоко", value = "8 шт по 500 мл", done = false, next = "", glyph = "", look = "", label = "Показать фото") =>
+      '<div class="ex-read st-shop storage' +
+      (done ? " done" : "") +
+      '"><button class="ex-tick" role="checkbox" aria-checked="' +
+      done +
+      '" aria-label="' +
+      name +
+      '"' +
+      to(next) +
+      "><i>" +
+      (done ? art.Check : "") +
+      "</i></button><span><u>" +
+      name +
+      "</u>" +
+      small(value) +
+      "</span>" +
+      photo(glyph, look, label + ": " + name) +
+      "</div>",
+  );
+  add(
+    "storage.left_to_buy",
+    "Сколько осталось и вход в режим покупки",
+    (text = "Осталось купить 6 товаров", button = DS.button("shop", "Режим покупки", "soft")) =>
+      '<div class="st-line st-go storage"><span>' + text + "</span>" + button + "</div>",
+  );
+  add(
+    "storage.taken",
+    "Сколько взято из списка",
+    (count = 2, total = 7) =>
+      '<div class="jr-progress st-taken"><b>' +
+      count +
+      " / " +
+      total +
+      '</b><div><i style="width:' +
+      (count / total) * 100 +
+      '%"></i></div></div>',
+  );
+  add(
+    "storage.photo",
+    "Фото товара",
+    (glyph = "Milk", remove = "Убрать фото", next = "") =>
+      '<div class="st-picture storage">' + art[glyph] + (next ? sign("X", remove, next) : "") + "</div>",
   );
   add(
     "storage.quick",

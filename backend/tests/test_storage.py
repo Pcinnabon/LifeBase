@@ -1,6 +1,7 @@
 """The section Storage through the API: the journal, receipts, the shopping list, recipes,
 the menu and the household. Made-up data only."""
 
+import io
 import json
 import uuid
 from collections.abc import Callable
@@ -9,6 +10,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -22,6 +24,7 @@ from app.services import household
 from app.services.account_deletion import purge_due_accounts
 from app.services.expenses.ofd import ParsedItem, ParsedReceipt, ReceiptLink
 from app.services.expenses.receipts import add_receipt, delete_receipt
+from app.services.pictures import MAX_UPLOAD_BYTES
 from app.services.storage import categories, reminders
 from app.services.storage.guess import clean_name, guess, kind_of, size_in
 from tests.conftest import SignedInUser
@@ -895,6 +898,77 @@ def test_another_household_sees_nothing(home: Home, other: Home, buy: Buy) -> No
     assert home.get(f"items/{milk['id']}")["amount"] == 1000 + rows[0]["offer"]["pack"]
 
 
+def _picture(color: str = "red", size: tuple[int, int] = (2400, 1200)) -> bytes:
+    exif = Image.Exif()
+    exif[0x0110] = "Made-up Phone"
+    output = io.BytesIO()
+    Image.new("RGB", size, color).save(output, format="JPEG", exif=exif.tobytes())
+    return output.getvalue()
+
+
+def _photo(home: Home, item: Any, data: bytes, expect: int = 200) -> Any:
+    files = {"file": ("photo.jpg", data, "image/jpeg")}
+    return home.call("PUT", f"items/{item['id']}/photo", expect, files=files)
+
+
+def _look(home: Home, url: str) -> Any:
+    return home.client.get(url, headers=home.user.headers)
+
+
+def _stored() -> int:
+    root = get_settings().storage_dir / "stock"
+    return len(list(root.glob("*"))) if root.exists() else 0
+
+
+def test_a_photo_says_which_one_to_buy(home: Home, other: Home, client: TestClient) -> None:
+    milk = home.item("Milk", unit="ml", amount=0, minimum=500)
+    assert milk["photo_url"] is None
+    url = _photo(home, milk, _picture())["photo_url"]
+    assert home.shopping()["Milk"]["photo_url"] == url
+    assert home.get("items")["items"][0]["photo_url"] == url
+    seen = _look(home, url)
+    assert (seen.status_code, seen.headers["content-type"]) == (200, "image/webp")
+    assert seen.headers["cache-control"].startswith("private")
+    with Image.open(io.BytesIO(seen.content)) as picture:
+        # The whole of it, smaller, and nothing about the phone.
+        assert picture.width == 2 * picture.height < 2400
+        assert not picture.getexif()
+    # Nobody outside the household, not even with the address.
+    assert _look(other, url).status_code == 404
+    client.cookies.clear()
+    assert client.get(url).status_code == 401
+    assert _photo(other, milk, _picture(), 404)["error"]["code"] == "storage_not_found"
+    assert other.refused("DELETE", f"items/{milk['id']}/photo", 404) == "storage_not_found"
+    # A new one takes its place, and the old address shows nothing.
+    newer = _photo(home, milk, _picture("blue"))["photo_url"]
+    assert (_look(home, url).status_code, _look(home, newer).status_code) == (404, 200)
+    assert _stored() == 1
+    assert home.call("DELETE", f"items/{milk['id']}/photo")["photo_url"] is None
+    assert _stored() == 0
+
+
+def test_only_pictures_of_a_reasonable_size(home: Home, monkeypatch: pytest.MonkeyPatch) -> None:
+    milk = home.item("Milk")
+    assert _photo(home, milk, b"not a picture", 400)["error"]["code"] == "unsupported_image"
+    huge = b"0" * (MAX_UPLOAD_BYTES + 1)
+    assert _photo(home, milk, huge, 413)["error"]["code"] == "file_too_large"
+    monkeypatch.setenv("RATE_LIMIT_ITEM_PHOTOS", "2/1h")
+    get_settings.cache_clear()
+    assert _photo(home, milk, _picture(), 429)["error"]["code"] == "rate_limited"
+
+
+def test_photos_go_with_what_they_show(home: Home) -> None:
+    milk, tea = home.item("Milk"), home.item("Tea")
+    for item in (milk, tea):
+        _photo(home, item, _picture(size=(40, 40)))
+    assert _stored() == 2
+    home.call("DELETE", f"items/{milk['id']}", 204)
+    assert _stored() == 1
+    # The last person leaves, and the home goes with everything in it.
+    home.call("DELETE", "household/me", 204)
+    assert _stored() == 0
+
+
 def test_invites(home: Home, other: Home, sign_in: Any, client: TestClient) -> None:
     home.item("Milk")
     other.item("Tea")
@@ -1065,7 +1139,9 @@ def test_leaving_keeps_what_was_brought(
     db_session.commit()
     assert home.get(f"items/{milk['id']}")["amount"] == 2000
     # Alone, everything goes.
-    household.leave_household(db_session, db_session.get_one(User, home.user.user.id))
+    household.leave_household(
+        db_session, get_storage(), db_session.get_one(User, home.user.user.id)
+    )
     db_session.commit()
     assert db_session.query(StockMovement).count() == 0
 

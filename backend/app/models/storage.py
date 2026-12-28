@@ -107,6 +107,8 @@ class StockItem(UUIDPrimaryKey, Timestamps, Base):
     pack: Mapped[int | None] = mapped_column(Integer)
     # How many days it stays good; null for what does not spoil.
     shelf_days: Mapped[int | None] = mapped_column(Integer)
+    # The random name of its photo; a part of the address, new with every upload.
+    photo_token: Mapped[str | None] = mapped_column(String(64))
 
 
 class StockMovement(UUIDPrimaryKey, Timestamps, Base):

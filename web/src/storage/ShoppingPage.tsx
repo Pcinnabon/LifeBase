@@ -1,23 +1,20 @@
-import { keepPreviousData } from '@tanstack/react-query'
-import type { TFunction } from 'i18next'
-import { SlidersHorizontal, X } from 'lucide-react'
-import { useId, useState, type FormEvent } from 'react'
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query'
+import { ShoppingCart, SlidersHorizontal, X } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import {
   useAddToShoppingList,
-  useFinishShopping,
-  useGetShoppingList,
   useListStockItems,
   useMarkShoppingRow,
   type ShoppingLineResponse,
 } from '@/api/generated'
 import { Block } from '@/components/Block'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { SuggestField } from '@/components/SuggestField'
 import { Summary } from '@/components/Summary'
-import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { errorMessage } from '@/i18n/errors'
@@ -25,30 +22,34 @@ import { DoneArt } from '@/illustrations/DoneArt'
 import { cn } from '@/lib/utils'
 import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
-import { pastDayText } from '@/workouts/format'
-import { MENU } from './addresses'
-import { amountText, packOf } from './amounts'
-import { useCategories } from './categories'
+import { MENU, SHOP } from './addresses'
+import { CartActions } from './CartActions'
 import { ItemForm } from './ItemForm'
+import { ItemSheet } from './ItemSheet'
 import { NAME_MAX } from './limits'
 import { SectionPage } from './SectionPage'
-import { ReceiptLink } from './WithOverview'
+import {
+  reasonText,
+  toBuyText,
+  useShelves,
+  useShoppingList,
+} from './shoppingLines'
+import { rowKey, tick } from './ticks'
 import { useRefreshStorage } from './useRefreshStorage'
 
-/** What to buy and why. It is counted by the backend, so ticking and removing only marks
- * a row. */
+/** What to buy and why, with the way to the list for the shop itself (ShopPage). It is
+ * counted by the backend, so ticking and removing only marks a row. */
 export function ShoppingPage() {
   const { t } = useTranslation('storage')
-  const list = useGetShoppingList()
-  const { data } = list
+  const { list, items, today } = useShoppingList()
   const state = openedFrom(useLocation())
-  const isEmpty = data?.items.length === 0
+  const isEmpty = items?.length === 0
   return (
     <SectionPage tab="shopping">
-      {data ? (
+      {items ? (
         <>
           <Add plain={isEmpty} />
-          <List items={data.items} today={data.today} />
+          <List items={items} today={today} />
         </>
       ) : list.isError ? (
         <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
@@ -160,11 +161,6 @@ function Add({
   )
 }
 
-/** A list this long needs no parts. */
-const SHORT = 6
-
-const keyOf = (line: ShoppingLineResponse) => line.item_id ?? line.row_id ?? ''
-
 function List({
   items,
   today,
@@ -172,74 +168,39 @@ function List({
   items: ShoppingLineResponse[]
   today: string
 }) {
-  const { t } = useTranslation()
-  const { t: s } = useTranslation('storage')
-  const online = useOnline()
-  const refresh = useRefreshStorage()
-  const { categories, of } = useCategories()
-  const finish = useFinishShopping({
-    mutation: {
-      onSuccess: ({ added }) => {
-        showToast({
-          text: s('shopping.finished', { count: added }),
-          section: 'storage',
-        })
-        return refresh()
-      },
-    },
-  })
+  const { t } = useTranslation('storage')
+  const state = openedFrom(useLocation())
+  const shelvesOf = useShelves(t('shopping.other'))
   const open = items.filter(({ checked }) => !checked)
-  // A long list goes the way a shop does: shelf by shelf.
-  const shelves = (
-    open.length > SHORT
-      ? [
-          ...categories.map(({ id, name }) => ({
-            name,
-            lines: open.filter((line) => line.category_id === id),
-          })),
-          {
-            name: s('shopping.other'),
-            lines: open.filter(({ category_id: id }) => !of(id)),
-          },
-        ]
-      : [{ name: s('shopping.other'), lines: open }]
-  ).filter(({ lines }) => lines.length > 0)
   const cart = items.filter(({ checked }) => checked)
   return (
     <>
-      {shelves.map(({ name, lines }) => (
-        <Block key={name} rows title={shelves.length > 1 ? name : undefined}>
+      {items.length > 0 ? (
+        <div className="flex items-center justify-between gap-3 px-4 md:px-7">
+          <p className="text-sm/5 text-muted-foreground">
+            {open.length > 0
+              ? t('shopping.left', { count: open.length })
+              : t('shop.done')}
+          </p>
+          <Button asChild variant="secondary">
+            <Link to={SHOP} state={state}>
+              <ShoppingCart />
+              {t('shop.title')}
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+      {shelvesOf(open).map(({ name, lines }) => (
+        <Block key={name} rows title={name ?? undefined}>
           {lines.map((line) => (
-            <Line key={keyOf(line)} line={line} today={today} />
+            <Line key={rowKey(line)} line={line} today={today} />
           ))}
         </Block>
       ))}
       {cart.length > 0 ? (
-        <Block
-          rows
-          title={s('shopping.cart')}
-          actions={
-            <>
-              {finish.error ? (
-                <p role="alert" className="w-full text-sm text-destructive">
-                  {errorMessage(t, finish.error)}
-                </p>
-              ) : null}
-              {/* A receipt fills the storage and closes the list by itself. */}
-              {online ? <ReceiptLink /> : null}
-              <Button
-                variant="secondary"
-                disabled={!online}
-                pending={finish.isPending}
-                onClick={() => finish.mutate()}
-              >
-                {s('shopping.finish')}
-              </Button>
-            </>
-          }
-        >
+        <Block rows title={t('shopping.cart')} actions={<CartActions />}>
           {cart.map((line) => (
-            <Line key={keyOf(line)} line={line} today={today} />
+            <Line key={rowKey(line)} line={line} today={today} />
           ))}
         </Block>
       ) : null}
@@ -247,111 +208,105 @@ function List({
   )
 }
 
-/** Why an item that runs out is here: "4 of 12 pcs left". */
-function lowText(
-  { unit, left, enough, guessed, pack }: ShoppingLineResponse,
-  t: TFunction<'storage'>,
-  language: string,
-): string {
-  if (!unit || left === null) return t('shopping.reason.low')
-  if (left === 0) return t(guessed ? 'sheet.lastsOut' : 'shopping.reason.gone')
-  // An open carton is a part of one.
-  const size = packOf({ unit, pack }, enough)
-  const part = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
-  const some = enough
-    ? size
-      ? t('shopping.of', {
-          left: part.format(left / size),
-          enough: t('unit.pcs', { count: enough / size }),
-        })
-      : t('shopping.of', {
-          left: amountText(left, unit, t, language),
-          enough: amountText(enough, unit, t, language),
-        })
-    : amountText(left, unit, t, language)
-  return t(guessed ? 'shopping.reason.leftGuess' : 'shopping.reason.left', {
-    amount: some,
-  })
-}
-
+/** Only its box ticks a row off: the row itself opens all about the thing, and the cross
+ * asks first. */
 function Line({ line, today }: { line: ShoppingLineResponse; today: string }) {
   const { t, i18n } = useTranslation('storage')
   const online = useOnline()
+  const queryClient = useQueryClient()
   const refresh = useRefreshStorage()
-  const id = useId()
-  const mark = useMarkShoppingRow({ mutation: { onSuccess: refresh } })
+  const [open, setOpen] = useState<'card' | 'remove' | null>(null)
+  const remove = useMarkShoppingRow({
+    mutation: {
+      onSuccess: () => {
+        setOpen(null)
+        return refresh()
+      },
+    },
+  })
   const row = line.item_id ? { item_id: line.item_id } : { row_id: line.row_id }
-  // The tick shows at once; the list moves when the answer comes.
-  const checked =
-    mark.isPending && mark.variables.data.state !== 'removed'
-      ? mark.variables.data.state === 'checked'
-      : line.checked
-  const reason =
-    line.reason === 'meal' && line.meal && line.need_by
-      ? t('shopping.reason.meal', {
-          meal: line.meal,
-          day: pastDayText(line.need_by, today, i18n.language),
-        })
-      : line.reason === 'low'
-        ? lowText(line, t, i18n.language)
-        : t('shopping.reason.manual')
-  const size =
-    line.unit && line.amount
-      ? packOf({ unit: line.unit, pack: line.pack }, line.amount)
-      : null
-  const packs = size && line.amount ? line.amount / size : 1
+  const removeRow = () => remove.mutate({ data: { ...row, state: 'removed' } })
+  const buy = toBuyText(line, t, i18n.language)
+  const close = () => setOpen(null)
   return (
     <div className="flex min-h-15 items-center gap-4 py-2">
       <Checkbox
-        id={id}
-        checked={checked}
-        disabled={!online || mark.isPending}
+        checked={line.checked}
         aria-label={t('shopping.inCart', { name: line.name })}
-        onCheckedChange={(value) =>
-          mark.mutate({
-            data: { ...row, state: value === true ? 'checked' : 'open' },
-          })
-        }
+        onCheckedChange={(value) => tick(queryClient, line, value === true)}
       />
-      <label htmlFor={id} className="min-w-0 flex-1 text-base/5.5 break-words">
-        <span
-          className={cn(
-            'font-medium',
-            checked && 'text-muted-foreground line-through',
-          )}
-        >
-          {line.name}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left text-base/5.5 outline-none focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-focus"
+        onClick={() => setOpen('card')}
+      >
+        {line.photo_url ? (
+          <img
+            src={line.photo_url}
+            alt=""
+            className="size-11 shrink-0 rounded-md object-cover outline-1 -outline-offset-1 outline-(--outline-variant)"
+          />
+        ) : null}
+        <span className="min-w-0 flex-1 break-words">
+          <span
+            className={cn(
+              'font-medium',
+              line.checked && 'text-muted-foreground line-through',
+            )}
+          >
+            {line.name}
+          </span>
+          <small className="mt-0.75 block text-sm/5 text-muted-foreground">
+            {reasonText(line, today, t, i18n.language)}
+          </small>
         </span>
-        <small className="mt-0.75 block text-sm/5 text-muted-foreground">
-          {reason}
-        </small>
-      </label>
-      {line.amount && line.unit ? (
-        <span className="shrink-0 text-right">
-          <b className="font-semibold tabular-nums">
-            {packs > 1
-              ? t('unit.pcs', { count: packs })
-              : amountText(line.amount, line.unit, t, i18n.language)}
-          </b>
-          {packs > 1 && size ? (
-            <small className="mt-0.75 block text-sm/5 text-muted-foreground">
-              {t('shopping.each', {
-                size: amountText(size, line.unit, t, i18n.language),
-              })}
-            </small>
-          ) : null}
-        </span>
-      ) : null}
+        {buy ? (
+          <span className="shrink-0 text-right">
+            <b className="font-semibold tabular-nums">{buy.amount}</b>
+            {buy.each ? (
+              <small className="mt-0.75 block text-sm/5 text-muted-foreground">
+                {buy.each}
+              </small>
+            ) : null}
+          </span>
+        ) : null}
+      </button>
       <Button
         variant="ghost"
         size="icon"
         className="-mr-2 shrink-0"
-        disabled={!online || mark.isPending}
+        disabled={!online}
+        aria-haspopup="dialog"
         aria-label={t('shopping.remove', { name: line.name })}
-        onClick={() => mark.mutate({ data: { ...row, state: 'removed' } })}
+        onClick={() => {
+          remove.reset()
+          setOpen('remove')
+        }}
       >
         <X />
       </Button>
+      {open !== 'card' ? null : line.item_id ? (
+        <ItemSheet
+          id={line.item_id}
+          line={line}
+          today={today}
+          onClose={close}
+        />
+      ) : (
+        // Only words so far: they become a thing with all that belongs to it.
+        <ItemForm toBuy name={line.name} onSaved={removeRow} onClose={close} />
+      )}
+      <ConfirmDialog
+        open={open === 'remove'}
+        onOpenChange={close}
+        title={t('shopping.removeTitle', { name: line.name })}
+        text={t(line.item_id ? 'shopping.removeItem' : 'shopping.removeText')}
+        confirm={t('shopping.removeYes')}
+        pending={remove.isPending}
+        error={remove.error}
+        onConfirm={removeRow}
+      />
     </div>
   )
 }

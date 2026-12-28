@@ -42,6 +42,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - A receipt added in Expenses fills it: a new name is asked about once, then goes in by itself.
 - Without a receipt, bar codes scanned one after another do the same; an unknown one is filled in once. A receipt added later counts nothing twice.
 - The shopping list writes itself from the menu and what is at home. Say how much of something is enough, and it goes on the list in time: LifeBase counts the minimum from the usual use, and your own number can take its place.
+- A photo says which one exactly to buy. The shopping mode shows only the list, large, and ticks work without a network.
 - A week's menu with its own number of portions for every dish; "cooked" takes the food out. What to eat first stands beside it.
 - Recipes through an AI assistant of your choice: LifeBase gives a request with what is at home and reads the answer.
 - One storage for everybody at home, by a one-time link.

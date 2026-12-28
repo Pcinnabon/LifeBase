@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.rate_limiting import RATE_LIMIT_RESPONSE, limit_per_user
 from app.core.security import CurrentUser
+from app.core.storage import FileStorage, get_storage
 from app.models import (
     ExpenseReceipt,
     Household,
@@ -105,6 +106,7 @@ from app.services import household as households
 from app.services.avatars import avatar_url
 from app.services.json_answers import UnreadableError
 from app.services.local_dates import user_today
+from app.services.pictures import MAX_UPLOAD_BYTES, UnsupportedImageError
 from app.services.profile import DefaultAvatar, open_section
 from app.services.storage import (
     assistant_recipes,
@@ -112,6 +114,7 @@ from app.services.storage import (
     categories,
     guess,
     meals,
+    photos,
     receipts,
     shopping,
     stock,
@@ -123,9 +126,11 @@ router = APIRouter(prefix="/storage", tags=["storage"])
 
 Db = Annotated[Session, Depends(get_db)]
 Config = Annotated[Settings, Depends(get_settings)]
+Files = Annotated[FileStorage, Depends(get_storage)]
 Responses = dict[int | str, dict[str, Any]]
 
 _limit_invites = limit_per_user("invites", lambda settings: settings.rate_limit_invites)
+_limit_photos = limit_per_user("item_photos", lambda settings: settings.rate_limit_item_photos)
 
 SOON = timedelta(days=3)
 MAX_QUESTIONS = 3
@@ -233,6 +238,7 @@ def _shown(state: ItemState) -> StockItemResponse:
         buy_at=state.minimum and state.minimum.amount,
         minimum_by=state.minimum and state.minimum.by,
         expected=state.expected,
+        photo_url=photos.photo_url(item.photo_token),
         pack=item.pack,
         shelf_days=item.shelf_days,
         at_home=state.at_home,
@@ -453,11 +459,93 @@ def update_my_item(
 @router.delete(
     "/items/{item_id}", status_code=204, operation_id="delete_stock_item", responses=NOT_FOUND
 )
-def delete_my_item(item_id: uuid.UUID, household: Mine, db: Db) -> Response:
+def delete_my_item(item_id: uuid.UUID, household: Mine, db: Db, storage: Files) -> Response:
     """Stop keeping count of it: its journal, its names and its place in recipes go too."""
-    db.delete(_item(db, household, item_id))
+    item = _item(db, household, item_id)
+    photos.remove_photo(storage, item)
+    db.delete(item)
     db.commit()
     return Response(status_code=204)
+
+
+@router.put(
+    "/items/{item_id}/photo",
+    response_model=StockItemDetails,
+    operation_id="upload_stock_photo",
+    dependencies=[Depends(_limit_photos)],
+    responses={
+        **NOT_FOUND,
+        400: {"model": ErrorResponse, "description": "Not a picture (code: unsupported_image)"},
+        413: {"model": ErrorResponse, "description": "Over 5 MB (code: file_too_large)"},
+        **RATE_LIMIT_RESPONSE,
+    },
+)
+async def upload_my_photo(
+    item_id: uuid.UUID,
+    file: UploadFile,
+    user: CurrentUser,
+    household: Mine,
+    db: Db,
+    storage: Files,
+) -> StockItemDetails:
+    """A photo of the item (JPEG, PNG or WebP, up to 5 MB), so that everybody knows which one
+    to buy. It is made smaller and stored without its metadata; it replaces the last one."""
+    item = _item(db, household, item_id)
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise ApiError(413, ErrorCode.FILE_TOO_LARGE)
+    try:
+        photos.set_photo(storage, item, data)
+    except UnsupportedImageError:
+        raise ApiError(400, ErrorCode.UNSUPPORTED_IMAGE) from None
+    db.commit()
+    return _details(db, user, household, item)
+
+
+@router.delete(
+    "/items/{item_id}/photo",
+    response_model=StockItemDetails,
+    operation_id="delete_stock_photo",
+    responses=NOT_FOUND,
+)
+def delete_my_photo(
+    item_id: uuid.UUID, user: CurrentUser, household: Mine, db: Db, storage: Files
+) -> StockItemDetails:
+    """Remove the photo. Does nothing if there is none."""
+    item = _item(db, household, item_id)
+    photos.remove_photo(storage, item)
+    db.commit()
+    return _details(db, user, household, item)
+
+
+@router.get(
+    "/photos/{token}",
+    operation_id="get_stock_photo",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/webp": {}}, "description": "The picture (WebP)"},
+        **NOT_FOUND,
+    },
+)
+def get_my_photo(
+    token: Annotated[str, Path(max_length=64, pattern=r"^[A-Za-z0-9_-]+$")],
+    household: Mine,
+    db: Db,
+    storage: Files,
+) -> Response:
+    """A photo of an item, for the household only. Its address changes with every upload, so
+    the browser of a member keeps it."""
+    picture = photos.load_photo(db, storage, household, token)
+    if picture is None:
+        raise _missing()
+    return Response(
+        picture,
+        media_type="image/webp",
+        headers={
+            "Cache-Control": "private, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.post(
@@ -956,6 +1044,7 @@ def _shopping(db: Session, user: User, household: Household) -> ShoppingList:
                 left=line.state.probable if line.state else None,
                 guessed=line.state is not None and line.state.probable != line.state.amount,
                 enough=(line.item.enough or None) if line.item else None,
+                photo_url=photos.photo_url(line.item.photo_token) if line.item else None,
             )
             for line in shopping.list_shopping(db, household, today)
         ],
@@ -1500,12 +1589,17 @@ def get_a_household_invite(token: str, user: CurrentUser, db: Db) -> HouseholdIn
     },
 )
 def join_a_household(
-    body: HouseholdJoin, user: CurrentUser, db: Db, settings: Config
+    body: HouseholdJoin, user: CurrentUser, db: Db, settings: Config, storage: Files
 ) -> HouseholdResponse:
     """Join by a one-time link. The section turns on by itself."""
     try:
         household = households.join(
-            db, user, body.token, max_members=settings.max_household_members, leave=body.leave
+            db,
+            storage,
+            user,
+            body.token,
+            max_members=settings.max_household_members,
+            leave=body.leave,
         )
     except households.InviteUnknownError:
         raise ApiError(404, ErrorCode.HOUSEHOLD_INVITE_NOT_FOUND) from None
@@ -1519,8 +1613,8 @@ def join_a_household(
 
 
 @router.delete("/household/me", status_code=204, operation_id="leave_household")
-def leave_my_household(user: CurrentUser, household: Mine, db: Db) -> Response:
+def leave_my_household(user: CurrentUser, household: Mine, db: Db, storage: Files) -> Response:
     """Leave. The others keep everything; whoever is alone loses it."""
-    households.leave_household(db, user)
+    households.leave_household(db, storage, user)
     db.commit()
     return Response(status_code=204)

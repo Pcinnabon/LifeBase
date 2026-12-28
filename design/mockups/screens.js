@@ -76,6 +76,7 @@ const screens = {
   "STO.new": [27, "Новый товар", ""],
   "STO.minimum": [27, "Когда покупать", ""],
   "STO.buy": [27, "Купить", "storage/shopping"],
+  "STO.shop": [27, "Режим покупки", "storage/shopping/shop"],
   "STO.scan": [27, "Сканер", "storage/scan"],
   "STO.receipts": [27, "Чеки", "storage/receipts"],
   "STO.menu": [27, "Меню", "storage/menu"],

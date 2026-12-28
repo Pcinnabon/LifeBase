@@ -181,6 +181,7 @@ const fullscreen = [
   "TRAIN.timer",
   "TRAIN.practice",
   "TRAIN.result",
+  "STO.shop",
 ].includes(shown.base);
 const tab = workoutTabs.findIndex(([, to]) => to === shown.base);
 const words = [t("Назад|Back"), t("Закрыть|Close"), t("Профиль|Profile")];
@@ -191,7 +192,9 @@ const head = {
   back: tab < 0 ? shown.previous : "",
   close:
       fullscreen && shown.base !== "TRAIN.result"
-        ? "TRAIN.today"
+        ? shown.base === "STO.shop"
+          ? "STO.buy"
+          : "TRAIN.today"
         : "H1",
   words,
   offline: meter + strip + (shown.stages ? h("bar.tabs", ...shown.stages()) : ""),

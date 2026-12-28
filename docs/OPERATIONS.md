@@ -65,7 +65,7 @@ systemctl list-timers lifebase-tmdb.timer
 
 Every day at 20:30 UTC `lifebase-backup` (`deploy/server/`, installed to `/usr/local/bin/`, run by `lifebase-backup.timer`) saves:
 - a consistent copy of the database, made with SQLite's online backup API while the app runs;
-- uploaded files (avatars, feedback photos);
+- uploaded files (avatars, feedback photos, photos of things at home);
 - the server's `.env` and `release.env`, so a new server can be set up from the backup alone.
 
 [restic](https://restic.net/) encrypts everything on the server and sends it to a private Cloudflare R2 bucket (S3-compatible storage; the free tier covers 10 GB, and a budget alert in the Cloudflare account warns if anything is ever billed). restic stores only changes and keeps **7 daily, 4 weekly and 3 monthly snapshots, about three months**; the privacy policy states this period, so both change together. Once a week a tenth of the stored data is read back and verified.

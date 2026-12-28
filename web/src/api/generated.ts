@@ -260,6 +260,10 @@ export interface BodyUploadExpenseStatement {
   as_is?: boolean
 }
 
+export interface BodyUploadStockPhoto {
+  file: Blob | File
+}
+
 export interface BulkStatusResult {
   /** Days whose reason was set, changed or cleared. */
   changed: number
@@ -2882,6 +2886,7 @@ export interface ShoppingLineResponse {
   guessed: boolean
   /** As much as the household wants to have. */
   enough: number | null
+  photo_url: string | null
 }
 
 export interface ShoppingList {
@@ -3013,6 +3018,8 @@ export interface StockItemResponse {
   days_left: number | null
   /** By the usual speed it has probably run out: worth asking the member. */
   doubtful: boolean
+  /** Relative to the site; opens for the household only. */
+  photo_url: string | null
   /**
    * Always null: a minimum is counted by itself.
    * @deprecated
@@ -3134,6 +3141,8 @@ export interface StockItemDetails {
   days_left: number | null
   /** By the usual speed it has probably run out: worth asking the member. */
   doubtful: boolean
+  /** Relative to the site; opens for the household only. */
+  photo_url: string | null
   /**
    * Always null: a minimum is counted by itself.
    * @deprecated
@@ -21847,6 +21856,385 @@ export function useCountStockMinimum<
     queryKey: DataTag<
       QueryKey,
       Awaited<ReturnType<typeof countStockMinimum>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUploadStockPhotoUrl = (itemId: string) => {
+  return `/api/v1/storage/items/${itemId}/photo`
+}
+
+/**
+ * A photo of the item (JPEG, PNG or WebP, up to 5 MB), so that everybody knows which one
+ * to buy. It is made smaller and stored without its metadata; it replaces the last one.
+ * @summary Upload My Photo
+ */
+export const uploadStockPhoto = async (
+  itemId: string,
+  bodyUploadStockPhoto: BodyUploadStockPhoto,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  const formData = new FormData()
+  formData.append(`file`, bodyUploadStockPhoto.file)
+
+  return http<StockItemDetails>(getUploadStockPhotoUrl(itemId), {
+    ...options,
+    method: 'PUT',
+    body: formData,
+  })
+}
+
+export const getUploadStockPhotoMutationKey = () =>
+  ['uploadStockPhoto'] as const
+
+export const getUploadStockPhotoMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof uploadStockPhoto>>,
+    TError,
+    UploadStockPhotoMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof uploadStockPhoto>>,
+  TError,
+  UploadStockPhotoMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUploadStockPhotoMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof uploadStockPhoto>>,
+    UploadStockPhotoMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {}
+
+    return uploadStockPhoto(itemId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UploadStockPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof uploadStockPhoto>>
+>
+export type UploadStockPhotoMutationBody = BodyUploadStockPhoto
+export type UploadStockPhotoMutationError = ErrorType<ErrorResponse>
+export type UploadStockPhotoMutationVariables = {
+  itemId: string
+  data: BodyUploadStockPhoto
+}
+
+/**
+ * A photo of the item (JPEG, PNG or WebP, up to 5 MB), so that everybody knows which one
+ * to buy. It is made smaller and stored without its metadata; it replaces the last one.
+ * @summary Upload My Photo
+ */
+export const useUploadStockPhoto = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof uploadStockPhoto>>,
+      TError,
+      UploadStockPhotoMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof uploadStockPhoto>>,
+  TError,
+  UploadStockPhotoMutationVariables,
+  TContext
+> => {
+  return useMutation(getUploadStockPhotoMutationOptions(options), queryClient)
+}
+
+export const getDeleteStockPhotoUrl = (itemId: string) => {
+  return `/api/v1/storage/items/${itemId}/photo`
+}
+
+/**
+ * Remove the photo. Does nothing if there is none.
+ * @summary Delete My Photo
+ */
+export const deleteStockPhoto = async (
+  itemId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getDeleteStockPhotoUrl(itemId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteStockPhotoMutationKey = () =>
+  ['deleteStockPhoto'] as const
+
+export const getDeleteStockPhotoMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStockPhoto>>,
+    TError,
+    DeleteStockPhotoMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStockPhoto>>,
+  TError,
+  DeleteStockPhotoMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteStockPhotoMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStockPhoto>>,
+    DeleteStockPhotoMutationVariables
+  > = (props) => {
+    const { itemId } = props ?? {}
+
+    return deleteStockPhoto(itemId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteStockPhotoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStockPhoto>>
+>
+
+export type DeleteStockPhotoMutationError = ErrorType<ErrorResponse>
+export type DeleteStockPhotoMutationVariables = { itemId: string }
+
+/**
+ * Remove the photo. Does nothing if there is none.
+ * @summary Delete My Photo
+ */
+export const useDeleteStockPhoto = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteStockPhoto>>,
+      TError,
+      DeleteStockPhotoMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStockPhoto>>,
+  TError,
+  DeleteStockPhotoMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteStockPhotoMutationOptions(options), queryClient)
+}
+
+export const getGetStockPhotoUrl = (token: string) => {
+  return `/api/v1/storage/photos/${token}`
+}
+
+/**
+ * A photo of an item, for the household only. Its address changes with every upload, so
+ * the browser of a member keeps it.
+ * @summary Get My Photo
+ */
+export const getStockPhoto = async (
+  token: string,
+  options?: Parameters<typeof http>[1],
+): Promise<Blob> => {
+  return http<Blob>(getGetStockPhotoUrl(token), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetStockPhotoQueryKey = (token: string) => {
+  const queryKey = [`/api/v1/storage/photos/${token}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getStockPhoto>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetStockPhotoQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStockPhoto>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockPhoto>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetStockPhotoQueryKey(token)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStockPhoto>>> = ({
+    signal,
+  }) => getStockPhoto(token, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: token !== null && token !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStockPhoto>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStockPhoto>>,
+      TError
+    >
+  }
+}
+
+export type GetStockPhotoQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStockPhoto>>
+>
+export type GetStockPhotoQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A photo of an item, for the household only. Its address changes with every upload, so
+ * the browser of a member keeps it.
+ * @summary Get My Photo
+ */
+export function useGetStockPhoto<
+  TData = Awaited<ReturnType<typeof getStockPhoto>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockPhoto>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getStockPhoto>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockPhoto>>, TError>
+}
+/**
+ * A photo of an item, for the household only. Its address changes with every upload, so
+ * the browser of a member keeps it.
+ * @summary Get My Photo
+ */
+export function useGetStockPhoto<
+  TData = Awaited<ReturnType<typeof getStockPhoto>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockPhoto>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStockPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getStockPhoto>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockPhoto>>, TError>
+}
+/**
+ * A photo of an item, for the household only. Its address changes with every upload, so
+ * the browser of a member keeps it.
+ * @summary Get My Photo
+ */
+export function useGetStockPhoto<
+  TData = Awaited<ReturnType<typeof getStockPhoto>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockPhoto>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockPhoto>>, TError>
+}
+/**
+ * A photo of an item, for the household only. Its address changes with every upload, so
+ * the browser of a member keeps it.
+ * @summary Get My Photo
+ */
+export function useGetStockPhoto<
+  TData = Awaited<ReturnType<typeof getStockPhoto>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  token: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getStockPhoto>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStockPhoto>>, TError>
+} {
+  const queryOptions = getGetStockPhotoQueryOptions(token, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getStockPhoto>>,
       TError
     >
   }

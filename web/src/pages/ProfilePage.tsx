@@ -30,6 +30,7 @@ import { InterfacePanel } from '@/profile/InterfacePanel'
 import type { PanelProps } from '@/profile/panel'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { RemindersPanel } from '@/reminders/ReminderSettings'
+import { useTicks } from '@/storage/ticks'
 import { useOutbox } from '@/workouts/outbox'
 
 /** Draws a QR code and shares its texts with Watchlists, so it loads when it opens. */
@@ -76,7 +77,8 @@ function SignOut() {
   const { t: s } = useTranslation('member')
   const [asking, setAsking] = useState(false)
   const signOut = useSignOutAndLeave()
-  const waiting = useOutbox().changes.length > 0
+  const ticks = Object.keys(useTicks()).length
+  const waiting = useOutbox().changes.length + ticks > 0
   return (
     <>
       <button

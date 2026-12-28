@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { refreshAll } from '@/api/refresh'
 import { showToast } from '@/components/toastStore'
 import { checkForUpdate } from '@/pwa/register'
+import { sendTicks } from '@/storage/ticks'
 import { sendWaitingChanges } from '@/workouts/outbox'
 import { pullToRefresh } from './pullGesture'
 
@@ -21,6 +22,7 @@ export function PullToRefresh() {
       checkForUpdate()
       // Ticks made without a network go first, or the answers would not know them.
       await sendWaitingChanges(queryClient)
+      await sendTicks(queryClient)
       const isFresh = await refreshAll(queryClient)
       setBusy(false)
       if (!isFresh) showToast({ text: t('refresh.failed'), failed: true })

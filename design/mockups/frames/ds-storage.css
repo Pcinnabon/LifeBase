@@ -88,6 +88,93 @@
   text-decoration: line-through;
   color: var(--on-surface-variant);
 }
+/* Nothing here has to be reached, so the bar has no mark. */
+.st-taken div:after {
+  display: none;
+}
+.st-photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--r-control);
+  background: var(--tint);
+  color: var(--deep);
+}
+.st-photo svg {
+  width: 28px;
+  height: 28px;
+}
+.jr-layout .st-go > .soft {
+  background: var(--tint);
+  color: var(--deep);
+}
+.st-go > span {
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.st-shop {
+  gap: 20px;
+  min-height: 72px;
+}
+.st-shop > span:not(.st-photo) {
+  flex: 1;
+  min-width: 0;
+  font: 500 18px/24px "Golos Text";
+  overflow-wrap: anywhere;
+}
+.st-shop small {
+  display: block;
+  font: 400 16px/24px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.st-shop u {
+  text-decoration: none;
+}
+.st-shop.done u {
+  text-decoration: line-through;
+  color: var(--on-surface-variant);
+}
+.st-shop .ex-tick,
+.st-shop .ex-tick i {
+  width: 32px;
+  min-width: 32px;
+}
+.st-shop .ex-tick {
+  height: 64px;
+}
+.st-shop .ex-tick i {
+  height: 32px;
+}
+.st-shop /* Nothing here has to be reached, so the bar has no mark. */
+.st-taken div:after {
+  display: none;
+}
+.st-photo {
+  width: 60px;
+  height: 60px;
+}
+.st-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 180px;
+  border-radius: var(--r-control);
+  background: var(--tint);
+  color: var(--deep);
+}
+.st-picture > svg {
+  width: 96px;
+  height: 96px;
+}
+.jr-layout .st-picture .icon {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
 .st-scanned {
   gap: 0;
 }

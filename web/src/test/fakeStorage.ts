@@ -47,6 +47,7 @@ export interface FakeItem extends Pick<
   | 'history'
   | 'names'
   | 'barcodes'
+  | 'photo_url'
 > {
   /** All that is left came in packages of this size. */
   packed?: number | null
@@ -145,6 +146,7 @@ export function fakeItem(
     history: [],
     names: [],
     barcodes: [],
+    photo_url: null,
     ...changes,
   }
 }
@@ -557,6 +559,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         left: item.unit === null ? null : probable(item),
         guessed: probable(item) !== (item.amount ?? 0),
         enough: item.enough || null,
+        photo_url: item.photo_url,
       })
     }
     for (const mark of data.marks) {
@@ -576,6 +579,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         left: null,
         guessed: false,
         enough: null,
+        photo_url: null,
       })
     }
     return lines.sort((a, b) => Number(a.checked) - Number(b.checked))
@@ -773,6 +777,14 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       case 'DELETE items *':
         data.items = data.items.filter((one) => one.id !== id)
         return done()
+      case 'PUT items photo':
+      case 'DELETE items photo': {
+        const item = itemOf(id)
+        if (!item) return missing()
+        item.photo_url =
+          method === 'PUT' ? `/api/v1/storage/photos/${newId()}` : null
+        return json(200, details(item))
+      }
       case 'POST items changes': {
         const item = itemOf(id)
         if (!item) return missing()
