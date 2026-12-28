@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -82,7 +82,8 @@ def _pair(one: uuid.UUID, other: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 def _between(session: Session, one: uuid.UUID, other: uuid.UUID) -> Friendship | None:
-    return session.get(Friendship, _pair(one, other))
+    """Read from the database every time: the other person may have answered meanwhile."""
+    return session.get(Friendship, _pair(one, other), populate_existing=True)
 
 
 def _state(row: Friendship | None, user_id: uuid.UUID) -> FriendState:
@@ -94,8 +95,7 @@ def _state(row: Friendship | None, user_id: uuid.UUID) -> FriendState:
 
 
 def are_friends(session: Session, one: uuid.UUID, other: uuid.UUID) -> bool:
-    row = _between(session, one, other)
-    return row is not None and row.accepted_at is not None
+    return state_of(session, one, other) is FriendState.FRIEND
 
 
 def state_of(session: Session, user_id: uuid.UUID, other_id: uuid.UUID) -> FriendState:
@@ -157,7 +157,8 @@ def list_people(session: Session, user_id: uuid.UUID) -> People:
 
 
 def _check_room(session: Session, user_id: uuid.UUID, max_friends: int) -> None:
-    """Requests of others do not count: nobody can fill up somebody else's list."""
+    """Requests of others do not count: nobody can fill up somebody else's list. Several sent
+    at the same moment can pass the limit by a few, which harms nobody."""
     taken = session.scalar(
         select(func.count())
         .select_from(Friendship)
@@ -172,6 +173,42 @@ def _check_room(session: Session, user_id: uuid.UUID, max_friends: int) -> None:
     )
     if (taken or 0) >= max_friends:
         raise FriendLimitError
+
+
+def _add(session: Session, user_id: uuid.UUID, person_id: uuid.UUID, moment: datetime) -> bool:
+    """The first request between the two. False: the other one asked at the same moment."""
+    first, second = _pair(user_id, person_id)
+    try:
+        with session.begin_nested():
+            session.add(
+                Friendship(
+                    first_id=first,
+                    second_id=second,
+                    asked_by=user_id,
+                    asked_at=moment,
+                    counted_from=moment,
+                )
+            )
+    except IntegrityError:
+        return False
+    return True
+
+
+def _change(session: Session, row: Friendship, **values: datetime | uuid.UUID | int | None) -> bool:
+    """One conditional UPDATE. False: somebody changed the row after it was read, for example
+    one accepts the request while the other takes it back. Then it has to be read again."""
+    seen = {
+        name: getattr(row, name)
+        for name in ("first_id", "second_id", "asked_by", "asked_at", "accepted_at", "closed_at")
+    }
+    result = session.execute(
+        update(Friendship)
+        .filter_by(**seen)
+        .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    session.expire(row)
+    return getattr(result, "rowcount", 0) == 1
 
 
 def ask(
@@ -189,40 +226,35 @@ def ask(
     person = get_person(session, person_id)
     if person.id == user.id:
         raise PersonNotFoundError
-    row = _between(session, user.id, person.id)
-    if row is None:
+    while True:
+        row = _between(session, user.id, person.id)
+        state = _state(row, user.id)
+        if state in (FriendState.FRIEND, FriendState.SENT):
+            return state
         _check_room(session, user.id, max_friends)
-        first, second = _pair(user.id, person.id)
-        try:
-            with session.begin_nested():
-                session.add(
-                    Friendship(
-                        first_id=first,
-                        second_id=second,
-                        asked_by=user.id,
-                        asked_at=moment,
-                        counted_from=moment,
-                    )
-                )
-        except IntegrityError:
-            # The two asked each other at the same moment: the other request was first.
-            session.expire_all()
-        row = session.get_one(Friendship, (first, second))
-    state = _state(row, user.id)
-    if state is FriendState.RECEIVED:
-        _check_room(session, user.id, max_friends)
-        row.accepted_at = moment
-    elif state is FriendState.NONE:
-        _check_room(session, user.id, max_friends)
-        if row.asked_by == user.id and row.counted_from > moment - REPEAT_PERIOD:
-            if row.times >= max_repeats:
-                raise AskedTooOftenError
-            row.times += 1
+        if row is None:
+            if _add(session, user.id, person.id, moment):
+                return FriendState.SENT
+        elif state is FriendState.RECEIVED:
+            if _change(session, row, accepted_at=moment):
+                return FriendState.FRIEND
         else:
-            row.asked_by, row.times, row.counted_from = user.id, 1, moment
-        row.asked_at, row.closed_at = moment, None
-    session.flush()
-    return _state(row, user.id)
+            if row.asked_by != user.id or row.counted_from <= moment - REPEAT_PERIOD:
+                times, counted_from = 1, moment
+            elif row.times < max_repeats:
+                times, counted_from = row.times + 1, row.counted_from
+            else:
+                raise AskedTooOftenError
+            if _change(
+                session,
+                row,
+                asked_by=user.id,
+                asked_at=moment,
+                times=times,
+                counted_from=counted_from,
+                closed_at=None,
+            ):
+                return FriendState.SENT
 
 
 def befriend(session: Session, inviter_id: uuid.UUID, newcomer: User) -> None:
@@ -237,14 +269,16 @@ def befriend(session: Session, inviter_id: uuid.UUID, newcomer: User) -> None:
 
 def part(session: Session, user_id: uuid.UUID, person_id: uuid.UUID) -> None:
     """End a friendship, take a request back or decline one. The other person is not told."""
-    row = _between(session, user_id, person_id)
-    if row is None or row.closed_at is not None:
-        raise PersonNotFoundError
-    if row.accepted_at is not None:
-        _end(session, row)
-    else:
-        row.closed_at = utc_now()
-    session.flush()
+    while True:
+        row = _between(session, user_id, person_id)
+        if row is None or row.closed_at is not None:
+            raise PersonNotFoundError
+        if row.accepted_at is not None:
+            _end(session, row)
+            session.flush()
+            return
+        if _change(session, row, closed_at=utc_now()):
+            return
 
 
 def purge_closed(session: Session, now: datetime | None = None) -> int:

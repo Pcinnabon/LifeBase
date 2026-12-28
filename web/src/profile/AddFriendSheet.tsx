@@ -14,6 +14,7 @@ import { Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnline } from '@/pwa/online'
 import { FriendRow } from './FriendRow'
 import {
@@ -21,7 +22,7 @@ import {
   USERNAME_MAX_LENGTH,
   USERNAME_PATTERN,
 } from './limits'
-import { stateOf } from './useFriends'
+import { stateOf, useRefreshFriends } from './useFriends'
 
 /** Whom to ask: anybody by the exact username, and people the member knows already. */
 export function AddFriendSheet({
@@ -49,6 +50,8 @@ function AddFriend({ people }: { people: FriendsResponse }) {
   const { t: s } = useTranslation('member')
   const online = useOnline()
   const user = useCurrentUser()
+  const refresh = useRefreshFriends()
+  const touch = useMediaQuery('(pointer: coarse)')
   // Somebody asked right here stays in the list and is shown as waiting.
   const [known] = useState(people.known)
   const [typed, setTyped] = useState('')
@@ -57,6 +60,9 @@ function AddFriend({ people }: { people: FriendsResponse }) {
   // exact username finds a person, as the server answers: no suggestions.
   const search = useMutation({
     mutationFn: (username: string) => findFriend({ username }),
+    // The lists may be older than the answer: this person has just asked, for example.
+    onSuccess: ({ person, state }) =>
+      stateOf(people, person.id) === state ? undefined : void refresh(),
   })
   const clear = () => {
     setWrong(undefined)
@@ -66,7 +72,7 @@ function AddFriend({ people }: { people: FriendsResponse }) {
   const nobody =
     wrong === 'nobody' ||
     (error instanceof ApiError && error.code === ErrorCode.person_not_found)
-  const state = found && stateOf(people, found.person.id)
+  const state = found ? stateOf(people, found.person.id) : FriendState.none
   return (
     <>
       <form
@@ -77,6 +83,9 @@ function AddFriend({ people }: { people: FriendsResponse }) {
           const username = normalizeUsername(typed)
           if (!username || search.isPending) return
           clear()
+          // The keyboard of a phone would cover the answer. Elsewhere the field keeps the
+          // focus, to be corrected at once.
+          if (touch) event.currentTarget.querySelector('input')?.blur()
           if (username === user.username) setWrong('self')
           else if (USERNAME_PATTERN.test(username)) search.mutate(username)
           else setWrong('nobody')
@@ -123,7 +132,7 @@ function AddFriend({ people }: { people: FriendsResponse }) {
               {s('friends.mutual')}
             </p>
           ) : null}
-          <FriendRow person={found.person} state={state ?? found.state} />
+          <FriendRow person={found.person} state={state} />
         </div>
       ) : nobody ? (
         <div className="grid gap-3.5">
@@ -134,7 +143,7 @@ function AddFriend({ people }: { people: FriendsResponse }) {
             <Link to="/profile/invite">{s('invite.title')}</Link>
           </Button>
         </div>
-      ) : known.length > 0 ? (
+      ) : known.length > 0 && !wrong && !error ? (
         <section>
           <h2 className="text-base/5 font-bold">{s('friends.known')}</h2>
           <p className="pt-1 pb-1 text-sm/5 text-muted-foreground">

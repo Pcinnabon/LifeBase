@@ -7,10 +7,10 @@ from sqlalchemy import CheckConstraint, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
-from app.models.common import CreatedAt, UTCDateTime, utc_now
+from app.models.common import Timestamps, UTCDateTime, utc_now
 
 
-class Friendship(CreatedAt, Base):
+class Friendship(Timestamps, Base):
     """Two members and one row, whoever asked: the smaller id stands first.
 
     A request waits until it is accepted. One that was declined or taken back is closed and
@@ -19,7 +19,10 @@ class Friendship(CreatedAt, Base):
     """
 
     __tablename__ = "friendships"
-    __table_args__ = (CheckConstraint("first_id < second_id", name="in_order"),)
+    __table_args__ = (
+        CheckConstraint("first_id < second_id", name="in_order"),
+        CheckConstraint("accepted_at IS NULL OR closed_at IS NULL", name="friends_or_closed"),
+    )
 
     first_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True

@@ -18,8 +18,8 @@
 	log {
 		output stderr
 		format filter {
-			request>uri regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
-			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>uri regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
 			wrap json
 		}
 	}
@@ -85,9 +85,9 @@
 	log {
 		output stdout
 		format filter {
-			request>uri regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
-			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
-			resp_headers>Location regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>uri regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			resp_headers>Location regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
 			wrap console
 		}
 	}

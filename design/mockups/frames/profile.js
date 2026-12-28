@@ -138,7 +138,12 @@
         item(
           "friends",
           "UsersRound",
-          g === "friends" && is("menu") ? r("1 запрос", "1 request") : "",
+          // The other pages of the profile are drawn without a request.
+          g !== "friends" || is("accepted", "declined", "gone", "empty", "loading", "failed")
+            ? ""
+            : is("several")
+              ? r("3 запроса", "3 requests")
+              : r("1 запрос", "1 request"),
         ) +
         item("invite", "Mail") +
         // Gone once the app is installed. Chrome and Edge answer with their own window.
@@ -220,7 +225,8 @@
           r(
             "Нет такого пункта? Откройте LifeBase в Safari. После установки может понадобиться войти ещё раз.",
             "No such item? Open LifeBase in Safari. You may need to sign in again after installing.",
-          )
+          ),
+          "pf-hint",
         ),
       );
     if (is("android"))

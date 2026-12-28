@@ -41,6 +41,8 @@ export function FriendsPanel({ heading }: PanelProps) {
     )
   }
   const { friends, received, sent } = data
+  // The title of the panel stands in the first block, whichever it is.
+  const title = heading ? <div className="pt-3 pb-2">{heading}</div> : null
   const add = (
     <Button disabled={!online} onClick={() => setAdding(true)}>
       {s('friends.add')}
@@ -58,9 +60,8 @@ export function FriendsPanel({ heading }: PanelProps) {
         </Summary>
       ) : (
         <>
-          {heading ? <Block className="py-4">{heading}</Block> : null}
           {received.length > 0 ? (
-            <Block rows title={s('friends.received')}>
+            <Block rows heading={title} title={s('friends.received')}>
               {received.map((person) => (
                 <FriendRow
                   key={person.id}
@@ -70,7 +71,12 @@ export function FriendsPanel({ heading }: PanelProps) {
               ))}
             </Block>
           ) : null}
-          <Block rows title={s('friends.mine')} actions={add}>
+          <Block
+            rows
+            heading={received.length > 0 ? null : title}
+            title={s('friends.mine')}
+            actions={add}
+          >
             {friends.length > 0 ? (
               friends.map((person) => (
                 <FriendRow

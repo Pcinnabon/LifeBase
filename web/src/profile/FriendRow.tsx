@@ -98,55 +98,61 @@ export function FriendRow({
       </div>
     )
   }
+  const said =
+    state === FriendState.sent
+      ? s('friends.waiting')
+      : state === FriendState.friend && !onRemove
+        ? s('friends.already')
+        : null
   return (
-    <div className="flex items-center gap-2">
+    // What does not fit beside the name goes under it: on a tablet the menu of the profile
+    // leaves little room.
+    <div className="flex flex-wrap items-center justify-end gap-x-2">
       <Row
-        className="min-w-0 flex-1"
+        className="min-w-0 flex-[1_1_11rem]"
         media={<UserAvatar user={person} className="size-11" />}
         title={name}
         detail={`@${person.username}`}
-        value={
-          state === FriendState.sent
-            ? s('friends.waiting')
-            : state === FriendState.friend && !onRemove
-              ? s('friends.already')
-              : undefined
-        }
       />
-      {state === FriendState.none || asks ? (
-        <Button
-          variant={asks ? 'default' : 'secondary'}
-          size="sm"
-          disabled={busy}
-          pending={add.isPending}
-          aria-label={s(asks ? 'friends.acceptPerson' : 'friends.askPerson', {
-            name,
-          })}
-          onClick={() => add.mutate({ personId })}
-        >
-          {s(asks ? 'friends.accept' : 'friends.ask')}
-        </Button>
-      ) : null}
-      {asks || state === FriendState.sent || onRemove ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-3 text-muted-foreground"
-          disabled={busy}
-          pending={remove.isPending}
-          aria-label={s(
-            asks
-              ? 'friends.declinePerson'
-              : onRemove
-                ? 'friends.removePerson'
-                : 'friends.withdrawPerson',
-            { name },
-          )}
-          onClick={onRemove ?? (() => remove.mutate({ personId }))}
-        >
-          <X />
-        </Button>
-      ) : null}
+      <div className="flex min-h-12 items-center gap-2">
+        {said ? (
+          <span className="text-sm text-muted-foreground">{said}</span>
+        ) : null}
+        {state === FriendState.none || asks ? (
+          <Button
+            variant={asks ? 'default' : 'secondary'}
+            size="sm"
+            disabled={busy}
+            pending={add.isPending}
+            aria-label={s(asks ? 'friends.acceptPerson' : 'friends.askPerson', {
+              name,
+            })}
+            onClick={() => add.mutate({ personId })}
+          >
+            {s(asks ? 'friends.accept' : 'friends.ask')}
+          </Button>
+        ) : null}
+        {asks || state === FriendState.sent || onRemove ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-mr-3 text-muted-foreground"
+            disabled={busy}
+            pending={remove.isPending}
+            aria-label={s(
+              asks
+                ? 'friends.declinePerson'
+                : onRemove
+                  ? 'friends.removePerson'
+                  : 'friends.withdrawPerson',
+              { name },
+            )}
+            onClick={onRemove ?? (() => remove.mutate({ personId }))}
+          >
+            <X />
+          </Button>
+        ) : null}
+      </div>
     </div>
   )
 }

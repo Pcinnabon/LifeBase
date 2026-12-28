@@ -32,7 +32,12 @@ def upgrade() -> None:
         sa.Column("accepted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("first_id < second_id", name=op.f("ck_friendships_in_order")),
+        sa.CheckConstraint(
+            "accepted_at IS NULL OR closed_at IS NULL",
+            name=op.f("ck_friendships_friends_or_closed"),
+        ),
         sa.ForeignKeyConstraint(
             ["asked_by"],
             ["users.id"],

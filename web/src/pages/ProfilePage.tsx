@@ -117,7 +117,12 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
   const { t: r } = useTranslation('reminders')
   const user = useCurrentUser()
   const requests = useFriendRequests().requests.length
-  const item = (panel: Panel, icon: LucideIcon, title: string, value = '') => (
+  const item = (
+    panel: Panel,
+    icon: LucideIcon,
+    title: string,
+    value?: ReactNode,
+  ) => (
     <RowLink
       plain
       icon={icon}
@@ -182,7 +187,17 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
             'friends',
             UsersRound,
             s('friends.title'),
-            requests > 0 ? s('friends.requests', { count: requests }) : '',
+            requests > 0 ? (
+              <>
+                <span className="md:max-lg:sr-only">
+                  {s('friends.requests', { count: requests })}
+                </span>
+                {/* The narrow column has room for the number only. */}
+                <span aria-hidden="true" className="hidden md:max-lg:inline">
+                  {requests}
+                </span>
+              </>
+            ) : undefined,
           )}
           {item('invite', Mail, s('invite.title'))}
           <InstallRow />

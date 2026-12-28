@@ -829,6 +829,10 @@ def test_an_invite_and_a_cancelled_deletion_go_together(
     response = sign_in_with_invite(client, google, owner_invite.token)
 
     assert landing(response) == f"/invite/{owner_invite.token}?deletion_cancelled=1"
+    # Somebody who was a member before is not made a friend by a link.
+    user, invite = new_user(db_session), db_session.get(WatchlistInvite, owner_invite.invite_id)
+    assert user is not None and invite is not None
+    assert not are_friends(db_session, user.id, invite.created_by)
 
 
 def test_a_malformed_invite_is_not_kept(

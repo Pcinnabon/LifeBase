@@ -95,6 +95,47 @@ describe('friends in the profile', () => {
     expect(searches()).toBe(3)
   })
 
+  it('believes the search when the lists are older', async () => {
+    const { data, events } = open('/profile/friends', {
+      known: [fakeFriend('Kate')],
+    })
+    await events.click(await button('Add a friend'))
+    const field = await screen.findByLabelText(/Username/)
+    // Asks while the sheet is open.
+    data.received.push(fakeFriend('Ann'))
+    await events.type(field, 'ann{Enter}')
+    await events.click(await button('Accept the request: Ann'))
+    expect(await screen.findByText('Already friends')).toBeInTheDocument()
+    expect(names(data.friends)).toEqual(['Ann'])
+  })
+
+  it('leaves only the answer of the search under the field', async () => {
+    const { events } = open('/profile/friends', { known: [fakeFriend('Kate')] })
+    await events.click(await button('Add a friend'))
+    const field = await screen.findByLabelText(/Username/)
+    const known = () => screen.queryByText('People you know')
+    expect(known()).toBeInTheDocument()
+    await events.type(field, 'demo_user{Enter}')
+    expect(known()).not.toBeInTheDocument()
+    expect(field).toHaveFocus()
+    await events.clear(field)
+    expect(known()).toBeInTheDocument()
+  })
+
+  it('closes the keyboard of a phone after a search', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(pointer: coarse)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const { events } = open('/profile/friends', { known: [fakeFriend('Kate')] })
+    await events.click(await button('Add a friend'))
+    const field = await screen.findByLabelText(/Username/)
+    await events.type(field, 'kate{Enter}')
+    expect(await button('Add as a friend: Kate')).toBeInTheDocument()
+    expect(field).not.toHaveFocus()
+  })
+
   it('starts empty and offers the people the member knows', async () => {
     const { data, events } = open('/profile/friends', {
       known: [fakeFriend('Kate'), fakeFriend('Leo')],
