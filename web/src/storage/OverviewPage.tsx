@@ -14,7 +14,7 @@ import { openedFrom } from '@/layout/goBack'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
 import { AddItems } from './AddItems'
-import { MENU, RECEIPTS, SHOPPING } from './addresses'
+import { MENU, ORDERS, RECEIPTS, SHOPPING } from './addresses'
 import { leftText } from './amounts'
 import { ItemRow } from './ItemRow'
 import { ItemSheet } from './ItemSheet'
@@ -96,9 +96,18 @@ function Overview({ data }: { data: StorageOverview }) {
               rows
               title={t('home.lowTitle')}
               actions={
-                <Button asChild variant="secondary">
-                  <Link to={SHOPPING}>{t('home.toList')}</Link>
-                </Button>
+                <>
+                  {low.some((item) => !item.by_order) ? (
+                    <Button asChild variant="secondary">
+                      <Link to={SHOPPING}>{t('home.toList')}</Link>
+                    </Button>
+                  ) : null}
+                  {low.some((item) => item.by_order) ? (
+                    <Button asChild variant="secondary">
+                      <Link to={ORDERS}>{t('home.toOrders')}</Link>
+                    </Button>
+                  ) : null}
+                </>
               }
             >
               {low.map((item) => (

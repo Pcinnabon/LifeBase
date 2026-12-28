@@ -124,7 +124,11 @@ export function BuySheet({
                 ? s('buy.own')
                 : by && by !== 'hand'
                   ? s(`buy.by.${by}`)
-                  : s('buy.minimumHint')
+                  : s(
+                      item.by_order
+                        ? 'buy.orderMinimumHint'
+                        : 'buy.minimumHint',
+                    )
             }
             onChange={(event) => {
               setOwn(true)

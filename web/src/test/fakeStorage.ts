@@ -16,6 +16,7 @@ import type {
   StockScanLine,
   StockUnit,
   StorageCategoryResponse,
+  StorageOrderResponse,
   StorageOverview,
   StorageReceiptAnswer,
   StorageReceiptResponse,
@@ -48,6 +49,8 @@ export interface FakeItem extends Pick<
   | 'names'
   | 'barcodes'
   | 'photo_url'
+  | 'by_order'
+  | 'order_url'
 > {
   /** All that is left came in packages of this size. */
   packed?: number | null
@@ -77,8 +80,13 @@ export interface FakeRecipe extends RecipeData {
   id: string
 }
 
+export interface FakeOrder extends Omit<StorageOrderResponse, 'item'> {
+  item_id: string | null
+}
+
 export interface FakeStorage {
   today: string
+  orders: FakeOrder[]
   categories: StorageCategoryResponse[]
   items: FakeItem[]
   receipts: StorageReceiptResponse[]
@@ -147,6 +155,8 @@ export function fakeItem(
     names: [],
     barcodes: [],
     photo_url: null,
+    by_order: false,
+    order_url: null,
     ...changes,
   }
 }
@@ -165,6 +175,7 @@ export function emptyStorage(): FakeStorage {
     recipes: [],
     meals: [],
     marks: [],
+    orders: [],
     members: [
       {
         display_name: 'Demo User',
@@ -350,6 +361,26 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
           probable(item) <= amount &&
           (by !== 'gone' || item.history.length > 0)
   }
+  /** What is on its way says more than what is only wanted. */
+  const openOrder = (itemId: string) =>
+    data.orders
+      .filter((one) => one.item_id === itemId && one.state !== 'received')
+      .sort((a, b) => a.state.localeCompare(b.state))[0]
+  const orderOf = ({ item_id: itemId, ...order }: FakeOrder) => {
+    const item = itemOf(itemId)
+    return {
+      ...order,
+      item: item
+        ? {
+            id: item.id,
+            name: item.name,
+            unit: item.unit,
+            pack: item.pack,
+            photo_url: item.photo_url,
+          }
+        : null,
+    }
+  }
   const shown = ({
     history,
     names: _names,
@@ -359,6 +390,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
     ...item
   }: FakeItem): StockItemResponse => ({
     ...item,
+    order: openOrder(item.id) ?? null,
     buy_at: minimumOf({ ...item, usual, history, ...NOTHING }).amount ?? null,
     minimum_by: minimumOf({ ...item, usual, history, ...NOTHING }).by ?? null,
     packages:
@@ -495,7 +527,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
   const usualPortions = () => data.meals.at(-1)?.portions ?? PORTIONS
 
   // ---- The shopping list ----
-  const shopping = (): ShoppingLineResponse[] => {
+  const shopping = (byOrder = false): ShoppingLineResponse[] => {
     const needs = new Map<
       string,
       { amount: number; meal: string; by: string }
@@ -535,6 +567,8 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
           ? !isHome(item)
           : (item.amount ?? 0) < wanted.amount)
       const byHand = !!mark && !mark.hidden
+      if (byOrder !== (item.by_order && !byHand)) continue
+      if (openOrder(item.id) && !byHand) continue
       if (mark?.hidden || (!forMeal && !isLow(item) && !byHand)) continue
       const step = item.pack ?? (item.unit === 'pcs' ? 1 : 100)
       lines.push({
@@ -563,7 +597,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       })
     }
     for (const mark of data.marks) {
-      if (!mark.text) continue
+      if (!mark.text || byOrder) continue
       lines.push({
         item_id: null,
         row_id: mark.id,
@@ -631,6 +665,9 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       low: items.filter((one) => one.low && !one.doubtful),
       doubtful: items.filter((one) => one.doubtful).slice(0, 3),
       to_buy: shopping().filter((line) => !line.checked).length,
+      to_order:
+        shopping(true).length +
+        data.orders.filter(({ state }) => state === 'to_order').length,
       receipts: open.length,
       receipt_rows: open.reduce((sum, receipt) => sum + receipt.open, 0),
       members: data.members.length,
@@ -880,7 +917,9 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         return done()
 
       case 'GET shopping':
-        return list()
+        return query.get('by_order') === 'true'
+          ? json(200, { today: data.today, items: shopping(true) })
+          : list()
       case 'POST shopping': {
         const {
           item_id: itemId,
@@ -935,6 +974,69 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
           data.marks = data.marks.filter((one) => one !== mark)
         return list()
       }
+
+      case 'GET orders': {
+        const found = page(
+          data.orders
+            .filter(({ state }) => state === (query.get('state') ?? 'to_order'))
+            .map(orderOf),
+        )
+        return found
+      }
+      case 'POST orders':
+      case 'PATCH orders *': {
+        const known = data.orders.find((one) => one.id === id)
+        if (id && !known) return missing()
+        const order: FakeOrder = {
+          id: newId(),
+          name: '',
+          amount: null,
+          url: null,
+          note: null,
+          due_on: null,
+          state: 'to_order',
+          item_id: null,
+          ...known,
+          ...(sent as Partial<FakeOrder>),
+          received_on: null,
+        }
+        if (!known) {
+          order.item_id ??= named(order.name)?.id ?? null
+          const item = itemOf(order.item_id)
+          order.url ??= item?.order_url ?? null
+          order.amount ??=
+            shopping(item?.by_order).find((line) => line.item_id === item?.id)
+              ?.amount ?? null
+        }
+        data.orders = known
+          ? data.orders.map((one) => (one === known ? order : one))
+          : [...data.orders, order]
+        return json(known ? 200 : 201, orderOf(order))
+      }
+      case 'POST orders receive': {
+        const order = data.orders.find((one) => one.id === id)
+        if (!order) return missing()
+        const { item_id: itemId, amount = null } = sent as {
+          item_id?: string
+          amount?: number | null
+        }
+        const item = itemOf(itemId)
+        if (item) {
+          write(
+            item,
+            item.unit ? amount : null,
+            item.unit ? null : 'enough',
+            'shopping',
+          )
+          item.order_url ??= order.url
+          Object.assign(order, { item_id: item.id, amount })
+        }
+        Object.assign(order, { state: 'received', received_on: data.today })
+        return json(200, orderOf(order))
+      }
+      case 'DELETE orders *':
+        data.orders = data.orders.filter((one) => one.id !== id)
+        return done()
 
       case 'GET recipes':
         return page(

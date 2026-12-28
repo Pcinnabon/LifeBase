@@ -16,7 +16,9 @@
     { "name": "Кофе в зёрнах", "category": "grocery", "unit": "g", "pack": 250, "minimum": 100, "came": [[20, 250], [8, 250]], "left": 180 },
     { "name": "Пельмени", "category": "frozen", "unit": "g", "pack": 800, "came": [[11, 800]], "left": 800 },
     { "name": "Средство для посуды", "category": "cleaning", "level": "low" },
-    { "name": "Туалетная бумага", "category": "hygiene", "unit": "pcs", "pack": 8, "enough": 8, "came": [[13, 8]], "left": 5 }
+    { "name": "Туалетная бумага", "category": "hygiene", "unit": "pcs", "pack": 8, "enough": 8, "came": [[13, 8]], "left": 5 },
+    { "name": "Ополаскиватель для рта", "category": "hygiene", "unit": "ml", "pack": 500, "enough": 1500, "by_order": true, "order_url": "https://shop.example.test/rinse", "came": [[40, 1500]], "left": 500 },
+    { "name": "Капсулы для посудомойки", "category": "cleaning", "unit": "pcs", "pack": 60, "enough": 60, "by_order": true, "order_url": "https://shop.example.test/capsules", "came": [[50, 60]], "left": 12 }
   ],
   "recipes": [
     {
@@ -57,5 +59,9 @@
     }
   ],
   "meals": [[0, "Гречка с курицей", 2], [1, "Омлет с сыром", 3], [3, "Суп с рисом", 4]],
-  "to_buy": ["Батарейки"]
+  "to_buy": ["Батарейки"],
+  "orders": [
+    { "name": "Коврик в ванную", "url": "https://home.example.test/mat", "note": "50 на 80, серый" },
+    { "name": "Капсулы для посудомойки", "amount": 60, "state": "ordered", "due": 3 }
+  ]
 }

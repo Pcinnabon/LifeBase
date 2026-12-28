@@ -31,6 +31,7 @@ from app.models import (
     StockMovement,
     StockSkip,
     StorageCategory,
+    StorageOrder,
     StorageReceiptRow,
     User,
 )
@@ -82,6 +83,7 @@ from app.schemas.storage import (
     StockMinimum,
     StockMovementResponse,
     StockMovementUpdate,
+    StockOnOrder,
     StockPackages,
     StockScanned,
     StockScans,
@@ -90,6 +92,12 @@ from app.schemas.storage import (
     StorageCategoryResponse,
     StorageCategoryUpdate,
     StorageIngredientHint,
+    StorageOrderCreate,
+    StorageOrderItem,
+    StorageOrderPage,
+    StorageOrderReceive,
+    StorageOrderResponse,
+    StorageOrderUpdate,
     StorageOverview,
     StorageReceiptAnswer,
     StorageReceiptAnswers,
@@ -105,7 +113,7 @@ from app.schemas.storage import (
 from app.services import household as households
 from app.services.avatars import avatar_url
 from app.services.json_answers import UnreadableError
-from app.services.local_dates import user_today
+from app.services.local_dates import local_date, user_today
 from app.services.pictures import MAX_UPLOAD_BYTES, UnsupportedImageError
 from app.services.profile import DefaultAvatar, open_section
 from app.services.storage import (
@@ -114,12 +122,14 @@ from app.services.storage import (
     categories,
     guess,
     meals,
+    orders,
     photos,
     receipts,
     shopping,
     stock,
 )
 from app.services.storage.assistant_recipes import MAX_AMOUNT
+from app.services.storage.orders import OrderState
 from app.services.storage.stock import ItemState
 
 router = APIRouter(prefix="/storage", tags=["storage"])
@@ -214,6 +224,8 @@ def get_my_storage(user: CurrentUser, household: Mine, db: Db) -> StorageOvervie
         low=[_shown(one) for one in states if one.low and not one.doubtful],
         doubtful=[_shown(one) for one in doubtful[:MAX_QUESTIONS]],
         to_buy=sum(1 for one in shopping.list_shopping(db, household, today) if not one.checked),
+        to_order=len(shopping.list_shopping(db, household, today, by_order=True))
+        + orders.count_to_order(db, household),
         receipts=receipts_open,
         receipt_rows=rows_open,
         members=len(households.members_of(db, household.id)),
@@ -239,6 +251,12 @@ def _shown(state: ItemState) -> StockItemResponse:
         minimum_by=state.minimum and state.minimum.by,
         expected=state.expected,
         photo_url=photos.photo_url(item.photo_token),
+        by_order=item.by_order,
+        order_url=item.order_url,
+        order=state.order
+        and StockOnOrder(
+            id=state.order.id, state=orders.state_of(state.order), due_on=state.order.due_on
+        ),
         pack=item.pack,
         shelf_days=item.shelf_days,
         at_home=state.at_home,
@@ -1024,7 +1042,9 @@ def delete_my_rule(rule_id: uuid.UUID, user: CurrentUser, household: Mine, db: D
 # ---- Shopping ----
 
 
-def _shopping(db: Session, user: User, household: Household) -> ShoppingList:
+def _shopping(
+    db: Session, user: User, household: Household, *, by_order: bool = False
+) -> ShoppingList:
     today = user_today(user)
     return ShoppingList(
         today=today,
@@ -1046,15 +1066,22 @@ def _shopping(db: Session, user: User, household: Household) -> ShoppingList:
                 enough=(line.item.enough or None) if line.item else None,
                 photo_url=photos.photo_url(line.item.photo_token) if line.item else None,
             )
-            for line in shopping.list_shopping(db, household, today)
+            for line in shopping.list_shopping(db, household, today, by_order=by_order)
         ],
     )
 
 
 @router.get("/shopping", response_model=ShoppingList, operation_id="get_shopping_list")
-def get_my_shopping(user: CurrentUser, household: Mine, db: Db) -> ShoppingList:
+def get_my_shopping(
+    user: CurrentUser,
+    household: Mine,
+    db: Db,
+    by_order: Annotated[
+        bool, Query(description="Of the items that are ordered, those that run out.")
+    ] = False,
+) -> ShoppingList:
     """What to buy and why: for the menu of the week, its minimum is left, or added by hand."""
-    return _shopping(db, user, household)
+    return _shopping(db, user, household, by_order=by_order)
 
 
 @router.post(
@@ -1126,6 +1153,173 @@ def finish_my_shopping(user: CurrentUser, household: Mine, db: Db) -> ShoppingFi
     added = shopping.finish(db, household, user, user_today(user))
     db.commit()
     return ShoppingFinished(added=added)
+
+
+# ---- Orders ----
+
+
+def _orders(db: Session, user: User, found: list[StorageOrder]) -> list[StorageOrderResponse]:
+    wanted = [one.item_id for one in found if one.item_id is not None]
+    items = {one.id: one for one in db.scalars(select(StockItem).where(StockItem.id.in_(wanted)))}
+    return [
+        StorageOrderResponse(
+            id=order.id,
+            name=order.name,
+            item=item
+            and StorageOrderItem(
+                id=item.id,
+                name=item.name,
+                unit=item.unit,
+                pack=item.pack,
+                photo_url=photos.photo_url(item.photo_token),
+            ),
+            amount=order.amount if item else None,
+            url=order.url,
+            note=order.note,
+            due_on=order.due_on,
+            state=orders.state_of(order),
+            received_on=local_date(user, order.received_at) if order.received_at else None,
+        )
+        for order in found
+        for item in [items.get(order.item_id) if order.item_id else None]
+    ]
+
+
+def _my_order(order_id: uuid.UUID, household: Mine, db: Db) -> StorageOrder:
+    order = orders.get_order(db, household, order_id)
+    if order is None:
+        raise _missing()
+    return order
+
+
+MyOrder = Annotated[StorageOrder, Depends(_my_order)]
+
+
+@router.get("/orders", response_model=StorageOrderPage, operation_id="list_storage_orders")
+def list_my_orders(
+    user: CurrentUser,
+    household: Mine,
+    page: Pagination,
+    db: Db,
+    state: Annotated[OrderState, Query()] = OrderState.TO_ORDER,
+) -> StorageOrderPage:
+    """What to order, what is on its way (the nearest day first) or what has come (the
+    latest first)."""
+    items, total = orders.list_orders(db, household, state, page.limit, page.offset)
+    return StorageOrderPage(
+        today=user_today(user),
+        items=_orders(db, user, items),
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
+    )
+
+
+@router.post(
+    "/orders",
+    status_code=201,
+    response_model=StorageOrderResponse,
+    operation_id="create_storage_order",
+    responses={**NOT_FOUND, **TAKEN},
+)
+def create_my_order(
+    body: StorageOrderCreate, user: CurrentUser, household: Mine, db: Db
+) -> StorageOrderResponse:
+    """Write down an order. With as many as allowed, the one received first is dropped."""
+    open_section(db, user, Section.STORAGE)
+    try:
+        orders.make_room(db, household)
+    except orders.OrderLimitError as error:
+        raise ApiError(409, ErrorCode.STORAGE_LIMIT_REACHED) from error
+    item = (
+        _item(db, household, body.item_id)
+        if body.item_id is not None
+        else stock.find_by_name(db, household, body.name)
+    )
+    amount = body.amount
+    if item is not None and amount is None:
+        # As much as the list of what runs out says.
+        lines = shopping.list_shopping(db, household, user_today(user), by_order=item.by_order)
+        amount = next((one.amount for one in lines if one.item is item), None)
+    order = StorageOrder(
+        household_id=household.id,
+        item_id=item.id if item else None,
+        name=body.name,
+        amount=amount,
+        url=body.url or (item.order_url if item else None),
+        note=body.note or None,
+        due_on=body.due_on,
+    )
+    orders.set_state(order, body.state)
+    db.add(order)
+    db.commit()
+    return _orders(db, user, [order])[0]
+
+
+@router.patch(
+    "/orders/{order_id}",
+    response_model=StorageOrderResponse,
+    operation_id="update_storage_order",
+    responses=NOT_FOUND,
+)
+def update_my_order(
+    body: StorageOrderUpdate, order: MyOrder, user: CurrentUser, household: Mine, db: Db
+) -> StorageOrderResponse:
+    """Change an order or move it on. What has come gets into the storage only by
+    `/orders/{id}/receive`."""
+    if body.name is not None:
+        order.name = body.name
+    if "item_id" in body.model_fields_set:
+        order.item_id = _item(db, household, body.item_id).id if body.item_id else None
+    if "amount" in body.model_fields_set:
+        order.amount = body.amount
+    if "url" in body.model_fields_set:
+        order.url = body.url
+    if "note" in body.model_fields_set:
+        order.note = body.note or None
+    if "due_on" in body.model_fields_set:
+        order.due_on = body.due_on
+    if body.state is not None:
+        orders.set_state(order, body.state)
+    db.commit()
+    return _orders(db, user, [order])[0]
+
+
+@router.post(
+    "/orders/{order_id}/receive",
+    response_model=StorageOrderResponse,
+    operation_id="receive_storage_order",
+    responses={**NOT_FOUND, **WRONG_AMOUNT},
+)
+def receive_my_order(
+    body: StorageOrderReceive, order: MyOrder, user: CurrentUser, household: Mine, db: Db
+) -> StorageOrderResponse:
+    """It has come. With an item it goes into the storage, and the item remembers where it
+    was ordered; a receipt of the same purchase then counts nothing twice."""
+    if order.received_at is None:
+        if body.item_id is not None:
+            item = _item(db, household, body.item_id)
+            if item.unit is not None and body.amount is None:
+                raise ApiError(422, ErrorCode.STORAGE_AMOUNT_INVALID)
+            stock.bring(
+                db, user, item, body.amount, MovementReason.SHOPPING, pack=body.pack or item.pack
+            )
+            order.item_id, order.amount = item.id, body.amount
+            item.order_url = item.order_url or order.url
+        orders.set_state(order, OrderState.RECEIVED)
+    db.commit()
+    return _orders(db, user, [order])[0]
+
+
+@router.delete(
+    "/orders/{order_id}",
+    status_code=204,
+    operation_id="delete_storage_order",
+    responses=NOT_FOUND,
+)
+def delete_my_order(order: MyOrder, db: Db) -> None:
+    db.delete(order)
+    db.commit()
 
 
 # ---- Recipes ----

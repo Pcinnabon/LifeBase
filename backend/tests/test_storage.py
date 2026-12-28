@@ -25,7 +25,7 @@ from app.services.account_deletion import purge_due_accounts
 from app.services.expenses.ofd import ParsedItem, ParsedReceipt, ReceiptLink
 from app.services.expenses.receipts import add_receipt, delete_receipt
 from app.services.pictures import MAX_UPLOAD_BYTES
-from app.services.storage import categories, reminders
+from app.services.storage import categories, orders, reminders
 from app.services.storage.guess import clean_name, guess, kind_of, size_in
 from tests.conftest import SignedInUser
 
@@ -1306,6 +1306,131 @@ def test_the_demo_home(
 
 def test_everything_needs_a_sign_in(client: TestClient) -> None:
     assert client.get(f"{API}/overview").status_code == 401
+
+
+# ---- Orders ----
+
+
+def test_an_order_goes_from_a_wish_to_what_has_come(home: Home, monkeypatch: Any) -> None:
+    body = {"name": "Filters", "url": "https://shop.example.test/f?id=1", "note": " For the jug "}
+    filters = home.call("POST", "orders", 201, json=body)
+    assert (filters["state"], filters["note"]) == ("to_order", "For the jug")
+    lamp = home.call("POST", "orders", 201, json={"name": "Lamp", "due_on": "2026-12-30"})
+    # The one with a day comes first.
+    assert [one["name"] for one in home.get("orders")["items"]] == ["Lamp", "Filters"]
+    way = home.call("PATCH", f"orders/{filters['id']}", json={"state": "ordered"})
+    assert (way["state"], way["url"]) == ("ordered", body["url"])
+    assert [one["name"] for one in home.get("orders", state="ordered")["items"]] == ["Filters"]
+    came = home.call("PATCH", f"orders/{filters['id']}", json={"state": "received"})
+    assert came["received_on"] is not None
+    # It is not at home as an item until somebody says so.
+    assert home.get("items")["items"] == []
+    assert home.get("orders", state="received")["total"] == 1
+    # A mistake is taken back; what is not sent stays.
+    back = home.call("PATCH", f"orders/{filters['id']}", json={"state": "ordered", "note": None})
+    assert (back["received_on"], back["note"], back["name"]) == (None, None, "Filters")
+    home.call("DELETE", f"orders/{lamp['id']}", 204)
+    assert home.get("orders")["items"] == []
+    for url in ("javascript:alert(1)", "shop.example.test", "https://a b"):
+        home.call("POST", "orders", 422, json={"name": "Lamp", "url": url})
+    # Room is made by what has come long ago, never by what is still wanted.
+    monkeypatch.setattr(orders, "MAX_ORDERS", 1)
+    assert home.refused("POST", "orders", 409, {"name": "Rug"}) == "storage_limit_reached"
+    home.call("PATCH", f"orders/{filters['id']}", json={"state": "received"})
+    home.call("POST", "orders", 201, json={"name": "Rug"})
+    assert home.get("orders", state="received")["items"] == []
+
+
+def test_what_is_ordered_runs_out_into_the_orders(home: Home) -> None:
+    rinse = home.item(
+        "Mouthwash",
+        unit="ml",
+        amount=1000,
+        pack=500,
+        enough=1500,
+        by_order=True,
+        order_url="https://shop.example.test/rinse",
+    )
+
+    def lines() -> list[str]:
+        return [one["name"] for one in home.get("shopping", by_order=True)["items"]]
+
+    assert (lines(), home.shopping()) == ([], {})
+    home.change(rinse, "take", amount=500)
+    # It is low like any other thing, and it is to order, not to buy.
+    assert [one["name"] for one in home.get("overview")["low"]] == ["Mouthwash"]
+    assert (lines(), home.shopping()) == (["Mouthwash"], {})
+    assert home.get("shopping", by_order=True)["items"][0]["amount"] == 1000
+    assert (home.get("overview")["to_order"], home.get("overview")["to_buy"]) == (1, 0)
+    # Typed by its name, it is as much as the list says.
+    typed = home.call("POST", "orders", 201, json={"name": "mouthwash"})
+    assert (typed["item"]["id"], typed["amount"]) == (rinse["id"], 1000)
+    home.call("DELETE", f"orders/{typed['id']}", 204)
+    body = {"name": "Mouthwash", "item_id": rinse["id"], "amount": 1000, "state": "ordered"}
+    order = home.call("POST", "orders", 201, json=body)
+    assert (order["item"]["name"], order["url"]) == ("Mouthwash", rinse["order_url"])
+    # Ordered once, it is not offered again.
+    assert (lines(), home.get("overview")["to_order"]) == ([], 0)
+    home.call("PATCH", f"orders/{order['id']}", json={"due_on": "2026-12-30"})
+    shown = home.get(f"items/{rinse['id']}")["order"]
+    assert shown == {"id": order["id"], "state": "ordered", "due_on": "2026-12-30"}
+    # Somebody goes to a shop for it all the same.
+    home.call("POST", "shopping", json={"item_id": rinse["id"]})
+    assert list(home.shopping()) == ["Mouthwash"]
+    home.call("POST", "shopping/marks", json={"item_id": rinse["id"], "state": "removed"})
+    path = f"orders/{order['id']}/receive"
+    assert home.refused("POST", path, 422, {"item_id": rinse["id"]}) == "storage_amount_invalid"
+    # Twice pressed, once counted.
+    for _ in range(2):
+        body = {"item_id": rinse["id"], "amount": 1000, "pack": 500}
+        assert home.call("POST", path, json=body)["state"] == "received"
+    details = home.get(f"items/{rinse['id']}")
+    assert (details["amount"], details["order"], lines()) == (1500, None, [])
+
+
+def test_an_order_may_become_an_item(home: Home, other: Home) -> None:
+    link = "https://shop.example.test/filters"
+    order = home.call("POST", "orders", 201, json={"name": "Filters", "url": link})
+    assert order["item"] is None
+    theirs = other.item("Filters")
+    path = f"orders/{order['id']}/receive"
+    assert home.refused("POST", path, 404, {"item_id": theirs["id"], "amount": 1}) == (
+        "storage_not_found"
+    )
+    filters = home.item("Filters")
+    done = home.call("POST", path, json={"item_id": filters["id"], "amount": 3})
+    assert (done["item"]["id"], done["amount"]) == (filters["id"], 3)
+    kept = home.get(f"items/{filters['id']}")
+    assert (kept["amount"], kept["order_url"]) == (3, link)
+    # By its name the next order finds it; the link may be cut.
+    again = home.call("POST", "orders", 201, json={"name": "filters"})
+    assert (again["item"]["id"], again["url"]) == (filters["id"], link)
+    assert home.call("PATCH", f"orders/{again['id']}", json={"item_id": None})["item"] is None
+    assert (
+        home.refused("PATCH", f"orders/{again['id']}", 404, {"item_id": theirs["id"]})
+        == "storage_not_found"
+    )
+    home.call("DELETE", f"items/{filters['id']}", 204)
+    assert home.get("orders", state="received")["items"][0]["item"] is None
+    # An order that is only closed leaves the storage alone.
+    lamp = home.call("POST", "orders", 201, json={"name": "Lamp"})
+    assert home.call("POST", f"orders/{lamp['id']}/receive", json={})["item"] is None
+    assert home.get("items")["items"] == []
+
+
+def test_orders_belong_to_the_household(home: Home, other: Home, client: TestClient) -> None:
+    lamp = home.call("POST", "orders", 201, json={"name": "Lamp"})
+    assert other.get("orders")["items"] == []
+    path = f"orders/{lamp['id']}"
+    for method, to, body in (
+        ("PATCH", path, {"name": "Mine"}),
+        ("DELETE", path, None),
+        ("POST", f"{path}/receive", {}),
+    ):
+        assert other.refused(method, to, 404, body) == "storage_not_found"
+    assert home.get("orders")["items"] == [lamp]
+    client.cookies.clear()
+    assert client.get(f"{API}/orders").status_code == 401
 
 
 # ---- Bar codes ----

@@ -223,7 +223,7 @@
     "storage.quick",
     "Поле и кнопка в одной строке",
     (
-      field = DS.field("quick", "Продукт, товар или посылка", 100),
+      field = DS.field("quick", "Продукт или товар", 100),
       button = DS.button("quickAdd", "Добавить", "primary"),
     ) => '<div class="st-quick"><div>' + field + "</div>" + button + "</div>",
     2,

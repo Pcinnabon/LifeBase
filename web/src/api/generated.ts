@@ -2051,6 +2051,14 @@ export interface OpenReminderPage {
   items: OpenReminderResponse[]
 }
 
+export type OrderState = (typeof OrderState)[keyof typeof OrderState]
+
+export const OrderState = {
+  to_order: 'to_order',
+  ordered: 'ordered',
+  received: 'received',
+} as const
+
 export interface OwnerTransfer {
   /** The member who becomes the owner. */
   user_id: string
@@ -2984,6 +2992,15 @@ export interface StockPackages {
   size: number
 }
 
+/**
+ * An open order of an item.
+ */
+export interface StockOnOrder {
+  id: string
+  state: OrderState
+  due_on: string | null
+}
+
 export interface StockItemResponse {
   id: string
   name: string
@@ -3020,6 +3037,12 @@ export interface StockItemResponse {
   doubtful: boolean
   /** Relative to the site; opens for the household only. */
   photo_url: string | null
+  /** Ordered somewhere: it runs out into the orders. */
+  by_order: boolean
+  /** Where it is usually ordered. */
+  order_url: string | null
+  /** An order that has not come yet. */
+  order: StockOnOrder | null
   /**
    * Always null: a minimum is counted by itself.
    * @deprecated
@@ -3084,6 +3107,8 @@ export interface StockItemCreate {
   enough?: number | null
   pack?: number | null
   shelf_days?: number | null
+  by_order?: boolean
+  order_url?: string | null
   amount?: number | null
   level?: StockLevel | null
   expires_on?: string | null
@@ -3143,6 +3168,12 @@ export interface StockItemDetails {
   doubtful: boolean
   /** Relative to the site; opens for the household only. */
   photo_url: string | null
+  /** Ordered somewhere: it runs out into the orders. */
+  by_order: boolean
+  /** Where it is usually ordered. */
+  order_url: string | null
+  /** An order that has not come yet. */
+  order: StockOnOrder | null
   /**
    * Always null: a minimum is counted by itself.
    * @deprecated
@@ -3177,6 +3208,8 @@ export interface StockItemUpdate {
   enough?: number | null
   pack?: number | null
   shelf_days?: number | null
+  by_order?: boolean | null
+  order_url?: string | null
 }
 
 /**
@@ -3250,6 +3283,83 @@ export interface StorageIngredientHint {
   shelf_days: number | null
 }
 
+/**
+ * Without `item_id` the name of a known item finds it.
+ */
+export interface StorageOrderCreate {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  item_id?: string | null
+  amount?: number | null
+  url?: string | null
+  note?: string | null
+  due_on?: string | null
+  state?: OrderState
+}
+
+/**
+ * The item an order is about.
+ */
+export interface StorageOrderItem {
+  id: string
+  name: string
+  unit: StockUnit | null
+  pack: number | null
+  photo_url: string | null
+}
+
+export interface StorageOrderResponse {
+  id: string
+  name: string
+  /** Null: not about anything in the storage. */
+  item: StorageOrderItem | null
+  /** How much of the item, in its unit. */
+  amount: number | null
+  /** Where to order it. */
+  url: string | null
+  note: string | null
+  /** The day it should come. */
+  due_on: string | null
+  state: OrderState
+  /** By the member's calendar. */
+  received_on: string | null
+}
+
+export interface StorageOrderPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  today: string
+  items: StorageOrderResponse[]
+}
+
+/**
+ * What has come: so much of an item, or nothing for the storage.
+ */
+export interface StorageOrderReceive {
+  item_id?: string | null
+  /** Needed for an item that has a unit. */
+  amount?: number | null
+  pack?: number | null
+}
+
+/**
+ * Only what is sent changes.
+ */
+export interface StorageOrderUpdate {
+  name?: string | null
+  item_id?: string | null
+  amount?: number | null
+  url?: string | null
+  note?: string | null
+  due_on?: string | null
+  state?: OrderState | null
+}
+
 export interface StorageOverview {
   today: string
   /** How many things there are. */
@@ -3265,6 +3375,8 @@ export interface StorageOverview {
    */
   offers?: StockItemResponse[]
   to_buy: number
+  /** What runs out and is ordered, and the orders to make. */
+  to_order: number
   /** The member's receipts with open rows. */
   receipts: number
   receipt_rows: number
@@ -4129,6 +4241,26 @@ export type ListStorageReceiptsParams = {
 }
 
 export type ListStorageRulesParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type GetShoppingListParams = {
+  /** Of the items that are ordered, those that run out. */
+  by_order?: boolean
+}
+
+export type ListStorageOrdersParams = {
+  state?: OrderState
   /**
    * How many items to return.
    * @minimum 1
@@ -24412,8 +24544,20 @@ export const useDeleteStorageRule = <
   return useMutation(getDeleteStorageRuleMutationOptions(options), queryClient)
 }
 
-export const getGetShoppingListUrl = () => {
-  return `/api/v1/storage/shopping`
+export const getGetShoppingListUrl = (params?: GetShoppingListParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/shopping?${stringifiedParams}`
+    : `/api/v1/storage/shopping`
 }
 
 /**
@@ -24421,16 +24565,20 @@ export const getGetShoppingListUrl = () => {
  * @summary Get My Shopping
  */
 export const getShoppingList = async (
+  params?: GetShoppingListParams,
   options?: Parameters<typeof http>[1],
 ): Promise<ShoppingList> => {
-  return http<ShoppingList>(getGetShoppingListUrl(), {
+  return http<ShoppingList>(getGetShoppingListUrl(params), {
     ...options,
     method: 'GET',
   })
 }
 
-export const getGetShoppingListQueryKey = () => {
-  const queryKey = [`/api/v1/storage/shopping`] as const
+export const getGetShoppingListQueryKey = (params?: GetShoppingListParams) => {
+  const queryKey = [
+    `/api/v1/storage/shopping`,
+    ...(params ? [params] : []),
+  ] as const
   return queryKey as DataTag<
     typeof queryKey,
     Awaited<ReturnType<typeof getShoppingList>>,
@@ -24441,19 +24589,26 @@ export const getGetShoppingListQueryKey = () => {
 export const getGetShoppingListQueryOptions = <
   TData = Awaited<ReturnType<typeof getShoppingList>>,
   TError = ErrorType<ErrorResponse>,
->(options?: {
-  query?: Partial<
-    UseQueryOptions<Awaited<ReturnType<typeof getShoppingList>>, TError, TData>
-  >
-  request?: SecondParameter<typeof http>
-}) => {
+>(
+  params?: GetShoppingListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getShoppingList>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
   const { query: queryOptions, request: requestOptions } = options ?? {}
 
-  const queryKey = queryOptions?.queryKey ?? getGetShoppingListQueryKey()
+  const queryKey = queryOptions?.queryKey ?? getGetShoppingListQueryKey(params)
 
   const queryFn: QueryFunction<Awaited<ReturnType<typeof getShoppingList>>> = ({
     signal,
-  }) => getShoppingList({ signal, ...requestOptions })
+  }) => getShoppingList(params, { signal, ...requestOptions })
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
     Awaited<ReturnType<typeof getShoppingList>>,
@@ -24481,6 +24636,7 @@ export function useGetShoppingList<
   TData = Awaited<ReturnType<typeof getShoppingList>>,
   TError = ErrorType<ErrorResponse>,
 >(
+  params: undefined | GetShoppingListParams,
   options: {
     query: Partial<
       UseQueryOptions<
@@ -24515,6 +24671,7 @@ export function useGetShoppingList<
   TData = Awaited<ReturnType<typeof getShoppingList>>,
   TError = ErrorType<ErrorResponse>,
 >(
+  params?: GetShoppingListParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -24549,6 +24706,7 @@ export function useGetShoppingList<
   TData = Awaited<ReturnType<typeof getShoppingList>>,
   TError = ErrorType<ErrorResponse>,
 >(
+  params?: GetShoppingListParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -24575,6 +24733,7 @@ export function useGetShoppingList<
   TData = Awaited<ReturnType<typeof getShoppingList>>,
   TError = ErrorType<ErrorResponse>,
 >(
+  params?: GetShoppingListParams,
   options?: {
     query?: Partial<
       UseQueryOptions<
@@ -24593,7 +24752,7 @@ export function useGetShoppingList<
     TError
   >
 } {
-  const queryOptions = getGetShoppingListQueryOptions(options)
+  const queryOptions = getGetShoppingListQueryOptions(params, options)
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<
     TData,
@@ -24894,6 +25053,636 @@ export const useFinishShopping = <
   TContext
 > => {
   return useMutation(getFinishShoppingMutationOptions(options), queryClient)
+}
+
+export const getListStorageOrdersUrl = (params?: ListStorageOrdersParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/orders?${stringifiedParams}`
+    : `/api/v1/storage/orders`
+}
+
+/**
+ * What to order, what is on its way (the nearest day first) or what has come (the
+ * latest first).
+ * @summary List My Orders
+ */
+export const listStorageOrders = async (
+  params?: ListStorageOrdersParams,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageOrderPage> => {
+  return http<StorageOrderPage>(getListStorageOrdersUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListStorageOrdersQueryKey = (
+  params?: ListStorageOrdersParams,
+) => {
+  const queryKey = [
+    `/api/v1/storage/orders`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listStorageOrders>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListStorageOrdersQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStorageOrders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageOrdersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageOrders>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListStorageOrdersQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listStorageOrders>>
+  > = ({ signal }) => listStorageOrders(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStorageOrders>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageOrders>>,
+      TError
+    >
+  }
+}
+
+export type ListStorageOrdersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listStorageOrders>>
+>
+export type ListStorageOrdersQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What to order, what is on its way (the nearest day first) or what has come (the
+ * latest first).
+ * @summary List My Orders
+ */
+export function useListStorageOrders<
+  TData = Awaited<ReturnType<typeof listStorageOrders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListStorageOrdersParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageOrders>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageOrders>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageOrders>>,
+    TError
+  >
+}
+/**
+ * What to order, what is on its way (the nearest day first) or what has come (the
+ * latest first).
+ * @summary List My Orders
+ */
+export function useListStorageOrders<
+  TData = Awaited<ReturnType<typeof listStorageOrders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageOrdersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageOrders>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listStorageOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listStorageOrders>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageOrders>>,
+    TError
+  >
+}
+/**
+ * What to order, what is on its way (the nearest day first) or what has come (the
+ * latest first).
+ * @summary List My Orders
+ */
+export function useListStorageOrders<
+  TData = Awaited<ReturnType<typeof listStorageOrders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageOrdersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageOrders>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageOrders>>,
+    TError
+  >
+}
+/**
+ * What to order, what is on its way (the nearest day first) or what has come (the
+ * latest first).
+ * @summary List My Orders
+ */
+export function useListStorageOrders<
+  TData = Awaited<ReturnType<typeof listStorageOrders>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListStorageOrdersParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listStorageOrders>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listStorageOrders>>,
+    TError
+  >
+} {
+  const queryOptions = getListStorageOrdersQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listStorageOrders>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateStorageOrderUrl = () => {
+  return `/api/v1/storage/orders`
+}
+
+/**
+ * Write down an order. With as many as allowed, the one received first is dropped.
+ * @summary Create My Order
+ */
+export const createStorageOrder = async (
+  storageOrderCreate: StorageOrderCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageOrderResponse> => {
+  return http<StorageOrderResponse>(getCreateStorageOrderUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(storageOrderCreate),
+  })
+}
+
+export const getCreateStorageOrderMutationKey = () =>
+  ['createStorageOrder'] as const
+
+export const getCreateStorageOrderMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStorageOrder>>,
+    TError,
+    CreateStorageOrderMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createStorageOrder>>,
+  TError,
+  CreateStorageOrderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateStorageOrderMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStorageOrder>>,
+    CreateStorageOrderMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createStorageOrder(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateStorageOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createStorageOrder>>
+>
+export type CreateStorageOrderMutationBody = StorageOrderCreate
+export type CreateStorageOrderMutationError = ErrorType<ErrorResponse>
+export type CreateStorageOrderMutationVariables = { data: StorageOrderCreate }
+
+/**
+ * Write down an order. With as many as allowed, the one received first is dropped.
+ * @summary Create My Order
+ */
+export const useCreateStorageOrder = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createStorageOrder>>,
+      TError,
+      CreateStorageOrderMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createStorageOrder>>,
+  TError,
+  CreateStorageOrderMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateStorageOrderMutationOptions(options), queryClient)
+}
+
+export const getUpdateStorageOrderUrl = (orderId: string) => {
+  return `/api/v1/storage/orders/${orderId}`
+}
+
+/**
+ * Change an order or move it on. What has come gets into the storage only by
+ * `/orders/{id}/receive`.
+ * @summary Update My Order
+ */
+export const updateStorageOrder = async (
+  orderId: string,
+  storageOrderUpdate: StorageOrderUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageOrderResponse> => {
+  return http<StorageOrderResponse>(getUpdateStorageOrderUrl(orderId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(storageOrderUpdate),
+  })
+}
+
+export const getUpdateStorageOrderMutationKey = () =>
+  ['updateStorageOrder'] as const
+
+export const getUpdateStorageOrderMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStorageOrder>>,
+    TError,
+    UpdateStorageOrderMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateStorageOrder>>,
+  TError,
+  UpdateStorageOrderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateStorageOrderMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStorageOrder>>,
+    UpdateStorageOrderMutationVariables
+  > = (props) => {
+    const { orderId, data } = props ?? {}
+
+    return updateStorageOrder(orderId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateStorageOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStorageOrder>>
+>
+export type UpdateStorageOrderMutationBody = StorageOrderUpdate
+export type UpdateStorageOrderMutationError = ErrorType<ErrorResponse>
+export type UpdateStorageOrderMutationVariables = {
+  orderId: string
+  data: StorageOrderUpdate
+}
+
+/**
+ * Change an order or move it on. What has come gets into the storage only by
+ * `/orders/{id}/receive`.
+ * @summary Update My Order
+ */
+export const useUpdateStorageOrder = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateStorageOrder>>,
+      TError,
+      UpdateStorageOrderMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateStorageOrder>>,
+  TError,
+  UpdateStorageOrderMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateStorageOrderMutationOptions(options), queryClient)
+}
+
+export const getDeleteStorageOrderUrl = (orderId: string) => {
+  return `/api/v1/storage/orders/${orderId}`
+}
+
+/**
+ * @summary Delete My Order
+ */
+export const deleteStorageOrder = async (
+  orderId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteStorageOrderUrl(orderId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteStorageOrderMutationKey = () =>
+  ['deleteStorageOrder'] as const
+
+export const getDeleteStorageOrderMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStorageOrder>>,
+    TError,
+    DeleteStorageOrderMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteStorageOrder>>,
+  TError,
+  DeleteStorageOrderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteStorageOrderMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStorageOrder>>,
+    DeleteStorageOrderMutationVariables
+  > = (props) => {
+    const { orderId } = props ?? {}
+
+    return deleteStorageOrder(orderId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteStorageOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteStorageOrder>>
+>
+
+export type DeleteStorageOrderMutationError = ErrorType<ErrorResponse>
+export type DeleteStorageOrderMutationVariables = { orderId: string }
+
+/** @summary Delete My Order */
+export const useDeleteStorageOrder = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteStorageOrder>>,
+      TError,
+      DeleteStorageOrderMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStorageOrder>>,
+  TError,
+  DeleteStorageOrderMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteStorageOrderMutationOptions(options), queryClient)
+}
+
+export const getReceiveStorageOrderUrl = (orderId: string) => {
+  return `/api/v1/storage/orders/${orderId}/receive`
+}
+
+/**
+ * It has come. With an item it goes into the storage, and the item remembers where it
+ * was ordered; a receipt of the same purchase then counts nothing twice.
+ * @summary Receive My Order
+ */
+export const receiveStorageOrder = async (
+  orderId: string,
+  storageOrderReceive: StorageOrderReceive,
+  options?: Parameters<typeof http>[1],
+): Promise<StorageOrderResponse> => {
+  return http<StorageOrderResponse>(getReceiveStorageOrderUrl(orderId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(storageOrderReceive),
+  })
+}
+
+export const getReceiveStorageOrderMutationKey = () =>
+  ['receiveStorageOrder'] as const
+
+export const getReceiveStorageOrderMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof receiveStorageOrder>>,
+    TError,
+    ReceiveStorageOrderMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof receiveStorageOrder>>,
+  TError,
+  ReceiveStorageOrderMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReceiveStorageOrderMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof receiveStorageOrder>>,
+    ReceiveStorageOrderMutationVariables
+  > = (props) => {
+    const { orderId, data } = props ?? {}
+
+    return receiveStorageOrder(orderId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ReceiveStorageOrderMutationResult = NonNullable<
+  Awaited<ReturnType<typeof receiveStorageOrder>>
+>
+export type ReceiveStorageOrderMutationBody = StorageOrderReceive
+export type ReceiveStorageOrderMutationError = ErrorType<ErrorResponse>
+export type ReceiveStorageOrderMutationVariables = {
+  orderId: string
+  data: StorageOrderReceive
+}
+
+/**
+ * It has come. With an item it goes into the storage, and the item remembers where it
+ * was ordered; a receipt of the same purchase then counts nothing twice.
+ * @summary Receive My Order
+ */
+export const useReceiveStorageOrder = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof receiveStorageOrder>>,
+      TError,
+      ReceiveStorageOrderMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof receiveStorageOrder>>,
+  TError,
+  ReceiveStorageOrderMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getReceiveStorageOrderMutationOptions(options),
+    queryClient,
+  )
 }
 
 export const getListRecipesUrl = (params?: ListRecipesParams) => {

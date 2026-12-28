@@ -9,6 +9,8 @@ export const RECEIPTS = `${OVERVIEW}/receipts`
 export const SHOPPING = `${OVERVIEW}/shopping`
 /** The list for the shop itself, with nothing else around it. */
 export const SHOP = `${SHOPPING}/shop`
+/** What is ordered somewhere and comes later. */
+export const ORDERS = `${OVERVIEW}/orders`
 export const MENU = `${OVERVIEW}/menu`
 export const RECIPES = `${OVERVIEW}/recipes`
 export const ASSISTANT = `${RECIPES}/assistant`

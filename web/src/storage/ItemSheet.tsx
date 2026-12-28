@@ -5,6 +5,7 @@ import { useLocation } from 'react-router'
 import {
   useAddToShoppingList,
   useChangeStockItem,
+  useCreateStorageOrder,
   useDeleteStockMovement,
   useGetStockItem,
   useUnlinkStockBarcode,
@@ -37,7 +38,9 @@ import { BuySheet } from './BuySheet'
 import { useCategories } from './categories'
 import { ItemForm, Levels } from './ItemForm'
 import { ItemPhoto } from './ItemPhoto'
+import { onOrderText } from './orders'
 import { PackageFields } from './PackageFields'
+import { ShopLink } from './ShopLink'
 import { reasonText, toBuyText } from './shoppingLines'
 import { useAmountInput } from './useAmountInput'
 import { usePackageInput } from './usePackageInput'
@@ -124,7 +127,15 @@ function Card({
         // It leaves the page behind the card, so say where it is now.
         if (item.at_home && !changed.at_home) {
           showToast({
-            text: s(changed.low ? 'sheet.goneToBuy' : 'sheet.goneOnly'),
+            text: s(
+              !changed.low
+                ? 'sheet.goneOnly'
+                : !changed.by_order
+                  ? 'sheet.goneToBuy'
+                  : changed.order
+                    ? 'sheet.goneOnWay'
+                    : 'sheet.goneToOrder',
+            ),
             section: 'storage',
           })
         }
@@ -140,11 +151,20 @@ function Card({
       },
     },
   })
+  const toOrders = useCreateStorageOrder({
+    mutation: {
+      onSuccess: () => {
+        showToast({ text: s('orders.inList'), section: 'storage' })
+        return refresh()
+      },
+    },
+  })
   const { unit, lots, days_left: days } = item
   const category = useCategories().of(item.category_id)
   const buy = line ? toBuyText(line, s, language) : null
   const day = (date: string) => pastDayText(date, today, language)
   const facts = [
+    item.order ? onOrderText(item.order, today, s, language) : null,
     packagesText(item, s, language),
     item.at_home && days !== null
       ? days > 0
@@ -162,7 +182,7 @@ function Card({
           }),
     ),
   ].filter((fact) => fact !== null)
-  const error = change.error ?? list.error
+  const error = change.error ?? list.error ?? toOrders.error
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="flex items-start gap-2">
@@ -193,10 +213,13 @@ function Card({
         </Button>
       </div>
       <ItemPhoto item={item} />
+      {item.by_order && item.order_url ? (
+        <ShopLink url={item.order_url} />
+      ) : null}
       {line ? (
         <Row
           className="rounded-md bg-muted px-4"
-          title={s('sheet.toBuy')}
+          title={s(item.by_order ? 'sheet.toOrder' : 'sheet.toBuy')}
           detail={reasonText(line, today, s, language)}
           value={
             buy ? (
@@ -234,15 +257,21 @@ function Card({
         />
       )}
       {unit ? <Enough item={item} unit={unit} onOpen={onBuy} /> : null}
-      {line ? null : (
+      {line || (item.by_order && item.order) ? null : (
         <DialogFooter>
           <Button
             variant="secondary"
             disabled={!online}
-            pending={list.isPending}
-            onClick={() => list.mutate({ data: { item_id: item.id } })}
+            pending={list.isPending || toOrders.isPending}
+            onClick={() => {
+              if (item.by_order)
+                toOrders.mutate({
+                  data: { name: item.name, item_id: item.id },
+                })
+              else list.mutate({ data: { item_id: item.id } })
+            }}
           >
-            {s('sheet.toList')}
+            {s(item.by_order ? 'sheet.toOrders' : 'sheet.toList')}
           </Button>
         </DialogFooter>
       )}
@@ -278,10 +307,10 @@ function Enough({
       : amountText(amount, unit, t, i18n.language)
   const when =
     at === null
-      ? t('buy.off')
+      ? t(item.by_order ? 'buy.orderOff' : 'buy.off')
       : at === 0
-        ? t('buy.atNothing')
-        : t('buy.at', { amount: text(at) })
+        ? t(item.by_order ? 'buy.orderAtNothing' : 'buy.atNothing')
+        : t(item.by_order ? 'buy.orderAt' : 'buy.at', { amount: text(at) })
   return (
     <RowButton
       title={t('buy.enough')}

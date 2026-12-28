@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -19,6 +18,7 @@ import { useHoldAppUpdate } from '@/pwa/hold'
 import { useWakeLock } from '@/pwa/wakeLock'
 import { SHOPPING } from './addresses'
 import { CartActions } from './CartActions'
+import { FoldedBlock } from './FoldedBlock'
 import { toBuyText, useShelves, useShoppingList } from './shoppingLines'
 import { rowKey, tick } from './ticks'
 
@@ -84,7 +84,13 @@ export function ShopPage() {
           ))}
         </Block>
       ))}
-      {cart.length > 0 ? <Cart lines={cart} /> : null}
+      {cart.length > 0 ? (
+        <FoldedBlock title={t('shopping.cart')} count={cart.length}>
+          {cart.map((line) => (
+            <Line key={rowKey(line)} line={line} />
+          ))}
+        </FoldedBlock>
+      ) : null}
     </Page>
   )
 }
@@ -111,35 +117,6 @@ function Progress({ done, total }: { done: number; total: number }) {
         />
       </div>
     </div>
-  )
-}
-
-/** Whole shelves that are taken, folded away. */
-function Cart({ lines }: { lines: ShoppingLineResponse[] }) {
-  const { t } = useTranslation('storage')
-  const [open, setOpen] = useState(false)
-  return (
-    <Block rows>
-      <button
-        type="button"
-        aria-expanded={open}
-        className="flex min-h-14 w-full items-center gap-3 text-left font-medium text-muted-foreground outline-none focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-focus"
-        onClick={() => setOpen(!open)}
-      >
-        <span className="flex-1">{t('shopping.cart')}</span>
-        <span className="tabular-nums">{lines.length}</span>
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            'size-5 shrink-0 transition-[rotate] duration-(--duration-fast)',
-            open && 'rotate-180',
-          )}
-        />
-      </button>
-      {open
-        ? lines.map((line) => <Line key={rowKey(line)} line={line} />)
-        : null}
-    </Block>
   )
 }
 

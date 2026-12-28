@@ -909,16 +909,28 @@ flow(
 flow(
   "storage-buy",
   "Сходить в магазин",
-  "STO.buy STO.buy.typing STO.buy.cart EXP.add",
+  "STO.buy STO.buy.typing STO.buy.full STO.buy STO.buy.cart EXP.add",
   "STO.buy|Открыть товар|STO.buy.item",
   "STO.buy|Открыть запись словами|STO.buy.words",
   "STO.buy|Убрать товар|STO.buy.remove",
   "STO.buy|Убрать запись|STO.buy.removeWords",
   "STO.buy|Список длинный|STO.buy.shelves",
-  "STO.buy|Полная форма|STO.buy.full",
+  "STO.buy|Ничего не вписано|STO.buy.blank",
   "STO.buy.full|Товар уже есть|STO.buy.known",
   "STO.buy.cart|Без чека|STO.buy.finished",
   "STO.buy|Покупать нечего|STO.buy.empty",
+);
+flow(
+  "storage-orders",
+  "Заказать и получить",
+  "STO.orders STO.orders.typing STO.orders.added STO.orders STO.orders.ordered STO.orders.fill STO.orders.received",
+  "STO.orders|Открыть товар|STO.orders.item",
+  "STO.orders|Открыть заказ|STO.orders.one",
+  "STO.orders|Ничего не вписано|STO.orders.new",
+  "STO.orders|Получено, товара ещё нет|STO.orders.come STO.orders.toStock",
+  "STO.orders|Удалить|STO.orders.remove",
+  "STO.orders|Заказывать нечего|STO.orders.empty",
+  "STO.orders|Загрузка|STO.orders.loading STO.orders.error",
 );
 flow(
   "storage-shop",

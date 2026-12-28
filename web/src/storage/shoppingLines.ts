@@ -44,12 +44,21 @@ export function useShelves(other: string) {
   }
 }
 
+export interface ToBuy {
+  amount: string
+  each: string | null
+}
+
 /** How much to buy: eight, of 500 ml each. */
 export function toBuyText(
-  { unit, amount, pack }: ShoppingLineResponse,
+  {
+    unit,
+    amount,
+    pack,
+  }: Pick<ShoppingLineResponse, 'unit' | 'amount' | 'pack'>,
   t: Words,
   language: string,
-): { amount: string; each: string | null } | null {
+): ToBuy | null {
   if (!unit || !amount) return null
   const size = packOf({ unit, pack }, amount)
   const packs = size ? amount / size : 1

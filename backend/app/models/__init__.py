@@ -43,6 +43,7 @@ from app.models.storage import (
     StockSkip,
     StockUnit,
     StorageCategory,
+    StorageOrder,
     StorageReceiptRow,
 )
 from app.models.title import (
@@ -137,6 +138,7 @@ __all__ = [
     "StockSkip",
     "StockUnit",
     "StorageCategory",
+    "StorageOrder",
     "StorageReceiptRow",
     "Theme",
     "Title",

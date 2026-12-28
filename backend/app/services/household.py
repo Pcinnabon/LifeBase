@@ -18,6 +18,7 @@ from app.models import (
     ShoppingRow,
     StockItem,
     StockMovement,
+    StorageOrder,
     StorageReceiptRow,
     User,
 )
@@ -151,7 +152,7 @@ def keeps_something(session: Session, household_id: uuid.UUID) -> bool:
     return any(
         session.scalar(select(kept.id).where(kept.household_id == household_id).limit(1))
         is not None
-        for kept in (StockItem, Recipe, ShoppingRow)
+        for kept in (StockItem, Recipe, ShoppingRow, StorageOrder)
     )
 
 

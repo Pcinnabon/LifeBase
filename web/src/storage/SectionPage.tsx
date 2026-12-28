@@ -9,7 +9,15 @@ import { BarTabs } from '@/layout/BarTabs'
 import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom, openerOf } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
-import { OVERVIEW, MENU, RECIPES, SETTINGS, SHOPPING, STOCK } from './addresses'
+import {
+  OVERVIEW,
+  MENU,
+  ORDERS,
+  RECIPES,
+  SETTINGS,
+  SHOPPING,
+  STOCK,
+} from './addresses'
 
 /** What is at home, and what is cooked from it: two parts of one section. */
 const PARTS = {
@@ -17,6 +25,7 @@ const PARTS = {
     ['overview', OVERVIEW],
     ['stock', STOCK],
     ['shopping', SHOPPING],
+    ['orders', ORDERS],
   ],
   kitchen: [
     ['menu', MENU],
@@ -43,7 +52,11 @@ export function SectionPage({
   const { t: s } = useTranslation('storage')
   const location = useLocation()
   const part: Part = tab === 'menu' || tab === 'recipes' ? 'kitchen' : 'storage'
-  const toBuy = useGetStorageOverview().data?.to_buy
+  const overview = useGetStorageOverview().data
+  const counts: Partial<Record<Tab, number>> = {
+    shopping: overview?.to_buy,
+    orders: overview?.to_order,
+  }
   return (
     <Page
       title={t('sections.storage.title')}
@@ -80,7 +93,7 @@ export function SectionPage({
             id,
             to,
             label: s(`tabs.${id}`),
-            count: id === 'shopping' ? toBuy || undefined : undefined,
+            count: counts[id] || undefined,
           }))}
         />
       }

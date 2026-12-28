@@ -20,6 +20,7 @@ from app.models import (
     StockMovement,
     StockUnit,
     StorageCategory,
+    StorageOrder,
     User,
 )
 from app.services.local_dates import user_today
@@ -94,6 +95,8 @@ class ItemState:
     daily: float | None = None
     # What is probably left today: people do not write down every glass of milk.
     expected: int | None = None
+    # An order of it that has not come yet; the one that comes first.
+    order: StorageOrder | None = None
 
     @property
     def amount(self) -> int | None:
@@ -107,7 +110,7 @@ class ItemState:
 
     @property
     def low(self) -> bool:
-        """Goes to the shopping list by itself."""
+        """Goes to the shopping list, or to the orders, by itself."""
         if self.item.unit is None:
             return self.level in (StockLevel.LOW, StockLevel.NONE)
         if self.minimum is None or (self.probable or 0) > self.minimum.amount:
@@ -211,6 +214,19 @@ def list_states(
     ):
         if states[item_id].item.unit is None:
             states[item_id].level = StockLevel(level)
+    for open_order in session.scalars(
+        select(StorageOrder)
+        .where(
+            StorageOrder.household_id == household.id,
+            StorageOrder.item_id.is_not(None),
+            StorageOrder.received_at.is_(None),
+        )
+        # What is on its way says more than what is only wanted.
+        .order_by(StorageOrder.ordered_at.is_(None), StorageOrder.due_on, StorageOrder.created_at)
+    ):
+        ordered = states.get(open_order.item_id) if open_order.item_id else None
+        if ordered is not None and ordered.order is None:
+            ordered.order = open_order
     history: defaultdict[uuid.UUID, list[StockMovement]] = defaultdict(list)
     for movement in session.scalars(
         select(row).where(*ours, row.date >= today - HISTORY).order_by(row.created_at)

@@ -162,6 +162,13 @@
         "count_other": "{{count}} products are running out",
         "rule": "While something is running out",
         "about": "It comes while there is something it is time to buy again. Buy more, and it leaves by itself."
+      },
+      "order": {
+        "name": "Time to order",
+        "title": "Time to order",
+        "action": "Open the orders",
+        "count_one": "{{count}} product is running out",
+        "count_other": "{{count}} products are running out"
       }
     }
   }

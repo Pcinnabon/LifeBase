@@ -10,6 +10,7 @@
     "overview": "Overview",
     "stock": "At home",
     "shopping": "To buy",
+    "orders": "Orders",
     "menu": "Menu",
     "recipes": "Recipes"
   },
@@ -99,7 +100,8 @@
     "scan": "Scan bar codes",
     "scanText": "Point the camera at one thing after another",
     "type": "Type it in",
-    "typeText": "For what has no bar code"
+    "typeText": "For what has no bar code",
+    "toOrders": "To the orders"
   },
   "stock": {
     "have": "At home",
@@ -209,7 +211,12 @@
     "deleted": "Deleted",
     "unsavedNew": "The thing is not saved yet.",
     "full": "The storage is full, no more things fit. Delete what you no longer use.",
-    "openGone": "Open what has run out"
+    "openGone": "Open what has run out",
+    "from": "Where you get it",
+    "fromShop": "In a shop",
+    "fromOrder": "By order",
+    "fromShopText": "When it runs out, it goes to To buy.",
+    "fromOrderText": "When it runs out, it goes to Orders."
   },
   "buy": {
     "title": "When to buy: {{name}}",
@@ -233,7 +240,11 @@
     "off": "It doesn't go to the shopping list by itself.",
     "at": "On the shopping list when {{amount}} is left.",
     "atNothing": "On the shopping list when nothing is left.",
-    "each": "Of {{size}} each."
+    "each": "Of {{size}} each.",
+    "orderOff": "It doesn't go to the orders by itself.",
+    "orderAt": "In Orders when {{amount}} is left.",
+    "orderAtNothing": "In Orders when nothing is left.",
+    "orderMinimumHint": "With so much left, the product goes to Orders."
   },
   "sheet": {
     "lasts_one": "Lasts about {{count}} day",
@@ -264,7 +275,7 @@
     "reason": {
       "receipt": "By a receipt",
       "manual": "By hand",
-      "shopping": "From the shopping list",
+      "shopping": "Bought",
       "recipe": "Cooked",
       "inventory": "Checked",
       "scan": "By a bar code"
@@ -275,13 +286,17 @@
     "unlink": "Remove the bar code",
     "goneToBuy": "Run out. It is on the shopping list now",
     "goneOnly": "Run out. It is among what has run out, in the stock",
-    "toBuy": "To buy"
+    "toBuy": "To buy",
+    "goneToOrder": "Run out. It is in Orders now",
+    "goneOnWay": "Run out. More is ordered already",
+    "toOrder": "To order",
+    "toOrders": "To the orders"
   },
   "shopping": {
     "empty": "Nothing to buy",
     "emptyText": "Products that are running low and food for the menu come here by themselves.",
     "add": "Add to the list",
-    "addLabel": "Food, a household item or a parcel",
+    "addLabel": "Food or a household item",
     "reason": {
       "low": "Running out",
       "manual": "Added by hand",
@@ -301,14 +316,15 @@
     "openMenu": "Open the menu",
     "each": "of {{size}}",
     "of": "{{left}} of {{enough}}",
-    "full": "Set the amount and category",
     "known": "It is in the storage already, left: {{left}}. Say how much to buy.",
     "left_one": "{{count}} thing left to buy",
     "left_other": "{{count}} things left to buy",
     "removeTitle": "Remove \"{{name}}\" from the list?",
     "removeItem": "It stays in the storage and comes back to the list by itself when it is needed again.",
     "removeText": "This line is only in the list, so it will be gone for good.",
-    "removeYes": "Remove"
+    "removeYes": "Remove",
+    "about": "About it",
+    "aboutText": "It is on the list already. Fill in what you like, or just close the window."
   },
   "shop": {
     "title": "Shopping mode",
@@ -325,6 +341,48 @@
     "removeTitle": "Remove the photo?",
     "removeText": "\"{{name}}\" stays in the storage without a photo.",
     "notSaved": "The product is saved, but its photo did not load. Add it in the product's card."
+  },
+  "orders": {
+    "add": "Add an order",
+    "new": "New order",
+    "one": "Order",
+    "empty": "Nothing to order",
+    "emptyText": "Products you order come here by themselves when they run out. Anything else can be typed in.",
+    "state": {
+      "to_order": "To order",
+      "ordered": "On the way",
+      "received": "Received"
+    },
+    "stateLabel": "Where the order is",
+    "name": "What to order",
+    "link": "Link",
+    "wrongLink": "This does not look like the address of a page",
+    "open": "Open {{shop}}",
+    "note": "Note",
+    "noteHint": "Size, colour, order number or where to pick it up",
+    "dueLabel": "When it comes",
+    "due": "Expected {{day}}",
+    "late": "Was expected {{day}}",
+    "came": "Received {{day}}",
+    "unsaved": "The order is not saved.",
+    "deleteTitle": "Delete the order \"{{name}}\"?",
+    "deleteText": "It disappears for everybody who keeps the storage with you. Things in the storage stay.",
+    "takeIn": "Received: {{name}}",
+    "takeInText": "Put it into the storage as a product? Then I'll watch how much is left. If not, the order is simply closed.",
+    "toStock": "Add to the storage",
+    "onlyClose": "Just close the order",
+    "added": "Added to the storage",
+    "known": "It is in the storage already, left: {{left}}. Say how much has come.",
+    "tickOrdered": "\"{{name}}\" is ordered",
+    "tickReceived": "\"{{name}}\" has come",
+    "remove": "Delete the order \"{{name}}\"",
+    "item": "Product in the storage",
+    "itemHint": "Optional. When the order comes, I'll add it to what is left.",
+    "noItem": "There is no such product in the storage",
+    "wanted": "To order",
+    "dueItem": "On the way, expected {{day}}",
+    "lateItem": "On the way, was expected {{day}}",
+    "inList": "It is in Orders now"
   },
   "menu": {
     "add": "Add a dish",

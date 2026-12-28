@@ -33,6 +33,8 @@ CATEGORY_NAME_MAX_LENGTH = 50
 RECIPE_NAME_MAX_LENGTH = 150
 RECIPE_TEXT_MAX_LENGTH = 5000
 STOCK_KEY_MAX_LENGTH = 250
+ORDER_URL_MAX_LENGTH = 2000
+ORDER_NOTE_MAX_LENGTH = 500
 
 
 class StockUnit(StrEnum):
@@ -107,6 +109,9 @@ class StockItem(UUIDPrimaryKey, Timestamps, Base):
     pack: Mapped[int | None] = mapped_column(Integer)
     # How many days it stays good; null for what does not spoil.
     shelf_days: Mapped[int | None] = mapped_column(Integer)
+    # It is ordered somewhere, not bought in a shop: it runs out into the orders.
+    by_order: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    order_url: Mapped[str | None] = mapped_column(String(ORDER_URL_MAX_LENGTH))
     # The random name of its photo; a part of the address, new with every upload.
     photo_token: Mapped[str | None] = mapped_column(String(64))
 
@@ -190,6 +195,31 @@ class StorageReceiptRow(UUIDPrimaryKey, Timestamps, Base):
     # Negative for a refund.
     quantity: Mapped[float] = mapped_column(Float)
     state: Mapped[ReceiptRowState] = mapped_column(str_enum(ReceiptRowState, "receipt_row_state"))
+
+
+class StorageOrder(UUIDPrimaryKey, Timestamps, Base):
+    """Something the household wants to order, waits for, or has received. It may be about an
+    item; one that is not becomes an item when whoever takes it in says so."""
+
+    __tablename__ = "storage_orders"
+    __table_args__ = (
+        Index("ix_storage_orders_household_id_received_at", "household_id", "received_at"),
+    )
+
+    household_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("households.id", ondelete="CASCADE"))
+    item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_items.id", ondelete="SET NULL"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(STOCK_NAME_MAX_LENGTH))
+    # How much of the item, in its unit.
+    amount: Mapped[int | None] = mapped_column(Integer)
+    # Where to order it.
+    url: Mapped[str | None] = mapped_column(String(ORDER_URL_MAX_LENGTH))
+    note: Mapped[str | None] = mapped_column(String(ORDER_NOTE_MAX_LENGTH))
+    # The day it should come.
+    due_on: Mapped[Date | None] = mapped_column(DateColumn)
+    ordered_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    received_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class Recipe(UUIDPrimaryKey, Timestamps, Base):

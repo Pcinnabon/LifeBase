@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.models.storage import (
     CATEGORY_NAME_MAX_LENGTH,
+    ORDER_NOTE_MAX_LENGTH,
+    ORDER_URL_MAX_LENGTH,
     RECIPE_NAME_MAX_LENGTH,
     RECIPE_TEXT_MAX_LENGTH,
     STOCK_NAME_MAX_LENGTH,
@@ -27,6 +29,7 @@ from app.services.storage.assistant_recipes import (
     MAX_PORTIONS,
     MAX_RECIPES,
 )
+from app.services.storage.orders import OrderState
 from app.services.storage.shopping import ShoppingReason
 from app.services.storage.stock import MinimumBy
 
@@ -41,6 +44,12 @@ RecipeName = Annotated[
 ]
 RecipeText = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=RECIPE_TEXT_MAX_LENGTH)
+]
+OrderUrl = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, max_length=ORDER_URL_MAX_LENGTH, pattern=r"^https?://[^\s]+$"
+    ),
 ]
 Amount = Annotated[int, Field(ge=0, le=MAX_AMOUNT)]
 PositiveAmount = Annotated[int, Field(gt=0, le=MAX_AMOUNT)]
@@ -89,6 +98,14 @@ class StockPackages(BaseModel):
     size: int
 
 
+class StockOnOrder(BaseModel):
+    """An open order of an item."""
+
+    id: uuid.UUID
+    state: OrderState
+    due_on: Date | None
+
+
 class StockItemResponse(BaseModel):
     id: uuid.UUID
     name: str
@@ -117,6 +134,9 @@ class StockItemResponse(BaseModel):
         description="By the usual speed it has probably run out: worth asking the member."
     )
     photo_url: str | None = Field(description="Relative to the site; opens for the household only.")
+    by_order: bool = Field(description="Ordered somewhere: it runs out into the orders.")
+    order_url: str | None = Field(description="Where it is usually ordered.")
+    order: StockOnOrder | None = Field(description="An order that has not come yet.")
     offered_minimum: int | None = Field(
         default=None, deprecated=True, description="Always null: a minimum is counted by itself."
     )
@@ -168,6 +188,8 @@ class StockItemCreate(Strict):
     enough: Amount | None = None
     pack: PositiveAmount | None = None
     shelf_days: ShelfDays | None = None
+    by_order: bool = False
+    order_url: OrderUrl | None = None
     # What is there now.
     amount: Amount | None = None
     level: StockLevel | None = None
@@ -187,6 +209,8 @@ class StockItemUpdate(Strict):
     enough: Amount | None = None
     pack: PositiveAmount | None = None
     shelf_days: ShelfDays | None = None
+    by_order: bool | None = None
+    order_url: OrderUrl | None = None
 
 
 class StockChangeKind(StrEnum):
@@ -396,6 +420,74 @@ class ShoppingFinished(BaseModel):
     added: int
 
 
+# ---- Orders ----
+
+OrderNote = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=ORDER_NOTE_MAX_LENGTH)
+]
+
+
+class StorageOrderItem(BaseModel):
+    """The item an order is about."""
+
+    id: uuid.UUID
+    name: str
+    unit: StockUnit | None
+    pack: int | None
+    photo_url: str | None
+
+
+class StorageOrderResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    item: StorageOrderItem | None = Field(description="Null: not about anything in the storage.")
+    amount: int | None = Field(description="How much of the item, in its unit.")
+    url: str | None = Field(description="Where to order it.")
+    note: str | None
+    due_on: Date | None = Field(description="The day it should come.")
+    state: OrderState
+    received_on: Date | None = Field(description="By the member's calendar.")
+
+
+class StorageOrderPage(PageInfo):
+    today: Date
+    items: list[StorageOrderResponse]
+
+
+class StorageOrderCreate(Strict):
+    """Without `item_id` the name of a known item finds it."""
+
+    name: ItemName
+    item_id: uuid.UUID | None = None
+    amount: PositiveAmount | None = None
+    url: OrderUrl | None = None
+    note: OrderNote | None = None
+    due_on: Date | None = None
+    state: OrderState = OrderState.TO_ORDER
+
+
+class StorageOrderUpdate(Strict):
+    """Only what is sent changes."""
+
+    name: ItemName | None = None
+    item_id: uuid.UUID | None = None
+    amount: PositiveAmount | None = None
+    url: OrderUrl | None = None
+    note: OrderNote | None = None
+    due_on: Date | None = None
+    state: OrderState | None = None
+
+
+class StorageOrderReceive(Strict):
+    """What has come: so much of an item, or nothing for the storage."""
+
+    item_id: uuid.UUID | None = None
+    amount: PositiveAmount | None = Field(
+        default=None, description="Needed for an item that has a unit."
+    )
+    pack: PositiveAmount | None = None
+
+
 # ---- Recipes and the menu ----
 
 
@@ -568,6 +660,7 @@ class StorageOverview(BaseModel):
         default=[], deprecated=True, description="Always empty: a minimum is counted by itself."
     )
     to_buy: int
+    to_order: int = Field(description="What runs out and is ordered, and the orders to make.")
     receipts: int = Field(description="The member's receipts with open rows.")
     receipt_rows: int
     members: int
