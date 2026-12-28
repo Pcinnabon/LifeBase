@@ -1,5 +1,6 @@
+import { keepPreviousData } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { X } from 'lucide-react'
+import { SlidersHorizontal, X } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -7,13 +8,14 @@ import {
   useAddToShoppingList,
   useFinishShopping,
   useGetShoppingList,
+  useListStockItems,
   useMarkShoppingRow,
   type ShoppingLineResponse,
 } from '@/api/generated'
 import { Block } from '@/components/Block'
-import { Field } from '@/components/Field'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
+import { SuggestField } from '@/components/SuggestField'
 import { Summary } from '@/components/Summary'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
@@ -27,6 +29,7 @@ import { pastDayText } from '@/workouts/format'
 import { MENU } from './addresses'
 import { amountText, packOf } from './amounts'
 import { useCategories } from './categories'
+import { ItemForm } from './ItemForm'
 import { NAME_MAX } from './limits'
 import { SectionPage } from './SectionPage'
 import { ReceiptLink } from './WithOverview'
@@ -80,6 +83,17 @@ function Add({
   const online = useOnline()
   const refresh = useRefreshStorage()
   const [text, setText] = useState('')
+  const [open, setOpen] = useState(false)
+  const words = text.trim()
+  const search = useListStockItems(
+    { q: words, limit: 20, offset: 0 },
+    {
+      query: {
+        enabled: online && words !== '',
+        placeholderData: keepPreviousData,
+      },
+    },
+  )
   const add = useAddToShoppingList({
     mutation: {
       onSuccess: () => {
@@ -95,28 +109,48 @@ function Add({
         className="flex items-end gap-3"
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
-          if (text.trim() && !add.isPending)
-            add.mutate({ data: { text: text.trim() } })
+          if (words && !add.isPending) add.mutate({ data: { text: words } })
         }}
       >
-        <Field
+        <SuggestField
           className="flex-1"
           label={s('shopping.addLabel')}
+          names={
+            words ? (search.data?.items ?? []).map(({ name }) => name) : []
+          }
           value={text}
           maxLength={NAME_MAX}
-          autoComplete="off"
           enterKeyHint="done"
-          onChange={({ target }) => setText(target.value)}
+          onChange={setText}
         />
         <Button
           type="submit"
           aria-label={s('shopping.add')}
-          disabled={!online || !text.trim()}
+          disabled={!online || !words}
           pending={add.isPending}
         >
           {s('shopping.addShort')}
         </Button>
       </form>
+      {online ? (
+        <button
+          type="button"
+          className="-ml-1 inline-flex min-h-10 items-center gap-1.5 justify-self-start rounded-md px-1 text-sm/5 text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          <SlidersHorizontal aria-hidden="true" className="size-4 shrink-0" />
+          {s('shopping.full')}
+        </button>
+      ) : null}
+      {open ? (
+        <ItemForm
+          toBuy
+          name={words}
+          onSaved={() => setText('')}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
       {add.error ? (
         <p role="alert" className="text-sm text-destructive">
           {errorMessage(t, add.error)}

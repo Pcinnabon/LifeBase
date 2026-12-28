@@ -180,6 +180,28 @@ describe('at home', () => {
     expect(honey.history).toHaveLength(1)
   })
 
+  it('makes a category in the form of a new product', async () => {
+    const { events, data } = open('/storage')
+    await events.click(await findButton('Add things'))
+    await events.click(await findButton(/^Type it in/))
+    await events.click(await findButton('Your own'))
+    const field = screen.getByLabelText('New category')
+    // Nothing typed: the chip comes back.
+    await events.tab()
+    expect(field).not.toBeInTheDocument()
+    await events.click(button('Your own'))
+    await events.type(screen.getByLabelText('New category'), 'Pets{Enter}')
+    expect(await findButton('Pets')).toHaveAttribute('aria-pressed', 'true')
+    expect(data.categories.at(-1)!.name).toBe('Pets')
+    // One that is there already is chosen, not doubled.
+    await events.click(button('Your own'))
+    await events.type(screen.getByLabelText('New category'), 'drinks{Enter}')
+    await waitFor(() =>
+      expect(button('Drinks')).toHaveAttribute('aria-pressed', 'true'),
+    )
+    expect(data.categories.filter(({ code }) => !code)).toHaveLength(1)
+  })
+
   it('keeps a minimum of the member and counts it again when asked', async () => {
     const { events, data } = open('/storage/stock')
     const chicken = data.items.find(({ name }) => name === 'Chicken')!
@@ -534,6 +556,54 @@ describe('the shopping list', () => {
       'href',
       '/storage/menu',
     )
+  })
+
+  it('takes a new product with its amount and a category made on the spot', async () => {
+    const { events, data } = open('/storage/shopping')
+    await events.type(
+      await screen.findByLabelText('Food, a household item or a parcel'),
+      'Cat food',
+    )
+    await events.click(button('Set the amount and category'))
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'Add to the list' }),
+    )
+    expect(sheet.getByLabelText('Name')).toHaveValue('Cat food')
+    await events.click(sheet.getByRole('button', { name: 'Volume' }))
+    await events.click(sheet.getByRole('button', { name: 'Weight' }))
+    await events.clear(sheet.getByLabelText('How many'))
+    await events.type(sheet.getByLabelText('How many'), '6')
+    await events.type(sheet.getByLabelText('Weight of one, g'), '85')
+    // The chip becomes a field; what is typed is saved with the form.
+    await events.click(sheet.getByRole('button', { name: 'Your own' }))
+    await events.type(sheet.getByLabelText('New category'), 'Pets')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Cat food')).toBeInTheDocument()
+    expect(screen.getByText('6 pcs')).toBeInTheDocument()
+    const pets = data.categories.find(({ name }) => name === 'Pets')!
+    expect(data.items.find(({ name }) => name === 'Cat food')).toMatchObject({
+      category_id: pets.id,
+      amount: 0,
+      pack: 85,
+      unit: 'g',
+    })
+  })
+
+  it('asks only how much to buy of a product that is kept already', async () => {
+    const { events, data } = open('/storage/shopping')
+    const before = data.items.length
+    await events.click(await findButton('Set the amount and category'))
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'Add to the list' }),
+    )
+    await events.type(sheet.getByLabelText('Name'), 'chicken')
+    await events.tab()
+    expect(await sheet.findByText(/left: 800 g/)).toBeInTheDocument()
+    expect(sheet.queryByRole('group', { name: 'Category' })).toBeNull()
+    await events.type(sheet.getByLabelText('Weight of one, g'), '1500')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('1.5 kg')).toBeInTheDocument()
+    expect(data.items).toHaveLength(before)
   })
 
   it('goes shelf by shelf when it is long', async () => {

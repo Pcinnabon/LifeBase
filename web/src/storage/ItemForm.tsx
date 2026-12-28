@@ -5,10 +5,13 @@ import { flushSync } from 'react-dom'
 import {
   ErrorCode,
   getStockHint,
+  listStockItems,
+  useAddToShoppingList,
   useCreateStockItem,
   useDeleteStockItem,
   useUpdateStockItem,
   type StockItemDetails,
+  type StockItemResponse,
   type StockLevel,
   type StockUnit,
 } from '@/api/generated'
@@ -17,29 +20,37 @@ import { Choices } from '@/components/Choices'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
+import { sameName } from '@/components/names'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { STOCK_GONE } from './addresses'
-import { amountText } from './amounts'
+import { amountText, leftText } from './amounts'
 import { CategoryChips } from './CategoryChips'
 import { HOWS, NAME_MAX, type How } from './limits'
 import { PackageFields } from './PackageFields'
 import { useAmountInput } from './useAmountInput'
+import { useCategoryChoice } from './useCategoryChoice'
 import { usePackageInput } from './usePackageInput'
 import { useRefreshStorage } from './useRefreshStorage'
 
-/** A new item, or everything about one except how much there is. */
+/** A new item, or everything about one except how much there is. With `toBuy` it goes to
+ * the shopping list with the amount to buy; of a thing that is kept already nothing more
+ * is asked. */
 export function ItemForm({
   item,
   name: givenName = '',
+  toBuy = false,
+  onSaved,
   onClose,
 }: {
   item?: StockItemDetails
   /** What was looked for and not found. */
   name?: string
+  toBuy?: boolean
+  onSaved?: () => void
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -49,9 +60,15 @@ export function ItemForm({
   const refresh = useRefreshStorage()
   const [name, setName] = useState(item?.name ?? givenName)
   const [how, setHow] = useState<How>(item ? (item.unit ?? 'level') : 'pcs')
-  const [category, setCategory] = useState(item?.category_id ?? null)
-  const [level, setLevel] = useState<StockLevel>('enough')
   const [touched, setTouched] = useState(false)
+  const [categoryId, setCategoryId] = useState(item?.category_id ?? null)
+  const category = useCategoryChoice(categoryId, (id) => {
+    setTouched(true)
+    setCategoryId(id)
+  })
+  /** What is typed is kept already. */
+  const [known, setKnown] = useState<StockItemResponse | null>(null)
+  const [level, setLevel] = useState<StockLevel>('enough')
   const unit: StockUnit = how === 'level' ? 'pcs' : how
   const now = usePackageInput(unit, { count: 1, size: null })
   // A new item: in packages when their size is known.
@@ -62,11 +79,18 @@ export function ItemForm({
   const mutation = {
     onSuccess: () => {
       onClose()
-      showToast({ text: s('item.saved'), section: 'storage' })
+      onSaved?.()
+      showToast({
+        text: s(toBuy ? 'sheet.inList' : 'item.saved'),
+        section: 'storage',
+      })
       return refresh()
     },
   }
-  const create = useCreateStockItem({ mutation })
+  const buy = useAddToShoppingList({ mutation })
+  const create = useCreateStockItem({
+    mutation: toBuy ? { onSuccess: ({ id }) => addToList(id) } : mutation,
+  })
   const update = useUpdateStockItem({ mutation })
   const remove = useDeleteStockItem({
     mutation: {
@@ -77,8 +101,9 @@ export function ItemForm({
       },
     },
   })
-  const pending = create.isPending || update.isPending
-  const error = create.error ?? update.error
+  const pending =
+    create.isPending || update.isPending || buy.isPending || category.pending
+  const error = create.error ?? update.error ?? buy.error
   const isTaken = hasCode(error, ErrorCode.storage_name_exists)
   const isFull = hasCode(error, ErrorCode.storage_limit_reached)
   const navigate = useNavigate()
@@ -90,6 +115,7 @@ export function ItemForm({
   const clearError = () => {
     create.reset()
     update.reset()
+    buy.reset()
   }
   const trimmed = name.trim()
   // A count without a size would be lost without a word.
@@ -99,47 +125,68 @@ export function ItemForm({
   const changed =
     trimmed !== (item?.name ?? givenName) ||
     fields.some((field) => field.changed) ||
+    !!category.draft?.trim() ||
     (item
-      ? how !== (item.unit ?? 'level') || category !== item.category_id
+      ? how !== (item.unit ?? 'level') || categoryId !== item.category_id
       : false)
+  /** The thing with this name, if there is one: only how much to buy is asked then. */
+  const findKept = async () => {
+    const { items } = await listStockItems({ q: trimmed, limit: 20, offset: 0 })
+    const same = sameName(items, trimmed) ?? null
+    setKnown(same)
+    if (same) {
+      setHow(same.unit ?? 'level')
+      if (!now.size.changed) now.size.set(same.pack)
+    }
+    return same
+  }
   /** The name says how such things are usually kept; what was chosen stays. */
   const hint = async () => {
-    if (item || touched || !trimmed || !online) return
+    if (item || !trimmed || !online) return
     try {
+      if (toBuy && (await findKept())) return
+      if (touched) return
       const usual = await getStockHint({ name: trimmed })
       setHow(usual.unit ?? 'level')
-      setCategory(usual.category_id)
+      setCategoryId(usual.category_id)
       shelf.set(usual.shelf_days)
     } catch {
       // The form works without it.
     }
   }
   const wanted = enough.amount ? enough.amount * (now.pack ?? 1) : null
-  const submit = () => {
+  const measure = how === 'level' ? null : how
+  const addToList = (id: string) =>
+    buy.mutate({
+      data: { item_id: id, amount: measure ? now.amount || null : null },
+    })
+  const submit = async () => {
     if (!valid || pending) return
+    if (known) {
+      addToList(known.id)
+      return
+    }
+    // The name may be typed and saved at once, without leaving its field.
+    if (toBuy && (await findKept().catch(() => null))) return
+    const chosen = await category.settle()
+    if (chosen === undefined) return
     const data = {
       name: trimmed,
-      category_id: category,
-      pack: how === 'level' ? null : item ? pack.amount || null : now.pack,
+      category_id: chosen,
+      pack: measure && (item ? pack.amount || null : now.pack),
       shelf_days: shelf.amount || null,
     }
-    const kept = how === 'level' ? null : how
     if (item) {
       update.mutate({
         itemId: item.id,
-        data: { ...data, ...(kept === item.unit ? {} : { unit: kept }) },
+        data: { ...data, ...(measure === item.unit ? {} : { unit: measure }) },
       })
-    } else {
-      create.mutate({
-        data: {
-          ...data,
-          unit: kept,
-          ...(kept === null
-            ? { level }
-            : { amount: now.amount, enough: wanted }),
-        },
-      })
+      return
     }
+    const there = measure
+      ? { amount: toBuy ? null : now.amount, enough: wanted }
+      : { level: toBuy ? ('none' as const) : level }
+    create.mutate({ data: { ...data, unit: measure, ...there } })
   }
   const choose = (value: How) => {
     setTouched(true)
@@ -151,7 +198,7 @@ export function ItemForm({
       text={s(item ? 'item.unsaved' : 'item.unsavedNew')}
       canSave={valid}
       saving={pending}
-      onSave={submit}
+      onSave={() => void submit()}
       onClose={onClose}
     >
       <form
@@ -160,10 +207,12 @@ export function ItemForm({
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
           event.stopPropagation()
-          submit()
+          void submit()
         }}
       >
-        <DialogTitle>{s(item ? 'item.edit' : 'item.add')}</DialogTitle>
+        <DialogTitle>
+          {s(item ? 'item.edit' : toBuy ? 'shopping.add' : 'item.add')}
+        </DialogTitle>
         {error && !isTaken ? (
           <p role="alert" className="text-sm text-destructive">
             {isFull ? s('item.full') : errorMessage(t, error)}
@@ -178,12 +227,18 @@ export function ItemForm({
           error={isTaken ? errorMessage(t, error) : undefined}
           onChange={({ target }) => {
             setName(target.value)
+            setKnown(null)
             if (error) clearError()
           }}
           onBlur={() => void hint()}
         />
+        {known ? (
+          <p role="status" className="text-sm/5 text-muted-foreground">
+            {s('shopping.known', { left: leftText(known, s, language) })}
+          </p>
+        ) : null}
         {/* What has a history is counted one way for good. */}
-        {!item || item.history.length === 0 ? (
+        {!known && (!item || item.history.length === 0) ? (
           <div className="grid gap-2">
             <Choices
               label={s('unit.label')}
@@ -201,44 +256,42 @@ export function ItemForm({
             ) : null}
           </div>
         ) : null}
-        {item ? null : how === 'level' ? (
+        {item || (toBuy && how === 'level') ? null : how === 'level' ? (
           <Levels value={level} onChange={setLevel} />
         ) : (
           <PackageFields input={now} />
         )}
-        <CategoryChips
-          value={category}
-          onChange={(id) => {
-            setTouched(true)
-            setCategory(id)
-          }}
-        />
-        {how === 'level' ? null : item ? (
-          <Field
-            {...pack.field}
-            label={`${s('item.pack')}, ${s(`unit.names.${unit}`)}`}
-            hint={s('item.packHint')}
-          />
-        ) : (
-          <Field
-            {...enough.field}
-            label={`${s('buy.enough')}, ${s(`unit.names.${now.pack ? 'pcs' : unit}`)}`}
-            hint={
-              now.pack && wanted
-                ? s('buy.packs', {
-                    size: amountText(now.pack, unit, s, language),
-                    total: amountText(wanted, unit, s, language),
-                  })
-                : s('buy.newHint')
-            }
-          />
+        {known ? null : (
+          <>
+            <CategoryChips choice={category} />
+            {how === 'level' ? null : item ? (
+              <Field
+                {...pack.field}
+                label={`${s('item.pack')}, ${s(`unit.names.${unit}`)}`}
+                hint={s('item.packHint')}
+              />
+            ) : (
+              <Field
+                {...enough.field}
+                label={`${s('buy.enough')}, ${s(`unit.names.${now.pack ? 'pcs' : unit}`)}`}
+                hint={
+                  now.pack && wanted
+                    ? s('buy.packs', {
+                        size: amountText(now.pack, unit, s, language),
+                        total: amountText(wanted, unit, s, language),
+                      })
+                    : s('buy.newHint')
+                }
+              />
+            )}
+            <Field
+              {...shelf.field}
+              inputMode="numeric"
+              label={s('item.shelf')}
+              hint={s('item.shelfHint')}
+            />
+          </>
         )}
-        <Field
-          {...shelf.field}
-          inputMode="numeric"
-          label={s('item.shelf')}
-          hint={s('item.shelfHint')}
-        />
         <DialogFooter>
           {isFull ? (
             <Button type="button" onClick={openGone}>

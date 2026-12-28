@@ -57,7 +57,8 @@ const FOOD = [
 ];
 const foodCategory = (on = -1) =>
   pickTitle("Категория|Category") +
-  h("storage.categories", FOOD.map(([glyph, name]) => [glyph, t(name)]), on);
+  // The last one turns into a small field in its own place.
+  h("storage.categories", [...FOOD, ["Plus", "Своя|Your own"]].map(([glyph, name]) => [glyph, t(name)]), on);
 const HOW = "Штуки/Вес/Объём/На глаз|Pieces/Weight/Volume/By eye";
 // What the others at home see of a receipt is said where the receipt is sorted.
 const SEEN =
@@ -493,7 +494,7 @@ groupOf(27, "STO.buy", "", (p) => {
       "storage.quick",
       field("Продукт, товар или посылка|Food, a household item or a parcel", value),
       value ? go("Добавить|Add", "STO.buy") : inert("Добавить|Add"),
-    );
+    ) + ghost("Указать количество и категорию|Set the amount and category", "STO.buy.full");
   const LIST = {
     eggs: ["Яйца|Eggs", "Омлет с сыром, завтра|Cheese omelette, tomorrow", "10 шт|10 pcs"],
     potatoes: ["Картофель|Potatoes", "Суп с рисом, 17 июня|Rice soup, June 17", "500 г|500 g"],
@@ -507,6 +508,34 @@ groupOf(27, "STO.buy", "", (p) => {
   const lines = (done, ...keys) => keys.map((key) => line(LIST[key], done));
   p("", stoTitle, () => panel(quick()) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
   p("typing", stoTitle, () => panel(quick("Салфетки|Napkins")) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
+  p("full", stoTitle, () =>
+    sheet(
+      "STO.buy",
+      "Добавить в список|Add to the list",
+      field("Название|Name", "Корм для кота|Cat food"),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, 1, "STO.buy.full", "STO.buy.full", "STO.buy.full", "STO.buy.full"),
+      pair(field("Сколько штук|How many", "6"), field("Вес одной, г|Weight of one, g", "85")),
+      hint("Всего 510 г|510 g in all"),
+      foodCategory(),
+      field("Достаточно дома, шт|Enough at home, pcs", ""),
+      hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
+      go("Сохранить|Save", "STO.buy"),
+      ghost("Отмена|Cancel", "STO.buy"),
+    ),
+  );
+  p("known", stoTitle, () =>
+    sheet(
+      "STO.buy",
+      "Добавить в список|Add to the list",
+      field("Название|Name", "Молоко|Milk"),
+      hint("Уже есть на складе, осталось: 1,2 л. Скажите, сколько купить.|It is in the storage already, left: 1.2 l. Say how much to buy."),
+      pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "1000")),
+      hint("Всего 2 л|2 l in all"),
+      go("Сохранить|Save", "STO.buy"),
+      ghost("Отмена|Cancel", "STO.buy"),
+    ),
+  );
   // The receipt comes first: it fills the storage and closes the list by itself.
   p(
     "cart",

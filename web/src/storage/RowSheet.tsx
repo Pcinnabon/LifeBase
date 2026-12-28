@@ -21,6 +21,7 @@ import { CategoryChips } from './CategoryChips'
 import { HOWS, NAME_MAX } from './limits'
 import { isReady, usualPack, type RowAnswer } from './receiptAnswers'
 import { useAmountInput } from './useAmountInput'
+import { useCategoryChoice } from './useCategoryChoice'
 
 /** As many as may have the same words in their names. */
 const FOUND = 20
@@ -82,6 +83,16 @@ export function RowSheet({
   }
   const pack = typedPack.of === packOf ? typedPack.pack : offeredPack()
   const answer: RowAnswer = { ...said, item, pack }
+  const category = useCategoryChoice(said.categoryId, (categoryId) =>
+    change({ categoryId }),
+  )
+  const isSaving = saving || category.pending
+  const save = async () => {
+    if (!isReady(answer) || isSaving) return
+    const categoryId =
+      choice === 'new' ? await category.settle() : said.categoryId
+    if (categoryId !== undefined) onSave({ ...answer, categoryId })
+  }
   /** The name of a scanned thing says how such things are usually kept, unless that was
    * chosen already. */
   const hint = async () => {
@@ -123,11 +134,15 @@ export function RowSheet({
     found.length === 0
   return (
     <GuardedSheet
-      changed={said !== start || typed !== (start.item?.name ?? '')}
+      changed={
+        said !== start ||
+        typed !== (start.item?.name ?? '') ||
+        !!category.draft?.trim()
+      }
       text={s('row.unsaved')}
       canSave={isReady(answer)}
-      saving={saving}
-      onSave={() => onSave(answer)}
+      saving={isSaving}
+      onSave={() => void save()}
       onClose={onClose}
     >
       <form
@@ -136,7 +151,7 @@ export function RowSheet({
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
           event.stopPropagation()
-          if (isReady(answer)) onSave(answer)
+          void save()
         }}
       >
         <div className="grid gap-1">
@@ -213,12 +228,7 @@ export function RowSheet({
             onChange={(amount) => setTypedPack({ of: packOf, pack: amount })}
           />
         ) : null}
-        {choice === 'new' ? (
-          <CategoryChips
-            value={said.categoryId}
-            onChange={(categoryId) => change({ categoryId })}
-          />
-        ) : null}
+        {choice === 'new' ? <CategoryChips choice={category} /> : null}
         {code ? null : (
           <Remember
             label={s('row.rememberLabel')}
@@ -228,7 +238,7 @@ export function RowSheet({
           />
         )}
         <DialogFooter>
-          <Button type="submit" pending={saving} disabled={!isReady(answer)}>
+          <Button type="submit" pending={isSaving} disabled={!isReady(answer)}>
             {t('common.save')}
           </Button>
           <DialogClose asChild>

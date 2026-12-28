@@ -299,7 +299,9 @@
     "other": "Everything else",
     "openMenu": "Open the menu",
     "each": "of {{size}}",
-    "of": "{{left}} of {{enough}}"
+    "of": "{{left}} of {{enough}}",
+    "full": "Set the amount and category",
+    "known": "It is in the storage already, left: {{left}}. Say how much to buy."
   },
   "menu": {
     "add": "Add a dish",
@@ -437,7 +439,9 @@
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
     "deleteText": "The items stay, without this category.",
-    "new": "New category"
+    "new": "New category",
+    "own": "Your own",
+    "placeholder": "Name"
   },
   "reminders": {
     "title": "Reminders",

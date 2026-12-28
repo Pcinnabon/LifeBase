@@ -58,6 +58,8 @@ interface FakeMark {
   id: string
   item_id: string | null
   text: string | null
+  /** How much was asked for by hand. */
+  amount?: number | null
   checked: boolean
   hidden: boolean
 }
@@ -541,9 +543,11 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         amount:
           item.unit === null
             ? null
-            : lack > 0
-              ? Math.ceil(lack / step) * step
-              : item.pack,
+            : mark?.amount
+              ? mark.amount
+              : lack > 0
+                ? Math.ceil(lack / step) * step
+                : item.pack,
         pack: item.pack,
         category_id: item.category_id,
         reason: forMeal ? 'meal' : isLow(item) ? 'low' : 'manual',
@@ -866,12 +870,17 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       case 'GET shopping':
         return list()
       case 'POST shopping': {
-        const { item_id: itemId, text } = sent as {
+        const {
+          item_id: itemId,
+          text,
+          amount,
+        } = sent as {
           item_id?: string
           text?: string
+          amount?: number | null
         }
         const item = itemOf(itemId) ?? (text ? named(text) : undefined)
-        if (item) markOf(item.id).hidden = false
+        if (item) Object.assign(markOf(item.id), { hidden: false, amount })
         else if (text) {
           data.marks.push({
             id: newId(),

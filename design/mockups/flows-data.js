@@ -904,6 +904,8 @@ flow(
   "Сходить в магазин",
   "STO.buy STO.buy.typing STO.buy.cart EXP.add",
   "STO.buy|Список длинный|STO.buy.shelves",
+  "STO.buy|Полная форма|STO.buy.full",
+  "STO.buy.full|Товар уже есть|STO.buy.known",
   "STO.buy.cart|Без чека|STO.buy.finished",
   "STO.buy|Покупать нечего|STO.buy.empty",
 );
