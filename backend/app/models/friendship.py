@@ -7,15 +7,15 @@ from sqlalchemy import CheckConstraint, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
-from app.models.common import CreatedAt, UTCDateTime
+from app.models.common import CreatedAt, UTCDateTime, utc_now
 
 
 class Friendship(CreatedAt, Base):
     """Two members and one row, whoever asked: the smaller id stands first.
 
-    A request waits until it is accepted. A declined one keeps `declined_by`, also after it
-    was taken back: the member who asked is never told, and asking again stays quiet. The one
-    who declined may change their mind by asking themselves.
+    A request waits until it is accepted. One that was declined or taken back is closed and
+    seen by neither of them; its row stays for a few days only to count how often the same
+    person was asked.
     """
 
     __tablename__ = "friendships"
@@ -27,11 +27,12 @@ class Friendship(CreatedAt, Base):
     second_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
     )
-    # Empty when a declined request was taken back.
-    asked_by: Mapped[uuid.UUID | None] = mapped_column(
+    asked_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
+    asked_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # Requests of `asked_by` since `counted_from`, this one included.
+    times: Mapped[int] = mapped_column(default=1)
+    counted_from: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
-    declined_by: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
+    closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

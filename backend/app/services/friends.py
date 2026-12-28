@@ -1,7 +1,10 @@
 """Friends of a member, for every section of LifeBase.
 
 A member asks a person they know or have found by the exact username, and the person
-accepts. A section that lets something be handed to a friend does three things:
+accepts. Whoever signs up with a member's link is their friend at once. A declined request
+disappears for both without a word; the same person may be asked again, but only so many
+times within REPEAT_PERIOD, as with invitations to a watchlist. A section that lets
+something be handed to a friend does three things:
 
 1. checks `are_friends` before it stores the person, in its own column;
 2. shows the choice from `list_people(...).friends` (GET /friends on the website);
@@ -13,14 +16,16 @@ Functions do not commit: the caller does.
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Friendship, User
 from app.models.common import utc_now
+from app.services.invitations import REPEAT_PERIOD
 from app.services.people import (
     PersonNotFoundError,
     get_person,
@@ -40,6 +45,10 @@ _parting: list[PartingHandler] = []
 
 class FriendLimitError(Exception):
     """The member has as many friends and sent requests as allowed."""
+
+
+class AskedTooOftenError(Exception):
+    """The member asked this person as many times within REPEAT_PERIOD as allowed."""
 
 
 class FriendState(StrEnum):
@@ -77,15 +86,11 @@ def _between(session: Session, one: uuid.UUID, other: uuid.UUID) -> Friendship |
 
 
 def _state(row: Friendship | None, user_id: uuid.UUID) -> FriendState:
-    if row is None:
+    if row is None or row.closed_at is not None:
         return FriendState.NONE
     if row.accepted_at is not None:
         return FriendState.FRIEND
-    if row.asked_by == user_id:
-        return FriendState.SENT
-    if row.asked_by is None or row.declined_by == user_id:
-        return FriendState.NONE
-    return FriendState.RECEIVED
+    return FriendState.SENT if row.asked_by == user_id else FriendState.RECEIVED
 
 
 def are_friends(session: Session, one: uuid.UUID, other: uuid.UUID) -> bool:
@@ -103,7 +108,7 @@ def _rows_of(session: Session, user_id: uuid.UUID) -> list[Friendship]:
         session.scalars(
             select(Friendship)
             .where(or_(Friendship.first_id == user_id, Friendship.second_id == user_id))
-            .order_by(Friendship.created_at.desc())
+            .order_by(Friendship.asked_at.desc())
         )
     )
 
@@ -158,6 +163,7 @@ def _check_room(session: Session, user_id: uuid.UUID, max_friends: int) -> None:
         .select_from(Friendship)
         .where(
             or_(Friendship.first_id == user_id, Friendship.second_id == user_id),
+            Friendship.closed_at.is_(None),
             or_(
                 Friendship.accepted_at.is_not(None),
                 Friendship.asked_by == user_id,
@@ -168,9 +174,18 @@ def _check_room(session: Session, user_id: uuid.UUID, max_friends: int) -> None:
         raise FriendLimitError
 
 
-def ask(session: Session, user: User, person_id: uuid.UUID, *, max_friends: int) -> FriendState:
+def ask(
+    session: Session,
+    user: User,
+    person_id: uuid.UUID,
+    *,
+    max_friends: int,
+    max_repeats: int,
+    now: datetime | None = None,
+) -> FriendState:
     """Ask a person to be friends; if they have asked first, this accepts it. Asking again
-    changes nothing."""
+    while the request waits changes nothing."""
+    moment = now or utc_now()
     person = get_person(session, person_id)
     if person.id == user.id:
         raise PersonNotFoundError
@@ -180,35 +195,67 @@ def ask(session: Session, user: User, person_id: uuid.UUID, *, max_friends: int)
         first, second = _pair(user.id, person.id)
         try:
             with session.begin_nested():
-                session.add(Friendship(first_id=first, second_id=second, asked_by=user.id))
+                session.add(
+                    Friendship(
+                        first_id=first,
+                        second_id=second,
+                        asked_by=user.id,
+                        asked_at=moment,
+                        counted_from=moment,
+                    )
+                )
         except IntegrityError:
             # The two asked each other at the same moment: the other request was first.
             session.expire_all()
         row = session.get_one(Friendship, (first, second))
-    if _state(row, user.id) in (FriendState.NONE, FriendState.RECEIVED):
+    state = _state(row, user.id)
+    if state is FriendState.RECEIVED:
         _check_room(session, user.id, max_friends)
-        if row.asked_by == person.id:
-            row.accepted_at = utc_now()
-        row.asked_by = row.asked_by or user.id
-        if row.declined_by == user.id or row.accepted_at is not None:
-            row.declined_by = None
+        row.accepted_at = moment
+    elif state is FriendState.NONE:
+        _check_room(session, user.id, max_friends)
+        if row.asked_by == user.id and row.counted_from > moment - REPEAT_PERIOD:
+            if row.times >= max_repeats:
+                raise AskedTooOftenError
+            row.times += 1
+        else:
+            row.asked_by, row.times, row.counted_from = user.id, 1, moment
+        row.asked_at, row.closed_at = moment, None
     session.flush()
     return _state(row, user.id)
+
+
+def befriend(session: Session, inviter_id: uuid.UUID, newcomer: User) -> None:
+    """A person signed up with a member's link: the two are friends at once. The limit does
+    not stop it, because the member has let the person in already."""
+    first, second = _pair(inviter_id, newcomer.id)
+    session.add(
+        Friendship(first_id=first, second_id=second, asked_by=inviter_id, accepted_at=utc_now())
+    )
+    session.flush()
 
 
 def part(session: Session, user_id: uuid.UUID, person_id: uuid.UUID) -> None:
     """End a friendship, take a request back or decline one. The other person is not told."""
     row = _between(session, user_id, person_id)
-    state = _state(row, user_id)
-    if row is None or state is FriendState.NONE:
+    if row is None or row.closed_at is not None:
         raise PersonNotFoundError
-    if state is FriendState.RECEIVED:
-        row.declined_by = user_id
-    elif row.declined_by is not None:
-        row.asked_by = None
-    else:
+    if row.accepted_at is not None:
         _end(session, row)
+    else:
+        row.closed_at = utc_now()
     session.flush()
+
+
+def purge_closed(session: Session, now: datetime | None = None) -> int:
+    """Delete closed requests that no longer count towards REPEAT_PERIOD."""
+    result = session.execute(
+        delete(Friendship).where(
+            Friendship.closed_at.is_not(None),
+            Friendship.counted_from <= (now or utc_now()) - REPEAT_PERIOD,
+        )
+    )
+    return int(getattr(result, "rowcount", 0) or 0)
 
 
 def _end(session: Session, row: Friendship) -> None:

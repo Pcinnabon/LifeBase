@@ -18,6 +18,7 @@ from app.core.storage import get_storage
 from app.services import (
     account_deletion,
     feedback,
+    friends,
     invitations,
     one_time_links,
     rate_limits,
@@ -92,6 +93,7 @@ def _run(args: argparse.Namespace, session: Session) -> int:
             # invitations.
             one_time_links.purge_closed(session)
             invitations.purge_closed(session)
+            friends.purge_closed(session)
             settings, storage = get_settings(), get_storage()
             feedback.purge_old(session, storage, keep_days=settings.feedback_keep_days)
             # Whatever the mail server says, the deletions above are done.

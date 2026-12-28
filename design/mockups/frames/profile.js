@@ -525,8 +525,8 @@
     body =
       p(
         r(
-          "По одноразовой ссылке один человек сможет зарегистрироваться в LifeBase. Доступ к киноспискам она не даёт.",
-          "One person can use this link to join LifeBase. It doesn’t give access to watchlists.",
+          "По одноразовой ссылке один человек сможет зарегистрироваться в LifeBase, и вы сразу станете друзьями. Доступ к киноспискам она не даёт.",
+          "One person can use this link to join LifeBase. You will be friends at once. It doesn’t give access to watchlists.",
         ),
       ) +
       (is("pending")
@@ -1022,6 +1022,14 @@
         r("Ждут ответа", "Waiting for an answer"),
         wait(owen, "@oleg_petrov", 6),
       );
+    // Declined: the request is simply not there any more, and nobody says why.
+    if (is("gone"))
+      body = people(
+        r("Мои друзья", "My friends"),
+        j("memberFriend", dima, "@dima_s", 5, remove, to("remove")),
+        j("memberFriend", lena, "@lena_k", 4, remove, to("remove")),
+        go(btn(addFriend), "add"),
+      );
     // Nothing is sent without a network, so the buttons of the rows rest too.
     if (offline)
       body = body.replace(/<button(?=[^>]*(?:accept|decline|remove|revoke)\d)/g, "<button disabled");
@@ -1136,15 +1144,20 @@
           "Too many attempts. Wait a moment and try again.",
         ),
       );
-    if (is("limit"))
+    if (is("limit", "again"))
       adding(
         "oleg_petrov",
         j("memberInvite", owen, "@oleg_petrov", 6, ask) +
           DS.toast(
-            r(
-              "У вас уже столько друзей и запросов, сколько можно. Уберите кого-нибудь, чтобы добавить нового.",
-              "You have as many friends and requests as allowed. Remove one to add another.",
-            ),
+            is("limit")
+              ? r(
+                  "У вас уже столько друзей и запросов, сколько можно. Уберите кого-нибудь, чтобы добавить нового.",
+                  "You have as many friends and requests as allowed. Remove one to add another.",
+                )
+              : r(
+                  "Вы уже приглашали этого человека несколько раз. Попробуйте через несколько дней.",
+                  "You have already invited this person several times. Try again in a few days.",
+                ),
             { glyph: "CircleAlert" },
           ),
       );

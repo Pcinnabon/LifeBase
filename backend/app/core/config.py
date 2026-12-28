@@ -98,7 +98,8 @@ class Settings(BaseSettings):
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
     max_open_app_invites: int = Field(default=5, ge=1)
-    # How often one member may invite the same person to watchlists within 7 days.
+    # How often one member may invite the same person to watchlists, or ask them to be friends,
+    # within 7 days.
     max_invitations_per_person: int = Field(default=3, ge=1)
     # How long an invite link works and an invitation waits for an answer.
     invite_lifetime_days: int = Field(default=7, ge=1, le=90)

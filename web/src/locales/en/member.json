@@ -94,7 +94,7 @@
   "stay": "Stay signed in",
   "invite": {
     "title": "Invite to LifeBase",
-    "text": "One person can use this link to join LifeBase. It doesn’t give access to watchlists.",
+    "text": "One person can use this link to join LifeBase. You will be friends at once. It doesn’t give access to watchlists.",
     "create": "Create invite",
     "full_one": "{{count}} link is open, the most allowed. Revoke it to create another.",
     "full_other": "{{count}} links are open, the most allowed. Revoke one to create another.",

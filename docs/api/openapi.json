@@ -10741,7 +10741,7 @@
             }
           },
           "409": {
-            "description": "Too many friends and requests (code: friend_limit_reached)",
+            "description": "Too many friends and requests (code: friend_limit_reached), or this person was asked too often (code: person_invited_too_often)",
             "content": {
               "application/json": {
                 "schema": {

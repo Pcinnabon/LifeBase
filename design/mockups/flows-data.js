@@ -368,6 +368,8 @@ flow(
   "PROFILE.friends.add|Свой никнейм|PROFILE.friends.self",
   "PROFILE.friends.add|Слишком много поисков|PROFILE.friends.often",
   "PROFILE.friends.found|Друзей слишком много|PROFILE.friends.limit",
+  "PROFILE.friends.found|Уже просили три раза|PROFILE.friends.again",
+  "PROFILE.friends.asked|Человек отклонил|PROFILE.friends.gone",
 );
 flow(
   "friend-remove",

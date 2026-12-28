@@ -60,7 +60,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Sessions can be ended at once: signing out or disabling a user takes effect immediately.
 
 **Friends**
-- Members add each other by the exact nickname or from the people they already share something with. A refusal is not reported to whoever asked.
+- Members add each other by the exact nickname or from the people they already share something with. Whoever joins by a member's link is their friend at once. A refusal is not reported to whoever asked.
 - One list for the whole portal: friends are offered where people are invited to a watchlist.
 
 **Installable app (PWA)**

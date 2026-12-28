@@ -25,21 +25,18 @@ def upgrade() -> None:
         "friendships",
         sa.Column("first_id", sa.Uuid(), nullable=False),
         sa.Column("second_id", sa.Uuid(), nullable=False),
-        sa.Column("asked_by", sa.Uuid(), nullable=True),
+        sa.Column("asked_by", sa.Uuid(), nullable=False),
+        sa.Column("asked_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("times", sa.Integer(), nullable=False),
+        sa.Column("counted_from", sa.DateTime(timezone=True), nullable=False),
         sa.Column("accepted_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("declined_by", sa.Uuid(), nullable=True),
+        sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("first_id < second_id", name=op.f("ck_friendships_in_order")),
         sa.ForeignKeyConstraint(
             ["asked_by"],
             ["users.id"],
             name=op.f("fk_friendships_asked_by_users"),
-            ondelete="CASCADE",
-        ),
-        sa.ForeignKeyConstraint(
-            ["declined_by"],
-            ["users.id"],
-            name=op.f("fk_friendships_declined_by_users"),
             ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
@@ -58,14 +55,12 @@ def upgrade() -> None:
     )
     with op.batch_alter_table("friendships") as batch_op:
         batch_op.create_index(batch_op.f("ix_friendships_asked_by"), ["asked_by"])
-        batch_op.create_index(batch_op.f("ix_friendships_declined_by"), ["declined_by"])
         batch_op.create_index(batch_op.f("ix_friendships_second_id"), ["second_id"])
 
 
 def downgrade() -> None:
     with op.batch_alter_table("friendships") as batch_op:
         batch_op.drop_index(batch_op.f("ix_friendships_second_id"))
-        batch_op.drop_index(batch_op.f("ix_friendships_declined_by"))
         batch_op.drop_index(batch_op.f("ix_friendships_asked_by"))
 
     op.drop_table("friendships")

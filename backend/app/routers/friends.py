@@ -15,7 +15,7 @@ from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.friends import FriendFound, FriendPerson, FriendsResponse
 from app.schemas.users import Username
 from app.services import friends
-from app.services.friends import FriendLimitError
+from app.services.friends import AskedTooOftenError, FriendLimitError
 from app.services.people import PersonNotFoundError, find_by_username, get_person
 
 router = APIRouter(prefix="/friends", tags=["friends"])
@@ -74,7 +74,10 @@ def find_friend(
         **NOBODY,
         409: {
             "model": ErrorResponse,
-            "description": "Too many friends and requests (code: friend_limit_reached)",
+            "description": (
+                "Too many friends and requests (code: friend_limit_reached), or this person was "
+                "asked too often (code: person_invited_too_often)"
+            ),
         },
         **RATE_LIMIT_RESPONSE,
     },
@@ -87,12 +90,20 @@ def add_friend(
 ) -> FriendFound:
     """Ask a person to be friends, or accept their request."""
     try:
-        state = friends.ask(db, user, person_id, max_friends=settings.max_friends)
+        state = friends.ask(
+            db,
+            user,
+            person_id,
+            max_friends=settings.max_friends,
+            max_repeats=settings.max_invitations_per_person,
+        )
         person = get_person(db, person_id)
     except PersonNotFoundError:
         raise ApiError(404, ErrorCode.PERSON_NOT_FOUND) from None
     except FriendLimitError:
         raise ApiError(409, ErrorCode.FRIEND_LIMIT_REACHED) from None
+    except AskedTooOftenError:
+        raise ApiError(409, ErrorCode.PERSON_INVITED_TOO_OFTEN) from None
     db.commit()
     return FriendFound(person=FriendPerson.of(person), state=state)
 

@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Callable, Iterator
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +10,7 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import HouseholdMember
+from app.models import Friendship, HouseholdMember
 from app.models.common import utc_now
 from app.services import friends
 from app.services.household import ensure_household
@@ -78,36 +79,47 @@ def test_a_declined_request(
     user_b: SignedInUser,
     parted: list[set[uuid.UUID]],
 ) -> None:
+    a, b = user_a.user.display_name, user_b.user.display_name
     add(client, user_a, user_b)
     assert remove(client, user_b, user_a) == 204
-    assert lists(client, user_b) == {}
-    assert remove(client, user_b, user_a) == 404
-    # User A is not told, and asking again does not bring it up.
-    for _ in range(2):
-        assert add(client, user_a, user_b) == "sent"
-        assert lists(client, user_a) == {"sent": [user_b.user.display_name]}
-        assert lists(client, user_b) == {}
-        # Taking it back and starting over is no way around the answer.
-        assert remove(client, user_a, user_b) == 204
-        assert lists(client, user_a) == {}
-        assert remove(client, user_a, user_b) == 404
-    # User B asks after all: a new request, because there is none of user A.
+    # It is gone for both, without a word to user A.
+    assert (lists(client, user_a), lists(client, user_b)) == ({}, {})
+    assert (remove(client, user_b, user_a), remove(client, user_a, user_b)) == (404, 404)
+    # User A may ask once more.
+    assert add(client, user_a, user_b) == "sent"
+    assert lists(client, user_b) == {"received": [a]}
+    remove(client, user_b, user_a)
+    # User B asks after all: a new request, which user A answers.
     assert add(client, user_b, user_a) == "sent"
-    assert lists(client, user_a) == {"received": [user_b.user.display_name]}
-    assert remove(client, user_b, user_a) == 204
-    add(client, user_a, user_b)
-    assert remove(client, user_b, user_a) == 204
-    # User B changes their mind.
-    assert add(client, user_b, user_a) == "friend"
+    assert lists(client, user_a) == {"received": [b]}
+    assert add(client, user_a, user_b) == "friend"
     assert parted == []
-    assert (lists(client, user_a), lists(client, user_b)) == (
-        {"friends": [user_b.user.display_name]},
-        {"friends": [user_a.user.display_name]},
+
+
+def test_one_person_is_not_asked_too_often(
+    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    # Declined or taken back: every request counts.
+    for number in range(get_settings().max_invitations_per_person):
+        assert add(client, user_a, user_b) == "sent"
+        one, other = (user_a, user_b) if number % 2 else (user_b, user_a)
+        assert remove(client, one, other) == 204
+    answer = client.put(f"{API}/{user_b.user.id}", headers=user_a.headers)
+    assert (answer.status_code, answer.json()["error"]["code"]) == (
+        409,
+        "person_invited_too_often",
     )
-    # After a friendship has ended the past refusal does not count.
+    assert lists(client, user_b) == {}
+    assert friends.purge_closed(db_session) == 0
+    # A week after the first of them they may ask again.
+    db_session.execute(update(Friendship).values(counted_from=utc_now() - timedelta(days=7)))
+    db_session.commit()
+    assert add(client, user_a, user_b) == "sent"
+    in_a_week = utc_now() + timedelta(days=8)
+    assert friends.purge_closed(db_session, in_a_week) == 0
+    db_session.commit()
     remove(client, user_a, user_b)
-    add(client, user_a, user_b)
-    assert lists(client, user_b) == {"received": [user_a.user.display_name]}
+    assert friends.purge_closed(db_session, in_a_week) == 1
 
 
 def test_taking_back_and_parting(
@@ -233,12 +245,17 @@ def test_two_ask_at_the_same_moment(
     user_b: SignedInUser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert friends.ask(db_session, user_b.user, user_a.user.id, max_friends=9) == "sent"
+    assert (
+        friends.ask(db_session, user_b.user, user_a.user.id, max_friends=9, max_repeats=3) == "sent"
+    )
     db_session.commit()
     looked = friends._between
     answers = iter([None])
     monkeypatch.setattr(friends, "_between", lambda *args: next(answers, None) or None)
-    assert friends.ask(db_session, user_a.user, user_b.user.id, max_friends=9) == "friend"
+    assert (
+        friends.ask(db_session, user_a.user, user_b.user.id, max_friends=9, max_repeats=3)
+        == "friend"
+    )
     monkeypatch.setattr(friends, "_between", looked)
     assert friends.are_friends(db_session, user_a.user.id, user_b.user.id)
 
