@@ -234,6 +234,7 @@ DS.home = (key, ...args) => library[key][2](...args);
     "CircleAlert",
     "Inbox",
     "WifiOff",
+    "Friends",
     "MovieNight",
     "Tickets",
   ]) {

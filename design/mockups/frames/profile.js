@@ -19,6 +19,7 @@
     invite: r("Пригласить в LifeBase", "Invite to LifeBase"),
     feedback: r("Обратная связь", "Feedback"),
     reminders: r("Напоминания", "Reminders"),
+    friends: r("Друзья", "Friends"),
   };
   const today = r("Сегодня", "Today"),
     sections = r("Разделы", "Sections"),
@@ -67,7 +68,8 @@
       .replace(' aria-describedby="' + key + 'Hint"', "") +
     "</div>";
   // A sent message leads back to the profile.
-  const root = g === "root" || (g === "feedback" && is("sent")),
+  const root =
+      g === "root" || (g === "feedback" && is("sent")) || (g === "friends" && is("menu")),
     details = root || g === "data",
     offline = is("offline"),
     rail = [
@@ -132,6 +134,16 @@
         row(sections, "Inbox").replace(
           'class="pf-row',
           'class="desktop pf-row',
+        ) +
+        item(
+          "friends",
+          "UsersRound",
+          // The other pages of the profile are drawn without a request.
+          g !== "friends" || is("accepted", "declined", "gone", "empty", "loading", "failed")
+            ? ""
+            : is("several")
+              ? r("3 запроса", "3 requests")
+              : r("1 запрос", "1 request"),
         ) +
         item("invite", "Mail") +
         // Gone once the app is installed. Chrome and Edge answer with their own window.
@@ -341,8 +353,8 @@
         ? p(hints[s], invalid ? "bad" : is("free") ? "good" : "")
         : p(
             r(
-              "Имя и никнейм видят участники общих списков.",
-              "People in shared lists see your name and username.",
+              "Имя и никнейм видят друзья и участники общих списков.",
+              "Friends and people in shared lists see your name and username.",
             ),
           )) +
       m("readonly", mail, email) +
@@ -519,8 +531,8 @@
     body =
       p(
         r(
-          "По одноразовой ссылке один человек сможет зарегистрироваться в LifeBase. Доступ к киноспискам она не даёт.",
-          "One person can use this link to join LifeBase. It doesn’t give access to watchlists.",
+          "По одноразовой ссылке один человек сможет зарегистрироваться в LifeBase, и вы сразу станете друзьями. Доступ к киноспискам она не даёт.",
+          "One person can use this link to join LifeBase. You will be friends at once. It doesn’t give access to watchlists.",
         ),
       ) +
       (is("pending")
@@ -968,6 +980,215 @@
             "Once it’s done, the count starts again.",
           ),
         ) + level(1),
+      );
+  }
+  // Friends of the member: one list for every section. Adding happens in a sheet, so the page
+  // stays short. A request can be answered here and on Today (H1.friends).
+  if (g === "friends" && !root) {
+    const j = (key, ...args) => h("journey." + key, ...args),
+      to = (state) => "profile.html#PROFILE.friends" + (state && "." + state),
+      go = (html, state) => html.replace("<button", '<button data-preview="' + to(state) + '"'),
+      leo = r("Лев Орлов", "Leo Marsh"),
+      lena = r("Лена Ким", "Lena Kim"),
+      dima = r("Дима Серов", "Dima Shaw"),
+      nina = r("Нина Рощина", "Nina Reeves"),
+      owen = r("Олег Петров", "Owen Peters"),
+      find = r("Найти", "Find"),
+      ask = r("Добавить", "Add"),
+      accept = r("Принять", "Accept"),
+      decline = r("Отклонить", "Decline"),
+      waits = r("Ждёт ответа", "Waiting"),
+      back = r("Отозвать", "Take back"),
+      remove = r("Убрать из друзей", "Remove friend"),
+      addFriend = r("Добавить друга", "Add a friend"),
+      inviting = r("Пригласить в LifeBase", "Invite to LifeBase"),
+      yes = is("accepted"),
+      gone = is("accepted", "declined"),
+      wait = (name, nick, n, status = waits) => j("memberWaiting", name, nick, n, status, back);
+    const people = (title, ...rows) => j("panel", head(title) + rows.join(""));
+    body =
+      (gone
+        ? ""
+        : people(
+            r("Хотят дружить", "Friend requests"),
+            j("memberAsks", leo, "@lev_o", 7, accept, decline, to("accepted"), to("declined")),
+            is("several") ? j("memberAsks", nina, "@nina_r", 2, accept, decline, to(), to()) : "",
+            is("several")
+              ? j("memberAsks", r("Тимур Асанов", "Tim Asher"), "@timur_a", 9, accept, decline, to(), to())
+              : "",
+          )) +
+      people(
+        r("Мои друзья", "My friends"),
+        j("memberFriend", dima, "@dima_s", 5, remove, to("remove")),
+        yes ? j("memberFriend", leo, "@lev_o", 7, remove, to("remove")) : "",
+        is("removed") ? "" : j("memberFriend", lena, "@lena_k", 4, remove, to("remove")),
+        go(btn(addFriend, "primary", offline ? "off" : ""), "add"),
+      ) +
+      people(
+        r("Ждут ответа", "Waiting for an answer"),
+        wait(owen, "@oleg_petrov", 6, ""),
+      );
+    // Declined: the request is simply not there any more, and nobody says why.
+    if (is("gone"))
+      body = people(
+        r("Мои друзья", "My friends"),
+        j("memberFriend", dima, "@dima_s", 5, remove, to("remove")),
+        j("memberFriend", lena, "@lena_k", 4, remove, to("remove")),
+        go(btn(addFriend), "add"),
+      );
+    // Nothing is sent without a network, so the buttons of the rows rest too.
+    if (offline)
+      body = body.replace(/<button(?=[^>]*(?:accept|decline|remove|revoke)\d)/g, "<button disabled");
+    const said = {
+      accepted: r("Теперь вы друзья", "You’re friends now"),
+      declined: r("Запрос отклонён", "Request declined"),
+      removed: r("Больше не в друзьях", "No longer friends"),
+    }[s];
+    if (said) body += DS.toast(said);
+    if (is("error"))
+      body += DS.toast(
+        r("Не получилось. Проверьте сеть.", "That didn’t work. Check your connection."),
+        { glyph: "CircleAlert" },
+      );
+    if (is("empty"))
+      body =
+        h(
+          "summary.Friends",
+          r("Друзей пока нет", "No friends yet"),
+          r(
+            "Добавьте тех, с кем ведёте списки и дела вместе.",
+            "Add the people you share lists and plans with.",
+          ),
+        ) + go(btn(addFriend), "add");
+    if (is("loading")) body = m("skeleton");
+    if (is("failed"))
+      body =
+        h(
+          "summary.CircleAlert",
+          r("Друзья не загрузились", "Couldn’t load friends"),
+          r(
+            "Проверьте подключение и попробуйте ещё раз.",
+            "Check your connection and try again.",
+          ),
+        ) + btn(retry);
+    if (is("remove"))
+      modal = dialog(
+        r("Убрать из друзей?", "Remove this friend?"),
+        r(
+          "Лена Ким, @lena_k. Вы пропадёте из друзей друг у друга. Общие списки останутся.",
+          "Lena Kim, @lena_k. You will disappear from each other’s friends. Shared lists stay.",
+        ),
+        r("Убрать", "Remove"),
+      );
+
+    // Whom to ask: people the member knows already and anybody by the exact username.
+    const known = (sent = false) =>
+      people(
+        r("Вы знакомы", "People you know"),
+        p(
+          r(
+            "Вы ведёте вместе список или дом, или один из вас пригласил другого в LifeBase.",
+            "You keep a list or a home together, or one of you invited the other to LifeBase.",
+          ),
+        ),
+        sent
+          ? wait(nina, "@nina_r", 2)
+          : go(j("memberInvite", nina, "@nina_r", 2, ask), "asked"),
+      );
+    const adding = (typed = "", result = "", wrong = "") =>
+      (modal = h(
+        "sheet",
+        addFriend,
+        field("nickname", r("Никнейм", "Username"), typed && "@" + typed, !!wrong) +
+          (wrong
+            ? bad(wrong)
+            : p(r("Введите никнейм целиком.", "Enter the full username."))) +
+          go(btn(find, "soft"), "found") +
+          result +
+          (typed ? "" : known(is("asked"))) +
+          (is("asked") ? DS.toast(r("Запрос отправлен", "Request sent")) : ""),
+        r("Закрыть", "Close"),
+      ));
+    const mira = "mira_demo";
+    if (is("add", "asked")) adding();
+    if (is("found"))
+      adding("oleg_petrov", go(j("memberInvite", owen, "@oleg_petrov", 6, ask), "asked"));
+    if (is("mutual"))
+      adding(
+        "lev_o",
+        p(
+          r("Этот человек уже отправил вам запрос.", "This person has already asked you.")
+        ) + j("memberAsks", leo, "@lev_o", 7, accept, decline, to("accepted"), to("declined")),
+      );
+    if (is("already"))
+      adding(
+        "lena_k",
+        j("member", lena, "@lena_k", 4, r("Уже в друзьях", "Already friends")),
+      );
+    if (is("self"))
+      adding(mira, "", r("Это ваш никнейм.", "This is your own username."));
+    if (is("nobody"))
+      adding(
+        "oleg_petrof",
+        p(
+          r(
+            "Человека ещё нет в LifeBase? Отправьте ему приглашение.",
+            "Not in LifeBase yet? Send them an invitation.",
+          )
+        ) + btn(inviting, "soft").replace("<button", '<button data-preview="profile.html#P11"'),
+        r(
+          "Никого с таким никнеймом. Проверьте каждую букву.",
+          "Nobody has this username. Check every letter.",
+        ),
+      );
+    if (is("often"))
+      adding(
+        "oleg_petrov",
+        "",
+        r(
+          "Слишком много попыток. Подождите немного и попробуйте снова.",
+          "Too many attempts. Wait a moment and try again.",
+        ),
+      );
+    if (is("limit", "again"))
+      adding(
+        "oleg_petrov",
+        j("memberInvite", owen, "@oleg_petrov", 6, ask) +
+          DS.toast(
+            is("limit")
+              ? r(
+                  "У вас уже столько друзей и запросов, сколько можно. Уберите кого-нибудь, чтобы добавить нового.",
+                  "You have as many friends and requests as allowed. Remove one to add another.",
+                )
+              : r(
+                  "Вы уже приглашали этого человека несколько раз. Попробуйте через несколько дней.",
+                  "You have already invited this person several times. Try again in a few days.",
+                ),
+            { glyph: "CircleAlert" },
+          ),
+      );
+
+    // Not on the website yet: the steps after this one (15.5, 15.6) choose a person with it.
+    if (is("pick", "pickNone"))
+      modal = h(
+        "sheet",
+        r("Кому поручить", "Who does it"),
+        is("pick")
+          ? m(
+              "group",
+              DS.choice("pick0", r("Мне", "Me"), false) +
+                DS.choice("pick1", dima, false, "@dima_s") +
+                DS.choice("pick2", lena, true, "@lena_k"),
+            ) + go(ghost(addFriend), "add")
+          : DS.choice("pick0", r("Мне", "Me"), true) +
+              p(
+                r(
+                  "Поручить можно другу. Друзей пока нет.",
+                  "You can hand this to a friend. You have none yet.",
+                ),
+              ) +
+              go(soft(addFriend), "add"),
+        r("Закрыть", "Close"),
       );
   }
   const title = root ? titles.data : titles[g];

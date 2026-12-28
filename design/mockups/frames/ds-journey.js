@@ -564,10 +564,57 @@
         name,
         detail,
         image,
-        "<span>" +
-          status +
-          "</span>" +
+        (status && "<span>" + status + "</span>") +
           DS.button("revoke" + image, art.X, "icon", revoke + " · " + name),
+      ),
+  );
+  // A person who asks to be friends, and a friend. Both rows end with a cross: decline or
+  // remove. Removing a friend asks first. On Today the request has no title above it, so
+  // "Wants to be friends" stands in place of the username.
+  add(
+    "memberAsks",
+    "Запрос в друзья",
+    (
+      name = "Лев Орлов",
+      detail = "@lev_o",
+      image = 7,
+      accept = "Принять",
+      decline = "Отклонить",
+      to = "",
+      no = "",
+    ) =>
+      person(
+        name,
+        detail,
+        image,
+        DS.button("accept" + image, accept, "primary", accept + " · " + name).replace(
+          "<button",
+          to ? '<button data-preview="' + to + '"' : "<button",
+        ) +
+          DS.button("decline" + image, art.X, "icon", decline + " · " + name).replace(
+            "<button",
+            no ? '<button data-preview="' + no + '"' : "<button",
+          ),
+      ),
+  );
+  add(
+    "memberFriend",
+    "Друг",
+    (
+      name = "Лена Ким",
+      detail = "@lena_k",
+      image = 4,
+      remove = "Убрать из друзей",
+      to = "",
+    ) =>
+      person(
+        name,
+        detail,
+        image,
+        DS.button("remove" + image, art.X, "icon", remove + " · " + name).replace(
+          "<button",
+          to ? '<button data-preview="' + to + '"' : "<button",
+        ),
       ),
   );
   add(

@@ -346,6 +346,50 @@ flow(
   "PROFILE.root|Остались изменения|PROFILE.root.unsynced",
   "PROFILE.root.signout|Сбой|PROFILE.root.exitError",
 );
+section("Друзья", "people");
+flow(
+  "friend-answer",
+  "Ответить на запрос",
+  "H1.friends H1.friendsDone",
+  "H1.friends|Запросов несколько|H1.friendsMany PROFILE.friends.several",
+  "H1.friends|Других дел нет|H1.friendsFree",
+  "PROFILE.friends.several|Принять|PROFILE.friends.accepted",
+  "PROFILE.friends.several|Отклонить|PROFILE.friends.declined",
+  "PROFILE.friends.several|Сбой|PROFILE.friends.error",
+);
+flow(
+  "friend-add",
+  "Добавить друга",
+  "PROFILE.friends.menu PROFILE.friends PROFILE.friends.add PROFILE.friends.asked",
+  "PROFILE.friends.add|Найти по никнейму|PROFILE.friends.found",
+  "PROFILE.friends.add|Человек уже отправил запрос|PROFILE.friends.mutual",
+  "PROFILE.friends.add|Никого не нашлось|PROFILE.friends.nobody P11",
+  "PROFILE.friends.add|Уже в друзьях|PROFILE.friends.already",
+  "PROFILE.friends.add|Свой никнейм|PROFILE.friends.self",
+  "PROFILE.friends.add|Слишком много поисков|PROFILE.friends.often",
+  "PROFILE.friends.found|Друзей слишком много|PROFILE.friends.limit",
+  "PROFILE.friends.found|Уже просили три раза|PROFILE.friends.again",
+  "PROFILE.friends.asked|Человек отклонил|PROFILE.friends.gone",
+);
+flow(
+  "friend-remove",
+  "Убрать из друзей",
+  "PROFILE.friends PROFILE.friends.remove PROFILE.friends.removed",
+);
+flow(
+  "friend-open",
+  "Открыть друзей",
+  "PROFILE.friends.loading PROFILE.friends",
+  "PROFILE.friends.loading|Друзей пока нет|PROFILE.friends.empty PROFILE.friends.add",
+  "PROFILE.friends.loading|Сбой|PROFILE.friends.failed",
+  "PROFILE.friends.loading|Нет сети|PROFILE.friends.offline",
+);
+flow(
+  "friend-pick",
+  "Поручить другу, заготовка для плана дня и «Личных дел»",
+  "PROFILE.friends.pick",
+  "PROFILE.friends.pick|Друзей нет|PROFILE.friends.pickNone PROFILE.friends.add",
+);
 section("Киносписок", "film");
 flow(
   "first-list",

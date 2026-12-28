@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     max_programs_per_user: int = Field(default=100, ge=1)
     # Programs one person trains by at the same time, short routines included.
     max_active_programs_per_user: int = Field(default=15, ge=1)
+    # Friends and unanswered requests sent by one person.
+    max_friends: int = Field(default=200, ge=1)
     # Expense categories of one person, the starting set included.
     max_expense_categories: int = Field(default=60, ge=1)
     # People in one household (the section Storage).
@@ -96,7 +98,8 @@ class Settings(BaseSettings):
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
     max_open_app_invites: int = Field(default=5, ge=1)
-    # How often one member may invite the same person to watchlists within 7 days.
+    # How often one member may invite the same person to watchlists, or ask them to be friends,
+    # within 7 days.
     max_invitations_per_person: int = Field(default=3, ge=1)
     # How long an invite link works and an invitation waits for an answer.
     invite_lifetime_days: int = Field(default=7, ge=1, le=90)

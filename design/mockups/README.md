@@ -84,6 +84,13 @@ the canvases of Today (`H1.remind*`) and Profile (`PROFILE.reminders*`), its jou
 the group "Напоминания" of Flows, its parts in `frames/ds-reminders.js`. A section adds
 its own reminders as rows of these parts and draws no block or settings of its own.
 
+### Friends
+
+One list of people for every section, notes in `9.28.html`. Its states stand on the canvases
+of Profile (`PROFILE.friends*`) and Today (`H1.friends*`), its journeys in the group "Друзья"
+of Flows. A section that hands something to a friend chooses from this list
+(`PROFILE.friends.pick`) and keeps none of its own.
+
 ### Replay
 
 The circular arrow replays the original state of a moving preview, including

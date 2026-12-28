@@ -92,10 +92,10 @@ LifeBase/
 │   │   │   ├── errors.py       ApiError and conversion of every error to the one format
 │   │   │   ├── security.py     require_auth: the dependency that protects endpoints
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
-│   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, households, the storage, rate limits
-│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household)
+│   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, households, the storage, friendships, rate limits
+│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household, friends)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview; household: who shares one home; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview; household: who shares one home; friends: one list of people for every section; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu)
 │   │   ├── money_formats/      Words of bank statements and receipts, one file per format
 │   │   ├── stock_hints/        How things are usually kept: words of printed names, units, days
 │   │   ├── program_samples/    Sample programs, one file per language
@@ -128,7 +128,7 @@ LifeBase/
 │       ├── illustrations/      One-line illustrations with their animated details
 │       ├── showcase/           The design system showcase: pages, menu and settings, its texts in locales/
 │       ├── auth/               Session gate, welcome screen, profile query helpers
-│       ├── profile/            The profile's panels, the choice of language and theme, avatars, feedback, upload limits
+│       ├── profile/            The profile's panels, the choice of language and theme, avatars, friends, feedback, upload limits
 │       ├── watchlist/          Watchlists: the pages (all lists, a list, a title, adding, editing, settings, invitations, labels), their addresses, texts and styles; entries/ holds what titles are made of (tiles, the card, filters, quick rating, the form)
 │       ├── workouts/           Workouts: today/, session/ (an open workout, its timer and result), programs/ (the list, a program, a new one, the exchange with an assistant), editor/, calendar/, stats/ and the offline outbox
 │       ├── expenses/           Expenses: the overview, transactions, shops, products, questions, uploads and their corrections, banks, receipts, categories, answers
