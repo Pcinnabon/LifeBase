@@ -47,6 +47,8 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - One storage for everybody at home, by a one-time link.
 
 **Assistant**
+- Connect your own AI assistant (ChatGPT, Gemini, Claude) by a link or a key and give it tasks in words: "add this statement", "how much did I spend on cafes". For now it works with Expenses only; other sections stay closed to it.
+- You choose what it may do, see everything it has changed and can disconnect it at once.
 - Manage data with plain-language commands, e.g. "mark the last 5 days as sick".
 - Uses the same API as the apps, with confirmation for bulk actions and an operation log.
 

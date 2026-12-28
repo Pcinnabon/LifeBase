@@ -418,6 +418,17 @@ def test_purge_removes_all_of_the_users_data(
     demo = json.loads(EXPENSES.read_text(encoding="utf-8"))
     account = reload(db_session, user_a.user.id)
     assert account is not None
+    # An assistant: a key and a change in the log.
+    made = client.post(
+        "/api/v1/assistant/connections",
+        json={"name": "Demo", "permissions": ["expenses:write"]},
+        headers=user_a.headers,
+    ).json()
+    client.post(
+        "/api/v1/expenses/transactions",
+        json={"date": "2026-12-01", "amount_minor": 100, "name": "Demo"},
+        headers={"Authorization": f"Bearer {made['key']}"},
+    )
     # A friend on either side of their id and a person who has not answered.
     for number in (1, 2**128 - 1, 2):
         friend = User(

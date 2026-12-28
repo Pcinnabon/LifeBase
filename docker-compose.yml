@@ -65,6 +65,9 @@ x-backend-environment: &backend-environment
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   RATE_LIMIT_STATEMENTS: ${RATE_LIMIT_STATEMENTS:-60/1h}
   RATE_LIMIT_RECEIPTS: ${RATE_LIMIT_RECEIPTS:-60/1h}
+  RATE_LIMIT_ASSISTANT: ${RATE_LIMIT_ASSISTANT:-240/1m}
+  RATE_LIMIT_ASSISTANT_SIGN_IN: ${RATE_LIMIT_ASSISTANT_SIGN_IN:-120/1m}
+  ASSISTANT_RETURN_ADDRESSES: ${ASSISTANT_RETURN_ADDRESSES:-claude.ai/api/mcp/auth_callback,claude.com/api/mcp/auth_callback,chatgpt.com/connector/oauth/*,chatgpt.com/connector_platform_oauth_redirect,oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-*,oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-*}
   # Inside the container: the database and files live in the data volume.
   DATABASE_URL: sqlite:////data/lifebase.db
   STORAGE_DIR: /data/files

@@ -73,6 +73,11 @@ Money is stored in minor units (`*_minor`, tiyn or cents) with its currency; mon
 - `expense_receipts` and `expense_receipt_items`: a receipt of one transaction and its rows; the fiscal numbers are null when an assistant has read it. A receipt never adds spending of its own when a statement has the purchase.
 - `expense_products` and `expense_product_aliases`: a product of the member's receipts and manual entries and what it is recognized by (bar code, catalogue code, printed name). A product with a category of its own moves its part of the purchase there.
 
+### Assistants
+
+- `assistant_connections`: the assistant of a member: its name, `kind` (key / link), permissions, when it was used last and until when it works; hashes of the key or of the tokens, never the tokens. One finished row per member. A link that was not finished has the hash of its one-time code.
+- `assistant_actions`: what a connection changed or tried to change: the operation and the status, without any of the data; kept 90 days.
+
 ### Storage
 
 Amounts are whole numbers in the unit of the item (pieces, grams, millilitres). Every table but the two of a member's receipts has `household_id`.

@@ -24,6 +24,7 @@ from app.services import (
     rate_limits,
     users,
 )
+from app.services.assistants import connections
 
 # Human-readable explanations of the service error codes (this is a tool for admins,
 # not the portal UI, so plain English text is fine here).
@@ -58,8 +59,9 @@ def _build_parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "purge-deleted",
         help="delete accounts whose requested deletion is due, with all their data; "
-        "also clears expired rate-limit counters, closed invite links and invitations, old "
-        "feedback, and sends the feedback letters that still wait",
+        "also clears expired rate-limit counters, closed invite links and invitations, "
+        "ended connections of assistants, old feedback, and sends the feedback letters that "
+        "still wait",
     )
     commands.add_parser("list", help="list users")
     commands.add_parser("list-allowed", help="list the email allow-list")
@@ -93,6 +95,8 @@ def _run(args: argparse.Namespace, session: Session) -> int:
             # invitations.
             one_time_links.purge_closed(session)
             invitations.purge_closed(session)
+            # Assistants whose connection has ended, and old notes about their changes.
+            connections.purge(session)
             friends.purge_closed(session)
             settings, storage = get_settings(), get_storage()
             feedback.purge_old(session, storage, keep_days=settings.feedback_keep_days)

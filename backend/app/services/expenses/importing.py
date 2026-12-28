@@ -28,7 +28,7 @@ from app.models import (
 from app.services.expenses.categories import ensure_categories
 from app.services.expenses.formats import cut
 from app.services.expenses.learning import Meaning, learn, meaning_of, rules_of, settle
-from app.services.expenses.statements import ParsedStatement, StatementRow
+from app.services.expenses.statements import Operation, ParsedStatement, StatementRow
 from app.services.profile import open_section
 
 # How far apart the bank's final row and a receipt or a row in process can be.
@@ -189,7 +189,7 @@ def import_statement(session: Session, user: User, parsed: ParsedStatement) -> I
 def _is_renamed(left: list[ExpenseTransaction], row: StatementRow) -> bool:
     for transaction in left:
         if (
-            not transaction.pending
+            (not transaction.pending or row.operation is Operation.PENDING)
             and transaction.date == row.date
             and transaction.amount_minor == row.amount_minor
             and transaction.currency == row.currency

@@ -32,7 +32,7 @@ flowchart LR
         Android[Android app]
         iOS[iOS app]
         Bot[Telegram bot]
-        MCP[MCP connector]
+        MCP[Assistants of members<br/>MCP]
     end
     Web --> API
     Android --> API
@@ -50,7 +50,8 @@ flowchart LR
 | Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights, expenses, the storage | Stores all data; the only place real data lives |
 | Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts and Health sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
-| Telegram bot, MCP connector | 🗓️ | Assistant entry points; act through the API with limited permissions |
+| Assistants of members (MCP) | ✅ Expenses | ChatGPT, Gemini, Claude and others a member connects; act through the API with the permissions the member gave |
+| Telegram bot | 🗓️ | An entry point to the assistant; acts through the API with limited permissions |
 | TMDB | ✅ | Search and metadata for titles, cached in our database |
 
 Clients never talk to the database or to external services directly, and they hold no API keys.
@@ -93,9 +94,9 @@ LifeBase/
 │   │   │   ├── security.py     require_auth: the dependency that protects endpoints
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, households, the storage, friendships, rate limits
-│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household, friends)
+│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household, friends, assistants, their tools and MCP)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview; household: who shares one home; friends: one list of people for every section; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview, statements an assistant has read; assistants/: connections of members' assistants, what they may do, their tools; household: who shares one home; friends: one list of people for every section; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu)
 │   │   ├── money_formats/      Words of bank statements and receipts, one file per format
 │   │   ├── stock_hints/        How things are usually kept: words of printed names, units, days
 │   │   ├── program_samples/    Sample programs, one file per language
@@ -133,6 +134,7 @@ LifeBase/
 │       ├── workouts/           Workouts: today/, session/ (an open workout, its timer and result), programs/ (the list, a program, a new one, the exchange with an assistant), editor/, calendar/, stats/ and the offline outbox
 │       ├── expenses/           Expenses: the overview, transactions, shops, products, questions, uploads and their corrections, banks, receipts, categories, answers
 │       ├── health/             Health: the weight with its chart, records and goal, the card on Today and the question before a workout
+│       ├── assistants/         Assistants of the member: the profile panel, keys, the page that connects one
 │       ├── storage/            Storage: what is at home, receipts to sort, the shopping list, the menu, recipes from an assistant, the household
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop

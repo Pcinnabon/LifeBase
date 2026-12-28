@@ -7491,6 +7491,106 @@
         }
       }
     },
+    "/api/v1/expenses/statements/operations": {
+      "post": {
+        "tags": [
+          "expenses"
+        ],
+        "summary": "Add My Statement",
+        "description": "Add a statement of one card that an assistant has read itself: the operations as data,\nwithout the file. They are checked against the totals the bank printed, and with a\nmistake nothing is stored. Operations that are here already are not added again.",
+        "operationId": "add_expense_statement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpenseStatementOperations"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nothing was added (code: expense_statement_wrong). `details` has every mistake: where it is, `expected` and `actual`. `sum_mismatch`: the operations do not add up to the total the bank printed, so one of them is missing, read twice or read wrong. `wrong_sign`: money that left has a minus. `outside_period` and `future`: a wrong date. `same_card`: these operations are here as those of the card in `expected`, so send its name and digits. Correct it and send the whole statement again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the member's (code: expense_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited); the Retry-After header says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/expenses/statements/check": {
       "post": {
         "tags": [
@@ -16704,10 +16804,972 @@
           }
         }
       }
+    },
+    "/api/v1/assistant/connections": {
+      "get": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "List Mine",
+        "description": "The assistant you have connected: one at most.",
+        "operationId": "list_assistant_connections",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConnectionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Create Key",
+        "description": "Make a key for an assistant that cannot sign in by a link. The key and the text with it\nare in this answer only. It works for 90 days. A member has one assistant at a time: the\none connected before is disconnected.",
+        "operationId": "create_assistant_key",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantKeyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantKeyCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/connections/{connection_id}": {
+      "delete": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Disconnect",
+        "description": "Disconnect an assistant: its next request is refused. What it has added stays. One you\nhave just agreed to and that has not come yet is refused too.",
+        "operationId": "delete_assistant_connection",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such connection of yours (code: not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/connections/{connection_id}/actions": {
+      "get": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "List Actions",
+        "description": "What an assistant has changed or tried to in the last 90 days, the latest first.",
+        "operationId": "list_assistant_actions",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantActionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such connection of yours (code: not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/requests/check": {
+      "post": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Check Request",
+        "description": "Who asks to be connected and what for. Stores nothing.",
+        "operationId": "check_assistant_request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequestCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRequestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request of the assistant is not in order (code: assistant_request_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/requests": {
+      "post": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Answer Request",
+        "description": "Say yes, with the permissions you choose, or no. The website then sends you to `url`.\nWhen the assistant comes for its token, it takes the place of the one connected before.",
+        "operationId": "answer_assistant_request",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequestAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantRequestAnswered"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request of the assistant is not in order (code: assistant_request_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/tools": {
+      "get": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "List Tools",
+        "description": "The rules, and the tools this connection may use.",
+        "operationId": "list_assistant_tools",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantToolList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/assistant/tools/{name}": {
+      "post": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Call Tool",
+        "description": "Use a tool. The answer and its status are the ones of the operation behind it.",
+        "operationId": "call_assistant_tool",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not a JSON object in UTF-8 (code: bad_request)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such tool, or it is not allowed (code: not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "description": "The arguments of the tool",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AssistantActionPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantActionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "AssistantActionPage"
+      },
+      "AssistantActionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "operation": {
+            "type": "string",
+            "title": "Operation",
+            "description": "The operation of the API, such as `add_expense_receipts`."
+          },
+          "status_code": {
+            "type": "integer",
+            "title": "Status Code",
+            "description": "Below 400: it was done."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "operation",
+          "status_code"
+        ],
+        "title": "AssistantActionResponse",
+        "description": "A change the assistant made or tried."
+      },
+      "AssistantConnectionPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "What a member gives an assistant to connect by a link."
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantConnectionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "address",
+          "items"
+        ],
+        "title": "AssistantConnectionPage"
+      },
+      "AssistantConnectionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ConnectionKind"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantPermission"
+            },
+            "type": "array",
+            "title": "Permissions",
+            "description": "In the order of the enum."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At",
+            "description": "Accurate to a minute; null: never."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "For a link it moves with every use."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "permissions",
+          "created_at",
+          "last_used_at",
+          "expires_at"
+        ],
+        "title": "AssistantConnectionResponse"
+      },
+      "AssistantKeyCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantPermission"
+            },
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Permissions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "permissions"
+        ],
+        "title": "AssistantKeyCreate"
+      },
+      "AssistantKeyCreated": {
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/AssistantConnectionResponse"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Only in this answer: the server keeps a hash of it."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Instructions with the key in them, in the member's language, to copy to the assistant."
+          }
+        },
+        "type": "object",
+        "required": [
+          "connection",
+          "key",
+          "text"
+        ],
+        "title": "AssistantKeyCreated"
+      },
+      "AssistantPermission": {
+        "type": "string",
+        "enum": [
+          "expenses:read",
+          "expenses:write",
+          "expenses:delete"
+        ],
+        "title": "AssistantPermission",
+        "description": "What a connection may do, also the scopes of OAuth. A section gets its own ones."
+      },
       "AssistantRequest": {
         "properties": {
           "text": {
@@ -16732,6 +17794,164 @@
         ],
         "title": "AssistantRequest",
         "description": "A text for any assistant: it asks the member questions and sends a program as JSON\n(`POST /programs/check` reads the answer). Never holds the member's name or email."
+      },
+      "AssistantRequestAnswer": {
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "propertyNames": {
+              "maxLength": 100
+            },
+            "type": "object",
+            "maxProperties": 30,
+            "title": "Params"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantPermission"
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Permissions",
+            "description": "What the member allows; empty: they said no."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "params",
+          "permissions"
+        ],
+        "title": "AssistantRequestAnswer"
+      },
+      "AssistantRequestAnswered": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Where to send the member: back to the assistant."
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "AssistantRequestAnswered"
+      },
+      "AssistantRequestCheck": {
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "propertyNames": {
+              "maxLength": 100
+            },
+            "type": "object",
+            "maxProperties": 30,
+            "title": "Params"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "params"
+        ],
+        "title": "AssistantRequestCheck",
+        "description": "The query of the page `/connect`, as the assistant sent it."
+      },
+      "AssistantRequestResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "What the assistant calls itself; nobody has checked it."
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "Where the member goes back to: this is what to trust."
+          },
+          "local": {
+            "type": "boolean",
+            "title": "Local",
+            "description": "A program on the member's own computer."
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantPermission"
+            },
+            "type": "array",
+            "title": "Permissions",
+            "description": "What it asks for."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "host",
+          "local",
+          "permissions"
+        ],
+        "title": "AssistantRequestResponse",
+        "description": "Who wants to be connected."
+      },
+      "AssistantTool": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "changes": {
+            "type": "boolean",
+            "title": "Changes",
+            "description": "It changes data; the others only read."
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Input Schema",
+            "description": "JSON Schema of the arguments."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "changes",
+          "input_schema"
+        ],
+        "title": "AssistantTool"
+      },
+      "AssistantToolList": {
+        "properties": {
+          "rules": {
+            "type": "string",
+            "title": "Rules"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantTool"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules",
+          "items"
+        ],
+        "title": "AssistantToolList",
+        "description": "For assistants that send plain requests; the others read the same over MCP."
       },
       "BankColumn": {
         "properties": {
@@ -17573,6 +18793,14 @@
         "title": "ComingWorkout",
         "description": "A coming workout of an active program on its next scheduled day."
       },
+      "ConnectionKind": {
+        "type": "string",
+        "enum": [
+          "key",
+          "link"
+        ],
+        "title": "ConnectionKind"
+      },
       "CreatedInviteResponse": {
         "properties": {
           "id": {
@@ -17890,6 +19118,9 @@
           "receipt_missing",
           "receipt_unavailable",
           "receipt_exists",
+          "expense_statement_wrong",
+          "assistant_not_allowed",
+          "assistant_request_invalid",
           "storage_not_found",
           "storage_category_not_found",
           "storage_name_exists",
@@ -17925,6 +19156,28 @@
           "type": {
             "type": "string",
             "title": "Type"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual"
           }
         },
         "type": "object",
@@ -20629,6 +21882,209 @@
         "type": "object",
         "title": "ExpenseStatementCheck",
         "description": "What an assistant's answer adds to a statement. Nothing of it is stored."
+      },
+      "ExpenseStatementOperation": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "The day of the operation."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount",
+            "description": "As printed, in whole units and not in hundredths: -3900.50. Money that left is negative."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "description": "The shop, the person or the purpose exactly as printed, without the date and the sum."
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "purchase",
+              "pending",
+              "refund",
+              "transfer",
+              "incoming",
+              "own",
+              "cash",
+              "reward"
+            ],
+            "title": "Operation",
+            "description": "`purchase`: a purchase, a service, a fee; `pending`: a purchase the bank has not confirmed yet; `refund`: money back from a shop; `transfer`: to another person; `incoming`: a salary, a deposit, a transfer from another person; `own`: between the member's own accounts, savings, a payment of a loan; `cash`: from an ATM; `reward`: interest and cashback."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "description": "Only when it is not the currency of the statement."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "amount",
+          "name",
+          "operation"
+        ],
+        "title": "ExpenseStatementOperation",
+        "description": "One line of a statement an assistant has read."
+      },
+      "ExpenseStatementOperations": {
+        "properties": {
+          "bank": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Bank",
+            "description": "An id from the list of banks, or the name of a bank that is not there. For a card that is here already use the same name as before."
+          },
+          "last_digits": {
+            "type": "string",
+            "pattern": "^(\\d{4})?$",
+            "title": "Last Digits",
+            "description": "The last four digits of the card or the account, the same as in earlier statements; empty when none are printed. Never the whole number.",
+            "default": ""
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First",
+            "description": "The first day of the period."
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last",
+            "description": "The last day of the period."
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "total_out": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Out",
+            "description": "What the bank printed as spent in the period, without a sign. Printed totals and balances are what the operations are checked against: send every one the statement has, and never count them yourself."
+          },
+          "total_in": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total In",
+            "description": "What the bank printed as received in the period."
+          },
+          "balance_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Before",
+            "description": "The printed balance at the start of the period."
+          },
+          "balance_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance After",
+            "description": "The printed balance at the end of the period."
+          },
+          "operations": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseStatementOperation"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Operations",
+            "description": "Every operation of the statement. A day is always sent whole: operations that are here already are recognized by the other ones of their day."
+          },
+          "as_is": {
+            "type": "boolean",
+            "title": "As Is",
+            "description": "Add it though the totals do not agree. Only when the member has said so.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bank",
+          "currency",
+          "operations"
+        ],
+        "title": "ExpenseStatementOperations",
+        "description": "A statement of one card, read by an assistant. The file itself is never sent."
       },
       "ExpenseStatementPage": {
         "properties": {

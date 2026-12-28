@@ -1,5 +1,5 @@
 import { expenses, health, storage, watchlist, workouts } from '@/sections'
-import { lazy } from 'react'
+import { lazy, Suspense } from 'react'
 import {
   createBrowserRouter,
   Navigate,
@@ -7,6 +7,7 @@ import {
   ScrollRestoration,
   type RouteObject,
 } from 'react-router'
+import { Opening } from '@/auth/Entry'
 import { SessionGate } from '@/auth/SessionGate'
 import { WelcomePage } from '@/auth/WelcomePage'
 import { AppLayout } from '@/layout/AppLayout'
@@ -66,6 +67,19 @@ function storagePage(name: keyof typeof import('@/storage/pages')) {
   return <Page />
 }
 
+/** Where an assistant sends a member to be connected. */
+function connectPage() {
+  const Page = lazy(async () => {
+    const { ConnectPage } = await loadPages(import('@/assistants/ConnectPage'))
+    return { default: ConnectPage }
+  })
+  return (
+    <Suspense fallback={<Opening />}>
+      <Page />
+    </Suspense>
+  )
+}
+
 const pages: RouteObject[] = [
   // Open to everyone.
   { path: 'welcome', element: <WelcomePage /> },
@@ -74,6 +88,8 @@ const pages: RouteObject[] = [
   { path: 'onboarding', element: <OnboardingRoute /> },
   // An invite link: visitors sign in from here, so it is outside the gate.
   { path: 'invite/:token', element: <InvitePage /> },
+  // An assistant's request to be connected: a visitor signs in first and comes back.
+  { path: 'connect', element: connectPage() },
   // The portal itself: signed-in users who finished onboarding.
   {
     element: <SessionGate />,

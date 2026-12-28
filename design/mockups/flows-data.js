@@ -346,6 +346,48 @@ flow(
   "PROFILE.root|Остались изменения|PROFILE.root.unsynced",
   "PROFILE.root.signout|Сбой|PROFILE.root.exitError",
 );
+section("Нейросеть", "spark");
+flow(
+  "assistant-link",
+  "Подключить по ссылке",
+  "PROFILE.root PROFILE.assistants.first PROFILE.connect PROFILE.connect.pending PROFILE.assistants.new PROFILE.assistants",
+  "PROFILE.connect|Просит программа|PROFILE.connect.program",
+  "PROFILE.connect|Уже подключена другая|PROFILE.connect.replace",
+  "PROFILE.connect|Запрос неверный|PROFILE.connect.wrong",
+  "PROFILE.connect|Запрос не проверен|PROFILE.connect.failed",
+  "PROFILE.connect|Нет сети|PROFILE.connect.offline",
+  "PROFILE.connect.pending|Сбой|PROFILE.connect.error",
+);
+flow(
+  "assistant-key",
+  "Подключить по ключу",
+  "PROFILE.assistants.first PROFILE.assistants.key PROFILE.assistants.creating PROFILE.assistants.ready PROFILE.assistants.copied PROFILE.assistants.byKey",
+  "PROFILE.assistants.creating|Сбой|PROFILE.assistants.keyError",
+  "PROFILE.assistants.ready|Браузер не дал скопировать|PROFILE.assistants.manual",
+);
+flow(
+  "assistant-another",
+  "Заменить нейросеть",
+  "PROFILE.assistants PROFILE.assistants.another PROFILE.assistants.replace PROFILE.assistants.ready",
+);
+flow(
+  "assistant-log",
+  "Проверить, что она меняла",
+  "PROFILE.assistants PROFILE.assistants.log",
+);
+flow(
+  "assistant-off",
+  "Отключить нейросеть",
+  "PROFILE.assistants PROFILE.assistants.disconnect PROFILE.assistants.off",
+  "PROFILE.assistants.disconnect|Сбой|PROFILE.assistants.disconnectError",
+);
+flow(
+  "assistant-loading",
+  "Загрузка страницы нейросети",
+  "PROFILE.assistants.loading PROFILE.assistants",
+  "PROFILE.assistants.loading|Сбой|PROFILE.assistants.failed",
+  "PROFILE.assistants.loading|Нет сети|PROFILE.assistants.offline",
+);
 section("Друзья", "people");
 flow(
   "friend-answer",

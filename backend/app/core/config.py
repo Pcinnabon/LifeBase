@@ -98,6 +98,17 @@ class Settings(BaseSettings):
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
     max_open_app_invites: int = Field(default=5, ge=1)
+    # Where an assistant may send a member back after they connect it by a link: addresses
+    # without https:// and with a comma between them, a star at the end is any one name.
+    # Programs on the member's own computer need no entry.
+    assistant_return_addresses: str = (
+        "claude.ai/api/mcp/auth_callback,claude.com/api/mcp/auth_callback,"
+        "chatgpt.com/connector/oauth/*,chatgpt.com/connector_platform_oauth_redirect,"
+        # Google serves many programs from this host: only the ones a person has added to
+        # their own Gemini begin like this.
+        "oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-*,"
+        "oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-*"
+    )
     # How often one member may invite the same person to watchlists, or ask them to be friends,
     # within 7 days.
     max_invitations_per_person: int = Field(default=3, ge=1)
@@ -138,6 +149,11 @@ class Settings(BaseSettings):
     rate_limit_statements: RateLimit = Limit(60, timedelta(hours=1))
     # Receipts asked from a fiscal operator per user.
     rate_limit_receipts: RateLimit = Limit(60, timedelta(hours=1))
+    # Requests of one connected assistant.
+    rate_limit_assistant: RateLimit = Limit(240, timedelta(minutes=1))
+    # Requests of assistants without a key yet, per address. The servers of one company
+    # share a few addresses, so this is far above what one member needs.
+    rate_limit_assistant_sign_in: RateLimit = Limit(120, timedelta(minutes=1))
 
     @field_validator(
         "secret_key",

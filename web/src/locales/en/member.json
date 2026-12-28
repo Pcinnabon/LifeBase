@@ -51,6 +51,7 @@
   },
   "details": "Personal details",
   "interface": "Interface settings",
+  "assistants": "AI assistant",
   "email": "Email",
   "private": "Only you can see this email.",
   "editPhoto": "Change avatar",

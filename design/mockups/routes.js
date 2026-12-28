@@ -40,7 +40,9 @@ const graph = {
   C1: "H1 Главная|PROFILE.root Аватар|SEC.setup Включить тренировки|SEC.disable Отключить|W1 Нет списков или несколько|W2 Единственный список|TRAIN.today Тренировки|Z.weight Здоровье",
 
   "PROFILE.root":
-    "PROFILE.avatar Аватар|PROFILE.data Личные данные|PROFILE.ui Тема, язык и часовой пояс|A1 Выйти|PROFILE.account Управление|PROFILE.about Справка|PROFILE.reminders Напоминания|PROFILE.friends Друзья|PROFILE.feedback Ошибка или идея|P11 Пригласить|C1 Только на компьютере",
+    "PROFILE.avatar Аватар|PROFILE.data Личные данные|PROFILE.ui Тема, язык и часовой пояс|A1 Выйти|PROFILE.account Управление|PROFILE.about Справка|PROFILE.reminders Напоминания|PROFILE.assistants Нейросеть|PROFILE.friends Друзья|PROFILE.feedback Ошибка или идея|P11 Пригласить|C1 Только на компьютере",
+  "PROFILE.assistants": "PROFILE.connect Нейросеть пришла по адресу",
+  "PROFILE.connect": "PROFILE.assistants Подключена",
   "PROFILE.friends": "P11 Человека нет в LifeBase|H1 Запрос у другого участника",
   "PROFILE.reminders": "H1 Порядок и состав напоминаний|C1 Нет разделов",
   "PROFILE.account": "A1 Удаление и выход",
@@ -227,7 +229,9 @@ const current = {
   "PROFILE.about": 63,
   "PROFILE.feedback": 66,
   "PROFILE.reminders": 75,
-  "PROFILE.friends": 88,
+  "PROFILE.assistants": 88,
+  "PROFILE.connect": 107,
+  "PROFILE.friends": 115,
 
   C1: 0,
   "C1.empty": 1,

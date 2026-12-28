@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.models import AllowedEmail, Role, User
 from app.models.user import normalize_email
+from app.services.assistants.connections import end_all
 from app.services.auth_sessions import revoke_user_sessions
 from app.services.usernames import suggest_username
 
@@ -91,12 +92,14 @@ def list_allowed_emails(session: Session) -> list[AllowedEmail]:
 def set_active(session: Session, email: str, *, active: bool) -> User:
     """Disable or re-enable a user. A disabled user cannot sign in; their data is kept.
 
-    Disabling also ends all the user's open sessions, so they are signed out at once.
+    Disabling also ends all the user's open sessions and disconnects their assistant, so they
+    are signed out at once.
     """
     user = _require_user(session, email)
     user.is_active = active
     if not active:
         revoke_user_sessions(session, user.id)
+        end_all(session, user.id)
     session.flush()
     return user
 

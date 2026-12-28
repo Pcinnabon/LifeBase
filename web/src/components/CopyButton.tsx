@@ -2,13 +2,15 @@ import { Check, Copy } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import { Button } from '@/components/ui/button'
 
-/** Copies a text and says so on the button itself. */
+/** Copies a text and says so on the button itself. With `size="icon"` the words are for
+ * screen readers only. */
 export function CopyButton({
   text,
   label,
   copied: done,
   onCopied,
   onFailed,
+  size,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'onClick' | 'children'> & {
   text: string
@@ -24,6 +26,7 @@ export function CopyButton({
   const isDone = copied === text
   return (
     <Button
+      size={size}
       {...props}
       onClick={() => {
         // Without HTTPS a browser has no clipboard at all: that is a refusal too.
@@ -38,7 +41,9 @@ export function CopyButton({
       }}
     >
       {isDone ? <Check /> : <Copy />}
-      {isDone ? done : label}
+      <span className={size === 'icon' ? 'sr-only' : 'contents'}>
+        {isDone ? done : label}
+      </span>
     </Button>
   )
 }
