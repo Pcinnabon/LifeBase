@@ -1,43 +1,32 @@
 import type { TFunction } from 'i18next'
+import { Archive } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import {
   getListStorageOrdersQueryOptions,
   useCreateStorageOrder,
-  useDeleteStorageOrder,
   useGetShoppingList,
-  useReceiveStorageOrder,
+  useListStorageOrders,
   useUpdateStorageOrder,
   type OrderState,
   type ShoppingLineResponse,
   type StorageOrderResponse,
 } from '@/api/generated'
-import { Block, RowButton } from '@/components/Block'
+import { Block } from '@/components/Block'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { errorMessage } from '@/i18n/errors'
 import { DoneArt } from '@/illustrations/DoneArt'
 import { useOnline } from '@/pwa/online'
-import { pastDayText } from '@/workouts/format'
-import { FoldedBlock } from './FoldedBlock'
-import { ItemForm } from './ItemForm'
-import { ItemSheet } from './ItemSheet'
+import { ORDER_ARCHIVE } from './addresses'
 import { ListRow } from './ListRow'
 import { OrderSheet } from './OrderSheet'
-import { hostOf } from './orders'
+import { hostOf, STAGES } from './orders'
 import { QuickAdd } from './QuickAdd'
-import { RemoveLine } from './RemoveLine'
+import { ReceivedDialog } from './ReceivedDialog'
 import { SectionPage } from './SectionPage'
 import { reasonText, toBuyText } from './shoppingLines'
 import { usePages } from './usePages'
@@ -48,29 +37,32 @@ const PAGE = 50
 const useOrders = (state: OrderState) =>
   usePages(PAGE, (part) => getListStorageOrdersQueryOptions({ state, ...part }))
 
-/** What is not bought in a shop but ordered: the same list as To buy, with a way of its
- * own. A thing that is always ordered gets here by itself when it runs out; a tick moves a
- * row on, first to "on the way", then into the storage. */
+/** What is not bought in a shop but ordered. A thing that is always ordered gets here by
+ * itself when it runs out. The button of a row names its next stage; what has come leaves
+ * for the archive. */
 export function OrdersPage() {
   const { t } = useTranslation('storage')
   const low = useGetShoppingList({ by_order: true })
   const wanted = useOrders('to_order')
   const coming = useOrders('ordered')
-  const received = useOrders('received')
-  const queries = [low, wanted.first, coming.first, received.first]
+  const ready = useOrders('ready')
+  const archive = useListStorageOrders({
+    state: 'received',
+    limit: 1,
+    offset: 0,
+  })
+  const queries = [low, wanted.first, coming.first, ready.first]
   const failed = queries.find(({ isError, data }) => isError && !data)
   const lines = low.data?.items ?? []
   const today = low.data?.today ?? ''
-  const isEmpty =
-    lines.length + wanted.total + coming.total + received.total === 0
-  const rows = (orders: StorageOrderResponse[]) =>
-    orders.map((order) => <Order key={order.id} order={order} today={today} />)
-  const more = ({ left, showMore }: typeof wanted) =>
-    left > 0 ? (
-      <Button variant="secondary" onClick={showMore}>
-        {t('home.more', { left })}
-      </Button>
-    ) : null
+  const stages = [
+    { state: 'to_order', orders: wanted, lines },
+    { state: 'ordered', orders: coming, lines: [] },
+    { state: 'ready', orders: ready, lines: [] },
+  ] as const
+  const isEmpty = stages.every(
+    (stage) => stage.lines.length + stage.orders.total === 0,
+  )
   return (
     <SectionPage tab="orders">
       {failed ? (
@@ -90,37 +82,37 @@ export function OrdersPage() {
               text={t('orders.emptyText')}
             />
           ) : null}
-          {lines.length + wanted.total > 0 ? (
-            <Block
-              rows
-              title={t('orders.state.to_order')}
-              actions={more(wanted)}
+          {stages.map(({ state, orders, lines: counted }) =>
+            counted.length + orders.total > 0 ? (
+              <Block
+                key={state}
+                rows
+                title={t(`orders.state.${state}`)}
+                actions={
+                  orders.left > 0 ? (
+                    <Button variant="secondary" onClick={orders.showMore}>
+                      {t('home.more', { left: orders.left })}
+                    </Button>
+                  ) : null
+                }
+              >
+                {counted.map((line) => (
+                  <LowLine key={line.item_id} line={line} today={today} />
+                ))}
+                {orders.items.map((order) => (
+                  <Order key={order.id} order={order} />
+                ))}
+              </Block>
+            ) : null,
+          )}
+          {archive.data?.total ? (
+            <Link
+              to={ORDER_ARCHIVE}
+              className="inline-flex min-h-10 items-center gap-1.5 justify-self-center rounded-md px-2 text-sm/5 text-muted-foreground outline-none focus-visible:outline-2 focus-visible:outline-focus"
             >
-              {lines.map((line) => (
-                <LowLine key={line.item_id} line={line} today={today} />
-              ))}
-              {rows(wanted.items)}
-            </Block>
-          ) : null}
-          {coming.total > 0 ? (
-            <Block
-              rows
-              title={t('orders.state.ordered')}
-              actions={more(coming)}
-            >
-              {rows(coming.items)}
-            </Block>
-          ) : null}
-          {received.total > 0 ? (
-            <FoldedBlock
-              title={t('orders.state.received')}
-              count={received.total}
-            >
-              {rows(received.items)}
-              {received.left > 0 ? (
-                <div className="grid py-3">{more(received)}</div>
-              ) : null}
-            </FoldedBlock>
+              <Archive aria-hidden="true" className="size-4 shrink-0" />
+              {t('orders.archive')}
+            </Link>
           ) : null}
         </>
       )}
@@ -167,7 +159,70 @@ function Add({ plain }: { plain: boolean }) {
   )
 }
 
-/** A thing that is always ordered and runs out. The tick makes an order of it. */
+/** Moves a row on: names the next stage, and asks before it goes there. */
+function NextStage({
+  name,
+  next,
+  pending,
+  error,
+  onMove,
+  onReceived,
+}: {
+  name: string
+  next: Exclude<OrderState, 'to_order'>
+  pending: boolean
+  error: unknown
+  onMove: (done: () => void) => void
+  onReceived?: () => void
+}) {
+  const { t } = useTranslation('storage')
+  const online = useOnline()
+  const [asking, setAsking] = useState(false)
+  const label = t(`orders.state.${next}`)
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="secondary"
+        className="shrink-0"
+        disabled={!online}
+        aria-haspopup="dialog"
+        aria-label={t('orders.move', { name, stage: label })}
+        onClick={() => {
+          if (next === 'received') onReceived?.()
+          else setAsking(true)
+        }}
+      >
+        {label}
+      </Button>
+      {next === 'received' ? null : (
+        <ConfirmDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={t(`orders.moveTitle.${next}`, { name })}
+          text={t(`orders.moveText.${next}`)}
+          confirm={t(`orders.moveYes.${next}`)}
+          pending={pending}
+          error={error}
+          onConfirm={() => onMove(() => setAsking(false))}
+        />
+      )}
+    </>
+  )
+}
+
+const amountOf = (
+  about: Parameters<typeof toBuyText>[0],
+  t: TFunction<'storage'>,
+  language: string,
+) => {
+  const text = toBuyText(about, t, language)
+  return text ? [text.amount, text.each].filter(Boolean).join(' ') : null
+}
+const joined = (...parts: (string | null)[]) =>
+  parts.filter(Boolean).join(' · ')
+
+/** A thing that is always ordered and runs out. It becomes an order once it moves on. */
 function LowLine({
   line,
   today,
@@ -176,207 +231,86 @@ function LowLine({
   today: string
 }) {
   const { t, i18n } = useTranslation('storage')
-  const online = useOnline()
   const refresh = useRefreshStorage()
-  const [open, setOpen] = useState<'card' | 'remove' | null>(null)
+  const [open, setOpen] = useState(false)
   const create = useCreateStorageOrder({ mutation: { onSuccess: refresh } })
-  const close = () => setOpen(null)
   return (
     <ListRow
       name={line.name}
-      detail={reasonText(line, today, t, i18n.language)}
+      detail={joined(
+        amountOf(line, t, i18n.language),
+        reasonText(line, today, t, i18n.language),
+      )}
       photoUrl={line.photo_url}
-      amount={toBuyText(line, t, i18n.language)}
-      checked={create.isPending}
-      tickLabel={t('orders.tickOrdered', { name: line.name })}
-      tickDisabled={!online || create.isPending}
-      onTick={() =>
-        create.mutate({
-          data: {
-            name: line.name,
-            item_id: line.item_id,
-            amount: line.amount,
-            state: 'ordered',
-          },
-        })
-      }
-      onOpen={() => setOpen('card')}
-      removeLabel={t('shopping.remove', { name: line.name })}
-      onRemove={() => setOpen('remove')}
-    >
-      {open === 'card' && line.item_id ? (
-        <ItemSheet
-          id={line.item_id}
-          line={line}
-          today={today}
-          onClose={close}
+      end={
+        <NextStage
+          name={line.name}
+          next="ordered"
+          pending={create.isPending}
+          error={create.error}
+          onMove={(done) =>
+            create.mutate(
+              {
+                data: {
+                  name: line.name,
+                  item_id: line.item_id,
+                  amount: line.amount,
+                  state: 'ordered',
+                },
+              },
+              { onSuccess: done },
+            )
+          }
         />
-      ) : null}
-      {open === 'remove' ? <RemoveLine line={line} onClose={close} /> : null}
+      }
+      onOpen={() => setOpen(true)}
+    >
+      {open ? <OrderSheet line={line} onClose={() => setOpen(false)} /> : null}
     </ListRow>
   )
 }
 
-/** "Expected January 3 · For the jug · shop.example". */
-function detailOf(
-  { state, note, url, due_on: due, received_on: came }: StorageOrderResponse,
-  today: string,
-  t: TFunction<'storage'>,
-  language: string,
-): string {
-  const day = (date: string) => pastDayText(date, today, language)
-  return [
-    state === 'received' && came
-      ? t('orders.came', { day: day(came) })
-      : due
-        ? t(due < today ? 'orders.late' : 'orders.due', { day: day(due) })
-        : null,
-    note,
-    hostOf(url),
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-function Order({
-  order,
-  today,
-}: {
-  order: StorageOrderResponse
-  today: string
-}) {
+function Order({ order }: { order: StorageOrderResponse }) {
   const { t, i18n } = useTranslation('storage')
-  const online = useOnline()
   const refresh = useRefreshStorage()
-  const [open, setOpen] = useState<'form' | 'remove' | 'received' | null>(null)
+  const [open, setOpen] = useState<'form' | 'received' | null>(null)
   const update = useUpdateStorageOrder({ mutation: { onSuccess: refresh } })
-  const { state, name } = order
-  const detail = detailOf(order, today, t, i18n.language)
   const close = () => setOpen(null)
-  if (state === 'received') {
-    return (
-      <>
-        <RowButton
-          title={name}
-          detail={detail}
-          end={null}
-          aria-haspopup="dialog"
-          onClick={() => setOpen('form')}
-        />
-        {open ? <OrderSheet order={order} onClose={close} /> : null}
-      </>
-    )
-  }
+  const next = STAGES[STAGES.indexOf(order.state) + 1]
   return (
     <ListRow
-      name={name}
-      detail={detail}
-      photoUrl={order.item?.photo_url ?? null}
-      amount={
+      name={order.name}
+      detail={joined(
         order.item
-          ? toBuyText({ ...order.item, amount: order.amount }, t, i18n.language)
-          : null
-      }
-      checked={update.isPending || open === 'received'}
-      tickLabel={t(
-        state === 'to_order' ? 'orders.tickOrdered' : 'orders.tickReceived',
-        { name },
+          ? amountOf({ ...order.item, amount: order.amount }, t, i18n.language)
+          : null,
+        order.note,
+        hostOf(order.url),
       )}
-      tickDisabled={!online || update.isPending}
-      onTick={() => {
-        if (state === 'ordered') setOpen('received')
-        else update.mutate({ orderId: order.id, data: { state: 'ordered' } })
-      }}
+      photoUrl={order.item?.photo_url ?? null}
+      end={
+        next && next !== 'to_order' ? (
+          <NextStage
+            name={order.name}
+            next={next}
+            pending={update.isPending}
+            error={update.error}
+            onMove={(done) =>
+              update.mutate(
+                { orderId: order.id, data: { state: next } },
+                { onSuccess: done },
+              )
+            }
+            onReceived={() => setOpen('received')}
+          />
+        ) : null
+      }
       onOpen={() => setOpen('form')}
-      removeLabel={t('orders.remove', { name })}
-      onRemove={() => setOpen('remove')}
     >
       {open === 'form' ? <OrderSheet order={order} onClose={close} /> : null}
-      {open === 'received' ? <Received order={order} onClose={close} /> : null}
-      {open === 'remove' ? <RemoveOrder order={order} onClose={close} /> : null}
+      {open === 'received' ? (
+        <ReceivedDialog order={order} onClose={close} />
+      ) : null}
     </ListRow>
-  )
-}
-
-function RemoveOrder({
-  order,
-  onClose,
-}: {
-  order: StorageOrderResponse
-  onClose: () => void
-}) {
-  const { t } = useTranslation('storage')
-  const refresh = useRefreshStorage()
-  const remove = useDeleteStorageOrder({
-    mutation: {
-      onSuccess: () => {
-        onClose()
-        return refresh()
-      },
-    },
-  })
-  return (
-    <ConfirmDialog
-      open
-      onOpenChange={onClose}
-      title={t('orders.deleteTitle', { name: order.name })}
-      text={t('orders.deleteText')}
-      confirm={t('item.delete')}
-      pending={remove.isPending}
-      error={remove.error}
-      onConfirm={() => remove.mutate({ orderId: order.id })}
-    />
-  )
-}
-
-/** It has come. What is about an item fills it up; anything else becomes a thing of the
- * storage, or is only an order that is done. */
-function Received({
-  order,
-  onClose,
-}: {
-  order: StorageOrderResponse
-  onClose: () => void
-}) {
-  const { t } = useTranslation()
-  const { t: s } = useTranslation('storage')
-  const refresh = useRefreshStorage()
-  const [toStock, setToStock] = useState(order.item !== null)
-  const receive = useReceiveStorageOrder({
-    mutation: {
-      onSuccess: () => {
-        onClose()
-        return refresh()
-      },
-    },
-  })
-  if (toStock) return <ItemForm order={order} onClose={onClose} />
-  return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent>
-        <DialogTitle>{s('orders.takeIn', { name: order.name })}</DialogTitle>
-        <DialogDescription>{s('orders.takeInText')}</DialogDescription>
-        {receive.error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(t, receive.error)}
-          </p>
-        ) : null}
-        <DialogFooter>
-          <Button disabled={receive.isPending} onClick={() => setToStock(true)}>
-            {s('orders.toStock')}
-          </Button>
-          <Button
-            variant="secondary"
-            pending={receive.isPending}
-            onClick={() => receive.mutate({ orderId: order.id, data: {} })}
-          >
-            {s('orders.onlyClose')}
-          </Button>
-          <DialogClose asChild>
-            <Button variant="ghost">{t('common.cancel')}</Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

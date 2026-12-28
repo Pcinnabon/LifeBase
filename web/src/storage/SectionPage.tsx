@@ -55,7 +55,8 @@ export function SectionPage({
   const overview = useGetStorageOverview().data
   const counts: Partial<Record<Tab, number>> = {
     shopping: overview?.to_buy,
-    orders: overview?.to_order,
+    // What waits for somebody to do something.
+    orders: overview && overview.to_order + overview.to_pick_up,
   }
   return (
     <Page

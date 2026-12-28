@@ -216,10 +216,14 @@ class StorageOrder(UUIDPrimaryKey, Timestamps, Base):
     # Where to order it.
     url: Mapped[str | None] = mapped_column(String(ORDER_URL_MAX_LENGTH))
     note: Mapped[str | None] = mapped_column(String(ORDER_NOTE_MAX_LENGTH))
-    # The day it should come.
-    due_on: Mapped[Date | None] = mapped_column(DateColumn)
     ordered_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # It waits somewhere to be picked up.
+    arrived_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     received_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # What it brought into the storage, to take that back with a mistaken "received".
+    movement_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_movements.id", ondelete="SET NULL"), index=True
+    )
 
 
 class Recipe(UUIDPrimaryKey, Timestamps, Base):

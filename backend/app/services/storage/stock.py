@@ -222,7 +222,11 @@ def list_states(
             StorageOrder.received_at.is_(None),
         )
         # What is on its way says more than what is only wanted.
-        .order_by(StorageOrder.ordered_at.is_(None), StorageOrder.due_on, StorageOrder.created_at)
+        .order_by(
+            StorageOrder.arrived_at.is_(None),
+            StorageOrder.ordered_at.is_(None),
+            StorageOrder.created_at,
+        )
     ):
         ordered = states.get(open_order.item_id) if open_order.item_id else None
         if ordered is not None and ordered.order is None:

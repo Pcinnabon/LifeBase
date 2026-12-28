@@ -351,6 +351,7 @@
     "state": {
       "to_order": "To order",
       "ordered": "On the way",
+      "ready": "To pick up",
       "received": "Received"
     },
     "stateLabel": "Where the order is",
@@ -360,29 +361,35 @@
     "open": "Open {{shop}}",
     "note": "Note",
     "noteHint": "Size, colour, order number or where to pick it up",
-    "dueLabel": "When it comes",
-    "due": "Expected {{day}}",
-    "late": "Was expected {{day}}",
-    "came": "Received {{day}}",
     "unsaved": "The order is not saved.",
     "deleteTitle": "Delete the order \"{{name}}\"?",
     "deleteText": "It disappears for everybody who keeps the storage with you. Things in the storage stay.",
     "takeIn": "Received: {{name}}",
-    "takeInText": "Put it into the storage as a product? Then I'll watch how much is left. If not, the order is simply closed.",
-    "toStock": "Add to the storage",
-    "onlyClose": "Just close the order",
+    "takeInText": "The order goes to the archive. What about the thing itself?",
     "added": "Added to the storage",
     "known": "It is in the storage already, left: {{left}}. Say how much has come.",
-    "tickOrdered": "\"{{name}}\" is ordered",
-    "tickReceived": "\"{{name}}\" has come",
-    "remove": "Delete the order \"{{name}}\"",
-    "item": "Product in the storage",
-    "itemHint": "Optional. When the order comes, I'll add it to what is left.",
-    "noItem": "There is no such product in the storage",
-    "wanted": "To order",
-    "dueItem": "On the way, expected {{day}}",
-    "lateItem": "On the way, was expected {{day}}",
-    "inList": "It is in Orders now"
+    "inList": "It is in Orders now",
+    "move": "{{name}}: {{stage}}",
+    "moveTitle": {
+      "ordered": "Is \"{{name}}\" on the way?",
+      "ready": "Can \"{{name}}\" be picked up?"
+    },
+    "moveText": {
+      "ordered": "It moves to \"On the way\". Until it is received, I won't offer it again.",
+      "ready": "It moves to \"To pick up\"."
+    },
+    "moveYes": {
+      "ordered": "Yes, on the way",
+      "ready": "Yes, to pick up"
+    },
+    "keep": "Keep among the products",
+    "keepKnown": "I'll add it to what is at home.",
+    "keepNew": "It appears among what is at home. When it runs out, it comes to Orders again.",
+    "dontKeep": "Don't keep",
+    "dontKeepText": "Only the record in the archive stays.",
+    "archive": "Archive of orders",
+    "archiveEmpty": "The archive is empty so far",
+    "formTitle": "Keep among the products"
   },
   "menu": {
     "add": "Add a dish",

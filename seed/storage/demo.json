@@ -62,6 +62,7 @@
   "to_buy": ["Батарейки"],
   "orders": [
     { "name": "Коврик в ванную", "url": "https://home.example.test/mat", "note": "50 на 80, серый" },
-    { "name": "Капсулы для посудомойки", "amount": 60, "state": "ordered", "due": 3 }
+    { "name": "Капсулы для посудомойки", "amount": 60, "state": "ordered" },
+    { "name": "Чехол для телефона", "state": "ready", "note": "Пункт выдачи у дома, код в приложении" }
   ]
 }

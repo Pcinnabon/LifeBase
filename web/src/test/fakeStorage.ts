@@ -361,11 +361,12 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
           probable(item) <= amount &&
           (by !== 'gone' || item.history.length > 0)
   }
-  /** What is on its way says more than what is only wanted. */
+  /** The one that is furthest on its way says the most. */
+  const STAGES = ['to_order', 'ordered', 'ready', 'received']
   const openOrder = (itemId: string) =>
     data.orders
       .filter((one) => one.item_id === itemId && one.state !== 'received')
-      .sort((a, b) => a.state.localeCompare(b.state))[0]
+      .sort((a, b) => STAGES.indexOf(b.state) - STAGES.indexOf(a.state))[0]
   const orderOf = ({ item_id: itemId, ...order }: FakeOrder) => {
     const item = itemOf(itemId)
     return {
@@ -594,6 +595,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         guessed: probable(item) !== (item.amount ?? 0),
         enough: item.enough || null,
         photo_url: item.photo_url,
+        order_url: item.order_url,
       })
     }
     for (const mark of data.marks) {
@@ -614,6 +616,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         guessed: false,
         enough: null,
         photo_url: null,
+        order_url: null,
       })
     }
     return lines.sort((a, b) => Number(a.checked) - Number(b.checked))
@@ -668,6 +671,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       to_order:
         shopping(true).length +
         data.orders.filter(({ state }) => state === 'to_order').length,
+      to_pick_up: data.orders.filter(({ state }) => state === 'ready').length,
       receipts: open.length,
       receipt_rows: open.reduce((sum, receipt) => sum + receipt.open, 0),
       members: data.members.length,
@@ -715,10 +719,11 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       .replace('/api/v1/storage/', '')
       .split('/')
     const words = (query.get('q') ?? '').toLowerCase()
-    const page = (rows: unknown[]) => {
+    const page = (rows: unknown[], more: object = {}) => {
       const limit = Number(query.get('limit') ?? 50)
       const offset = Number(query.get('offset') ?? 0)
       return json(200, {
+        ...more,
         total: rows.length,
         limit,
         offset,
@@ -976,12 +981,11 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       }
 
       case 'GET orders': {
-        const found = page(
-          data.orders
-            .filter(({ state }) => state === (query.get('state') ?? 'to_order'))
-            .map(orderOf),
+        const state = query.get('state') ?? 'to_order'
+        return page(
+          data.orders.filter((one) => one.state === state).map(orderOf),
+          { today: data.today },
         )
-        return found
       }
       case 'POST orders':
       case 'PATCH orders *': {
@@ -993,12 +997,16 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
           amount: null,
           url: null,
           note: null,
-          due_on: null,
           state: 'to_order',
           item_id: null,
           ...known,
           ...(sent as Partial<FakeOrder>),
           received_on: null,
+        }
+        if (known?.state === 'received' && order.state !== 'received') {
+          // A mistake: what it brought goes too.
+          const item = itemOf(order.item_id)
+          if (item?.unit) item.amount = (item.amount ?? 0) - (order.amount ?? 0)
         }
         if (!known) {
           order.item_id ??= named(order.name)?.id ?? null

@@ -83,5 +83,5 @@ Amounts are whole numbers in the unit of the item (pieces, grams, millilitres). 
 - `stock_aliases`: what the shops call an item, and how much one unit of a receipt is. A bar code is one of them: `gtin:` with 14 digits, or `shop:` with the first 7 of a code for weighed goods. `stock_skips`: what a member never puts into the storage; only that member sees it.
 - `storage_receipt_rows`: each row of the member's receipts: open, added or skipped.
 - `recipes`, `recipe_ingredients` (an item, an amount for all the portions, optional), `meals` (a recipe on a date for so many portions, when it was cooked).
-- `storage_orders`: a name, an item it may be about with the amount, a link, a note, the day it should come, when it was ordered and received.
+- `storage_orders`: a name, an item it may be about with the amount, a link, a note, when it was ordered, arrived and received (its stage), and the movement it brought into the storage.
 - `shopping_rows`: only the marks of the list and lines written by hand; the list itself is not stored.

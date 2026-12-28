@@ -34,9 +34,10 @@ def upgrade() -> None:
         sa.Column("amount", sa.Integer(), nullable=True),
         sa.Column("url", sa.String(length=2000), nullable=True),
         sa.Column("note", sa.String(length=500), nullable=True),
-        sa.Column("due_on", sa.Date(), nullable=True),
         sa.Column("ordered_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("arrived_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("received_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("movement_id", sa.Uuid(), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -52,6 +53,12 @@ def upgrade() -> None:
             name=op.f("fk_storage_orders_item_id_stock_items"),
             ondelete="SET NULL",
         ),
+        sa.ForeignKeyConstraint(
+            ["movement_id"],
+            ["stock_movements.id"],
+            name=op.f("fk_storage_orders_movement_id_stock_movements"),
+            ondelete="SET NULL",
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_storage_orders")),
     )
     op.create_index(
@@ -61,9 +68,13 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_index(op.f("ix_storage_orders_item_id"), "storage_orders", ["item_id"], unique=False)
+    op.create_index(
+        op.f("ix_storage_orders_movement_id"), "storage_orders", ["movement_id"], unique=False
+    )
 
 
 def downgrade() -> None:
+    op.drop_index(op.f("ix_storage_orders_movement_id"), table_name="storage_orders")
     op.drop_index(op.f("ix_storage_orders_item_id"), table_name="storage_orders")
     op.drop_index("ix_storage_orders_household_id_received_at", table_name="storage_orders")
     op.drop_table("storage_orders")

@@ -11,6 +11,7 @@ export const SHOPPING = `${OVERVIEW}/shopping`
 export const SHOP = `${SHOPPING}/shop`
 /** What is ordered somewhere and comes later. */
 export const ORDERS = `${OVERVIEW}/orders`
+export const ORDER_ARCHIVE = `${ORDERS}/archive`
 export const MENU = `${OVERVIEW}/menu`
 export const RECIPES = `${OVERVIEW}/recipes`
 export const ASSISTANT = `${RECIPES}/assistant`

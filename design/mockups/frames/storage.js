@@ -709,22 +709,36 @@ groupOf(27, "STO.buy", "", (p) => {
   p("error", stoTitle, () => retry("Проверьте подключение.|Check your connection.", "STO.buy"), "", nav);
 });
 
-// What is ordered instead of being fetched from a shop. The same list as "To buy": a quick
-// line, a box that moves a row on, the row that opens it and a cross that asks.
+// What is ordered instead of being fetched from a shop. The button of a row names its next
+// stage and asks before it moves on; the row opens the order, where any stage can be chosen.
+// What has come leaves for the archive.
 groupOf(27, "STO.orders", "", (p) => {
   const nav = stoPage(0, 3);
-  const order = ([name, detail, value = "", glyph = ""], done, { next = "STO.orders.ordered", open = "STO.orders.one" } = {}) =>
-    h("storage.buy", t(name), t(detail), t(value), done, next, t("Удалить заказ|Delete the order"), { open, ask: "STO.orders.remove", glyph });
-  const rinse = (to) => order(["Ополаскиватель для рта|Mouthwash", "Осталось 1 из 3 шт|1 of 3 pcs left", "2 шт|2 pcs", "Bath"], false, { open: "STO.orders.item", ...to });
-  const mat = (to) => order(["Коврик в ванную|Bath mat", "50 на 80, серый · home.example.test|50 by 80, grey · home.example.test"], false, to);
-  const filters = () => order(["Фильтры для воды|Water filters", "Ждём 17 июня · shop.example.test|Expected June 17 · shop.example.test"], false, { next: "STO.orders.come" });
+  const order = (name, detail, stage, next, { open = "STO.orders.one", glyph = "" } = {}) =>
+    h("storage.order", t(name), t(detail), alt(stage, next), { open, glyph });
+  const WAY = "В пути|On the way";
+  const PICK = "Надо забрать|To pick up";
+  const GOT = "Получено|Received";
+  const rinse = (stage = WAY, next = "STO.orders.toWay") =>
+    order(
+      "Ополаскиватель для рта|Mouthwash",
+      stage === WAY ? "2 шт по 500 мл · Осталось 1 из 3 шт|2 of 500 ml · 1 of 3 pcs left" : "2 шт по 500 мл · shop.example.test|2 of 500 ml · shop.example.test",
+      stage,
+      next,
+      { open: "STO.orders.item", glyph: "Bath" },
+    );
+  const mat = () => order("Коврик в ванную|Bath mat", "50 на 80, серый · home.example.test|50 by 80, grey · home.example.test", WAY, "STO.orders.toWay");
+  const filters = () => order("Фильтры для воды|Water filters", "shop.example.test", PICK, "STO.orders.toReady");
+  const chair = () => order("Офисный стул|Office chair", "Пункт выдачи у дома|The pick-up point near home", GOT, "STO.orders.come");
   const quick = (value = "") =>
     h("storage.quick", field("Что заказать|What to order", value), go("Добавить|Add", value ? "STO.orders.added" : "STO.orders.new"));
   const wanted = (...rows) => panel(heading("Нужно заказать|To order"), ...rows);
-  const way = (...rows) => panel(heading("В пути|On the way"), ...rows);
-  const got = () => panel(stoRow("Package", "Получено|Received", "", "4", "STO.orders.received"));
-  const all = () => panel(quick()) + wanted(rinse(), mat()) + way(filters()) + got();
-  const states = (on) => segments("Нужно заказать/В пути|To order/On the way", on);
+  const way = (...rows) => panel(heading(WAY), ...rows);
+  const ready = (...rows) => panel(heading(PICK), ...rows);
+  const archive = () => ghost("Архив заказов|Archive of orders", "STO.orders.archive");
+  const all = () => panel(quick()) + wanted(rinse(), mat()) + way(filters()) + ready(chair()) + archive();
+  const states = (on) =>
+    segments("Нужно заказать/В пути|To order/On the way", on < 2 ? on : -1) + segments("Надо забрать/Получено|To pick up/Received", on - 2);
   const form = (parent, title, name, ...content) =>
     sheet(
       parent,
@@ -733,55 +747,71 @@ groupOf(27, "STO.orders", "", (p) => {
       field("Что заказать|What to order", name),
       states(0),
       field("Ссылка|Link", name ? "home.example.test/mat" : ""),
-      field("Когда придёт|When it comes", ""),
-      field("Товар на складе|Product in the storage", ""),
-      hint("Необязательно. Когда заказ придёт, пополню его остаток.|Optional. When the order comes, I’ll add it to what is left."),
       field("Заметка|Note", name ? "50 на 80, серый|50 by 80, grey" : ""),
       hint("Размер, цвет, номер заказа или где забрать|Size, colour, order number or where to pick it up"),
     );
   p("", stoTitle, all, "", nav);
-  p("typing", stoTitle, () => panel(quick("Коврик в ванную|Bath mat")) + wanted(rinse()) + way(filters()) + got(), "", nav);
+  p("typing", stoTitle, () => panel(quick("Коврик в ванную|Bath mat")) + wanted(rinse()) + way(filters()) + ready(chair()) + archive(), "", nav);
   p("added", stoTitle, () =>
     form("STO.orders", "Заказ|Order", "Коврик в ванную|Bath mat", hint("Уже в списке. Можно заполнить данные или просто закрыть окно.|It is on the list already. Fill in what you like, or just close the window.")) +
     actions(go("Сохранить|Save", "STO.orders"), ghost("Закрыть|Close", "STO.orders")),
   );
   p("new", stoTitle, () => form("STO.orders", "Новый заказ|New order", "") + actions(inert("Сохранить|Save"), ghost("Отмена|Cancel", "STO.orders")));
   p("one", stoTitle, () => form("STO.orders", "Заказ|Order", "Коврик в ванную|Bath mat") + actions(go("Сохранить|Save", "STO.orders"), ghost("Отмена|Cancel", "STO.orders"), ghost("Удалить|Delete", "STO.orders.remove")));
-  // A thing that is always ordered: its own card, with the way to the shop.
+  // A thing that is always ordered: how much is asked too.
   p("item", stoTitle, () =>
-    over(
+    sheet(
       "STO.orders",
-      h(
-        "sheet",
-        t("Ополаскиватель для рта|Mouthwash"),
-        [
-          h("storage.left", t("500 мл|500 ml"), [t("Гигиена|Hygiene")]),
-          ghost("Открыть shop.example.test|Open shop.example.test", "STO.orders.item"),
-          stoRow("Package", "Заказать|To order", "Осталось 1 из 3 шт|1 of 3 pcs left", "2 шт по 500 мл|2 of 500 ml", ""),
-          segments("Пополнить/Списать/Остаток|Add/Use/Left", 1),
-          field("Сколько, мл|How much, ml", "500"),
-          go("Записать|Record", "STO.item.saved"),
-          task("Достаточно дома: 3 шт|Enough at home: 3 pcs", "По 500 мл. В «Заказы», когда останется 1 шт.|Of 500 ml each. In Orders when 1 pc is left.", "STO.minimum", "Package"),
-        ].join(""),
-        t("Закрыть|Close"),
-        ["Settings", t("Изменить|Edit"), "STO.item.edit"],
-      ),
+      "Заказ|Order",
+      field("Что заказать|What to order", "Ополаскиватель для рта|Mouthwash"),
+      states(0),
+      field("Ссылка|Link", "shop.example.test/rinse"),
+      ghost("Открыть shop.example.test|Open shop.example.test", "STO.orders.item"),
+      pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "500")),
+      field("Заметка|Note", ""),
+      actions(go("Сохранить|Save", "STO.orders"), ghost("Отмена|Cancel", "STO.orders"), ghost("Убрать|Remove", "STO.orders.remove")),
     ),
   );
-  p("ordered", stoTitle, () => panel(quick()) + wanted(mat()) + way(rinse({ next: "STO.orders.fill" }), filters()) + got(), "", nav);
-  p("come", stoTitle, () =>
+  p("toWay", stoTitle, () =>
     ask(
       "STO.orders",
-      "Получено: Фильтры для воды|Received: Water filters",
-      "Добавить это на склад как товар? Тогда буду следить за остатком. Если не нужно, заказ просто закроется.|Put it into the storage as a product? Then I’ll watch how much is left. If not, the order is simply closed.",
-      go("Добавить на склад|Add to the storage", "STO.orders.toStock") + alt("Просто закрыть заказ|Just close the order", "STO.orders.received"),
+      "«Ополаскиватель для рта» уже в пути?|Is “Mouthwash” on the way?",
+      "Перенесу в «В пути». Пока заказ не получен, предлагать это снова не буду.|It moves to “On the way”. Until it is received, I won’t offer it again.",
+      go("Да, в пути|Yes, on the way", "STO.orders.ordered"),
       ghost("Отмена|Cancel", "STO.orders"),
     ),
+  );
+  p("ordered", stoTitle, () => panel(quick()) + wanted(mat()) + way(rinse(PICK, "STO.orders.toReady"), filters()) + ready(chair()) + archive(), "", nav);
+  p("toReady", stoTitle, () =>
+    ask(
+      "STO.orders.ordered",
+      "«Ополаскиватель для рта» уже можно забрать?|Can “Mouthwash” be picked up?",
+      "Перенесу в «Надо забрать».|It moves to “To pick up”.",
+      go("Да, надо забрать|Yes, to pick up", "STO.orders.ready"),
+      ghost("Отмена|Cancel", "STO.orders.ordered"),
+    ),
+  );
+  p("ready", stoTitle, () => panel(quick()) + wanted(mat()) + way(filters()) + ready(rinse(GOT, "STO.orders.rinseCome"), chair()) + archive(), "", nav);
+  // The order goes to the archive either way; the thing itself is kept or not.
+  const come = (parent, name, text, to) =>
+    ask(
+      parent,
+      name,
+      "Заказ уйдёт в архив. Что сделать с самой вещью?|The order goes to the archive. What about the thing itself?",
+      stoRow("Package", "Сохранить в товарах|Keep among the products", text, "", to) +
+        stoRow("Archive", "Не сохранять|Don’t keep", "Останется только запись в архиве.|Only the record in the archive stays.", "", "STO.orders.archive"),
+      ghost("Отмена|Cancel", parent),
+    );
+  p("come", stoTitle, () =>
+    come("STO.orders", "Получено: Офисный стул|Received: Office chair", "Появится в «Запасах». Когда закончится, снова попадёт в «Заказы».|It appears among what is at home. When it runs out, it comes to Orders again.", "STO.orders.toStock"),
+  );
+  p("rinseCome", stoTitle, () =>
+    come("STO.orders.ready", "Получено: Ополаскиватель для рта|Received: Mouthwash", "Пополню остаток в «Запасах».|I’ll add it to what is at home.", "STO.orders.fill"),
   );
   p("toStock", stoTitle, () =>
     sheet(
       "STO.orders",
-      "Добавить на склад|Add to the storage",
+      "Сохранить в товарах|Keep among the products",
       field("Название|Name", "Фильтры для воды|Water filters"),
       pickTitle("Как считать|How to count"),
       segments(HOW, 0),
@@ -797,8 +827,8 @@ groupOf(27, "STO.orders", "", (p) => {
   );
   p("fill", stoTitle, () =>
     sheet(
-      "STO.orders.ordered",
-      "Добавить на склад|Add to the storage",
+      "STO.orders.ready",
+      "Сохранить в товарах|Keep among the products",
       field("Название|Name", "Ополаскиватель для рта|Mouthwash"),
       hint("Уже есть на складе, осталось: 500 мл. Скажите, сколько пришло.|It is in the storage already, left: 500 ml. Say how much has come."),
       pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "500")),
@@ -806,16 +836,12 @@ groupOf(27, "STO.orders", "", (p) => {
       ghost("Отмена|Cancel", "STO.orders"),
     ),
   );
-  p("received", stoTitle, () =>
-    toast("Добавлено на склад|Added to the storage") +
-    panel(quick()) +
-    wanted(mat()) +
+  p("received", stoTitle, () => toast("Добавлено на склад|Added to the storage") + panel(quick()) + wanted(mat()) + way(filters()) + archive(), "", nav);
+  p("archive", "Архив заказов|Archive of orders", () =>
     panel(
-      stoRow("Package", "Получено|Received", "", "5", "STO.orders"),
-      stoRow("Package", "Фильтры для воды|Water filters", "Получено 14 июня · shop.example.test|Received June 14 · shop.example.test", "", "STO.orders.one"),
+      stoRow("Package", "Офисный стул|Office chair", "14 июня · Пункт выдачи у дома|June 14 · The pick-up point near home", "", "STO.orders.one"),
+      stoRow("Package", "Ополаскиватель для рта|Mouthwash", "14 июня · shop.example.test|June 14 · shop.example.test", "", "STO.orders.one"),
     ),
-    "",
-    nav,
   );
   p("remove", stoTitle, () =>
     confirmAction(

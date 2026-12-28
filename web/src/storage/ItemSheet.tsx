@@ -38,7 +38,6 @@ import { BuySheet } from './BuySheet'
 import { useCategories } from './categories'
 import { ItemForm, Levels } from './ItemForm'
 import { ItemPhoto } from './ItemPhoto'
-import { onOrderText } from './orders'
 import { PackageFields } from './PackageFields'
 import { ShopLink } from './ShopLink'
 import { reasonText, toBuyText } from './shoppingLines'
@@ -164,7 +163,7 @@ function Card({
   const buy = line ? toBuyText(line, s, language) : null
   const day = (date: string) => pastDayText(date, today, language)
   const facts = [
-    item.order ? onOrderText(item.order, today, s, language) : null,
+    item.order ? s(`orders.state.${item.order.state}`) : null,
     packagesText(item, s, language),
     item.at_home && days !== null
       ? days > 0

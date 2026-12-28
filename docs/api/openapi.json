@@ -13488,7 +13488,7 @@
           "storage"
         ],
         "summary": "List My Orders",
-        "description": "What to order, what is on its way (the nearest day first) or what has come (the\nlatest first).",
+        "description": "The orders of one stage: the oldest first, what has come the latest first.",
         "operationId": "list_storage_orders",
         "security": [
           {
@@ -13694,7 +13694,7 @@
           "storage"
         ],
         "summary": "Update My Order",
-        "description": "Change an order or move it on. What has come gets into the storage only by\n`/orders/{id}/receive`.",
+        "description": "Change an order or move it on. What has come gets into the storage only by\n`/orders/{id}/receive`; taken back from \"received\", it leaves the storage again.",
         "operationId": "update_storage_order",
         "security": [
           {
@@ -23606,6 +23606,7 @@
         "enum": [
           "to_order",
           "ordered",
+          "ready",
           "received"
         ],
         "title": "OrderState"
@@ -26369,6 +26370,18 @@
               }
             ],
             "title": "Photo Url"
+          },
+          "order_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Url",
+            "description": "Where it is usually ordered."
           }
         },
         "type": "object",
@@ -26387,7 +26400,8 @@
           "left",
           "guessed",
           "enough",
-          "photo_url"
+          "photo_url",
+          "order_url"
         ],
         "title": "ShoppingLineResponse"
       },
@@ -27848,25 +27862,12 @@
           },
           "state": {
             "$ref": "#/components/schemas/OrderState"
-          },
-          "due_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due On"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "state",
-          "due_on"
+          "state"
         ],
         "title": "StockOnOrder",
         "description": "An open order of an item."
@@ -28178,18 +28179,6 @@
             ],
             "title": "Note"
           },
-          "due_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due On"
-          },
           "state": {
             "$ref": "#/components/schemas/OrderState",
             "default": "to_order"
@@ -28400,19 +28389,6 @@
             ],
             "title": "Note"
           },
-          "due_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due On",
-            "description": "The day it should come."
-          },
           "state": {
             "$ref": "#/components/schemas/OrderState"
           },
@@ -28438,7 +28414,6 @@
           "amount",
           "url",
           "note",
-          "due_on",
           "state",
           "received_on"
         ],
@@ -28508,18 +28483,6 @@
               }
             ],
             "title": "Note"
-          },
-          "due_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due On"
           },
           "state": {
             "anyOf": [
@@ -28591,6 +28554,11 @@
             "title": "To Order",
             "description": "What runs out and is ordered, and the orders to make."
           },
+          "to_pick_up": {
+            "type": "integer",
+            "title": "To Pick Up",
+            "description": "Orders that wait to be picked up."
+          },
           "receipts": {
             "type": "integer",
             "title": "Receipts",
@@ -28619,6 +28587,7 @@
           "doubtful",
           "to_buy",
           "to_order",
+          "to_pick_up",
           "receipts",
           "receipt_rows",
           "members",

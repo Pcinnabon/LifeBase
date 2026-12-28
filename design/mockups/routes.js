@@ -106,7 +106,6 @@ const graph = {
   "STO.new": "STO.overview Сохранить",
   "STO.minimum": "STO.item Сохранить",
   "STO.buy": "STO.shop Режим покупки|STO.item Открыть товар|EXP.add Добавить чек|STO.menu Список пуст, открыть меню",
-  "STO.orders": "STO.item Открыть товар",
   "STO.shop": "STO.buy Вернуться к списку|EXP.add Добавить чек",
   "STO.scan": "STO.overview Добавить|EXP.add Это QR-код чека",
   "STO.receipts": "STO.overview Всё верно|EXP.add Добавить чек",

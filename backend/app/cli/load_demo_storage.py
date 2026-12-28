@@ -94,9 +94,8 @@ def fill(session: Session, user: User, data: dict[str, Any], today: date) -> tup
             amount=one.get("amount"),
             url=one.get("url") or (known.order_url if known else None),
             note=one.get("note"),
-            due_on=today + timedelta(days=one["due"]) if "due" in one else None,
         )
-        orders.set_state(order, orders.OrderState(one.get("state", "to_order")))
+        orders.set_state(session, order, orders.OrderState(one.get("state", "to_order")))
         session.add(order)
     receipts.take_recent(session, user, today, 7)
     session.flush()

@@ -343,7 +343,7 @@ export function ItemForm({
               : line
                 ? 'shopping.about'
                 : order
-                  ? 'orders.toStock'
+                  ? 'orders.formTitle'
                   : toBuy
                     ? 'shopping.add'
                     : 'item.add',

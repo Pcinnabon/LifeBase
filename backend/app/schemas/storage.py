@@ -103,7 +103,6 @@ class StockOnOrder(BaseModel):
 
     id: uuid.UUID
     state: OrderState
-    due_on: Date | None
 
 
 class StockItemResponse(BaseModel):
@@ -374,6 +373,7 @@ class ShoppingLineResponse(BaseModel):
     guessed: bool = Field(description="`left` is counted by the usual speed.")
     enough: int | None = Field(description="As much as the household wants to have.")
     photo_url: str | None
+    order_url: str | None = Field(description="Where it is usually ordered.")
 
 
 class ShoppingList(BaseModel):
@@ -444,7 +444,6 @@ class StorageOrderResponse(BaseModel):
     amount: int | None = Field(description="How much of the item, in its unit.")
     url: str | None = Field(description="Where to order it.")
     note: str | None
-    due_on: Date | None = Field(description="The day it should come.")
     state: OrderState
     received_on: Date | None = Field(description="By the member's calendar.")
 
@@ -462,7 +461,6 @@ class StorageOrderCreate(Strict):
     amount: PositiveAmount | None = None
     url: OrderUrl | None = None
     note: OrderNote | None = None
-    due_on: Date | None = None
     state: OrderState = OrderState.TO_ORDER
 
 
@@ -474,7 +472,6 @@ class StorageOrderUpdate(Strict):
     amount: PositiveAmount | None = None
     url: OrderUrl | None = None
     note: OrderNote | None = None
-    due_on: Date | None = None
     state: OrderState | None = None
 
 
@@ -661,6 +658,7 @@ class StorageOverview(BaseModel):
     )
     to_buy: int
     to_order: int = Field(description="What runs out and is ordered, and the orders to make.")
+    to_pick_up: int = Field(description="Orders that wait to be picked up.")
     receipts: int = Field(description="The member's receipts with open rows.")
     receipt_rows: int
     members: int

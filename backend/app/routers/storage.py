@@ -225,7 +225,8 @@ def get_my_storage(user: CurrentUser, household: Mine, db: Db) -> StorageOvervie
         doubtful=[_shown(one) for one in doubtful[:MAX_QUESTIONS]],
         to_buy=sum(1 for one in shopping.list_shopping(db, household, today) if not one.checked),
         to_order=len(shopping.list_shopping(db, household, today, by_order=True))
-        + orders.count_to_order(db, household),
+        + orders.count_orders(db, household, OrderState.TO_ORDER),
+        to_pick_up=orders.count_orders(db, household, OrderState.READY),
         receipts=receipts_open,
         receipt_rows=rows_open,
         members=len(households.members_of(db, household.id)),
@@ -253,10 +254,7 @@ def _shown(state: ItemState) -> StockItemResponse:
         photo_url=photos.photo_url(item.photo_token),
         by_order=item.by_order,
         order_url=item.order_url,
-        order=state.order
-        and StockOnOrder(
-            id=state.order.id, state=orders.state_of(state.order), due_on=state.order.due_on
-        ),
+        order=state.order and StockOnOrder(id=state.order.id, state=orders.state_of(state.order)),
         pack=item.pack,
         shelf_days=item.shelf_days,
         at_home=state.at_home,
@@ -1065,6 +1063,7 @@ def _shopping(
                 guessed=line.state is not None and line.state.probable != line.state.amount,
                 enough=(line.item.enough or None) if line.item else None,
                 photo_url=photos.photo_url(line.item.photo_token) if line.item else None,
+                order_url=line.item.order_url if line.item else None,
             )
             for line in shopping.list_shopping(db, household, today, by_order=by_order)
         ],
@@ -1176,7 +1175,6 @@ def _orders(db: Session, user: User, found: list[StorageOrder]) -> list[StorageO
             amount=order.amount if item else None,
             url=order.url,
             note=order.note,
-            due_on=order.due_on,
             state=orders.state_of(order),
             received_on=local_date(user, order.received_at) if order.received_at else None,
         )
@@ -1203,8 +1201,7 @@ def list_my_orders(
     db: Db,
     state: Annotated[OrderState, Query()] = OrderState.TO_ORDER,
 ) -> StorageOrderPage:
-    """What to order, what is on its way (the nearest day first) or what has come (the
-    latest first)."""
+    """The orders of one stage: the oldest first, what has come the latest first."""
     items, total = orders.list_orders(db, household, state, page.limit, page.offset)
     return StorageOrderPage(
         today=user_today(user),
@@ -1248,9 +1245,8 @@ def create_my_order(
         amount=amount,
         url=body.url or (item.order_url if item else None),
         note=body.note or None,
-        due_on=body.due_on,
     )
-    orders.set_state(order, body.state)
+    orders.set_state(db, order, body.state)
     db.add(order)
     db.commit()
     return _orders(db, user, [order])[0]
@@ -1266,7 +1262,7 @@ def update_my_order(
     body: StorageOrderUpdate, order: MyOrder, user: CurrentUser, household: Mine, db: Db
 ) -> StorageOrderResponse:
     """Change an order or move it on. What has come gets into the storage only by
-    `/orders/{id}/receive`."""
+    `/orders/{id}/receive`; taken back from "received", it leaves the storage again."""
     if body.name is not None:
         order.name = body.name
     if "item_id" in body.model_fields_set:
@@ -1277,10 +1273,8 @@ def update_my_order(
         order.url = body.url
     if "note" in body.model_fields_set:
         order.note = body.note or None
-    if "due_on" in body.model_fields_set:
-        order.due_on = body.due_on
     if body.state is not None:
-        orders.set_state(order, body.state)
+        orders.set_state(db, order, body.state)
     db.commit()
     return _orders(db, user, [order])[0]
 
@@ -1301,12 +1295,14 @@ def receive_my_order(
             item = _item(db, household, body.item_id)
             if item.unit is not None and body.amount is None:
                 raise ApiError(422, ErrorCode.STORAGE_AMOUNT_INVALID)
-            stock.bring(
+            movement = stock.bring(
                 db, user, item, body.amount, MovementReason.SHOPPING, pack=body.pack or item.pack
             )
+            db.flush()
+            order.movement_id = movement.id
             order.item_id, order.amount = item.id, body.amount
             item.order_url = item.order_url or order.url
-        orders.set_state(order, OrderState.RECEIVED)
+        orders.set_state(db, order, OrderState.RECEIVED)
     db.commit()
     return _orders(db, user, [order])[0]
 

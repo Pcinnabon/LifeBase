@@ -1315,12 +1315,16 @@ def test_an_order_goes_from_a_wish_to_what_has_come(home: Home, monkeypatch: Any
     body = {"name": "Filters", "url": "https://shop.example.test/f?id=1", "note": " For the jug "}
     filters = home.call("POST", "orders", 201, json=body)
     assert (filters["state"], filters["note"]) == ("to_order", "For the jug")
-    lamp = home.call("POST", "orders", 201, json={"name": "Lamp", "due_on": "2026-12-30"})
-    # The one with a day comes first.
-    assert [one["name"] for one in home.get("orders")["items"]] == ["Lamp", "Filters"]
+    lamp = home.call("POST", "orders", 201, json={"name": "Lamp"})
+    assert [one["name"] for one in home.get("orders")["items"]] == ["Filters", "Lamp"]
     way = home.call("PATCH", f"orders/{filters['id']}", json={"state": "ordered"})
     assert (way["state"], way["url"]) == ("ordered", body["url"])
     assert [one["name"] for one in home.get("orders", state="ordered")["items"]] == ["Filters"]
+    # It waits to be picked up, which is something to do.
+    ready = home.call("PATCH", f"orders/{filters['id']}", json={"state": "ready"})
+    assert (ready["state"], home.get("overview")["to_pick_up"]) == ("ready", 1)
+    assert home.get("orders", state="ordered")["total"] == 0
+    assert [one["name"] for one in home.get("orders", state="ready")["items"]] == ["Filters"]
     came = home.call("PATCH", f"orders/{filters['id']}", json={"state": "received"})
     assert came["received_on"] is not None
     # It is not at home as an item until somebody says so.
@@ -1371,9 +1375,8 @@ def test_what_is_ordered_runs_out_into_the_orders(home: Home) -> None:
     assert (order["item"]["name"], order["url"]) == ("Mouthwash", rinse["order_url"])
     # Ordered once, it is not offered again.
     assert (lines(), home.get("overview")["to_order"]) == ([], 0)
-    home.call("PATCH", f"orders/{order['id']}", json={"due_on": "2026-12-30"})
     shown = home.get(f"items/{rinse['id']}")["order"]
-    assert shown == {"id": order["id"], "state": "ordered", "due_on": "2026-12-30"}
+    assert shown == {"id": order["id"], "state": "ordered"}
     # Somebody goes to a shop for it all the same.
     home.call("POST", "shopping", json={"item_id": rinse["id"]})
     assert list(home.shopping()) == ["Mouthwash"]
@@ -1386,6 +1389,12 @@ def test_what_is_ordered_runs_out_into_the_orders(home: Home) -> None:
         assert home.call("POST", path, json=body)["state"] == "received"
     details = home.get(f"items/{rinse['id']}")
     assert (details["amount"], details["order"], lines()) == (1500, None, [])
+    # A mistake: what it brought is gone again, and comes in once more with the next try.
+    home.call("PATCH", f"orders/{order['id']}", json={"state": "ready"})
+    details = home.get(f"items/{rinse['id']}")
+    assert (details["amount"], details["order"]["state"]) == (500, "ready")
+    home.call("POST", path, json=body)
+    assert home.get(f"items/{rinse['id']}")["amount"] == 1500
 
 
 def test_an_order_may_become_an_item(home: Home, other: Home) -> None:

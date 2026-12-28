@@ -1,49 +1,34 @@
-import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
-import { useOnline } from '@/pwa/online'
 import type { ToBuy } from './shoppingLines'
 
-/** A row of what to buy or to order. Only its box ticks it off: the row itself opens all
- * about the thing, and the cross asks first (in a window given as `children`). */
+/** A row of what to buy or to order. The row itself only opens all about the thing; what
+ * happens to it is up to the controls at its ends. */
 export function ListRow({
   name,
   detail,
   photoUrl,
   amount,
-  checked,
-  tickLabel,
-  tickDisabled,
-  onTick,
+  done = false,
+  start,
+  end,
   onOpen,
-  removeLabel,
-  onRemove,
   children,
 }: {
   name: string
   detail: ReactNode
   photoUrl: string | null
-  amount: ToBuy | null
-  checked: boolean
-  tickLabel: string
-  tickDisabled?: boolean
-  onTick: (checked: boolean) => void
+  amount?: ToBuy | null
+  done?: boolean
+  start?: ReactNode
+  end: ReactNode
   onOpen: () => void
-  removeLabel: string
-  onRemove: () => void
+  /** The windows it opens. */
   children?: ReactNode
 }) {
-  const online = useOnline()
   return (
     <div className="flex min-h-15 items-center gap-4 py-2">
-      <Checkbox
-        checked={checked}
-        disabled={tickDisabled}
-        aria-label={tickLabel}
-        onCheckedChange={(value) => onTick(value === true)}
-      />
+      {start}
       <button
         type="button"
         aria-haspopup="dialog"
@@ -61,7 +46,7 @@ export function ListRow({
           <span
             className={cn(
               'font-medium',
-              checked && 'text-muted-foreground line-through',
+              done && 'text-muted-foreground line-through',
             )}
           >
             {name}
@@ -83,17 +68,7 @@ export function ListRow({
           </span>
         ) : null}
       </button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="-mr-2 shrink-0"
-        disabled={!online}
-        aria-haspopup="dialog"
-        aria-label={removeLabel}
-        onClick={onRemove}
-      >
-        <X />
-      </Button>
+      {end}
       {children}
     </div>
   )

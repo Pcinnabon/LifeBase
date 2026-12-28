@@ -4,7 +4,7 @@ import { RowButton } from '@/components/Block'
 import { cn } from '@/lib/utils'
 import { pastDayText } from '@/workouts/format'
 import { leftText, packagesText } from './amounts'
-import { onOrderText } from './orders'
+import { isOrdered } from './orders'
 
 /** An item with what is left of it; a tap opens its card. Without the icon of its category,
  * which would repeat in every row under the category's name. */
@@ -30,7 +30,7 @@ export function ItemRow({
     detail = days > 0 ? t('sheet.lasts', { count: days }) : t('sheet.lastsOut')
   }
   const packages = packagesText(item, t, language)
-  const order = item.order ? onOrderText(item.order, today, t, language) : null
+  const order = item.order ? t(`orders.state.${item.order.state}`) : null
   return (
     <RowButton
       title={item.name}
@@ -50,7 +50,7 @@ export function ItemRow({
           className={cn(
             'text-base font-semibold text-foreground',
             // What is on its way needs nothing any more.
-            item.low && item.order?.state !== 'ordered' && 'text-destructive',
+            item.low && !isOrdered(item.order) && 'text-destructive',
           )}
         >
           {leftText(item, t, language)}

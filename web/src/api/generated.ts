@@ -2056,6 +2056,7 @@ export type OrderState = (typeof OrderState)[keyof typeof OrderState]
 export const OrderState = {
   to_order: 'to_order',
   ordered: 'ordered',
+  ready: 'ready',
   received: 'received',
 } as const
 
@@ -2895,6 +2896,8 @@ export interface ShoppingLineResponse {
   /** As much as the household wants to have. */
   enough: number | null
   photo_url: string | null
+  /** Where it is usually ordered. */
+  order_url: string | null
 }
 
 export interface ShoppingList {
@@ -2998,7 +3001,6 @@ export interface StockPackages {
 export interface StockOnOrder {
   id: string
   state: OrderState
-  due_on: string | null
 }
 
 export interface StockItemResponse {
@@ -3296,7 +3298,6 @@ export interface StorageOrderCreate {
   amount?: number | null
   url?: string | null
   note?: string | null
-  due_on?: string | null
   state?: OrderState
 }
 
@@ -3321,8 +3322,6 @@ export interface StorageOrderResponse {
   /** Where to order it. */
   url: string | null
   note: string | null
-  /** The day it should come. */
-  due_on: string | null
   state: OrderState
   /** By the member's calendar. */
   received_on: string | null
@@ -3356,7 +3355,6 @@ export interface StorageOrderUpdate {
   amount?: number | null
   url?: string | null
   note?: string | null
-  due_on?: string | null
   state?: OrderState | null
 }
 
@@ -3377,6 +3375,8 @@ export interface StorageOverview {
   to_buy: number
   /** What runs out and is ordered, and the orders to make. */
   to_order: number
+  /** Orders that wait to be picked up. */
+  to_pick_up: number
   /** The member's receipts with open rows. */
   receipts: number
   receipt_rows: number
@@ -25072,8 +25072,7 @@ export const getListStorageOrdersUrl = (params?: ListStorageOrdersParams) => {
 }
 
 /**
- * What to order, what is on its way (the nearest day first) or what has come (the
- * latest first).
+ * The orders of one stage: the oldest first, what has come the latest first.
  * @summary List My Orders
  */
 export const listStorageOrders = async (
@@ -25144,8 +25143,7 @@ export type ListStorageOrdersQueryResult = NonNullable<
 export type ListStorageOrdersQueryError = ErrorType<ErrorResponse>
 
 /**
- * What to order, what is on its way (the nearest day first) or what has come (the
- * latest first).
+ * The orders of one stage: the oldest first, what has come the latest first.
  * @summary List My Orders
  */
 export function useListStorageOrders<
@@ -25180,8 +25178,7 @@ export function useListStorageOrders<
   >
 }
 /**
- * What to order, what is on its way (the nearest day first) or what has come (the
- * latest first).
+ * The orders of one stage: the oldest first, what has come the latest first.
  * @summary List My Orders
  */
 export function useListStorageOrders<
@@ -25216,8 +25213,7 @@ export function useListStorageOrders<
   >
 }
 /**
- * What to order, what is on its way (the nearest day first) or what has come (the
- * latest first).
+ * The orders of one stage: the oldest first, what has come the latest first.
  * @summary List My Orders
  */
 export function useListStorageOrders<
@@ -25244,8 +25240,7 @@ export function useListStorageOrders<
   >
 }
 /**
- * What to order, what is on its way (the nearest day first) or what has come (the
- * latest first).
+ * The orders of one stage: the oldest first, what has come the latest first.
  * @summary List My Orders
  */
 export function useListStorageOrders<
@@ -25391,7 +25386,7 @@ export const getUpdateStorageOrderUrl = (orderId: string) => {
 
 /**
  * Change an order or move it on. What has come gets into the storage only by
- * `/orders/{id}/receive`.
+ * `/orders/{id}/receive`; taken back from "received", it leaves the storage again.
  * @summary Update My Order
  */
 export const updateStorageOrder = async (
@@ -25463,7 +25458,7 @@ export type UpdateStorageOrderMutationVariables = {
 
 /**
  * Change an order or move it on. What has come gets into the storage only by
- * `/orders/{id}/receive`.
+ * `/orders/{id}/receive`; taken back from "received", it leaves the storage again.
  * @summary Update My Order
  */
 export const useUpdateStorageOrder = <

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ShoppingCart } from 'lucide-react'
+import { ShoppingCart, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -13,10 +13,12 @@ import { PageLoading } from '@/components/PageLoading'
 import { sameName } from '@/components/names'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { DoneArt } from '@/illustrations/DoneArt'
 import { openedFrom } from '@/layout/goBack'
 import { MENU, SHOP } from './addresses'
 import { CartActions } from './CartActions'
+import { useOnline } from '@/pwa/online'
 import { ItemForm } from './ItemForm'
 import { ItemSheet } from './ItemSheet'
 import { ListRow } from './ListRow'
@@ -170,6 +172,7 @@ function List({
 function Line({ line, today }: { line: ShoppingLineResponse; today: string }) {
   const { t, i18n } = useTranslation('storage')
   const queryClient = useQueryClient()
+  const online = useOnline()
   const [open, setOpen] = useState<'card' | 'remove' | null>(null)
   const close = () => setOpen(null)
   return (
@@ -178,12 +181,30 @@ function Line({ line, today }: { line: ShoppingLineResponse; today: string }) {
       detail={reasonText(line, today, t, i18n.language)}
       photoUrl={line.photo_url}
       amount={toBuyText(line, t, i18n.language)}
-      checked={line.checked}
-      tickLabel={t('shopping.inCart', { name: line.name })}
-      onTick={(checked) => tick(queryClient, line, checked)}
+      done={line.checked}
+      start={
+        <Checkbox
+          checked={line.checked}
+          aria-label={t('shopping.inCart', { name: line.name })}
+          onCheckedChange={(checked) =>
+            tick(queryClient, line, checked === true)
+          }
+        />
+      }
+      end={
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-mr-2 shrink-0"
+          disabled={!online}
+          aria-haspopup="dialog"
+          aria-label={t('shopping.remove', { name: line.name })}
+          onClick={() => setOpen('remove')}
+        >
+          <X />
+        </Button>
+      }
       onOpen={() => setOpen('card')}
-      removeLabel={t('shopping.remove', { name: line.name })}
-      onRemove={() => setOpen('remove')}
     >
       {open !== 'card' ? null : line.item_id ? (
         <ItemSheet

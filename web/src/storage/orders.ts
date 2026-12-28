@@ -1,6 +1,4 @@
-import type { TFunction } from 'i18next'
 import type { StockOnOrder } from '@/api/generated'
-import { pastDayText } from '@/workouts/format'
 
 /** The address of a shop as people type or paste it; null when it is not one. */
 export function linkOf(text: string): string | null {
@@ -16,16 +14,9 @@ export function linkOf(text: string): string | null {
 export const hostOf = (url: string | null): string | null =>
   url && URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '') : null
 
-/** "On the way, expected January 3". */
-export function onOrderText(
-  { state, due_on: due }: StockOnOrder,
-  today: string,
-  t: TFunction<'storage'>,
-  language: string,
-): string {
-  if (state === 'to_order') return t('orders.wanted')
-  if (!due) return t('orders.state.ordered')
-  return t(due < today ? 'orders.lateItem' : 'orders.dueItem', {
-    day: pastDayText(due, today, language),
-  })
-}
+/** The way of an order. What has come leaves the page for the archive. */
+export const STAGES = ['to_order', 'ordered', 'ready', 'received'] as const
+
+/** What is on its way needs nothing any more. */
+export const isOrdered = (order: StockOnOrder | null) =>
+  order !== null && order.state !== 'to_order'

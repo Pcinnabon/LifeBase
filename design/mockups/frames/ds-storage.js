@@ -135,6 +135,28 @@
         ? '<button class="st-photo" aria-label="' + label + '"' + to(next) + ">" + art[glyph] + "</button>"
         : '<span class="st-photo">' + art[glyph] + "</span>"
       : "";
+  // The row opens the order; the button names the next stage and asks before it moves.
+  add(
+    "storage.order",
+    "Строка заказа со следующим этапом",
+    (
+      name = "Коврик в ванную",
+      detail = "50 на 80, серый",
+      button = DS.button("stage", "В пути", "soft"),
+      { open = "", glyph = "" } = {},
+    ) =>
+      '<div class="ex-read st-buy st-order storage"><button class="ex-open"' +
+      to(open) +
+      ">" +
+      photo(glyph) +
+      "<span><u>" +
+      name +
+      "</u>" +
+      small(detail) +
+      "</span></button>" +
+      button +
+      "</div>",
+  );
   // Only the box ticks a row off. The row opens the item, the cross asks first.
   add(
     "storage.buy",

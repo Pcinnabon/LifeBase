@@ -7,16 +7,18 @@ import { useRefreshStorage } from './useRefreshStorage'
 export function RemoveLine({
   line,
   onClose,
+  onRemoved = onClose,
 }: {
   line: ShoppingLineResponse
   onClose: () => void
+  onRemoved?: () => void
 }) {
   const { t } = useTranslation('storage')
   const refresh = useRefreshStorage()
   const remove = useMarkShoppingRow({
     mutation: {
       onSuccess: () => {
-        onClose()
+        onRemoved()
         return refresh()
       },
     },
