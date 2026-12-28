@@ -526,7 +526,8 @@
   font-size: 15px;
 }
 /* The button of a row is lower than a button of a page. */
-.jr-member .soft {
+.jr-member .soft,
+.jr-member .primary {
   width: auto;
   flex: none;
   height: 40px;

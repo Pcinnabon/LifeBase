@@ -177,7 +177,7 @@ groupOf(18, "SHARE.invite", "SHARE.list", (p) => {
     panel(
       heading("Знакомые|People you know"),
       note(
-        "С кем у вас общие списки или кто пришёл в LifeBase по вашему приглашению.|You share a list with them, or they joined LifeBase by your invitation.",
+        "Ваши друзья, люди из общих списков и те, кто пришёл в LifeBase по вашему приглашению.|Your friends, people from shared lists and those who joined LifeBase by your invitation.",
       ),
       sent
         ? waiting("Лев|Leo", "@lev_o", 7)
@@ -189,7 +189,7 @@ groupOf(18, "SHARE.invite", "SHARE.list", (p) => {
     panel(
       heading("Знакомые|People you know"),
       note(
-        "Здесь появятся люди, с которыми у вас общие списки, и те, кто придёт в LifeBase по вашему приглашению.|People you share lists with, and those who join LifeBase by your invitation, will appear here.",
+        "Здесь появятся друзья, люди из общих списков и те, кто придёт в LifeBase по вашему приглашению.|Friends, people from shared lists and those who join LifeBase by your invitation will appear here.",
       ),
     );
   // Only the exact username finds a person, without suggestions.

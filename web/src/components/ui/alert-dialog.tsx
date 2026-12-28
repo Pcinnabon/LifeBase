@@ -119,7 +119,11 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn('text-[0.9375rem]/5.5 text-muted-foreground', className)}
+      className={cn(
+        // A long name without a space stays inside too.
+        'text-[0.9375rem]/5.5 wrap-anywhere text-muted-foreground',
+        className,
+      )}
       {...props}
     />
   )

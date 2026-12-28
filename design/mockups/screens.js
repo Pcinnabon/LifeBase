@@ -23,6 +23,7 @@ const screens = {
   "PROFILE.reminders": [15, "Напоминания", "profile/reminders"],
   "PROFILE.assistants": [15, "Нейросеть", "profile/assistants"],
   "PROFILE.connect": [15, "Подключение нейросети", "connect"],
+  "PROFILE.friends": [15, "Друзья", "profile/friends"],
   P11: [15, "Пригласить в LifeBase", ""],
   W1: [16, "Все списки", "watchlist"],
   W2: [16, "Список", "watchlist/:watchlistId"],

@@ -141,7 +141,12 @@
 [data-section='health'] [data-scene='balance'] {
   --scene-fill: var(--health);
 }
-:is([data-scene='balance'], [data-scene='statement'], [data-scene='receipt'])
+:is(
+    [data-scene='balance'],
+    [data-scene='statement'],
+    [data-scene='receipt'],
+    [data-scene='friends']
+  )
   [data-part='tick'] {
   stroke-dasharray: 1;
   animation: trace-tick var(--gesture);

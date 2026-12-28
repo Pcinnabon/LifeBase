@@ -25,6 +25,7 @@ from app.models.expense import (
     ExpenseTransaction,
 )
 from app.models.feedback import FeedbackKind, FeedbackMessage
+from app.models.friendship import Friendship
 from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.invite import AppInvite
 from app.models.program import Program, ProgramStatus, ProgramVersion
@@ -118,6 +119,7 @@ __all__ = [
     "ExpenseStatement",
     "ExpenseTransaction",
     "Genre",
+    "Friendship",
     "Household",
     "HouseholdInvite",
     "HouseholdMember",

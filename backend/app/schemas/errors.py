@@ -222,6 +222,8 @@ class ErrorCode(StrEnum):
     HOUSEHOLD_FULL = "household_full"
     # The person keeps things of their own, which joining another household drops.
     HOUSEHOLD_IN_USE = "household_in_use"
+    # As many friends and sent requests as allowed.
+    FRIEND_LIMIT_REACHED = "friend_limit_reached"
 
 
 class ErrorDetail(BaseModel):

@@ -57,3 +57,8 @@ which sections a member has enabled and which setups they have completed.
    `rule` and `about` for a waiting one; `rule`, `ask` and `again` for a `since_last`
    one (what is counted and what starts the count again); `due` for records. The rules:
    [backend.md](architecture/backend.md), "Reminders".
+9. People to hand something to are the member's friends, one list for every section.
+   Check `are_friends` (backend/app/services/friends.py) before storing the person in the
+   section's own column, and register `on_parting` to return it to its owner when the two
+   part. On the website `useFriends` gives the list and `/profile/friends` is where friends
+   are added.

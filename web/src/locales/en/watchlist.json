@@ -176,8 +176,8 @@
   "invite": {
     "title": "Invite",
     "known": "People you know",
-    "knownText": "You share a list with them, or they joined LifeBase by your invitation.",
-    "knownNobody": "People you share lists with, and those who join LifeBase by your invitation, will appear here.",
+    "knownText": "Your friends, people from shared lists and those who joined LifeBase by your invitation.",
+    "knownNobody": "Friends, people from shared lists and those who join LifeBase by your invitation will appear here.",
     "knownMore": "Not everyone is shown. Find the others by username.",
     "invite": "Invite",
     "invitePerson": "Invite {{name}}",

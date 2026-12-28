@@ -8,6 +8,7 @@ import {
   Settings,
   Sparkles,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
@@ -26,10 +27,12 @@ import { AccountPanel } from '@/profile/AccountPanel'
 import { AvatarPanel } from '@/profile/AvatarPanel'
 import { DetailsPanel } from '@/profile/DetailsPanel'
 import { FeedbackPanel } from '@/profile/FeedbackPanel'
+import { FriendsPanel } from '@/profile/FriendsPanel'
 import { InstallRow } from '@/profile/InstallRow'
 import { InterfacePanel } from '@/profile/InterfacePanel'
 import type { PanelProps } from '@/profile/panel'
 import { UserAvatar } from '@/profile/UserAvatar'
+import { useFriendRequests } from '@/profile/useFriends'
 import { RemindersPanel } from '@/reminders/ReminderSettings'
 import { useOutbox } from '@/workouts/outbox'
 
@@ -55,6 +58,7 @@ const PANELS = [
   'interface',
   'reminders',
   'assistants',
+  'friends',
   'invite',
   'account',
   'feedback',
@@ -75,6 +79,7 @@ const CONTENT: Record<Panel, (props: PanelProps) => ReactNode> = {
       <AssistantsPanel {...props} />
     </Suspense>
   ),
+  friends: (props) => <FriendsPanel {...props} />,
   invite: (props) => (
     <Suspense fallback={<Skeleton shape="cards" count={2} />}>
       <InvitePanel {...props} />
@@ -126,7 +131,13 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
   const { t: s } = useTranslation('member')
   const { t: r } = useTranslation('reminders')
   const user = useCurrentUser()
-  const item = (panel: Panel, icon: LucideIcon, title: string, value = '') => (
+  const requests = useFriendRequests().requests.length
+  const item = (
+    panel: Panel,
+    icon: LucideIcon,
+    title: string,
+    value?: ReactNode,
+  ) => (
     <RowLink
       plain
       icon={icon}
@@ -188,6 +199,22 @@ function Menu({ open, wide }: { open: Panel | undefined; wide: boolean }) {
               to="/sections"
             />
           ) : null}
+          {item(
+            'friends',
+            UsersRound,
+            s('friends.title'),
+            requests > 0 ? (
+              <>
+                <span className="md:max-lg:sr-only">
+                  {s('friends.requests', { count: requests })}
+                </span>
+                {/* The narrow column has room for the number only. */}
+                <span aria-hidden="true" className="hidden md:max-lg:inline">
+                  {requests}
+                </span>
+              </>
+            ) : undefined,
+          )}
           {item('invite', Mail, s('invite.title'))}
           <InstallRow />
         </Block>
@@ -219,6 +246,7 @@ export function ProfilePage() {
     interface: s('interface'),
     reminders: r('title'),
     assistants: s('assistants'),
+    friends: s('friends.title'),
     invite: s('invite.title'),
     account: t('profile.accountTitle'),
     feedback: s('feedback.title'),

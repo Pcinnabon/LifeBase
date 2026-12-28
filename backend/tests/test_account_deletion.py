@@ -37,6 +37,7 @@ from app.services.account_deletion import (
     cancel_on_sign_in,
     purge_due_accounts,
 )
+from app.services.friends import ask
 from app.services.one_time_links import find_open, use
 from tests.conftest import SignedInUser
 from tests.training import document, program_of, start
@@ -428,6 +429,17 @@ def test_purge_removes_all_of_the_users_data(
         json={"date": "2026-12-01", "amount_minor": 100, "name": "Demo"},
         headers={"Authorization": f"Bearer {made['key']}"},
     )
+    # A friend on either side of their id and a person who has not answered.
+    for number in (1, 2**128 - 1, 2):
+        friend = User(
+            id=uuid.UUID(int=number), email=f"{number}@example.test", display_name="Friend"
+        )
+        db_session.add(friend)
+        db_session.flush()
+        if number != 2:
+            ask(db_session, friend, account.id, max_friends=10, max_repeats=3)
+        ask(db_session, account, friend.id, max_friends=10, max_repeats=3)
+    db_session.commit()
     # Storage: the household takes the receipts in, cooks and shops.
     omelette = {
         "name": "Omelette",

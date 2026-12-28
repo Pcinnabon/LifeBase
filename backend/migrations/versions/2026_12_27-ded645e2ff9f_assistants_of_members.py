@@ -1,7 +1,7 @@
 """assistants of members
 
 Revision ID: ded645e2ff9f
-Revises: c41f7e90b5d2
+Revises: 7d2b94e1a6f0
 Create Date: 2026-12-27 05:07:23.154769
 
 """
@@ -13,7 +13,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "ded645e2ff9f"
-down_revision: str | Sequence[str] | None = "c41f7e90b5d2"
+down_revision: str | Sequence[str] | None = "7d2b94e1a6f0"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

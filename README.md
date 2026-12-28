@@ -61,6 +61,10 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Feedback from the profile: a problem or an idea with up to three photos reaches the operator as a letter.
 - Sessions can be ended at once: signing out or disabling a user takes effect immediately.
 
+**Friends**
+- Members add each other by the exact nickname or from the people they already share something with. Whoever joins by a member's link is their friend at once. A refusal is not reported to whoever asked.
+- One list for the whole portal: friends are offered where people are invited to a watchlist.
+
 **Installable app (PWA)**
 - Installs to the home screen on Android and iOS or as an app on a computer and opens without the browser's address bar; the profile starts the installation or shows what to press on your device.
 - Without a network the last loaded data stays readable, and a workout can be started, ticked off and finished; the changes are sent once the network is back.
