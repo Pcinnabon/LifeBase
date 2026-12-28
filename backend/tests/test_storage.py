@@ -1401,6 +1401,18 @@ def test_an_order_may_become_an_item(home: Home, other: Home) -> None:
     link = "https://shop.example.test/filters"
     order = home.call("POST", "orders", 201, json={"name": "Filters", "url": link})
     assert order["item"] is None
+    # How much is said of anything, kept in the storage or not.
+    size = {"amount": 1000, "unit": "ml", "pack": 500}
+    rinse = home.call("POST", "orders", 201, json={"name": "Mouthwash", **size})
+    assert {key: rinse[key] for key in size} == size
+    size = {"amount": 1500, "unit": "ml", "pack": 750}
+    rinse = home.call("PATCH", f"orders/{rinse['id']}", json=size)
+    assert {key: rinse[key] for key in size} == size
+    # An item is counted in its own unit.
+    rice_id = home.item("Rice", unit="g", amount=100, pack=900)["id"]
+    rice = home.call("POST", "orders", 201, json={"name": "Rice", "amount": 2, "unit": "pcs"})
+    assert (rice["unit"], rice["amount"], rice["pack"]) == ("g", None, 900)
+    home.call("DELETE", f"items/{rice_id}", 204)
     theirs = other.item("Filters")
     path = f"orders/{order['id']}/receive"
     assert home.refused("POST", path, 404, {"item_id": theirs["id"], "amount": 1}) == (

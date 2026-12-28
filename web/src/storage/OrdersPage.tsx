@@ -281,9 +281,7 @@ function Order({ order }: { order: StorageOrderResponse }) {
     <ListRow
       name={order.name}
       detail={joined(
-        order.item
-          ? amountOf({ ...order.item, amount: order.amount }, t, i18n.language)
-          : null,
+        amountOf(order, t, i18n.language),
         order.note,
         hostOf(order.url),
       )}

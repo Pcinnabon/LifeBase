@@ -739,15 +739,18 @@ groupOf(27, "STO.orders", "", (p) => {
   const all = () => panel(quick()) + wanted(rinse(), mat()) + way(filters()) + ready(chair()) + archive();
   const states = (on) =>
     segments("Нужно заказать/В пути|To order/On the way", on < 2 ? on : -1) + segments("Надо забрать/Получено|To pick up/Received", on - 2);
-  const form = (parent, title, name, ...content) =>
+  // A chair needs no amount, so the fields open only when they are wanted.
+  const howMuch = () => ghost("Указать количество, вес или объём|Say how many, a weight or a volume", "STO.orders.much");
+  const form = (parent, title, name, note = "", much = howMuch()) =>
     sheet(
       parent,
       title,
-      ...content,
+      note,
       field("Что заказать|What to order", name),
+      much,
       states(0),
-      field("Ссылка|Link", name ? "home.example.test/mat" : ""),
-      field("Заметка|Note", name ? "50 на 80, серый|50 by 80, grey" : ""),
+      field("Ссылка|Link", name.startsWith("Коврик") ? "home.example.test/mat" : ""),
+      field("Заметка|Note", name.startsWith("Коврик") ? "50 на 80, серый|50 by 80, grey" : ""),
       hint("Размер, цвет, номер заказа или где забрать|Size, colour, order number or where to pick it up"),
     );
   p("", stoTitle, all, "", nav);
@@ -755,6 +758,15 @@ groupOf(27, "STO.orders", "", (p) => {
   p("added", stoTitle, () =>
     form("STO.orders", "Заказ|Order", "Коврик в ванную|Bath mat", hint("Уже в списке. Можно заполнить данные или просто закрыть окно.|It is on the list already. Fill in what you like, or just close the window.")) +
     actions(go("Сохранить|Save", "STO.orders"), ghost("Закрыть|Close", "STO.orders")),
+  );
+  p("much", stoTitle, () =>
+    form(
+      "STO.orders",
+      "Заказ|Order",
+      "Шампунь|Shampoo",
+      "",
+      segments("Штуки/Вес/Объём|Pieces/Weight/Volume", 2) + pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "400")) + hint("Всего 800 мл|800 ml in all"),
+    ) + actions(go("Сохранить|Save", "STO.orders"), ghost("Отмена|Cancel", "STO.orders"), ghost("Удалить|Delete", "STO.orders.remove")),
   );
   p("new", stoTitle, () => form("STO.orders", "Новый заказ|New order", "") + actions(inert("Сохранить|Save"), ghost("Отмена|Cancel", "STO.orders")));
   p("one", stoTitle, () => form("STO.orders", "Заказ|Order", "Коврик в ванную|Bath mat") + actions(go("Сохранить|Save", "STO.orders"), ghost("Отмена|Cancel", "STO.orders"), ghost("Удалить|Delete", "STO.orders.remove")));

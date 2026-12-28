@@ -52,7 +52,8 @@
     "left_few": "{{count}} шт по {{size}}",
     "left_many": "{{count}} шт по {{size}}",
     "left_other": "{{count}} шт по {{size}}",
-    "leftAndOpen": "{{whole}} и открытая, {{rest}}"
+    "leftAndOpen": "{{whole}} и открытая, {{rest}}",
+    "sized": "Есть вес или объём одной? Выберите выше «Вес» или «Объём»."
   },
   "level": {
     "enough": "Есть",
@@ -415,7 +416,8 @@
     "dontKeepText": "Останется только запись в архиве.",
     "archive": "Архив заказов",
     "archiveEmpty": "В архиве пока пусто",
-    "formTitle": "Сохранить в товарах"
+    "formTitle": "Сохранить в товарах",
+    "howMuch": "Указать количество, вес или объём"
   },
   "menu": {
     "add": "Добавить блюдо",

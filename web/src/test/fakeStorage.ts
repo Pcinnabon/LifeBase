@@ -371,6 +371,8 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
     const item = itemOf(itemId)
     return {
       ...order,
+      unit: item ? item.unit : order.unit,
+      pack: order.pack ?? item?.pack ?? null,
       item: item
         ? {
             id: item.id,
@@ -995,6 +997,8 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
           id: newId(),
           name: '',
           amount: null,
+          unit: null,
+          pack: null,
           url: null,
           note: null,
           state: 'to_order',

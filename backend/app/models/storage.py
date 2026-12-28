@@ -211,8 +211,10 @@ class StorageOrder(UUIDPrimaryKey, Timestamps, Base):
         ForeignKey("stock_items.id", ondelete="SET NULL"), index=True
     )
     name: Mapped[str] = mapped_column(String(STOCK_NAME_MAX_LENGTH))
-    # How much of the item, in its unit.
+    # How much, and in what packages. The unit of an item it is about wins over its own.
     amount: Mapped[int | None] = mapped_column(Integer)
+    unit: Mapped[StockUnit | None] = mapped_column(str_enum(StockUnit, "stock_unit"))
+    pack: Mapped[int | None] = mapped_column(Integer)
     # Where to order it.
     url: Mapped[str | None] = mapped_column(String(ORDER_URL_MAX_LENGTH))
     note: Mapped[str | None] = mapped_column(String(ORDER_NOTE_MAX_LENGTH))

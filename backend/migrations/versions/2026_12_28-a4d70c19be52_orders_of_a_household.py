@@ -32,6 +32,12 @@ def upgrade() -> None:
         sa.Column("item_id", sa.Uuid(), nullable=True),
         sa.Column("name", sa.String(length=100), nullable=False),
         sa.Column("amount", sa.Integer(), nullable=True),
+        sa.Column(
+            "unit",
+            sa.Enum("pcs", "g", "ml", name="stock_unit", native_enum=False, create_constraint=True),
+            nullable=True,
+        ),
+        sa.Column("pack", sa.Integer(), nullable=True),
         sa.Column("url", sa.String(length=2000), nullable=True),
         sa.Column("note", sa.String(length=500), nullable=True),
         sa.Column("ordered_at", sa.DateTime(timezone=True), nullable=True),

@@ -3296,6 +3296,8 @@ export interface StorageOrderCreate {
   name: string
   item_id?: string | null
   amount?: number | null
+  unit?: StockUnit | null
+  pack?: number | null
   url?: string | null
   note?: string | null
   state?: OrderState
@@ -3317,8 +3319,11 @@ export interface StorageOrderResponse {
   name: string
   /** Null: not about anything in the storage. */
   item: StorageOrderItem | null
-  /** How much of the item, in its unit. */
+  /** How much is ordered, in `unit`. */
   amount: number | null
+  unit: StockUnit | null
+  /** How much is in one. */
+  pack: number | null
   /** Where to order it. */
   url: string | null
   note: string | null
@@ -3353,6 +3358,8 @@ export interface StorageOrderUpdate {
   name?: string | null
   item_id?: string | null
   amount?: number | null
+  unit?: StockUnit | null
+  pack?: number | null
   url?: string | null
   note?: string | null
   state?: OrderState | null

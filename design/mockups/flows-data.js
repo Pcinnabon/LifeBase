@@ -926,6 +926,7 @@ flow(
   "STO.orders STO.orders.typing STO.orders.added STO.orders STO.orders.toWay STO.orders.ordered STO.orders.toReady STO.orders.ready STO.orders.rinseCome STO.orders.fill STO.orders.received STO.orders.archive",
   "STO.orders|Открыть то, что закончилось|STO.orders.item",
   "STO.orders|Открыть заказ|STO.orders.one",
+  "STO.orders|Указать количество|STO.orders.much",
   "STO.orders|Ничего не вписано|STO.orders.new",
   "STO.orders|Получено, товара на складе нет|STO.orders.come STO.orders.toStock",
   "STO.orders|Удалить|STO.orders.remove",

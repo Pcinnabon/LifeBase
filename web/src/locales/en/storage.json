@@ -48,7 +48,8 @@
     "total": "{{amount}} in all",
     "left_one": "{{count}} of {{size}}",
     "left_other": "{{count}} of {{size}}",
-    "leftAndOpen": "{{whole}} and an open one, {{rest}}"
+    "leftAndOpen": "{{whole}} and an open one, {{rest}}",
+    "sized": "Does one have a weight or a volume? Choose it above."
   },
   "level": {
     "enough": "Enough",
@@ -389,7 +390,8 @@
     "dontKeepText": "Only the record in the archive stays.",
     "archive": "Archive of orders",
     "archiveEmpty": "The archive is empty so far",
-    "formTitle": "Keep among the products"
+    "formTitle": "Keep among the products",
+    "howMuch": "Say how many, a weight or a volume"
   },
   "menu": {
     "add": "Add a dish",

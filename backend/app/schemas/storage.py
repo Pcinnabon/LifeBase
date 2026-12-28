@@ -441,7 +441,9 @@ class StorageOrderResponse(BaseModel):
     id: uuid.UUID
     name: str
     item: StorageOrderItem | None = Field(description="Null: not about anything in the storage.")
-    amount: int | None = Field(description="How much of the item, in its unit.")
+    amount: int | None = Field(description="How much is ordered, in `unit`.")
+    unit: StockUnit | None
+    pack: int | None = Field(description="How much is in one.")
     url: str | None = Field(description="Where to order it.")
     note: str | None
     state: OrderState
@@ -459,6 +461,8 @@ class StorageOrderCreate(Strict):
     name: ItemName
     item_id: uuid.UUID | None = None
     amount: PositiveAmount | None = None
+    unit: StockUnit | None = None
+    pack: PositiveAmount | None = None
     url: OrderUrl | None = None
     note: OrderNote | None = None
     state: OrderState = OrderState.TO_ORDER
@@ -470,6 +474,8 @@ class StorageOrderUpdate(Strict):
     name: ItemName | None = None
     item_id: uuid.UUID | None = None
     amount: PositiveAmount | None = None
+    unit: StockUnit | None = None
+    pack: PositiveAmount | None = None
     url: OrderUrl | None = None
     note: OrderNote | None = None
     state: OrderState | None = None

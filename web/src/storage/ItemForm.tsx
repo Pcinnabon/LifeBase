@@ -89,7 +89,7 @@ export function ItemForm({
       : undefined
   const counted = item ?? kept
   const [how, setHow] = useState<How>(
-    counted ? (counted.unit ?? 'level') : 'pcs',
+    counted ? (counted.unit ?? 'level') : (order?.unit ?? 'pcs'),
   )
   /** By the member, not by a hint. */
   const [edited, setEdited] = useState(false)
@@ -112,7 +112,7 @@ export function ItemForm({
   const [known, setKnown] = useState<StockItemResponse | null>(null)
   const [level, setLevel] = useState<StockLevel>('enough')
   const unit: StockUnit = how === 'level' ? 'pcs' : how
-  const now = usePackageInput(unit, startOf(kept))
+  const now = usePackageInput(unit, startOf(kept ?? order))
   // A new item: in packages when their size is known.
   const enough = useAmountInput(now.pack ? 'pcs' : unit)
   const pack = useAmountInput(unit, item?.pack)
@@ -242,7 +242,7 @@ export function ItemForm({
     setKnown(same)
     if (same) {
       setHow(same.unit ?? 'level')
-      if (!now.size.changed && !kept) now.size.set(same.pack)
+      if (!now.size.changed && !kept && !order?.pack) now.size.set(same.pack)
     }
     return same
   }
@@ -253,7 +253,8 @@ export function ItemForm({
       if (mayBeKept && (await findKept())) return
       const usual = await getStockHint({ name: trimmed })
       if (isTouched.current) return
-      setHow(usual.unit ?? 'level')
+      // Never "by eye" on its own: the fields for how many and how much would be gone.
+      if (usual.unit && !order?.unit) setHow(usual.unit)
       setCategoryId(usual.category_id)
       shelf.set(usual.shelf_days)
     } catch {
@@ -403,7 +404,7 @@ export function ItemForm({
           'level' ? (
           <Levels value={level} onChange={setLevel} />
         ) : (
-          <PackageFields input={now} />
+          <PackageFields input={now} mayBeSized={!keptId} />
         )}
         {keptId ? null : (
           <>

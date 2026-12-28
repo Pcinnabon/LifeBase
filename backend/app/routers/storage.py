@@ -1172,7 +1172,9 @@ def _orders(db: Session, user: User, found: list[StorageOrder]) -> list[StorageO
                 pack=item.pack,
                 photo_url=photos.photo_url(item.photo_token),
             ),
-            amount=order.amount if item else None,
+            amount=order.amount,
+            unit=item.unit if item else order.unit,
+            pack=order.pack or (item.pack if item else None),
             url=order.url,
             note=order.note,
             state=orders.state_of(order),
@@ -1233,7 +1235,9 @@ def create_my_order(
         if body.item_id is not None
         else stock.find_by_name(db, household, body.name)
     )
-    amount = body.amount
+    # Said in another unit than the item has, an amount means nothing.
+    fits = item is None or body.unit in (None, item.unit)
+    amount, pack = (body.amount, body.pack) if fits else (None, None)
     if item is not None and amount is None:
         # As much as the list of what runs out says.
         lines = shopping.list_shopping(db, household, user_today(user), by_order=item.by_order)
@@ -1243,6 +1247,8 @@ def create_my_order(
         item_id=item.id if item else None,
         name=body.name,
         amount=amount,
+        unit=item.unit if item else body.unit,
+        pack=pack,
         url=body.url or (item.order_url if item else None),
         note=body.note or None,
     )
@@ -1269,6 +1275,10 @@ def update_my_order(
         order.item_id = _item(db, household, body.item_id).id if body.item_id else None
     if "amount" in body.model_fields_set:
         order.amount = body.amount
+    if "unit" in body.model_fields_set:
+        order.unit = body.unit
+    if "pack" in body.model_fields_set:
+        order.pack = body.pack
     if "url" in body.model_fields_set:
         order.url = body.url
     if "note" in body.model_fields_set:
@@ -1300,7 +1310,8 @@ def receive_my_order(
             )
             db.flush()
             order.movement_id = movement.id
-            order.item_id, order.amount = item.id, body.amount
+            order.item_id, order.amount, order.unit = item.id, body.amount, item.unit
+            order.pack = body.pack or order.pack
             item.order_url = item.order_url or order.url
         orders.set_state(db, order, OrderState.RECEIVED)
     db.commit()

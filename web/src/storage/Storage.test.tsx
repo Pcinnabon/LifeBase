@@ -717,6 +717,8 @@ describe('the shopping list', () => {
 describe('orders', () => {
   const order = {
     amount: null,
+    unit: null,
+    pack: null,
     url: null,
     note: null,
     received_on: null,
@@ -810,6 +812,46 @@ describe('orders', () => {
     await events.click(button('Save'))
     expect(await heading('The archive is empty so far')).toBeInTheDocument()
     expect(data.items[0].amount).toBe(0)
+  })
+
+  it('say how much only when the member wants it', async () => {
+    const { events, data } = open('/storage/orders', emptyStorage())
+    const write = async (words: string) => {
+      await events.type(
+        await screen.findByLabelText('What to order'),
+        `${words}{Enter}`,
+      )
+      await screen.findByRole('dialog', { name: 'Order' })
+    }
+    // A chair is one chair: nothing about amounts is asked or kept.
+    await write('Office chair')
+    expect(screen.queryByLabelText('How many')).not.toBeInTheDocument()
+    await events.type(screen.getByLabelText('Note'), 'Grey')
+    await events.click(button('Save'))
+    expect(await screen.findByText('Grey')).toBeInTheDocument()
+    expect(data.orders).toMatchObject([{ amount: null, unit: null }])
+    await write('Shampoo')
+    await events.click(button('Say how many, a weight or a volume'))
+    await events.click(button('Volume'))
+    await events.type(screen.getByLabelText('How many'), '2')
+    expect(button('Save')).toBeDisabled()
+    await events.type(screen.getByLabelText('Volume of one, ml'), '400')
+    await events.click(button('Save'))
+    expect(await screen.findByText('2 pcs of 400 ml')).toBeInTheDocument()
+    // It is asked about with the same numbers once it has come.
+    await events.click(await findButton(/^Shampoo(?!:)/))
+    expect(screen.getByLabelText('Volume of one, ml')).toHaveValue('400')
+    await events.click(button('Received'))
+    await events.click(button('Save'))
+    await events.click(await findButton(/^Keep among the products/))
+    expect(await screen.findByLabelText('Volume of one, ml')).toHaveValue('400')
+    expect(screen.getByLabelText('How many')).toHaveValue('2')
+    await events.click(button('Save'))
+    await waitFor(() =>
+      expect(data.items).toMatchObject([
+        { name: 'Shampoo', unit: 'ml', amount: 800, pack: 400 },
+      ]),
+    )
   })
 
   it('take in what is always ordered and runs out', async () => {

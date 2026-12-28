@@ -28154,6 +28154,29 @@
             ],
             "title": "Amount"
           },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack"
+          },
           "url": {
             "anyOf": [
               {
@@ -28364,7 +28387,29 @@
               }
             ],
             "title": "Amount",
-            "description": "How much of the item, in its unit."
+            "description": "How much is ordered, in `unit`."
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack",
+            "description": "How much is in one."
           },
           "url": {
             "anyOf": [
@@ -28412,6 +28457,8 @@
           "name",
           "item",
           "amount",
+          "unit",
+          "pack",
           "url",
           "note",
           "state",
@@ -28458,6 +28505,29 @@
               }
             ],
             "title": "Amount"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack"
           },
           "url": {
             "anyOf": [
