@@ -2,6 +2,7 @@
 the way through the API. The words of the made-up bank are in seed/expenses."""
 
 import json
+import re
 from collections.abc import Callable
 from datetime import date
 from typing import Any
@@ -12,7 +13,7 @@ from pydantic import ValidationError
 
 from app.core.config import REPO_ROOT
 from app.models import Locale
-from app.schemas.bank_template import BankTemplate, Holds
+from app.schemas.bank_template import BankColumn, BankTemplate, BankTotals, Holds
 from app.services.assistant_requests import filled_text
 from app.services.expenses import bank_reader, statements
 from app.services.expenses.bank_reader import read_by_template, signed_sum
@@ -374,6 +375,38 @@ def test_the_example_of_the_request_is_a_template(locale: Locale) -> None:
     # Every value the section takes is explained.
     for holds in Holds:
         assert f"`{holds.value}`" in text
+
+
+def _takes_null(changes: dict[str, Any]) -> bool:
+    try:
+        BankTemplate.model_validate({**json.loads(TEMPLATE), **changes})
+    except ValidationError:
+        return False
+    return True
+
+
+@pytest.mark.parametrize("locale", list(Locale))
+def test_the_request_says_where_null_is_allowed(locale: Locale) -> None:
+    """An assistant put null into `unsigned`, and the whole template was refused."""
+    columns = json.loads(TEMPLATE)["columns"]
+    fields = {name: _takes_null({name: None}) for name in BankTemplate.model_fields}
+    fields |= {
+        name: _takes_null({"columns": [{**column, name: None} for column in columns]})
+        for name in BankColumn.model_fields
+    }
+    inside = {name: _takes_null({"totals": {name: None}}) for name in BankTotals.model_fields}
+    refused = {"format", "version", "bank", "columns", "holds", "date_format", "unsigned"}
+    refused |= {"currency", "operations", "totals"}
+    assert {name for name, takes in fields.items() if not takes} == refused
+    assert all(inside.values())
+
+    lines = bank_fields(locale).splitlines()
+    [unsigned] = [line for line in lines if line.startswith("- `unsigned`")]
+    assert "`null`" in unsigned
+    # The last line names every field that takes null, then the one that only seems to.
+    allowed = {name for name, takes in (fields | inside).items() if takes}
+    assert "`null`" in lines[-1]
+    assert set(re.findall(r"`(\w+)`", lines[-1])) - {"null", "totals"} == allowed
 
 
 # ---- The API ----

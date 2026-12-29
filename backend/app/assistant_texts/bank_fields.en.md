@@ -9,7 +9,7 @@
   - `details`: the shop, the recipient, the purpose.
   - `other`: everything else: the balance, a fee, the number of a document, the sum in another currency.
 - `date_format`: how the date is printed, made of `D`, `DD`, `M`, `MM`, `MMM` (the month as a word), `YY`, `YYYY`. For example `DD.MM.YY` or `D MMM YYYY`. Leave the time out.
-- `unsigned`: what a sum without a plus or a minus means: `spent` for money that left, `received` for money that came.
+- `unsigned`: what a sum without a plus or a minus means: `spent` for money that left, `received` for money that came. The value `null` is not allowed for the field `unsigned`. Use only `spent` or `received`. If every sum has its sign, write `spent`.
 - `currency`: the code of the currency, if no column has it.
 - `account_after`: the words right before the number of the card or the account. Don't write the number itself.
 - `operations`: the bank's words for kinds of operations and what they mean. Take all of them in the statement, and those you know this bank uses:
@@ -22,3 +22,4 @@
   - `cash`: cash from an ATM;
   - `reward`: interest and cashback.
 - `totals`: the words right before the bank's own totals for the period: `spent` for all money that left, `received` for all money that came, `opening` and `closing` for the balance at the start and at the end. The app checks itself by them.
+- Where `null` is allowed: `title`, `account_after`, and `spent`, `received`, `opening` and `closing` inside `totals`. No other field takes `null`, and neither does the whole `totals`.
