@@ -161,7 +161,23 @@
         "count_one": "{{count}} product is running out",
         "count_other": "{{count}} products are running out",
         "rule": "While something is running out",
-        "about": "It comes while there is less of something than its minimum. Buy more, and it leaves by itself."
+        "about": "It comes while there is something it is time to buy again. Buy more, and it leaves by itself."
+      },
+      "check": {
+        "name": "Check what is left",
+        "title": "Is there any left at home?",
+        "action": "Answer",
+        "count_one": "Not bought for a while. Any left?",
+        "count_other": "Not bought for a while. Any left?",
+        "rule": "When it was not bought for a while",
+        "about": "It comes when the usual time between purchases has passed and nothing new is in the storage. Answer, and it leaves by itself."
+      },
+      "order": {
+        "name": "Time to order",
+        "title": "Time to order",
+        "action": "Open the orders",
+        "count_one": "{{count}} product is running out",
+        "count_other": "{{count}} products are running out"
       }
     },
     "personal": {

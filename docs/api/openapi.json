@@ -11139,7 +11139,7 @@
             "description": "Only what repeats."
           },
           {
-            "name": "search",
+            "name": "q",
             "in": "query",
             "required": false,
             "schema": {
@@ -11153,7 +11153,7 @@
                 }
               ],
               "description": "In the title.",
-              "title": "Search"
+              "title": "Q"
             },
             "description": "In the title."
           },
@@ -13697,7 +13697,7 @@
             }
           },
           "422": {
-            "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid)",
+            "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid), or a minimum that is not below enough (code: storage_minimum_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13748,6 +13748,115 @@
           },
           "409": {
             "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/minimum": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Suggest Minimum",
+        "description": "A minimum to start with, for this much of enough: it fills in a form, and the member\nchanges it as they like.",
+        "operationId": "suggest_stock_minimum",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "enough",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Enough"
+            }
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StockUnit"
+            }
+          },
+          {
+            "name": "pack",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 1000000,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pack"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMinimum"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
             "content": {
               "application/json": {
                 "schema": {
@@ -13981,7 +14090,7 @@
             }
           },
           "422": {
-            "description": "Invalid request (code: validation_error)",
+            "description": "A minimum that is not below enough (code: storage_minimum_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14126,6 +14235,317 @@
         }
       }
     },
+    "/api/v1/storage/items/{item_id}/photo": {
+      "put": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Upload My Photo",
+        "description": "A photo of the item (JPEG, PNG or WebP, up to 5 MB), so that everybody knows which one\nto buy. It is made smaller and stored without its metadata; it replaces the last one.",
+        "operationId": "upload_stock_photo",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_stock_photo"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockItemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a picture (code: unsupported_image)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Over 5 MB (code: file_too_large)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (code: rate_limited); the Retry-After header says how many seconds to wait",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Delete My Photo",
+        "description": "Remove the photo. Does nothing if there is none.",
+        "operationId": "delete_stock_photo",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockItemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/photos/{token}": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Get My Photo",
+        "description": "A photo of an item, for the household only. Its address changes with every upload, so\nthe browser of a member keeps it.",
+        "operationId": "get_stock_photo",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture (WebP)",
+            "content": {
+              "image/webp": {}
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/storage/items/{item_id}/changes": {
       "post": {
         "tags": [
@@ -14177,6 +14597,108 @@
           },
           "422": {
             "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/items/{item_id}/check": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Check My Item",
+        "description": "Answer the question whether there is still some, for the whole household. Only \"run\nout\" changes what is at home.",
+        "operationId": "check_stock_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockItemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15691,8 +16213,30 @@
           "storage"
         ],
         "summary": "Get My Shopping",
-        "description": "What to buy and why: for the menu of the week, below its minimum, or added by hand.",
+        "description": "What to buy and why: for the menu of the week, its minimum is left, or added by hand.",
         "operationId": "get_shopping_list",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "by_order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Of the items that are ordered, those that run out.",
+              "default": false,
+              "title": "By Order"
+            },
+            "description": "Of the items that are ordered, those that run out."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -15744,15 +16288,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       },
       "post": {
         "tags": [
@@ -15761,15 +16297,23 @@
         "summary": "Add To My Shopping",
         "description": "Add a row by hand. The words of a known item find it.",
         "operationId": "add_to_shopping_list",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ShoppingAdd"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -15842,15 +16386,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/storage/shopping/marks": {
@@ -16011,6 +16547,498 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/storage/orders": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "List My Orders",
+        "description": "The orders of one stage: the oldest first, what has come the latest first.",
+        "operationId": "list_storage_orders",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/OrderState",
+              "default": "to_order"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "How many items to return.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "How many items to return."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "How many items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOrderPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Create My Order",
+        "description": "Write down an order. With as many as allowed, the one received first is dropped.",
+        "operationId": "create_storage_order",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageOrderCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOrderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/orders/{order_id}": {
+      "patch": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Update My Order",
+        "description": "Change an order or move it on. What has come gets into the storage only by\n`/orders/{id}/receive`; taken back from \"received\", it leaves the storage again.",
+        "operationId": "update_storage_order",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageOrderUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOrderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Delete My Order",
+        "operationId": "delete_storage_order",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/orders/{order_id}/receive": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Receive My Order",
+        "description": "It has come. With an item it goes into the storage, and the item remembers where it\nwas ordered; a receipt of the same purchase then counts nothing twice.",
+        "operationId": "receive_storage_order",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorageOrderReceive"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOrderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/storage/recipes": {
@@ -21049,6 +22077,21 @@
         ],
         "title": "Body_upload_expense_statement"
       },
+      "Body_upload_stock_photo": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_stock_photo"
+      },
       "BulkStatusResult": {
         "properties": {
           "changed": {
@@ -23183,6 +24226,7 @@
           "storage_limit_reached",
           "storage_unit_in_use",
           "storage_amount_invalid",
+          "storage_minimum_invalid",
           "storage_barcode_invalid",
           "household_invite_not_found",
           "household_invite_limit_reached",
@@ -28607,7 +29651,7 @@
               }
             ],
             "title": "Title",
-            "description": "records only: the name of the record."
+            "description": "The name of the record, or of what waits."
           },
           "due_on": {
             "anyOf": [
@@ -28661,6 +29705,16 @@
           "count"
         ],
         "title": "OpenReminderResponse"
+      },
+      "OrderState": {
+        "type": "string",
+        "enum": [
+          "to_order",
+          "ordered",
+          "ready",
+          "received"
+        ],
+        "title": "OrderState"
       },
       "OwnerTransfer": {
         "properties": {
@@ -31393,6 +32447,53 @@
           "checked": {
             "type": "boolean",
             "title": "Checked"
+          },
+          "left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left",
+            "description": "What is there: null for a level and for plain words."
+          },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough",
+            "description": "As much as the household wants to have."
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "order_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Url",
+            "description": "Where it is usually ordered."
           }
         },
         "type": "object",
@@ -31407,7 +32508,11 @@
           "reason",
           "meal",
           "need_by",
-          "checked"
+          "checked",
+          "left",
+          "enough",
+          "photo_url",
+          "order_url"
         ],
         "title": "ShoppingLineResponse"
       },
@@ -31813,6 +32918,62 @@
         ],
         "title": "StockChangeKind"
       },
+      "StockCheck": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/StockCheckAnswer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "StockCheck"
+      },
+      "StockCheckAnswer": {
+        "type": "string",
+        "enum": [
+          "there_is",
+          "run_out",
+          "not_needed"
+        ],
+        "title": "StockCheckAnswer"
+      },
+      "StockHabit": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Null: the item has a level."
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "last_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Last On",
+            "description": "When it was bought last."
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "days",
+          "last_on"
+        ],
+        "title": "StockHabit",
+        "description": "So much is bought every so many days."
+      },
       "StockItemCreate": {
         "properties": {
           "name": {
@@ -31856,7 +33017,20 @@
               }
             ],
             "title": "Minimum",
-            "description": "Zero: do not offer one."
+            "description": "Null: when nothing is left. Zero: the same; never, without enough."
+          },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough"
           },
           "pack": {
             "anyOf": [
@@ -31883,6 +33057,24 @@
               }
             ],
             "title": "Shelf Days"
+          },
+          "by_order": {
+            "type": "boolean",
+            "title": "By Order",
+            "default": false
+          },
+          "order_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https?://[^\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Url"
           },
           "amount": {
             "anyOf": [
@@ -31983,6 +33175,18 @@
             ],
             "description": "Null: nobody has said yet."
           },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough",
+            "description": "As much as the household wants to have at home."
+          },
           "minimum": {
             "anyOf": [
               {
@@ -31993,7 +33197,35 @@
               }
             ],
             "title": "Minimum",
-            "description": "Below it the item goes to the shopping list."
+            "description": "Set only by a member. Null: when nothing is left."
+          },
+          "buy_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy At",
+            "description": "With so much left the item goes to the shopping list. Null: it is not offered, or has a level."
+          },
+          "habit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockHabit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it is usually bought, when that is alike."
+          },
+          "ask": {
+            "type": "boolean",
+            "title": "Ask",
+            "description": "Ask whether there is some when it is not bought as usual."
           },
           "pack": {
             "anyOf": [
@@ -32062,12 +33294,52 @@
               }
             ],
             "title": "Days Left",
-            "description": "How long it lasts at the usual speed."
+            "description": "How long it lasts if it is used as usual."
           },
           "doubtful": {
             "type": "boolean",
             "title": "Doubtful",
-            "description": "By the usual speed it has probably run out: worth asking the member."
+            "description": "It was not bought for longer than usual and nobody has said a word: worth asking whether there is still some."
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url",
+            "description": "Relative to the site; opens for the household only."
+          },
+          "by_order": {
+            "type": "boolean",
+            "title": "By Order",
+            "description": "Ordered somewhere: it runs out into the orders."
+          },
+          "order_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Url",
+            "description": "Where it is usually ordered."
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockOnOrder"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An order that has not come yet."
           },
           "offered_minimum": {
             "anyOf": [
@@ -32079,7 +33351,8 @@
               }
             ],
             "title": "Offered Minimum",
-            "description": "A minimum by the history of purchases."
+            "description": "Always null: see `suggest_stock_minimum`.",
+            "deprecated": true
           },
           "lots": {
             "items": {
@@ -32121,7 +33394,11 @@
           "unit",
           "amount",
           "level",
+          "enough",
           "minimum",
+          "buy_at",
+          "habit",
+          "ask",
           "pack",
           "shelf_days",
           "packages",
@@ -32130,7 +33407,10 @@
           "expires_on",
           "days_left",
           "doubtful",
-          "offered_minimum",
+          "photo_url",
+          "by_order",
+          "order_url",
+          "order",
           "lots",
           "history",
           "names",
@@ -32226,6 +33506,18 @@
             ],
             "description": "Null: nobody has said yet."
           },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough",
+            "description": "As much as the household wants to have at home."
+          },
           "minimum": {
             "anyOf": [
               {
@@ -32236,7 +33528,35 @@
               }
             ],
             "title": "Minimum",
-            "description": "Below it the item goes to the shopping list."
+            "description": "Set only by a member. Null: when nothing is left."
+          },
+          "buy_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy At",
+            "description": "With so much left the item goes to the shopping list. Null: it is not offered, or has a level."
+          },
+          "habit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockHabit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it is usually bought, when that is alike."
+          },
+          "ask": {
+            "type": "boolean",
+            "title": "Ask",
+            "description": "Ask whether there is some when it is not bought as usual."
           },
           "pack": {
             "anyOf": [
@@ -32305,12 +33625,52 @@
               }
             ],
             "title": "Days Left",
-            "description": "How long it lasts at the usual speed."
+            "description": "How long it lasts if it is used as usual."
           },
           "doubtful": {
             "type": "boolean",
             "title": "Doubtful",
-            "description": "By the usual speed it has probably run out: worth asking the member."
+            "description": "It was not bought for longer than usual and nobody has said a word: worth asking whether there is still some."
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url",
+            "description": "Relative to the site; opens for the household only."
+          },
+          "by_order": {
+            "type": "boolean",
+            "title": "By Order",
+            "description": "Ordered somewhere: it runs out into the orders."
+          },
+          "order_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Url",
+            "description": "Where it is usually ordered."
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockOnOrder"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An order that has not come yet."
           },
           "offered_minimum": {
             "anyOf": [
@@ -32322,7 +33682,8 @@
               }
             ],
             "title": "Offered Minimum",
-            "description": "A minimum by the history of purchases."
+            "description": "Always null: see `suggest_stock_minimum`.",
+            "deprecated": true
           }
         },
         "type": "object",
@@ -32333,7 +33694,11 @@
           "unit",
           "amount",
           "level",
+          "enough",
           "minimum",
+          "buy_at",
+          "habit",
+          "ask",
           "pack",
           "shelf_days",
           "packages",
@@ -32342,7 +33707,10 @@
           "expires_on",
           "days_left",
           "doubtful",
-          "offered_minimum"
+          "photo_url",
+          "by_order",
+          "order_url",
+          "order"
         ],
         "title": "StockItemResponse"
       },
@@ -32395,7 +33763,20 @@
               }
             ],
             "title": "Minimum",
-            "description": "Zero: do not offer one."
+            "description": "Null: when nothing is left. Zero: the same; never, without enough."
+          },
+          "enough": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enough"
           },
           "pack": {
             "anyOf": [
@@ -32422,6 +33803,41 @@
               }
             ],
             "title": "Shelf Days"
+          },
+          "by_order": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Order"
+          },
+          "order_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https?://[^\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Url"
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask"
           }
         },
         "additionalProperties": false,
@@ -32464,6 +33880,20 @@
           "amount"
         ],
         "title": "StockLot"
+      },
+      "StockMinimum": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "StockMinimum",
+        "description": "To start with. Zero: when nothing is left."
       },
       "StockMovementResponse": {
         "properties": {
@@ -32572,6 +34002,25 @@
           "expires_on"
         ],
         "title": "StockMovementUpdate"
+      },
+      "StockOnOrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OrderState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state"
+        ],
+        "title": "StockOnOrder",
+        "description": "An open order of an item."
       },
       "StockPackages": {
         "properties": {
@@ -32822,6 +34271,455 @@
         "title": "StorageIngredientHint",
         "description": "What is usual for a thing with this name."
       },
+      "StorageOrderCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https?://[^\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OrderState",
+            "default": "to_order"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "StorageOrderCreate",
+        "description": "Without `item_id` the name of a known item finds it."
+      },
+      "StorageOrderItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "pack",
+          "photo_url"
+        ],
+        "title": "StorageOrderItem",
+        "description": "The item an order is about."
+      },
+      "StorageOrderPage": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "How many items there are in all pages together."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StorageOrderResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "today",
+          "items"
+        ],
+        "title": "StorageOrderPage"
+      },
+      "StorageOrderReceive": {
+        "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Needed for an item that has a unit."
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StorageOrderReceive",
+        "description": "What has come: so much of an item, or nothing for the storage."
+      },
+      "StorageOrderResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StorageOrderItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: not about anything in the storage."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "How much is ordered, in `unit`."
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack",
+            "description": "How much is in one."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Where to order it."
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OrderState"
+          },
+          "received_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received On",
+            "description": "By the member's calendar."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "item",
+          "amount",
+          "unit",
+          "pack",
+          "url",
+          "note",
+          "state",
+          "received_on"
+        ],
+        "title": "StorageOrderResponse"
+      },
+      "StorageOrderUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^https?://[^\\s]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StorageOrderUpdate",
+        "description": "Only what is sent changes."
+      },
       "StorageOverview": {
         "properties": {
           "today": {
@@ -32863,11 +34761,23 @@
             },
             "type": "array",
             "title": "Offers",
-            "description": "By the history a minimum would help: the member confirms or declines it."
+            "description": "Always empty: a minimum is set by a member.",
+            "default": [],
+            "deprecated": true
           },
           "to_buy": {
             "type": "integer",
             "title": "To Buy"
+          },
+          "to_order": {
+            "type": "integer",
+            "title": "To Order",
+            "description": "What runs out and is ordered, and the orders to make."
+          },
+          "to_pick_up": {
+            "type": "integer",
+            "title": "To Pick Up",
+            "description": "Orders that wait to be picked up."
           },
           "receipts": {
             "type": "integer",
@@ -32895,8 +34805,9 @@
           "soon",
           "low",
           "doubtful",
-          "offers",
           "to_buy",
+          "to_order",
+          "to_pick_up",
           "receipts",
           "receipt_rows",
           "members",

@@ -4,7 +4,7 @@ Errands, what repeats, steps, labels and templates; the new section is
 allowed in the lists of sections.
 
 Revision ID: 01aef5aa3cde
-Revises: ded645e2ff9f
+Revises: c83f5a1d6e40
 Create Date: 2026-12-29 05:30:52.503668
 
 """
@@ -16,7 +16,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "01aef5aa3cde"
-down_revision: str | Sequence[str] | None = "ded645e2ff9f"
+down_revision: str | Sequence[str] | None = "c83f5a1d6e40"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

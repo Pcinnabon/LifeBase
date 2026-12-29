@@ -272,6 +272,12 @@ const pages: RouteObject[] = [
               { path: 'scan', element: storagePage('ScanPage') },
               { path: 'receipts', element: storagePage('ReceiptsPage') },
               { path: 'shopping', element: storagePage('ShoppingPage') },
+              { path: 'shopping/shop', element: storagePage('ShopPage') },
+              { path: 'orders', element: storagePage('OrdersPage') },
+              {
+                path: 'orders/archive',
+                element: storagePage('OrderArchivePage'),
+              },
               { path: 'menu', element: storagePage('MenuPage') },
               { path: 'recipes', element: storagePage('RecipesPage') },
               {

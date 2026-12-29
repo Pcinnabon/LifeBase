@@ -21,6 +21,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     false,
+    true,
 )
 from sqlalchemy import Date as DateColumn
 from sqlalchemy.orm import Mapped, mapped_column
@@ -33,6 +34,8 @@ CATEGORY_NAME_MAX_LENGTH = 50
 RECIPE_NAME_MAX_LENGTH = 150
 RECIPE_TEXT_MAX_LENGTH = 5000
 STOCK_KEY_MAX_LENGTH = 250
+ORDER_URL_MAX_LENGTH = 2000
+ORDER_NOTE_MAX_LENGTH = 500
 
 
 class StockUnit(StrEnum):
@@ -97,13 +100,25 @@ class StockItem(UUIDPrimaryKey, Timestamps, Base):
     )
     # Null: only a level is kept, not an amount.
     unit: Mapped[StockUnit | None] = mapped_column(str_enum(StockUnit, "stock_unit"))
-    # Goes to the shopping list below this amount. Zero: never, and no minimum is offered.
-    # An item with a level goes there when it is low.
+    # Set only by a member: with so much left it goes to the shopping list. Null: when
+    # nothing is left. Zero: the same, and never without `enough`. An item with a level goes
+    # there when it is low.
     minimum: Mapped[int | None] = mapped_column(Integer)
+    # As much as the household wants to have: the shopping list buys up to it.
+    enough: Mapped[int | None] = mapped_column(Integer)
     # The usual package: the shopping list rounds up to it.
     pack: Mapped[int | None] = mapped_column(Integer)
     # How many days it stays good; null for what does not spoil.
     shelf_days: Mapped[int | None] = mapped_column(Integer)
+    # It is ordered somewhere, not bought in a shop: it runs out into the orders.
+    by_order: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    order_url: Mapped[str | None] = mapped_column(String(ORDER_URL_MAX_LENGTH))
+    # The random name of its photo; a part of the address, new with every upload.
+    photo_token: Mapped[str | None] = mapped_column(String(64))
+    # Whether to ask if there is still some when it was not bought for longer than usual.
+    ask: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # The day somebody answered "there is", without saying how much.
+    seen_on: Mapped[Date | None] = mapped_column(DateColumn)
 
 
 class StockMovement(UUIDPrimaryKey, Timestamps, Base):
@@ -185,6 +200,37 @@ class StorageReceiptRow(UUIDPrimaryKey, Timestamps, Base):
     # Negative for a refund.
     quantity: Mapped[float] = mapped_column(Float)
     state: Mapped[ReceiptRowState] = mapped_column(str_enum(ReceiptRowState, "receipt_row_state"))
+
+
+class StorageOrder(UUIDPrimaryKey, Timestamps, Base):
+    """Something the household wants to order, waits for, or has received. It may be about an
+    item; one that is not becomes an item when whoever takes it in says so."""
+
+    __tablename__ = "storage_orders"
+    __table_args__ = (
+        Index("ix_storage_orders_household_id_received_at", "household_id", "received_at"),
+    )
+
+    household_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("households.id", ondelete="CASCADE"))
+    item_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_items.id", ondelete="SET NULL"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(STOCK_NAME_MAX_LENGTH))
+    # How much, and in what packages. The unit of an item it is about wins over its own.
+    amount: Mapped[int | None] = mapped_column(Integer)
+    unit: Mapped[StockUnit | None] = mapped_column(str_enum(StockUnit, "stock_unit"))
+    pack: Mapped[int | None] = mapped_column(Integer)
+    # Where to order it.
+    url: Mapped[str | None] = mapped_column(String(ORDER_URL_MAX_LENGTH))
+    note: Mapped[str | None] = mapped_column(String(ORDER_NOTE_MAX_LENGTH))
+    ordered_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # It waits somewhere to be picked up.
+    arrived_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    received_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # What it brought into the storage, to take that back with a mistaken "received".
+    movement_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("stock_movements.id", ondelete="SET NULL"), index=True
+    )
 
 
 class Recipe(UUIDPrimaryKey, Timestamps, Base):

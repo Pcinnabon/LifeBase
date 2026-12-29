@@ -12,7 +12,7 @@ LifeBase is a portal for personal and shared use. The real deployment serves a s
 - **Workouts** (personal): several training programs at once, each on its own days, from a morning routine to a strength plan, logged workouts with timers, missed days and statistics.
 - **Health** (personal): body weight with an optional goal, a chart and the history.
 - **Expenses** (personal, ✅): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
-- **Home and kitchen** (`storage`, of a household, ✅): what is at home, what to buy and what to cook; a receipt of Expenses fills it.
+- **Home and kitchen** (`storage`, of a household, ✅): what is at home, what to buy, what to order and what to cook; a receipt of Expenses fills it.
 - **Errands** (`personal`, 🚧 a test version on a branch): what to do, by day and by label, what repeats, templates; an errand can be given to a friend.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).

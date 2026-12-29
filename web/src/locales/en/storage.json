@@ -10,6 +10,7 @@
     "overview": "Overview",
     "stock": "At home",
     "shopping": "To buy",
+    "orders": "Orders",
     "menu": "Menu",
     "recipes": "Recipes"
   },
@@ -47,7 +48,8 @@
     "total": "{{amount}} in all",
     "left_one": "{{count}} of {{size}}",
     "left_other": "{{count}} of {{size}}",
-    "leftAndOpen": "{{whole}} and an open one, {{rest}}"
+    "leftAndOpen": "{{whole}} and an open one, {{rest}}",
+    "sized": "Does one have a weight or a volume? Choose it above."
   },
   "level": {
     "enough": "Enough",
@@ -87,22 +89,37 @@
     "lowTitle": "Running out",
     "toList": "To the shopping list",
     "doubtTitle": "Is there any left?",
-    "doubt": "Gone by the usual speed",
-    "yes": "Yes",
-    "no": "No",
     "search": "Find a product",
     "all": "All",
     "gone": "Run out",
     "more": "Show more · {{left}}",
-    "offerTitle": "Set a minimum",
-    "offer": "{{amount}} usually goes in 3 days",
-    "offerSet": "Set",
     "addMany": "Add things",
     "fromReceipts": "Things from the receipts added in Expenses get here by themselves. Do not add them again, or they will count twice.",
     "scan": "Scan bar codes",
     "scanText": "Point the camera at one thing after another",
     "type": "Type it in",
-    "typeText": "For what has no bar code"
+    "typeText": "For what has no bar code",
+    "toOrders": "To the orders"
+  },
+  "check": {
+    "usual": "Usually {{amount}} {{often}}, last time {{ago}}.",
+    "often": "Usually {{often}}, last time {{ago}}.",
+    "any": "Is there any left?",
+    "every": {
+      "day": "every day",
+      "days_one": "every {{count}} day",
+      "days_other": "every {{count}} days",
+      "week": "once a week",
+      "weeks": "every two weeks",
+      "month": "once a month",
+      "months_one": "every {{count}} month",
+      "months_other": "every {{count}} months"
+    },
+    "there_is": "Yes",
+    "run_out": "Run out",
+    "not_needed": "Not needed any more",
+    "later": "All right, I'll ask later",
+    "never": "I won't ask again. You can turn the question on in the details of the product"
   },
   "stock": {
     "have": "At home",
@@ -198,10 +215,6 @@
     "edit": "Edit",
     "name": "Name",
     "category": "Category",
-    "minimum": "Minimum",
-    "minimumHint": "Below it the product goes to the shopping list.",
-    "offer": "{{amount}} would do",
-    "take": "Use it",
     "pack": "Usual package",
     "packHint": "The shopping list rounds up to it.",
     "shelf": "Keeps for, days",
@@ -214,24 +227,47 @@
     "deleteText": "Its amount, history and place in recipes go too. I'll ask about it again if a receipt has it.",
     "saved": "Saved",
     "deleted": "Deleted",
-    "offerText": "It usually lasts 3 days",
     "unsavedNew": "The thing is not saved yet.",
     "full": "The storage is full, no more things fit. Delete what you no longer use.",
-    "openGone": "Open what has run out"
+    "openGone": "Open what has run out",
+    "from": "Where you get it",
+    "fromShop": "In a shop",
+    "fromOrder": "By order",
+    "fromShopText": "When it runs out, it goes to To buy.",
+    "fromOrderText": "When it runs out, it goes to Orders.",
+    "ask": "Ask whether there is some left",
+    "askText": "If you have not bought it for a while, I'll remind you to check."
   },
-  "minimum": {
-    "title": "Minimum: {{name}}",
-    "none": "No minimum needed",
-    "unsaved": "The minimum is not saved."
+  "buy": {
+    "title": "When to buy: {{name}}",
+    "enough": "Enough at home",
+    "enoughHint": "As much as you want to have: I'll make up a purchase to this amount.",
+    "newHint": "I'll tell you to buy it before it runs out.",
+    "packs": "Of {{size}} each, {{total}} in all",
+    "minimum": "Minimum",
+    "minimumHint": "With so much left the product goes to the shopping list.",
+    "empty": "Empty: when nothing is left.",
+    "third": "I put a third here, change it as you like.",
+    "over": "The minimum has to be less than enough.",
+    "never": "Do not suggest it",
+    "unsaved": "The numbers are not saved.",
+    "set": "Set",
+    "off": "It doesn't go to the shopping list by itself.",
+    "at": "On the shopping list when {{amount}} is left.",
+    "atNothing": "On the shopping list when nothing is left.",
+    "each": "Of {{size}} each.",
+    "orderOff": "It doesn't go to the orders by itself.",
+    "orderAt": "In Orders when {{amount}} is left.",
+    "orderAtNothing": "In Orders when nothing is left.",
+    "orderMinimumHint": "With so much left, the product goes to Orders."
   },
   "sheet": {
     "lasts_one": "Lasts about {{count}} day",
     "lasts_other": "Lasts about {{count}} days",
-    "lastsOut": "Gone by the usual speed",
+    "lastsOut": "Judging by the purchases, it may have run out",
     "until": "Until {{day}}",
     "untilPast": "Was good until {{day}}",
     "untilAmount": "{{amount}} until {{day}}",
-    "minimum": "Minimum {{amount}}",
     "change": "What has changed",
     "add": "Top up",
     "take": "Use",
@@ -254,7 +290,7 @@
     "reason": {
       "receipt": "By a receipt",
       "manual": "By hand",
-      "shopping": "From the shopping list",
+      "shopping": "Bought",
       "recipe": "Cooked",
       "inventory": "Checked",
       "scan": "By a bar code"
@@ -262,17 +298,26 @@
     "exactly": "Now: {{level}}",
     "barcodes": "Bar codes",
     "link": "Link a bar code",
-    "unlink": "Remove the bar code"
+    "unlink": "Remove the bar code",
+    "goneToBuy": "Run out. It is on the shopping list now",
+    "goneOnly": "Run out. It is among what has run out, in the stock",
+    "toBuy": "To buy",
+    "goneToOrder": "Run out. It is in Orders now",
+    "goneOnWay": "Run out. More is ordered already",
+    "toOrder": "To order",
+    "toOrders": "To the orders"
   },
   "shopping": {
     "empty": "Nothing to buy",
-    "emptyText": "Products below their minimum and food for the menu come here by themselves.",
+    "emptyText": "Products that are running low and food for the menu come here by themselves.",
     "add": "Add to the list",
-    "addLabel": "Food, a household item or a parcel",
+    "addLabel": "Food or a household item",
     "reason": {
       "low": "Running out",
       "manual": "Added by hand",
-      "meal": "{{meal}}, {{day}}"
+      "meal": "{{meal}}, {{day}}",
+      "gone": "Run out",
+      "left": "{{amount}} left"
     },
     "cart": "In the cart",
     "finish": "Put away without a receipt",
@@ -282,7 +327,86 @@
     "inCart": "\"{{name}}\" is in the cart",
     "addShort": "Add",
     "other": "Everything else",
-    "openMenu": "Open the menu"
+    "openMenu": "Open the menu",
+    "each": "of {{size}}",
+    "of": "{{left}} of {{enough}}",
+    "known": "It is in the storage already, left: {{left}}. Say how much to buy.",
+    "knownGone": "You keep it already, and it has run out. Say how much to buy.",
+    "left_one": "{{count}} thing left to buy",
+    "left_other": "{{count}} things left to buy",
+    "removeTitle": "Remove \"{{name}}\" from the list?",
+    "removeItem": "It stays in the storage and comes back to the list by itself when it is needed again.",
+    "removeText": "This line is only in the list, so it will be gone for good.",
+    "removeYes": "Remove",
+    "about": "About it",
+    "aboutText": "It is on the list already. Fill in what you like, or just close the window."
+  },
+  "shop": {
+    "title": "Shopping mode",
+    "close": "Back to the list",
+    "offline": "Tick things off as usual, I'll send it when the network is back.",
+    "progress": "Bought",
+    "done": "Everything is in the cart"
+  },
+  "photo": {
+    "add": "Add a photo",
+    "alt": "Photo: {{name}}",
+    "open": "Show the photo: {{name}}",
+    "remove": "Remove the photo",
+    "removeTitle": "Remove the photo?",
+    "removeText": "\"{{name}}\" stays in the storage without a photo.",
+    "notSaved": "The product is saved, but its photo did not load. Add it in the product's card."
+  },
+  "orders": {
+    "add": "Add an order",
+    "new": "New order",
+    "one": "Order",
+    "empty": "Nothing to order",
+    "emptyText": "Products you order come here by themselves when they run out. Anything else can be typed in.",
+    "state": {
+      "to_order": "To order",
+      "ordered": "On the way",
+      "ready": "To pick up",
+      "received": "Received"
+    },
+    "stateLabel": "Where the order is",
+    "name": "What to order",
+    "link": "Link",
+    "wrongLink": "This does not look like the address of a page",
+    "open": "Open {{shop}}",
+    "note": "Note",
+    "noteHint": "Size, colour, order number or where to pick it up",
+    "unsaved": "The order is not saved.",
+    "deleteTitle": "Delete the order \"{{name}}\"?",
+    "deleteText": "It disappears for everybody who keeps the storage with you. Things in the storage stay.",
+    "takeIn": "Received: {{name}}",
+    "takeInText": "The order goes to the archive. What about the thing itself?",
+    "added": "Added to the storage",
+    "known": "It is in the storage already, left: {{left}}. Say how much has come.",
+    "knownGone": "You keep it already, and it has run out. Say how much has come.",
+    "inList": "It is in Orders now",
+    "move": "{{name}}: {{stage}}",
+    "moveTitle": {
+      "ordered": "Is \"{{name}}\" on the way?",
+      "ready": "Can \"{{name}}\" be picked up?"
+    },
+    "moveText": {
+      "ordered": "It moves to \"On the way\". Until it is received, I won't offer it again.",
+      "ready": "It moves to \"To pick up\"."
+    },
+    "moveYes": {
+      "ordered": "Yes, on the way",
+      "ready": "Yes, to pick up"
+    },
+    "keep": "Keep among the products",
+    "keepKnown": "I'll add it to what is at home.",
+    "keepNew": "It appears among what is at home. When it runs out, it comes to Orders again.",
+    "dontKeep": "Don't keep",
+    "dontKeepText": "Only the record in the archive stays.",
+    "archive": "Archive of orders",
+    "archiveEmpty": "The archive is empty so far",
+    "formTitle": "Keep among the products",
+    "howMuch": "Say how many, a weight or a volume"
   },
   "menu": {
     "add": "Add a dish",
@@ -420,7 +544,9 @@
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
     "deleteText": "The items stay, without this category.",
-    "new": "New category"
+    "new": "New category",
+    "own": "Your own",
+    "placeholder": "Name"
   },
   "reminders": {
     "title": "Reminders",

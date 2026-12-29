@@ -908,7 +908,7 @@ flow(
   "EXP.overview.loading|Категории|EXP.categories.loading EXP.categories.error",
   "EXP.overview.loading|Ответы|EXP.rules.loading EXP.rules.error",
 );
-section("Дом и кухня: хранилище", "fridge");
+section("Дом и кухня: склад", "fridge");
 flow(
   "storage-first",
   "Включить раздел и заполнить",
@@ -924,8 +924,11 @@ flow(
 flow(
   "storage-overview",
   "Посмотреть, что требует внимания",
-  "STO.overview STO.minimum STO.new.saved",
+  "STO.overview STO.menu",
   "STO.overview|Ничего не требуется|STO.overview.calm",
+  "STO.overview|Ещё есть|STO.overview.later",
+  "STO.overview|Закончилось|STO.overview.gone STO.buy",
+  "STO.overview|Больше не нужно|STO.overview.never",
 );
 flow(
   "storage-stock",
@@ -942,6 +945,25 @@ flow(
   "STO.item|На глаз|STO.item.level",
   "STO.item|Отменить запись|STO.item.undo",
   "STO.item|В список покупок|STO.item.listed",
+  "STO.item|Закончилось|STO.item.gone STO.buy",
+  "STO.item|Закончилось, берут на заказ|STO.item.goneOrder STO.orders",
+  "STO.item|Закончилось, покупать не нужно|STO.item.goneOnly STO.stock.gone",
+  "STO.stock|Давно не покупали|STO.item.question",
+);
+flow(
+  "storage-photo",
+  "Добавить фото товара",
+  "STO.stock STO.item STO.item.photo STO.buy.item",
+  "STO.item|Это не картинка|STO.item.photoWrong",
+  "STO.item.photo|Убрать фото|STO.item.photoRemove",
+);
+flow(
+  "storage-enough",
+  "Задать, сколько достаточно",
+  "STO.stock STO.item STO.minimum STO.buy",
+  "STO.minimum|Своё число|STO.minimum.own",
+  "STO.minimum|Минимум слишком большой|STO.minimum.over",
+  "STO.minimum|Берут на заказ|STO.minimum.order",
 );
 flow(
   "storage-edit",
@@ -981,14 +1003,44 @@ flow(
 flow(
   "storage-buy",
   "Сходить в магазин",
-  "STO.buy STO.buy.typing STO.buy.cart EXP.add",
+  "STO.buy STO.buy.typing STO.buy.full STO.buy STO.buy.cart EXP.add",
+  "STO.buy|Открыть товар|STO.buy.item",
+  "STO.buy|Открыть запись словами|STO.buy.words",
+  "STO.buy|Убрать товар|STO.buy.remove",
+  "STO.buy|Убрать запись|STO.buy.removeWords",
   "STO.buy|Список длинный|STO.buy.shelves",
+  "STO.buy|Ничего не вписано|STO.buy.blank",
+  "STO.buy.full|Товар уже есть|STO.buy.known",
   "STO.buy.cart|Без чека|STO.buy.finished",
   "STO.buy|Покупать нечего|STO.buy.empty",
 );
 flow(
+  "storage-orders",
+  "Заказать и получить",
+  "STO.orders STO.orders.typing STO.orders.added STO.orders STO.orders.toWay STO.orders.ordered STO.orders.toReady STO.orders.ready STO.orders.rinseCome STO.orders.fill STO.orders.received STO.orders.archive",
+  "STO.orders|Открыть то, что закончилось|STO.orders.item",
+  "STO.orders|Открыть заказ|STO.orders.one",
+  "STO.orders|Указать количество|STO.orders.much",
+  "STO.orders|Ничего не вписано|STO.orders.new",
+  "STO.orders|Получено, товара на складе нет|STO.orders.come STO.orders.toStock",
+  "STO.orders|Удалить|STO.orders.remove",
+  "STO.orders|Заказывать нечего|STO.orders.empty",
+  "STO.orders|Загрузка|STO.orders.loading STO.orders.error",
+);
+flow(
+  "storage-shop",
+  "Идти по списку в магазине",
+  "STO.buy STO.shop STO.shop.ticked STO.shop.shelf STO.shop.done EXP.add",
+  "STO.shop|Посмотреть фото|STO.shop.photo",
+  "STO.shop.shelf|Открыть корзину|STO.shop.cart",
+  "STO.shop|Нет сети|STO.shop.offline",
+  "STO.shop.done|Без чека|STO.buy.finished",
+  "STO.shop|Покупать нечего|STO.shop.empty",
+  "STO.shop|Загрузка|STO.shop.loading STO.shop.error",
+);
+flow(
   "storage-loading",
-  "Загрузка хранилища",
+  "Загрузка склада",
   "STO.overview.loading STO.stock.loading STO.item.loading STO.buy.loading STO.receipts.loading",
   "STO.overview.loading|Сбой|STO.overview.error",
   "STO.overview.loading|Нет сети|STO.overview.offline",
@@ -1025,10 +1077,10 @@ flow(
 );
 flow(
   "storage-share",
-  "Вести хранилище вместе",
+  "Вести склад вместе",
   "STO.settings.alone STO.settings.invite STO.settings.copied STO.join STO.overview",
   "STO.settings.alone|Мест больше нет|STO.settings.full",
-  "STO.join|Своё хранилище уже есть|STO.join.own",
+  "STO.join|Свой склад уже есть|STO.join.own",
   "STO.join|Вы уже здесь|STO.join.mine",
   "STO.join|Ссылка не работает|STO.join.broken",
   "STO.settings.copied|Выйти|STO.settings STO.settings.leave",
@@ -1053,6 +1105,7 @@ flow(
   "H1.storage STO.menu STO.recipes",
   "H1.storage|Разобрать покупки|STO.receipts",
   "H1.storage|Список покупок|STO.buy",
+  "H1.storage|Проверить, осталось ли|H1.storageCheck STO.reminders.check",
   "H1.storage|Настроить|STO.reminders STO.reminders.expiry",
   "STO.reminders|О чеках|STO.reminders.receipts",
   "STO.reminders|О том, что заканчивается|STO.reminders.low",

@@ -155,7 +155,7 @@ def list_my_errands(
     unlabelled: Annotated[bool, Query(description="Only without a label.")] = False,
     importance: Annotated[ErrandImportance | None, Query()] = None,
     repeating: Annotated[bool, Query(description="Only what repeats.")] = False,
-    search: Annotated[str | None, Query(max_length=100, description="In the title.")] = None,
+    q: Annotated[str | None, Query(max_length=100, description="In the title.")] = None,
 ) -> ErrandPage:
     items, total = listing.list_errands(
         db,
@@ -169,7 +169,7 @@ def list_my_errands(
         unlabelled=unlabelled,
         importance=importance,
         repeating=repeating,
-        search=search,
+        search=q,
     )
     return ErrandPage(items=items, total=total, limit=page.limit, offset=page.offset)
 

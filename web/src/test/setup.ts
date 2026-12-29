@@ -4,6 +4,7 @@ import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeAll, vi } from 'vitest'
 import { reportConnection } from '../api/connection'
 import i18n, { initI18n } from '../i18n'
+import { clearTicks } from '../storage/ticks'
 import { clearOutbox } from '../workouts/outbox'
 
 // jsdom lacks a few browser APIs that UI components (Radix menus) use.
@@ -44,6 +45,7 @@ beforeAll(async () => {
 afterEach(async () => {
   // Unmount rendered components so tests do not affect each other.
   cleanup()
+  clearTicks()
   localStorage.clear()
   // Workout changes a test left waiting are not sent in the next one.
   await clearOutbox()

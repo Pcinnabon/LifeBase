@@ -100,9 +100,9 @@ function Offers() {
 function Found({ words }: { words: string }) {
   const { t } = useTranslation('personal')
   const today = todayIn(useCurrentUser().timezone)
-  const { list: open, finishing } = useStaying(useErrands({ search: words }))
+  const { list: open, finishing } = useStaying(useErrands({ q: words }))
   const closed = useListErrands(
-    { search: words, view: 'closed', limit: 20 },
+    { q: words, view: 'closed', limit: 20 },
     { query: { placeholderData: keepPreviousData } },
   )
   // What was ticked off just now is still in its place above.

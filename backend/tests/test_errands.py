@@ -134,7 +134,7 @@ def test_errands_stand_by_their_day(client: TestClient, ann: SignedInUser, clock
     ]
     assert titles(client, ann, when="ahead") == ["In a week", "Later"]
     assert titles(client, ann)[-1] == "Some day"
-    assert titles(client, ann, search="today") == ["Today at ten", "Today, important"]
+    assert titles(client, ann, q="today") == ["Today at ten", "Today, important"]
     assert titles(client, ann, importance="high") == ["Today, important"]
     assert titles(client, ann, repeating=True) == ["In a week"]
     assert titles(client, ann, limit=1, offset=1) == ["Today at ten"]

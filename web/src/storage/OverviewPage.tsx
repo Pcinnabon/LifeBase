@@ -2,25 +2,19 @@ import { ChefHat } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import {
-  useChangeStockItem,
-  type StockItemResponse,
-  type StorageOverview,
-} from '@/api/generated'
-import { Block, Row, RowLink } from '@/components/Block'
+import type { StorageOverview } from '@/api/generated'
+import { Block, RowLink } from '@/components/Block'
 import { Lead } from '@/components/Lead'
 import { Button } from '@/components/ui/button'
 import { openedFrom } from '@/layout/goBack'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
 import { AddItems } from './AddItems'
-import { MENU, RECEIPTS, SHOPPING } from './addresses'
-import { amountText, leftText } from './amounts'
+import { MENU, ORDERS, RECEIPTS, SHOPPING } from './addresses'
 import { ItemRow } from './ItemRow'
 import { ItemSheet } from './ItemSheet'
-import { MinimumSheet } from './MinimumSheet'
+import { Question } from './Question'
 import { SectionPage } from './SectionPage'
-import { useRefreshStorage } from './useRefreshStorage'
 import { WithOverview } from './WithOverview'
 
 /** The first page of the section: what needs a look today. */
@@ -37,9 +31,9 @@ function Overview({ data }: { data: StorageOverview }) {
   const online = useOnline()
   const state = openedFrom(useLocation())
   const [open, setOpen] = useState<string | null>(null)
-  const { today, soon, low, doubtful, offers } = data
+  const { today, soon, low, doubtful } = data
   // Two columns on a computer, when there is something for both.
-  const isSplit = doubtful.length + offers.length > 0 && low.length > 0
+  const isSplit = doubtful.length > 0 && low.length > 0
   return (
     <>
       <Block>
@@ -86,14 +80,7 @@ function Overview({ data }: { data: StorageOverview }) {
           {doubtful.length > 0 ? (
             <Block rows title={t('home.doubtTitle')}>
               {doubtful.map((item) => (
-                <Doubt key={item.id} item={item} />
-              ))}
-            </Block>
-          ) : null}
-          {offers.length > 0 ? (
-            <Block rows title={t('home.offerTitle')}>
-              {offers.map((item) => (
-                <Offer key={item.id} item={item} />
+                <Question key={item.id} item={item} today={today} />
               ))}
             </Block>
           ) : null}
@@ -104,9 +91,18 @@ function Overview({ data }: { data: StorageOverview }) {
               rows
               title={t('home.lowTitle')}
               actions={
-                <Button asChild variant="secondary">
-                  <Link to={SHOPPING}>{t('home.toList')}</Link>
-                </Button>
+                <>
+                  {low.some((item) => !item.by_order) ? (
+                    <Button asChild variant="secondary">
+                      <Link to={SHOPPING}>{t('home.toList')}</Link>
+                    </Button>
+                  ) : null}
+                  {low.some((item) => item.by_order) ? (
+                    <Button asChild variant="secondary">
+                      <Link to={ORDERS}>{t('home.toOrders')}</Link>
+                    </Button>
+                  ) : null}
+                </>
               }
             >
               {low.map((item) => (
@@ -125,75 +121,5 @@ function Overview({ data }: { data: StorageOverview }) {
         <ItemSheet id={open} today={today} onClose={() => setOpen(null)} />
       ) : null}
     </>
-  )
-}
-
-/** By the usual speed it has run out: somebody looks and says. */
-function Doubt({ item }: { item: StockItemResponse }) {
-  const { t, i18n } = useTranslation('storage')
-  const online = useOnline()
-  const refresh = useRefreshStorage()
-  const change = useChangeStockItem({ mutation: { onSuccess: refresh } })
-  const say = (amount: number) =>
-    change.mutate({ itemId: item.id, data: { kind: 'set', amount } })
-  const disabled = !online || change.isPending
-  return (
-    <div className="flex items-center gap-2">
-      <Row
-        title={item.name}
-        detail={`${leftText(item, t, i18n.language)}. ${t('home.doubt')}`}
-      />
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={disabled}
-        aria-label={`${item.name}: ${t('home.yes')}`}
-        onClick={() => say(item.amount ?? 0)}
-      >
-        {t('home.yes')}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={disabled}
-        aria-label={`${item.name}: ${t('home.no')}`}
-        onClick={() => say(0)}
-      >
-        {t('home.no')}
-      </Button>
-    </div>
-  )
-}
-
-/** By the history of purchases a minimum would help: the member sets their own. */
-function Offer({ item }: { item: StockItemResponse }) {
-  const { t, i18n } = useTranslation('storage')
-  const online = useOnline()
-  const [open, setOpen] = useState(false)
-  const { unit, offered_minimum: offer } = item
-  if (!unit || !offer) return null
-  const amount = amountText(offer, unit, t, i18n.language)
-  return (
-    <div className="flex items-center gap-2">
-      <Row title={item.name} detail={t('home.offer', { amount })} />
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={!online}
-        aria-haspopup="dialog"
-        aria-label={`${item.name}: ${t('home.offerSet')}`}
-        onClick={() => setOpen(true)}
-      >
-        {t('home.offerSet')}
-      </Button>
-      {open ? (
-        <MinimumSheet
-          item={item}
-          unit={unit}
-          offer={offer}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </div>
   )
 }

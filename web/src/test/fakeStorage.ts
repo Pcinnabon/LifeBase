@@ -7,6 +7,7 @@ import type {
   RecipesCheck,
   ShoppingLineResponse,
   StockBarcodeFound,
+  StockCheck,
   StockItemCreate,
   StockItemDetails,
   StockItemResponse,
@@ -15,6 +16,7 @@ import type {
   StockScanLine,
   StockUnit,
   StorageCategoryResponse,
+  StorageOrderResponse,
   StorageOverview,
   StorageReceiptAnswer,
   StorageReceiptResponse,
@@ -36,15 +38,20 @@ export interface FakeItem extends Pick<
   | 'amount'
   | 'level'
   | 'minimum'
+  | 'enough'
+  | 'habit'
+  | 'ask'
   | 'pack'
   | 'shelf_days'
   | 'expires_on'
   | 'days_left'
-  | 'offered_minimum'
   | 'doubtful'
   | 'history'
   | 'names'
   | 'barcodes'
+  | 'photo_url'
+  | 'by_order'
+  | 'order_url'
 > {
   /** All that is left came in packages of this size. */
   packed?: number | null
@@ -54,6 +61,8 @@ interface FakeMark {
   id: string
   item_id: string | null
   text: string | null
+  /** How much was asked for by hand. */
+  amount?: number | null
   checked: boolean
   hidden: boolean
 }
@@ -70,8 +79,13 @@ export interface FakeRecipe extends RecipeData {
   id: string
 }
 
+export interface FakeOrder extends Omit<StorageOrderResponse, 'item'> {
+  item_id: string | null
+}
+
 export interface FakeStorage {
   today: string
+  orders: FakeOrder[]
   categories: StorageCategoryResponse[]
   items: FakeItem[]
   receipts: StorageReceiptResponse[]
@@ -115,6 +129,8 @@ const CODES = [
 const categoryId = (code: string) =>
   `00000000-0000-4000-9100-${String(CODES.indexOf(code) + 1).padStart(12, '0')}`
 
+const NOTHING = { names: [], barcodes: [] }
+
 export function fakeItem(
   name: string,
   { category, ...changes }: Partial<FakeItem> & { category?: string } = {},
@@ -127,15 +143,20 @@ export function fakeItem(
     amount: changes.unit === null ? null : 0,
     level: null,
     minimum: null,
+    enough: null,
+    habit: null,
+    ask: true,
     pack: null,
     shelf_days: null,
     expires_on: null,
     days_left: null,
-    offered_minimum: null,
     doubtful: false,
     history: [],
     names: [],
     barcodes: [],
+    photo_url: null,
+    by_order: false,
+    order_url: null,
     ...changes,
   }
 }
@@ -154,6 +175,7 @@ export function emptyStorage(): FakeStorage {
     recipes: [],
     meals: [],
     marks: [],
+    orders: [],
     members: [
       {
         display_name: 'Demo User',
@@ -208,20 +230,21 @@ export function sampleStorage(): FakeStorage {
     pack: 900,
     days_left: 0,
     doubtful: true,
+    habit: { amount: 1800, days: 7, last_on: '2026-12-16' },
     names: ['Milk "Meadow" 0.9 l'],
     barcodes: [{ id: newId(), code: '4870000000012', pack: 900 }],
   })
   const eggs = fakeItem('Eggs', {
     category: 'dairy',
     amount: 4,
-    minimum: 6,
+    minimum: 5,
+    enough: 12,
     pack: 10,
   })
   const chicken = fakeItem('Chicken', {
     category: 'meat',
     unit: 'g',
     amount: 800,
-    offered_minimum: 500,
   })
   const rice = fakeItem('Rice', {
     category: 'grocery',
@@ -301,29 +324,59 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
 
   const isHome = ({ unit, amount, level }: FakeItem) =>
     unit === null ? level === 'enough' || level === 'low' : !!amount
-  const isLow = ({ unit, amount, level, minimum }: FakeItem) =>
-    unit === null
-      ? level === 'low' || level === 'none'
-      : minimum !== null && (amount ?? 0) < minimum
+  /** With so much left it is time to buy; null: it is not offered. */
+  const buyAt = ({ unit, minimum, enough }: FakeItem) =>
+    unit === null || (minimum === 0 && !enough) ? null : (minimum ?? 0)
+  const isLow = (item: FakeItem) => {
+    const at = buyAt(item)
+    return item.unit === null
+      ? item.level === 'low' || item.level === 'none'
+      : at !== null &&
+          (item.amount ?? 0) <= at &&
+          (!!item.minimum || !!item.enough || item.history.length > 0)
+  }
+  /** The one that is furthest on its way says the most. */
+  const STAGES = ['to_order', 'ordered', 'ready', 'received']
+  const openOrder = (itemId: string) =>
+    data.orders
+      .filter((one) => one.item_id === itemId && one.state !== 'received')
+      .sort((a, b) => STAGES.indexOf(b.state) - STAGES.indexOf(a.state))[0]
+  const orderOf = ({ item_id: itemId, ...order }: FakeOrder) => {
+    const item = itemOf(itemId)
+    return {
+      ...order,
+      unit: item ? item.unit : order.unit,
+      pack: order.pack ?? item?.pack ?? null,
+      item: item
+        ? {
+            id: item.id,
+            name: item.name,
+            unit: item.unit,
+            pack: item.pack,
+            photo_url: item.photo_url,
+          }
+        : null,
+    }
+  }
   const shown = ({
-    history: _history,
+    history,
     names: _names,
     barcodes: _barcodes,
     packed,
     ...item
   }: FakeItem): StockItemResponse => ({
     ...item,
-    minimum: item.minimum,
+    order: openOrder(item.id) ?? null,
+    buy_at: buyAt({ ...item, history, ...NOTHING }),
     packages:
       packed && item.unit !== 'pcs' && (item.amount ?? 0) >= 2 * packed
         ? { count: Math.floor(item.amount! / packed), size: packed }
         : null,
-    expires_on: isHome({ ...item, history: [], names: [], barcodes: [] })
+    expires_on: isHome({ ...item, history, ...NOTHING })
       ? item.expires_on
       : null,
-    offered_minimum: item.minimum === null ? item.offered_minimum : null,
-    at_home: isHome({ ...item, history: [], names: [], barcodes: [] }),
-    low: isLow({ ...item, history: [], names: [], barcodes: [] }),
+    at_home: isHome({ ...item, history, ...NOTHING }),
+    low: isLow({ ...item, history, ...NOTHING }),
   })
   const details = (item: FakeItem): StockItemDetails => {
     const state = shown(item)
@@ -448,7 +501,7 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
   const usualPortions = () => data.meals.at(-1)?.portions ?? PORTIONS
 
   // ---- The shopping list ----
-  const shopping = (): ShoppingLineResponse[] => {
+  const shopping = (byOrder = false): ShoppingLineResponse[] => {
     const needs = new Map<
       string,
       { amount: number; meal: string; by: string }
@@ -476,14 +529,20 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
     for (const item of data.items) {
       const mark = data.marks.find((one) => one.item_id === item.id)
       const wanted = needs.get(item.id)
+      const left = (item.amount ?? 0) - (wanted?.amount ?? 0)
+      const at = buyAt(item)
       const lack =
-        (wanted?.amount ?? 0) + (item.minimum ?? 0) - (item.amount ?? 0)
+        at !== null && (item.minimum || item.enough) && left <= at
+          ? Math.max(item.enough ?? 0, at + 1) - left
+          : -left
       const forMeal =
         wanted !== undefined &&
         (item.unit === null
           ? !isHome(item)
           : (item.amount ?? 0) < wanted.amount)
       const byHand = !!mark && !mark.hidden
+      if (byOrder !== (item.by_order && !byHand)) continue
+      if (openOrder(item.id) && !byHand) continue
       if (mark?.hidden || (!forMeal && !isLow(item) && !byHand)) continue
       const step = item.pack ?? (item.unit === 'pcs' ? 1 : 100)
       lines.push({
@@ -494,19 +553,25 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         amount:
           item.unit === null
             ? null
-            : lack > 0
-              ? Math.ceil(lack / step) * step
-              : item.pack,
+            : mark?.amount
+              ? mark.amount
+              : lack > 0
+                ? Math.ceil(lack / step) * step
+                : item.pack,
         pack: item.pack,
         category_id: item.category_id,
         reason: forMeal ? 'meal' : isLow(item) ? 'low' : 'manual',
         meal: forMeal ? wanted.meal : null,
         need_by: forMeal ? wanted.by : null,
         checked: mark?.checked ?? false,
+        left: item.amount,
+        enough: item.enough || null,
+        photo_url: item.photo_url,
+        order_url: item.order_url,
       })
     }
     for (const mark of data.marks) {
-      if (!mark.text) continue
+      if (!mark.text || byOrder) continue
       lines.push({
         item_id: null,
         row_id: mark.id,
@@ -519,6 +584,10 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         meal: null,
         need_by: null,
         checked: mark.checked,
+        left: null,
+        enough: null,
+        photo_url: null,
+        order_url: null,
       })
     }
     return lines.sort((a, b) => Number(a.checked) - Number(b.checked))
@@ -568,9 +637,12 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         )
         .sort((a, b) => a.expires_on!.localeCompare(b.expires_on!)),
       low: items.filter((one) => one.low),
-      doubtful: items.filter((one) => one.doubtful && !one.low).slice(0, 3),
-      offers: items.filter((one) => one.offered_minimum !== null).slice(0, 3),
+      doubtful: items.filter((one) => one.doubtful).slice(0, 3),
       to_buy: shopping().filter((line) => !line.checked).length,
+      to_order:
+        shopping(true).length +
+        data.orders.filter(({ state }) => state === 'to_order').length,
+      to_pick_up: data.orders.filter(({ state }) => state === 'ready').length,
       receipts: open.length,
       receipt_rows: open.reduce((sum, receipt) => sum + receipt.open, 0),
       members: data.members.length,
@@ -618,10 +690,11 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       .replace('/api/v1/storage/', '')
       .split('/')
     const words = (query.get('q') ?? '').toLowerCase()
-    const page = (rows: unknown[]) => {
+    const page = (rows: unknown[], more: object = {}) => {
       const limit = Number(query.get('limit') ?? 50)
       const offset = Number(query.get('offset') ?? 0)
       return json(200, {
+        ...more,
         total: rows.length,
         limit,
         offset,
@@ -702,6 +775,26 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         const item = itemOf(id)
         return item ? json(200, details(item)) : missing()
       }
+      case 'GET minimum': {
+        // A third in whole packages; eggs one by one.
+        const step =
+          query.get('unit') === 'pcs' ? 1 : Number(query.get('pack') ?? 100)
+        const parts = Number(query.get('enough')) / step
+        const third = Math.max(Math.round(parts / 3), parts >= 2 ? 1 : 0)
+        return json(200, { amount: third * step })
+      }
+      case 'POST items check': {
+        const item = itemOf(id)
+        if (!item) return missing()
+        const { answer: said }: StockCheck = sent
+        if (said === 'not_needed') item.ask = false
+        if (said === 'run_out') {
+          if (item.unit === null) write(item, null, 'none', 'inventory')
+          else write(item, -(item.amount ?? 0), null, 'inventory')
+        }
+        item.doubtful = false
+        return json(200, details(item))
+      }
       case 'PATCH items *': {
         const item = itemOf(id)
         if (!item) return missing()
@@ -711,6 +804,14 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       case 'DELETE items *':
         data.items = data.items.filter((one) => one.id !== id)
         return done()
+      case 'PUT items photo':
+      case 'DELETE items photo': {
+        const item = itemOf(id)
+        if (!item) return missing()
+        item.photo_url =
+          method === 'PUT' ? `/api/v1/storage/photos/${newId()}` : null
+        return json(200, details(item))
+      }
       case 'POST items changes': {
         const item = itemOf(id)
         if (!item) return missing()
@@ -806,14 +907,21 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
         return done()
 
       case 'GET shopping':
-        return list()
+        return query.get('by_order') === 'true'
+          ? json(200, { today: data.today, items: shopping(true) })
+          : list()
       case 'POST shopping': {
-        const { item_id: itemId, text } = sent as {
+        const {
+          item_id: itemId,
+          text,
+          amount,
+        } = sent as {
           item_id?: string
           text?: string
+          amount?: number | null
         }
         const item = itemOf(itemId) ?? (text ? named(text) : undefined)
-        if (item) markOf(item.id).hidden = false
+        if (item) Object.assign(markOf(item.id), { hidden: false, amount })
         else if (text) {
           data.marks.push({
             id: newId(),
@@ -856,6 +964,74 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
           data.marks = data.marks.filter((one) => one !== mark)
         return list()
       }
+
+      case 'GET orders': {
+        const state = query.get('state') ?? 'to_order'
+        return page(
+          data.orders.filter((one) => one.state === state).map(orderOf),
+          { today: data.today },
+        )
+      }
+      case 'POST orders':
+      case 'PATCH orders *': {
+        const known = data.orders.find((one) => one.id === id)
+        if (id && !known) return missing()
+        const order: FakeOrder = {
+          id: newId(),
+          name: '',
+          amount: null,
+          unit: null,
+          pack: null,
+          url: null,
+          note: null,
+          state: 'to_order',
+          item_id: null,
+          ...known,
+          ...(sent as Partial<FakeOrder>),
+          received_on: null,
+        }
+        if (known?.state === 'received' && order.state !== 'received') {
+          // A mistake: what it brought goes too.
+          const item = itemOf(order.item_id)
+          if (item?.unit) item.amount = (item.amount ?? 0) - (order.amount ?? 0)
+        }
+        if (!known) {
+          order.item_id ??= named(order.name)?.id ?? null
+          const item = itemOf(order.item_id)
+          order.url ??= item?.order_url ?? null
+          order.amount ??=
+            shopping(item?.by_order).find((line) => line.item_id === item?.id)
+              ?.amount ?? null
+        }
+        data.orders = known
+          ? data.orders.map((one) => (one === known ? order : one))
+          : [...data.orders, order]
+        return json(known ? 200 : 201, orderOf(order))
+      }
+      case 'POST orders receive': {
+        const order = data.orders.find((one) => one.id === id)
+        if (!order) return missing()
+        const { item_id: itemId, amount = null } = sent as {
+          item_id?: string
+          amount?: number | null
+        }
+        const item = itemOf(itemId)
+        if (item) {
+          write(
+            item,
+            item.unit ? amount : null,
+            item.unit ? null : 'enough',
+            'shopping',
+          )
+          item.order_url ??= order.url
+          Object.assign(order, { item_id: item.id, amount })
+        }
+        Object.assign(order, { state: 'received', received_on: data.today })
+        return json(200, orderOf(order))
+      }
+      case 'DELETE orders *':
+        data.orders = data.orders.filter((one) => one.id !== id)
+        return done()
 
       case 'GET recipes':
         return page(

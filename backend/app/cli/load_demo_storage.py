@@ -19,11 +19,20 @@ from sqlalchemy.orm import Session
 
 from app.core.config import REPO_ROOT, Settings, get_settings
 from app.core.db import get_session_factory
-from app.models import Meal, MovementReason, Section, ShoppingRow, StockItem, StockLevel, User
+from app.models import (
+    Meal,
+    MovementReason,
+    Section,
+    ShoppingRow,
+    StockItem,
+    StockLevel,
+    StorageOrder,
+    User,
+)
 from app.models.user import normalize_email
 from app.services.household import ensure_household, keeps_something
 from app.services.profile import open_section
-from app.services.storage import assistant_recipes, categories, meals, receipts, stock
+from app.services.storage import assistant_recipes, categories, meals, orders, receipts, stock
 from app.services.users import get_user_by_email
 
 SEED_FILE = REPO_ROOT / "seed" / "storage" / "demo.json"
@@ -41,8 +50,11 @@ def fill(session: Session, user: User, data: dict[str, Any], today: date) -> tup
             category_id=codes[one["category"]],
             unit=one.get("unit"),
             pack=one.get("pack"),
+            enough=one.get("enough"),
             minimum=one.get("minimum"),
             shelf_days=one.get("shelf_days"),
+            by_order=one.get("by_order", False),
+            order_url=one.get("order_url"),
         )
         session.add(item)
         session.flush()
@@ -73,6 +85,18 @@ def fill(session: Session, user: User, data: dict[str, Any], today: date) -> tup
         )
     for text in data["to_buy"]:
         session.add(ShoppingRow(household_id=household.id, text=text, by_hand=True))
+    for one in data["orders"]:
+        known = stock.find_by_name(session, household, one["name"])
+        order = StorageOrder(
+            household_id=household.id,
+            item_id=known.id if known else None,
+            name=one["name"],
+            amount=one.get("amount"),
+            url=one.get("url") or (known.order_url if known else None),
+            note=one.get("note"),
+        )
+        orders.set_state(session, order, orders.OrderState(one.get("state", "to_order")))
+        session.add(order)
     receipts.take_recent(session, user, today, 7)
     session.flush()
     return len(data["items"]), len(recipes)

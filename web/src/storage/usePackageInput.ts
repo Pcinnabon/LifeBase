@@ -37,4 +37,16 @@ export function asPackages(amount: number, pack: number | null) {
     : { count: 1, size: amount }
 }
 
+/** How much there is to buy or to come, as packages; one, when nobody has said. */
+export function startOf(
+  given:
+    | { unit: StockUnit | null; amount: number | null; pack: number | null }
+    | undefined,
+) {
+  if (!given?.amount) return { count: 1, size: given?.pack ?? null }
+  return given.unit === 'pcs'
+    ? { count: given.amount, size: null }
+    : asPackages(given.amount, given.pack)
+}
+
 export type PackageInput = ReturnType<typeof usePackageInput>

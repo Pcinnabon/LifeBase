@@ -213,6 +213,8 @@ class ErrorCode(StrEnum):
     STORAGE_UNIT_IN_USE = "storage_unit_in_use"
     # An amount for an item with a level, or a level for an item with an amount.
     STORAGE_AMOUNT_INVALID = "storage_amount_invalid"
+    # A minimum that is not below "enough": the item would never leave the shopping list.
+    STORAGE_MINIMUM_INVALID = "storage_minimum_invalid"
     STORAGE_BARCODE_INVALID = "storage_barcode_invalid"
     # The invite is unknown, used or expired.
     HOUSEHOLD_INVITE_NOT_FOUND = "household_invite_not_found"

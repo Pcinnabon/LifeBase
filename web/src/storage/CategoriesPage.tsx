@@ -20,10 +20,9 @@ import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { SETTINGS } from './addresses'
 import { useCategories, type Category } from './categories'
+import { CATEGORY_NAME_MAX } from './limits'
 import { InnerPage } from './SectionPage'
 import { useRefreshStorage } from './useRefreshStorage'
-
-const NAME_MAX = 50
 
 /** What the household sorts its things by. */
 export function CategoriesPage() {
@@ -137,7 +136,7 @@ function CategorySheet({
         <Field
           label={s('item.name')}
           value={name}
-          maxLength={NAME_MAX}
+          maxLength={CATEGORY_NAME_MAX}
           autoComplete="off"
           error={isTaken ? t('errors.storage_name_exists') : undefined}
           onChange={({ target }) => {

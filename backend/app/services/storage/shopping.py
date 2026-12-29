@@ -30,7 +30,7 @@ MENU_DAYS = 7
 class ShoppingReason(StrEnum):
     # A dish of the menu needs it.
     MEAL = "meal"
-    # Below its minimum, or marked as low.
+    # Its minimum or less is left, or it is marked as low.
     LOW = "low"
     # Added by hand.
     MANUAL = "manual"
@@ -47,6 +47,8 @@ class ShoppingLine:
     meal: str | None
     need_by: date | None
     checked: bool
+    # What is left of the item.
+    state: ItemState | None = None
 
 
 @dataclass
@@ -91,17 +93,20 @@ def _lacking(state: ItemState, need: _Need | None) -> tuple[ShoppingReason, int 
     there, wanted = state.amount or 0, need.amount if need else 0
     if need and need.some and not wanted and not there:
         return ShoppingReason.MEAL, item.pack
-    lack = wanted + (item.minimum or 0) - there
-    if lack <= 0:
-        return None
-    return (
-        ShoppingReason.MEAL if there < wanted else ShoppingReason.LOW,
-        round_up(lack, item),
-    )
+    # The dishes of the week go first, and what they leave is compared with the minimum.
+    left = there - wanted
+    is_set = state.watched and bool(item.minimum or item.enough)
+    if state.low or (is_set and left <= (item.minimum or 0)):
+        return ShoppingReason.LOW if left >= 0 else ShoppingReason.MEAL, state.lack(left)
+    return (ShoppingReason.MEAL, round_up(-left, item)) if left < 0 else None
 
 
-def list_shopping(session: Session, household: Household, today: date) -> list[ShoppingLine]:
-    """What is still to buy first, by the day it is needed; then what is in the cart."""
+def list_shopping(
+    session: Session, household: Household, today: date, *, by_order: bool = False
+) -> list[ShoppingLine]:
+    """What is still to buy first, by the day it is needed; then what is in the cart. With
+    `by_order` what has to be ordered instead of going to a shop. What is ordered already is
+    in neither, unless somebody has added it by hand to buy it now."""
     needs = _needs(session, household, today)
     rows = session.scalars(select(ShoppingRow).where(ShoppingRow.household_id == household.id))
     by_item: dict[uuid.UUID, ShoppingRow] = {}
@@ -109,7 +114,7 @@ def list_shopping(session: Session, household: Household, today: date) -> list[S
     for row in rows:
         if row.item_id is not None:
             by_item[row.item_id] = row
-        elif row.text is not None:
+        elif row.text is not None and not by_order:
             lines.append(
                 ShoppingLine(
                     row_id=row.id,
@@ -125,8 +130,13 @@ def list_shopping(session: Session, household: Household, today: date) -> list[S
     for state in stock.list_states(session, household, today):
         item, mark = state.item, by_item.get(state.item.id)
         need = needs.get(item.id)
+        is_by_hand = mark is not None and mark.by_hand
+        if by_order != (item.by_order and not is_by_hand):
+            continue
+        if state.order is not None and not is_by_hand:
+            continue
         lacking = _lacking(state, need)
-        if lacking is None and mark is not None and mark.by_hand:
+        if lacking is None and is_by_hand:
             lacking = ShoppingReason.MANUAL, item.pack
         if lacking is None or (mark and _holds(mark.hidden_at, state)):
             continue
@@ -142,6 +152,7 @@ def list_shopping(session: Session, household: Household, today: date) -> list[S
                 meal=need.recipe if is_meal and need else None,
                 need_by=need.day if is_meal and need else None,
                 checked=bool(mark and _holds(mark.checked_at, state)),
+                state=state,
             )
         )
     lines.sort(key=lambda one: (one.checked, one.need_by or date.max, one.name.lower()))

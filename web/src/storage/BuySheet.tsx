@@ -5,34 +5,31 @@ import {
   type StockItemResponse,
   type StockUnit,
 } from '@/api/generated'
-import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
-import { amountText } from './amounts'
-import { useAmountInput } from './useAmountInput'
+import { packOf } from './amounts'
+import { EnoughFields } from './EnoughFields'
+import { useEnoughInput } from './useEnoughInput'
 import { useRefreshStorage } from './useRefreshStorage'
 
-/** The minimum of an item. The field holds what the history suggests, selected, so that
- * the first digit replaces it. */
-export function MinimumSheet({
+/** How much of an item is enough and with how much left to buy it. Both are the member's
+ * own numbers; the minimum only starts with a hint. */
+export function BuySheet({
   item,
   unit,
-  offer,
   onClose,
 }: {
   item: StockItemResponse
   unit: StockUnit
-  offer: number
   onClose: () => void
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { t: s } = useTranslation('storage')
   const online = useOnline()
   const refresh = useRefreshStorage()
-  const minimum = useAmountInput(unit, offer)
   const update = useUpdateStockItem({
     mutation: {
       onSuccess: () => {
@@ -41,18 +38,23 @@ export function MinimumSheet({
       },
     },
   })
-  const { amount } = minimum
+  const isWatched = item.buy_at !== null
+  // Cartons are counted, not poured together.
+  const pack = packOf(item, item.enough, item.minimum)
+  const input = useEnoughInput(unit, pack, item)
   const disabled = !online || update.isPending
-  const save = (value: number) =>
-    update.mutate({ itemId: item.id, data: { minimum: value } })
   const submit = () => {
-    if (amount !== null && !disabled) save(amount)
+    if (!input.ok || disabled) return
+    update.mutate({
+      itemId: item.id,
+      data: { enough: input.total, minimum: input.least },
+    })
   }
   return (
     <GuardedSheet
-      changed={minimum.changed}
-      text={s('minimum.unsaved')}
-      canSave={amount !== null}
+      changed={input.changed}
+      text={s('buy.unsaved')}
+      canSave={input.ok}
       saving={update.isPending}
       onSave={submit}
       onClose={onClose}
@@ -66,40 +68,42 @@ export function MinimumSheet({
           submit()
         }}
       >
-        <DialogTitle>{s('minimum.title', { name: item.name })}</DialogTitle>
-        <p className="text-muted-foreground">
-          {s('home.offer', {
-            amount: amountText(offer, unit, s, i18n.language),
-          })}
-        </p>
+        <DialogTitle>{s('buy.title', { name: item.name })}</DialogTitle>
         {update.error ? (
           <p role="alert" className="text-sm text-destructive">
             {errorMessage(t, update.error)}
           </p>
         ) : null}
-        <Field
-          {...minimum.field}
-          label={`${s('item.minimum')}, ${s(`unit.names.${unit}`)}`}
-          hint={s('item.minimumHint')}
-          onFocus={({ target }) => target.select()}
+        <EnoughFields
+          input={input}
+          unit={unit}
+          pack={pack}
+          byOrder={item.by_order}
         />
         <DialogFooter>
           <Button
             type="submit"
             pending={update.isPending}
-            disabled={!online || amount === null}
+            disabled={!online || !input.ok}
           >
             {t('common.save')}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={disabled}
-            // Zero: do not offer it again.
-            onClick={() => save(0)}
-          >
-            {s('minimum.none')}
-          </Button>
+          {isWatched ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={disabled}
+              onClick={() =>
+                // A zero without enough: not watched.
+                update.mutate({
+                  itemId: item.id,
+                  data: { enough: null, minimum: 0 },
+                })
+              }
+            >
+              {s('buy.never')}
+            </Button>
+          ) : null}
           <DialogClose asChild>
             <Button type="button" variant="ghost" disabled={update.isPending}>
               {t('common.cancel')}

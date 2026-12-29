@@ -313,7 +313,7 @@ export function fakeErrands(data: FakeErrands = noErrands()): FakeRoutes {
     const when = params.get('when')
     const label = params.get('label_id')
     const importance = params.get('importance')
-    const search = params.get('search')?.toLowerCase()
+    const search = params.get('q')?.toLowerCase()
     const view = params.get('view') ?? 'open'
     const closed = view !== 'open'
     return data.errands

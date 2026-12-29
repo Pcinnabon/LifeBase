@@ -58,6 +58,16 @@ export function packagesText(
     : whole
 }
 
+/** The size a round number of packages is told by: 6 l of milk are 12 cartons of 500 ml.
+ * Null for pieces and for what does not fall into whole packages. */
+export function packOf(
+  { unit, pack }: Pick<StockItemResponse, 'unit' | 'pack'>,
+  ...amounts: (number | null)[]
+): number | null {
+  if (!unit || !isBig(unit) || !pack) return null
+  return amounts.every((amount) => (amount ?? 0) % pack === 0) ? pack : null
+}
+
 /** The typed amount in the unit of the item: "900", "1.5 kg", "0,9". A fraction without a
  * word is kilograms or litres. Null when it is not an amount. */
 export function parseAmount(

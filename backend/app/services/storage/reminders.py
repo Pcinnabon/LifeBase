@@ -37,15 +37,34 @@ def expiring(session: Session, user: User, today: date) -> list[ReminderRecord]:
     ]
 
 
-def running_out(session: Session, user: User) -> int:
-    """How many items are low and not in the cart yet."""
+def _running_out(session: Session, user: User, *, by_order: bool) -> int:
     household = household_of(session, user)
     if household is None:
         return 0
-    lines = shopping.list_shopping(session, household, user_today(user))
+    lines = shopping.list_shopping(session, household, user_today(user), by_order=by_order)
     return sum(
         1 for line in lines if line.reason is shopping.ShoppingReason.LOW and not line.checked
     )
+
+
+def running_out(session: Session, user: User) -> int:
+    """How many items are low and not in the cart yet."""
+    return _running_out(session, user, by_order=False)
+
+
+def to_order(session: Session, user: User) -> int:
+    """How many items are low and not ordered yet."""
+    return _running_out(session, user, by_order=True)
+
+
+def to_check(session: Session, user: User) -> list[str]:
+    """The items that were not bought for longer than usual: is there still some?"""
+    household = household_of(session, user)
+    if household is None:
+        return []
+    today = user_today(user)
+    states = stock.list_states(session, household, today)
+    return [state.item.name for state in stock.to_check(states, today)]
 
 
 def receipt_rows(session: Session, user: User) -> int:
@@ -68,6 +87,18 @@ REMINDERS = (
         id="storage.low",
         section=Section.STORAGE,
         trigger=Waiting(count=running_out),
+        importance=ReminderImportance.LOW,
+    ),
+    ReminderKind(
+        id="storage.check",
+        section=Section.STORAGE,
+        trigger=Waiting(count=to_check),
+        importance=ReminderImportance.LOW,
+    ),
+    ReminderKind(
+        id="storage.order",
+        section=Section.STORAGE,
+        trigger=Waiting(count=to_order),
         importance=ReminderImportance.LOW,
     ),
 )
