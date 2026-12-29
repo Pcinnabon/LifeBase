@@ -24,7 +24,8 @@ export function NoteField({
         </Label>
         <Textarea
           id={id}
-          className="min-h-16 pt-7 pb-3"
+          // A long text scrolls under the label, so it fades out there.
+          className="mask-[linear-gradient(transparent_1.5rem,black_1.75rem)] min-h-16 pt-7 pb-3"
           aria-describedby={hint ? `${id}-hint` : undefined}
           {...props}
         />

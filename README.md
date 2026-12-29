@@ -49,7 +49,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Recipes through an AI assistant of your choice: LifeBase gives a request with what is at home and reads the answer.
 - One storage for everybody at home, by a one-time link.
 
-**Errands** (personal data, a test version)
+**Errands** (personal data)
 - Errands with or without a label: home, car, papers or one of your own with its sign. One errand can have several.
 - Today with what was not done in time, plans day by day, and each label as a list of its own.
 - What repeats: by days, weeks, months, years, or counted from when it was done; the next one comes by itself.

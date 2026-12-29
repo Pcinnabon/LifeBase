@@ -360,6 +360,7 @@ export function fakeErrands(data: FakeErrands = noErrands()): FakeRoutes {
       empty: data.errands.length === 0,
       today: until.length,
       late: until.filter(({ date }) => date !== data.today).length,
+      late_on: until.find(({ date }) => date !== data.today)?.date ?? null,
       ahead: ahead.length,
       ahead_on: ahead[0]?.date ?? null,
       given: mine.filter(isGiven).length,

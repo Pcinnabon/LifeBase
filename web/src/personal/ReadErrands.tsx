@@ -14,12 +14,15 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { errorMessage } from '@/i18n/errors'
 import { openedFrom, useLeaveTo } from '@/layout/goBack'
+import { useFriends } from '@/profile/useFriends'
 import { useOnline } from '@/pwa/online'
 import { todayIn } from '@/workouts/format'
 import { ASSISTANT, SETTINGS } from './addresses'
 import { createOf, draftFrom, isReady, type Draft } from './draft'
 import { ErrandForm } from './ErrandForm'
+import { ErrandTitle } from './ErrandRow'
 import { InnerPage } from './SectionPage'
+import { useLabels } from './useErrandData'
 import { useRefreshErrands } from './useRefreshErrands'
 import { repeatText, whenText } from './words'
 
@@ -170,6 +173,13 @@ function ReadRow({
 }) {
   const { t, i18n } = useTranslation('personal')
   const { language } = i18n
+  const { items = [] } = useLabels()
+  const { friends } = useFriends()
+  const labels = items
+    .filter(({ id }) => draft.labelIds.includes(id))
+    .map(({ name }) => name)
+    .join(', ')
+  const friend = friends.find(({ id }) => id === draft.personId)
   const notes = [
     ...problems.map((problem) => t(`assistant.problem.${problem}`)),
     unknown.length > 0
@@ -185,10 +195,12 @@ function ReadRow({
       />
       <RowButton
         onClick={onOpen}
-        title={draft.title}
+        title={<ErrandTitle errand={{ ...draft, status: 'open' }} />}
         detail={
           <>
             {[
+              labels,
+              friend ? t('who.accepted', { name: friend.display_name }) : null,
               whenText(
                 {
                   date: draft.date || null,

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
-import { demoUser, fakeApi } from '@/test/fakeApi'
+import { demoUser, fakeApi, json } from '@/test/fakeApi'
 import {
   ERRANDS_TODAY,
   fakeErrand,
@@ -131,7 +131,7 @@ describe('the first page', () => {
     expect(
       await screen.findByRole('heading', { name: 'Not done in time' }),
     ).toBeInTheDocument()
-    expect(await link(/^Meters.*March 1$/)).toBeInTheDocument()
+    expect(await link(/^Meters.*was due March 1$/)).toBeInTheDocument()
     expect(
       screen.getByRole('img', { name: 'High importance' }),
     ).toBeInTheDocument()
@@ -140,6 +140,13 @@ describe('the first page', () => {
     ).toBeInTheDocument()
     expect(await link(/^Doctor.*Car, Home.*15:00$/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Tap/ })).toBeNull()
+  })
+
+  it('names yesterday when nothing is older', async () => {
+    open('/personal', {
+      errands: [fakeErrand({ title: 'Meters', date: '2026-03-03' })],
+    })
+    expect(await link(/^Today.*1 not done yesterday.*1$/)).toBeInTheDocument()
   })
 
   it('shows plans day by day', async () => {
@@ -153,9 +160,9 @@ describe('the first page', () => {
       screen.queryByRole('checkbox', { name: 'Done: Cake' }),
     ).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Sunday' })).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Friday, May 1' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Friday' })).toBeInTheDocument()
+    expect(screen.getByText('Thu, Mar 5')).toBeInTheDocument()
+    expect(screen.getByText('May 1')).toBeInTheDocument()
   })
 
   it('shows the errands without a label', async () => {
@@ -202,6 +209,10 @@ describe('the first page', () => {
       await screen.findByRole('checkbox', { name: 'Done: Doctor' }),
     ).not.toBeChecked()
     expect(screen.queryByRole('heading', { name: 'Done' })).toBeNull()
+    // The message does not offer to undo what is undone already.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull(),
+    )
     expect(sent(calls).map(({ call }) => call.split('/').at(-1))).toEqual([
       'done',
       'reopen',
@@ -250,7 +261,7 @@ describe('the first page', () => {
       screen
         .getAllByRole('heading', { level: 2 })
         .map((one) => one.textContent),
-    ).toEqual(['Tomorrow', 'Sunday', 'Friday, May 1'])
+    ).toEqual(['Tomorrow', 'Sunday', 'Friday'])
 
     // Taken back, it can be done again.
     await events.click(
@@ -384,6 +395,8 @@ describe('labels', () => {
       errands: [fakeErrand()],
     })
     await events.click(await findButton('New label'))
+    // The tick is there from the start and waits for a name.
+    expect(await findButton('Save')).toBeDisabled()
     await events.type(await screen.findByLabelText('Name'), 'Garden')
     await events.click(screen.getByRole('radio', { name: 'Sprout' }))
     await events.click(button('Save'))
@@ -476,7 +489,7 @@ describe('a new errand', () => {
     await events.click(await findButton('Weeks'))
     await events.click(button('Tue'))
     expect(
-      await screen.findByText(/Next: March 6, March 10, March 13\./),
+      await screen.findByText('Next: March 6, 10, and 13.'),
     ).toBeInTheDocument()
     await events.click(await link('Back'))
     expect(
@@ -489,6 +502,7 @@ describe('a new errand', () => {
     await events.click(await findButton(/^High/))
 
     await events.click(await findButton('Checklist'))
+    expect(await screen.findByLabelText('Step 1')).toHaveFocus()
     await events.type(await screen.findByLabelText('Step 1'), 'Floor{Enter}')
     await events.type(await screen.findByLabelText('Step 2'), 'Windows')
     await events.click(button('Save'))
@@ -515,18 +529,21 @@ describe('a new errand', () => {
     await events.click(await findButton(/^Repeat/))
     await events.click(await findButton('Weeks'))
     await events.click(screen.getByRole('switch'))
-    const count = screen.getByLabelText('Every how many weeks')
-    await events.clear(count)
-    await events.type(count, '2')
-    expect(
-      await screen.findByText(/^14 days after it is done\./),
-    ).toBeInTheDocument()
+    await events.selectOptions(
+      screen.getByLabelText('How often'),
+      '14 days after it is done',
+    )
+    await events.click(button(/^Ends.*never$/))
+    const sheet = await screen.findByRole('dialog')
+    await events.type(within(sheet).getByLabelText('Date'), '2026-06-01')
+    await events.click(within(sheet).getByRole('button', { name: 'Done' }))
+    expect(await findButton(/^Ends.*June 1, 2026$/)).toBeInTheDocument()
     await events.click(await link('Back'))
     await events.click(await findButton('Save'))
     await waitFor(() =>
       expect(sent(calls).at(-1)?.body).toMatchObject({
         date: ERRANDS_TODAY,
-        repeat: { unit: 'after_done', every: 14 },
+        repeat: { unit: 'after_done', every: 14, until: '2026-06-01' },
       }),
     )
   })
@@ -732,14 +749,22 @@ describe('with friends', () => {
           person: 'me',
         }),
         fakeErrand({ title: 'Lamp', owner: kate.id, person: 'me' }),
-        fakeErrand({ title: 'Suit', person: kate.id, accepted: true }),
+        fakeErrand({
+          title: 'Suit',
+          date: '2026-03-05',
+          labels: ['home'],
+          repeat: { unit: 'week', every: 1, weekdays: [4] },
+          person: kate.id,
+          accepted: true,
+        }),
       ],
     })
     expect(
       await screen.findByRole('heading', { name: 'They ask me' }),
     ).toBeInTheDocument()
-    expect(await link(/^Tap.*from Kate · Fri, March 6/)).toBeInTheDocument()
-    expect(await link(/^Suit.*Kate does it/)).toBeInTheDocument()
+    expect(await link(/^Tap.*from Kate, Fri, March 6/)).toBeInTheDocument()
+    // Who has it and for when; the rest is on its page.
+    expect(await link(/^Suit\s*Kate does it, tomorrow$/)).toBeInTheDocument()
     await events.click(screen.getAllByRole('button', { name: 'I will' })[0])
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: /Tap|Lamp/ })).not.toBeNull(),
@@ -824,6 +849,145 @@ describe('with an assistant', () => {
     )
     await events.click(button('Check'))
     expect(await screen.findByText(/There is no JSON here/)).toBeInTheDocument()
+  })
+})
+
+describe('the request to an assistant', () => {
+  const copies = () => {
+    const copied: string[] = []
+    vi.spyOn(navigator.clipboard, 'writeText').mockImplementation((text) => {
+      copied.push(text)
+      return Promise.resolve()
+    })
+    return copied
+  }
+
+  it('is copied, and an answer in a file leads to what was found', async () => {
+    const { events } = open('/personal/assistant', {
+      check: {
+        problem: null,
+        errands: [
+          {
+            errand: {
+              title: 'Tyres',
+              importance: 'high',
+              date: '2026-03-10',
+              label_ids: [CAR.id],
+              person_id: kate.id,
+              repeat: { unit: 'month', week: 2, weekdays: [2] },
+            },
+            problems: [],
+            unknown_labels: [],
+          },
+        ],
+      },
+    })
+    const copied = copies()
+    await events.click(await findButton('Copy the request'))
+    expect(copied).toEqual(['The rules for an assistant'])
+    await events.upload(
+      screen.getByLabelText('Choose a file', { selector: 'input' }),
+      new File(['{}'], 'errands.json', { type: 'application/json' }),
+    )
+    // Everything that will be stored stands in the row.
+    const row = await findButton(/Tyres/)
+    expect(row).toHaveTextContent(
+      'Car · Kate does it · Tue, March 10 · every month, on the 2nd Tue',
+    )
+    expect(
+      within(row).getByRole('img', { name: 'High importance' }),
+    ).toBeInTheDocument()
+    await events.click(button('Load another answer'))
+    expect(await findButton('Paste the text')).toBeInTheDocument()
+  })
+
+  it('stands on the page when it cannot be copied', async () => {
+    const { events } = open('/personal/assistant')
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error())
+    await events.click(await findButton('Copy the request'))
+    expect(await screen.findByLabelText('The request')).toHaveValue(
+      'The rules for an assistant',
+    )
+  })
+
+  it.each([
+    ['cut', 'Lamp', null, 'The JSON breaks off at “Lamp”.'],
+    ['cut', null, null, 'The JSON breaks off. Ask'],
+    ['broken', null, 7, 'The JSON has an error in line 7.'],
+    ['broken', null, null, 'The JSON has an error. Ask'],
+    ['foreign', null, null, 'there are no errands in it'],
+    ['empty', null, null, 'The assistant has found no errands.'],
+    ['too_many', null, null, 'Up to 100 errands'],
+  ] as const)(
+    'an answer that is %s (%s, %s) can be corrected by the assistant',
+    async (code, near, line, text) => {
+      const { events } = open('/personal/assistant', {
+        check: { errands: [], problem: { code, near, line } },
+      })
+      const copied = copies()
+      await events.click(await findButton('Paste the text'))
+      await events.type(
+        await screen.findByLabelText("The assistant's answer"),
+        'anything',
+      )
+      await events.click(button('Check'))
+      expect(await screen.findByRole('alert')).toHaveTextContent(text)
+      await events.click(button('Copy the error for the assistant'))
+      expect(copied.join()).toContain(text)
+    },
+  )
+
+  it('a file that is too big is not even sent', async () => {
+    const { events, calls } = open('/personal/assistant')
+    await findButton('Choose a file')
+    await events.upload(
+      screen.getByLabelText('Choose a file', { selector: 'input' }),
+      new File(['x'.repeat(9_000_000)], 'big.json'),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('too big')
+    expect(sent(calls)).toEqual([])
+  })
+})
+
+describe('without an answer from the server', () => {
+  it.each([
+    ['/personal/today', 'home'],
+    ['/personal/plans', 'errands'],
+    ['/personal/given', 'errands'],
+    ['/personal/done', 'errands'],
+    ['/personal/assistant', 'assistant-request'],
+    ['/personal/errands/lamp', 'lamp'],
+    ['/personal/errands/lamp/edit', 'lamp'],
+    ['/personal/new?view=templates', 'templates'],
+  ])('%s offers to try again', async (path, part) => {
+    const data = noErrands({
+      friends: [kate],
+      labels: [HOME],
+      errands: [fakeErrand({ id: 'lamp', title: 'Lamp', date: ERRANDS_TODAY })],
+    })
+    let down = true
+    fakeApi(
+      member,
+      combine(
+        ({ path: asked }) =>
+          down && new RegExp(`/personal/(.*/)?${part}([?]|$)`).test(asked)
+            ? json(500, { error: { code: 'internal_error' } })
+            : undefined,
+        fakeErrands(data),
+        fakeFriends(noFriends({ friends: data.friends })),
+      ),
+    )
+    renderRoute(path)
+    const again = await screen.findByRole(
+      'button',
+      { name: 'Try again' },
+      { timeout: 5000 },
+    )
+    down = false
+    await userEvent.setup().click(again)
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull(),
+    )
   })
 })
 

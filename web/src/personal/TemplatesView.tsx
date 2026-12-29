@@ -15,7 +15,7 @@ import { useOnline } from '@/pwa/online'
 import { InnerPage } from './SectionPage'
 import { useLabels } from './useErrandData'
 import { useRefreshErrands } from './useRefreshErrands'
-import { repeatText } from './words'
+import { repeatShortText } from './words'
 
 /** The view (useView.ts) a new errand takes a template in. */
 export const TEMPLATES = 'templates'
@@ -71,7 +71,7 @@ export function TemplatesView({
               <RowButton
                 key={template.id}
                 plain
-                end={cleaning ? X : null}
+                end={cleaning ? X : undefined}
                 aria-label={
                   cleaning ? t('templates.remove', { name }) : undefined
                 }
@@ -86,7 +86,7 @@ export function TemplatesView({
                       ? t('row.steps', { count: content.steps.length })
                       : null,
                     content.repeat
-                      ? repeatText(content.repeat, i18n.language, t)
+                      ? repeatShortText(content.repeat, i18n.language, t)
                       : null,
                   ]
                     .filter(Boolean)

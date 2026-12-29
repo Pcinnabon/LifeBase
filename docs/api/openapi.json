@@ -12220,7 +12220,7 @@
             }
           },
           "409": {
-            "description": "It is open, was missed, or a newer one of its series is closed (code: errand_not_reopenable)",
+            "description": "It is open, was missed, a newer one of its series is closed, or it is no longer the friend's to do (code: errand_not_reopenable)",
             "content": {
               "application/json": {
                 "schema": {
@@ -22953,6 +22953,19 @@
             "title": "Late",
             "description": "Those of days before today."
           },
+          "late_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late On",
+            "description": "The earliest day with a late errand."
+          },
           "ahead": {
             "type": "integer",
             "title": "Ahead",
@@ -23003,6 +23016,7 @@
           "empty",
           "today",
           "late",
+          "late_on",
           "ahead",
           "ahead_on",
           "given",

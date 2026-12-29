@@ -1,7 +1,8 @@
 """Deleting an account: requested by the user, carried out after a grace period.
 
 1. The user asks to delete their account, confirming with their email. The deletion is
-   scheduled `account_deletion_grace_days` ahead and every session is ended.
+   scheduled `account_deletion_grace_days` ahead, every session is ended and what friends
+   handed to them goes back at once.
 2. Signing in again before that moment cancels the deletion (`services/sign_in.py`).
    Only a new sign-in does: a refresh or an old session never brings the account back.
 3. `purge_due_accounts` deletes due accounts with all their data. It runs daily on the
@@ -21,8 +22,11 @@ from app.models.user import normalize_email
 from app.services.assistants.connections import end_all
 from app.services.auth_sessions import revoke_user_sessions
 from app.services.avatars import remove_uploaded_avatar
+
+# Says what goes back when its members part; the daily job has no routers that import it.
+from app.services.errands import errands as _errands  # noqa: F401
 from app.services.feedback import remove_photos_of
-from app.services.friends import forget
+from app.services.friends import forget, leave
 from app.services.household import leave_household
 from app.services.watchlists import hand_over_watchlists
 
@@ -49,6 +53,7 @@ def request_deletion(
         user.deletion_scheduled_at = utc_now() + timedelta(days=grace_days)
     revoke_user_sessions(session, user.id)
     end_all(session, user.id)
+    leave(session, user.id)
     session.flush()
     return user.deletion_scheduled_at
 

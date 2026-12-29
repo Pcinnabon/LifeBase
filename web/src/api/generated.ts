@@ -889,6 +889,8 @@ export interface ErrandHome {
   today: number
   /** Those of days before today. */
   late: number
+  /** The earliest day with a late errand. */
+  late_on: string | null
   /** Errands of the days to come. */
   ahead: number
   /** The nearest day to come with an errand. */

@@ -226,6 +226,57 @@ export function WhenSheet({
   )
 }
 
+/** The last day a series may come on, or none. */
+export function EndSheet({
+  until,
+  from,
+  onChange,
+  onClose,
+}: {
+  until: string | null
+  /** The day of the errand: a series does not end before it. */
+  from: string
+  onChange: (until: string | null) => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation('personal')
+  const [date, setDate] = useState(until ?? '')
+  const end = (day: string | null) => {
+    onChange(day)
+    onClose()
+  }
+  return (
+    <Sheet title={t('repeat.end')} onClose={onClose}>
+      <form
+        noValidate
+        className="grid grid-cols-[minmax(0,1fr)] gap-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!date || date >= from) end(date || null)
+        }}
+      >
+        <Field
+          type="date"
+          label={t('fields.date')}
+          min={from}
+          value={date}
+          onChange={({ target }) => setDate(target.value)}
+        />
+        <DialogFooter>
+          <Button type="submit" disabled={date !== '' && date < from}>
+            {t('fields.ready')}
+          </Button>
+          {until ? (
+            <Button type="button" variant="secondary" onClick={() => end(null)}>
+              {t('repeat.neverEnd')}
+            </Button>
+          ) : null}
+        </DialogFooter>
+      </form>
+    </Sheet>
+  )
+}
+
 /** Something that is or is not so, with a word about what that means. */
 export function SwitchRow({
   title,

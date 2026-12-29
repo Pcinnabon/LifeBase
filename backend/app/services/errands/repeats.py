@@ -30,9 +30,8 @@ from app.schemas.errands import (
     stored,
 )
 from app.schemas.errors import ErrorCode
-from app.services.errands.access import visible
+from app.services.errands.access import can_be_given_to, visible
 from app.services.errands.errors import ErrandError
-from app.services.errands.plan import publish
 from app.services.errands.recurrence import (
     Rule,
     Unit,
@@ -41,7 +40,6 @@ from app.services.errands.recurrence import (
     next_after,
     to_text,
 )
-from app.services.friends import are_friends
 from app.services.local_dates import user_today, zone_of
 
 _UNITS = {
@@ -152,7 +150,7 @@ def _create_errand(session: Session, series: ErrandSeries, day: date, before: Er
     content = SeriesContent.model_validate(series.content)
     owner = session.get_one(User, series.owner_user_id)
     person_id = content.person_id
-    if person_id is not None and not are_friends(session, owner.id, person_id):
+    if person_id is not None and not can_be_given_to(session, owner.id, person_id):
         person_id = None
     errand = Errand(
         id=uuid.uuid4(),
@@ -174,10 +172,13 @@ def _create_errand(session: Session, series: ErrandSeries, day: date, before: Er
     session.add(errand)
     session.flush()
     add_steps(session, errand, content.steps)
-    labels = session.scalars(select(ErrandLabel.id).where(ErrandLabel.id.in_(content.label_ids)))
+    labels = session.scalars(
+        select(ErrandLabel.id).where(
+            ErrandLabel.owner_user_id == owner.id, ErrandLabel.id.in_(content.label_ids)
+        )
+    )
     session.add_all(ErrandLabelLink(errand_id=errand.id, label_id=one) for one in labels)
     session.flush()
-    publish(session, errand)
     return errand
 
 
@@ -187,12 +188,13 @@ def open_errand(session: Session, series_id: uuid.UUID) -> Errand | None:
     ).first()
 
 
-def advance(session: Session, user: User, errand: Errand) -> Errand | None:
-    """The errand of a series is closed: the next one, unless the series is over."""
+def advance(session: Session, errand: Errand) -> Errand | None:
+    """The errand of a series is closed: the next one, unless the series is over. The days
+    are those of its owner, whoever has closed it."""
     if errand.series_id is None or errand.occurs_on is None:
         return None
     series = session.get_one(ErrandSeries, errand.series_id)
-    today = user_today(user)
+    today = user_today(session.get_one(User, series.owner_user_id))
     day: date | None
     if series.rrule is None:
         day = today + timedelta(days=series.after_days or 1)
@@ -221,27 +223,31 @@ def came_since(series: ErrandSeries, errand: Errand, today: date) -> date | None
 
 
 def roll(session: Session, user: User) -> bool:
-    """Bring the member's series up to today. Called before anything is shown, so no job
-    has to run at midnight. Returns whether something changed."""
-    today = user_today(user)
+    """Bring the series the member sees up to today, each by the calendar of its owner.
+    Called before anything is shown, so no job has to run at midnight. Returns whether
+    something changed."""
     late = session.execute(
-        select(Errand, ErrandSeries)
+        select(Errand, ErrandSeries, User)
         .join(ErrandSeries, ErrandSeries.id == Errand.series_id)
+        .join(User, User.id == Errand.owner_user_id)
         .where(
             Errand.status == ErrandStatus.OPEN,
-            Errand.on_date < today,
+            # The day of an owner in another part of the world is up to two days ahead.
+            Errand.on_date < user_today(user) + timedelta(days=2),
             ErrandSeries.rrule.is_not(None),
             visible(user),
         )
     ).all()
     changed = False
-    for errand, series in late:
+    for errand, series, owner in late:
+        today = user_today(owner)
+        if errand.on_date is None or errand.on_date >= today:
+            continue
         latest = came_since(series, errand, today)
         if latest is None:
             continue
         errand.status = ErrandStatus.MISSED
         errand.closed_at = utc_now()
-        publish(session, errand)
         _create_errand(session, series, latest, errand)
         changed = True
     return changed

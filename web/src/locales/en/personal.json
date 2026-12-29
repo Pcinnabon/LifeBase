@@ -5,6 +5,8 @@
   "home": {
     "late_one": "{{count}} not done in time",
     "late_other": "{{count}} not done in time",
+    "yesterday_one": "{{count}} not done yesterday",
+    "yesterday_other": "{{count}} not done yesterday",
     "next": "next {{day}}",
     "asked": "{{name}} waits for an answer"
   },
@@ -64,6 +66,7 @@
   "row": {
     "finish": "Done: {{title}}",
     "lastDay": "the last day",
+    "was": "was due {{day}}",
     "stepsDone": "{{done}} of {{total}} steps",
     "steps_one": "{{count}} step",
     "steps_other": "{{count}} steps",
@@ -129,6 +132,7 @@
     "example": "What has to be done?",
     "noTitle": "Write what needs doing.",
     "notes": "Note",
+    "addNotes": "Add",
     "noNotes": "none",
     "labels": "Labels",
     "when": "When",
@@ -159,12 +163,7 @@
       "month": "Months",
       "year": "Years"
     },
-    "count": {
-      "day": "Every how many days",
-      "week": "Every how many weeks",
-      "month": "Every how many months",
-      "year": "Every how many years"
-    },
+    "often": "How often",
     "every": {
       "day_one": "every {{count}} day",
       "day_other": "every {{count}} days",
@@ -179,6 +178,7 @@
     },
     "single": {
       "day": "every day",
+      "otherDay": "every other day",
       "week": "every week",
       "month": "every month",
       "year": "every year"
@@ -198,7 +198,8 @@
     "after": "Count from when it is done",
     "afterText": "Done later, the next one moves too",
     "end": "Ends",
-    "endHint": "Can be left empty",
+    "never": "never",
+    "neverEnd": "Never end",
     "next": "Next: {{days}}."
   },
   "closed": {
@@ -242,7 +243,7 @@
     "keep": "Keep as a template",
     "kept": "Template saved",
     "none": "No templates yet.",
-    "how": "Any errand can be kept as a template from its menu, with its labels.",
+    "how": "Any errand can be kept as a template from its menu. Its labels are kept with it.",
     "clean": "Remove templates",
     "remove": "Delete the template: {{name}}",
     "deleteTitle": "Delete the template?",

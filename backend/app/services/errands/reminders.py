@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from app.models import Errand, ErrandSeries, ErrandStatus, ReminderImportance, Section, User
 from app.services.errands import repeats
 from app.services.errands.access import to_do
-from app.services.errands.plan import ref_of
 from app.services.local_dates import local_date
 from app.services.reminders.kinds import (
     ByRecords,
@@ -39,8 +38,7 @@ def errands_to_do(session: Session, user: User, today: date) -> list[ReminderRec
     )
     return [
         ReminderRecord(
-            # The same as in the plan of a day, so one errand is never shown twice.
-            ref=ref_of(errand.id),
+            ref=f"errand:{errand.id}",
             title=errand.title,
             importance=ReminderImportance(errand.importance.value),
             due_on=_day(errand, series, today),

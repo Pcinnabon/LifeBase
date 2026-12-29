@@ -20,16 +20,18 @@ const WIDE = 'max-w-260 md:px-8'
 const WITH_BUTTON = 'pb-24'
 
 /** The search and the settings, at the end of the bar of the first page. */
-function HomeTools() {
+function HomeTools({ searching = false }: { searching?: boolean }) {
   const { t } = useTranslation('personal')
   const state = openedFrom(useLocation())
   return (
     <>
-      <Button asChild variant="ghost" size="icon">
-        <Link to={SEARCH} state={state} aria-label={t('search.label')}>
-          <Search />
-        </Link>
-      </Button>
+      {searching ? null : (
+        <Button asChild variant="ghost" size="icon">
+          <Link to={SEARCH} state={state} aria-label={t('search.label')}>
+            <Search />
+          </Link>
+        </Button>
+      )}
       <Button asChild variant="ghost" size="icon">
         <Link to={SETTINGS} state={state} aria-label={t('settings.title')}>
           <Settings2 />
@@ -140,10 +142,10 @@ export function ListPage({
       close={close}
       offline={s('offline')}
       search={search}
-      tools={<HomeTools />}
+      tools={<HomeTools searching={!!search} />}
       className={WIDE}
     >
-      <div className="split">
+      <div className="grid grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] items-start gap-6">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <HomeMenu place={place} />
         </div>
@@ -156,7 +158,7 @@ export function ListPage({
           </div>
           {children}
           {add && online ? (
-            <Button asChild className="justify-self-start">
+            <Button asChild>
               <Link to={add.to} state={state}>
                 <Plus />
                 {add.label}

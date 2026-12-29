@@ -55,8 +55,14 @@
       "Refrigerator",
       r("Запасы, покупки, меню и рецепты", "Food at home, shopping, menu and recipes"),
     ],
+    [
+      "personal",
+      r("Личные дела", "Errands"),
+      "ListTodo",
+      r("Дела, метки, повторы и поручения друзьям", "To-dos, labels, repeats and errands for friends"),
+    ],
   ];
-  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26, 27, 28].includes(s);
+  const cat = [0, 1, 2, 10, 12, 13, 15, 16, 17, 18, 19, 25, 26, 27, 28, 29].includes(s);
   const enabled =
     s === 1
       ? []
@@ -70,10 +76,12 @@
               ? [0, 1, 2]
               : s === 28
                 ? [0, 1, 2, 3]
-                : [0, 1, 2, 3, 4];
+                : s === 29
+                  ? [0, 1, 2, 3, 4]
+                  : [0, 1, 2, 3, 4, 5];
   const menu = [
     [today, "House"],
-    ...[1, 0, 2, 3, 4]
+    ...[1, 0, 2, 3, 4, 5]
       .filter((i) => enabled.includes(i))
       .map((i) => data[i].slice(1, 3)),
     [catalog, "Inbox"],

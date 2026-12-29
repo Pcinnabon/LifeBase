@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.models import Errand, ErrandLabel, ErrandSeries, ErrandStatus, ErrandTemplate, User
 from app.schemas.errors import ErrorCode
 from app.services.errands.errors import ErrandError
+from app.services.friends import are_friends
+from app.services.people import PersonNotFoundError, get_person
 
 type Owned = type[Errand] | type[ErrandSeries] | type[ErrandLabel] | type[ErrandTemplate]
 
@@ -54,6 +56,11 @@ def get_errand(session: Session, user: User, errand_id: uuid.UUID) -> Errand:
     return errand
 
 
+def sees(user: User, errand: Errand) -> bool:
+    """`visible` for an errand that is already read."""
+    return user.id in (errand.owner_user_id, errand.assignee_user_id)
+
+
 def is_editor(user: User, errand: Errand) -> bool:
     return errand.owner_user_id == user.id
 
@@ -61,6 +68,17 @@ def is_editor(user: User, errand: Errand) -> bool:
 def is_closer(user: User, errand: Errand) -> bool:
     """One that was given away is closed by whoever has it."""
     return (errand.assignee_user_id or errand.owner_user_id) == user.id
+
+
+def can_be_given_to(session: Session, user_id: uuid.UUID, person_id: uuid.UUID) -> bool:
+    """A friend whose account is here to stay: one that waits for its deletion takes nothing."""
+    if not are_friends(session, user_id, person_id):
+        return False
+    try:
+        get_person(session, person_id)
+    except PersonNotFoundError:
+        return False
+    return True
 
 
 def require_editor(user: User, errand: Errand) -> None:

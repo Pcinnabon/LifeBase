@@ -8,7 +8,7 @@ Part of the [architecture map](../ARCHITECTURE.md). Changed together with the mo
 - **Health:** body weight, one record a day, with an optional goal, a chart and the history. It was a part of Workouts until step 11.6; sleep comes later. Personal data, never shared.
 - **Expenses:** what was spent, on what and where, from bank statements, fiscal receipts and manual entries. Personal data.
 - **Storage:** what a household has at home, what to buy and what to cook. Shared by the household.
-- **Personal:** (a test version) errands with labels, what repeats and templates. An errand may be given to a friend. Personal data.
+- **Personal:** errands with labels, what repeats and templates. An errand may be given to a friend. Personal data.
 - **Later:** notes and other sections.
 
 The portal is a hub of sections (mini-apps): each user enables the sections they use. Navigation and the home page (a summary of cards, one per enabled section) are built from the enabled sections; a section may ask for its own data when it is enabled (for example the first weight for Health).

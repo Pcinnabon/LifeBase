@@ -55,7 +55,6 @@ from app.services.errands import (
     errands,
     labels,
     listing,
-    on_board,  # noqa: F401  (tells the task manager who answers for this section)
     repeats,
     templates,
 )
@@ -344,8 +343,8 @@ def skip_errand(errand_id: uuid.UUID, me: CurrentUser, db: Db) -> ErrandClosed:
         **NOT_ALLOWED,
         **_error(
             409,
-            "It is open, was missed, or a newer one of its series is closed "
-            "(code: errand_not_reopenable)",
+            "It is open, was missed, a newer one of its series is closed, or it is no longer "
+            "the friend's to do (code: errand_not_reopenable)",
         ),
     },
 )

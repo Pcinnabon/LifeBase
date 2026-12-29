@@ -27,15 +27,16 @@ from app.schemas.errands import (
 from app.schemas.errors import ErrorCode
 from app.services.errands import repeats
 from app.services.errands.access import (
+    can_be_given_to,
     get_errand,
     require_closer,
     require_editor,
+    sees,
 )
 from app.services.errands.errors import ErrandError
 from app.services.errands.labels import labels_by_errand, set_labels
-from app.services.errands.plan import publish, withdraw
-from app.services.friends import are_friends, on_parting
-from app.services.local_dates import local_date, user_today
+from app.services.friends import friend_ids, on_leaving, on_parting
+from app.services.local_dates import user_today
 from app.services.profile import open_section
 
 
@@ -44,7 +45,7 @@ def _give(session: Session, user: User, errand: Errand, person_id: uuid.UUID | N
     nothing: their answer stays."""
     if person_id is not None and person_id == errand.assignee_user_id:
         return
-    if person_id is not None and not are_friends(session, user.id, person_id):
+    if person_id is not None and not can_be_given_to(session, user.id, person_id):
         raise ErrandError(ErrorCode.ERRAND_PERSON_INVALID)
     errand.assignee_user_id = person_id
     errand.accepted = False
@@ -95,7 +96,6 @@ def create(
         _start_series(session, user, errand, data.repeat)
     open_section(session, user, Section.PERSONAL)
     session.flush()
-    publish(session, errand)
     return errand
 
 
@@ -163,7 +163,6 @@ def update(session: Session, user: User, errand_id: uuid.UUID, data: ErrandUpdat
         series = session.get_one(ErrandSeries, errand.series_id)
         repeats.keep_content(series, _content(session, user, errand))
     session.flush()
-    publish(session, errand)
     return errand
 
 
@@ -226,37 +225,26 @@ def tick_step(
         raise ErrandError(ErrorCode.ERRAND_NOT_FOUND)
     step.done = done
     session.flush()
-    publish(session, errand)
     return errand
 
 
 def move(
     session: Session, user: User, errand_id: uuid.UUID, day: date | None, clock: str | None
 ) -> Errand:
-    return move_to(session, user, errand_id, day, repeats.moment(user, day, clock))
-
-
-def move_to(
-    session: Session,
-    user: User,
-    errand_id: uuid.UUID,
-    day: date | None,
-    at: datetime | None,
-) -> Errand:
     """Another day for this errand alone; the rule of its series stays."""
     errand = get_errand(session, user, errand_id)
     require_editor(user, errand)
     _require_open(errand)
-    _place(errand, local_date(user, at) if at is not None else day, at)
+    _place(errand, day, repeats.moment(user, day, clock))
     session.flush()
-    publish(session, errand)
     return errand
 
 
 def close(
     session: Session, user: User, errand_id: uuid.UUID, status: ErrandStatus
 ) -> tuple[Errand, Errand | None]:
-    """Done or skipped; also returns the next errand of the series."""
+    """Done or skipped; also returns the next errand of the series, if the member sees it:
+    the one just closed may have been given to them alone."""
     errand = get_errand(session, user, errand_id)
     require_closer(user, errand)
     _require_open(errand)
@@ -264,16 +252,20 @@ def close(
     errand.closed_at = utc_now()
     errand.closed_by = user.id
     session.flush()
-    publish(session, errand)
-    return errand, repeats.advance(session, user, errand)
+    following = repeats.advance(session, errand)
+    return errand, following if following is not None and sees(user, following) else None
 
 
 def reopen(session: Session, user: User, errand_id: uuid.UUID) -> Errand:
     """Take "done" or "skipped" back. In a series only for the latest one: the next errand
-    it has brought goes away again."""
+    it has brought goes away again. A friend takes back only what is still theirs to do:
+    not after they parted, and not when the next errand is no longer with them."""
     errand = get_errand(session, user, errand_id)
     require_closer(user, errand)
     if errand.status not in (ErrandStatus.DONE, ErrandStatus.SKIPPED):
+        raise ErrandError(ErrorCode.ERRAND_NOT_REOPENABLE)
+    is_owner = errand.owner_user_id == user.id
+    if not is_owner and not can_be_given_to(session, errand.owner_user_id, user.id):
         raise ErrandError(ErrorCode.ERRAND_NOT_REOPENABLE)
     if errand.series_id is not None:
         assert errand.occurs_on is not None
@@ -290,14 +282,14 @@ def reopen(session: Session, user: User, errand_id: uuid.UUID) -> Errand:
             raise ErrandError(ErrorCode.ERRAND_NOT_REOPENABLE)
         following = repeats.open_errand(session, errand.series_id)
         if following is not None:
-            withdraw(session, following.id)
+            if not is_owner and following.assignee_user_id != user.id:
+                raise ErrandError(ErrorCode.ERRAND_NOT_REOPENABLE)
             session.delete(following)
             session.flush()
     errand.status = ErrandStatus.OPEN
     errand.closed_at = None
     errand.closed_by = None
     session.flush()
-    publish(session, errand)
     return errand
 
 
@@ -314,7 +306,6 @@ def accept(session: Session, user: User, errand_id: uuid.UUID) -> Errand:
     errand = _given(session, user, errand_id)
     errand.accepted = True
     session.flush()
-    publish(session, errand)
     return errand
 
 
@@ -325,16 +316,34 @@ def decline(session: Session, user: User, errand_id: uuid.UUID) -> None:
 
 
 def _take_back(session: Session, errand: Errand, declined_by: uuid.UUID | None = None) -> None:
+    person_id = errand.assignee_user_id
     errand.assignee_user_id = None
     errand.accepted = False
     errand.declined_by = declined_by
     session.flush()
     if errand.series_id is not None:
-        # The next ones stay with the owner as well.
+        # The next ones stay with the owner as well, unless they are somebody else's.
         series = session.get_one(ErrandSeries, errand.series_id)
-        content = SeriesContent.model_validate(series.content)
-        repeats.keep_content(series, content.model_copy(update={"person_id": None}))
-    publish(session, errand)
+        if SeriesContent.model_validate(series.content).person_id == person_id:
+            _keep_nobody(series)
+
+
+def _keep_nobody(series: ErrandSeries) -> None:
+    content = SeriesContent.model_validate(series.content)
+    repeats.keep_content(series, content.model_copy(update={"person_id": None}))
+
+
+def _free_series(session: Session, owners: Sequence[uuid.UUID], person_id: uuid.UUID) -> None:
+    """No series of these members gives its next errands to this person, also one whose open
+    errand is with somebody else."""
+    for series in session.scalars(
+        select(ErrandSeries).where(
+            ErrandSeries.owner_user_id.in_(owners),
+            ErrandSeries.content["person_id"].as_string() == str(person_id),
+        )
+    ).all():
+        _keep_nobody(series)
+    session.flush()
 
 
 def part_ways(session: Session, one: uuid.UUID, other: uuid.UUID) -> None:
@@ -349,9 +358,25 @@ def part_ways(session: Session, one: uuid.UUID, other: uuid.UUID) -> None:
         ).all()
         for errand in given:
             _take_back(session, errand)
+        _free_series(session, [owner], friend)
 
 
 on_parting(part_ways)
+
+
+def give_back(session: Session, user_id: uuid.UUID) -> None:
+    """The member has asked to delete their account: what friends gave them goes back at
+    once, without a word why. What the member gave stays with the friends until the account
+    is gone."""
+    given = session.scalars(
+        select(Errand).where(Errand.assignee_user_id == user_id, Errand.status == ErrandStatus.OPEN)
+    ).all()
+    for errand in given:
+        _take_back(session, errand)
+    _free_series(session, friend_ids(session, user_id), user_id)
+
+
+on_leaving(give_back)
 
 
 def remove(session: Session, user: User, errand_id: uuid.UUID) -> None:
@@ -359,7 +384,6 @@ def remove(session: Session, user: User, errand_id: uuid.UUID) -> None:
     to leave out one time only there is "skip"."""
     errand = get_errand(session, user, errand_id)
     require_editor(user, errand)
-    withdraw(session, errand.id)
     if errand.series_id is not None and errand.status is ErrandStatus.OPEN:
         repeats.end_series(session, errand.series_id)
     session.delete(errand)

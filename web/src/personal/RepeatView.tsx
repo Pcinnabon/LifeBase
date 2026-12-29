@@ -1,21 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createErrand, type ErrandRepeat } from '@/api/generated'
-import { Block } from '@/components/Block'
-import { ChoiceChip, Choices } from '@/components/Choices'
-import { Field } from '@/components/Field'
+import { Block, RowButton } from '@/components/Block'
+import { ChoiceChip } from '@/components/Choices'
+import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { BarSave } from '@/layout/BarSave'
 import { useOnline } from '@/pwa/online'
-import {
-  dayMonthText,
-  sentence,
-  weekdayName,
-  WEEKDAYS,
-} from '@/workouts/format'
+import { dateText, sentence, weekdayName, WEEKDAYS } from '@/workouts/format'
 import { InnerPage } from './SectionPage'
-import { SwitchRow } from './sheets'
-import { repeatText, weekdayOf } from './words'
+import { EndSheet, SwitchRow } from './sheets'
+import { daysText, oftenText, repeatText, weekdayOf } from './words'
 
 /** The view (useView.ts) that says how an errand repeats. */
 export const REPEAT = 'repeat'
@@ -23,6 +19,17 @@ export const REPEAT = 'repeat'
 const UNITS = ['none', 'day', 'week', 'month', 'year'] as const
 type Unit = (typeof UNITS)[number]
 const MAX_EVERY = 365
+
+const upTo = (last: number) =>
+  Array.from({ length: last }, (_, index) => index + 1)
+/** How often is offered; a rule an assistant has written can have another number. */
+const OFTEN: Record<ErrandRepeat['unit'], number[]> = {
+  day: [...upTo(31), 45, 60, 90, 180],
+  week: [...upTo(12), 26, 52],
+  month: [...upTo(12), 18, 24],
+  year: upTo(10),
+  after_done: [...upTo(31), 45, 60, 90, 180, 365],
+}
 
 /** The rule a unit starts with: what follows from the day of the errand. */
 function startOf(unit: Unit, day: string): ErrandRepeat | null {
@@ -96,6 +103,7 @@ export function RepeatView({
   const online = useOnline()
   const [repeat, setRepeat] = useState(start)
   const [unit, setUnit] = useState(() => unitOf(start))
+  const [ending, setEnding] = useState(false)
   const change = (next: ErrandRepeat | null) => {
     setRepeat(next)
     onChange?.(next)
@@ -113,7 +121,7 @@ export function RepeatView({
         onSave ? (
           <BarSave
             changed={JSON.stringify(repeat) !== JSON.stringify(start)}
-            valid={online && count > 0}
+            valid={online}
             pending={pending}
             onSave={() => onSave(repeat)}
           />
@@ -121,40 +129,32 @@ export function RepeatView({
       }
     >
       <Block>
-        <Choices
-          label={t('fields.repeat')}
-          options={UNITS.map((value) => ({
-            value,
-            label: t(`repeat.unit.${value}`),
-          }))}
-          value={unit}
-          onChange={(next) => {
-            if (next === unit) return
-            setUnit(next)
-            change(startOf(next, day))
-          }}
-        />
+        {/* Five words do not fit side by side on a narrow phone: they wrap. */}
+        <div
+          role="group"
+          aria-label={t('fields.repeat')}
+          className="-mx-1 flex flex-wrap gap-1"
+        >
+          {UNITS.map((next) => (
+            <ChoiceChip
+              key={next}
+              selected={next === unit}
+              onSelect={() => {
+                if (next === unit) return
+                setUnit(next)
+                change(startOf(next, day))
+              }}
+            >
+              {t(`repeat.unit.${next}`)}
+            </ChoiceChip>
+          ))}
+        </div>
         {repeat && unit !== 'none' ? (
           <>
-            <Field
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_EVERY}
-              label={t(`repeat.count.${unit}`)}
-              value={count || ''}
-              onChange={({ target }) =>
-                change({
-                  ...repeat,
-                  every: Math.min(
-                    MAX_EVERY,
-                    Math.max(0, Math.trunc(Number(target.value)) * step),
-                  ),
-                })
-              }
-              onBlur={() => {
-                if (count < 1) change({ ...repeat, every: step })
-              }}
+            <HowOften
+              repeat={repeat}
+              step={step}
+              onChange={(every) => change({ ...repeat, every })}
             />
             {repeat.unit === 'week' ? (
               <div className="grid gap-2">
@@ -217,7 +217,7 @@ export function RepeatView({
         ) : null}
       </Block>
       {repeat ? (
-        <Block>
+        <Block rows>
           {unit === 'day' || unit === 'week' ? (
             <SwitchRow
               title={t('repeat.after')}
@@ -241,25 +241,77 @@ export function RepeatView({
               }}
             />
           ) : null}
-          <Field
-            type="date"
-            label={t('repeat.end')}
-            hint={t('repeat.endHint')}
-            min={day}
-            value={repeat.until ?? ''}
-            onChange={({ target }) =>
-              change({ ...repeat, until: target.value || null })
+          <RowButton
+            plain
+            title={t('repeat.end')}
+            value={
+              repeat.until
+                ? dateText(repeat.until, language)
+                : t('repeat.never')
             }
+            onClick={() => setEnding(true)}
           />
         </Block>
       ) : null}
-      {repeat && count > 0 ? (
-        <p className="px-4 text-sm/5 text-muted-foreground md:px-7">
-          {sentence(repeatText(repeat, language, t), language)}.{' '}
+      {repeat ? (
+        <p className="px-4 text-sm/5 text-muted-foreground empty:hidden md:px-7">
           <Next repeat={repeat} day={day} />
         </p>
       ) : null}
+      {repeat && ending ? (
+        <EndSheet
+          until={repeat.until ?? null}
+          from={day}
+          onChange={(until) => change({ ...repeat, until })}
+          onClose={() => setEnding(false)}
+        />
+      ) : null}
     </InnerPage>
+  )
+}
+
+/** How often, in words: "Every week", "Every 2 weeks". */
+function HowOften({
+  repeat,
+  step,
+  onChange,
+}: {
+  repeat: ErrandRepeat
+  /** How many of the server's units are in one of the member's. */
+  step: number
+  onChange: (every: number) => void
+}) {
+  const { t, i18n } = useTranslation('personal')
+  const id = useId()
+  const every = repeat.every ?? 1
+  const unit = repeat.unit === 'after_done' && step === 7 ? 'week' : repeat.unit
+  const usual = OFTEN[unit].map((count) => count * step)
+  return (
+    <div className="relative">
+      <Label
+        htmlFor={id}
+        className="pointer-events-none absolute top-2 left-0 z-1"
+      >
+        {t('repeat.often')}
+      </Label>
+      <NativeSelect
+        id={id}
+        className="w-full pt-6"
+        value={every}
+        onChange={({ target }) => onChange(Number(target.value))}
+      >
+        {[...new Set([...usual, every])]
+          .toSorted((a, b) => a - b)
+          .map((count) => (
+            <NativeSelectOption key={count} value={count}>
+              {sentence(
+                oftenText({ unit: repeat.unit, every: count }, t),
+                i18n.language,
+              )}
+            </NativeSelectOption>
+          ))}
+      </NativeSelect>
+    </div>
   )
 }
 
@@ -276,9 +328,6 @@ function Next({ repeat, day }: { repeat: ErrandRepeat; day: string }) {
   })
   if (!data?.date || repeat.unit === 'after_done') return null
   return t('repeat.next', {
-    days: [data.date, ...data.next_dates]
-      .slice(0, 3)
-      .map((one) => dayMonthText(one, i18n.language))
-      .join(', '),
+    days: daysText([data.date, ...data.next_dates].slice(0, 3), i18n.language),
   })
 }

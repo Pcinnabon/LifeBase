@@ -191,6 +191,7 @@ def home(session: Session, user: User) -> ErrandHome:
             func.min(case((ahead, Errand.on_date))),
             func.count().filter(given),
             func.count().filter(not_(_labelled(user))),
+            func.min(case((Errand.on_date < today, Errand.on_date))),
         ).where(listed(user))
     ).one()
     asking = session.scalars(
@@ -203,6 +204,7 @@ def home(session: Session, user: User) -> ErrandHome:
         empty=session.scalar(select(Errand.id).where(visible(user)).limit(1)) is None,
         today=row[0],
         late=row[1],
+        late_on=row[6],
         ahead=row[2],
         ahead_on=row[3],
         given=row[4],
@@ -238,6 +240,12 @@ def _people(session: Session, errands: Sequence[Errand]) -> dict[uuid.UUID, Erra
 
 def _pairs(rows: Iterable[Any]) -> dict[uuid.UUID, tuple[int, int]]:
     return {key: (total, part) for key, total, part in rows}
+
+
+def _knows_rule(user: User, errand: Errand) -> bool:
+    """A friend who has closed an errand keeps it as it was; how its series goes on is the
+    owner's own."""
+    return errand.status is ErrandStatus.OPEN or errand.owner_user_id == user.id
 
 
 def describe(session: Session, user: User, errands: Sequence[Errand]) -> list[ErrandResponse]:
@@ -293,7 +301,7 @@ def describe(session: Session, user: User, errands: Sequence[Errand]) -> list[Er
             ],
             steps_done=steps_done,
             steps_total=steps_total,
-            repeat=series.get(one.series_id) if one.series_id else None,
+            repeat=series.get(one.series_id) if one.series_id and _knows_rule(user, one) else None,
             origin=one.origin,
             closed_at=one.closed_at,
             closed_by=people.get(one.closed_by) if one.closed_by else None,
@@ -307,7 +315,7 @@ def describe(session: Session, user: User, errands: Sequence[Errand]) -> list[Er
 def details(session: Session, user: User, errand_id: uuid.UUID) -> ErrandDetails:
     errand = get_errand(session, user, errand_id)
     dates: list[date] = []
-    if errand.series_id is not None and errand.occurs_on is not None:
+    if errand.series_id is not None and errand.occurs_on is not None and _knows_rule(user, errand):
         series = session.get_one(ErrandSeries, errand.series_id)
         dates = repeats.next_dates(series, errand.occurs_on, NEXT_DATES)
     return ErrandDetails(

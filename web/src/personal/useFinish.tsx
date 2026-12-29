@@ -8,7 +8,7 @@ import {
   type ErrandResponse,
 } from '@/api/generated'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { showToast } from '@/components/toastStore'
+import { hideToastAbout, showToast } from '@/components/toastStore'
 import { errorMessage } from '@/i18n/errors'
 import { dayText } from '@/workouts/format'
 import { useRefreshErrands } from './useRefreshErrands'
@@ -39,7 +39,12 @@ export function useFinish({
       failed: true,
     })
   const reopen = useReopenErrand({
-    mutation: { onSuccess: refresh, onError: failed },
+    mutation: {
+      // However it is taken back, the message must not offer it again.
+      onMutate: ({ errandId }) => hideToastAbout(errandId),
+      onSuccess: refresh,
+      onError: failed,
+    },
   })
   const told = (key: 'done' | 'skipped') => (closed: ErrandClosed) => {
     ask(null)
@@ -51,6 +56,7 @@ export function useFinish({
           })
         : s(`closed.${key}`),
       section: 'personal',
+      about: closed.errand.id,
       action: {
         label: s('closed.undo'),
         onSelect: () => reopen.mutate({ errandId: closed.errand.id }),

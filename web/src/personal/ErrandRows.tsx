@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ErrandPerson } from '@/api/generated'
 import { Block, Row, RowButton } from '@/components/Block'
@@ -9,7 +10,7 @@ import { ImportanceSheet, LabelsSheet, WhenSheet, WhoSheet } from './sheets'
 import { useLabels } from './useErrandData'
 import { ROWS, type RowName, type useSheet } from './useSheet'
 import type { useView } from './useView'
-import { repeatText, whenText } from './words'
+import { repeatShortText, whenText } from './words'
 
 /**
  * What an errand has besides its name: a row for each thing with its value now, and a tap
@@ -24,6 +25,7 @@ export function ErrandRows({
   person,
   only,
   onChange,
+  children,
 }: {
   draft: Draft
   today: string
@@ -37,6 +39,8 @@ export function ErrandRows({
   only?: readonly RowName[]
   /** Without it the rows only show. */
   onChange?: (change: Partial<Draft>) => void
+  /** More rows after them. */
+  children?: ReactNode
 }) {
   const { t, i18n } = useTranslation('personal')
   const { language } = i18n
@@ -64,7 +68,7 @@ export function ErrandRows({
         )
       : t('when.someday'),
     repeat: draft.repeat
-      ? repeatText(draft.repeat, language, t)
+      ? repeatShortText(draft.repeat, language, t)
       : t('repeat.no'),
     whose: given?.display_name ?? t('whose.i'),
     importance: t(`importance.short.${draft.importance}`),
@@ -98,6 +102,7 @@ export function ErrandRows({
             <Row key={name} {...row} />
           )
         })}
+        {children}
       </Block>
       {onChange && sheet === 'labels' ? (
         <LabelsSheet

@@ -1,4 +1,4 @@
-import { LayoutTemplate, ListChecks } from 'lucide-react'
+import { LayoutTemplate, Plus } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Block, RowButton } from '@/components/Block'
@@ -45,6 +45,7 @@ export function TitleFields({
       />
       <NoteField
         label={t('fields.notes')}
+        placeholder={t('fields.addNotes')}
         value={draft.notes}
         maxLength={NOTES_MAX}
         onChange={({ target }) => onChange({ notes: target.value })}
@@ -161,7 +162,7 @@ export function ErrandForm({
           {showsSteps ? null : (
             <RowButton
               plain
-              icon={ListChecks}
+              icon={Plus}
               end={null}
               title={t('steps.title')}
               onClick={() => {

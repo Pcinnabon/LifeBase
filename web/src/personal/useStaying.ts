@@ -35,10 +35,13 @@ export function useStaying(list: ReturnType<typeof useErrands>) {
     asks: true,
     onClosed: ({ errand }) => {
       const at = items.findIndex(({ id }) => id === errand.id)
+      // What a friend gave does not say how it repeats once it is closed; its row stays as
+      // it was.
+      const repeat = errand.repeat ?? items[at]?.repeat ?? null
       const under = items.slice(at + 1).map(({ id }) => id)
       setKept((now) => [
         ...now.filter((one) => one.errand.id !== errand.id),
-        { errand, under },
+        { errand: { ...errand, repeat }, under },
       ])
     },
   })

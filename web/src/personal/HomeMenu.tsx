@@ -15,7 +15,7 @@ import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
-import { todayIn } from '@/workouts/format'
+import { previousDay, todayIn } from '@/workouts/format'
 import { GIVEN, labelAddress, PLANS, TODAY, UNLABELLED } from './addresses'
 import { LABEL_ICONS } from './icons'
 import { NEW_LABEL } from './LabelView'
@@ -53,7 +53,16 @@ export function HomeMenu({ place }: { place?: MenuPlace }) {
           to={TODAY}
           title={t('today.title')}
           count={data.today}
-          detail={data.late > 0 ? t('home.late', { count: data.late }) : null}
+          detail={
+            data.late > 0
+              ? t(
+                  data.late_on === previousDay(today)
+                    ? 'home.yesterday'
+                    : 'home.late',
+                  { count: data.late },
+                )
+              : null
+          }
           current={current === 'today'}
         />
         <Place
@@ -134,7 +143,8 @@ function Place({
       state={openedFrom(location)}
       value={count || null}
       aria-current={current ? 'page' : undefined}
-      className="aria-[current=page]:font-bold aria-[current=page]:text-on-tone-container"
+      // Beside an open list its row is filled from edge to edge of the block.
+      className="aria-[current=page]:-mx-7 aria-[current=page]:w-auto aria-[current=page]:bg-tone-container aria-[current=page]:px-7 aria-[current=page]:text-on-tone-container"
       {...row}
     />
   )

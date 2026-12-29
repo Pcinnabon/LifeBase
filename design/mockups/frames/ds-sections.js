@@ -24,6 +24,7 @@
     ["health", "Activity", "Здоровье"],
     ["expenses", "Wallet", "Траты"],
     ["storage", "Refrigerator", "Дом и кухня"],
+    ["personal", "ListTodo", "Личные дела"],
   ]) {
     for (const mode of ["enabled", "available"]) {
       add(

@@ -122,3 +122,13 @@ The boards are on the journey canvas under `STO.*`, their notes in `9.27.html`.
 `frames/kitchen.js` the menu, recipes, sharing and settings. The card of the catalogue is
 `C1.storage`, the reminders on Today are `H1.storage`. Parts shared with Expenses (the camera,
 a read row, the steps of an assistant) take the colour of the section that shows them.
+
+### Errands
+
+`errands-labels.html`: the approved screens of the section Errands, kept as they were shown.
+
+The boards are on the journey canvas under `PER.*` in `frames/errands.js`, their parts in
+`frames/ds-errands.js`, their notes in `9.29.html`. They follow the approved screens and add
+what came later: what is done today, the question before a tick, the settings and the transfer
+through an AI assistant. The card of the catalogue is `C1.personal`, the reminders on Today
+are `H1.personal`.

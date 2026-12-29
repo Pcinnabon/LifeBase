@@ -10,7 +10,31 @@ import { ErrandRow, type RowContext } from './ErrandRow'
 import type { useErrands } from './useErrandData'
 import type { useFinish } from './useFinish'
 
-/** A block of a list, with a day or a count at the end of its heading. */
+/** Over a block of a list, with a day or a count at the end. */
+export function Heading({
+  title,
+  note,
+  late = false,
+}: {
+  title: string
+  note?: ReactNode
+  late?: boolean
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 pt-3 pb-1">
+      <h2 className={cn('text-base/5 font-bold', late && 'text-destructive')}>
+        {title}
+      </h2>
+      {note ? (
+        <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+          {note}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+/** The errands of a day, of a label or of any other list. */
 export function ErrandBlock({
   title,
   note,
@@ -30,25 +54,7 @@ export function ErrandBlock({
   return (
     <Block
       rows
-      heading={
-        title ? (
-          <div className="flex items-baseline justify-between gap-3 pt-3 pb-1">
-            <h2
-              className={cn(
-                'text-base/5 font-bold',
-                late && 'text-destructive',
-              )}
-            >
-              {title}
-            </h2>
-            {note ? (
-              <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                {note}
-              </span>
-            ) : null}
-          </div>
-        ) : null
-      }
+      heading={title ? <Heading title={title} note={note} late={late} /> : null}
     >
       {errands.map((errand) => (
         <ErrandRow

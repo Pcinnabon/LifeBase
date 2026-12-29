@@ -166,6 +166,7 @@ const starts = {
   Здоровье: "Z.weight",
   Траты: "EXP.overview",
   "Дом и кухня": "STO.overview",
+  "Личные дела": "PER.home",
   "Нет страницы": "PWA.lost.unknown",
 };
 const parents = {
@@ -308,6 +309,8 @@ const categories = [
   "Системные сценарии",
   "Траты",
   "Дом и кухня",
+  "Друзья",
+  "Личные дела",
 ];
 for (const name of new Set(categories)) {
   const group = document.createElement("optgroup");

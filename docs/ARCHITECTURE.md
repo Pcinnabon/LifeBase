@@ -13,7 +13,7 @@ LifeBase is a portal for personal and shared use. The real deployment serves a s
 - **Health** (personal): body weight with an optional goal, a chart and the history.
 - **Expenses** (personal, ✅): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
 - **Home and kitchen** (`storage`, of a household, ✅): what is at home, what to buy, what to order and what to cook; a receipt of Expenses fills it.
-- **Errands** (`personal`, 🚧 a test version on a branch): what to do, by day and by label, what repeats, templates; an errand can be given to a friend.
+- **Errands** (`personal`, ✅): what to do, by day and by label, what repeats, templates; an errand can be given to a friend.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -49,7 +49,7 @@ flowchart LR
 |---|---|---|
 | Backend API | ✅ authentication, profile, Watchlist, Workouts, Health, Expenses, Storage, Personal | Business logic, validation, access control, persistence |
 | Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights, expenses, the storage, errands | Stores all data; the only place real data lives |
-| Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts and Health sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
+| Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses, Storage and Personal sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
 | Assistants of members (MCP) | ✅ Expenses | ChatGPT, Gemini, Claude and others a member connects; act through the API with the permissions the member gave |
 | Telegram bot | 🗓️ | An entry point to the assistant; acts through the API with limited permissions |
@@ -97,7 +97,7 @@ LifeBase/
 │   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, households, the storage, errands, friendships, rate limits
 │   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household, errands, friends, assistants, their tools and MCP)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
-│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview, statements an assistant has read; assistants/: connections of members' assistants, what they may do, their tools; household: who shares one home; friends: one list of people for every section; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu; errands/: who sees an errand, lists, what repeats, labels and templates, an assistant's answer; plan_contract: how sections will put things into the plan of a day)
+│   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview, statements an assistant has read; assistants/: connections of members' assistants, what they may do, their tools; household: who shares one home; friends: one list of people for every section; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu; errands/: who sees an errand, lists, what repeats, labels and templates, an assistant's answer)
 │   │   ├── money_formats/      Words of bank statements and receipts, one file per format
 │   │   ├── stock_hints/        How things are usually kept: words of printed names, units, days
 │   │   ├── program_samples/    Sample programs, one file per language

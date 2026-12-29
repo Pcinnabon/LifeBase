@@ -1,5 +1,4 @@
 import { Plus, X } from 'lucide-react'
-import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Block, RowButton } from '@/components/Block'
 import { Button } from '@/components/ui/button'
@@ -17,23 +16,18 @@ export function StepsEditor({
   onChange: (steps: DraftStep[]) => void
 }) {
   const { t } = useTranslation('personal')
-  const list = useRef<HTMLUListElement>(null)
-  const add = () => {
-    onChange([...steps, newStep()])
-    setTimeout(() => {
-      const inputs = list.current?.querySelectorAll('input')
-      inputs?.[inputs.length - 1]?.focus()
-    })
-  }
+  const add = () => onChange([...steps, newStep()])
   const full = steps.length >= MAX_STEPS
   return (
     <Block title={t('steps.title')}>
-      <ul ref={list} className="grid gap-1 empty:hidden">
+      <ul className="grid gap-1 empty:hidden">
         {steps.map((step, index) => (
           <li key={step.key} className="flex items-center gap-2">
             <Input
               aria-label={t('steps.step', { number: index + 1 })}
               value={step.text}
+              // A new line is there to be written: a phone opens its keyboard at once.
+              autoFocus={step.text === ''}
               maxLength={STEP_MAX}
               autoComplete="off"
               onChange={({ target }) =>

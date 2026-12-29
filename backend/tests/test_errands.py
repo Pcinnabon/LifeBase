@@ -1,19 +1,18 @@
 """The section Personal: errands, series, labels, templates and sharing. Made-up data only."""
 
+import json
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Section, User
-from app.services import plan_contract
-from app.services.errands.on_board import ErrandsOnBoard
+from app.models import ErrandSeries, Section, User
 from app.services.errands.reminders import errands_to_answer, errands_to_do
-from app.services.plan_contract import PlanEntry
 from tests.conftest import SignedInUser
 
 API = "/api/v1/personal"
@@ -110,6 +109,7 @@ def test_errands_stand_by_their_day(client: TestClient, ann: SignedInUser, clock
         "late": 0,
         "ahead": 0,
         "ahead_on": None,
+        "late_on": None,
         "given": 0,
         "asked": 0,
         "asked_by": None,
@@ -577,6 +577,291 @@ def test_friends_who_part_take_back_what_they_gave(
     assert titles(client, bob, view="closed") == ["Done"]
 
 
+def test_what_a_member_was_given_goes_back_when_they_ask_to_delete_their_account(
+    client: TestClient, ann: SignedInUser, bob: SignedInUser, friends: None
+) -> None:
+    for_bob = add(client, ann, "For Bob", person_id=str(bob.user.id), repeat={"unit": "day"})
+    act(client, bob, for_bob["id"], "accept")
+    waits = add(client, ann, "Waits", person_id=str(bob.user.id))
+    add(client, bob, "For Ann", person_id=str(ann.user.id))
+    add(client, bob, "Own")
+    answer = client.post(
+        "/api/v1/auth/me/deletion",
+        json={"confirm_email": bob.user.email},
+        headers=bob.headers,
+    )
+    assert answer.status_code == 200, answer.text
+
+    # Ann has both again at once, and nobody is said to have declined.
+    assert titles(client, ann, whose="given") == []
+    for one in (for_bob, waits):
+        back = client.get(f"{ERRANDS}/{one['id']}", headers=ann.headers).json()
+        assert (back["person"], back["declined_by"], back["can_close"]) == (None, None, True)
+    # The next one of the series is hers as well.
+    assert act(client, ann, for_bob["id"], "done")["next"]["person"] is None
+    # What Bob gave stays with her: his account can still come back.
+    assert titles(client, ann, whose="asked") == ["For Ann"]
+    # Nothing new can be given to him meanwhile, though they are still friends.
+    body = {"title": "New", "person_id": str(bob.user.id)}
+    answer = client.post(ERRANDS, json=body, headers=ann.headers)
+    assert code_of(answer) == (400, "errand_person_invalid")
+    answer = client.patch(
+        f"{ERRANDS}/{waits['id']}", json={"person_id": str(bob.user.id)}, headers=ann.headers
+    )
+    assert code_of(answer) == (400, "errand_person_invalid")
+
+
+def part(client: TestClient, one: SignedInUser, other: SignedInUser) -> None:
+    answer = client.delete(f"/api/v1/friends/{other.user.id}", headers=one.headers)
+    assert answer.status_code == 204, answer.text
+
+
+def given_series(client: TestClient, owner: SignedInUser, friend: SignedInUser) -> tuple[Any, Any]:
+    """A daily errand of the owner the friend has done once, and the next one, theirs as well."""
+    first = add(
+        client,
+        owner,
+        "Bins",
+        date="2026-12-25",
+        notes="Behind the house",
+        person_id=str(friend.user.id),
+        repeat={"unit": "day"},
+        steps=["Paper"],
+    )
+    act(client, friend, first["id"], "accept")
+    return first, act(client, friend, first["id"], "done")["next"]
+
+
+@pytest.mark.parametrize("how", ["part", "decline", "taken back", "given to another", "leaving"])
+def test_a_former_friend_cannot_take_back_what_they_did(
+    client: TestClient,
+    ann: SignedInUser,
+    bob: SignedInUser,
+    eve: SignedInUser,
+    friends: None,
+    how: str,
+) -> None:
+    """The next errand is Ann's again: it must not go away because Bob undoes an old one."""
+    first, following = given_series(client, ann, bob)
+    alone = add(client, ann, "Alone", person_id=str(bob.user.id))
+    act(client, bob, alone["id"], "done")
+    if how == "part":
+        part(client, ann, bob)
+    elif how == "decline":
+        act(client, bob, following["id"], "decline")
+    elif how == "taken back":
+        change(client, ann, following["id"], person_id=None, for_series=True)
+    elif how == "given to another":
+        for one, other in ((ann, eve), (eve, ann)):
+            client.put(f"/api/v1/friends/{other.user.id}", headers=one.headers)
+        change(client, ann, following["id"], person_id=str(eve.user.id), for_series=True)
+    else:
+        body = {"confirm_email": bob.user.email}
+        client.post("/api/v1/auth/me/deletion", json=body, headers=bob.headers)
+    change(client, ann, following["id"], title="Therapy", notes="Private", for_series=True)
+    path = f"{ERRANDS}/{following['id']}"
+    before = client.get(path, headers=ann.headers).json()
+
+    if how != "leaving":
+        answer = client.post(f"{ERRANDS}/{first['id']}/reopen", headers=bob.headers)
+        assert code_of(answer) == (409, "errand_not_reopenable")
+        # Nothing of what was his is open to him any more.
+        step = before["steps"][0]["id"]
+        requests: list[tuple[str, str, Any]] = [
+            ("GET", path, None),
+            ("PATCH", path, {"title": "Mine"}),
+            ("DELETE", path, None),
+            ("PUT", f"{path}/steps/{step}", {"done": True}),
+            *(("POST", f"{path}/{what}", None) for what in ("done", "skip", "accept", "decline")),
+        ]
+        for method, url, body in requests:
+            answer = client.request(method, url, json=body, headers=bob.headers)
+            assert code_of(answer) == (404, "errand_not_found")
+        answer = client.post(f"{ERRANDS}/{alone['id']}/reopen", headers=bob.headers)
+        assert answer.status_code == (409 if how == "part" else 200)
+        reminded = client.get("/api/v1/reminders/today", headers=bob.headers).text
+        assert "Therapy" not in reminded and "Bins" not in reminded
+    assert client.get(path, headers=ann.headers).json() == before
+
+
+def test_a_friend_takes_back_what_is_still_theirs(
+    client: TestClient, ann: SignedInUser, bob: SignedInUser, friends: None
+) -> None:
+    first, following = given_series(client, ann, bob)
+    assert act(client, bob, first["id"], "reopen")["status"] == "open"
+    answer = client.get(f"{ERRANDS}/{following['id']}", headers=ann.headers)
+    assert code_of(answer) == (404, "errand_not_found")
+
+
+@pytest.mark.parametrize("what", ["done", "skip"])
+def test_the_next_errand_is_not_shown_to_whoever_had_only_this_one(
+    client: TestClient, ann: SignedInUser, bob: SignedInUser, friends: None, what: str
+) -> None:
+    made = add(client, ann, "Therapy", date="2026-12-25", notes="Private", repeat={"unit": "day"})
+    # Only this time, and under another name.
+    change(client, ann, made["id"], title="Parcel", notes="", person_id=str(bob.user.id))
+    assert act(client, bob, made["id"], what)["next"] is None
+    assert titles(client, ann) == ["Therapy"]
+
+
+def test_a_closed_errand_does_not_tell_how_the_series_goes_on(
+    client: TestClient, ann: SignedInUser, bob: SignedInUser, friends: None
+) -> None:
+    first, following = given_series(client, ann, bob)
+    path = f"{ERRANDS}/{first['id']}"
+    assert client.get(f"{ERRANDS}/{following['id']}", headers=bob.headers).json()["next_dates"]
+    part(client, ann, bob)
+    rule = {"unit": "week", "weekdays": [2], "until": "2027-03-01"}
+    change(client, ann, following["id"], repeat=rule)
+    for one in (
+        client.get(path, headers=bob.headers).json(),
+        *get(client, bob, "errands", view="closed")["items"],
+    ):
+        assert (one["title"], one["repeat"], one.get("next_dates", [])) == ("Bins", None, [])
+    seen = client.get(path, headers=ann.headers).json()
+    assert (seen["repeat"]["unit"], bool(seen["next_dates"])) == ("week", True)
+
+
+def test_declining_one_errand_leaves_the_series_with_its_friend(
+    client: TestClient, ann: SignedInUser, bob: SignedInUser, eve: SignedInUser, friends: None
+) -> None:
+    for one, other in ((ann, eve), (eve, ann)):
+        client.put(f"/api/v1/friends/{other.user.id}", headers=one.headers)
+    for_eve = add(
+        client, ann, "Bins", date="2026-12-25", person_id=str(eve.user.id), repeat={"unit": "day"}
+    )
+    # Eve is away, Bob is asked for this one only.
+    change(client, ann, for_eve["id"], person_id=str(bob.user.id))
+    act(client, bob, for_eve["id"], "decline")
+    following = act(client, ann, for_eve["id"], "done")["next"]
+    assert following["person"]["display_name"] == "Eve"
+
+
+@pytest.mark.parametrize("how", ["part", "leaving"])
+def test_a_series_forgets_a_friend_also_when_this_errand_is_not_theirs(
+    client: TestClient,
+    ann: SignedInUser,
+    bob: SignedInUser,
+    friends: None,
+    db_session: Session,
+    how: str,
+) -> None:
+    _, following = given_series(client, ann, bob)
+    # This time Ann does it herself; the next one would be his again.
+    change(client, ann, following["id"], person_id=None)
+    series = db_session.scalars(select(ErrandSeries)).one()
+    assert series.content["person_id"] == str(bob.user.id)
+    if how == "part":
+        part(client, bob, ann)
+    else:
+        body = {"confirm_email": bob.user.email}
+        client.post("/api/v1/auth/me/deletion", json=body, headers=bob.headers)
+    db_session.refresh(series)
+    assert "person_id" not in series.content
+    assert act(client, ann, following["id"], "done")["next"]["person"] is None
+
+
+def test_the_days_of_a_series_are_those_of_its_owner(
+    client: TestClient, sign_in: Callable[..., SignedInUser], clock: Clock
+) -> None:
+    ann = sign_in("honolulu@example.test", "Ann", timezone="Pacific/Honolulu")
+    bob = sign_in("auckland@example.test", "Bob", timezone="Pacific/Auckland")
+    for one, other in ((ann, bob), (bob, ann)):
+        client.put(f"/api/v1/friends/{other.user.id}", headers=one.headers)
+    # 18:00 on the 24th for Ann, 17:00 on the 25th for Bob.
+    bob_id = str(bob.user.id)
+    daily = add(client, ann, "Bins", date="2026-12-24", person_id=bob_id, repeat={"unit": "day"})
+    flowers = add(
+        client,
+        ann,
+        "Flowers",
+        date="2026-12-24",
+        person_id=bob_id,
+        repeat={"unit": "after_done", "every": 5},
+    )
+    get(client, bob, "errands", whose="asked")
+    answer = client.get(f"{ERRANDS}/{daily['id']}", headers=ann.headers)
+    assert answer.json()["status"] == "open"
+    assert act(client, bob, flowers["id"], "done")["next"]["date"] == "2026-12-29"
+    # Her day is over: now it is missed, also when Bob looks first.
+    clock.day("2026-12-25", hour=11)
+    get(client, bob, "errands", whose="asked")
+    answer = client.get(f"{ERRANDS}/{daily['id']}", headers=ann.headers)
+    assert answer.json()["status"] == "missed"
+
+
+def test_what_belongs_to_another_member_cannot_be_put_into_an_errand(
+    client: TestClient, ann: SignedInUser, bob: SignedInUser, eve: SignedInUser, friends: None
+) -> None:
+    label = client.post(f"{API}/labels", json={"name": "Home"}, headers=ann.headers).json()["id"]
+    secret = add(client, ann, "Secret", steps=["Hidden"], label_ids=[label])
+    hidden = client.get(f"{ERRANDS}/{secret['id']}", headers=ann.headers).json()["steps"][0]
+    for_bob = add(client, ann, "For Bob", person_id=str(bob.user.id), label_ids=[label])
+
+    # A friend of Bob is not a friend of Ann.
+    for one, other in ((bob, eve), (eve, bob)):
+        client.put(f"/api/v1/friends/{other.user.id}", headers=one.headers)
+    answer = client.get(f"{ERRANDS}/{for_bob['id']}", headers=eve.headers)
+    assert code_of(answer) == (404, "errand_not_found")
+
+    # Bob has one errand of Ann: neither her labels nor the steps of her others.
+    for seen in (
+        client.get(f"{ERRANDS}/{for_bob['id']}", headers=bob.headers).json(),
+        act(client, bob, for_bob["id"], "accept"),
+    ):
+        assert seen["labels"] == []
+    assert get(client, bob, "errands", label_id=label)["total"] == 0
+    answer = client.put(
+        f"{ERRANDS}/{for_bob['id']}/steps/{hidden['id']}", json={"done": True}, headers=bob.headers
+    )
+    assert code_of(answer) == (404, "errand_not_found")
+    assert act(client, bob, for_bob["id"], "done")["errand"]["labels"] == []
+
+    # Eve writes into her own, with what is Ann's.
+    own = add(client, eve, "Own")
+    content = {"title": "T", "label_ids": [label]}
+    mine = client.post(
+        f"{API}/templates", json={"name": "T", "content": {"title": "T"}}, headers=eve.headers
+    ).json()["id"]
+    refused = (404, "errand_label_not_found")
+    stranger = (400, "errand_person_invalid")
+    ann_id = str(ann.user.id)
+    for method, url, body, expected in (
+        ("PATCH", f"{ERRANDS}/{own['id']}", {"label_ids": [label]}, refused),
+        ("PATCH", f"{ERRANDS}/{own['id']}", {"person_id": ann_id}, stranger),
+        ("POST", f"{API}/templates", {"name": "T2", "content": content}, refused),
+        ("PUT", f"{API}/templates/{mine}", {"name": "T", "content": content}, refused),
+        ("POST", f"{ERRANDS}/batch", {"errands": [{"title": "B", "label_ids": [label]}]}, refused),
+        ("POST", f"{ERRANDS}/batch", {"errands": [{"title": "B", "person_id": ann_id}]}, stranger),
+        (
+            "POST",
+            f"{ERRANDS}/batch",
+            {"errands": [{"title": "B", "id": secret["id"]}]},
+            (404, "errand_not_found"),
+        ),
+        (
+            "POST",
+            f"{ERRANDS}?dry_run=true",
+            {"title": "B", "id": secret["id"]},
+            (404, "errand_not_found"),
+        ),
+    ):
+        answer = client.request(method, url, json=body, headers=eve.headers)
+        assert code_of(answer) == expected, (method, url, body)
+    # A step of another errand is only a new line of hers.
+    steps = [{"id": hidden["id"], "text": "Changed"}]
+    assert change(client, eve, own["id"], steps=steps)["steps"][0]["id"] != hidden["id"]
+    seen = client.get(f"{ERRANDS}/{secret['id']}", headers=ann.headers).json()
+    assert (seen["title"], seen["steps"]) == ("Secret", [hidden])
+    # An assistant hears nothing of Ann either.
+    request = client.get(f"{ERRANDS}/assistant-request", headers=eve.headers).text
+    assert "Home" not in request and "Ann" not in request
+    written = {"title": "A", "person": "Ann", "labels": ["Home"]}
+    text = json.dumps({"format": "lifebase.errands", "version": 1, "errands": [written]})
+    (found,) = check(client, eve, text)["errands"]
+    assert label not in str(found) and ann_id not in str(found)
+
+
 # --- Labels and templates ---
 
 
@@ -653,93 +938,6 @@ def test_templates(client: TestClient, ann: SignedInUser) -> None:
     answer = client.put(path, json=body, headers=ann.headers)
     assert code_of(answer) == (404, "errand_label_not_found")
     assert client.delete(path, headers=ann.headers).status_code == 204
-
-
-# --- The plan of a day ---
-
-
-class Board:
-    def __init__(self) -> None:
-        self.entries: dict[str, PlanEntry] = {}
-
-    def upsert(self, session: Session, entry: PlanEntry) -> None:
-        self.entries[entry.ref] = entry
-
-    def remove(self, session: Session, section: Section, ref: str) -> None:
-        self.entries.pop(ref, None)
-
-
-@pytest.fixture
-def board() -> Iterator[Board]:
-    board = Board()
-    plan_contract.register_board(board)
-    yield board
-    plan_contract.remove_board()
-
-
-def test_errands_reach_the_plan(
-    client: TestClient,
-    ann: SignedInUser,
-    bob: SignedInUser,
-    friends: None,
-    board: Board,
-) -> None:
-    label = client.post(f"{API}/labels", json={"name": "Own"}, headers=ann.headers).json()
-    made = add(
-        client,
-        ann,
-        "Shop",
-        date="2026-12-25",
-        time="18:00",
-        importance="high",
-        label_ids=[label["id"]],
-        steps=["Milk"],
-    )
-    ref = f"errand:{made['id']}"
-    entry = board.entries[ref]
-    assert entry.user_ids == {ann.user.id}
-    assert (entry.section, entry.importance, entry.labels) == (Section.PERSONAL, "high", ("Own",))
-    assert entry.start_at == datetime(2026, 12, 25, 13, 0, tzinfo=UTC)
-    assert (entry.assignee_id, entry.progress) == (ann.user.id, (0, 1))
-    assert entry.path == f"/personal/errands/{made['id']}"
-
-    # Given to Bob it stands in his plan, without a label of hers.
-    change(client, ann, made["id"], person_id=str(bob.user.id))
-    assert board.entries[ref].user_ids == {bob.user.id}
-    assert board.entries[ref].labels == ()
-    act(client, bob, made["id"], "done")
-    assert board.entries == {}
-    act(client, bob, made["id"], "reopen")
-    client.delete(f"{ERRANDS}/{made['id']}", headers=ann.headers)
-    assert board.entries == {}
-
-
-def test_the_plan_answers(
-    client: TestClient, ann: SignedInUser, board: Board, db_session: Session
-) -> None:
-    handler = plan_contract.section_handler(Section.PERSONAL)
-    assert isinstance(handler, ErrandsOnBoard)
-    made = add(client, ann, date="2026-12-25", time="10:00", repeat={"unit": "day"})
-    ref = f"errand:{made['id']}"
-    user = db_session.get_one(User, ann.user.id)
-    handler.on_move(
-        db_session, user, ref, date(2026, 12, 25), datetime(2026, 12, 26, 5, tzinfo=UTC)
-    )
-    db_session.commit()
-    moved = get(client, ann, "errands")["items"][0]
-    assert (moved["date"], moved["time"]) == ("2026-12-26", "10:00")
-    handler.on_done(db_session, user, ref)
-    db_session.commit()
-    (following,) = board.entries
-    assert following != ref
-    handler.on_skip(db_session, user, following)
-    db_session.commit()
-    assert len(board.entries) == 1
-    assert get(client, ann, "errands", view="closed")["total"] == 2
-    from app.services.errands.errors import ErrandError
-
-    with pytest.raises(ErrandError):
-        handler.on_done(db_session, user, "errand:nothing")
 
 
 # --- An assistant ---

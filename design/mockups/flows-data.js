@@ -428,7 +428,7 @@ flow(
 );
 flow(
   "friend-pick",
-  "Поручить другу, заготовка для плана дня и «Личных дел»",
+  "Поручить другу, заготовка для плана дня",
   "PROFILE.friends.pick",
   "PROFILE.friends.pick|Друзей нет|PROFILE.friends.pickNone PROFILE.friends.add",
 );
@@ -1123,6 +1123,135 @@ flow(
   "STO.categories.loading|Сбой|STO.categories.error",
   "STO.rules.loading|Сбой|STO.rules.error",
   "STO.join.loading|Сбой|STO.join.error",
+);
+section("Личные дела", "tasks");
+flow(
+  "errands-first",
+  "Включить раздел и записать первое дело",
+  "C1.personal PER.home.empty PER.new PER.new.filled PER.new.saved",
+  "PER.home.empty|Список уже есть|PER.ai",
+  "PER.new|Названия нет|PER.new.wrong",
+  "PER.new.filled|Выйти без сохранения|PER.new.leave",
+);
+flow(
+  "errands-new",
+  "Добавить дело",
+  "PER.home PER.new PER.new.filled PER.new.saved",
+  "PER.new.filled|Метки|PER.new.labels PER.labelNew",
+  "PER.new.filled|Когда|PER.new.when",
+  "PER.new.filled|Кто делает|PER.new.who",
+  "PER.new.who|Друзей нет|PER.new.whoNone PROFILE.friends",
+  "PER.new.filled|Важность|PER.new.importance",
+  "PER.new.filled|Чек-лист|PER.new.steps",
+  "PER.new|Взять из шаблона|PER.templates",
+);
+flow(
+  "errands-repeat",
+  "Настроить повтор",
+  "PER.new.filled PER.repeat",
+  "PER.new.filled|Не повторяется|PER.repeat.none",
+  "PER.repeat|По месяцам|PER.repeat.month",
+  "PER.repeat|От выполнения|PER.repeat.after",
+  "PER.repeat|До какой даты|PER.repeat.end",
+);
+flow(
+  "errands-today",
+  "Сделать дела на сегодня",
+  "PER.home PER.today PER.today.done",
+  "PER.today|Чек-лист не закончен|PER.today.steps",
+  "PER.today.done|Всё сделано|PER.today.allDone",
+  "PER.today|Дел нет|PER.today.none",
+);
+flow(
+  "errands-plans",
+  "Посмотреть планы",
+  "PER.home PER.plans PER.plans.ask PER.plans.done",
+  "PER.plans|Дел нет|PER.plans.none",
+);
+flow(
+  "errands-label",
+  "Дела одной метки",
+  "PER.home PER.label PER.label.ask PER.label.done",
+  "PER.label|Что сделать с меткой|PER.label.menu PER.labelEdit",
+  "PER.label.menu|Удалить|PER.label.delete",
+  "PER.label|Дел нет|PER.label.none",
+  "PER.home|Без метки|PER.unlabelled",
+  "PER.home|Новая метка|PER.labelNew PER.labelNew.filled",
+  "PER.labelNew|Такая уже есть|PER.labelNew.wrong",
+);
+flow(
+  "errands-search",
+  "Найти дело",
+  "PER.home PER.search PER.search.found",
+  "PER.search|Не нашлось|PER.search.none",
+  "PER.search|Важные|PER.important",
+  "PER.search|Повторяются|PER.repeating",
+  "PER.search|Сделанные|PER.done PER.errand.done PER.errand.reopen",
+  "PER.search|Ничего не сделано|PER.done.empty",
+);
+flow(
+  "errands-errand",
+  "Открыть дело",
+  "PER.label PER.errand PER.errand.ask",
+  "PER.errand|Новый пункт|PER.errand.step",
+  "PER.errand|Метки|PER.errand.labels",
+  "PER.errand|Когда|PER.errand.when",
+  "PER.errand|Важность|PER.errand.importance",
+  "PER.errand|Что сделать с делом|PER.errand.menu PER.errand.edit PER.errand.leave",
+  "PER.errand.menu|Сохранить как шаблон|PER.errand.kept",
+  "PER.errand.menu|Пропустить этот раз|PER.errand.skipped",
+  "PER.errand.menu|Удалить|PER.errand.delete",
+);
+flow(
+  "errands-templates",
+  "Шаблоны",
+  "PER.new PER.templates PER.new.steps",
+  "PER.templates|Убрать лишние|PER.templates.clean PER.templates.delete",
+  "PER.templates|Шаблонов нет|PER.templates.empty",
+);
+flow(
+  "errands-give",
+  "Поручить дело другу",
+  "PER.errand PER.errand.who PER.errand.waiting PER.errand.given",
+  "PER.errand.waiting|Друг не может|PER.errand.declined",
+  "PER.errand.waiting|В поручениях|PER.given.waiting",
+  "PER.errand.waiting|Друзей нет|PER.given.alone PROFILE.friends",
+);
+flow(
+  "errands-asked",
+  "Ответить на поручение",
+  "PER.home PER.given PER.given.taken PER.errand.accepted",
+  "PER.given|Открыть дело|PER.errand.asked",
+  "PER.errand.accepted|Отказаться потом|PER.errand.back",
+  "PER.given|Не могу|PER.given.empty",
+);
+flow(
+  "errands-reminders",
+  "Напоминания о делах",
+  "H1.personal PER.errand",
+  "H1.personal|Друг поручил дело|PER.given",
+  "H1.personal|Настроить|PER.settings PER.settings.off",
+);
+flow(
+  "errands-ai",
+  "Перенести список через ИИ",
+  "PER.settings PER.ai PER.ai.copied PER.ai.checking PER.ai.found PER.ai.saved",
+  "PER.ai|Не скопировалось|PER.ai.copyFailed",
+  "PER.ai.copied|Вставить текст|PER.ai.paste",
+  "PER.ai.checking|Ответ не подошёл|PER.ai.wrong",
+  "PER.ai.found|Выйти без сохранения|PER.ai.leave",
+);
+flow(
+  "errands-loading",
+  "Загрузка личных дел",
+  "PER.home.loading PER.today.loading PER.plans.loading PER.label.loading PER.errand.loading PER.given.loading",
+  "PER.home.loading|Сбой|PER.home.error",
+  "PER.home.loading|Нет сети|PER.home.offline",
+  "PER.today.loading|Сбой|PER.today.error",
+  "PER.plans.loading|Сбой|PER.plans.error",
+  "PER.label.loading|Сбой|PER.label.error",
+  "PER.errand.loading|Сбой|PER.errand.error",
+  "PER.given.loading|Сбой|PER.given.error",
 );
 section("Система", "monitor");
 flow(

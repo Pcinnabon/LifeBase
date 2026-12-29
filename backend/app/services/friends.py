@@ -8,7 +8,9 @@ something be handed to a friend does three things:
 
 1. checks `are_friends` before it stores the person, in its own column;
 2. shows the choice from `list_people(...).friends` (GET /friends on the website);
-3. registers `on_parting`, to take back what the two handed to each other when they part.
+3. registers `on_parting`, to take back what the two handed to each other when they part,
+   and `on_leaving`, to give back what a member was handed once they ask to delete their
+   account.
 
 Functions do not commit: the caller does.
 """
@@ -41,6 +43,8 @@ RECEIVED_SHOWN = 50
 
 type PartingHandler = Callable[[Session, uuid.UUID, uuid.UUID], None]
 _parting: list[PartingHandler] = []
+type LeavingHandler = Callable[[Session, uuid.UUID], None]
+_leaving: list[LeavingHandler] = []
 
 
 class FriendLimitError(Exception):
@@ -73,6 +77,13 @@ def on_parting(handler: PartingHandler) -> None:
     """Call this when two members stop being friends, before their row is gone."""
     if handler not in _parting:
         _parting.append(handler)
+
+
+def on_leaving(handler: LeavingHandler) -> None:
+    """Call this when a member asks to delete their account. They stay a friend: the account
+    can still come back."""
+    if handler not in _leaving:
+        _leaving.append(handler)
 
 
 def _pair(one: uuid.UUID, other: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
@@ -115,6 +126,15 @@ def _rows_of(session: Session, user_id: uuid.UUID) -> list[Friendship]:
 
 def _other(row: Friendship, user_id: uuid.UUID) -> uuid.UUID:
     return row.second_id if row.first_id == user_id else row.first_id
+
+
+def friend_ids(session: Session, user_id: uuid.UUID) -> list[uuid.UUID]:
+    """Every friend, also one whose account is disabled or about to be deleted."""
+    return [
+        _other(row, user_id)
+        for row in _rows_of(session, user_id)
+        if _state(row, user_id) is FriendState.FRIEND
+    ]
 
 
 def list_people(session: Session, user_id: uuid.UUID) -> People:
@@ -297,6 +317,13 @@ def _end(session: Session, row: Friendship) -> None:
         for handler in _parting:
             handler(session, row.first_id, row.second_id)
     session.delete(row)
+
+
+def leave(session: Session, user_id: uuid.UUID) -> None:
+    """The member has asked to delete their account: nobody should wait for them."""
+    for handler in _leaving:
+        handler(session, user_id)
+    session.flush()
 
 
 def forget(session: Session, user_id: uuid.UUID) -> None:

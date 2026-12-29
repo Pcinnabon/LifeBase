@@ -17,7 +17,9 @@ const tone =
           ? "expenses"
           : step === 27
             ? "storage"
-            : "primary");
+            : step === 29
+              ? "personal"
+              : "primary");
 const h = DS.home,
   j = (key, ...args) => h("journey." + key, ...args);
 // A single letter never starts a new line on its own.

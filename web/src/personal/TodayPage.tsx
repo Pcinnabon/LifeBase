@@ -17,7 +17,6 @@ export function TodayPage() {
   const finishing = useFinish()
   const late = list.items.filter((one) => one.late)
   const now = list.items.filter((one) => !one.late)
-  // A heading that names the day leaves it out of the rows.
   const yesterday = late.every(({ date }) => date === previousDay(today))
   return (
     <ListPage
@@ -35,7 +34,7 @@ export function TodayPage() {
           errands={late}
           finishing={finishing}
           today={today}
-          day={yesterday}
+          day
         />
         <ErrandBlock
           title={sentence(fullDayText(today, i18n.language), i18n.language)}

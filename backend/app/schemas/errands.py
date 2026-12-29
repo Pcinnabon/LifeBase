@@ -259,6 +259,7 @@ class ErrandHome(BaseModel):
     empty: bool = Field(description="The member has never had an errand.")
     today: int = Field(description="Errands of today and those that are late.")
     late: int = Field(description="Those of days before today.")
+    late_on: Date | None = Field(description="The earliest day with a late errand.")
     ahead: int = Field(description="Errands of the days to come.")
     ahead_on: Date | None = Field(description="The nearest day to come with an errand.")
     given: int = Field(description="Open errands the member gave to friends.")

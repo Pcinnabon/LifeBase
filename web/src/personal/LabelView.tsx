@@ -59,7 +59,8 @@ export function LabelView({
       tools={
         <BarSave
           form={FORM}
-          changed={changed}
+          // A new one has it from the start; it waits for a name.
+          changed={!label || changed}
           valid={online && trimmed !== ''}
           pending={pending}
         />
@@ -89,27 +90,32 @@ export function LabelView({
             error={error ? errorMessage(t, error) : undefined}
             onChange={({ target }) => setName(target.value)}
           />
-          <div
-            role="radiogroup"
-            aria-label={s('labels.icon')}
-            className="grid grid-cols-6 gap-2"
-          >
-            {Object.values(ErrandLabelIcon).map((value) => {
-              const Icon = LABEL_ICONS[value]
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={icon === value}
-                  aria-label={s(`labels.icons.${value}`)}
-                  onClick={() => setIcon(value)}
-                  className="grid h-12 place-items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-checked:bg-tone aria-checked:text-on-tone"
-                >
-                  <Icon aria-hidden="true" className="size-6" />
-                </button>
-              )
-            })}
+          <div className="mt-3 grid gap-2">
+            <p aria-hidden="true" className="text-sm text-muted-foreground">
+              {s('labels.icon')}
+            </p>
+            <div
+              role="radiogroup"
+              aria-label={s('labels.icon')}
+              className="grid grid-cols-6 gap-2"
+            >
+              {Object.values(ErrandLabelIcon).map((value) => {
+                const Icon = LABEL_ICONS[value]
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={icon === value}
+                    aria-label={s(`labels.icons.${value}`)}
+                    onClick={() => setIcon(value)}
+                    className="grid h-12 place-items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-checked:bg-tone aria-checked:text-on-tone"
+                  >
+                    <Icon aria-hidden="true" className="size-6" />
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </Block>
       </form>

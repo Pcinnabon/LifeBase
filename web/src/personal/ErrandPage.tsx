@@ -26,7 +26,7 @@ import { Block, RowButton } from '@/components/Block'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
-import { showToast } from '@/components/toastStore'
+import { hideToastAbout, showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -169,8 +169,9 @@ function Errand({ errand }: { errand: ErrandDetails }) {
           errand.owner ? (['when', 'repeat', 'importance'] as const) : undefined
         }
         onChange={editable ? quietly : undefined}
-      />
-      <Note errand={errand} editable={editable} />
+      >
+        <Note errand={errand} editable={editable} />
+      </ErrandRows>
     </InnerPage>
   )
 }
@@ -232,18 +233,18 @@ function Head({
         <UserAvatar user={person} className="size-8 text-sm" />
       ) : null}
       <div className="min-w-0 flex-1">
-        <h2 className="font-heading text-2xl/[1.25] font-bold wrap-anywhere">
+        <h2 className="font-heading text-lg/6 font-bold wrap-anywhere">
           {errand.title}
         </h2>
         <p
           className={cn(
-            'mt-1',
+            'mt-0.5 text-sm/5',
             errand.late
               ? 'font-semibold text-destructive'
               : 'text-muted-foreground',
           )}
         >
-          {sentence(whenText(errand, today, language, t), language)}
+          {sentence(whenText(errand, today, language, t, true), language)}
         </p>
         {lines.map((line) => (
           <p key={line} className="text-sm/5 text-muted-foreground">
@@ -318,7 +319,7 @@ function Steps({
             />
             <span
               className={cn(
-                'min-w-0 break-words',
+                'min-w-0 font-medium wrap-anywhere',
                 done && 'text-muted-foreground line-through',
               )}
             >
@@ -364,6 +365,8 @@ function Steps({
           plain
           icon={Plus}
           end={null}
+          // Its words stand under those of the lines, its sign under their ticks.
+          className={cn(errand.steps.length > 0 && 'gap-5.5 pl-0.5')}
           title={s(errand.steps.length > 0 ? 'steps.one' : 'steps.title')}
           onClick={() => setAdding(true)}
         />
@@ -372,6 +375,7 @@ function Steps({
   )
 }
 
+/** The last row: a tap leads to where it is written. */
 function Note({
   errand,
   editable,
@@ -384,26 +388,22 @@ function Note({
   const navigate = useNavigate()
   if (!errand.notes && !editable) return null
   const text = errand.notes ? (
-    <span className="whitespace-pre-line">{errand.notes}</span>
+    <span className="wrap-anywhere whitespace-pre-line">{errand.notes}</span>
   ) : null
-  return (
-    <Block rows>
-      {editable ? (
-        <RowButton
-          plain
-          title={t('fields.notes')}
-          detail={text}
-          value={text ? null : t('fields.noNotes')}
-          onClick={() =>
-            void navigate(editAddress(errand.id), {
-              state: openedFrom(location),
-            })
-          }
-        />
-      ) : (
-        <p className="py-4 break-words">{text}</p>
-      )}
-    </Block>
+  return editable ? (
+    <RowButton
+      plain
+      title={t('fields.notes')}
+      detail={text}
+      value={text ? null : t('fields.noNotes')}
+      onClick={() =>
+        void navigate(editAddress(errand.id), {
+          state: openedFrom(location),
+        })
+      }
+    />
+  ) : (
+    <p className="py-4 wrap-anywhere">{text}</p>
   )
 }
 
@@ -425,7 +425,11 @@ function ErrandMenu({ errand, back }: { errand: ErrandDetails; back: string }) {
       failed: true,
     })
   const reopen = useReopenErrand({
-    mutation: { onSuccess: refresh, onError: failed },
+    mutation: {
+      onMutate: ({ errandId }) => hideToastAbout(errandId),
+      onSuccess: refresh,
+      onError: failed,
+    },
   })
   const gone = {
     onSuccess: () => {
