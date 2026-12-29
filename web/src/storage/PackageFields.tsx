@@ -6,8 +6,11 @@ import type { PackageInput } from './usePackageInput'
 /** How many and how much is in one, with the sum of both under them. */
 export function PackageFields({
   input: { unit, count, size, amount },
+  mayBeSized = false,
 }: {
   input: PackageInput
+  /** Pieces may turn out to have a weight or a volume: says where to choose it. */
+  mayBeSized?: boolean
 }) {
   const { t, i18n } = useTranslation('storage')
   const counted = (
@@ -15,6 +18,7 @@ export function PackageFields({
       {...count.field}
       inputMode="numeric"
       label={t('pack.count')}
+      hint={unit === 'pcs' && mayBeSized ? t('pack.sized') : undefined}
       onFocus={({ target }) => target.select()}
     />
   )

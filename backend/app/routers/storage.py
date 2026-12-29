@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.rate_limiting import RATE_LIMIT_RESPONSE, limit_per_user
 from app.core.security import CurrentUser
+from app.core.storage import FileStorage, get_storage
 from app.models import (
     ExpenseReceipt,
     Household,
@@ -29,7 +30,9 @@ from app.models import (
     StockLevel,
     StockMovement,
     StockSkip,
+    StockUnit,
     StorageCategory,
+    StorageOrder,
     StorageReceiptRow,
     User,
 )
@@ -72,14 +75,19 @@ from app.schemas.storage import (
     StockBarcodeLink,
     StockChange,
     StockChangeKind,
+    StockCheck,
+    StockCheckAnswer,
+    StockHabit,
     StockItemCreate,
     StockItemDetails,
     StockItemPage,
     StockItemResponse,
     StockItemUpdate,
     StockLot,
+    StockMinimum,
     StockMovementResponse,
     StockMovementUpdate,
+    StockOnOrder,
     StockPackages,
     StockScanned,
     StockScans,
@@ -88,6 +96,12 @@ from app.schemas.storage import (
     StorageCategoryResponse,
     StorageCategoryUpdate,
     StorageIngredientHint,
+    StorageOrderCreate,
+    StorageOrderItem,
+    StorageOrderPage,
+    StorageOrderReceive,
+    StorageOrderResponse,
+    StorageOrderUpdate,
     StorageOverview,
     StorageReceiptAnswer,
     StorageReceiptAnswers,
@@ -103,7 +117,8 @@ from app.schemas.storage import (
 from app.services import household as households
 from app.services.avatars import avatar_url
 from app.services.json_answers import UnreadableError
-from app.services.local_dates import user_today
+from app.services.local_dates import local_date, user_today
+from app.services.pictures import MAX_UPLOAD_BYTES, UnsupportedImageError
 from app.services.profile import DefaultAvatar, open_section
 from app.services.storage import (
     assistant_recipes,
@@ -111,19 +126,25 @@ from app.services.storage import (
     categories,
     guess,
     meals,
+    orders,
+    photos,
     receipts,
     shopping,
     stock,
 )
+from app.services.storage.assistant_recipes import MAX_AMOUNT
+from app.services.storage.orders import OrderState
 from app.services.storage.stock import ItemState
 
 router = APIRouter(prefix="/storage", tags=["storage"])
 
 Db = Annotated[Session, Depends(get_db)]
 Config = Annotated[Settings, Depends(get_settings)]
+Files = Annotated[FileStorage, Depends(get_storage)]
 Responses = dict[int | str, dict[str, Any]]
 
 _limit_invites = limit_per_user("invites", lambda settings: settings.rate_limit_invites)
+_limit_photos = limit_per_user("item_photos", lambda settings: settings.rate_limit_item_photos)
 
 SOON = timedelta(days=3)
 MAX_QUESTIONS = 3
@@ -152,6 +173,20 @@ WRONG_AMOUNT: Responses = {
         "model": ErrorResponse,
         "description": "An amount for an item with a level, or the other way round (code: "
         "storage_amount_invalid)",
+    }
+}
+WRONG_ITEM: Responses = {
+    422: {
+        "model": ErrorResponse,
+        "description": "An amount for an item with a level, or the other way round (code: "
+        "storage_amount_invalid), or a minimum that is not below enough (code: "
+        "storage_minimum_invalid)",
+    }
+}
+WRONG_MINIMUM: Responses = {
+    422: {
+        "model": ErrorResponse,
+        "description": "A minimum that is not below enough (code: storage_minimum_invalid)",
     }
 }
 
@@ -187,6 +222,11 @@ def _check_category(
         _category(db, household, category_id)
 
 
+def _check_minimum(item: StockItem) -> None:
+    if item.minimum and item.enough and item.minimum >= item.enough:
+        raise ApiError(422, ErrorCode.STORAGE_MINIMUM_INVALID)
+
+
 # ---- The overview ----
 
 
@@ -197,16 +237,17 @@ def get_my_storage(user: CurrentUser, household: Mine, db: Db) -> StorageOvervie
     today = user_today(user)
     states = stock.list_states(db, household, today)
     soon = [one for one in states if one.expires_on is not None and one.expires_on <= today + SOON]
-    doubtful = sorted((one for one in states if one.doubtful), key=lambda one: one.days_left or 0)
     receipts_open, rows_open = receipts.count_open(db, user)
     return StorageOverview(
         today=today,
         at_home=sum(1 for one in states if one.at_home),
-        soon=[_shown(one) for one in sorted(soon, key=lambda one: one.expires_on or today)],
-        low=[_shown(one) for one in states if one.low],
-        offers=[_shown(one) for one in states if one.offered_minimum is not None][:MAX_QUESTIONS],
-        doubtful=[_shown(one) for one in doubtful[:MAX_QUESTIONS]],
+        soon=[_shown(one, today) for one in sorted(soon, key=lambda one: one.expires_on or today)],
+        low=[_shown(one, today) for one in states if one.low],
+        doubtful=[_shown(one, today) for one in stock.to_check(states, today)[:MAX_QUESTIONS]],
         to_buy=sum(1 for one in shopping.list_shopping(db, household, today) if not one.checked),
+        to_order=len(shopping.list_shopping(db, household, today, by_order=True))
+        + orders.count_orders(db, household, OrderState.TO_ORDER),
+        to_pick_up=orders.count_orders(db, household, OrderState.READY),
         receipts=receipts_open,
         receipt_rows=rows_open,
         members=len(households.members_of(db, household.id)),
@@ -217,8 +258,8 @@ def get_my_storage(user: CurrentUser, household: Mine, db: Db) -> StorageOvervie
 # ---- Items ----
 
 
-def _shown(state: ItemState) -> StockItemResponse:
-    item = state.item
+def _shown(state: ItemState, today: date) -> StockItemResponse:
+    item, habit = state.item, state.rhythm
     return StockItemResponse(
         id=item.id,
         name=item.name,
@@ -226,7 +267,15 @@ def _shown(state: ItemState) -> StockItemResponse:
         unit=item.unit,
         amount=state.amount,
         level=state.level,
+        enough=item.enough,
         minimum=item.minimum,
+        buy_at=state.buy_at,
+        habit=habit and StockHabit(amount=habit.amount, days=habit.days, last_on=habit.last_on),
+        ask=item.ask,
+        photo_url=photos.photo_url(item.photo_token),
+        by_order=item.by_order,
+        order_url=item.order_url,
+        order=state.order and StockOnOrder(id=state.order.id, state=orders.state_of(state.order)),
         pack=item.pack,
         shelf_days=item.shelf_days,
         at_home=state.at_home,
@@ -234,14 +283,14 @@ def _shown(state: ItemState) -> StockItemResponse:
         packages=state.packages
         and StockPackages(count=state.packages.count, size=state.packages.size),
         expires_on=state.expires_on,
-        days_left=state.days_left,
-        doubtful=state.doubtful,
-        offered_minimum=state.offered_minimum,
+        days_left=state.days_left(today),
+        doubtful=state.doubtful(today),
     )
 
 
 def _details(db: Session, user: User, household: Household, item: StockItem) -> StockItemDetails:
-    state = stock.get_state(db, household, user_today(user), item.id)
+    today = user_today(user)
+    state = stock.get_state(db, household, today, item.id)
     assert state is not None
     rows = db.execute(
         select(StockMovement, User.display_name, Recipe.name)
@@ -259,7 +308,7 @@ def _details(db: Session, user: User, household: Household, item: StockItem) -> 
         .order_by(StockAlias.name)
     ).all()
     return StockItemDetails(
-        **_shown(state).model_dump(),
+        **_shown(state, today).model_dump(),
         lots=[StockLot(expires_on=lot.expires_on, amount=lot.amount) for lot in state.lots],
         history=[
             StockMovementResponse(
@@ -294,16 +343,16 @@ def list_my_items(
     q: Annotated[str | None, Query(max_length=100)] = None,
 ) -> StockItemPage:
     """What the household keeps, by name."""
-    words = (q or "").strip().lower()
+    words, today = (q or "").strip().lower(), user_today(user)
     found = [
         one
-        for one in stock.list_states(db, household, user_today(user))
+        for one in stock.list_states(db, household, today)
         if (at_home is None or one.at_home is at_home)
         and (category_id is None or one.item.category_id == category_id)
         and words in one.item.name.lower()
     ]
     return StockItemPage(
-        items=[_shown(one) for one in found[page.offset : page.offset + page.limit]],
+        items=[_shown(one, today) for one in found[page.offset : page.offset + page.limit]],
         total=len(found),
         limit=page.limit,
         offset=page.offset,
@@ -331,6 +380,7 @@ def _create_item(
         household_id=household.id,
         **body.model_dump(exclude={"amount", "level", "expires_on"}),
     )
+    _check_minimum(item)
     db.add(item)
     db.flush()
     return item
@@ -341,7 +391,7 @@ def _create_item(
     response_model=StockItemDetails,
     status_code=201,
     operation_id="create_stock_item",
-    responses={**NOT_FOUND, **TAKEN, **WRONG_AMOUNT},
+    responses={**NOT_FOUND, **TAKEN, **WRONG_ITEM},
 )
 def create_my_item(
     body: StockItemCreate, user: CurrentUser, household: Mine, db: Db, settings: Config
@@ -363,6 +413,18 @@ def create_my_item(
         )
     db.commit()
     return _details(db, user, household, item)
+
+
+@router.get("/minimum", response_model=StockMinimum, operation_id="suggest_stock_minimum")
+def suggest_minimum(
+    _: CurrentUser,
+    enough: Annotated[int, Query(ge=0, le=MAX_AMOUNT)],
+    unit: StockUnit,
+    pack: Annotated[int | None, Query(gt=0, le=MAX_AMOUNT)] = None,
+) -> StockMinimum:
+    """A minimum to start with, for this much of enough: it fills in a form, and the member
+    changes it as they like."""
+    return StockMinimum(amount=stock.suggest_minimum(enough, unit, pack))
 
 
 @router.get("/items/hint", response_model=StorageIngredientHint, operation_id="get_stock_hint")
@@ -394,7 +456,7 @@ def get_my_item(item_id: uuid.UUID, user: CurrentUser, household: Mine, db: Db) 
     "/items/{item_id}",
     response_model=StockItemDetails,
     operation_id="update_stock_item",
-    responses={**NOT_FOUND, **TAKEN},
+    responses={**NOT_FOUND, **TAKEN, **WRONG_MINIMUM},
 )
 def update_my_item(
     item_id: uuid.UUID, body: StockItemUpdate, user: CurrentUser, household: Mine, db: Db
@@ -416,9 +478,12 @@ def update_my_item(
         moved = select(StockMovement.id).where(StockMovement.item_id == item.id).limit(1)
         if db.scalar(moved) is not None:
             raise ApiError(409, ErrorCode.STORAGE_UNIT_IN_USE)
-        item.minimum = item.pack = None
+        item.minimum = item.enough = item.pack = None
     for field, value in values.items():
-        setattr(item, field, value)
+        # A switch cannot be emptied.
+        if value is not None or field not in ("by_order", "ask"):
+            setattr(item, field, value)
+    _check_minimum(item)
     db.commit()
     return _details(db, user, household, item)
 
@@ -426,11 +491,93 @@ def update_my_item(
 @router.delete(
     "/items/{item_id}", status_code=204, operation_id="delete_stock_item", responses=NOT_FOUND
 )
-def delete_my_item(item_id: uuid.UUID, household: Mine, db: Db) -> Response:
+def delete_my_item(item_id: uuid.UUID, household: Mine, db: Db, storage: Files) -> Response:
     """Stop keeping count of it: its journal, its names and its place in recipes go too."""
-    db.delete(_item(db, household, item_id))
+    item = _item(db, household, item_id)
+    photos.remove_photo(storage, item)
+    db.delete(item)
     db.commit()
     return Response(status_code=204)
+
+
+@router.put(
+    "/items/{item_id}/photo",
+    response_model=StockItemDetails,
+    operation_id="upload_stock_photo",
+    dependencies=[Depends(_limit_photos)],
+    responses={
+        **NOT_FOUND,
+        400: {"model": ErrorResponse, "description": "Not a picture (code: unsupported_image)"},
+        413: {"model": ErrorResponse, "description": "Over 5 MB (code: file_too_large)"},
+        **RATE_LIMIT_RESPONSE,
+    },
+)
+async def upload_my_photo(
+    item_id: uuid.UUID,
+    file: UploadFile,
+    user: CurrentUser,
+    household: Mine,
+    db: Db,
+    storage: Files,
+) -> StockItemDetails:
+    """A photo of the item (JPEG, PNG or WebP, up to 5 MB), so that everybody knows which one
+    to buy. It is made smaller and stored without its metadata; it replaces the last one."""
+    item = _item(db, household, item_id)
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise ApiError(413, ErrorCode.FILE_TOO_LARGE)
+    try:
+        photos.set_photo(storage, item, data)
+    except UnsupportedImageError:
+        raise ApiError(400, ErrorCode.UNSUPPORTED_IMAGE) from None
+    db.commit()
+    return _details(db, user, household, item)
+
+
+@router.delete(
+    "/items/{item_id}/photo",
+    response_model=StockItemDetails,
+    operation_id="delete_stock_photo",
+    responses=NOT_FOUND,
+)
+def delete_my_photo(
+    item_id: uuid.UUID, user: CurrentUser, household: Mine, db: Db, storage: Files
+) -> StockItemDetails:
+    """Remove the photo. Does nothing if there is none."""
+    item = _item(db, household, item_id)
+    photos.remove_photo(storage, item)
+    db.commit()
+    return _details(db, user, household, item)
+
+
+@router.get(
+    "/photos/{token}",
+    operation_id="get_stock_photo",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/webp": {}}, "description": "The picture (WebP)"},
+        **NOT_FOUND,
+    },
+)
+def get_my_photo(
+    token: Annotated[str, Path(max_length=64, pattern=r"^[A-Za-z0-9_-]+$")],
+    household: Mine,
+    db: Db,
+    storage: Files,
+) -> Response:
+    """A photo of an item, for the household only. Its address changes with every upload, so
+    the browser of a member keeps it."""
+    picture = photos.load_photo(db, storage, household, token)
+    if picture is None:
+        raise _missing()
+    return Response(
+        picture,
+        media_type="image/webp",
+        headers={
+            "Cache-Control": "private, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.post(
@@ -471,6 +618,28 @@ def change_my_item(
             stock.take(db, user, item, body.amount, MovementReason.MANUAL)
         else:
             stock.say(db, user, item, amount=body.amount)
+    db.commit()
+    return _details(db, user, household, item)
+
+
+@router.post(
+    "/items/{item_id}/check",
+    response_model=StockItemDetails,
+    operation_id="check_stock_item",
+    responses=NOT_FOUND,
+)
+def check_my_item(
+    item_id: uuid.UUID, body: StockCheck, user: CurrentUser, household: Mine, db: Db
+) -> StockItemDetails:
+    """Answer the question whether there is still some, for the whole household. Only "run
+    out" changes what is at home."""
+    item = _item(db, household, item_id)
+    if body.answer is StockCheckAnswer.THERE_IS:
+        item.seen_on = user_today(user)
+    elif body.answer is StockCheckAnswer.NOT_NEEDED:
+        item.ask = False
+    else:
+        stock.say(db, user, item, level=StockLevel.NONE if item.unit is None else None)
     db.commit()
     return _details(db, user, household, item)
 
@@ -544,7 +713,7 @@ def _found(db: Session, user: User, household: Household, code: barcodes.Code) -
     received = receipts.recently(db, state.item, today) if state else None
     return StockBarcodeFound(
         code=code.digits,
-        item=_shown(state) if state else None,
+        item=_shown(state, today) if state else None,
         pack=alias.pack if alias else 1,
         weight=code.weight,
         name=None if state else barcodes.name_of(db, user, code),
@@ -909,7 +1078,9 @@ def delete_my_rule(rule_id: uuid.UUID, user: CurrentUser, household: Mine, db: D
 # ---- Shopping ----
 
 
-def _shopping(db: Session, user: User, household: Household) -> ShoppingList:
+def _shopping(
+    db: Session, user: User, household: Household, *, by_order: bool = False
+) -> ShoppingList:
     today = user_today(user)
     return ShoppingList(
         today=today,
@@ -926,16 +1097,27 @@ def _shopping(db: Session, user: User, household: Household) -> ShoppingList:
                 meal=line.meal,
                 need_by=line.need_by,
                 checked=line.checked,
+                left=line.state.amount if line.state else None,
+                enough=(line.item.enough or None) if line.item else None,
+                photo_url=photos.photo_url(line.item.photo_token) if line.item else None,
+                order_url=line.item.order_url if line.item else None,
             )
-            for line in shopping.list_shopping(db, household, today)
+            for line in shopping.list_shopping(db, household, today, by_order=by_order)
         ],
     )
 
 
 @router.get("/shopping", response_model=ShoppingList, operation_id="get_shopping_list")
-def get_my_shopping(user: CurrentUser, household: Mine, db: Db) -> ShoppingList:
-    """What to buy and why: for the menu of the week, below its minimum, or added by hand."""
-    return _shopping(db, user, household)
+def get_my_shopping(
+    user: CurrentUser,
+    household: Mine,
+    db: Db,
+    by_order: Annotated[
+        bool, Query(description="Of the items that are ordered, those that run out.")
+    ] = False,
+) -> ShoppingList:
+    """What to buy and why: for the menu of the week, its minimum is left, or added by hand."""
+    return _shopping(db, user, household, by_order=by_order)
 
 
 @router.post(
@@ -1007,6 +1189,185 @@ def finish_my_shopping(user: CurrentUser, household: Mine, db: Db) -> ShoppingFi
     added = shopping.finish(db, household, user, user_today(user))
     db.commit()
     return ShoppingFinished(added=added)
+
+
+# ---- Orders ----
+
+
+def _orders(db: Session, user: User, found: list[StorageOrder]) -> list[StorageOrderResponse]:
+    # An order of a household has only its own items.
+    ours = select(StockItem).where(
+        StockItem.id.in_([one.item_id for one in found if one.item_id is not None]),
+        StockItem.household_id.in_({one.household_id for one in found}),
+    )
+    items = {one.id: one for one in db.scalars(ours)}
+    return [
+        StorageOrderResponse(
+            id=order.id,
+            name=order.name,
+            item=item
+            and StorageOrderItem(
+                id=item.id,
+                name=item.name,
+                unit=item.unit,
+                pack=item.pack,
+                photo_url=photos.photo_url(item.photo_token),
+            ),
+            amount=order.amount,
+            unit=item.unit if item else order.unit,
+            pack=order.pack or (item.pack if item else None),
+            url=order.url,
+            note=order.note,
+            state=orders.state_of(order),
+            received_on=local_date(user, order.received_at) if order.received_at else None,
+        )
+        for order in found
+        for item in [items.get(order.item_id) if order.item_id else None]
+    ]
+
+
+def _my_order(order_id: uuid.UUID, household: Mine, db: Db) -> StorageOrder:
+    order = orders.get_order(db, household, order_id)
+    if order is None:
+        raise _missing()
+    return order
+
+
+MyOrder = Annotated[StorageOrder, Depends(_my_order)]
+
+
+@router.get("/orders", response_model=StorageOrderPage, operation_id="list_storage_orders")
+def list_my_orders(
+    user: CurrentUser,
+    household: Mine,
+    page: Pagination,
+    db: Db,
+    state: Annotated[OrderState, Query()] = OrderState.TO_ORDER,
+) -> StorageOrderPage:
+    """The orders of one stage: the oldest first, what has come the latest first."""
+    items, total = orders.list_orders(db, household, state, page.limit, page.offset)
+    return StorageOrderPage(
+        today=user_today(user),
+        items=_orders(db, user, items),
+        total=total,
+        limit=page.limit,
+        offset=page.offset,
+    )
+
+
+@router.post(
+    "/orders",
+    status_code=201,
+    response_model=StorageOrderResponse,
+    operation_id="create_storage_order",
+    responses={**NOT_FOUND, **TAKEN},
+)
+def create_my_order(
+    body: StorageOrderCreate, user: CurrentUser, household: Mine, db: Db
+) -> StorageOrderResponse:
+    """Write down an order. With as many as allowed, the one received first is dropped."""
+    open_section(db, user, Section.STORAGE)
+    try:
+        orders.make_room(db, household)
+    except orders.OrderLimitError as error:
+        raise ApiError(409, ErrorCode.STORAGE_LIMIT_REACHED) from error
+    item = (
+        _item(db, household, body.item_id)
+        if body.item_id is not None
+        else stock.find_by_name(db, household, body.name)
+    )
+    # Said in another unit than the item has, an amount means nothing.
+    fits = item is None or body.unit in (None, item.unit)
+    amount, pack = (body.amount, body.pack) if fits else (None, None)
+    if item is not None and amount is None:
+        # As much as the list of what runs out says.
+        lines = shopping.list_shopping(db, household, user_today(user), by_order=item.by_order)
+        amount = next((one.amount for one in lines if one.item is item), None)
+    order = StorageOrder(
+        household_id=household.id,
+        item_id=item.id if item else None,
+        name=body.name,
+        amount=amount,
+        unit=item.unit if item else body.unit,
+        pack=pack,
+        url=body.url or (item.order_url if item else None),
+        note=body.note or None,
+    )
+    orders.set_state(db, order, body.state)
+    db.add(order)
+    db.commit()
+    return _orders(db, user, [order])[0]
+
+
+@router.patch(
+    "/orders/{order_id}",
+    response_model=StorageOrderResponse,
+    operation_id="update_storage_order",
+    responses=NOT_FOUND,
+)
+def update_my_order(
+    body: StorageOrderUpdate, order: MyOrder, user: CurrentUser, household: Mine, db: Db
+) -> StorageOrderResponse:
+    """Change an order or move it on. What has come gets into the storage only by
+    `/orders/{id}/receive`; taken back from "received", it leaves the storage again."""
+    if body.name is not None:
+        order.name = body.name
+    if "item_id" in body.model_fields_set:
+        order.item_id = _item(db, household, body.item_id).id if body.item_id else None
+    if "amount" in body.model_fields_set:
+        order.amount = body.amount
+    if "unit" in body.model_fields_set:
+        order.unit = body.unit
+    if "pack" in body.model_fields_set:
+        order.pack = body.pack
+    if "url" in body.model_fields_set:
+        order.url = body.url
+    if "note" in body.model_fields_set:
+        order.note = body.note or None
+    if body.state is not None:
+        orders.set_state(db, order, body.state)
+    db.commit()
+    return _orders(db, user, [order])[0]
+
+
+@router.post(
+    "/orders/{order_id}/receive",
+    response_model=StorageOrderResponse,
+    operation_id="receive_storage_order",
+    responses={**NOT_FOUND, **WRONG_AMOUNT},
+)
+def receive_my_order(
+    body: StorageOrderReceive, order: MyOrder, user: CurrentUser, household: Mine, db: Db
+) -> StorageOrderResponse:
+    """It has come. With an item it goes into the storage, and the item remembers where it
+    was ordered; a receipt of the same purchase then counts nothing twice."""
+    if order.received_at is None:
+        if body.item_id is not None:
+            item = _item(db, household, body.item_id)
+            if item.unit is not None and body.amount is None:
+                raise ApiError(422, ErrorCode.STORAGE_AMOUNT_INVALID)
+            movement = stock.bring(
+                db, user, item, body.amount, MovementReason.SHOPPING, pack=body.pack or item.pack
+            )
+            db.flush()
+            order.movement_id = movement.id
+            order.item_id, order.amount, order.unit = item.id, body.amount, item.unit
+            order.pack = body.pack or order.pack
+            item.order_url = item.order_url or order.url
+        orders.set_state(db, order, OrderState.RECEIVED)
+    db.commit()
+    return _orders(db, user, [order])[0]
+
+
+@router.delete(
+    "/orders/{order_id}",
+    status_code=204,
+    operation_id="delete_storage_order",
+    responses=NOT_FOUND,
+)
+def delete_my_order(order: MyOrder, db: Db) -> None:
+    db.delete(order)
+    db.commit()
 
 
 # ---- Recipes ----
@@ -1470,12 +1831,17 @@ def get_a_household_invite(token: str, user: CurrentUser, db: Db) -> HouseholdIn
     },
 )
 def join_a_household(
-    body: HouseholdJoin, user: CurrentUser, db: Db, settings: Config
+    body: HouseholdJoin, user: CurrentUser, db: Db, settings: Config, storage: Files
 ) -> HouseholdResponse:
     """Join by a one-time link. The section turns on by itself."""
     try:
         household = households.join(
-            db, user, body.token, max_members=settings.max_household_members, leave=body.leave
+            db,
+            storage,
+            user,
+            body.token,
+            max_members=settings.max_household_members,
+            leave=body.leave,
         )
     except households.InviteUnknownError:
         raise ApiError(404, ErrorCode.HOUSEHOLD_INVITE_NOT_FOUND) from None
@@ -1489,8 +1855,8 @@ def join_a_household(
 
 
 @router.delete("/household/me", status_code=204, operation_id="leave_household")
-def leave_my_household(user: CurrentUser, household: Mine, db: Db) -> Response:
+def leave_my_household(user: CurrentUser, household: Mine, db: Db, storage: Files) -> Response:
     """Leave. The others keep everything; whoever is alone loses it."""
-    households.leave_household(db, user)
+    households.leave_household(db, storage, user)
     db.commit()
     return Response(status_code=204)

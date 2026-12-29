@@ -110,7 +110,7 @@ def purge_due_accounts(
         remove_uploaded_avatar(storage, user)
         remove_photos_of(session, storage, user.id)
         hand_over_watchlists(session, user)
-        leave_household(session, user)
+        leave_household(session, storage, user)
         forget(session, user.id)
         session.delete(user)
     session.flush()

@@ -1,45 +1,79 @@
-import { useState, type FormEvent } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { flushSync } from 'react-dom'
 import {
   ErrorCode,
   getStockHint,
-  useCreateStockItem,
+  listStockItems,
+  markShoppingRow,
+  useAddToShoppingList,
+  useReceiveStorageOrder,
+  createStockItem,
   useDeleteStockItem,
   useUpdateStockItem,
+  uploadStockPhoto,
+  type ShoppingLineResponse,
+  type StockItemCreate,
   type StockItemDetails,
+  type StockItemResponse,
   type StockLevel,
   type StockUnit,
+  type StorageOrderResponse,
 } from '@/api/generated'
 import { hasCode } from '@/api/http'
 import { Choices } from '@/components/Choices'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
+import { sameName } from '@/components/names'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { STOCK_GONE } from './addresses'
-import { amountText } from './amounts'
+import { leftText } from './amounts'
 import { CategoryChips } from './CategoryChips'
+import { PhotoBox } from './ItemPhoto'
+import { Remember } from '@/components/Remember'
+import { LinkField } from './LinkField'
+import { linkOf } from './orders'
 import { HOWS, NAME_MAX, type How } from './limits'
+import { EnoughFields } from './EnoughFields'
 import { PackageFields } from './PackageFields'
 import { useAmountInput } from './useAmountInput'
-import { usePackageInput } from './usePackageInput'
+import { useCategoryChoice } from './useCategoryChoice'
+import { useEnoughInput } from './useEnoughInput'
+import { startOf, usePackageInput } from './usePackageInput'
 import { useRefreshStorage } from './useRefreshStorage'
 
-/** A new item, or everything about one except how much there is. */
+/** A new item, or everything about one except how much there is. With `toBuy` it goes to
+ * the shopping list with the amount to buy; of a thing that is kept already nothing more
+ * is asked. With `line` it stands in the list already, so closing the form loses nothing;
+ * a line that was only words becomes the item. */
 export function ItemForm({
   item,
-  name: givenName = '',
+  name = '',
+  toBuy = false,
+  line,
+  order,
   onClose,
 }: {
   item?: StockItemDetails
   /** What was looked for and not found. */
   name?: string
+  toBuy?: boolean
+  line?: ShoppingLineResponse
+  /** An order that has come: of a thing that is kept already only how much is asked. */
+  order?: StorageOrderResponse
   onClose: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -47,26 +81,107 @@ export function ItemForm({
   const { language } = i18n
   const online = useOnline()
   const refresh = useRefreshStorage()
-  const [name, setName] = useState(item?.name ?? givenName)
-  const [how, setHow] = useState<How>(item ? (item.unit ?? 'level') : 'pcs')
-  const [category, setCategory] = useState(item?.category_id ?? null)
-  const [level, setLevel] = useState<StockLevel>('enough')
+  const givenName =
+    item?.name ?? line?.name ?? order?.item?.name ?? order?.name ?? name
+  const [typed, setName] = useState(givenName)
+  /** The thing it is about, when that is known from the start. */
+  const kept = line?.item_id
+    ? { ...line, id: line.item_id }
+    : order?.item
+      ? { ...order.item, amount: order.amount }
+      : undefined
+  const counted = item ?? kept
+  const [how, setHow] = useState<How>(
+    counted ? (counted.unit ?? 'level') : (order?.unit ?? 'pcs'),
+  )
+  /** By the member, not by a hint. */
+  const [edited, setEdited] = useState(false)
   const [touched, setTouched] = useState(false)
+  // A hint may come after the member has chosen.
+  const isTouched = useRef(false)
+  const [categoryId, setCategoryId] = useState(item?.category_id ?? null)
+  const category = useCategoryChoice(categoryId, (id) => {
+    setTouched(true)
+    isTouched.current = true
+    setCategoryId(id)
+  })
+  const [photo, setPhoto] = useState<{ file: Blob; url: string } | null>(null)
+  // What has come by an order usually comes so again.
+  const startByOrder = item?.by_order ?? !!order
+  const startUrl = item?.order_url ?? order?.url ?? ''
+  const [byOrder, setByOrder] = useState(startByOrder)
+  const [url, setUrl] = useState(startUrl)
+  const [ask, setAsk] = useState(item?.ask ?? true)
+  /** What is typed is kept already. */
+  const [known, setKnown] = useState<StockItemResponse | null>(null)
+  const [level, setLevel] = useState<StockLevel>('enough')
   const unit: StockUnit = how === 'level' ? 'pcs' : how
-  const now = usePackageInput(unit, { count: 1, size: null })
-  const minimum = useAmountInput(unit, item?.minimum || null)
+  const now = usePackageInput(unit, startOf(kept ?? order))
+  // A new item: in packages when their size is known.
+  const enough = useEnoughInput(unit, now.pack)
   const pack = useAmountInput(unit, item?.pack)
   const shelf = useAmountInput('pcs', item?.shelf_days)
   const [deleting, setDeleting] = useState(false)
+  /** A thing that is kept already may be meant. */
+  const mayBeKept = toBuy || !!order
   const mutation = {
     onSuccess: () => {
       onClose()
-      showToast({ text: s('item.saved'), section: 'storage' })
+      showToast({
+        text: s(
+          order
+            ? 'orders.added'
+            : toBuy && !line
+              ? 'sheet.inList'
+              : 'item.saved',
+        ),
+        section: 'storage',
+      })
       return refresh()
     },
   }
-  const create = useCreateStockItem({ mutation })
+  const buy = useAddToShoppingList({
+    mutation: {
+      onSuccess: async () => {
+        // The item has taken the place of the words.
+        if (line && !kept) {
+          await markShoppingRow({
+            row_id: line.row_id,
+            state: 'removed',
+          }).catch(() => undefined)
+        }
+        return mutation.onSuccess()
+      },
+    },
+  })
+  // Nothing keeps the picture in memory once it is changed or the form is closed.
+  const photoUrl = photo?.url
+  useEffect(
+    () => () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl)
+    },
+    [photoUrl],
+  )
+  const create = useMutation({
+    mutationFn: async (data: StockItemCreate) => {
+      const created = await createStockItem(data)
+      if (photo) {
+        // The thing is there; its photo can be added again in its card.
+        await uploadStockPhoto(created.id, { file: photo.file }).catch(() =>
+          showToast({
+            text: s('photo.notSaved'),
+            section: 'storage',
+            failed: true,
+          }),
+        )
+      }
+      return created
+    },
+    onSuccess: ({ id }) =>
+      toBuy ? addToList(id) : order ? takeIn(id) : mutation.onSuccess(),
+  })
   const update = useUpdateStockItem({ mutation })
+  const receive = useReceiveStorageOrder({ mutation })
   const remove = useDeleteStockItem({
     mutation: {
       onSuccess: () => {
@@ -76,8 +191,13 @@ export function ItemForm({
       },
     },
   })
-  const pending = create.isPending || update.isPending
-  const error = create.error ?? update.error
+  const pending =
+    create.isPending ||
+    update.isPending ||
+    buy.isPending ||
+    receive.isPending ||
+    category.pending
+  const error = create.error ?? update.error ?? buy.error ?? receive.error
   const isTaken = hasCode(error, ErrorCode.storage_name_exists)
   const isFull = hasCode(error, ErrorCode.storage_limit_reached)
   const navigate = useNavigate()
@@ -89,83 +209,164 @@ export function ItemForm({
   const clearError = () => {
     create.reset()
     update.reset()
+    buy.reset()
+    receive.reset()
   }
-  const trimmed = name.trim()
+  const trimmed = typed.trim()
+  const keptId = known?.id ?? (trimmed === kept?.name ? kept.id : null)
   // A count without a size would be lost without a word.
-  const isSized = unit === 'pcs' || !now.count.changed || now.size.amount
-  const fields = [minimum, pack, shelf, now]
-  const valid = trimmed !== '' && !!isSized && fields.every(({ ok }) => ok)
+  const isSized =
+    unit === 'pcs' ||
+    now.size.amount ||
+    !(now.count.changed || (order && how !== 'level'))
+  const fields = [enough, pack, shelf, now]
+  const orderUrl = byOrder ? linkOf(url) : null
+  const valid =
+    trimmed !== '' &&
+    !!isSized &&
+    fields.every(({ ok }) => ok) &&
+    // An order that has come has come with something.
+    (!order || how === 'level' || !!now.amount) &&
+    (!byOrder || !!orderUrl || url.trim() === '')
   const changed =
-    trimmed !== (item?.name ?? givenName) ||
-    fields.some((field) => field.changed) ||
+    (edited &&
+      (trimmed !== givenName ||
+        fields.some((field) => field.changed) ||
+        url.trim() !== startUrl)) ||
+    byOrder !== startByOrder ||
+    ask !== (item?.ask ?? true) ||
+    !!category.draft?.trim() ||
+    !!photo ||
     (item
-      ? how !== (item.unit ?? 'level') || category !== item.category_id
-      : false)
+      ? how !== (item.unit ?? 'level') || categoryId !== item.category_id
+      : touched)
+  /** The thing with this name, if there is one: only how much to buy is asked then. */
+  const findKept = async () => {
+    const { items } = await listStockItems({ q: trimmed, limit: 20, offset: 0 })
+    const same = sameName(items, trimmed) ?? null
+    setKnown(same)
+    if (same) {
+      setHow(same.unit ?? 'level')
+      if (!now.size.changed && !kept && !order?.pack) now.size.set(same.pack)
+    }
+    return same
+  }
   /** The name says how such things are usually kept; what was chosen stays. */
   const hint = async () => {
-    if (item || touched || !trimmed || !online) return
+    if (item || !trimmed || !online) return
     try {
+      if (mayBeKept && (await findKept())) return
       const usual = await getStockHint({ name: trimmed })
-      setHow(usual.unit ?? 'level')
-      setCategory(usual.category_id)
+      if (isTouched.current) return
+      // Never "by eye" on its own: the fields for how many and how much would be gone.
+      if (usual.unit && !order?.unit) setHow(usual.unit)
+      setCategoryId(usual.category_id)
       shelf.set(usual.shelf_days)
     } catch {
       // The form works without it.
     }
   }
-  const submit = () => {
+  // A name that is given is a name typed.
+  const onOpen = useEffectEvent(() => {
+    if (mayBeKept && givenName) void hint()
+  })
+  useEffect(() => queueMicrotask(() => onOpen()), [])
+  const measure = how === 'level' ? null : how
+  const addToList = (id: string) =>
+    buy.mutate({
+      data: { item_id: id, amount: measure ? now.amount || null : null },
+    })
+  const takeIn = (id: string) => {
+    if (!order) return
+    receive.mutate({
+      orderId: order.id,
+      data: {
+        item_id: id,
+        ...(measure ? { amount: now.amount || null, pack: now.pack } : {}),
+      },
+    })
+  }
+  const submit = async () => {
     if (!valid || pending) return
+    if (keptId) {
+      if (order) takeIn(keptId)
+      else addToList(keptId)
+      return
+    }
+    // The name may be typed and saved at once, without leaving its field.
+    if (mayBeKept && (await findKept().catch(() => null))) return
+    const chosen = await category.settle()
+    if (chosen === undefined) return
     const data = {
       name: trimmed,
-      category_id: category,
-      minimum:
-        how === 'level'
-          ? null
-          : // Zero is "do not offer": it stays while the field is empty.
-            (minimum.amount ?? (item?.minimum === 0 ? 0 : null)),
-      pack: how === 'level' ? null : item ? pack.amount || null : now.pack,
+      category_id: chosen,
+      pack: measure && (item ? pack.amount || null : now.pack),
       shelf_days: shelf.amount || null,
+      by_order: byOrder,
+      order_url: orderUrl,
     }
-    const kept = how === 'level' ? null : how
     if (item) {
       update.mutate({
         itemId: item.id,
-        data: { ...data, ...(kept === item.unit ? {} : { unit: kept }) },
-      })
-    } else {
-      create.mutate({
         data: {
           ...data,
-          unit: kept,
-          ...(kept === null ? { level } : { amount: now.amount }),
+          ask,
+          ...(measure === item.unit ? {} : { unit: measure }),
         },
       })
+      return
     }
+    const there = measure
+      ? {
+          amount: toBuy || order ? null : now.amount,
+          enough: enough.total,
+          minimum: enough.least,
+        }
+      : { level: toBuy || order ? ('none' as const) : level }
+    create.mutate({ ...data, unit: measure, ...there })
   }
   const choose = (value: How) => {
     setTouched(true)
+    isTouched.current = true
     setHow(value)
   }
-  const offer = item?.offered_minimum
   return (
     <GuardedSheet
       changed={changed}
       text={s(item ? 'item.unsaved' : 'item.unsavedNew')}
       canSave={valid}
       saving={pending}
-      onSave={submit}
+      onSave={() => void submit()}
       onClose={onClose}
     >
       <form
         noValidate
         className="grid grid-cols-[minmax(0,1fr)] gap-4"
+        onInput={() => setEdited(true)}
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
           event.stopPropagation()
-          submit()
+          void submit()
         }}
       >
-        <DialogTitle>{s(item ? 'item.edit' : 'item.add')}</DialogTitle>
+        <DialogTitle>
+          {s(
+            item
+              ? 'item.edit'
+              : line
+                ? 'shopping.about'
+                : order
+                  ? 'orders.formTitle'
+                  : toBuy
+                    ? 'shopping.add'
+                    : 'item.add',
+          )}
+        </DialogTitle>
+        {line ? (
+          <p className="text-sm/5 text-muted-foreground">
+            {s('shopping.aboutText')}
+          </p>
+        ) : null}
         {error && !isTaken ? (
           <p role="alert" className="text-sm text-destructive">
             {isFull ? s('item.full') : errorMessage(t, error)}
@@ -173,19 +374,29 @@ export function ItemForm({
         ) : null}
         <Field
           label={s('item.name')}
-          value={name}
+          value={typed}
           maxLength={NAME_MAX}
           autoComplete="off"
-          autoFocus={!item}
+          autoFocus={!givenName}
           error={isTaken ? errorMessage(t, error) : undefined}
           onChange={({ target }) => {
             setName(target.value)
+            setKnown(null)
             if (error) clearError()
           }}
           onBlur={() => void hint()}
         />
+        {known ? (
+          <p role="status" className="text-sm/5 text-muted-foreground">
+            {known.at_home
+              ? s(order ? 'orders.known' : 'shopping.known', {
+                  left: leftText(known, s, language),
+                })
+              : s(order ? 'orders.knownGone' : 'shopping.knownGone')}
+          </p>
+        ) : null}
         {/* What has a history is counted one way for good. */}
-        {!item || item.history.length === 0 ? (
+        {!keptId && (!item || item.history.length === 0) ? (
           <div className="grid gap-2">
             <Choices
               label={s('unit.label')}
@@ -203,60 +414,74 @@ export function ItemForm({
             ) : null}
           </div>
         ) : null}
-        {item ? null : how === 'level' ? (
+        {item || ((toBuy || order) && how === 'level') ? null : how ===
+          'level' ? (
           <Levels value={level} onChange={setLevel} />
         ) : (
-          <PackageFields input={now} />
+          <PackageFields input={now} mayBeSized={!keptId} />
         )}
-        <CategoryChips
-          value={category}
-          onChange={(id) => {
-            setTouched(true)
-            setCategory(id)
-          }}
-        />
-        {how === 'level' ? null : (
+        {keptId ? null : (
           <>
-            <Field
-              {...minimum.field}
-              label={`${s('item.minimum')}, ${s(`unit.names.${unit}`)}`}
-              hint={s('item.minimumHint')}
-            />
-            {offer && minimum.amount === null ? (
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-medium">
-                  {s('item.offer', {
-                    amount: amountText(offer, unit, s, language),
-                  })}
-                  <small className="mt-0.5 block text-sm/5 font-normal text-muted-foreground">
-                    {s('item.offerText')}
-                  </small>
+            <CategoryChips choice={category} />
+            {item ? null : (
+              <PhotoBox
+                url={photo?.url ?? null}
+                name={trimmed}
+                disabled={!online || pending}
+                onPick={(file) =>
+                  setPhoto({ file, url: URL.createObjectURL(file) })
+                }
+                onRemove={() => setPhoto(null)}
+              />
+            )}
+            {toBuy ? null : (
+              <div className="grid gap-2">
+                <Choices
+                  label={s('item.from')}
+                  options={[
+                    { value: 'shop', label: s('item.fromShop') },
+                    { value: 'order', label: s('item.fromOrder') },
+                  ]}
+                  value={byOrder ? 'order' : 'shop'}
+                  onChange={(value) => setByOrder(value === 'order')}
+                />
+                <p className="text-sm/5 text-muted-foreground">
+                  {s(byOrder ? 'item.fromOrderText' : 'item.fromShopText')}
                 </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => minimum.set(offer)}
-                >
-                  {s('item.take')}
-                </Button>
               </div>
-            ) : null}
-            {item ? (
+            )}
+            {byOrder ? <LinkField value={url} onChange={setUrl} /> : null}
+            {how === 'level' ? null : item ? (
               <Field
                 {...pack.field}
                 label={`${s('item.pack')}, ${s(`unit.names.${unit}`)}`}
                 hint={s('item.packHint')}
               />
+            ) : (
+              <EnoughFields
+                input={enough}
+                unit={unit}
+                pack={now.pack}
+                byOrder={byOrder}
+                isNew
+              />
+            )}
+            <Field
+              {...shelf.field}
+              inputMode="numeric"
+              label={s('item.shelf')}
+              hint={s('item.shelfHint')}
+            />
+            {item ? (
+              <Remember
+                label={s('item.ask')}
+                text={s('item.askText')}
+                checked={ask}
+                onChange={setAsk}
+              />
             ) : null}
           </>
         )}
-        <Field
-          {...shelf.field}
-          inputMode="numeric"
-          label={s('item.shelf')}
-          hint={s('item.shelfHint')}
-        />
         <DialogFooter>
           {isFull ? (
             <Button type="button" onClick={openGone}>
@@ -273,7 +498,7 @@ export function ItemForm({
           )}
           <DialogClose asChild>
             <Button type="button" variant="ghost" disabled={pending}>
-              {t('common.cancel')}
+              {t(line ? 'common.close' : 'common.cancel')}
             </Button>
           </DialogClose>
           {item ? (

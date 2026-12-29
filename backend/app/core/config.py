@@ -133,6 +133,8 @@ class Settings(BaseSettings):
     rate_limit_sign_in: RateLimit = Limit(30, timedelta(minutes=15))
     # Avatar uploads per user.
     rate_limit_uploads: RateLimit = Limit(20, timedelta(hours=1))
+    # Photos of things at home, per user.
+    rate_limit_item_photos: RateLimit = Limit(60, timedelta(hours=1))
     # Nickname availability checks per user (the site checks while the user types).
     rate_limit_username_checks: RateLimit = Limit(60, timedelta(minutes=1))
     # Invites created per user.

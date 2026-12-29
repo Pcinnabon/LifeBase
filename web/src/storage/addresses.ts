@@ -7,6 +7,11 @@ export const STOCK_GONE = `${STOCK}?show=gone`
 export const SCAN = `${OVERVIEW}/scan`
 export const RECEIPTS = `${OVERVIEW}/receipts`
 export const SHOPPING = `${OVERVIEW}/shopping`
+/** The list for the shop itself, with nothing else around it. */
+export const SHOP = `${SHOPPING}/shop`
+/** What is ordered somewhere and comes later. */
+export const ORDERS = `${OVERVIEW}/orders`
+export const ORDER_ARCHIVE = `${ORDERS}/archive`
 export const MENU = `${OVERVIEW}/menu`
 export const RECIPES = `${OVERVIEW}/recipes`
 export const ASSISTANT = `${RECIPES}/assistant`

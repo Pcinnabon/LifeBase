@@ -84,9 +84,10 @@ Amounts are whole numbers in the unit of the item (pieces, grams, millilitres). 
 
 - `households`, `household_members` (user_id is the key: one household per person), `household_invites` (the hash of a one-time token, who made it, until when).
 - `storage_categories`: a starting set by `code` (clients translate it) and the household's own by `name`.
-- `stock_items`: name, category, unit (null: a level instead of an amount), minimum (zero: never offer one), the usual package, how many days it stays good.
+- `stock_items`: name, category, unit (null: a level instead of an amount), minimum (set by a member; null: buy when it has run out, zero without enough: not watched), enough (as much as the household wants to have), the usual package, how many days it stays good, `ask` (whether to ask if there is any left) and `seen_on` (the day of the last answer "yes"), `photo_token` (the name of the photo's file, new with every upload), `by_order` and `order_url` (it is ordered, not bought in a shop, and where).
 - `stock_movements`: the journal: a change of the amount or a new level, the reason (receipt / manual / shopping / recipe / inventory / scan), the size of the packages it came in, the date, until when it is good, who did it, the row of a receipt or the dish it came from; `confirmed_row_id` is the row of a later receipt about the same purchase, so that it is not counted twice.
 - `stock_aliases`: what the shops call an item, and how much one unit of a receipt is. A bar code is one of them: `gtin:` with 14 digits, or `shop:` with the first 7 of a code for weighed goods. `stock_skips`: what a member never puts into the storage; only that member sees it.
 - `storage_receipt_rows`: each row of the member's receipts: open, added or skipped.
 - `recipes`, `recipe_ingredients` (an item, an amount for all the portions, optional), `meals` (a recipe on a date for so many portions, when it was cooked).
+- `storage_orders`: a name, an item it may be about, an optional amount with its unit and package, a link, a note, when it was ordered, arrived and received (its stage), and the movement it brought into the storage.
 - `shopping_rows`: only the marks of the list and lines written by hand; the list itself is not stored.

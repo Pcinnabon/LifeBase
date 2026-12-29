@@ -25,7 +25,8 @@ class ReminderTrigger(StrEnum):
 # Each function gets the session and the member and filters by that member itself. A date
 # is the member's local one.
 LastDone = Callable[[Session, User], date | None]
-Count = Callable[[Session, User], int]
+# How many wait, or their names in the members' own words.
+Count = Callable[[Session, User], int | list[str]]
 
 
 @dataclass(frozen=True)

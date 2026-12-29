@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.storage import FileStorage
 from app.models import (
     Household,
     HouseholdInvite,
@@ -17,12 +18,14 @@ from app.models import (
     ShoppingRow,
     StockItem,
     StockMovement,
+    StorageOrder,
     StorageReceiptRow,
     User,
 )
 from app.models.common import utc_now
 from app.services.one_time_links import TOKEN_PATTERN, hash_token, new_token
 from app.services.people import is_reachable
+from app.services.storage.photos import remove_photos_of
 
 # The website page that opens an invite (web/src: route /storage/join/:token).
 JOIN_PAGE_PATH = "/storage/join/"
@@ -149,7 +152,7 @@ def keeps_something(session: Session, household_id: uuid.UUID) -> bool:
     return any(
         session.scalar(select(kept.id).where(kept.household_id == household_id).limit(1))
         is not None
-        for kept in (StockItem, Recipe, ShoppingRow)
+        for kept in (StockItem, Recipe, ShoppingRow, StorageOrder)
     )
 
 
@@ -166,7 +169,13 @@ def _use(session: Session, invite_id: uuid.UUID) -> None:
 
 
 def join(
-    session: Session, user: User, token: str, *, max_members: int, leave: bool = False
+    session: Session,
+    storage: FileStorage,
+    user: User,
+    token: str,
+    *,
+    max_members: int,
+    leave: bool = False,
 ) -> Household:
     """Move the person to the household of the invite. What they kept in a household of
     their own is dropped only with `leave`."""
@@ -182,13 +191,13 @@ def join(
     if current is not None:
         if not leave and keeps_something(session, current.id):
             raise HouseholdInUseError
-        leave_household(session, user)
+        leave_household(session, storage, user)
     session.add(HouseholdMember(user_id=user.id, household_id=household.id))
     session.flush()
     return household
 
 
-def leave_household(session: Session, user: User) -> None:
+def leave_household(session: Session, storage: FileStorage, user: User) -> None:
     """The household stays with the others and keeps what the person has brought; without
     them it goes with everything in it. An account that is deleted leaves first."""
     household = household_of(session, user)
@@ -198,6 +207,7 @@ def leave_household(session: Session, user: User) -> None:
     session.execute(delete(HouseholdInvite).where(HouseholdInvite.created_by == user.id))
     session.flush()
     if _count(session, household.id) == 0:
+        remove_photos_of(session, storage, household.id)
         session.delete(household)
     else:
         # The receipts go with their owner, what came from them stays at home.

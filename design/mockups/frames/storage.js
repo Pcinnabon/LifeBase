@@ -5,7 +5,7 @@ const stoTitle = "Дом и кухня|Home and kitchen";
 const stoPage = (half, on, toBuy = 6) => ({
   half,
   parts: [
-    ["Хранилище|Storage", "STO.overview"],
+    ["Склад|Storage", "STO.overview"],
     ["Кухня|Kitchen", "STO.menu"],
   ],
   on,
@@ -18,6 +18,7 @@ const stoPage = (half, on, toBuy = 6) => ({
         ["Обзор|Overview", "STO.overview"],
         ["Запасы|At home", "STO.stock"],
         ["Купить|To buy", "STO.buy", toBuy || undefined],
+        ["Заказы|Orders", "STO.orders", 2],
       ],
   tools: () => jump(DS.barIcon("settings", "Settings", t("Настройки|Settings")), "STO.settings"),
 });
@@ -37,6 +38,21 @@ const bad = (text) => h("text.error", t(text));
 const pair = (first, second) => h("storage.pair", first, second);
 const item = (name, detail, value, state = {}) =>
   h("storage.item", t(name), t(detail), t(value), state);
+// Only the member knows whether there is some: nothing is written off by a guess.
+const isLeft = (name, from) =>
+  h("storage.question", name ? t(name) : "", t("Обычно 800 г раз в месяц, последний раз 40 дней назад. Ещё есть?|Usually 800 g once a month, last time 40 days ago. Is there any left?"), [
+    [t("Есть|Yes"), from + ".later"],
+    [t("Закончилось|Run out"), from + ".gone"],
+    [t("Больше не нужно|Not needed any more"), from + ".never"],
+  ]);
+// What is said after an answer or after "Run out": where the thing is now.
+const NOW = {
+  later: "Хорошо, спрошу позже|All right, I’ll ask later",
+  gone: "Закончилось. Теперь это в «Купить»|Run out. It is in To buy now",
+  goneOrder: "Закончилось. Теперь это в «Заказах»|Run out. It is in Orders now",
+  goneOnly: "Закончилось. Это в «Запасах», под кнопкой «Закончилось»|Run out. It is in At home, under Run out",
+  never: "Больше не спрошу. Вернуть вопрос можно в данных товара|I won’t ask again. You can turn the question on in the details of the product",
+};
 const stoRow = (glyph, name, detail, value, to) =>
   h("storage.row", glyph, t(name), t(detail), t(value), to);
 const portions = (value) =>
@@ -57,11 +73,12 @@ const FOOD = [
 ];
 const foodCategory = (on = -1) =>
   pickTitle("Категория|Category") +
-  h("storage.categories", FOOD.map(([glyph, name]) => [glyph, t(name)]), on);
+  // The last one turns into a small field in its own place.
+  h("storage.categories", [...FOOD, ["Plus", "Своя|Your own"]].map(([glyph, name]) => [glyph, t(name)]), on);
 const HOW = "Штуки/Вес/Объём/На глаз|Pieces/Weight/Volume/By eye";
 // What the others at home see of a receipt is said where the receipt is sorted.
 const SEEN =
-  "Цены и магазин видите только вы. Названия, количество и день покупки видят все, кто ведёт хранилище с вами.|Only you see the prices and the shop. The names, the amounts and the day are seen by everybody who keeps this storage with you.";
+  "Цены и магазин видите только вы. Названия, количество и день покупки видят все, кто ведёт склад с вами.|Only you see the prices and the shop. The names, the amounts and the day are seen by everybody who keeps this storage with you.";
 
 const milk = (state) => item("Молоко|Milk", "До 18 июня|Until June 18", "1,2 л|1.2 l", { next: "STO.item", ...state });
 const rice = (to = "STO.item.level") => item("Рис|Rice", "", "Мало|Low", { low: true, next: to });
@@ -69,7 +86,15 @@ const eggs = () => item("Яйца|Eggs", "До 30 июня|Until June 30", "4 ш
 
 groupOf(27, "STO.overview", "", (p) => {
   const nav = stoPage(0, 0);
-  const page = ({ calm = false } = {}) =>
+  const ending = () =>
+    panel(
+      heading("Заканчивается|Running out"),
+      rice(),
+      item("Средство для посуды|Dish soap", "", "Мало|Low", { low: true }),
+      eggs(),
+      alt("К списку покупок|To the shopping list", "STO.buy"),
+    );
+  const page = ({ calm = false, asks = true } = {}) =>
     panel(
       summary(
         "15 товаров|15 things",
@@ -89,34 +114,18 @@ groupOf(27, "STO.overview", "", (p) => {
           tone,
         ) +
         task("3 скоро испортятся|3 spoil soon", "Куриное филе, Сметана, Огурцы|Chicken fillet, Sour cream, Cucumbers", "STO.menu", "ChefHat") +
-        j(
-          "split",
-          panel(
-            heading("Проверьте, осталось ли|Is there any left?"),
-            h("storage.question", t("Хлеб|Bread"), t("1 шт. По обычному расходу уже закончился|1 pc. Gone by the usual speed"), [
-              [t("Есть|Yes"), "STO.overview"],
-              [t("Нет|No"), "STO.overview"],
-            ]),
-          ) +
-            panel(
-              heading("Поставить минимум|Set a minimum"),
-              h("storage.question", t("Молоко|Milk"), t("За 3 дня обычно уходит 1,8 л|1.8 l usually goes in 3 days"), [
-                [t("Задать|Set"), "STO.minimum"],
-              ]),
-              h("storage.question", t("Кефир|Kefir"), t("За 3 дня обычно уходит 900 мл|900 ml usually goes in 3 days"), [
-                [t("Задать|Set"), "STO.minimum"],
-              ]),
-            ),
-          panel(
-            heading("Заканчивается|Running out"),
-            rice(),
-            item("Средство для посуды|Dish soap", "", "Мало|Low", { low: true }),
-            eggs(),
-            alt("К списку покупок|To the shopping list", "STO.buy"),
-          ),
-        ));
+        (asks
+          ? j(
+              "split",
+              panel(heading("Проверьте, осталось ли|Is there any left?"), isLeft("Овсяные хлопья|Oat flakes", "STO.overview")),
+              ending(),
+            )
+          : ending()));
   p("", stoTitle, () => page(), "", nav);
   p("calm", stoTitle, () => page({ calm: true }), "", stoPage(0, 0, 0));
+  for (const answer of ["later", "gone", "never"]) {
+    p(answer, stoTitle, () => toast(NOW[answer]) + page({ asks: false }), "", stoPage(0, 0, answer === "gone" ? 7 : 6));
+  }
   p("offline", stoTitle, () => offline("Показана сохранённая копия|This is a saved copy") + page(), "", nav);
   p("loading", stoTitle, () => j("loading"), "", nav);
   p("error", stoTitle, () => retry("Проверьте подключение.|Check your connection.", "STO.overview"), "", nav);
@@ -277,7 +286,8 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
   const milkCard = (...change) =>
     itemCard(
       "Молоко|Milk",
-      left("1,2 л|1.2 l", "Хватит примерно на 2 дня|Lasts about 2 days", "До 18 июня|Until June 18"),
+      left("1,2 л|1.2 l", "Молочное и яйца|Dairy and eggs", "Хватит примерно на 2 дня|Lasts about 2 days", "Обычно 2 л раз в неделю, последний раз 2 дня назад.|Usually 2 l once a week, last time 2 days ago.", "До 18 июня|Until June 18"),
+      ghost("Добавить фото|Add a photo", "STO.item.photo"),
       ...change,
       list(),
       history(),
@@ -289,7 +299,7 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
     hint("Съели или потратили: вычтется из того, что есть.|Eaten or used: it is taken from what there is."),
     field("Сколько, мл|How much, ml", "200"),
     go("Записать|Record", "STO.item.saved"),
-    alt("Закончилось|Run out", "STO.item.saved"),
+    alt("Закончилось|Run out", "STO.item.gone"),
   ];
   p("", stoTitle, () => milkCard(...take()));
   p("add", stoTitle, () =>
@@ -308,7 +318,7 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       hint("Сколько есть на самом деле: заменит прежнее количество.|How much there really is: it replaces the former amount."),
       field("Сколько, мл|How much, ml", "900"),
       go("Записать|Record", "STO.item.saved"),
-      alt("Закончилось|Run out", "STO.item.saved"),
+      alt("Закончилось|Run out", "STO.item.gone"),
     ),
   );
   p("wrong", stoTitle, () =>
@@ -317,7 +327,7 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       hint("Съели или потратили: вычтется из того, что есть.|Eaten or used: it is taken from what there is."),
       field("Сколько, мл|How much, ml", "литр|a litre", "Введите число, например 900 или 1,5 л|Enter a number, such as 900 or 1.5 l"),
       inert("Записать|Record"),
-      alt("Закончилось|Run out", "STO.item.saved"),
+      alt("Закончилось|Run out", "STO.item.gone"),
     ),
   );
   // Many packages: one of them is what usually goes.
@@ -327,7 +337,6 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       left(
         "3,6 л|3.6 l",
         "8 шт по 450 мл|8 of 450 ml",
-        "Минимум 900 мл|Minimum 900 ml",
         "1,8 л до 16 июня|1.8 l until June 16",
         "1,8 л до 24 июня|1.8 l until June 24",
       ),
@@ -335,7 +344,8 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       hint("Съели или потратили: вычтется из того, что есть.|Eaten or used: it is taken from what there is."),
       field("Сколько, мл|How much, ml", "450"),
       go("Записать|Record", "STO.item.saved"),
-      alt("Закончилось|Run out", "STO.item.saved"),
+      alt("Закончилось|Run out", "STO.item.gone"),
+      task("Достаточно дома: 12 шт|Enough at home: 12 pcs", "По 450 мл. В «Купить», когда останется 4 шт.|Of 450 ml each. On the shopping list when 4 pcs is left.", "STO.minimum", "Cart"),
       list(),
       heading("История|History"),
       entry("+3,6 л|+3.6 l", "По штрихкоду · сегодня · Лена|By a bar code · today · Lena"),
@@ -356,6 +366,37 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       alt("Связать штрихкод|Link a bar code", "STO.scan.link"),
     ),
   );
+  // One photo of a thing: everybody at home sees which one to buy.
+  p("photo", stoTitle, () =>
+    itemCard(
+      "Молоко|Milk",
+      left("1,2 л|1.2 l", "Молочное и яйца|Dairy and eggs", "Хватит примерно на 2 дня|Lasts about 2 days", "Обычно 2 л раз в неделю, последний раз 2 дня назад.|Usually 2 l once a week, last time 2 days ago.", "До 18 июня|Until June 18"),
+      h("storage.photo", "Milk", t("Убрать фото|Remove the photo"), "STO.item.photoRemove"),
+      ...take(),
+      list(),
+      history(),
+    ),
+  );
+  p("photoWrong", stoTitle, () =>
+    itemCard(
+      "Молоко|Milk",
+      left("1,2 л|1.2 l", "Молочное и яйца|Dairy and eggs"),
+      ghost("Добавить фото|Add a photo", "STO.item.photo"),
+      bad("Не получилось прочитать картинку. Подойдут JPEG, PNG и WebP.|Could not read the picture. JPEG, PNG and WebP will do."),
+      ...take(),
+    ),
+  );
+  p("photoRemove", stoTitle, () =>
+    confirmAction(
+      "Убрать фото?|Remove the photo?",
+      "«Молоко» останется на складе без фото.|“Milk” stays in the storage without a photo.",
+      "Убрать фото|Remove the photo",
+      "STO.item",
+      "STO.item.photo",
+      "primary",
+      "STO.stock",
+    ),
+  );
   p("undo", stoTitle, () =>
     ask(
       "STO.stock",
@@ -366,6 +407,28 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
     ),
   );
   p("saved", stoTitle, () => toast("Сохранено|Saved") + journeys.find((one) => one.id === "STO.stock").render(), "", stoPage(0, 1));
+  // It leaves the page behind the card, so the message says where it is now.
+  for (const way of ["gone", "goneOrder", "goneOnly"]) {
+    p(way, stoTitle, () => toast(NOW[way]) + journeys.find((one) => one.id === "STO.stock").render(), "", stoPage(0, 1, way === "gone" ? 7 : 6));
+  }
+  p("question", stoTitle, () =>
+    itemCard(
+      "Овсяные хлопья|Oat flakes",
+      left("800 г|800 g", "Бакалея|Groceries"),
+      isLeft("", "STO.overview"),
+      ghost("Добавить фото|Add a photo", "STO.item.photo"),
+      kinds(1),
+      hint("Съели или потратили: вычтется из того, что есть.|Eaten or used: it is taken from what there is."),
+      field("Сколько, г|How much, g", ""),
+      inert("Записать|Record"),
+      alt("Закончилось|Run out", "STO.item.gone"),
+      list(),
+      heading("История|History"),
+      entry("+800 г|+800 g", "По чеку · 5 мая · Лена|By a receipt · May 5 · Lena"),
+      entry("+800 г|+800 g", "По чеку · 4 апреля · Артём|By a receipt · April 4 · Artem"),
+      entry("+800 г|+800 g", "По чеку · 5 марта · Лена|By a receipt · March 5 · Lena"),
+    ),
+  );
   p("listed", stoTitle, () => toast("Добавлено в список|Added to the list") + journeys.find((one) => one.id === "STO.stock").render(), "", stoPage(0, 1, 7));
   p("loading", stoTitle, () => card("STO.stock", "Молоко|Milk", j("loading")));
   p("error", stoTitle, () =>
@@ -382,15 +445,17 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       "Изменить|Edit",
       field("Название|Name", "Молоко|Milk"),
       foodCategory(0),
-      field("Минимум, мл|Minimum, ml", ""),
-      hint("Когда останется меньше, товар попадёт в список покупок.|Below it the product goes to the shopping list."),
-      h("storage.question", t("Предлагаю 1,8 л|1.8 l would do"), t("Этого обычно хватает на 3 дня|It usually lasts 3 days"), [
-        [t("Поставить|Use it"), "STO.item.edit"],
-      ]),
       field("Обычная упаковка, мл|Usual package, ml", "1000"),
       hint("До неё округляется список покупок.|The shopping list rounds up to it."),
       field("Сколько дней хранится|Keeps for, days", "6"),
       hint("Пусто, если не портится. В заморозке не считается.|Empty if it does not spoil. Not counted for frozen food."),
+      h(
+        "expense.remember",
+        t("Спрашивать, осталось ли|Ask whether there is some left"),
+        t("Если вы давно это не покупали, напомню проверить.|If you have not bought it for a while, I’ll remind you to check."),
+        true,
+        tone,
+      ),
       go("Сохранить|Save", "STO.item.saved"),
       ghost("Отмена|Cancel", "STO.item"),
       del("Удалить|Delete", "STO.item.delete"),
@@ -411,7 +476,7 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
 });
 
 groupOf(27, "STO.new", "STO.overview", (p) => {
-  const form = ({ name = "", error = "", how = 0, category = -1, amount, save = true }) =>
+  const form = ({ name = "", error = "", how = 0, category = -1, amount, enough = "", save = true }) =>
     sheet(
       "STO.overview",
       "Новый товар|New thing",
@@ -423,8 +488,9 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
       ...(how === 3
         ? []
         : [
-            field(how ? "Минимум, г|Minimum, g" : "Минимум, шт|Minimum, pcs", ""),
-            hint("Когда останется меньше, товар попадёт в список покупок.|Below it the product goes to the shopping list."),
+            field("Достаточно дома, шт|Enough at home, pcs", enough),
+            hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
+            ...(enough ? [field("Минимум, шт|Minimum, pcs", "2"), hint("Подставил треть, число можно изменить. Когда останется столько, товар попадёт в «Купить».|I put a third here, change it as you like. With so much left the product goes to the shopping list.")] : []),
           ]),
       field("Сколько дней хранится|Keeps for, days", how === 1 ? "3" : ""),
       hint("Пусто, если не портится. В заморозке не считается.|Empty if it does not spoil. Not counted for frozen food."),
@@ -433,7 +499,7 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
     );
   const pieces = () => [field("Сколько штук|How many", "1")];
   p("", stoTitle, () => form({ amount: pieces(), save: false }));
-  p("filled", stoTitle, () => form({ name: "Губки|Sponges", amount: [field("Сколько штук|How many", "5")], category: 7 }));
+  p("filled", stoTitle, () => form({ name: "Губки|Sponges", amount: [field("Сколько штук|How many", "5")], category: 7, enough: "6" }));
   p("weight", stoTitle, () =>
     form({
       name: "Фарш|Mince",
@@ -463,7 +529,7 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
     sheet(
       "STO.overview",
       "Новый товар|New thing",
-      bad("В хранилище уже 1000 товаров, больше не помещается. Удалите то, чем больше не пользуетесь.|There are 1000 things in the storage, and no more fit. Delete what you no longer use."),
+      bad("На складе уже 1000 товаров, больше не помещается. Удалите то, чем больше не пользуетесь.|There are 1000 things in the storage, and no more fit. Delete what you no longer use."),
       field("Название|Name", "Губки|Sponges"),
       go("Открыть закончившееся|Open what has run out", "STO.stock.gone"),
       ghost("Отмена|Cancel", "STO.overview"),
@@ -473,31 +539,47 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
   p("leave", stoTitle, () => leaving("STO.overview", "Товар ещё не сохранён.|The thing is not saved yet.", "STO.new.saved", "STO.overview"));
 });
 
-groupOf(27, "STO.minimum", "STO.overview", (p) =>
-  p("", stoTitle, () =>
+// Both numbers are the member's own; a third only stands there to start with.
+groupOf(27, "STO.minimum", "STO.item", (p) => {
+  const form = (minimum, about, error = "", name = "Молоко|Milk", enough = "12", each = "По 500 мл, всего 6 л|Of 500 ml each, 6 l in all") =>
     sheet(
-      "STO.overview",
-      "Минимум: Молоко|Minimum: Milk",
-      note("За 3 дня обычно уходит 1,8 л|1.8 l usually goes in 3 days"),
-      field("Минимум, мл|Minimum, ml", "1800"),
-      hint("Когда останется меньше, товар попадёт в список покупок.|Below it the product goes to the shopping list."),
-      go("Сохранить|Save", "STO.new.saved"),
-      alt("Минимум не нужен|No minimum needed", "STO.overview"),
-      ghost("Отмена|Cancel", "STO.overview"),
-    ),
-  ),
-);
+      "STO.stock",
+      name.split("|").map((one, i) => ["Когда покупать: ", "When to buy: "][i] + one).join("|"),
+      field("Достаточно дома, шт|Enough at home, pcs", enough),
+      hint(each),
+      field("Минимум, шт|Minimum, pcs", minimum, error),
+      error ? "" : hint(about),
+      error ? inert("Сохранить|Save") : go("Сохранить|Save", "STO.item"),
+      alt("Не предлагать|Do not suggest it", "STO.item"),
+      ghost("Отмена|Cancel", "STO.item"),
+    );
+  p("", stoTitle, () => form("4", "Подставил треть, число можно изменить. Когда останется столько, товар попадёт в «Купить».|I put a third here, change it as you like. With so much left the product goes to the shopping list."));
+  p("own", stoTitle, () => form("6", "Когда останется столько, товар попадёт в «Купить». Пусто: когда закончится.|With so much left the product goes to the shopping list. Empty: when nothing is left."));
+  p("over", stoTitle, () => form("14", "", "Минимум должен быть меньше, чем достаточно.|The minimum has to be less than enough."));
+  p("order", stoTitle, () =>
+    form("1", "Когда останется столько, товар попадёт в «Заказы». Пусто: когда закончится.|With so much left, the product goes to Orders. Empty: when nothing is left.", "", "Ополаскиватель для рта|Mouthwash", "3", "По 500 мл, всего 1,5 л|Of 500 ml each, 1.5 l in all"),
+  );
+});
 
 groupOf(27, "STO.buy", "", (p) => {
   const nav = stoPage(0, 2);
   const REMOVE = "Убрать из списка|Take off the list";
-  const line = ([name, detail, value = ""], done = false) =>
-    h("storage.buy", t(name), t(detail), t(value), done, done ? "STO.buy" : "STO.buy.cart", t(REMOVE));
+  // A thing kept in the storage opens its card, words only open the form of a new one.
+  const line = ([name, detail, value = "", glyph = ""], done = false) => {
+    const isWords = detail.startsWith("Добавлено вручную");
+    return h("storage.buy", t(name), t(detail), t(value), done, done ? "STO.buy" : "STO.buy.cart", t(REMOVE), {
+      open: isWords ? "STO.buy.words" : "STO.buy.item",
+      ask: isWords ? "STO.buy.removeWords" : "STO.buy.remove",
+      glyph,
+    });
+  };
+  const toShop = (count) =>
+    h("storage.left_to_buy", t("Осталось купить: " + count + "|Left to buy: " + count), alt("Режим покупки|Shopping mode", "STO.shop"));
   const quick = (value = "") =>
     h(
       "storage.quick",
-      field("Продукт, товар или посылка|Food, a household item or a parcel", value),
-      value ? go("Добавить|Add", "STO.buy") : inert("Добавить|Add"),
+      field("Продукт или товар|Food or a household item", value),
+      go("Добавить|Add", value ? "STO.buy.full" : "STO.buy.blank"),
     );
   const LIST = {
     eggs: ["Яйца|Eggs", "Омлет с сыром, завтра|Cheese omelette, tomorrow", "10 шт|10 pcs"],
@@ -506,23 +588,126 @@ groupOf(27, "STO.buy", "", (p) => {
     rice: ["Рис|Rice", "Заканчивается|Running out"],
     soap: ["Средство для посуды|Dish soap", "Заканчивается|Running out"],
     batteries: ["Батарейки|Batteries", "Добавлено вручную|Added by hand"],
-    milk: ["Молоко|Milk", "Заканчивается|Running out", "2 л|2 l"],
-    parcel: ["Забрать посылку|Pick up the parcel", "Добавлено вручную|Added by hand"],
+    milk: ["Молоко|Milk", "Осталось 4 из 12 шт|4 of 12 pcs left", "8 шт|8 pcs", "Milk"],
+    napkins: ["Салфетки|Napkins", "Добавлено вручную|Added by hand"],
   };
   const lines = (done, ...keys) => keys.map((key) => line(LIST[key], done));
-  p("", stoTitle, () => panel(quick()) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
+  p("", stoTitle, () => panel(quick()) + toShop(6) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
+  // All about the thing, from the list: the photo first, then how much to buy and why.
+  p("item", stoTitle, () =>
+    over(
+      "STO.buy",
+      h(
+        "sheet",
+        t("Молоко|Milk"),
+        [
+          h("storage.left", t("2 л|2 l"), [t("Молочное и яйца|Dairy and eggs"), t("4 шт по 500 мл|4 of 500 ml")]),
+          h("storage.photo", "Milk", t("Убрать фото|Remove the photo"), "STO.item.photoRemove"),
+          stoRow("Cart", "Купить|To buy", "Осталось 4 из 12 шт|4 of 12 pcs left", "8 шт по 500 мл|8 of 500 ml", ""),
+          segments("Пополнить/Списать/Остаток|Add/Use/Left", 1),
+          field("Сколько, мл|How much, ml", "500"),
+          go("Записать|Record", "STO.item.saved"),
+          alt("Закончилось|Run out", "STO.item.gone"),
+        ].join(""),
+        t("Закрыть|Close"),
+        ["Settings", t("Изменить|Edit"), "STO.item.edit"],
+      ),
+    ),
+  );
+  p("words", stoTitle, () =>
+    sheet(
+      "STO.buy",
+      "О товаре|About it",
+      hint("Уже в списке. Можно заполнить данные или просто закрыть окно.|It is on the list already. Fill in what you like, or just close the window."),
+      field("Название|Name", "Батарейки|Batteries"),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, 0, "STO.buy.words", "STO.buy.words", "STO.buy.words", "STO.buy.words"),
+      field("Сколько штук|How many", "4"),
+      foodCategory(),
+      ghost("Добавить фото|Add a photo", "STO.buy.words"),
+      go("Сохранить|Save", "STO.buy"),
+      ghost("Закрыть|Close", "STO.buy"),
+    ),
+  );
+  p("remove", stoTitle, () =>
+    confirmAction(
+      "Убрать «Яйца» из списка?|Remove “Eggs” from the list?",
+      "На складе товар останется. В список он вернётся сам, когда снова понадобится.|It stays in the storage and comes back to the list by itself when it is needed again.",
+      "Убрать|Remove",
+      "STO.buy",
+      "STO.buy",
+      "primary",
+    ),
+  );
+  p("removeWords", stoTitle, () =>
+    confirmAction(
+      "Убрать «Батарейки» из списка?|Remove “Batteries” from the list?",
+      "Эта запись есть только в списке, поэтому исчезнет совсем.|This line is only in the list, so it will be gone for good.",
+      "Убрать|Remove",
+      "STO.buy",
+      "STO.buy",
+      "primary",
+    ),
+  );
   p("typing", stoTitle, () => panel(quick("Салфетки|Napkins")) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
+  // "Add" has put it on the list; the form over it may be swiped away with nothing filled in.
+  p("full", stoTitle, () =>
+    sheet(
+      "STO.buy",
+      "О товаре|About it",
+      hint("Уже в списке. Можно заполнить данные или просто закрыть окно.|It is on the list already. Fill in what you like, or just close the window."),
+      field("Название|Name", "Корм для кота|Cat food"),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, 1, "STO.buy.full", "STO.buy.full", "STO.buy.full", "STO.buy.full"),
+      pair(field("Сколько штук|How many", "6"), field("Вес одной, г|Weight of one, g", "85")),
+      hint("Всего 510 г|510 g in all"),
+      foodCategory(),
+      field("Достаточно дома, шт|Enough at home, pcs", ""),
+      hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
+      go("Сохранить|Save", "STO.buy"),
+      ghost("Закрыть|Close", "STO.buy"),
+    ),
+  );
+  p("blank", stoTitle, () =>
+    sheet(
+      "STO.buy",
+      "Добавить в список|Add to the list",
+      field("Название|Name", ""),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, 0, "STO.buy.blank", "STO.buy.blank", "STO.buy.blank", "STO.buy.blank"),
+      pair(field("Сколько штук|How many", "1"), field("Вес одной, г|Weight of one, g", "")),
+      foodCategory(),
+      field("Достаточно дома, шт|Enough at home, pcs", ""),
+      hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
+      inert("Сохранить|Save"),
+      ghost("Отмена|Cancel", "STO.buy"),
+    ),
+  );
+  p("known", stoTitle, () =>
+    sheet(
+      "STO.buy",
+      "О товаре|About it",
+      hint("Уже в списке. Можно заполнить данные или просто закрыть окно.|It is on the list already. Fill in what you like, or just close the window."),
+      field("Название|Name", "Молоко|Milk"),
+      hint("Уже есть на складе, осталось: 1,2 л. Скажите, сколько купить.|It is in the storage already, left: 1.2 l. Say how much to buy."),
+      pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "1000")),
+      hint("Всего 2 л|2 l in all"),
+      go("Сохранить|Save", "STO.buy"),
+      ghost("Закрыть|Close", "STO.buy"),
+    ),
+  );
   // The receipt comes first: it fills the storage and closes the list by itself.
   p(
     "cart",
     stoTitle,
     () =>
       panel(quick()) +
+      toShop(4) +
       panel(...lines(false, "carrots", "batteries", "rice", "soap")) +
       panel(
         heading("В корзине|In the cart"),
         ...lines(true, "eggs", "potatoes"),
-        actions(go("Добавить чек|Add a receipt", "EXP.add"), alt("Убрать в хранилище без чека|Put away without a receipt", "STO.buy.finished")),
+        actions(go("Добавить чек|Add a receipt", "EXP.add"), alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.finished")),
       ),
     "",
     stoPage(0, 2, 4),
@@ -533,18 +718,19 @@ groupOf(27, "STO.buy", "", (p) => {
     stoTitle,
     () =>
       panel(quick()) +
+      toShop(8) +
       panel(heading("Молочное и яйца|Dairy and eggs"), ...lines(false, "milk", "eggs")) +
       panel(heading("Овощи и фрукты|Vegetables and fruit"), ...lines(false, "potatoes", "carrots")) +
       panel(heading("Бакалея|Groceries"), ...lines(false, "rice")) +
       panel(heading("Бытовая химия|Cleaning"), ...lines(false, "soap")) +
-      panel(heading("Остальное|Everything else"), ...lines(false, "batteries", "parcel")),
+      panel(heading("Остальное|Everything else"), ...lines(false, "batteries", "napkins")),
     "",
     stoPage(0, 2, 8),
   );
   p(
     "finished",
     stoTitle,
-    () => toast("2 покупки убраны в хранилище|2 purchases put away") + panel(quick()) + panel(...lines(false, "carrots", "batteries", "rice", "soap")),
+    () => toast("2 покупки убраны на склад|2 purchases put away") + panel(quick()) + panel(...lines(false, "carrots", "batteries", "rice", "soap")),
     "",
     stoPage(0, 2, 4),
   );
@@ -557,7 +743,7 @@ groupOf(27, "STO.buy", "", (p) => {
         "CircleCheck",
         "Покупать нечего|Nothing to buy",
         "",
-        "Сюда сами попадают товары, которых меньше минимума, и продукты для блюд из меню.|Things below their minimum and food for the menu come here by themselves.",
+        "Сюда сами попадают товары, которых осталось мало, и продукты для блюд из меню.|Things that are running low and food for the menu come here by themselves.",
         alt("Открыть меню|Open the menu", "STO.menu"),
       ),
     "",
@@ -565,6 +751,239 @@ groupOf(27, "STO.buy", "", (p) => {
   );
   p("loading", stoTitle, () => j("loading"), "", nav);
   p("error", stoTitle, () => retry("Проверьте подключение.|Check your connection.", "STO.buy"), "", nav);
+});
+
+// What is ordered instead of being fetched from a shop. The button of a row names its next
+// stage and asks before it moves on; the row opens the order, where any stage can be chosen.
+// What has come leaves for the archive.
+groupOf(27, "STO.orders", "", (p) => {
+  const nav = stoPage(0, 3);
+  const order = (name, detail, stage, next, { open = "STO.orders.one", glyph = "" } = {}) =>
+    h("storage.order", t(name), t(detail), alt(stage, next), { open, glyph });
+  const WAY = "В пути|On the way";
+  const PICK = "Надо забрать|To pick up";
+  const GOT = "Получено|Received";
+  const rinse = (stage = WAY, next = "STO.orders.toWay") =>
+    order(
+      "Ополаскиватель для рта|Mouthwash",
+      stage === WAY ? "2 шт по 500 мл · Осталось 1 из 3 шт|2 of 500 ml · 1 of 3 pcs left" : "2 шт по 500 мл · shop.example.test|2 of 500 ml · shop.example.test",
+      stage,
+      next,
+      { open: "STO.orders.item", glyph: "Bath" },
+    );
+  const mat = () => order("Коврик в ванную|Bath mat", "50 на 80, серый · home.example.test|50 by 80, grey · home.example.test", WAY, "STO.orders.toWay");
+  const filters = () => order("Фильтры для воды|Water filters", "shop.example.test", PICK, "STO.orders.toReady");
+  const chair = () => order("Офисный стул|Office chair", "Пункт выдачи у дома|The pick-up point near home", GOT, "STO.orders.come");
+  const quick = (value = "") =>
+    h("storage.quick", field("Что заказать|What to order", value), go("Добавить|Add", value ? "STO.orders.added" : "STO.orders.new"));
+  const wanted = (...rows) => panel(heading("Нужно заказать|To order"), ...rows);
+  const way = (...rows) => panel(heading(WAY), ...rows);
+  const ready = (...rows) => panel(heading(PICK), ...rows);
+  const archive = () => ghost("Архив заказов|Archive of orders", "STO.orders.archive");
+  const all = () => panel(quick()) + wanted(rinse(), mat()) + way(filters()) + ready(chair()) + archive();
+  const states = (on) =>
+    segments("Нужно заказать/В пути|To order/On the way", on < 2 ? on : -1) + segments("Надо забрать/Получено|To pick up/Received", on - 2);
+  // A chair needs no amount, so the fields open only when they are wanted.
+  const howMuch = () => ghost("Указать количество, вес или объём|Say how many, a weight or a volume", "STO.orders.much");
+  const form = (parent, title, name, note = "", much = howMuch()) =>
+    sheet(
+      parent,
+      title,
+      note,
+      field("Что заказать|What to order", name),
+      much,
+      states(0),
+      field("Ссылка|Link", name.startsWith("Коврик") ? "home.example.test/mat" : ""),
+      field("Заметка|Note", name.startsWith("Коврик") ? "50 на 80, серый|50 by 80, grey" : ""),
+      hint("Размер, цвет, номер заказа или где забрать|Size, colour, order number or where to pick it up"),
+    );
+  p("", stoTitle, all, "", nav);
+  p("typing", stoTitle, () => panel(quick("Коврик в ванную|Bath mat")) + wanted(rinse()) + way(filters()) + ready(chair()) + archive(), "", nav);
+  p("added", stoTitle, () =>
+    form("STO.orders", "Заказ|Order", "Коврик в ванную|Bath mat", hint("Уже в списке. Можно заполнить данные или просто закрыть окно.|It is on the list already. Fill in what you like, or just close the window.")) +
+    actions(go("Сохранить|Save", "STO.orders"), ghost("Закрыть|Close", "STO.orders")),
+  );
+  p("much", stoTitle, () =>
+    form(
+      "STO.orders",
+      "Заказ|Order",
+      "Шампунь|Shampoo",
+      "",
+      segments("Штуки/Вес/Объём|Pieces/Weight/Volume", 2) + pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "400")) + hint("Всего 800 мл|800 ml in all"),
+    ) + actions(go("Сохранить|Save", "STO.orders"), ghost("Отмена|Cancel", "STO.orders"), ghost("Удалить|Delete", "STO.orders.remove")),
+  );
+  p("new", stoTitle, () => form("STO.orders", "Новый заказ|New order", "") + actions(inert("Сохранить|Save"), ghost("Отмена|Cancel", "STO.orders")));
+  p("one", stoTitle, () => form("STO.orders", "Заказ|Order", "Коврик в ванную|Bath mat") + actions(go("Сохранить|Save", "STO.orders"), ghost("Отмена|Cancel", "STO.orders"), ghost("Удалить|Delete", "STO.orders.remove")));
+  // A thing that is always ordered: how much is asked too.
+  p("item", stoTitle, () =>
+    sheet(
+      "STO.orders",
+      "Заказ|Order",
+      field("Что заказать|What to order", "Ополаскиватель для рта|Mouthwash"),
+      states(0),
+      field("Ссылка|Link", "shop.example.test/rinse"),
+      ghost("Открыть shop.example.test|Open shop.example.test", "STO.orders.item"),
+      pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "500")),
+      field("Заметка|Note", ""),
+      actions(go("Сохранить|Save", "STO.orders"), ghost("Отмена|Cancel", "STO.orders"), ghost("Убрать|Remove", "STO.orders.remove")),
+    ),
+  );
+  p("toWay", stoTitle, () =>
+    ask(
+      "STO.orders",
+      "«Ополаскиватель для рта» уже в пути?|Is “Mouthwash” on the way?",
+      "Перенесу в «В пути». Пока заказ не получен, предлагать это снова не буду.|It moves to “On the way”. Until it is received, I won’t offer it again.",
+      go("Да, в пути|Yes, on the way", "STO.orders.ordered"),
+      ghost("Отмена|Cancel", "STO.orders"),
+    ),
+  );
+  p("ordered", stoTitle, () => panel(quick()) + wanted(mat()) + way(rinse(PICK, "STO.orders.toReady"), filters()) + ready(chair()) + archive(), "", nav);
+  p("toReady", stoTitle, () =>
+    ask(
+      "STO.orders.ordered",
+      "«Ополаскиватель для рта» уже можно забрать?|Can “Mouthwash” be picked up?",
+      "Перенесу в «Надо забрать».|It moves to “To pick up”.",
+      go("Да, надо забрать|Yes, to pick up", "STO.orders.ready"),
+      ghost("Отмена|Cancel", "STO.orders.ordered"),
+    ),
+  );
+  p("ready", stoTitle, () => panel(quick()) + wanted(mat()) + way(filters()) + ready(rinse(GOT, "STO.orders.rinseCome"), chair()) + archive(), "", nav);
+  // The order goes to the archive either way; the thing itself is kept or not.
+  const come = (parent, name, text, to) =>
+    ask(
+      parent,
+      name,
+      "Заказ уйдёт в архив. Что сделать с самой вещью?|The order goes to the archive. What about the thing itself?",
+      stoRow("Package", "Сохранить в товарах|Keep among the products", text, "", to) +
+        stoRow("Archive", "Не сохранять|Don’t keep", "Останется только запись в архиве.|Only the record in the archive stays.", "", "STO.orders.archive"),
+      ghost("Отмена|Cancel", parent),
+    );
+  p("come", stoTitle, () =>
+    come("STO.orders", "Получено: Офисный стул|Received: Office chair", "Появится в «Запасах». Когда закончится, снова попадёт в «Заказы».|It appears among what is at home. When it runs out, it comes to Orders again.", "STO.orders.toStock"),
+  );
+  p("rinseCome", stoTitle, () =>
+    come("STO.orders.ready", "Получено: Ополаскиватель для рта|Received: Mouthwash", "Пополню остаток в «Запасах».|I’ll add it to what is at home.", "STO.orders.fill"),
+  );
+  p("toStock", stoTitle, () =>
+    sheet(
+      "STO.orders",
+      "Сохранить в товарах|Keep among the products",
+      field("Название|Name", "Фильтры для воды|Water filters"),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, 0),
+      field("Сколько штук|How many", "3"),
+      foodCategory(),
+      pickTitle("Где берёте|Where you get it"),
+      segments("В магазине/На заказ|In a shop/By order", 1),
+      hint("Когда закончится, попадёт в «Заказы».|When it runs out, it goes to Orders."),
+      field("Ссылка|Link", "shop.example.test/filters"),
+      go("Сохранить|Save", "STO.orders.received"),
+      ghost("Отмена|Cancel", "STO.orders"),
+    ),
+  );
+  p("fill", stoTitle, () =>
+    sheet(
+      "STO.orders.ready",
+      "Сохранить в товарах|Keep among the products",
+      field("Название|Name", "Ополаскиватель для рта|Mouthwash"),
+      hint("Уже есть на складе, осталось: 500 мл. Скажите, сколько пришло.|It is in the storage already, left: 500 ml. Say how much has come."),
+      pair(field("Сколько штук|How many", "2"), field("Объём одной, мл|Volume of one, ml", "500")),
+      go("Сохранить|Save", "STO.orders.received"),
+      ghost("Отмена|Cancel", "STO.orders"),
+    ),
+  );
+  p("received", stoTitle, () => toast("Добавлено на склад|Added to the storage") + panel(quick()) + wanted(mat()) + way(filters()) + archive(), "", nav);
+  p("archive", "Архив заказов|Archive of orders", () =>
+    panel(
+      stoRow("Package", "Офисный стул|Office chair", "14 июня · Пункт выдачи у дома|June 14 · The pick-up point near home", "", "STO.orders.one"),
+      stoRow("Package", "Ополаскиватель для рта|Mouthwash", "14 июня · shop.example.test|June 14 · shop.example.test", "", "STO.orders.one"),
+    ),
+  );
+  p("remove", stoTitle, () =>
+    confirmAction(
+      "Удалить заказ «Коврик в ванную»?|Delete the order “Bath mat”?",
+      "Он исчезнет у всех, кто ведёт склад вместе с вами. Товары на складе останутся.|It disappears for everybody who keeps the storage with you. Things in the storage stay.",
+      "Удалить|Delete",
+      "STO.orders",
+      "STO.orders",
+    ),
+  );
+  p("empty", stoTitle, () =>
+    quick() +
+    outcome(
+      "CircleCheck",
+      "Заказывать нечего|Nothing to order",
+      "",
+      "Сюда сами попадают товары, которые вы берёте на заказ, когда они заканчиваются. Всё остальное можно вписать самим.|Products you order come here by themselves when they run out. Anything else can be typed in.",
+    ),
+    "",
+    nav,
+  );
+  p("loading", stoTitle, () => j("loading"), "", nav);
+  p("error", stoTitle, () => retry("Проверьте подключение.|Check your connection.", "STO.orders"), "", nav);
+});
+
+// For the shop itself: the list and nothing else. The screen stays on, a ticked row keeps
+// its place, and a shelf with everything taken is folded into the cart below.
+groupOf(27, "STO.shop", "", (p) => {
+  const taken = (count) => {
+    meter = h("storage.taken", count, 7);
+    return "";
+  };
+  const title = "Режим покупки|Shopping mode";
+  const row = (name, value, done = false, glyph = "") =>
+    h("storage.shop", t(name), t(value), done, "STO.shop.ticked", glyph, "STO.shop.photo", t("Показать фото|Show the photo"));
+  const dairy = (milk = false, eggs = false) =>
+    panel(
+      heading("Молочное и яйца|Dairy and eggs"),
+      row("Молоко|Milk", "8 шт по 500 мл|8 of 500 ml", milk, "Milk"),
+      row("Яйца|Eggs", "10 шт|10 pcs", eggs),
+    );
+  const greens = () =>
+    panel(
+      heading("Овощи и фрукты|Vegetables and fruit"),
+      row("Картофель|Potatoes", "500 г|500 g"),
+      row("Морковь|Carrots", "200 г|200 g"),
+    );
+  const rest = () => panel(heading("Остальное|Everything else"), row("Рис|Rice", ""), row("Батарейки|Batteries", ""), row("Средство для посуды|Dish soap", ""));
+  const cart = () => panel(stoRow("Cart", "В корзине|In the cart", "", "2", "STO.shop.cart"));
+  p("", title, () => taken(0) + dairy() + greens() + rest());
+  p("ticked", title, () => taken(1) + dairy(true) + greens() + rest());
+  p("shelf", title, () => taken(2) + greens() + rest() + cart());
+  p("cart", title, () =>
+    taken(2) +
+    greens() +
+    rest() +
+    panel(
+      stoRow("Cart", "В корзине|In the cart", "", "2", "STO.shop.shelf"),
+      row("Молоко|Milk", "8 шт по 500 мл|8 of 500 ml", true, "Milk"),
+      row("Яйца|Eggs", "10 шт|10 pcs", true),
+    ),
+  );
+  p("photo", title, () =>
+    card("STO.shop", "Молоко|Milk", note("8 шт по 500 мл|8 of 500 ml"), h("storage.photo", "Milk")),
+  );
+  p("offline", title, () =>
+    offline("Отмечайте как обычно, отправлю, когда появится сеть.|Tick things off as usual, I’ll send it when the network is back.") +
+    taken(1) +
+    dairy(true) +
+    greens() +
+    rest(),
+  );
+  p("done", title, () =>
+    taken(7) +
+    outcome(
+      "CircleCheck",
+      "Всё в корзине|Everything is in the cart",
+      "",
+      "",
+      go("Добавить чек|Add a receipt", "EXP.add"),
+      alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.finished"),
+    ),
+  );
+  p("empty", title, () => outcome("CircleCheck", "Покупать нечего|Nothing to buy", "", "", alt("Вернуться к списку|Back to the list", "STO.buy.empty")));
+  p("loading", title, () => j("loading"));
+  p("error", title, () => retry("Проверьте подключение.|Check your connection.", "STO.shop"));
 });
 
 // The last resort: a purchase without a receipt, package after package before the camera.
@@ -590,7 +1009,7 @@ groupOf(27, "STO.scan", "STO.overview", (p) => {
   const unknown = () =>
     h("storage.scanned", t("Незнакомый штрихкод|Unknown bar code"), "4870000000029", "", { fill: t("Заполнить|Fill in"), next: "STO.scan.unknown", words: WORDS() });
   const found = (rows, count, more = "") =>
-    panel(heading("Отсканировано|Scanned"), ...rows, more ? hint(more) : "", count ? go("Добавить в хранилище: " + count + "|Add to storage: " + count, "STO.scan.added") : inert("Добавить в хранилище: 0|Add to storage: 0"));
+    panel(heading("Отсканировано|Scanned"), ...rows, more ? hint(more) : "", count ? go("Добавить на склад: " + count + "|Add to storage: " + count, "STO.scan.added") : inert("Добавить на склад: 0|Add to storage: 0"));
   const LEFT = "1 незнакомый товар останется в списке, пока вы его не заполните.|1 unknown thing stays in the list until you fill it in.";
   p("", title, () => camera());
   p("denied", title, () =>
@@ -639,7 +1058,7 @@ groupOf(27, "STO.scan", "STO.overview", (p) => {
       hint("4870000000029"),
       choices(
         [
-          ["Есть в хранилище|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.scan.known"],
+          ["Есть на складе|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.scan.known"],
           ["Новый товар|A new thing", "Заведу его и узнаю в следующий раз|I’ll start keeping it and know it next time", "STO.scan.fill"],
         ],
         known ? 0 : 1,
@@ -702,8 +1121,8 @@ groupOf(27, "STO.receipts", "STO.overview", (p) => {
   const sorted = (name, to = "STO.receipts.reopen") =>
     panel(
       heading(name),
-      stoRow("Check", "Хлеб пшеничный|Wheat bread", "В хранилище: Хлеб|In the storage: Bread", "× 1", to),
-      stoRow("Check", "Филе куриное охл., кг|Chilled chicken fillet, kg", "В хранилище: Куриное филе|In the storage: Chicken fillet", "× 0,82|× 0.82", to),
+      stoRow("Check", "Хлеб пшеничный|Wheat bread", "На складе: Хлеб|In the storage: Bread", "× 1", to),
+      stoRow("Check", "Филе куриное охл., кг|Chilled chicken fillet, kg", "На складе: Куриное филе|In the storage: Chicken fillet", "× 0,82|× 0.82", to),
       stoRow("CircleSlash", "Доставка|Delivery", "Не добавлено|Not added", "× 1", to),
     );
   const done = () =>
@@ -716,7 +1135,7 @@ groupOf(27, "STO.receipts", "STO.overview", (p) => {
   p("", title, () => open(false) + old());
   p("ready", title, () => open(true) + old());
   p("failed", title, () => open(true, bad("Не сохранилось. Проверьте подключение и нажмите ещё раз.|It was not saved. Check your connection and try again.")) + old());
-  p("saved", title, () => toast("Покупки добавлены в хранилище|The purchases are in the storage") + done() + sorted("Зелёная лавка · сегодня|Green Shop · today") + old());
+  p("saved", title, () => toast("Покупки добавлены на склад|The purchases are in the storage") + done() + sorted("Зелёная лавка · сегодня|Green Shop · today") + old());
   p("done", title, () => done() + old());
   p("empty", title, () =>
     outcome(
@@ -745,7 +1164,7 @@ groupOf(27, "STO.receipts", "STO.overview", (p) => {
       name,
       choices(
         [
-          ["Есть в хранилище|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.receipts.known"],
+          ["Есть на складе|In the storage", "Прибавится к товару, который вы уже ведёте|It adds to a thing you keep already", "STO.receipts.known"],
           ["Новый товар|A new thing", "Заведу его и буду следить за остатком|I’ll start keeping count of it", "STO.receipts.new"],
           ["Не добавлять|Do not add", "Пакет, доставка или то, за чем не нужно следить|A bag, a delivery or anything not worth keeping track of", "STO.receipts.skip"],
         ],

@@ -409,6 +409,14 @@ const tabs = [
     "D56Light",
     "D56Dark",
   ],
+  [
+    "Ещё есть дома?",
+    "H1.storageCheck · Ещё есть дома?",
+    13,
+    "M57",
+    "D57Light",
+    "D57Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

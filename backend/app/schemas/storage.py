@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.models.storage import (
     CATEGORY_NAME_MAX_LENGTH,
+    ORDER_NOTE_MAX_LENGTH,
+    ORDER_URL_MAX_LENGTH,
     RECIPE_NAME_MAX_LENGTH,
     RECIPE_TEXT_MAX_LENGTH,
     STOCK_NAME_MAX_LENGTH,
@@ -27,6 +29,7 @@ from app.services.storage.assistant_recipes import (
     MAX_PORTIONS,
     MAX_RECIPES,
 )
+from app.services.storage.orders import OrderState
 from app.services.storage.shopping import ShoppingReason
 
 ItemName = Annotated[
@@ -40,6 +43,12 @@ RecipeName = Annotated[
 ]
 RecipeText = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=RECIPE_TEXT_MAX_LENGTH)
+]
+OrderUrl = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, max_length=ORDER_URL_MAX_LENGTH, pattern=r"^https?://[^\s]+$"
+    ),
 ]
 Amount = Annotated[int, Field(ge=0, le=MAX_AMOUNT)]
 PositiveAmount = Annotated[int, Field(gt=0, le=MAX_AMOUNT)]
@@ -88,6 +97,21 @@ class StockPackages(BaseModel):
     size: int
 
 
+class StockOnOrder(BaseModel):
+    """An open order of an item."""
+
+    id: uuid.UUID
+    state: OrderState
+
+
+class StockHabit(BaseModel):
+    """So much is bought every so many days."""
+
+    amount: int | None = Field(description="Null: the item has a level.")
+    days: int
+    last_on: Date = Field(description="When it was bought last.")
+
+
 class StockItemResponse(BaseModel):
     id: uuid.UUID
     name: str
@@ -95,7 +119,14 @@ class StockItemResponse(BaseModel):
     unit: StockUnit | None = Field(description="Null: it has a level instead of an amount.")
     amount: int | None
     level: StockLevel | None = Field(description="Null: nobody has said yet.")
-    minimum: int | None = Field(description="Below it the item goes to the shopping list.")
+    enough: int | None = Field(description="As much as the household wants to have at home.")
+    minimum: int | None = Field(description="Set only by a member. Null: when nothing is left.")
+    buy_at: int | None = Field(
+        description="With so much left the item goes to the shopping list. Null: it is not "
+        "offered, or has a level."
+    )
+    habit: StockHabit | None = Field(description="How it is usually bought, when that is alike.")
+    ask: bool = Field(description="Ask whether there is some when it is not bought as usual.")
     pack: int | None = Field(description="The usual package.")
     shelf_days: int | None = Field(description="How long it stays good; null: does not spoil.")
     packages: StockPackages | None = Field(
@@ -104,11 +135,24 @@ class StockItemResponse(BaseModel):
     at_home: bool
     low: bool = Field(description="On the shopping list by itself.")
     expires_on: Date | None = Field(description="The first part of it is good until this day.")
-    days_left: int | None = Field(description="How long it lasts at the usual speed.")
+    days_left: int | None = Field(description="How long it lasts if it is used as usual.")
     doubtful: bool = Field(
-        description="By the usual speed it has probably run out: worth asking the member."
+        description="It was not bought for longer than usual and nobody has said a word: worth "
+        "asking whether there is still some."
     )
-    offered_minimum: int | None = Field(description="A minimum by the history of purchases.")
+    photo_url: str | None = Field(description="Relative to the site; opens for the household only.")
+    by_order: bool = Field(description="Ordered somewhere: it runs out into the orders.")
+    order_url: str | None = Field(description="Where it is usually ordered.")
+    order: StockOnOrder | None = Field(description="An order that has not come yet.")
+    offered_minimum: int | None = Field(
+        default=None, deprecated=True, description="Always null: see `suggest_stock_minimum`."
+    )
+
+
+class StockMinimum(BaseModel):
+    """To start with. Zero: when nothing is left."""
+
+    amount: int
 
 
 class StockItemPage(PageInfo):
@@ -143,9 +187,15 @@ class StockItemCreate(Strict):
     name: ItemName
     unit: StockUnit | None = StockUnit.PIECE
     category_id: uuid.UUID | None = None
-    minimum: Amount | None = Field(default=None, description="Zero: do not offer one.")
+    minimum: Amount | None = Field(
+        default=None,
+        description="Null: when nothing is left. Zero: the same; never, without enough.",
+    )
+    enough: Amount | None = None
     pack: PositiveAmount | None = None
     shelf_days: ShelfDays | None = None
+    by_order: bool = False
+    order_url: OrderUrl | None = None
     # What is there now.
     amount: Amount | None = None
     level: StockLevel | None = None
@@ -158,9 +208,16 @@ class StockItemUpdate(Strict):
     name: ItemName | None = None
     unit: StockUnit | None = None
     category_id: uuid.UUID | None = None
-    minimum: Amount | None = Field(default=None, description="Zero: do not offer one.")
+    minimum: Amount | None = Field(
+        default=None,
+        description="Null: when nothing is left. Zero: the same; never, without enough.",
+    )
+    enough: Amount | None = None
     pack: PositiveAmount | None = None
     shelf_days: ShelfDays | None = None
+    by_order: bool | None = None
+    order_url: OrderUrl | None = None
+    ask: bool | None = None
 
 
 class StockChangeKind(StrEnum):
@@ -180,6 +237,19 @@ class StockChange(Strict):
     pack: PositiveAmount | None = Field(
         default=None, description="The size of one package of what has come; the item keeps it."
     )
+
+
+class StockCheckAnswer(StrEnum):
+    # Nobody knows how much: ask again later.
+    THERE_IS = "there_is"
+    # Nothing is left: it goes to the shopping list or to the orders.
+    RUN_OUT = "run_out"
+    # Do not ask about it any more.
+    NOT_NEEDED = "not_needed"
+
+
+class StockCheck(Strict):
+    answer: StockCheckAnswer
 
 
 class StockMovementUpdate(Strict):
@@ -320,6 +390,10 @@ class ShoppingLineResponse(BaseModel):
     meal: str | None = Field(description="The first dish that needs it.")
     need_by: Date | None
     checked: bool
+    left: int | None = Field(description="What is there: null for a level and for plain words.")
+    enough: int | None = Field(description="As much as the household wants to have.")
+    photo_url: str | None
+    order_url: str | None = Field(description="Where it is usually ordered.")
 
 
 class ShoppingList(BaseModel):
@@ -364,6 +438,77 @@ class ShoppingMark(Strict):
 
 class ShoppingFinished(BaseModel):
     added: int
+
+
+# ---- Orders ----
+
+OrderNote = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=ORDER_NOTE_MAX_LENGTH)
+]
+
+
+class StorageOrderItem(BaseModel):
+    """The item an order is about."""
+
+    id: uuid.UUID
+    name: str
+    unit: StockUnit | None
+    pack: int | None
+    photo_url: str | None
+
+
+class StorageOrderResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    item: StorageOrderItem | None = Field(description="Null: not about anything in the storage.")
+    amount: int | None = Field(description="How much is ordered, in `unit`.")
+    unit: StockUnit | None
+    pack: int | None = Field(description="How much is in one.")
+    url: str | None = Field(description="Where to order it.")
+    note: str | None
+    state: OrderState
+    received_on: Date | None = Field(description="By the member's calendar.")
+
+
+class StorageOrderPage(PageInfo):
+    today: Date
+    items: list[StorageOrderResponse]
+
+
+class StorageOrderCreate(Strict):
+    """Without `item_id` the name of a known item finds it."""
+
+    name: ItemName
+    item_id: uuid.UUID | None = None
+    amount: PositiveAmount | None = None
+    unit: StockUnit | None = None
+    pack: PositiveAmount | None = None
+    url: OrderUrl | None = None
+    note: OrderNote | None = None
+    state: OrderState = OrderState.TO_ORDER
+
+
+class StorageOrderUpdate(Strict):
+    """Only what is sent changes."""
+
+    name: ItemName | None = None
+    item_id: uuid.UUID | None = None
+    amount: PositiveAmount | None = None
+    unit: StockUnit | None = None
+    pack: PositiveAmount | None = None
+    url: OrderUrl | None = None
+    note: OrderNote | None = None
+    state: OrderState | None = None
+
+
+class StorageOrderReceive(Strict):
+    """What has come: so much of an item, or nothing for the storage."""
+
+    item_id: uuid.UUID | None = None
+    amount: PositiveAmount | None = Field(
+        default=None, description="Needed for an item that has a unit."
+    )
+    pack: PositiveAmount | None = None
 
 
 # ---- Recipes and the menu ----
@@ -535,9 +680,11 @@ class StorageOverview(BaseModel):
     low: list[StockItemResponse]
     doubtful: list[StockItemResponse] = Field(description="At most three questions at a time.")
     offers: list[StockItemResponse] = Field(
-        description="By the history a minimum would help: the member confirms or declines it."
+        default=[], deprecated=True, description="Always empty: a minimum is set by a member."
     )
     to_buy: int
+    to_order: int = Field(description="What runs out and is ordered, and the orders to make.")
+    to_pick_up: int = Field(description="Orders that wait to be picked up.")
     receipts: int = Field(description="The member's receipts with open rows.")
     receipt_rows: int
     members: int
