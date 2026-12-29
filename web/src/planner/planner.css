@@ -86,14 +86,17 @@
   border-radius: var(--shape-element);
 }
 
-/* The hours of a day, from top to bottom. */
+/* The hours of a day, from top to bottom. Every line is a grid of its own, so none can
+   push another out of its columns. */
 .plan-line {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 6px 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
 }
 .plan-line > li {
-  display: contents;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
 }
 .plan-line time {
   padding-top: 13px;
@@ -128,7 +131,6 @@
 }
 .plan-line > .plan-now {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
   gap: 10px;
   color: var(--error);
@@ -216,7 +218,6 @@
 .plan-month a[aria-current='date'] {
   box-shadow: inset 0 0 0 2px var(--on-tone-container);
 }
-.plan-month a[aria-pressed='true'],
 .plan-month a[data-chosen] {
   background: var(--tone);
   color: var(--on-tone);

@@ -26,9 +26,7 @@ export function Timeline({
   const now = plan.now ? minutesOf(plan.now) : null
   const next = now === null ? -1 : entries.findIndex(({ at }) => at > now)
   const line = (
-    <li>
-      <span className="plan-now">{t('timeline.now', { time: plan.now })}</span>
-    </li>
+    <li className="plan-now">{t('timeline.now', { time: plan.now })}</li>
   )
   if (entries.length === 0) {
     return (

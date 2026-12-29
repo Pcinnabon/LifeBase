@@ -44,7 +44,7 @@ export function SomedayPage() {
       ) : (
         <Block>
           <p className="text-sm/5 text-muted-foreground">{t('someday.text')}</p>
-          <div className="grid gap-1.5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
             {items.map((item) => (
               <ItemCard
                 key={item.id}

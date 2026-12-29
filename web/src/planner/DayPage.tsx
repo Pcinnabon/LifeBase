@@ -112,7 +112,7 @@ function Day({ plan, after }: { plan: PlanDayResponse; after: ReactNode }) {
   )
   return (
     <div className="split">
-      <div className="grid gap-3 md:gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-6">
         <div className="lg:hidden">
           <WeekStrip plan={plan} />
         </div>
@@ -143,7 +143,7 @@ function Day({ plan, after }: { plan: PlanDayResponse; after: ReactNode }) {
           renderItem={card}
         />
       </div>
-      <div className="grid gap-3 md:gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:gap-6">
         <div className="max-lg:hidden">
           <WeekStrip plan={plan} />
         </div>
@@ -154,7 +154,9 @@ function Day({ plan, after }: { plan: PlanDayResponse; after: ReactNode }) {
           : null}
         {plan.untimed.length > 0 ? (
           <Block title={t('day.untimed')}>
-            <div className="grid gap-1.5">{plan.untimed.map(card)}</div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
+              {plan.untimed.map(card)}
+            </div>
             {online && waiting.length > 0 && plan.day >= plan.today ? (
               <Button
                 variant="secondary"
@@ -169,7 +171,7 @@ function Day({ plan, after }: { plan: PlanDayResponse; after: ReactNode }) {
         ) : null}
         {plan.handed.length > 0 ? (
           <Block title={t('day.handed')}>
-            <div className="grid gap-1.5">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
               {plan.handed.map((item) => (
                 <ItemCard
                   key={item.id}

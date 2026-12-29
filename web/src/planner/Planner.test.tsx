@@ -90,6 +90,11 @@ describe('the day', () => {
       '20:00DinnerStorage · 45 min',
       '20:452 h 15 min free',
     ])
+    // An hour and what stands at it; only the line of now has no columns.
+    expect(lines.map((line) => line.childElementCount)).toEqual([
+      2, 2, 0, 2, 2, 2,
+    ])
+    expect(lines[2]).toHaveClass('plan-now')
     expect(screen.getAllByText('1 of 3 done')[0]).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Without an hour' }),
