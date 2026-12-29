@@ -37,6 +37,9 @@
     SprayCan: svg(
       '<path d="m12 19 8-3"/><path d="M14 6h-2"/><path d="M18 8.172V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.172"/><path d="m20 11-8 3"/><path d="M20 20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3z"/><path d="M4 10h.01"/><path d="M4 2h.01"/><path d="M4 6h.01"/><path d="M8 4h.01"/><path d="M8 8h.01"/>',
     ),
+    PackageSearch: svg(
+      '<path d="M12 22V12"/><path d="M20.27 18.27 22 20"/><path d="M21 10.498V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l.98-.559"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 8.997 5.148"/><circle cx="18.5" cy="16.5" r="2.5"/>',
+    ),
     Bath: svg(
       '<path d="M10 4 8 6"/><path d="M17 19v2"/><path d="M2 12h20"/><path d="M7 19v2"/><path d="M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
     ),
@@ -113,20 +116,25 @@
       art.ChevronRight +
       "</button>",
   );
+  // Not bought for longer than usual. In the card of the thing its name stands above already.
   add(
     "storage.question",
-    "Вопрос о товаре с ответами в строке",
-    (name = "Хлеб", detail = "За 3 дня обычно уходит 1 шт", answers = [["Задать"]]) =>
-      '<div class="st-line storage"><span>' +
-      name +
+    "Вопрос, осталось ли, с тремя ответами",
+    (
+      name = "Овсяные хлопья",
+      detail = "Обычно 800 г раз в месяц, последний раз 40 дней назад. Ещё есть?",
+      answers = [["Есть"], ["Закончилось"], ["Больше не нужно"]],
+    ) =>
+      '<div class="st-question storage"><p>' +
+      (name ? "<b>" + name + "</b>" : "") +
       small(detail) +
-      "</span>" +
+      "</p><div>" +
       answers
-        .map(([label, next], i) =>
-          DS.button("answer" + i, label, "soft").replace("<button", "<button" + to(next)),
+        .map(([label, next = ""], i) =>
+          DS.button("answer" + i, label, i < 2 ? "soft" : "ghost").replace("<button", "<button" + to(next)),
         )
         .join("") +
-      "</div>",
+      "</div></div>",
   );
   // A photo a member has taken; the board draws a stand-in.
   const photo = (glyph, next = "", label = "") =>

@@ -463,15 +463,36 @@ if (order) {
         h("reminder.row", "expenses", r("Загрузить выписку", "Upload a statement"), r("Последняя загружена 2 мая", "The last one was uploaded on May 2"), "FileUp", act, "journey.html#EXP.upload", menuOf) +
         h("reminder.row", "expenses", r("Добавить новые чеки", "Add new receipts"), r("Последний добавлен 7 дней назад", "The last one was added 7 days ago"), "Camera", act, "journey.html#EXP.add", menuOf);
       break;
-    // Home and kitchen reminds of what spoils, of purchases to sort out and of the shop.
+    // Home and kitchen reminds of what spoils, of purchases to sort out, of the shop and of what
+    // was not bought for longer than usual: that one is answered right here.
     case 52:
+    case 57: {
+      const oats = r("Овсяные хлопья", "Oat flakes");
       hero = plan();
       cards =
         title(r("Напоминания", "Reminders")) +
         h("reminder.row", "storage", r("Куриное филе", "Chicken fillet"), r("Годен до: 15 июня", "Good until June 15"), "Timer", act, "journey.html#STO.menu", menuOf) +
         h("reminder.row", "storage", r("Разобрать покупки", "Say what you bought"), r("6 покупок из чеков", "6 purchases of receipts"), "ReceiptText", act, "journey.html#STO.receipts", menuOf) +
-        h("reminder.row", "storage", r("Пора в магазин", "Time to go shopping"), r("3 товара заканчиваются", "3 products are running out"), "Cart", act, "journey.html#STO.buy", menuOf);
+        h("reminder.row", "storage", r("Пора в магазин", "Time to go shopping"), r("3 товара заканчиваются", "3 products are running out"), "Cart", act, "journey.html#STO.buy", menuOf) +
+        h("reminder.row", "storage", oats, r("Давно не покупали. Ещё есть?", "Not bought for a while. Any left?"), "PackageSearch", act, "today.html#H1.storageCheck", menuOf);
+      if (s === 57)
+        dialog = h(
+          "sheet",
+          r("Ещё есть дома?", "Is there any left at home?"),
+          h(
+            "storage.question",
+            oats,
+            r("Обычно 800 г раз в месяц, последний раз 40 дней назад. Ещё есть?", "Usually 800 g once a month, last time 40 days ago. Is there any left?"),
+            [
+              [r("Есть", "Yes")],
+              [r("Закончилось", "Run out")],
+              [r("Больше не нужно", "Not needed any more")],
+            ],
+          ),
+          r("Закрыть", "Close"),
+        ).replace('class="app-sheet"', 'class="app-sheet storage"');
       break;
+    }
     // Somebody wants to be friends: one person is answered right here, several on the page of
     // friends. Without other tasks the request stands alone.
     case 53:

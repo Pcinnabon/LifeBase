@@ -468,6 +468,7 @@ groupOf(27, "STO.reminders", "STO.settings", (p) => {
       h("reminder.group", t("По событию|After an event"), t("Приходит, пока есть повод, и уходит само.|It comes while there is a reason and leaves by itself.")),
       setting("ReceiptText", "Покупки из чеков|Purchases of receipts", "Пока есть неразобранные покупки|While there are purchases to sort out", on, "STO.reminders.receipts"),
       setting("Cart", "Заканчивается|Running out", "Пока что-то заканчивается|While something is running out", true, "STO.reminders.low", "Низкая важность|Low importance"),
+      setting("PackageSearch", "Проверить, осталось ли|Check what is left", "Когда давно не покупали|When it was not bought for a while", on, "STO.reminders.check", "Низкая важность|Low importance"),
     );
   const form = (name, ...content) =>
     sheet("STO.reminders", name, ...content, ghost("Закрыть|Close", "STO.reminders"));
@@ -493,6 +494,13 @@ groupOf(27, "STO.reminders", "STO.settings", (p) => {
     form(
       "Заканчивается|Running out",
       note("Приходит, пока чего-то осталось столько, сколько пора докупать. Пополните запас, и напоминание уйдёт само.|It comes while there is something it is time to buy again. Buy more, and it leaves by itself."),
+      importance(0),
+    ),
+  );
+  p("check", title, () =>
+    form(
+      "Проверить, осталось ли|Check what is left",
+      note("Приходит, когда обычное время между покупками прошло, а нового на складе нет. Ответьте, и напоминание уйдёт само.|It comes when the usual time between purchases has passed and nothing new is in the storage. Answer, and it leaves by itself."),
       importance(0),
     ),
   );

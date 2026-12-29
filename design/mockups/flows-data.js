@@ -926,6 +926,9 @@ flow(
   "Посмотреть, что требует внимания",
   "STO.overview STO.menu",
   "STO.overview|Ничего не требуется|STO.overview.calm",
+  "STO.overview|Ещё есть|STO.overview.later",
+  "STO.overview|Закончилось|STO.overview.gone STO.buy",
+  "STO.overview|Больше не нужно|STO.overview.never",
 );
 flow(
   "storage-stock",
@@ -942,6 +945,10 @@ flow(
   "STO.item|На глаз|STO.item.level",
   "STO.item|Отменить запись|STO.item.undo",
   "STO.item|В список покупок|STO.item.listed",
+  "STO.item|Закончилось|STO.item.gone STO.buy",
+  "STO.item|Закончилось, берут на заказ|STO.item.goneOrder STO.orders",
+  "STO.item|Закончилось, покупать не нужно|STO.item.goneOnly STO.stock.gone",
+  "STO.stock|Давно не покупали|STO.item.question",
 );
 flow(
   "storage-photo",
@@ -954,8 +961,9 @@ flow(
   "storage-enough",
   "Задать, сколько достаточно",
   "STO.stock STO.item STO.minimum STO.buy",
-  "STO.minimum|Покупок уже три|STO.minimum.speed",
   "STO.minimum|Своё число|STO.minimum.own",
+  "STO.minimum|Минимум слишком большой|STO.minimum.over",
+  "STO.minimum|Берут на заказ|STO.minimum.order",
 );
 flow(
   "storage-edit",
@@ -1097,6 +1105,7 @@ flow(
   "H1.storage STO.menu STO.recipes",
   "H1.storage|Разобрать покупки|STO.receipts",
   "H1.storage|Список покупок|STO.buy",
+  "H1.storage|Проверить, осталось ли|H1.storageCheck STO.reminders.check",
   "H1.storage|Настроить|STO.reminders STO.reminders.expiry",
   "STO.reminders|О чеках|STO.reminders.receipts",
   "STO.reminders|О том, что заканчивается|STO.reminders.low",
