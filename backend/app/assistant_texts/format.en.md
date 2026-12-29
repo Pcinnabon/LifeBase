@@ -18,7 +18,7 @@ An example with the different features of the format:
               "name": "Warm-up",
               "required": false,
               "exercises": [
-                { "name": "Shoulder circles", "hint": "Forward, then back", "sets": [{ "duration_seconds": 60 }] }
+                { "name": "Shoulder circles", "hint": "Forward, then back", "description": "Stand tall with your arms down. Draw big slow circles with your shoulders and keep your neck relaxed.", "sets": [{ "duration_seconds": 60 }] }
               ]
             },
             {
@@ -38,13 +38,16 @@ An example with the different features of the format:
                 },
                 {
                   "name": "Dumbbell row",
-                  "hint": "Keep the elbow close",
+                  "hint": "Pull the dumbbell to the hip, elbow close",
+                  "description": "Put one hand and one knee on the bench, back straight. Pull the dumbbell up along the body and lower it slowly.",
                   "per_side": true,
                   "rest_seconds": 90,
                   "sets": [{ "count": 3, "reps": 8, "reps_max": 12, "weight_kg": 10 }]
                 },
                 {
                   "name": "Push-ups",
+                  "hint": "Body straight, chest to the floor",
+                  "description": "Hands a little wider than the shoulders, stomach tight. If it is too hard, do them from your knees.",
                   "rest_seconds": 60,
                   "sets": [{ "count": 2, "to_failure": true }]
                 }
@@ -81,9 +84,10 @@ Rules:
 - `weight_kg` is the weight in kilograms, more than zero. For a pair of dumbbells, write the weight of one. If there is no weight, for example in ordinary squats, leave the field out.
 - `per_side: true` means that the reps or the time are for each side.
 - `rest_seconds` is the rest after a set, up to 1800. If no rest is needed, leave the field out.
-- `hint` is the main thing to remember during a set. It is visible right in the list of exercises.
-- `description` of an exercise says how to do it and what to watch, in 1–3 sentences. It opens on a tap. Don't repeat the `hint` in it. Write it for every exercise, stretches included, except the obvious ones such as walking.
+- Every exercise has two descriptions, a short one and a full one. Write both for each, warm-up, stretches and walking included.
+- `hint` is the short one: in a few words, what to do or the main thing to remember during a set. It is always visible under the name in the list of exercises. Don't use it only to say "on each side": the app shows that itself when `per_side` is `true`.
+- `description` of an exercise is the full one: how to do it and what to watch, in 1–3 sentences. It opens on a tap. Don't repeat the `hint` in it.
 - If I ask for a short version for busy days, add a second variant with the field `"short": true`. I'll choose it myself.
 - Don't add fields that aren't here.
 
-Before you send it, check: the JSON is closed to the end, the fields are within the limits, every exercise can be done with my equipment, the time fits into my minutes.
+Before you send it, check: the JSON is closed to the end, the fields are within the limits, every exercise has a `hint` and a `description`, every exercise can be done with my equipment, the time fits into my minutes.

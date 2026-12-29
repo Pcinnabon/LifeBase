@@ -15,6 +15,9 @@ Rules:
 Files:
 - `watchlist.json`: demo people, watchlists, entries (well-known films with their public TMDB IDs), labels and ratings.
 - `planner/demo.json`: a plan of a few days: errands, shopping and dinner, a person who agreed to take items, one offer.
+- `expenses/statement-freedom.json`: a made-up card statement of Freedom Bank; `make_statement.py` draws it as `statement-freedom.pdf` (needs `reportlab`, not a dependency of the project). Its `transfers` are more rows for the tests only, not in the PDF. `receipt-wofd.json`: a made-up fiscal receipt of one of its purchases.
+- `expenses/demo.json`: made-up months of spending for the section Expenses.
+- `storage/demo.json`: a made-up home for the section Storage: food, recipes, a menu.
 
 Load into the local database (from the repository root, after applying migrations; demo people cannot sign in, so `--member` adds your own local account to the demo watchlists):
 
@@ -22,10 +25,22 @@ Load into the local database (from the repository root, after applying migration
 .\.venv\Scripts\python.exe scripts\load_demo.py --member you@example.test
 ```
 
-The plan of the day, for a member who signed in once:
+The script refuses to run with `APP_ENV=production` and refuses to load the data twice. Months of spending go into your own local account (sign in once first):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\load_demo_expenses.py you@example.test
+```
+
+A home goes into the same account; after the months of spending, the receipts of the last week wait for an answer there:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\load_demo_storage.py you@example.test
+```
+
+A plan of the day goes there too:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\load_demo_planner.py you@example.test
 ```
 
-Each script refuses to run with `APP_ENV=production` and refuses to load the data twice. Workout demo logs come with the later steps of the workouts stage.
+Workout demo logs come with the later steps of the workouts stage.

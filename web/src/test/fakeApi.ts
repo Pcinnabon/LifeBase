@@ -48,7 +48,9 @@ export interface ApiCall {
 }
 
 /** Answers a request another fake backend handles, or undefined to pass it on. */
-export type FakeRoutes = (call: ApiCall) => Response | undefined
+export type FakeRoutes = (
+  call: ApiCall,
+) => Response | Promise<Response> | undefined
 
 /**
  * Replaces fetch with a tiny in-memory backend for the profile endpoints, plus any
@@ -64,7 +66,7 @@ export function fakeApi(
 ): ApiCall[] {
   const calls: ApiCall[] = []
   let current = user
-  // Today is the plan of the day: an empty one unless a test brings its own.
+  // An empty plan of the day unless a test brings its own.
   const plans = fakePlans(demoPlan())
   vi.stubGlobal(
     'fetch',
@@ -190,6 +192,20 @@ export function fakeApi(
           }
         }
         return answer
+      }
+      // Nothing to be reminded of, unless a test says otherwise (fakeReminders.ts).
+      if (path.startsWith('/api/v1/reminders') && method === 'GET') {
+        return json(200, {
+          today: '2026-03-04',
+          items: [],
+          total: 0,
+          limit: 50,
+          offset: 0,
+        })
+      }
+      // Nobody yet, unless a test says otherwise (fakeFriends.ts).
+      if (path === '/api/v1/friends' && method === 'GET') {
+        return json(200, { friends: [], received: [], sent: [], known: [] })
       }
       return (
         plans({ method, path, body }) ??

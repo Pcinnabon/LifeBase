@@ -100,3 +100,18 @@ it('opens setup on the first visit to workouts', async () => {
     }),
   ).toBeVisible()
 })
+
+it('marks a section on trial, enabled or not', async () => {
+  fakeApi(demoUser({ enabled_sections: [] }))
+  renderRoute('/sections')
+  const { title } = resources.en.translation.sections.expenses
+  const row = (await screen.findByText(title)).closest('[data-section]')
+  expect(row).toHaveTextContent(`${title}${resources.en.translation.nav.trial}`)
+  expect(screen.getAllByText(resources.en.translation.nav.trial)).toHaveLength(
+    SECTIONS.filter(({ trial }) => trial).length,
+  )
+  // The button names the section alone.
+  expect(
+    screen.getByRole('button', { name: `Enable: ${title}` }),
+  ).toBeInTheDocument()
+})

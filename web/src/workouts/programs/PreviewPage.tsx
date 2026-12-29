@@ -8,12 +8,12 @@ import {
   type ProgramDocument,
 } from '@/api/generated'
 import { Block, Row } from '@/components/Block'
+import { CopyButton } from '@/components/CopyButton'
 import { Lead } from '@/components/Lead'
 import { Summary } from '@/components/Summary'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom, openerOf } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import {
@@ -26,7 +26,6 @@ import {
 import { useRefreshWorkouts } from '../cache'
 import { draftOf } from '../editor/draft'
 import { scheduleText } from '../format'
-import { CopyButton } from './CopyButton'
 import { handoverOf, type Handover } from './handover'
 import { mistakesRequest, mistakeText } from './mistakes'
 import { NewScheduleSheet } from './NewScheduleSheet'
@@ -39,13 +38,12 @@ const SHOWN_MISTAKES = 8
 /** A program before it is used: a sample, a file or an assistant's answer. */
 export function PreviewPage() {
   const { t } = useTranslation('workouts')
-  const close = useCloseTarget()
   const location = useLocation()
   const { document: ready, check, programId } = handoverOf(location.state)
   const document = ready ?? check?.document
   const back = openerOf(location, PROGRAMS)
   const title = t(programId ? 'document.newVersion' : 'document.preview')
-  const frame = { title, section: 'workouts', back, close } as const
+  const frame = { title, section: 'workouts', back } as const
   if (check?.problem === 'invalid') {
     return (
       <Page {...frame}>

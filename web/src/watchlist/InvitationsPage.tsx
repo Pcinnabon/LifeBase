@@ -23,7 +23,6 @@ import { Skeleton } from '@/components/Skeleton'
 import { showToast } from '@/components/toastStore'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { Page } from '@/layout/Page'
 import {
   normalizeUsername,
@@ -60,7 +59,6 @@ function hasCode(error: unknown, code: ErrorCode): boolean {
 
 function Invitations({ watchlist }: { watchlist: WatchlistResponse }) {
   const { t: s } = useTranslation('watchlist')
-  const close = useCloseTarget()
   const online = useOnline()
   const people = useListPeopleToInvite(watchlist.id, PEOPLE_TO_INVITE)
   const items = people.data?.items ?? []
@@ -69,7 +67,6 @@ function Invitations({ watchlist }: { watchlist: WatchlistResponse }) {
       title={s('invite.title')}
       section="watchlist"
       back={settingsAddress(watchlist.id)}
-      close={close}
     >
       {people.data || people.isError ? (
         <Known

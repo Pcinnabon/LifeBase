@@ -29,7 +29,8 @@ Start the local production setup (`docker compose --env-file .env.docker up --bu
 - `https://localhost/`, `/sw.js`, `/manifest.webmanifest`: `Cache-Control: no-cache`;
 - `/manifest.webmanifest`: `Content-Type: application/manifest+json`;
 - `/assets/<file>`: `Cache-Control: public, max-age=31536000, immutable`;
-- `Content-Security-Policy` has `worker-src 'self'` and `manifest-src 'self'`.
+- `Content-Security-Policy` has `worker-src 'self'` and `manifest-src 'self'`;
+- `Permissions-Policy` has `camera=(self)` and nothing else open.
 
 Open `https://localhost` in the built-in browser and sign in with `scripts/dev_sign_in.py` (the local test account). Check with `javascript_tool`:
 - after one reload `navigator.serviceWorker.controller` is set;

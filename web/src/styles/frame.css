@@ -99,6 +99,34 @@
   }
 }
 
+/* Two parts of one section, in the place of the title. */
+.page-bar-parts {
+  display: flex;
+  margin-right: auto;
+  border-radius: var(--shape-element);
+  background: var(--bar-field);
+}
+.page-bar-parts a {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--shape-element);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.page-bar-parts [aria-current] {
+  background: var(--bar-ink);
+  color: var(--bar);
+}
+.page-bar-row:has(.page-bar-parts) .page-bar-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 /* A search in the bar. With data-cover it is what the page is about and takes the place
    of the title on a phone; a screen reader still hears the title. */
 .page-bar-search {
@@ -209,12 +237,6 @@
   outline: none;
   transition: scale var(--duration-press) var(--motion-ease-out);
 }
-/* Over the bottom bar where the page has one. */
-@media (width < 47.5rem) {
-  [data-app]:has(.bottom-bar) .floating-action {
-    bottom: calc(88px + env(safe-area-inset-bottom));
-  }
-}
 .floating-action:active {
   scale: 1 0.95833;
 }
@@ -254,14 +276,16 @@
 .page-bar-save:disabled:not([aria-busy]) {
   opacity: 0.4;
 }
+/* No further than the padding of the bar: the button may stand at the edge of the screen. */
 @keyframes bar-save-in {
   from {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateX(8px);
   }
 }
 
 .page-bar-tabs {
+  position: relative;
   display: flex;
   gap: 16px;
   overflow-x: auto;
@@ -279,9 +303,27 @@
   font-weight: 500;
 }
 .page-bar-tabs > [aria-current='page'] {
-  box-shadow: inset 0 -3px var(--bar-ink);
   color: var(--bar-ink);
   font-weight: 700;
+}
+/* The line under the open tab slides to the next one, as in the bottom bar. useTabLine.ts
+   moves it and stretches it from 100 px. */
+.page-bar-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100px;
+  height: 3px;
+  background: var(--bar-ink);
+  transform-origin: 0 0;
+  transition:
+    translate var(--duration-base) var(--motion-ease-draw),
+    scale var(--duration-base) var(--motion-ease-draw);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-bar-tabs[data-moving] {
+    scroll-behavior: smooth;
+  }
 }
 /* Stays at the right edge while the tabs scroll under it. */
 .page-bar-pinned {
@@ -468,7 +510,15 @@
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.25rem;
+  /* A finger pushes it away (swipeAway.ts). */
+  touch-action: none;
+  user-select: none;
   animation: toast-in var(--duration-sheet) var(--motion-ease-sheet) backwards;
+}
+.toast[data-pushed] {
+  transition:
+    opacity calc(250ms * var(--motion-scale)) var(--motion-ease-out),
+    translate calc(250ms * var(--motion-scale)) var(--motion-ease-out);
 }
 .toast[data-leaving] {
   opacity: 0;
@@ -494,6 +544,62 @@
   padding-inline: 12px;
   color: var(--on-tone-container);
   font-weight: 600;
+}
+/* Pulling a page down (layout/pullGesture.ts): the circle comes out from under the top bar. */
+.pull-circle {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  display: grid;
+  visibility: hidden;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -40px 0 0 -20px;
+  border-radius: 50%;
+  background: var(--sheet);
+  box-shadow: 0 2px 14px #0000001f;
+  color: var(--on-surface-variant);
+  translate: 0 var(--pull, 0);
+}
+.pull-circle[data-state] {
+  visibility: visible;
+}
+.pull-circle[data-ready] {
+  color: var(--on-primary-container);
+}
+.pull-circle svg {
+  rotate: var(--turn, 0turn);
+}
+.pull-circle:is([data-state='busy'], [data-state='back'], [data-state='done']) {
+  transition:
+    opacity calc(250ms * var(--motion-scale)) var(--motion-ease-out),
+    scale calc(250ms * var(--motion-scale)) var(--motion-ease-out),
+    translate calc(250ms * var(--motion-scale)) var(--motion-ease-out);
+}
+.pull-circle:is([data-state='busy'], [data-state='done']) {
+  translate: 0 56px;
+}
+.pull-circle[data-state='busy'] svg {
+  animation: pull-turn 1s linear infinite;
+}
+.pull-circle[data-state='back'] {
+  translate: 0 0;
+}
+.pull-circle[data-state='done'] {
+  opacity: 0;
+  scale: 0.5;
+}
+@keyframes pull-turn {
+  to {
+    rotate: calc(var(--turn, 0turn) + 1turn);
+  }
+}
+/* In the middle of the page, not of the window: the side menu is 224 px wide. */
+@media (min-width: 47.5rem) {
+  .pull-circle {
+    left: calc(50% + 7rem);
+  }
 }
 @keyframes toast-in {
   from {

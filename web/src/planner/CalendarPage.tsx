@@ -80,7 +80,7 @@ export function CalendarPage() {
       ? sentence(monthTitle(month, language), language)
       : `${dayMonthText(first, language)} – ${dayMonthText(last, language)}`
   return (
-    <PlanPage tab="calendar" title={t('tabs.calendar')} wide day={day}>
+    <PlanPage tab="calendar" wide day={day}>
       <Block>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex min-w-60 flex-1 items-center gap-1">

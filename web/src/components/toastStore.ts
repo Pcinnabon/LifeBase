@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
 export interface ToastMessage {
@@ -5,6 +6,8 @@ export interface ToastMessage {
   text: string
   /** The section whose colour the glyph takes. */
   section?: string
+  /** Instead of the tick. */
+  icon?: LucideIcon
   /** Something did not work: another glyph, read out at once. */
   failed?: boolean
   action?: { label: string; onSelect: () => void }

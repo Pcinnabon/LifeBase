@@ -6,8 +6,11 @@ export const DISPLAY_NAME_MAX_LENGTH = 100
 /** Largest avatar upload (MAX_UPLOAD_BYTES in the backend). */
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 
-/** Picture formats the avatar upload accepts. */
-export const AVATAR_TYPES = 'image/jpeg,image/png,image/webp'
+/** Longest feedback message (TEXT_MAX_LENGTH in the backend's feedback router). */
+export const FEEDBACK_MAX_LENGTH = 4000
+
+/** Most photos of one feedback message (MAX_PHOTOS in the backend). */
+export const FEEDBACK_MAX_PHOTOS = 3
 
 /** Nickname rules (stored in lower case; USERNAME_* in the backend). */
 export const USERNAME_MAX_LENGTH = 30

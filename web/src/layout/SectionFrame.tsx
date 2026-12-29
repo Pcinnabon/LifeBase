@@ -1,6 +1,6 @@
 import { Suspense, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, useRouteError } from 'react-router'
+import { Outlet, useLocation, useRouteError } from 'react-router'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Skeleton } from '@/components/Skeleton'
 import { PagesNotLoaded } from '@/lib/loadPages'
@@ -14,7 +14,8 @@ import type { PageTone } from './PageBar'
 /** A section, or the plan, which is a part of LifeBase itself. */
 interface Frame {
   id: PageTone
-  title: Section['title'] | 'nav.today'
+  title: Section['title'] | 'nav.plan'
+  path: string
 }
 
 /** Around the pages of a section: they are one file of the build, loaded when the
@@ -31,13 +32,15 @@ export function SectionFrame({
 }) {
   const { t } = useTranslation()
   const close = useCloseTarget()
+  const { pathname } = useLocation()
   return (
     <Suspense
       fallback={
         <Page
           title={t(section.title)}
           section={section.id}
-          close={close}
+          // A page inside the section has an arrow from the start.
+          {...(pathname === section.path ? { close } : { back: section.path })}
           className={className}
         >
           {/* The code is on the device, also without a network: only the data may not be. */}

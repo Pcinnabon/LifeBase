@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hideToast } from '@/components/toastStore'
 import { demoUser, fakeApi, type FakeRoutes } from '@/test/fakeApi'
 import {
@@ -18,7 +18,16 @@ import { demoTitle } from '@/test/fakeTitles'
 import { demoWatchlist, fakeWatchlists } from '@/test/fakeWatchlists'
 import { renderRoute } from '@/test/render'
 
+// The names of days ("today", "tomorrow") go by the clock of the device.
+beforeEach(() => {
+  vi.useFakeTimers({
+    now: new Date(`${PLAN_TODAY}T12:10:00Z`),
+    toFake: ['Date'],
+  })
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   onlineManager.setOnline(true)
   for (let id = 0; id < 50; id += 1) hideToast(id)
   vi.unstubAllGlobals()
@@ -33,7 +42,7 @@ const SATURDAY = '2026-12-26'
 
 function open(
   plan: Partial<FakePlan> = {},
-  path = '/',
+  path = '/plan',
   ...others: FakeRoutes[]
 ) {
   const state = demoPlan(plan)
@@ -417,7 +426,7 @@ describe('adding and changing', () => {
     await events.click(screen.getByRole('button', { name: '1 h' }))
     await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plan'))
     expect(byTitle(state, 'Meet the train')).toMatchObject({
       kind: 'event',
       day: PLAN_TODAY,
@@ -490,7 +499,7 @@ describe('adding and changing', () => {
     await events.type(hour, '20:30')
     await events.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/plan'))
     expect(workout.start).toBe('20:30')
     const sent = calls.find(({ method }) => method === 'PATCH')?.body
     expect(sent).not.toHaveProperty('title')

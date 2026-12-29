@@ -5,8 +5,10 @@ import {
   type WatchlistResponse,
   type ListTitlesParams,
   getListTitlesQueryOptions,
+  useListWatchlists,
 } from '@/api/generated'
 import { isEpisodic } from '@/watchlist/entries/draft'
+import { WATCHLISTS_PAGE } from '@/watchlist/limits'
 
 export type Mode = 'now' | 'unrated'
 export function params(list: WatchlistResponse, mode: Mode): ListTitlesParams {
@@ -19,20 +21,12 @@ export function candidates(lists: WatchlistResponse[], mode: Mode) {
     (list) => list.title_counts[mode === 'now' ? 'now' : 'done'] > 0,
   )
 }
-export function useUnrated(lists: WatchlistResponse[]) {
-  return useQueries({
-    queries: candidates(lists, 'unrated').map((list) =>
-      getListTitlesQueryOptions({ ...params(list, 'unrated'), limit: 1 }),
-    ),
-  })
-}
 export function useWatchTiles(lists: WatchlistResponse[]) {
   const watching = useQueries({
     queries: candidates(lists, 'now').map((list) =>
       getListTitlesQueryOptions({ ...params(list, 'now'), limit: 1 }),
     ),
   })
-  const ratings = useUnrated(lists)
   // Each list returns its leading series, or the latest movie if no series is playing.
   const entries = watching
     .flatMap((q) => q.data?.items ?? [])
@@ -41,14 +35,20 @@ export function useWatchTiles(lists: WatchlistResponse[]) {
         (b.status_changed_at ?? '').localeCompare(a.status_changed_at ?? '') ||
         b.created_at.localeCompare(a.created_at),
     )
-  const queries = [...watching, ...ratings]
   return {
     entry:
       entries.find((item) => isEpisodic(item.kind, item.tmdb_type)) ??
       entries[0],
-    count: ratings.reduce((n, q) => n + (q.data?.total ?? 0), 0),
-    queries,
+    queries: watching,
   }
+}
+
+/** What to go on watching in all the member's watchlists. */
+export function useWatching(enabled = true) {
+  const query = useListWatchlists(WATCHLISTS_PAGE, { query: { enabled } })
+  const lists = enabled ? (query.data?.items ?? []) : []
+  const { entry, queries } = useWatchTiles(lists)
+  return { lists, entry, queries: enabled ? [query, ...queries] : [] }
 }
 
 /** Where the member is in a series, or what a movie is: "Movie · 2025". */

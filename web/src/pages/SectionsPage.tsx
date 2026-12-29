@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { useCurrentUser, useSaveProfile } from '@/auth/session'
 import { Block, Row, RowLink } from '@/components/Block'
+import { SectionName } from '@/components/SectionName'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,7 +31,7 @@ export function SectionsPage() {
 
   const content = (section: Section) => ({
     icon: section.icon,
-    title: <strong className="font-semibold">{t(section.title)}</strong>,
+    title: <SectionName section={section} className="font-semibold" />,
     detail: t(section.summary),
     end: null,
     className: 'min-w-0 flex-1 py-0',

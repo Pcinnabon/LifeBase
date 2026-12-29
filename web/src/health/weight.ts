@@ -59,6 +59,7 @@ export function useRefreshWeights() {
   return useRefresh([
     '/api/v1/body-weights',
     '/api/v1/stats/body-weight',
+    '/api/v1/reminders',
     '/api/v1/auth/me',
   ])
 }

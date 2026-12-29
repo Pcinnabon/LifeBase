@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Траты: три варианта экрана</title>
+<meta name="claude:search" content="Three design options for the main screen of an expense tracking section, each on a phone and on a computer, with made-up numbers. A switch at the top changes between the light and dark theme.">
+<link rel="stylesheet" href="../../web/src/styles/tokens.css">
+<link rel="stylesheet" href="frames/auth-font.css">
+<style>
+/* Three options of the section's main screen (expenses). Option A went to the website. */
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-padding-top: 72px }
+body { margin: 0; background: #d5d8de; color: #101114; font: 16px/1.5 "Golos Text", sans-serif; overflow-x: clip }
+.top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; padding: 8px 24px; background: #fff; border-bottom: 1px solid #c3c7cf }
+.top a { color: inherit; font-weight: 600; text-decoration: none; padding: 10px 0 }
+.top a:hover { text-decoration: underline }
+.top fieldset { display: flex; border: 0; padding: 0; margin: 0 0 0 auto; gap: 2px }
+.top label { position: relative; cursor: pointer }
+.top input { position: absolute; opacity: 0 }
+.top b { display: block; font-weight: 600; padding: 9px 14px; background: #e6e8ec; border-radius: 4px }
+.top :checked + b { background: #101114; color: #fff }
+.top :focus-visible + b { outline: 2px solid #44670d; outline-offset: 2px }
+main > section { padding: 34px 24px 26px; max-width: 1400px; margin: auto }
+h1, h2, .big, .bar strong { font-family: Unbounded, sans-serif; letter-spacing: -.03em; line-height: 1.2; margin: 0 }
+h1 { font-size: 28px } h2 { font-size: 22px }
+main > section > p { margin: 8px 0 0; max-width: 72ch }
+.chosen { font: 600 14px "Golos Text"; letter-spacing: 0; background: #7a35c9; color: #fff; border-radius: 4px; padding: 4px 9px; vertical-align: 3px; margin-left: 8px; display: inline-block }
+.pair { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start }
+.screen { --tone: var(--expenses); --ink: var(--on-expenses); --soft: var(--expenses-container); --deep: var(--on-expenses-container); background: var(--background); color: var(--on-background); border-radius: 6px; overflow: hidden; font-size: 16px; line-height: 1.4 }
+.bar { background: var(--tone); color: var(--ink); padding: 0 16px }
+.bar > div { display: flex; align-items: center; min-height: 64px; gap: 14px }
+.bar strong { flex: 1; font-size: 19px }
+.tabs { display: flex; gap: 22px; font-weight: 600 }
+.tabs span { padding: 10px 0 11px; opacity: .82 }
+.tabs span:first-child { opacity: 1; box-shadow: inset 0 -3px var(--ink) }
+.body { display: grid; gap: 12px; padding: 12px 0 18px }
+.wide .body { grid-template-columns: 1.15fr 1fr; padding: 24px; align-items: start }
+.wide .body > .full { grid-column: 1 / -1 }
+.col { display: grid; gap: 12px }
+.block { background: var(--surface-container); padding: 18px 16px; display: grid; gap: 12px }
+.wide .block { border-radius: 6px; padding: 20px 24px }
+.block h3 { margin: 0; font-size: 16px }
+.big { font-size: 33px; font-weight: 700 }
+.muted, small { color: var(--on-surface-variant); font-size: 14px }
+.month { display: flex; justify-content: space-between; align-items: center; font-weight: 600; color: var(--deep) }
+.ask { background: var(--soft); color: var(--deep); display: flex; gap: 14px; align-items: center; font-weight: 600 }
+.ask span { flex: 1 } .ask small { color: inherit; display: block; font-weight: 400 }
+.btn { background: var(--tone); color: var(--ink); border-radius: 4px; padding: 11px 18px; font-weight: 600; text-align: center }
+.btn.soft { background: var(--soft); color: var(--deep) }
+.btns { display: grid; gap: 8px } .wide .btns { display: flex }
+.row { display: grid; grid-template-columns: 40px 1fr auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--outline-variant) }
+.rows .row:first-child { border-top: 0 }
+.row svg, .tile svg { width: 40px; height: 40px; padding: 9px; border-radius: 4px; background: var(--soft); color: var(--deep) }
+.row b { font-weight: 500 } .row small { display: block }
+.row em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600 }
+.row em.in { color: var(--on-label-green-container) }
+.meter { grid-column: 2 / -1; height: 6px; border-radius: 3px; background: var(--surface-variant); overflow: hidden }
+.meter i { display: block; height: 100%; background: var(--tone); border-radius: 3px }
+.over .meter i { background: var(--error) } .over small { color: var(--error) }
+.days { display: flex; align-items: end; gap: 3px; height: 96px; border-bottom: 1px solid var(--outline-variant) }
+.days i { flex: 1; background: var(--tone); border-radius: 3px 3px 0 0; min-height: 2px } .days i.none { background: var(--surface-variant) }
+.axis { display: flex; justify-content: space-between }
+.day { display: flex; justify-content: space-between; font-weight: 600; padding: 4px 0 }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: 14px } .chips span { padding: 9px 12px; border-radius: 4px } .chips span:first-child { background: var(--tone); color: var(--ink) }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px } .wide .tiles { grid-template-columns: repeat(4, 1fr); padding: 0 }
+.tile { background: var(--surface-container); border-radius: 6px; padding: 14px; display: grid; gap: 6px; align-content: start } .tile b { font: 700 18px Unbounded; letter-spacing: -.03em } .tile .meter { grid-column: auto }
+@media (max-width: 960px) { .pair { grid-template-columns: minmax(0, 1fr) } .pair .screen:first-child { max-width: 372px } .wide .body { grid-template-columns: minmax(0, 1fr); padding: 14px } .wide .tiles { grid-template-columns: 1fr 1fr } main > section { padding-inline: 12px } .top { padding-inline: 12px } }
+</style>
+<body>
+<nav class="top"><a href="#A">А Обзор</a><a href="#B">Б Лента</a><a href="#C">В Плитки</a>
+<fieldset aria-label="Тема"><label><input type="radio" name="theme" value="light" checked><b>Светлая</b></label><label><input type="radio" name="theme" value="dark"><b>Тёмная</b></label></fieldset></nav>
+<main></main>
+<script>
+{
+const ICONS = {
+  food: '<path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',
+  cafe: '<path d="M4 9h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3"/>',
+  fuel: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 13h2a2 2 0 0 1 2 2v2a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
+  taxi: '<path d="M5 17h14M4 17v-4l2-6h12l2 6v4M7 17v2M17 17v2M4 12h16M9 7V4h6v3"/>',
+  home: '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>',
+  health: '<path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/>',
+  sub: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',
+  wine: '<path d="M8 3h8l1 6a5 5 0 0 1-10 0zM12 14v7M8 21h8"/>',
+  in: '<path d="M12 4v14M6 12l6 6 6-6"/>',
+};
+const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+const money = (n) => n.toLocaleString("ru-RU").replace(/\s/g, "\u00a0") + "\u00a0₸";
+// Made-up numbers.
+const CATS = [["food", "Продукты", 98400, 120000], ["cafe", "Кафе и рестораны", 61200, 50000], ["fuel", "Топливо", 34500, 40000], ["home", "Дом", 28900, 0], ["taxi", "Такси", 17300, 25000], ["wine", "Алкоголь", 12600, 15000], ["health", "Здоровье", 9800, 0], ["sub", "Подписки", 7490, 0]];
+const TOTAL = CATS.reduce((sum, c) => sum + c[2], 0);
+const OPS = [["Сегодня", 14270, [["food", "Супермаркет «Берёзка»", "Продукты, 9 товаров", -11780], ["cafe", "Coffee Point", "Кафе и рестораны", -2490]]], ["Вчера", 18900, [["fuel", "АЗС «Север»", "Топливо", -15000], ["taxi", "City Taxi", "Такси", -3900], ["in", "Зарплата", "Доход", 480000]]], ["22 декабря", 8960, [["wine", "Винный дом", "Алкоголь", -5470], ["sub", "Music Box", "Каждый месяц", -3490]]]];
+const DAYS = [6, 11, 0, 4, 9, 21, 14, 3, 0, 8, 5, 17, 25, 7, 2, 0, 12, 6, 30, 10, 4, 9, 19, 14, 0, 0, 0, 0, 0, 0, 0];
+const bar = `<div class="bar"><div><strong>Траты</strong><span aria-hidden="true">✕</span></div><div class="tabs" style="min-height:0"><span>Обзор</span><span>Операции</span><span>Товары</span></div></div>`;
+const month = `<div class="month"><span>‹</span><span>Декабрь 2026</span><span>›</span></div>`;
+const sum = `<div class="block">${month}<div class="big">${money(TOTAL)}</div><span class="muted">На 18 400 ₸ меньше, чем к этому дню в ноябре. Доход ${money(480000)}</span><div class="btns"><span class="btn">Загрузить выписку</span><span class="btn soft">Добавить чек или трату</span></div></div>`;
+const ask = `<div class="block ask" style="display:flex"><span>4 вопроса о новых операциях<small>Ответишь один раз, дальше раздел запомнит</small></span><span class="btn">Ответить</span></div>`;
+const cat = ([i, name, spent, limit]) => `<div class="row${limit && spent > limit ? " over" : ""}">${icon(i)}<b>${name}<small>${limit ? (spent > limit ? `Лимит превышен на ${money(spent - limit)}` : `Лимит ${money(limit)}`) : `${Math.round((spent / TOTAL) * 100)}% трат`}</small></b><em>${money(spent)}</em><span class="meter"><i style="width:${Math.min(100, (spent / (limit || TOTAL)) * 100)}%"></i></span></div>`;
+const cats = (n = 8) => `<div class="block"><h3>Категории</h3><div class="rows">${CATS.slice(0, n).map(cat).join("")}</div></div>`;
+const op = ([i, name, note, n]) => `<div class="row">${icon(i)}<b>${name}<small>${note}</small></b><em class="${n > 0 ? "in" : ""}">${n > 0 ? "+" : "−"}${money(Math.abs(n))}</em></div>`;
+const days = `<div class="block"><h3>По дням</h3><div class="days">${DAYS.map((d) => `<i class="${d ? "" : "none"}" style="height:${(d / 30) * 100}%"></i>`).join("")}</div><div class="axis"><small>1</small><small>15</small><small>31</small></div></div>`;
+const last = `<div class="block"><h3>Последние операции</h3><div class="rows">${OPS.flatMap((d) => d[2]).slice(0, 5).map(op).join("")}</div></div>`;
+const feed = (list) => list.map(([d, n, rows]) => `<div class="block"><div class="day"><span>${d}</span><span>${money(n)}</span></div><div class="rows">${rows.map(op).join("")}</div></div>`).join("");
+const chips = `<div class="block"><div class="chips"><span>Все</span><span>Продукты</span><span>Кафе</span><span>Топливо</span><span>Такси</span></div></div>`;
+const tiles = `<div class="tiles full">${CATS.map(([i, name, spent, limit]) => `<div class="tile${limit && spent > limit ? " over" : ""}">${icon(i)}<span>${name}</span><b>${money(spent)}</b>${limit ? `<span class="meter"><i style="width:${Math.min(100, (spent / limit) * 100)}%"></i></span><small>${spent > limit ? "Больше лимита" : `Осталось ${money(limit - spent)}`}</small>` : "<small>Без лимита</small>"}</div>`).join("")}</div>`;
+const SCREENS = [
+  ["A", "А. Обзор месяца", "Сверху ответ на главный вопрос: сколько ушло и больше это или меньше обычного. Под ним вопросы о непонятных операциях, категории с лимитами и последние операции.", true, bar + `<div class="body">${sum}${ask}${cats(6)}${days}</div>`, bar + `<div class="body"><div class="full">${ask}</div><div class="col">${sum}${days}${last}</div>${cats()}</div>`],
+  ["B", "Б. Лента по дням", "Как в приложении банка: операции по дням, итог месяца одной строкой. Удобно проверять отдельные покупки, но сложнее увидеть, на что ушли деньги.", false, bar + `<div class="body">${ask}<div class="block">${month}<span>Потрачено <b>${money(TOTAL)}</b></span></div>${chips}${feed(OPS)}</div>`, bar + `<div class="body"><div class="col">${chips}${feed(OPS)}</div><div class="col">${ask}<div class="block">${month}<div class="big">${money(TOTAL)}</div></div>${days}</div></div>`],
+  ["C", "В. Плитки категорий", "Каждая категория отдельной плиткой с остатком лимита. Хорошо для бюджета, но много плиток читается дольше, а мелкие категории занимают столько же места, сколько крупные.", false, bar + `<div class="body"><div class="block">${month}<div class="big">${money(TOTAL)}</div></div>${tiles}${ask}</div>`, bar + `<div class="body"><div class="block">${month}<div class="big">${money(TOTAL)}</div><span class="muted">На 18 400 ₸ меньше, чем к этому дню в ноябре</span></div>${ask}${tiles}</div>`],
+];
+document.querySelector("main").innerHTML = `<section><h1>Траты: три варианта главного экрана</h1><p>Числа и магазины выдуманы. Цвет раздела фиолетовый: красный, синий и бирюзовый уже заняты киносписками, тренировками и здоровьем.</p></section>` + SCREENS.map(([id, name, text, chosen, phone, wide]) => `<section id="${id}"><h2>${name}${chosen ? '<span class="chosen">Этот я и делаю</span>' : ""}</h2><p>${text}</p><div class="pair"><div class="screen">${phone}</div><div class="screen wide">${wide}</div></div></section>`).join("");
+document.querySelector("fieldset").addEventListener("change", (event) => {
+  for (const node of document.querySelectorAll(".screen")) node.classList.toggle("dark", event.target.value === "dark");
+});
+}
+</script>
+</body>
+</html>

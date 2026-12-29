@@ -9,9 +9,10 @@ import { LeaveGuard } from '@/components/LeaveGuard'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { BarSave } from '@/layout/BarSave'
+import { PICTURE_TYPES } from '@/lib/photo'
 import { useOnline } from '@/pwa/online'
 import { defaultAvatarSrc } from './avatars'
-import { AVATAR_MAX_BYTES, AVATAR_TYPES } from './limits'
+import { AVATAR_MAX_BYTES } from './limits'
 import { InBar, type PanelProps } from './panel'
 import { UserAvatar } from './UserAvatar'
 
@@ -188,7 +189,7 @@ export function AvatarPanel({ heading, bar }: PanelProps) {
       setProblem(t('errors.file_too_large'))
       return
     }
-    if (!AVATAR_TYPES.split(',').includes(file.type)) {
+    if (!PICTURE_TYPES.split(',').includes(file.type)) {
       setProblem(t('errors.unsupported_image'))
       return
     }
@@ -261,7 +262,7 @@ export function AvatarPanel({ heading, bar }: PanelProps) {
               hidden
               ref={input}
               type="file"
-              accept={AVATAR_TYPES}
+              accept={PICTURE_TYPES}
               onChange={(event) => {
                 const file = event.target.files?.[0]
                 event.target.value = ''

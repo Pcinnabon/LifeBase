@@ -5,6 +5,7 @@ import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { reportConnection } from '@/api/connection'
 import { getGetCurrentUserQueryKey, useSignOut } from '@/api/generated'
 import { forgetSavedData } from '@/api/persist'
+import { waitingRequest } from '@/assistants/pending'
 import { showToast } from '@/components/toastStore'
 import { useOnline } from '@/pwa/online'
 import { ThemeSync } from '@/theme/ThemeSync'
@@ -125,6 +126,9 @@ export function SessionGate() {
     // The state may hold an invitation: it opens after the first run.
     return <Navigate to="/onboarding" state={state} replace />
   }
+  // Signed in on the way to connecting an assistant: go on there.
+  const waiting = waitingRequest()
+  if (waiting) return <Navigate to={waiting} replace />
   return (
     <>
       <ThemeSync theme={user.theme} />

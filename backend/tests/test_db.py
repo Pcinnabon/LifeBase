@@ -1,9 +1,11 @@
 """Database connection and Alembic migrations."""
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import OperationalError
 
 from app.core.config import REPO_ROOT, Settings
 from app.core.db import create_db_engine
@@ -60,6 +62,16 @@ def test_sqlite_uses_write_ahead_log(db_url: str) -> None:
     try:
         with engine.connect() as conn:
             assert conn.execute(text("PRAGMA journal_mode")).scalar() == "wal"
+    finally:
+        engine.dispose()
+
+
+def test_database_errors_do_not_show_the_values(db_url: str) -> None:
+    engine = create_db_engine(db_url)
+    try:
+        with engine.connect() as conn, pytest.raises(OperationalError) as error:
+            conn.execute(text("SELECT * FROM missing WHERE note = :note"), {"note": "private"})
+        assert "missing" in str(error.value) and "private" not in str(error.value)
     finally:
         engine.dispose()
 

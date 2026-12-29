@@ -6,6 +6,8 @@ Part of the [architecture map](../ARCHITECTURE.md). Changed together with the mo
 - **Watchlist:** movies, series, cartoons, anime. A user creates watchlists and can invite other people into them. Entry status is shared within a watchlist; ratings are per user and visible to the other members; entries have genres from a fixed list and the watchlist's own labels; titles are found through TMDB search.
 - **Workouts:** programs, any number active at once, each on its own days of the week, from morning exercises to a strength plan; nothing is tied to one sport. There is one kind for all of them, and what is not needed (several workouts, variants that take turns, stages, a short version, a length) is simply absent. A member gets a program from an AI assistant of their choice (LifeBase writes the request and checks the answer), from a sample, from a file or builds it in the editor, and changes it as it goes without touching past days. Sets are ticked off as done (actual reps and weight later, #109), a workout counts from 70% of the sets of its required stages, any workout of the program can be done today, and missed days have two reasons. Raising the load is the assistant's work, not a table for months ahead. Plus rest and exercise timers, a calendar, charts and statistics. Personal data, never shared for now (streaks and milestones in the profile are a later idea, #74).
 - **Health:** body weight, one record a day, with an optional goal, a chart and the history. It was a part of Workouts until step 11.6; sleep comes later. Personal data, never shared.
+- **Expenses:** what was spent, on what and where, from bank statements, fiscal receipts and manual entries. Personal data.
+- **Storage:** what a household has at home, what to buy and what to cook. Shared by the household.
 - **The plan of the day** (a test version, a part of LifeBase and not a section): when things are done. Personal data; an item handed to a friend is seen by that friend.
 - **Later:** notes, to-dos and other sections.
 
@@ -17,10 +19,11 @@ ISO 8601 dates, weight in kg, time in seconds. All `id` columns are UUIDs. Peopl
 ### Common
 
 - `users`: id, email (unique, stored in lower case), display_name, locale (en / ru), timezone (IANA name such as `Europe/Berlin`; null until the website fills it from the browser, UTC meanwhile; see Workouts), telegram_id (nullable), role (user / admin / assistant), is_active, theme (system / light / dark), workout_program_order (ordered program IDs for Today, empty by default), onboarding_completed_at (null until the first-visit setup is done), default_avatar (code of a default picture, plain text so codes can be added without migrations), avatar_token (random name of the uploaded picture; it is part of the picture's public address and changes with every upload; an uploaded and a default avatar are never set together; never the provider's photo), deletion_scheduled_at (when a requested account deletion is carried out; null if none, and signing in before then clears it), username (unique nickname shown to other people next to the display name: Latin letters, digits and underscores, 3-30 characters, unique ignoring case; suggested from the display name at sign-up, never from the email; chosen freely in onboarding, afterwards changed at most once in 30 days (`USERNAME_CHANGE_INTERVAL`); a few names such as `admin` or `support` are reserved), username_changed_at, created_at, updated_at. No passwords. Other users see only display_name, username and avatar, never the email.
-- `user_sections`: user_id, section (watchlist / workouts / health), created_at. One row per enabled section; a new user has none (nothing is imposed, sections are chosen in onboarding or later).
+- `user_sections`: user_id, section (watchlist / workouts / health / expenses / storage), created_at. One row per enabled section; a new user has none (nothing is imposed, sections are chosen in onboarding or later).
 - `user_section_setups`: user_id, section, completed_at. A section whose own short first-use setup (for example choosing a workout program) is done or skipped; kept apart from `user_sections`, so turning a section off and on does not ask again. Exposed as `completed_section_setups` in `GET/PATCH /auth/me`. Changing the list updates `users.updated_at`.
 - `allowed_emails`: email, created_at. Used when the registration mode is `allowlist`.
 - `user_identities`: id, user_id, provider (google / telegram), subject (the provider's user ID), created_at. Unique (provider, subject) and (user_id, provider): one account per provider per user. Deleted together with the user.
+- `feedback_messages`: id, user_id, kind (problem / idea), text, photo_count (the files are `feedback/<id>-<number>.webp` in the file storage), app_version and device (as the client told them, nullable), emailed_at (null while the letter waits), created_at, updated_at. Deleted when the message is closed, after `FEEDBACK_KEEP_DAYS` or with the account.
 - `auth_sessions`: id, user_id, refresh_token_hash, previous_refresh_token_hash (detects reuse of a replaced token), client (web / mobile), created_at, expires_at, revoked_at
 
 ### Watchlist
@@ -29,6 +32,7 @@ ISO 8601 dates, weight in kg, time in seconds. All `id` columns are UUIDs. Peopl
 - `watchlist_members`: watchlist_id, user_id, role (owner / member), created_at. The owner manages the watchlist and its people (rename, delete, invite, remove, transfer ownership); members add, edit and delete entries and labels and rate; anyone may leave. When the owner leaves, the watchlist passes to its longest-standing member, as on account purge; the last member leaving deletes it. A `viewer` role may be added later.
 - An **invite** is a one-time link for whoever holds it, an **invitation** is addressed to a member and has no link.
 - `watchlist_invites`: id, watchlist_id, token_hash, created_by, expires_at, used_by, used_at. One-time and expiring. In the `invite` registration mode, a valid invite also lets a new person sign up.
+- `friendships` (used by every section): first_id, second_id (together the key, the smaller id first, so two members have one row whoever asked), asked_by, asked_at, times and counted_from (how often they asked lately), accepted_at (null while the request waits), closed_at (declined or taken back: seen by neither, erased by the daily job after 7 days; never together with accepted_at), created_at, updated_at.
 - `app_invites`: the same without a watchlist: the link lets one new person into LifeBase. `users.invited_by` keeps whose link a person signed up with (either kind), null once that account is deleted.
 - `watchlist_invitations`: id, watchlist_id, user_id (the invited member), created_by, created_at, expires_at, closed_at. One waiting invitation per person and watchlist (a partial unique index). An answered or revoked one is closed and kept for 7 days only to count how often the same person was invited; for that count it also outlives its watchlist (`watchlist_id` becomes null).
 - `titles`: id, watchlist_id, title (the entry's own name: typed, edited by hand, or TMDB's), title_en and title_ru (TMDB's names, shown to each member in their language; cleared when the name is edited by hand), title_edited, original_title (from TMDB), kind (movie / series / cartoon / animated_series / anime), year, status (want / now / pause / done), status_changed_at (UTC, null on older records until the next change), tmdb_type (movie / tv: TMDB numbers movies and TV shows separately) and tmdb_id (both or neither; tmdb_synced_at records the last TMDB fetch; one entry per TMDB title in a watchlist, any number of entries added by hand), poster_path (TMDB image path; the client picks the size and loads it from TMDB), note, watched_on (a date: set when the status becomes done, editable), season and episode (series progress), created_at, updated_at. Status, note, watched_on and progress are shared by the watchlist's members.
@@ -53,7 +57,41 @@ Programs are stored in the database, not in code. There is one kind of program f
 - **After a break**: when more than 14 days passed since the last counted workout of a program with an end, `GET /workouts/today` carries `break_days`, and the member decides: make the program easier with an assistant, or keep it (`POST /programs/{id}/keep`, asked once per break).
 - `body_weights`: id, user_id, date (the member's local date, unique per user, never in the future), weight_kg, created_at, updated_at.
 - `body_weight_goals`: id, user_id (unique), weight_kg, created_at, updated_at. An optional goal weight with no deadline; a member without one never sees it.
+- `reminder_settings`: id, user_id, kind ("<section>.<name>", unique per user), off_since (null while on), days, repeat (daily, weekly, biweekly, monthly), starts_on (null for a daily one), importance (low, normal, high), counted_from, created_at, updated_at. Only what the member changed; without a row a kind keeps its defaults.
+- `reminder_answers`: id, user_id, kind, ref (the record, empty without one; unique with user and kind), hidden_until (null: never again), created_at, updated_at. Open reminders themselves are not stored.
 - Exercises have no shared catalog for now: names are the member's own text.
+
+### Expenses
+
+Money is stored in minor units (`*_minor`, tiyn or cents) with its currency; money that left is negative. Every table has `user_id`.
+
+- `expense_accounts`: a card by its bank and last four digits (empty when the statement does not say), nothing more of its number.
+- `expense_banks`: a bank the member taught the section: its name and the template (JSON of `schemas/bank_template.py`) its statements are read by. Its accounts have the bank `own:<id>`.
+- `expense_statements`: an upload and what came of it (period, added, repeated, how many lines were not read, `gap_minor`: how far it is from the bank's total, null when the bank printed none). Neither the file nor the unread lines are stored.
+- `expense_transactions`: date, amount, currency, kind (expense / income / transfer / refund), source (statement / receipt / manual), name, `key` (what a rule recognizes it by), the words of the statement, note, category, `review` (what the member is asked: merchant / person / sender / operation / cash; null once settled), `pending` (the bank has not confirmed it), `cash`, `product_id` (what a manual one was for; its name is empty when no place was given), `fingerprint` (unique per user: the same row of overlapping statements), `answer_id` (the answer that settled it, so that it can be taken back). Transfers never count as spending or income.
+- `expense_rules`: key, what it is about, kind, category, name, `answered_at`; one per key and member. Made by an answer, applied to every later row with the key. A shop has two keys, the tax number of its receipts and its name in statements: while both rules say the same, the API shows, changes and forgets them as one.
+- `expense_categories`: a starting set by `code` (clients translate it) and the member's own by `name`; icon, position, an optional monthly limit.
+- `expense_receipts` and `expense_receipt_items`: a receipt of one transaction and its rows; the fiscal numbers are null when an assistant has read it. A receipt never adds spending of its own when a statement has the purchase.
+- `expense_products` and `expense_product_aliases`: a product of the member's receipts and manual entries and what it is recognized by (bar code, catalogue code, printed name). A product with a category of its own moves its part of the purchase there.
+
+### Assistants
+
+- `assistant_connections`: the assistant of a member: its name, `kind` (key / link), permissions, when it was used last and until when it works; hashes of the key or of the tokens, never the tokens. One finished row per member. A link that was not finished has the hash of its one-time code.
+- `assistant_actions`: what a connection changed or tried to change: the operation and the status, without any of the data; kept 90 days.
+
+### Storage
+
+Amounts are whole numbers in the unit of the item (pieces, grams, millilitres). Every table but the two of a member's receipts has `household_id`.
+
+- `households`, `household_members` (user_id is the key: one household per person), `household_invites` (the hash of a one-time token, who made it, until when).
+- `storage_categories`: a starting set by `code` (clients translate it) and the household's own by `name`.
+- `stock_items`: name, category, unit (null: a level instead of an amount), minimum (set by a member; null: buy when it has run out, zero without enough: not watched), enough (as much as the household wants to have), the usual package, how many days it stays good, `ask` (whether to ask if there is any left) and `seen_on` (the day of the last answer "yes"), `photo_token` (the name of the photo's file, new with every upload), `by_order` and `order_url` (it is ordered, not bought in a shop, and where).
+- `stock_movements`: the journal: a change of the amount or a new level, the reason (receipt / manual / shopping / recipe / inventory / scan), the size of the packages it came in, the date, until when it is good, who did it, the row of a receipt or the dish it came from; `confirmed_row_id` is the row of a later receipt about the same purchase, so that it is not counted twice.
+- `stock_aliases`: what the shops call an item, and how much one unit of a receipt is. A bar code is one of them: `gtin:` with 14 digits, or `shop:` with the first 7 of a code for weighed goods. `stock_skips`: what a member never puts into the storage; only that member sees it.
+- `storage_receipt_rows`: each row of the member's receipts: open, added or skipped.
+- `recipes`, `recipe_ingredients` (an item, an amount for all the portions, optional), `meals` (a recipe on a date for so many portions, when it was cooked).
+- `storage_orders`: a name, an item it may be about, an optional amount with its unit and package, a link, a note, when it was ordered, arrived and received (its stage), and the movement it brought into the storage.
+- `shopping_rows`: only the marks of the list and lines written by hand; the list itself is not stored.
 
 ### The plan of the day
 

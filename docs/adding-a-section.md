@@ -24,9 +24,10 @@ which sections a member has enabled and which setups they have completed.
 4. In [sections.ts](../web/src/sections.ts) call defineSection with the API ID
    and a Lucide icon. Add the result to SECTIONS in display order. The path
    defaults to /{id}. Navigation, home, onboarding and profile use this list.
-   Today is the plan of the day. What a section wants to stand there goes through
-   the contract of the plan (backend/app/services/planner/contract.py); what has no
-   place in a day is a row (RowButton, RowLink) in MoreTasks of HomePage.
+   A task on Today is a component that draws itself as the main task (HomeHero)
+   or as a row (RowButton, RowLink); add it in HomePage in its place of the order.
+   Whatever only reminds ("not done for a while", "time to", "expires tomorrow") is
+   not a task: declare a reminder, step 8.
 5. Register the landing page in [router.tsx](../web/src/router.tsx) under
    SessionGate and AppLayout using the descriptor's path. Use emptyTitle and
    emptyText after a successful empty response. Handle loading and errors
@@ -44,3 +45,20 @@ which sections a member has enabled and which setups they have completed.
    Verify enabled and disabled states, both languages, themes and screen sizes.
    Check the build budget, compare the screens with their mockups and update
    the architecture.
+8. Reminders need no table, switch or block of the section's own. Declare its kinds as
+   `REMINDERS` (backend/app/services/reminders/kinds.py explains the four triggers)
+   and add them to registry.py there. The functions a kind gets only tell facts and
+   filter by the member; test that with a second user. Give a kind an importance: it
+   decides the place on Today until the member changes it. On the website add each kind
+   to web/src/reminders/kinds.ts, and `/api/v1/reminders` to what the section refetches
+   after the change that closes the reminder. Its words are in
+   locales/{en,ru}/reminders.json: `name`, `title` and `action` for every kind; `last`
+   and `none` for one that knows the last time; `daily` for a repeating one; `count`,
+   `rule` and `about` for a waiting one; `rule`, `ask` and `again` for a `since_last`
+   one (what is counted and what starts the count again); `due` for records. The rules:
+   [backend.md](architecture/backend.md), "Reminders".
+9. People to hand something to are the member's friends, one list for every section.
+   Check `are_friends` (backend/app/services/friends.py) before storing the person in the
+   section's own column, and register `on_parting` to return it to its owner when the two
+   part. On the website `useFriends` gives the list and `/profile/friends` is where friends
+   are added.

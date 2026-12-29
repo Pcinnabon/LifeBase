@@ -30,6 +30,7 @@ from app.models.planner import (
     PlanWindow,
 )
 from app.models.user import normalize_email
+from app.services.friends import befriend
 from app.services.local_dates import user_today
 from app.services.planner.clock import minutes_of, moment
 from app.services.planner.contract import Entry, find, publish, suggest
@@ -64,7 +65,7 @@ def _entry(user: User, today: date, spec: dict[str, Any], parent: PlanItem | Non
 
 
 def _person(session: Session, user: User, spec: dict[str, Any]) -> User:
-    """A made-up friend (see app/services/planner/people.py)."""
+    """A made-up friend."""
     email = normalize_email(spec["email"])
     person = get_user_by_email(session, email)
     if person is None:
@@ -76,6 +77,7 @@ def _person(session: Session, user: User, spec: dict[str, Any]) -> User:
         )
         session.add(person)
         session.flush()
+        befriend(session, user.id, person)
     return person
 
 

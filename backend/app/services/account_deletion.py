@@ -18,8 +18,12 @@ from app.core.storage import FileStorage
 from app.models import User
 from app.models.common import utc_now
 from app.models.user import normalize_email
+from app.services.assistants.connections import end_all
 from app.services.auth_sessions import revoke_user_sessions
 from app.services.avatars import remove_uploaded_avatar
+from app.services.feedback import remove_photos_of
+from app.services.friends import forget
+from app.services.household import leave_household
 from app.services.watchlists import hand_over_watchlists
 
 
@@ -34,7 +38,8 @@ class DeletionDueError(Exception):
 def request_deletion(
     session: Session, user: User, *, confirm_email: str, grace_days: int
 ) -> datetime:
-    """Schedule the deletion and sign the user out everywhere. Returns the deletion time.
+    """Schedule the deletion and sign the user out everywhere, their assistant included.
+    Returns the deletion time.
 
     Asking again keeps the first date: the grace period is a promise to the user.
     """
@@ -43,6 +48,7 @@ def request_deletion(
     if user.deletion_scheduled_at is None:
         user.deletion_scheduled_at = utc_now() + timedelta(days=grace_days)
     revoke_user_sessions(session, user.id)
+    end_all(session, user.id)
     session.flush()
     return user.deletion_scheduled_at
 
@@ -84,7 +90,8 @@ def purge_due_accounts(
 
     The database removes the rows that belong to the user (foreign keys with
     ON DELETE CASCADE); their files are removed from the storage here, and the
-    watchlists they own pass to another member or are deleted. Tests check that
+    watchlists they own pass to another member or are deleted, and so does what their
+    household keeps. What friends handed to them goes back to its owner. Tests check that
     no table and no file keeps any of the user's data.
     """
     moment = now or utc_now()
@@ -101,7 +108,10 @@ def purge_due_accounts(
     emails = [user.email for user in due]
     for user in due:
         remove_uploaded_avatar(storage, user)
+        remove_photos_of(session, storage, user.id)
         hand_over_watchlists(session, user)
+        leave_household(session, storage, user)
+        forget(session, user.id)
         session.delete(user)
     session.flush()
     return emails

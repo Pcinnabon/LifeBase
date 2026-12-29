@@ -1,7 +1,7 @@
 """What the workout tests share: made-up programs and short ways through the API."""
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -15,8 +15,20 @@ PROGRAMS = "/api/v1/programs"
 SESSIONS = "/api/v1/sessions"
 TODAY = "/api/v1/workouts/today"
 CALENDAR = "/api/v1/workouts/calendar"
-ZONE = "Pacific/Kiritimati"
 EVERY_DAY = [1, 2, 3, 4, 5, 6, 7]
+
+
+def zone_for(now: datetime) -> str:
+    """A zone whose date is not the UTC date and whose midnight is an hour away or more.
+
+    The tests take moments such as "half an hour ago" and expect them to be today, which
+    fails around midnight of one fixed zone. The far west is still on yesterday until
+    noon UTC, the far east is already on tomorrow from 10:00 UTC.
+    """
+    return "Etc/GMT+12" if now.astimezone(UTC).hour < 11 else "Pacific/Kiritimati"
+
+
+ZONE = zone_for(datetime.now(UTC))
 
 
 def exercise(name: str, *sets: dict[str, Any], **extra: Any) -> dict[str, Any]:

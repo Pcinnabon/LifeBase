@@ -27,7 +27,7 @@ export function navItems(enabledIds?: readonly Section['id'][]): NavItem[] {
 const isUnder = (path: string, pathname: string) =>
   pathname === path || pathname.startsWith(`${path}/`)
 
-/** Whether a page stands under this item. The plan of the day is Today. */
+/** Whether a page stands under this item. The plan of the day opens from Today. */
 export const isOpen = (path: string, pathname: string): boolean =>
   path === '/'
     ? pathname === '/' || isUnder('/plan', pathname)

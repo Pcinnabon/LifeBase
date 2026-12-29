@@ -8,7 +8,6 @@ import {
   type UserResponse,
 } from '@/api/generated'
 import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
-import { demoItem, demoPlan, fakePlans } from '@/test/fakePlans'
 import { combine } from '@/test/fakePrograms'
 import { fakeWeights, WEIGHT_TODAY } from '@/test/fakeWeights'
 import {
@@ -99,8 +98,19 @@ describe('before a workout without today’s weight', () => {
     )
   })
 
+  it('lies over the page it was opened from: the cross closes only it', async () => {
+    const { calls, events, router, known } = open({ path: '/' })
+    await known()
+    await events.click(await start())
+    await question()
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
+    await events.click(screen.getByRole('link', { name: 'Close' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(changesOf(calls)).toEqual([])
+  })
+
   it('starts without the weight after "Skip"', async () => {
-    const { calls, events, known } = open()
+    const { calls, events, known } = open({ path: '/' })
     await known()
     await events.click(await start())
     await question()
@@ -109,29 +119,12 @@ describe('before a workout without today’s weight', () => {
     expect(changesOf(calls)).toEqual(['POST /api/v1/sessions'])
   })
 
-  it('keeps the version the member chose, also from the plan of the day', async () => {
-    const routine = demoRoutineToday()
+  it('keeps the version the member chose', async () => {
     const { calls, events, known } = open({
       path: '/',
-      programs: [routine],
-      before: fakePlans(
-        demoPlan({
-          today: WEIGHT_TODAY,
-          items: [
-            demoItem(routine.name, {
-              source_section: 'workouts',
-              source_ref: `${routine.program_id}:${WEIGHT_TODAY}`,
-              day: WEIGHT_TODAY,
-              completion: 'section',
-            }),
-          ],
-        }),
-      ),
+      programs: [demoRoutineToday()],
     })
     await known()
-    await events.click(
-      await screen.findByRole('button', { name: /^Morning routine/ }),
-    )
     await events.click(await start())
     await events.click(
       await screen.findByRole('button', { name: 'Short version · 5 min' }),

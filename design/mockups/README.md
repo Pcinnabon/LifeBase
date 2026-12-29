@@ -77,6 +77,20 @@ Illustrations use the section roles in frames/art-motion.css. Contextual
 illustrations inherit their section. The film, training and health drawings
 keep their section colours even when viewed independently.
 
+### Reminders
+
+One system of reminders for every section, reviewed in `9.25.html`. Its states stand on
+the canvases of Today (`H1.remind*`) and Profile (`PROFILE.reminders*`), its journeys in
+the group "Напоминания" of Flows, its parts in `frames/ds-reminders.js`. A section adds
+its own reminders as rows of these parts and draws no block or settings of its own.
+
+### Friends
+
+One list of people for every section, notes in `9.28.html`. Its states stand on the canvases
+of Profile (`PROFILE.friends*`) and Today (`H1.friends*`), its journeys in the group "Друзья"
+of Flows. A section that hands something to a friend chooses from this list
+(`PROFILE.friends.pick`) and keeps none of its own.
+
 ### Replay
 
 The circular arrow replays the original state of a moving preview, including
@@ -87,8 +101,30 @@ onboarding draft. Illustration gestures use the shared motion tokens and
 settle back to the unmodified SVG. The flag of a finished day waves in an
 endless loop. Reduced motion leaves the drawing still.
 
+### Expenses
+
+`expenses-variants.html` stands apart from the boards: three variants of the main screen of
+the section Expenses, on a phone and on a computer. The author chose the first, the overview
+of a month.
+
+The boards are on the journey canvas under `EXP.*`, their notes in
+`9.26.html`. `frames/expenses.js` holds the way of a bank statement, `frames/expenses-more.js`
+everything around it. The card of the catalogue is `C1.expenses`, the reminders on Today are
+`H1.expenses`. The menu and the catalogue of the other boards show the section too.
+
+### Storage
+
+`storage-variants.html`: three variants of the main screen of the section Storage, on a phone and
+on a computer. The author chose the first, with categories instead of places.
+
+The boards are on the journey canvas under `STO.*`, their notes in `9.27.html`.
+`frames/storage.js` holds what is at home, the shopping list, the scanner and receipts,
+`frames/kitchen.js` the menu, recipes, sharing and settings. The card of the catalogue is
+`C1.storage`, the reminders on Today are `H1.storage`. Parts shared with Expenses (the camera,
+a read row, the steps of an assistant) take the colour of the section that shows them.
+
 ### Planner
 
 `planner-variants.html` stands apart from the boards: four variants of the main screen of
 the plan of the day, on a phone and on a computer. The first is built as a test version:
-Today itself, in the lime of LifeBase, not a section.
+a page of its own in the lime of LifeBase, opened from Today, not a section.

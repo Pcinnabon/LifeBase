@@ -5,39 +5,39 @@ import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { BarAction, FloatingAction } from '@/layout/BarAction'
 import { BarTabs } from '@/layout/BarTabs'
+import { useCloseTarget } from '@/layout/closeTarget'
 import { openedFrom } from '@/layout/goBack'
 import { Page } from '@/layout/Page'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
-import { addAddress, CALENDAR, SETTINGS, SOMEDAY, TODAY } from './addresses'
+import { addAddress, CALENDAR, SETTINGS, SOMEDAY, PLAN } from './addresses'
 import './planner.css'
 
 const TABS = [
-  ['day', TODAY],
+  ['day', PLAN],
   ['calendar', CALENDAR],
   ['someday', SOMEDAY],
 ] as const
 
-/** Two columns on a wideBar. */
+/** Two columns on a computer. */
 export const WIDE = 'max-w-260 md:px-8'
 
 /** One of the three main pages of the plan, with their tabs in the bar. The plan is a
  * part of LifeBase itself, not a section: it takes the colour of the brand. */
 export function PlanPage({
   tab,
-  title,
   day,
   wide = false,
   children,
 }: {
   tab: (typeof TABS)[number][0]
-  title: string
   /** The day something new is for. */
   day?: string
   wide?: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const { t: s } = useTranslation('planner')
   const location = useLocation()
   const online = useOnline()
@@ -45,9 +45,9 @@ export function PlanPage({
   const add = { to: addAddress(day), state: openedFrom(location) }
   return (
     <Page
-      title={title}
+      title={t('nav.plan')}
       section="brand"
-      profile
+      close={useCloseTarget()}
       offline={s('offline')}
       className={cn('pb-24', wide && WIDE)}
       tools={
@@ -85,7 +85,7 @@ export function PlanPage({
 /** A page one level down, opened from one of the main ones. */
 export function InnerPage({
   title,
-  back = TODAY,
+  back = PLAN,
   children,
 }: {
   title: string

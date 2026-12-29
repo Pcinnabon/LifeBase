@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import type { WatchlistResponse } from '@/api/generated'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
-import { useCloseTarget } from '@/layout/closeTarget'
 import { Page } from '@/layout/Page'
 import { watchlist as section } from '@/sections'
 import { useWatchlistCache } from './cache'
@@ -35,7 +34,6 @@ export function ListFrame({
 }) {
   const { t } = useTranslation('watchlist')
   const { watchlistId = '' } = useParams()
-  const close = useCloseTarget()
   const { watchlist, gone, error, retry } = useWatchlist(watchlistId)
   if (gone) return <Lost id={watchlistId} name={watchlist?.name} />
   if (watchlist) return children(watchlist)
@@ -44,7 +42,6 @@ export function ListFrame({
       title={title}
       section="watchlist"
       back={back(watchlistId)}
-      close={close}
       offline={t('offline')}
     >
       {error ? <LoadFailed error={error} onRetry={retry} /> : <PageLoading />}

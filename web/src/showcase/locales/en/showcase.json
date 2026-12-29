@@ -53,7 +53,9 @@
     "brand": "Brand",
     "watchlist": "Watchlist",
     "workouts": "Workouts",
-    "health": "Health"
+    "health": "Health",
+    "expenses": "Expenses",
+    "storage": "Home and kitchen"
   },
   "demo": {
     "name": "Alex",
@@ -452,7 +454,9 @@
       "brand": "Home, Sections, the profile and sign-in.",
       "watchlist": "Movies, series and anime to watch together.",
       "workouts": "Programs, practices, sets and statistics.",
-      "health": "Body weight and its goal; sleep later."
+      "health": "Body weight and its goal; sleep later.",
+      "expenses": "Statements, receipts, products and limits.",
+      "storage": "Food at home, shopping, recipes and the menu."
     }
   },
   "frame": {
@@ -460,7 +464,7 @@
     "intro": "What every page shares: the top bar, short messages, notices, loading and pages filled with a drawing.",
     "bar": {
       "title": "The top bar",
-      "note": "White on shared pages, in the section’s colour inside a section. The name of a watchlist is large on a phone and folds into the row while the page scrolls. A search can take the place of the name. A tick saves a page that edits something; it appears with the first change.",
+      "note": "White on shared pages, in the section’s colour inside a section. The name of a watchlist is large on a phone and folds into the row while the page scrolls. A search can take the place of the name. A tick saves a page that edits something; it appears with the first change. A page has one way out: an arrow leads one level up, a cross closes the section or what lies over a page.",
       "today": "Today",
       "details": "Personal details",
       "list": "Movie night",

@@ -1,9 +1,10 @@
 """Account deletion with a grace period. Made-up demo values only."""
 
 import io
+import json
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cli.load_demo_expenses import SEED_FILE as EXPENSES
+from app.cli.load_demo_expenses import fill as fill_expenses
 from app.cli.manage_users import main as manage_users
 from app.core.storage import LocalFileStorage, get_storage
 from app.models import (
@@ -36,6 +39,7 @@ from app.services.account_deletion import (
     cancel_on_sign_in,
     purge_due_accounts,
 )
+from app.services.friends import ask, befriend
 from app.services.one_time_links import find_open, use
 from tests.conftest import SignedInUser
 from tests.training import document, program_of, start
@@ -86,6 +90,10 @@ def rows_of(db_session: Session, user_id: object) -> dict[str, int]:
                     or 0
                 )
     return counts
+
+
+def without_friends(counts: dict[str, int]) -> dict[str, int]:
+    return {name: count for name, count in counts.items() if not name.startswith("friendships.")}
 
 
 def test_deletion_is_scheduled_in_30_days_and_signs_out(
@@ -345,8 +353,31 @@ def fill_plans(
     step = {"title": "Demo", "parent_id": item["id"]}
     client.post(f"{plan}/items", json=step, headers=user_a.headers)
     client.get(f"{plan}/chains", headers=user_a.headers)
+    befriend(db_session, user_a.user.id, user_b.user)
+    db_session.commit()
     handed = {"title": "Demo", "assignee_id": str(user_a.user.id)}
     assert client.post(f"{plan}/items", json=handed, headers=user_b.headers).status_code == 201
+
+
+def fill_storage(client: TestClient, headers: dict[str, str]) -> None:
+    """Something in every table of the section."""
+    api = "/api/v1/storage"
+
+    def post(path: str, body: dict[str, object] | None = None) -> None:
+        response = client.post(f"{api}/{path}", json=body, headers=headers)
+        assert response.status_code < 300, response.text
+
+    [receipt, *_] = client.get(f"{api}/receipts?open=true", headers=headers).json()["items"]
+    first, second, *_ = receipt["rows"]
+    item = {"name": "Demo food", "unit": "pcs"}
+    post(
+        "receipts/answers",
+        {"rows": [{"row_id": first["id"], "item": item}, {"row_id": second["id"], "skip": True}]},
+    )
+    recipe = client.get(f"{api}/recipes", headers=headers).json()["items"][0]
+    post("meals", {"recipe_id": recipe["id"], "date": "2026-12-24"})
+    post("shopping", {"text": "Batteries"})
+    post("household/invites")
 
 
 def test_purge_removes_all_of_the_users_data(
@@ -396,6 +427,12 @@ def test_purge_removes_all_of_the_users_data(
         files={"file": ("b.png", png(), "image/png")},
         headers=user_b.headers,
     )
+    client.post(
+        "/api/v1/feedback",
+        data={"kind": "problem", "text": "Demo"},
+        files={"photos": ("a.png", png(), "image/png")},
+        headers=user_a.headers,
+    )
     # Workouts: programs, a logged workout, a body weight, a goal weight and a finished
     # section setup.
     program_of(client, user_a, document("Another"))
@@ -404,12 +441,56 @@ def test_purge_removes_all_of_the_users_data(
     client.put("/api/v1/body-weight-goal", json={"weight_kg": 65}, headers=user_a.headers)
     client.patch(ME, json={"completed_section_setups": ["workouts"]}, headers=user_a.headers)
     fill_plans(client, db_session, user_a, user_b)
+    # A reminder with a setting of its own, put off.
+    weight = "/api/v1/reminders/health.weight"
+    client.patch(weight, json={"repeat": "weekly"}, headers=user_a.headers)
+    client.put(f"{weight}/answer", json={"answer": "later"}, headers=user_a.headers)
+    # Expenses: a bank of their own, a statement, answers, receipts with products.
+    template = json.loads(EXPENSES.with_name("template-other.json").read_text(encoding="utf-8"))
+    client.post("/api/v1/expenses/banks", json={"template": template}, headers=user_a.headers)
+    demo = json.loads(EXPENSES.read_text(encoding="utf-8"))
+    account = reload(db_session, user_a.user.id)
+    assert account is not None
+    # An assistant: a key and a change in the log.
+    made = client.post(
+        "/api/v1/assistant/connections",
+        json={"name": "Demo", "permissions": ["expenses:write"]},
+        headers=user_a.headers,
+    ).json()
+    client.post(
+        "/api/v1/expenses/transactions",
+        json={"date": "2026-12-01", "amount_minor": 100, "name": "Demo"},
+        headers={"Authorization": f"Bearer {made['key']}"},
+    )
+    # A friend on either side of their id and a person who has not answered.
+    for number in (1, 2**128 - 1, 2):
+        friend = User(
+            id=uuid.UUID(int=number), email=f"{number}@example.test", display_name="Friend"
+        )
+        db_session.add(friend)
+        db_session.flush()
+        if number != 2:
+            ask(db_session, friend, account.id, max_friends=10, max_repeats=3)
+        ask(db_session, account, friend.id, max_friends=10, max_repeats=3)
+    db_session.commit()
+    # Storage: the household takes the receipts in, cooks and shops.
+    omelette = {
+        "name": "Omelette",
+        "portions": 2,
+        "ingredients": [{"name": "Eggs", "amount": 4, "unit": "pcs"}],
+    }
+    batch = {"recipes": [omelette]}
+    client.post("/api/v1/storage/recipes/batch", json=batch, headers=user_a.headers)
+    db_session.refresh(account)
+    fill_expenses(db_session, account, demo, date(2026, 12, 24))
+    db_session.commit()
+    fill_storage(client, user_a.headers)
     files = get_storage()
     assert isinstance(files, LocalFileStorage)
-    assert len(list(files.root.rglob("*.webp"))) == 2
+    assert len(list(files.root.rglob("*.webp"))) == 3
     a_id, b_id = user_a.user.id, user_b.user.id
     assert all(count > 0 for count in rows_of(db_session, a_id).values())
-    b_rows = rows_of(db_session, b_id)
+    b_rows = without_friends(rows_of(db_session, b_id))
 
     request_deletion(client, user_a)
     assert purge_due_accounts(db_session, get_storage()) == []  # not due yet
@@ -424,9 +505,9 @@ def test_purge_removes_all_of_the_users_data(
         assert db_session.scalar(select(func.count()).select_from(model)) == 0
     # User A's rating went with the account; the entry in user B's watchlist stays.
     assert db_session.scalar(select(func.count()).select_from(Title)) == 1
-    # Other users keep everything.
+    # Other users keep everything but the friendship with user A.
     assert reload(db_session, b_id) is not None
-    assert rows_of(db_session, b_id) == b_rows
+    assert without_friends(rows_of(db_session, b_id)) == b_rows
     # The purged user's files are gone too; user B's picture stays.
     assert len(list(files.root.rglob("*.webp"))) == 1
 

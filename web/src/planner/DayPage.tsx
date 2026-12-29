@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { Sparkles } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import {
@@ -31,54 +31,28 @@ import { WeekStrip } from './WeekStrip'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-/** The plan of a day: today, or the one in the address. Today also has what stands
- * before and after the plan. */
-export function DayPage({
-  before,
-  after,
-  missing,
-}: {
-  before?: ReactNode
-  after?: ReactNode
-  /** Instead of the plan when it is not on the device and there is no network. */
-  missing?: ReactNode
-}) {
-  const { t } = useTranslation()
-  const { i18n } = useTranslation('planner')
-  const online = useOnline()
-  const dayName = useDayName()
+/** The plan of a day: today, or the one in the address. */
+export function DayPage() {
   const [query] = useSearchParams()
   const asked = query.get('day')
   const day = asked && DAY.test(asked) ? asked : undefined
   const plan = useGetPlanDay(day ? { day } : {}, {
     query: { placeholderData: keepPreviousData, refetchInterval: 60_000 },
   })
-  const today = day === undefined || day === plan.data?.today
   return (
-    <PlanPage
-      tab="day"
-      title={today ? t('nav.today') : sentence(dayName(day), i18n.language)}
-      wide
-      day={day ?? plan.data?.today}
-    >
-      {today ? before : null}
+    <PlanPage tab="day" wide day={day ?? plan.data?.today}>
       {plan.data ? (
-        <Day plan={plan.data} after={today ? after : null} />
+        <Day plan={plan.data} />
       ) : plan.isError ? (
-        <>
-          <LoadFailed error={plan.error} onRetry={() => void plan.refetch()} />
-          {today ? after : null}
-        </>
-      ) : online ? (
-        <PageLoading shape="cards" />
+        <LoadFailed error={plan.error} onRetry={() => void plan.refetch()} />
       ) : (
-        missing
+        <PageLoading shape="cards" />
       )}
     </PlanPage>
   )
 }
 
-function Day({ plan, after }: { plan: PlanDayResponse; after: ReactNode }) {
+function Day({ plan }: { plan: PlanDayResponse }) {
   const { t } = useTranslation('planner')
   const online = useOnline()
   const actions = useItemActions()
@@ -182,7 +156,6 @@ function Day({ plan, after }: { plan: PlanDayResponse; after: ReactNode }) {
             </div>
           </Block>
         ) : null}
-        {after}
       </div>
       {shown ? <ItemSheet item={shown} onClose={() => setOpen(null)} /> : null}
       {drafting ? (

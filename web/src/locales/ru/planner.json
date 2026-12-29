@@ -1,4 +1,8 @@
 {
+  "home": {
+    "progress": "Сделано {{done}} из {{total}}",
+    "more": "И ещё {{count}}"
+  },
   "tabs": {
     "label": "Страницы плана",
     "day": "День",

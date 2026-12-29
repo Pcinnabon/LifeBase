@@ -40,7 +40,11 @@ const graph = {
   C1: "H1 Главная|PROFILE.root Аватар|SEC.setup Включить тренировки|SEC.disable Отключить|W1 Нет списков или несколько|W2 Единственный список|TRAIN.today Тренировки|Z.weight Здоровье",
 
   "PROFILE.root":
-    "PROFILE.avatar Аватар|PROFILE.data Личные данные|PROFILE.ui Тема, язык и часовой пояс|A1 Выйти|PROFILE.account Управление|PROFILE.about Справка|P11 Пригласить|C1 Только на компьютере",
+    "PROFILE.avatar Аватар|PROFILE.data Личные данные|PROFILE.ui Тема, язык и часовой пояс|A1 Выйти|PROFILE.account Управление|PROFILE.about Справка|PROFILE.reminders Напоминания|PROFILE.assistants Нейросеть|PROFILE.friends Друзья|PROFILE.feedback Ошибка или идея|P11 Пригласить|C1 Только на компьютере",
+  "PROFILE.assistants": "PROFILE.connect Нейросеть пришла по адресу",
+  "PROFILE.connect": "PROFILE.assistants Подключена",
+  "PROFILE.friends": "P11 Человека нет в LifeBase|H1 Запрос у другого участника",
+  "PROFILE.reminders": "H1 Порядок и состав напоминаний|C1 Нет разделов",
   "PROFILE.account": "A1 Удаление и выход",
   "PROFILE.data": "PROFILE.avatar Выбрать фото",
 
@@ -80,6 +84,43 @@ const graph = {
     "CAL.bulk Отметить период|TRAIN.result Открыть запись",
   "Z.weight":
     "Z.goal Изменить цель|Z.history.edit Изменить запись|T5 Продолжить к тренировке",
+  "EXP.overview": "EXP.upload Загрузить выписку|EXP.sort Ответить на вопросы|EXP.add Добавить чек или трату|EXP.ai Чеки через нейросеть|EXP.list Операции|EXP.shops Магазины|EXP.goods Товары|EXP.settings Настройка",
+  "EXP.list": "EXP.item Открыть операцию",
+  "EXP.item": "EXP.shop Все покупки в магазине",
+  "EXP.shops": "EXP.shop Открыть магазин",
+  "EXP.shop": "EXP.good Открыть товар|EXP.item Открыть покупку|EXP.add Добавить чек",
+  "EXP.goods": "EXP.good Открыть товар|EXP.add Чеков ещё нет",
+  "EXP.good": "EXP.goods Объединить",
+  "EXP.add": "EXP.item Посмотреть покупку|EXP.ai Другой чек|EXP.overview Сохранить",
+  "EXP.ai": "EXP.sort Есть вопросы|EXP.overview К обзору",
+  "EXP.settings": "EXP.categories Категории|EXP.rules Ответы|EXP.reminders Напоминания|EXP.upload Выписки и банки",
+  "EXP.categories": "EXP.settings Назад",
+  "EXP.rules": "EXP.settings Назад",
+  "EXP.reminders": "EXP.settings Назад",
+  "EXP.upload": "EXP.result Файл прочитан|EXP.failed Файл не прочитан|EXP.bank Моего банка нет",
+  "EXP.result": "EXP.sort Есть вопросы|EXP.overview К обзору|EXP.fix Исправить через нейросеть|EXP.add Записать вручную",
+  "EXP.fix": "EXP.result Добавить",
+  "EXP.failed": "EXP.upload Другой файл или банк",
+  "EXP.sort": "EXP.overview Всё разобрано или позже",
+  "EXP.bank": "EXP.result Сохранить банк",
+  "STO.overview": "STO.receipts Разобрать чеки|STO.stock Запасы|STO.buy Купить|STO.menu Кухня|STO.scan Сканировать штрихкоды|STO.new Вписать вручную|STO.item Открыть товар|STO.settings Настройки",
+  "STO.stock": "STO.item Открыть товар|STO.new Не нашлось, добавить",
+  "STO.item": "STO.minimum Достаточно дома|STO.scan Связать штрихкод|STO.stock Записать",
+  "STO.new": "STO.overview Сохранить",
+  "STO.minimum": "STO.item Сохранить",
+  "STO.buy": "STO.shop Режим покупки|STO.item Открыть товар|EXP.add Добавить чек|STO.menu Список пуст, открыть меню",
+  "STO.shop": "STO.buy Вернуться к списку|EXP.add Добавить чек",
+  "STO.scan": "STO.overview Добавить|EXP.add Это QR-код чека",
+  "STO.receipts": "STO.overview Всё верно|EXP.add Добавить чек",
+  "STO.menu": "STO.recipe Открыть рецепт|STO.recipes Что приготовить|STO.item Съесть первым|STO.ai Рецептов ещё нет",
+  "STO.recipes": "STO.recipe Открыть рецепт|STO.ai Спросить нейросеть",
+  "STO.recipe": "STO.menu Добавить в меню",
+  "STO.ai": "STO.recipes Сохранить рецепты",
+  "STO.settings": "STO.categories Категории|STO.rules Что запомнено|STO.receipts Чеки|STO.reminders Напоминания|STO.join Пригласить",
+  "STO.categories": "STO.settings Назад",
+  "STO.rules": "STO.settings Назад",
+  "STO.reminders": "STO.settings Назад",
+  "STO.join": "STO.overview Присоединиться",
   "PWA.lost.unknown": "H1 На «Сегодня»",
 };
 graph.C1 +=
@@ -123,6 +164,8 @@ const starts = {
   Программы: "PROG.list",
   Календарь: "CAL.day",
   Здоровье: "Z.weight",
+  Траты: "EXP.overview",
+  "Дом и кухня": "STO.overview",
   "Нет страницы": "PWA.lost.unknown",
 };
 const parents = {
@@ -167,6 +210,8 @@ const tone = (id) =>
     20: "#254ddc",
     21: "#254ddc",
     22: "#00777d",
+    26: "#6a2bb3",
+    27: "#b04a00",
   })[screens[id][0]] || "#416614";
 const link = (path, text, cls = "") =>
   '<a class="' + cls + '" href="#' + path.join("~") + '">' + text + "</a>";
@@ -178,11 +223,16 @@ const current = {
   "TITLE.delete": 32,
   "PROFILE.root": 0,
   "PROFILE.data": 13,
-  "PROFILE.avatar": 26,
-  "PROFILE.ui": 35,
-  P11: 46,
-  "PROFILE.account": 55,
-  "PROFILE.about": 62,
+  "PROFILE.avatar": 27,
+  "PROFILE.ui": 36,
+  P11: 47,
+  "PROFILE.account": 56,
+  "PROFILE.about": 63,
+  "PROFILE.feedback": 66,
+  "PROFILE.reminders": 75,
+  "PROFILE.assistants": 88,
+  "PROFILE.connect": 107,
+  "PROFILE.friends": 115,
 
   C1: 0,
   "C1.empty": 1,
@@ -255,6 +305,9 @@ const categories = [
   "Здоровье",
   "Системные сценарии",
   "Системные сценарии",
+  "Системные сценарии",
+  "Траты",
+  "Дом и кухня",
 ];
 for (const name of new Set(categories)) {
   const group = document.createElement("optgroup");
@@ -421,6 +474,11 @@ function draw() {
       : -1;
   const origin =
     path[Math.max(entryIndex, beforeWeight)] || (step === 14 ? "C1" : "H1");
+  // The main screens of a section have only ×, the nested ones only "Back".
+  const root =
+    ["TRAIN.today", "PROG.list", "CAL.day", "CAL.stats", "W1", "Z.weight"].includes(id) ||
+    (id === "W2" && prev !== "W1") ||
+    id.startsWith("SEC.");
   let actions = [];
   if (id === "A1" && ["PROFILE.root", "PROFILE.account"].includes(prev))
     actions.push(link(["A1"], "Остаться на приветствии"));
@@ -439,20 +497,9 @@ function draw() {
         "Выйти без сохранения",
       ),
     );
-  else if (back && id !== "W1" && !(id === "W2" && prev !== "W1"))
+  else if (back && !root)
     actions.push(link(returnPath(back), "← Назад · " + screens[back][1]));
-  if (
-    ((step === 14 && id.startsWith("SEC.")) ||
-      id === "HOME.order" ||
-      (step >= 16 && step <= 22)) &&
-    ![
-      "T5",
-      "TRAIN.practice",
-      "PROG.edit",
-      "PROG.confirm",
-      "TRAIN.timer",
-    ].includes(id)
-  )
+  if (root && step >= 14 && step <= 22)
     actions.push(
       link(
         path.includes(origin) ? forward(origin) : [origin],
@@ -463,7 +510,7 @@ function draw() {
     '<h2>Возврат</h2><div class="row">' +
     actions.join("") +
     link([id], "Открыть без истории") +
-    '</div><p class="sub">N6 · × возвращает к точке входа, без неё — на H1. Назад поднимает на уровень. Отмена в диалоге закрывает верхний слой и возвращает фокус к вызвавшей кнопке.</p>';
+    '</div><p class="sub">N6 · На экране один выход. × стоит на главных экранах раздела и возвращает к точке входа, без неё — на H1. Назад поднимает на уровень вложенный экран. Отмена в диалоге закрывает верхний слой и возвращает фокус к вызвавшей кнопке.</p>';
 }
 onhashchange = draw;
 draw();

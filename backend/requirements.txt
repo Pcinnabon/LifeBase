@@ -25,3 +25,5 @@ python-multipart==0.0.34
 # The IANA time zone database for Python's zoneinfo: members' local dates (workouts).
 # Windows and slim Docker images have no system copy; this one is the same everywhere.
 tzdata==2026.6
+# Reads the text and the tables of PDF bank statements (section Expenses).
+pdfplumber==0.11.11

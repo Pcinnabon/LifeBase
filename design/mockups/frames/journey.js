@@ -13,7 +13,11 @@ const tone =
       ? "workouts"
       : step === 22
         ? "health"
-        : "primary");
+        : step === 26
+          ? "expenses"
+          : step === 27
+            ? "storage"
+            : "primary");
 const h = DS.home,
   j = (key, ...args) => h("journey." + key, ...args);
 // A single letter never starts a new line on its own.
@@ -123,6 +127,9 @@ const ask = (parent, question, detail, yes, no) =>
   over(parent, DS.dialog(t(question), t(detail), yes, no));
 const sheet = (parent, title, ...content) =>
   over(parent, h("sheet", t(title), content.join("")));
+// A card that only shows something is left with the cross on a computer.
+const card = (parent, title, ...content) =>
+  over(parent, h("sheet", t(title), content.join(""), t("Закрыть|Close")));
 // Leaving with changes always offers the same two answers. A tap outside or Back stays on the page.
 const leaving = (parent, detail, save, discard) =>
   over(
@@ -159,7 +166,8 @@ const retry = (reason, to) =>
   summary("Не получилось|Something went wrong", "", reason, "CircleAlert") +
   go("Повторить|Try again", to);
 
-// Workouts has four tabs. Everything deeper is a nested screen with Back.
+// Workouts has four tabs with Close. Everything deeper is a nested screen with Back only,
+// and what lies over a page (an open workout) has Close only.
 const workoutTabs = [
   ["Сегодня|Today", "TRAIN.today"],
   ["Программы|Programs", "PROG.list"],
@@ -173,7 +181,7 @@ const fullscreen = [
   "TRAIN.timer",
   "TRAIN.practice",
   "TRAIN.result",
-  "PROG.edit",
+  "STO.shop",
 ].includes(shown.base);
 const tab = workoutTabs.findIndex(([, to]) => to === shown.base);
 const words = [t("Назад|Back"), t("Закрыть|Close"), t("Профиль|Profile")];
@@ -184,7 +192,9 @@ const head = {
   back: tab < 0 ? shown.previous : "",
   close:
       fullscreen && shown.base !== "TRAIN.result"
-        ? "TRAIN.today"
+        ? shown.base === "STO.shop"
+          ? "STO.buy"
+          : "TRAIN.today"
         : "H1",
   words,
   offline: meter + strip + (shown.stages ? h("bar.tabs", ...shown.stages()) : ""),
@@ -209,6 +219,16 @@ if (tab >= 0)
   Object.assign(head, {
     tabs: workoutTabs.map(([name, to]) => [t(name), to]),
     on: tab,
+  });
+if (shown.tabs)
+  Object.assign(head, {
+    tabs: shown.tabs.map(([name, to, count]) => [t(name), to, count]),
+    on: shown.on,
+  });
+if (shown.parts)
+  Object.assign(head, {
+    parts: shown.parts.map(([name, to]) => [t(name), to]),
+    part: shown.half,
   });
 if (fullscreen && shown.previous === head.close) head.back = "";
 // Without a list the page has its own main button.

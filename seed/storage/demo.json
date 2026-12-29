@@ -1,0 +1,69 @@
+{
+  "items": [
+    { "name": "Молоко", "category": "dairy", "unit": "ml", "pack": 1000, "shelf_days": 6, "came": [[15, 2000], [10, 2000], [6, 2000], [2, 2000]], "left": 1200 },
+    { "name": "Молоко безлактозное", "category": "dairy", "unit": "ml", "pack": 500, "enough": 6000, "minimum": 2000, "shelf_days": 90, "came": [[24, 6000], [12, 6000]], "left": 2000 },
+    { "name": "Сметана", "category": "dairy", "unit": "g", "pack": 250, "shelf_days": 7, "came": [[6, 250]], "left": 180 },
+    { "name": "Яйца", "category": "dairy", "unit": "pcs", "pack": 10, "enough": 12, "minimum": 4, "shelf_days": 25, "came": [[16, 10], [9, 10]], "left": 4 },
+    { "name": "Сыр", "category": "dairy", "unit": "g", "pack": 200, "shelf_days": 20, "came": [[4, 200]], "left": 150 },
+    { "name": "Куриное филе", "category": "meat", "unit": "g", "shelf_days": 3, "came": [[12, 700], [2, 820]], "left": 820 },
+    { "name": "Огурцы", "category": "produce", "unit": "g", "shelf_days": 6, "came": [[4, 600]], "left": 400 },
+    { "name": "Яблоки", "category": "produce", "unit": "g", "shelf_days": 20, "came": [[5, 1500]], "left": 900 },
+    { "name": "Лук", "category": "produce", "unit": "g", "enough": 600, "came": [[14, 1000]], "left": 600 },
+    { "name": "Хлеб", "category": "bakery", "unit": "pcs", "pack": 1, "shelf_days": 4, "came": [[9, 1], [6, 1], [3, 1]], "left": 0 },
+    { "name": "Гречка", "category": "grocery", "level": "enough" },
+    { "name": "Рис", "category": "grocery", "level": "low" },
+    { "name": "Подсолнечное масло", "category": "grocery", "level": "enough" },
+    { "name": "Овсяные хлопья", "category": "grocery", "unit": "g", "pack": 800, "came": [[130, 800], [95, 800], [52, 800]], "left": 800 },
+    { "name": "Кофе в зёрнах", "category": "grocery", "unit": "g", "pack": 250, "minimum": 100, "came": [[20, 250], [8, 250]], "left": 180 },
+    { "name": "Пельмени", "category": "frozen", "unit": "g", "pack": 800, "came": [[11, 800]], "left": 800 },
+    { "name": "Средство для посуды", "category": "cleaning", "level": "low" },
+    { "name": "Туалетная бумага", "category": "hygiene", "unit": "pcs", "pack": 8, "enough": 8, "came": [[13, 8]], "left": 5 },
+    { "name": "Ополаскиватель для рта", "category": "hygiene", "unit": "ml", "pack": 500, "enough": 1500, "minimum": 500, "by_order": true, "order_url": "https://shop.example.test/rinse", "came": [[40, 1500]], "left": 500 },
+    { "name": "Капсулы для посудомойки", "category": "cleaning", "unit": "pcs", "pack": 60, "enough": 60, "minimum": 20, "by_order": true, "order_url": "https://shop.example.test/capsules", "came": [[50, 60]], "left": 12 }
+  ],
+  "recipes": [
+    {
+      "name": "Гречка с курицей", "portions": 2, "minutes": 40,
+      "steps": "1. Обжарить лук до золотистого цвета.\n2. Добавить нарезанную курицу и обжарить 5 минут.\n3. Засыпать гречку, залить водой на два пальца выше и посолить.\n4. Тушить под крышкой 20 минут.",
+      "ingredients": [
+        { "name": "Куриное филе", "amount": 400, "unit": "g" },
+        { "name": "Гречка", "amount": null, "unit": null, "optional": false },
+        { "name": "Лук", "amount": 100, "unit": "g" }
+      ]
+    },
+    {
+      "name": "Курица в сметане", "portions": 4, "minutes": 35,
+      "steps": "1. Нарезать курицу и обжарить с луком.\n2. Добавить сметану и немного воды.\n3. Тушить 15 минут, подать с рисом.",
+      "ingredients": [
+        { "name": "Куриное филе", "amount": 700, "unit": "g" },
+        { "name": "Сметана", "amount": 150, "unit": "g" },
+        { "name": "Лук", "amount": 150, "unit": "g" }
+      ]
+    },
+    {
+      "name": "Омлет с сыром", "portions": 2, "minutes": 15,
+      "steps": "1. Взбить яйца с молоком.\n2. Вылить на горячую сковороду.\n3. Посыпать сыром и держать под крышкой 7 минут.",
+      "ingredients": [
+        { "name": "Яйца", "amount": 5, "unit": "pcs" },
+        { "name": "Молоко", "amount": 100, "unit": "ml" },
+        { "name": "Сыр", "amount": 50, "unit": "g" }
+      ]
+    },
+    {
+      "name": "Суп с рисом", "portions": 4, "minutes": 50,
+      "steps": "1. Сварить бульон из курицы.\n2. Добавить рис, картофель и морковь.\n3. Варить 20 минут.",
+      "ingredients": [
+        { "name": "Куриное филе", "amount": 300, "unit": "g" },
+        { "name": "Картофель", "amount": 500, "unit": "g" },
+        { "name": "Морковь", "amount": 150, "unit": "g" }
+      ]
+    }
+  ],
+  "meals": [[0, "Гречка с курицей", 2], [1, "Омлет с сыром", 3], [3, "Суп с рисом", 4]],
+  "to_buy": ["Батарейки"],
+  "orders": [
+    { "name": "Коврик в ванную", "url": "https://home.example.test/mat", "note": "50 на 80, серый" },
+    { "name": "Капсулы для посудомойки", "amount": 60, "state": "ordered" },
+    { "name": "Чехол для телефона", "state": "ready", "note": "Пункт выдачи у дома, код в приложении" }
+  ]
+}

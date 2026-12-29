@@ -37,14 +37,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** The plan and the day's programs in a shape the pages do not know: drawing them throws. */
+/** The day's programs in a shape the pages do not know: drawing them throws. */
 function breakToday(user = demoUser()) {
   fakeApi(user, ({ path }) =>
     path === '/api/v1/workouts/today'
       ? json(200, { date: '2026-03-04', programs: [{ old: true }] })
-      : path.startsWith('/api/v1/plan/day')
-        ? json(200, { old: true })
-        : undefined,
+      : undefined,
   )
 }
 

@@ -11,7 +11,7 @@ import type { TimerEnded, WorkoutTimer } from '../useWorkoutTimer'
 import { elapsedStyle } from './elapsedStyle'
 
 /** "20 seconds ago", for a timer that ended while the member was away. */
-export function EndedAgo({ ended }: { ended: TimerEnded }) {
+function EndedAgo({ ended }: { ended: TimerEnded }) {
   const { t } = useTranslation('workouts')
   const seconds = Math.max(0, Math.round((useNow() - ended.at) / 1000))
   return seconds < 60
@@ -21,13 +21,7 @@ export function EndedAgo({ ended }: { ended: TimerEnded }) {
 
 /** The running timer at the bottom edge, so the sets above it can still be ticked off.
  * It opens to the whole screen. */
-export function TimerBar({
-  clock,
-  onExpand,
-}: {
-  clock: WorkoutTimer
-  onExpand: () => void
-}) {
+export function TimerBar({ clock }: { clock: WorkoutTimer }) {
   const { t } = useTranslation('workouts')
   const { timer, now, ended } = clock
   if (!timer) {
@@ -56,6 +50,7 @@ export function TimerBar({
       </div>
     )
   }
+  const onExpand = () => clock.setOpen(true)
   const paused = timer.paused !== null
   const label = timerLabel(t, timer)
   return (

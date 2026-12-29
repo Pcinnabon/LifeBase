@@ -28,7 +28,7 @@ export function SomedayPage() {
   const items = list.data?.items ?? []
   const shown = items.find(({ id }) => id === open)
   return (
-    <PlanPage tab="someday" title={t('tabs.someday')}>
+    <PlanPage tab="someday">
       {!list.data ? (
         list.isError ? (
           <LoadFailed error={list.error} onRetry={() => void list.refetch()} />

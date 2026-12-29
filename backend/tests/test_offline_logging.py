@@ -26,6 +26,7 @@ from tests.training import (
     program_of,
     routine,
     today_of,
+    zone_for,
 )
 
 
@@ -75,6 +76,17 @@ def update_at(
     )
     data: dict[str, Any] = response.json()
     return response.status_code, data
+
+
+def test_the_zone_of_these_tests_is_never_near_midnight() -> None:
+    day = datetime(2026, 12, 25, tzinfo=UTC)
+
+    for minute in range(24 * 60):
+        now = day + timedelta(minutes=minute)
+        local = now.astimezone(ZoneInfo(zone_for(now)))
+        assert local.date() != now.date(), now
+        assert (local - timedelta(hours=1)).date() == local.date(), now
+        assert (local + timedelta(hours=1)).date() == local.date(), now
 
 
 def test_a_workout_logged_offline_last_night_counts(

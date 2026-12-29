@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.models import PlanItem
 from app.models.planner import PlanKind, PlanSource
 from app.services import local_dates
+from app.services.friends import befriend
 from app.services.planner import contract, items, preferences, reminders
 from app.services.planner import day as days
 from app.services.profile import set_enabled_sections
@@ -56,8 +57,13 @@ def me(client: TestClient, user_a: SignedInUser) -> SignedInUser:
 
 
 @pytest.fixture
-def other(client: TestClient, user_b: SignedInUser) -> SignedInUser:
+def other(
+    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+) -> SignedInUser:
+    """A friend of `me`."""
     client.patch("/api/v1/auth/me", json={"timezone": ZONE}, headers=user_b.headers)
+    befriend(db_session, user_a.user.id, user_b.user)
+    db_session.commit()
     return user_b
 
 
@@ -689,16 +695,29 @@ def test_only_a_friend_can_be_handed_an_item(
     other: SignedInUser,
     sign_in: Callable[..., SignedInUser],
 ) -> None:
-    """Until LifeBase has friends, only made-up accounts are friends of each other."""
-    real = sign_in("someone@example.org", username="someone_real")
+    stranger = sign_in("someone@example.org", username="someone_else")
     listed = client.get(f"{PLAN}/people", headers=me.headers).json()
     assert [row["user_id"] for row in listed["items"]] == [str(other.user.id)]
 
-    for giver, person in ((me, real), (real, me)):
+    for giver, person in ((me, stranger), (stranger, me)):
         body = {"title": "Trip", "assignee_id": str(person.user.id)}
         refused = client.post(ITEMS, json=body, headers=giver.headers)
         assert (refused.status_code, code(refused)) == (404, "person_not_found")
-    assert client.get(f"{PLAN}/people", headers=real.headers).json()["total"] == 0
+    assert client.get(f"{PLAN}/people", headers=stranger.headers).json()["total"] == 0
+
+
+def test_items_return_to_their_owners_when_friends_part(
+    client: TestClient, me: SignedInUser, other: SignedInUser
+) -> None:
+    mine = add(client, me, "Trip", day=on(TODAY), assignee_id=str(other.user.id))
+    add(client, other, "Photos", day=on(TODAY), assignee_id=str(me.user.id))
+
+    parted = client.delete(f"/api/v1/friends/{other.user.id}", headers=me.headers)
+    assert parted.status_code == 204
+
+    [back] = read(client, me)["untimed"]
+    assert (back["id"], back["assignee"], back["handover"]) == (mine["id"], None, None)
+    assert [item["title"] for item in read(client, other)["untimed"]] == ["Photos"]
 
 
 def test_steps(client: TestClient, me: SignedInUser) -> None:

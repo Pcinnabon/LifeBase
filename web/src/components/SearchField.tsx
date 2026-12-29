@@ -39,7 +39,7 @@ export function SearchField({
           value={value}
           autoComplete="off"
           enterKeyHint="search"
-          className="h-12 pr-12 pl-11.5 [&::-webkit-search-cancel-button]:hidden"
+          className="h-12 bg-background pr-12 pl-11.5 [&::-webkit-search-cancel-button]:hidden"
           onChange={({ target }) => onChange(target.value)}
         />
         {value ? (

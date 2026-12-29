@@ -22,13 +22,14 @@ def create_db_engine(url: str) -> Engine:
     parsed = make_url(url)
     if parsed.get_backend_name() != "sqlite":
         # PostgreSQL and other server databases: check the connection before use.
-        return create_engine(url, pool_pre_ping=True)
+        return create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
     # SQLite: make sure the directory for the database file exists.
     if parsed.database and parsed.database != ":memory:":
         Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
     # FastAPI serves requests in several threads; SQLite forbids that by default.
-    engine = create_engine(url, connect_args={"check_same_thread": False})
+    # Errors go to the log without the values of the query: they are people's data.
+    engine = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
     event.listen(engine, "connect", _configure_sqlite_connection)
     return engine
 

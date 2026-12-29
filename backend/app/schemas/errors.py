@@ -152,6 +152,80 @@ class ErrorCode(StrEnum):
     # The program has no such workout or variant, or no short version.
     WORKOUT_CHOICE_INVALID = "workout_choice_invalid"
 
+    # Reminders.
+    # No such kind of reminder, or no such record to be reminded of.
+    REMINDER_NOT_FOUND = "reminder_not_found"
+    # This kind has no such setting or answer, or the first date is in the past.
+    REMINDER_CHANGE_INVALID = "reminder_change_invalid"
+
+    # Expenses.
+    # No such transaction, receipt, product, rule or upload of the member's.
+    EXPENSE_NOT_FOUND = "expense_not_found"
+    # No such category of the member's.
+    EXPENSE_CATEGORY_NOT_FOUND = "expense_category_not_found"
+    # The member already has a category with this name (letter case ignored).
+    EXPENSE_CATEGORY_EXISTS = "expense_category_exists"
+    # The member has as many categories as allowed.
+    EXPENSE_CATEGORY_LIMIT_REACHED = "expense_category_limit_reached"
+    # A day that has not come yet in the member's time zone.
+    EXPENSE_FUTURE_DATE = "expense_future_date"
+    # The date and the sum of a transaction from a statement or a receipt do not change.
+    EXPENSE_FIELD_NOT_EDITABLE = "expense_field_not_editable"
+    # Not a PDF statement of a bank the section knows.
+    STATEMENT_UNKNOWN = "statement_unknown"
+    EXPENSE_BANK_LIMIT_REACHED = "expense_bank_limit_reached"
+    # The PDF is protected with a password.
+    STATEMENT_LOCKED = "statement_locked"
+    # A scan or a photo: the PDF has pictures of pages and no text.
+    STATEMENT_NO_TEXT = "statement_no_text"
+    # A statement of this bank with no operations in it.
+    STATEMENT_EMPTY = "statement_empty"
+    # Not a link from the QR code of a fiscal operator the section knows.
+    RECEIPT_LINK_UNKNOWN = "receipt_link_unknown"
+    # The operator has no such receipt; a till can send it hours later.
+    RECEIPT_MISSING = "receipt_missing"
+    # The operator did not answer, or its answer has changed.
+    RECEIPT_UNAVAILABLE = "receipt_unavailable"
+    # The member has added this receipt before.
+    RECEIPT_EXISTS = "receipt_exists"
+
+    # A statement sent as data does not agree with itself: `details` says where.
+    EXPENSE_STATEMENT_WRONG = "expense_statement_wrong"
+
+    # Assistants.
+    # The connection of this assistant does not allow it: the member chose so, or it is
+    # not for assistants at all.
+    ASSISTANT_NOT_ALLOWED = "assistant_not_allowed"
+    # A request to connect that is not in order: an unknown address to return to, no code
+    # challenge, a permission that does not exist.
+    ASSISTANT_REQUEST_INVALID = "assistant_request_invalid"
+
+    # Storage.
+    # No such item, movement, receipt row, shopping row, recipe or meal of the household's.
+    STORAGE_NOT_FOUND = "storage_not_found"
+    # No such place or category of the household's.
+    STORAGE_CATEGORY_NOT_FOUND = "storage_category_not_found"
+    # The household already has an item, a place or a category with this name.
+    STORAGE_NAME_EXISTS = "storage_name_exists"
+    # The household has as many items, places, categories or recipes as allowed.
+    STORAGE_LIMIT_REACHED = "storage_limit_reached"
+    # An item with a history does not change how it is measured.
+    STORAGE_UNIT_IN_USE = "storage_unit_in_use"
+    # An amount for an item with a level, or a level for an item with an amount.
+    STORAGE_AMOUNT_INVALID = "storage_amount_invalid"
+    # A minimum that is not below "enough": the item would never leave the shopping list.
+    STORAGE_MINIMUM_INVALID = "storage_minimum_invalid"
+    STORAGE_BARCODE_INVALID = "storage_barcode_invalid"
+    # The invite is unknown, used or expired.
+    HOUSEHOLD_INVITE_NOT_FOUND = "household_invite_not_found"
+    # As many open invites as allowed.
+    HOUSEHOLD_INVITE_LIMIT_REACHED = "household_invite_limit_reached"
+    # The household has as many people as allowed.
+    HOUSEHOLD_FULL = "household_full"
+    # The person keeps things of their own, which joining another household drops.
+    HOUSEHOLD_IN_USE = "household_in_use"
+    # As many friends and sent requests as allowed.
+    FRIEND_LIMIT_REACHED = "friend_limit_reached"
     # The plan of the day.
     # No such item in the member's plan, or it was handed back.
     PLAN_ITEM_NOT_FOUND = "plan_item_not_found"
@@ -181,6 +255,9 @@ class ErrorDetail(BaseModel):
     loc: list[str | int]
     # Machine-readable problem type, for example "missing" or "string_too_short".
     type: str
+    # For a program that corrects its request: what it should have been, and what came.
+    expected: str | None = None
+    actual: str | None = None
 
 
 class ErrorBody(BaseModel):

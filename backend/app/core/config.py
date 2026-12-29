@@ -22,12 +22,23 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 # NoDecode: the value is plain text, not JSON (the default for structured types).
 RateLimit = Annotated[Limit, NoDecode, BeforeValidator(parse_limit)]
 
+# Set together or not at all.
+MAIL_SETTINGS = (
+    "smtp_host",
+    "smtp_username",
+    "smtp_password",
+    "feedback_email_from",
+    "feedback_email_to",
+)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # An error about a setting never shows the values: they include secrets.
+        hide_input_in_errors=True,
     )
 
     # Application name: shown in /docs and returned by /health.
@@ -58,7 +69,7 @@ class Settings(BaseSettings):
     # Days between a user's request to delete their account and the deletion itself;
     # until then they can cancel it by signing in again.
     account_deletion_grace_days: int = Field(default=30, ge=1, le=365)
-    # Directory for files users upload (avatars). A relative path is resolved from the
+    # Directory for files users upload (avatars, photos). A relative path is resolved from the
     # repository root. Keep it inside the backed-up data directory on the server.
     storage_dir: Path = Path("data/files")
     # Per-user limits: generous for real use, they stop runaway clients and abuse.
@@ -74,6 +85,15 @@ class Settings(BaseSettings):
     max_programs_per_user: int = Field(default=100, ge=1)
     # Programs one person trains by at the same time, short routines included.
     max_active_programs_per_user: int = Field(default=15, ge=1)
+    # Friends and unanswered requests sent by one person.
+    max_friends: int = Field(default=200, ge=1)
+    # Expense categories of one person, the starting set included.
+    max_expense_categories: int = Field(default=60, ge=1)
+    # People in one household (the section Storage).
+    max_household_members: int = Field(default=10, ge=1)
+    # Things a household keeps count of, and its recipes.
+    max_stock_items_per_household: int = Field(default=1000, ge=1)
+    max_recipes_per_household: int = Field(default=500, ge=1)
     # Open items in one person's plan of the day.
     max_plan_items_per_user: int = Field(default=3000, ge=1)
     # Chains ("after this, do that") of one person's plan.
@@ -82,15 +102,43 @@ class Settings(BaseSettings):
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
     max_open_app_invites: int = Field(default=5, ge=1)
-    # How often one member may invite the same person to watchlists within 7 days.
+    # Where an assistant may send a member back after they connect it by a link: addresses
+    # without https:// and with a comma between them, a star at the end is any one name.
+    # Programs on the member's own computer need no entry.
+    assistant_return_addresses: str = (
+        "claude.ai/api/mcp/auth_callback,claude.com/api/mcp/auth_callback,"
+        "chatgpt.com/connector/oauth/*,chatgpt.com/connector_platform_oauth_redirect,"
+        # Google serves many programs from this host: only the ones a person has added to
+        # their own Gemini begin like this.
+        "oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-*,"
+        "oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-*"
+    )
+    # How often one member may invite the same person to watchlists, or ask them to be friends,
+    # within 7 days.
     max_invitations_per_person: int = Field(default=3, ge=1)
     # How long an invite link works and an invitation waits for an answer.
     invite_lifetime_days: int = Field(default=7, ge=1, le=90)
+    # Outgoing mail (SMTP over TLS): letters with the members' feedback. Without these
+    # settings the messages are only kept on the server. All of them are set, or none.
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    # The address the letters come from, the mailbox they go to and their language.
+    feedback_email_from: str | None = None
+    feedback_email_to: str | None = None
+    feedback_email_locale: Literal["en", "ru"] = "en"
+    # Days a feedback message is kept on the server if nobody closes it earlier.
+    feedback_keep_days: int = Field(default=365, ge=1, le=3650)
+    # Feedback messages kept per person; a new one replaces the oldest.
+    max_feedback_per_user: int = Field(default=100, ge=1)
     # Rate limits ("<count>/<number><s|m|h|d>"); a request over one answers 429.
     # Google sign-in per client address; one attempt makes two requests (start, callback).
     rate_limit_sign_in: RateLimit = Limit(30, timedelta(minutes=15))
     # Avatar uploads per user.
     rate_limit_uploads: RateLimit = Limit(20, timedelta(hours=1))
+    # Photos of things at home, per user.
+    rate_limit_item_photos: RateLimit = Limit(60, timedelta(hours=1))
     # Nickname availability checks per user (the site checks while the user types).
     rate_limit_username_checks: RateLimit = Limit(60, timedelta(minutes=1))
     # Invites created per user.
@@ -99,11 +147,31 @@ class Settings(BaseSettings):
     rate_limit_people_search: RateLimit = Limit(20, timedelta(hours=1))
     # Who sent an invite link, asked before sign-in; per client address.
     rate_limit_invite_views: RateLimit = Limit(60, timedelta(minutes=1))
+    # Feedback messages sent per user.
+    rate_limit_feedback: RateLimit = Limit(10, timedelta(days=1))
     # Title searches per user (the site searches while the user types, with a pause).
     rate_limit_media_search: RateLimit = Limit(60, timedelta(minutes=1))
+    # Bank statements read per user, tries included: a long PDF takes seconds.
+    rate_limit_statements: RateLimit = Limit(60, timedelta(hours=1))
+    # Receipts asked from a fiscal operator per user.
+    rate_limit_receipts: RateLimit = Limit(60, timedelta(hours=1))
+    # Requests of one connected assistant.
+    rate_limit_assistant: RateLimit = Limit(240, timedelta(minutes=1))
+    # Requests of assistants without a key yet, per address. The servers of one company
+    # share a few addresses, so this is far above what one member needs.
+    rate_limit_assistant_sign_in: RateLimit = Limit(120, timedelta(minutes=1))
 
     @field_validator(
-        "secret_key", "google_client_id", "google_client_secret", "tmdb_api_token", mode="before"
+        "secret_key",
+        "google_client_id",
+        "google_client_secret",
+        "tmdb_api_token",
+        "smtp_host",
+        "smtp_username",
+        "smtp_password",
+        "feedback_email_from",
+        "feedback_email_to",
+        mode="before",
     )
     @classmethod
     def _empty_means_unset(cls, value: object) -> object:
@@ -135,6 +203,19 @@ class Settings(BaseSettings):
         if problems:
             raise ValueError("Production settings missing or invalid: " + ", ".join(problems))
         return self
+
+    @model_validator(mode="after")
+    def _mail_is_set_up_completely(self) -> Self:
+        """Half of the mail settings would lose letters silently. Names only, no values."""
+        values = {name: getattr(self, name) for name in MAIL_SETTINGS}
+        missing = [name.upper() for name, value in values.items() if value is None]
+        if missing and len(missing) < len(values):
+            raise ValueError("Mail settings missing: " + ", ".join(missing))
+        return self
+
+    @property
+    def sends_mail(self) -> bool:
+        return self.smtp_host is not None
 
     @field_validator("storage_dir")
     @classmethod

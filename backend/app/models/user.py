@@ -38,7 +38,10 @@ class Section(StrEnum):
     WORKOUTS = "workouts"
     # Body weight and its goal.
     HEALTH = "health"
-    # The plan of the day, put together from the other sections.
+    # Personal spending: bank statements, receipts, categories and products.
+    EXPENSES = "expenses"
+    # What a household has at home, what to buy and what to cook.
+    STORAGE = "storage"
 
 
 class Provider(StrEnum):

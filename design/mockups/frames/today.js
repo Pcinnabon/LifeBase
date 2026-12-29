@@ -21,6 +21,8 @@ const menu = [
   [watch, "Clapperboard"],
   [work, "Dumbbell"],
   [health, "Activity"],
+  [r("Траты", "Expenses"), "Wallet"],
+  [r("Дом и кухня", "Home and kitchen"), "Refrigerator"],
   [sections, "Inbox"],
 ];
 const main = document.querySelector("main");
@@ -64,14 +66,7 @@ const movie = r("Дальний берег", "Distant Shore"),
   ratings = r("3 фильма без оценки", "3 unrated movies"),
   invite = r("Приглашение в киносписок", "Watchlist invitation"),
   club = r("Мира · Вечер кино", "Mira · Movie night");
-const cinema = h("task.film", now, movie + " · " + season),
-  weight = h(
-    "task.health",
-    body,
-    r("Последняя запись вчера", "Last recorded yesterday"),
-  ),
-  rating = h("task.watchlist", unrated, ratings, "Star"),
-  inv = h("task.watchlist", invite, club, "Mail");
+const inv = h("task.watchlist", invite, club, "Mail");
 const feed = [
   [
     "ListPlus",
@@ -137,6 +132,29 @@ const plan = (practice = false, resume = false) =>
     resume ? "" : skip,
     more,
     practice ? "Activity" : "Dumbbell",
+  );
+// Reminders of the sections, the most important first. The dots of each open its actions.
+const act = r("Действия", "Actions"),
+  notNow = r("Не сейчас", "Not now"),
+  menuOf = "today.html#H1.remindMenu";
+const reminders = {
+  weight: (detail = r("Последняя запись вчера", "Last recorded yesterday")) =>
+    h("reminder.row", "health", body, detail, "Scale", act, "journey.html?from=today#Z.history.add", menuOf),
+  film: () =>
+    h("reminder.row", "watchlist", now, movie + " · " + season, "poster", act, "", menuOf),
+  rating: () =>
+    h("reminder.row", "watchlist", unrated, ratings, "Star", act, "today.html#H1.rating", menuOf),
+};
+const remind = (...names) =>
+  title(r("Напоминания", "Reminders")) +
+  names.map((name) => reminders[name]()).join("");
+const leading = (html) =>
+  html
+    .replace('class="hm-hero ', 'class="hm-hero reminder ')
+    .replace('id="hEllipsis"', 'id="hEllipsis" data-preview="' + menuOf + '"');
+const leadingFilm = () =>
+  leading(
+    h("reminder.film", now, movie, season, r("Открыть «Смотрим»", "Open Watching"), notNow, act),
   );
 const go = (tone, a, b, c, d = open, glyph) =>
   h("hero." + tone, a, b, c, d, "", more, glyph);
@@ -242,44 +260,25 @@ if (order) {
             .map((v, i) => h("summary.line", v, i + 1))
             .join("");
       break;
-    case 10:
-      hero = go(
-        "health",
-        health,
-        body,
-        r("Вчера · 72,4 кг", "Yesterday · 72.4 kg"),
-        r("Записать", "Log weight"),
-      );
-      cards = cinema + rating;
-      break;
-    case 11:
+    // Rating is one tap per film, so it opens over Today instead of a page.
     case 12:
-    case 25:
-      hero = go(
-        "film",
-        now,
-        movie,
-        s === 25 ? r("Фильм · 2025", "Movie · 2025") : season,
-        r("Открыть «Смотрим»", "Open Watching"),
-      );
-      cards = rating;
+      hero = leadingFilm();
+      cards = remind("rating");
       events = list();
-      // Rating is one tap per film, so it opens over Today instead of a page.
-      if (s === 12)
-        dialog = h(
-          "sheet",
-          r("Быстрая оценка<small>1 из 3</small>", "Quick rating<small>1 of 3</small>"),
-          h("journey.record", r("Шарада", "Charade"), "1963", r("Комедия · Детектив", "Comedy · Mystery")) +
-            h("journey.scale") +
-            '<div class="app-pair">' +
-            DS.button("previousFilm", r("Назад", "Back"), "ghost").replace(
-              "<button",
-              "<button disabled",
-            ) +
-            DS.button("skipFilm", r("Пропустить", "Skip"), "soft") +
-            "</div>",
-          r("Закрыть", "Close"),
-        ).replace('class="app-sheet"', 'class="app-sheet watchlist"');
+      dialog = h(
+        "sheet",
+        r("Быстрая оценка<small>1 из 3</small>", "Quick rating<small>1 of 3</small>"),
+        h("journey.record", r("Шарада", "Charade"), "1963", r("Комедия · Детектив", "Comedy · Mystery")) +
+          h("journey.scale") +
+          '<div class="app-pair">' +
+          DS.button("previousFilm", r("Назад", "Back"), "ghost").replace(
+            "<button",
+            "<button disabled",
+          ) +
+          DS.button("skipFilm", r("Пропустить", "Skip"), "soft") +
+          "</div>",
+        r("Закрыть", "Close"),
+      ).replace('class="app-sheet"', 'class="app-sheet watchlist"');
       break;
     case 13:
     case 29:
@@ -293,13 +292,13 @@ if (order) {
         r("Посмотреть", "Review"),
         "Mail",
       );
-      cards = cinema + weight;
+      cards = remind("weight", "film");
       break;
     // With a workout planned an invitation is the first row under it.
     case 38:
     case 39:
       hero = plan();
-      cards = inv + cinema;
+      cards = inv + remind("film");
       break;
     case 15:
       cards = list(5);
@@ -358,7 +357,7 @@ if (order) {
             tone: "workouts",
             action: s === 24 ? "" : r("Отменить", "Undo"),
           },
-        ) + cinema;
+        ) + remind("film");
       events = list();
       break;
     case 26:
@@ -371,12 +370,189 @@ if (order) {
             : r("Приглашение отклонено", "Invitation declined"),
           { tone: "watchlist" },
         ) +
-        cinema +
-        weight;
+        remind("weight", "film");
+      break;
+    // Reminders (states 42 and on). They stand under the tasks of the day. Without a task the
+    // most important one leads the page.
+    case 42:
+    case 45:
+    case 46:
+    case 47:
+    case 48:
+    case 49:
+      hero = plan();
+      cards = [47, 48].includes(s)
+        ? remind("film", "rating")
+        : title(r("Напоминания", "Reminders")) +
+          reminders.weight(
+            s === 46 ? r("Последняя запись 7 июня", "Last recorded June 7") : undefined,
+          ) +
+          reminders.film() +
+          reminders.rating();
+      if (s === 45 || s === 46) {
+        const weekly = s === 46;
+        dialog = h(
+          "sheet",
+          body,
+          h("reminder.menu", "health", [
+            [
+              "CalendarDays",
+              r("Напомнить завтра", "Remind me tomorrow"),
+              r("Вернётся 15 июня", "Back on June 15"),
+              "today.html#H1.remindLater",
+            ],
+            [
+              "CalendarDays",
+              r("Напомнить через неделю", "Remind me in a week"),
+              r("Вернётся 21 июня", "Back on June 21"),
+              "today.html#H1.remindLater",
+            ],
+            // A daily one has no "this time": it is the same as tomorrow.
+            ...(weekly
+              ? [
+                  [
+                    "SkipForward",
+                    r("Пропустить в этот раз", "Skip this time"),
+                    r("Следующее 21 июня, по расписанию", "Next on June 21, as scheduled"),
+                    "today.html#H1.remindLater",
+                  ],
+                ]
+              : []),
+            [
+              "Settings",
+              r("Настроить", "Adjust"),
+              weekly
+                ? r("Раз в неделю · Высокая важность", "Every week · High importance")
+                : r("Каждый день · Высокая важность", "Every day · High importance"),
+              "profile.html#PROFILE.reminders.daily",
+            ],
+            [
+              "BellOff",
+              r("Отключить", "Switch off"),
+              r("Включить можно в профиле", "Switch it on again in the profile"),
+              "today.html#H1.remindOff",
+            ],
+          ]) + DS.button("cancel", cancel, "ghost"),
+        );
+      }
+      if (s === 47 || s === 48)
+        cards =
+          DS.toast(
+            s === 47
+              ? r("Напомним завтра", "We’ll remind you tomorrow")
+              : r("Напоминание отключено", "Reminder switched off"),
+            {
+              glyph: s === 47 ? "Bell" : "BellOff",
+              tone: "health",
+              action: r("Отменить", "Undo"),
+            },
+          ) + cards;
+      if (s === 49)
+        cards =
+          DS.toast(
+            r("Не удалось отложить. Проверьте сеть.", "Couldn’t put it off. Check your connection."),
+            { glyph: "CircleAlert", tone: "health", action: r("Повторить", "Retry") },
+          ) + cards;
+      break;
+    // Expenses remind of the statement on its day and of receipts after a pause.
+    case 51:
+      hero = plan();
+      cards =
+        title(r("Напоминания", "Reminders")) +
+        reminders.weight() +
+        h("reminder.row", "expenses", r("Загрузить выписку", "Upload a statement"), r("Последняя загружена 2 мая", "The last one was uploaded on May 2"), "FileUp", act, "journey.html#EXP.upload", menuOf) +
+        h("reminder.row", "expenses", r("Добавить новые чеки", "Add new receipts"), r("Последний добавлен 7 дней назад", "The last one was added 7 days ago"), "Camera", act, "journey.html#EXP.add", menuOf);
+      break;
+    // Home and kitchen reminds of what spoils, of purchases to sort out, of the shop and of what
+    // was not bought for longer than usual: that one is answered right here.
+    case 52:
+    case 57: {
+      const oats = r("Овсяные хлопья", "Oat flakes");
+      hero = plan();
+      cards =
+        title(r("Напоминания", "Reminders")) +
+        h("reminder.row", "storage", r("Куриное филе", "Chicken fillet"), r("Годен до: 15 июня", "Good until June 15"), "Timer", act, "journey.html#STO.menu", menuOf) +
+        h("reminder.row", "storage", r("Разобрать покупки", "Say what you bought"), r("6 покупок из чеков", "6 purchases of receipts"), "ReceiptText", act, "journey.html#STO.receipts", menuOf) +
+        h("reminder.row", "storage", r("Пора в магазин", "Time to go shopping"), r("3 товара заканчиваются", "3 products are running out"), "Cart", act, "journey.html#STO.buy", menuOf) +
+        h("reminder.row", "storage", oats, r("Давно не покупали. Ещё есть?", "Not bought for a while. Any left?"), "PackageSearch", act, "today.html#H1.storageCheck", menuOf);
+      if (s === 57)
+        dialog = h(
+          "sheet",
+          r("Ещё есть дома?", "Is there any left at home?"),
+          h(
+            "storage.question",
+            oats,
+            r("Обычно 800 г раз в месяц, последний раз 40 дней назад. Ещё есть?", "Usually 800 g once a month, last time 40 days ago. Is there any left?"),
+            [
+              [r("Есть", "Yes")],
+              [r("Закончилось", "Run out")],
+              [r("Больше не нужно", "Not needed any more")],
+            ],
+          ),
+          r("Закрыть", "Close"),
+        ).replace('class="app-sheet"', 'class="app-sheet storage"');
+      break;
+    }
+    // Somebody wants to be friends: one person is answered right here, several on the page of
+    // friends. Without other tasks the request stands alone.
+    case 53:
+    case 54:
+    case 55:
+    case 56: {
+      const wanted =
+        s === 54
+          ? h("task.primary", r("У вас есть запросы в друзья", "You have friend requests"), r("3 запроса", "3 requests"), "UsersRound").replace(
+              "<button",
+              '<button data-preview="profile.html#PROFILE.friends.several"',
+            )
+          : h(
+              "journey.panel",
+              h(
+                "journey.memberAsks",
+                r("Лев Орлов", "Leo Marsh"),
+                r("Хочет дружить", "Wants to be friends"),
+                7,
+                r("Принять", "Accept"),
+                r("Отклонить", "Decline"),
+                "today.html#H1.friendsDone",
+                "today.html#H1.reminders",
+              ),
+            );
+      if (s !== 56) hero = plan();
+      cards =
+        s === 55
+          ? DS.toast(r("Теперь вы друзья", "You’re friends now")) + remind("weight", "film")
+          : s === 56
+            ? wanted
+            : wanted + remind("weight", "film");
+      break;
+    }
+    case 43:
+      hero = leading(
+        h(
+          "hero.health",
+          health,
+          body,
+          r("Последняя запись вчера", "Last recorded yesterday"),
+          r("Записать", "Log weight"),
+          notNow,
+          act,
+          "Scale",
+        ),
+      );
+      cards = remind("film", "rating");
+      break;
+    case 44:
+    case 50:
+      hero = leadingFilm();
+      cards = remind("rating");
+      if (s === 50)
+        cards =
+          DS.toast(r("Вес записан", "Weight logged"), { tone: "health" }) + cards;
       break;
     default:
       if (s !== 1) hero = plan(s === 6 || s === 8, s === 7);
-      cards = cinema + (s === 6 ? inv : weight);
+      cards = s === 6 ? inv + remind("film") : remind("weight", "film");
       events = list(s === 1 ? 5 : 3);
       const news = {
         28: [
@@ -484,9 +660,9 @@ const tone = order
   ? "workouts"
   : !hero
     ? "plain"
-    : s === 10
+    : s === 43
       ? "health"
-      : [11, 12, 13, 25, 29, 30, 35].includes(s)
+      : [12, 13, 29, 30, 35, 44, 50].includes(s)
         ? "watchlist"
         : "workouts";
 const words = [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")];

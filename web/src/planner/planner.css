@@ -16,12 +16,12 @@
   --on-fill: var(--on-health-container);
 }
 [data-source='expenses'] {
-  --fill: var(--label-purple-container);
-  --on-fill: var(--on-label-purple-container);
+  --fill: var(--expenses-container);
+  --on-fill: var(--on-expenses-container);
 }
 [data-source='storage'] {
-  --fill: var(--label-orange-container);
-  --on-fill: var(--on-label-orange-container);
+  --fill: var(--storage-container);
+  --on-fill: var(--on-storage-container);
 }
 [data-source='errands'] {
   --fill: var(--label-green-container);
@@ -302,4 +302,26 @@
 .plan-lane > .plan-chip {
   position: absolute;
   inset-inline: 0;
+}
+
+/* The next things of the plan on Today. */
+.plan-next {
+  display: grid;
+  gap: 6px;
+}
+.plan-next li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  line-height: 22px;
+}
+.plan-next time {
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.plan-next span {
+  padding-left: 9px;
+  border-left: 3px solid var(--on-fill);
+  overflow-wrap: anywhere;
 }

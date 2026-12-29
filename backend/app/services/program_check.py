@@ -2,12 +2,9 @@
 is wrong with it: no JSON in it, cut off, another JSON, or a list of mistakes with their
 places. Nothing is stored.
 
-An answer copied from a chat often has words around the program, so the JSON is looked
-for in a code block first, then from the first brace on. Files of format 1 are converted.
+Files of format 1 are converted.
 """
 
-import json
-import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -26,11 +23,10 @@ from app.schemas.program_document import (
     ProgramWorkout,
 )
 from app.services.former_programs import ANY_DEFINITION, convert
+from app.services.json_answers import UnreadableError, read_first
 
 FORMER_FORMATS = ((PROGRAM_FORMAT, 1), ("lifebase.practice", 1))
 
-_CODE_BLOCK = re.compile(r"```[a-zA-Z]*\s*(\{.*?\})\s*```", re.DOTALL)
-_NAME = re.compile(r'"name"\s*:\s*"((?:[^"\\]|\\.)*)"')
 _VALUE_LENGTH = 60
 
 # The names of Pydantic's errors in words of our own; the rest are already ours
@@ -71,9 +67,10 @@ _PARTS: dict[type[BaseModel], tuple[str, type[BaseModel]]] = {
 
 
 def check_program(text: str, locale: Locale) -> ProgramCheck:
-    data, problem = _read_json(text.lstrip("\ufeff"))
-    if problem is not None:
-        return problem
+    try:
+        data = read_first(text)
+    except UnreadableError as error:
+        return ProgramCheck(problem=ProgramProblem(error.problem), near=error.near, line=error.line)
     if not isinstance(data, dict):
         return ProgramCheck(problem=ProgramProblem.FOREIGN)
     if (data.get("format"), data.get("version")) in FORMER_FORMATS:
@@ -104,52 +101,6 @@ def _check_former(data: dict[str, Any], locale: Locale) -> ProgramCheck:
     except ValidationError:
         return ProgramCheck(problem=ProgramProblem.FOREIGN)
     return ProgramCheck(document=document, converted=True)
-
-
-def _read_json(text: str) -> tuple[Any, ProgramCheck | None]:
-    """The JSON in the text, or why there is none."""
-    for block in _CODE_BLOCK.finditer(text):
-        try:
-            return json.loads(block[1]), None
-        except json.JSONDecodeError:
-            continue
-    start = text.find("{")
-    if start < 0:
-        return None, ProgramCheck(problem=ProgramProblem.NO_JSON)
-    try:
-        return json.JSONDecoder().raw_decode(text, start)[0], None
-    except json.JSONDecodeError as error:
-        # The names read so far: the last one is near the place of the problem.
-        names = _NAME.findall(text[start : error.pos])
-        near = names[-1][:_VALUE_LENGTH] if names else None
-        if _is_open(text[start:]):
-            names = _NAME.findall(text[start:])
-            near = names[-1][:_VALUE_LENGTH] if names else None
-            return None, ProgramCheck(problem=ProgramProblem.CUT, near=near)
-        return None, ProgramCheck(problem=ProgramProblem.BROKEN, near=near, line=error.lineno)
-
-
-def _is_open(text: str) -> bool:
-    """The text ends inside a string, an object or a list: the end is missing."""
-    depth = 0
-    in_string = escaped = False
-    for char in text:
-        if in_string:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-        elif char == '"':
-            in_string = True
-        elif char in "{[":
-            depth += 1
-        elif char in "}]":
-            depth -= 1
-            if depth == 0:
-                return False
-    return True
 
 
 def _unknown_fields(data: dict[str, Any], part: type[BaseModel]) -> Iterator[str]:

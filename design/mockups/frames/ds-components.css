@@ -447,6 +447,41 @@ section[id^="DS.toast"] .ds-toast {
   transform: none;
 }
 
+.ds-pull {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+.ds-pull i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sheet);
+  box-shadow: 0 2px 14px #0000001f;
+  color: var(--on-surface-variant);
+}
+.ds-pull :is(b, svg) {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.ds-pull :is(.ready, .busy) {
+  color: var(--on-primary-container);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-pull .busy b {
+    animation: pull-turn 1s linear infinite;
+  }
+}
+@keyframes pull-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
 .ds-skeleton {
   position: relative;
   overflow: hidden;
@@ -547,7 +582,7 @@ section[id^="DS.toast"] .ds-toast {
   --tint: var(--watchlist-container);
   --deep: var(--on-watchlist-container);
 }
-button.primary {
+button.primary:where(:not(:disabled)) {
   background: var(--tone, var(--primary));
   color: var(--ink, var(--on-primary));
 }
@@ -563,6 +598,13 @@ button.primary {
   border-radius: 16px;
   font-size: 14px;
   padding: 0 12px;
+}
+
+/* Explains a field or a list in a quieter voice than the text of the page. */
+p.hint {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
 }
 
 /* The chosen option looks the same everywhere: a segment, a row, a chip, a card.
@@ -616,23 +658,26 @@ dialog .ds-choice {
 .card[aria-checked="true"] p {
   color: inherit;
 }
-/* The colour spreads from the point of the tap over its own pale tint. */
+/* The colour spreads from the point of the tap to the farthest corner. */
+@property --fill {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
 @media (prefers-reduced-motion: no-preference) {
   .filling.filling {
     background: radial-gradient(
-        circle at var(--at, 50%) 50%,
-        var(--tone, var(--primary)) 70%,
-        transparent 71%
-      )
-      var(--at, 50%) 50% / 300% 900% no-repeat;
-    animation: option-fill var(--motion-duration-base) var(--motion-ease-out)
+      circle farthest-corner at var(--at, 50%) 50%,
+      var(--tone, var(--primary)) var(--fill),
+      transparent calc(var(--fill) + 1%)
+    );
+    animation: option-fill var(--motion-duration-sheet) var(--motion-ease-out)
       backwards;
   }
 }
 @keyframes option-fill {
   from {
-    background-color: var(--tint, var(--primary-container));
-    background-size: 0% 0%;
+    --fill: 0%;
     color: var(--deep, var(--on-primary-container));
   }
 }

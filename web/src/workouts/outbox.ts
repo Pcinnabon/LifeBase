@@ -378,7 +378,7 @@ export function forgetWorkout(
 }
 
 /** A change refused for a passing reason is tried again later, never dropped. */
-function isPassing(error: unknown): boolean {
+export function isPassing(error: unknown): boolean {
   return (
     isNoConnection(error) ||
     !(error instanceof ApiError) ||

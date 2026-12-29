@@ -8,7 +8,7 @@ import {
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { openerOf, useLeaveTo } from '@/layout/goBack'
-import { TODAY } from './addresses'
+import { PLAN } from './addresses'
 import { ItemForm } from './ItemForm'
 import { InnerPage } from './PlanPage'
 import { useRefreshPlan } from './useRefreshPlan'
@@ -17,7 +17,7 @@ import { useRefreshPlan } from './useRefreshPlan'
 export function EditPage() {
   const { t } = useTranslation('planner')
   const { itemId = '' } = useParams()
-  const back = openerOf(useLocation(), TODAY)
+  const back = openerOf(useLocation(), PLAN)
   const item = useGetPlanItem(itemId)
   return (
     <InnerPage

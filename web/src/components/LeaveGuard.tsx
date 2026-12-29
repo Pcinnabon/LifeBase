@@ -12,12 +12,19 @@ import { useWarnOnUnload } from './useWarnOnUnload'
 export function LeaveGuard({
   changed,
   text,
+  title,
+  save: saveLabel,
+  discard,
   canSave = true,
   onSave,
 }: {
   changed: boolean
   /** What has not been saved. */
   text: string
+  /** Other words for a page that does not save, for example one that sends. */
+  title?: string
+  save?: string
+  discard?: string
   /** False while a value is wrong: then the page can only be left without saving. */
   canSave?: boolean
   /** Rejects when saving fails. */
@@ -45,6 +52,9 @@ export function LeaveGuard({
     <UnsavedDialog
       open={blocker.state === 'blocked'}
       text={text}
+      title={title}
+      save={saveLabel}
+      discard={discard}
       canSave={canSave}
       saving={saving}
       onSave={() => void save()}

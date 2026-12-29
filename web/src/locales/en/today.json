@@ -45,10 +45,22 @@
     "watchlist": "Set up watchlists",
     "watchlistText": "Create a list or accept an invitation",
     "health": "Set up health",
-    "healthText": "Log your first weight"
+    "healthText": "Log your first weight",
+    "expenses": "Set up expenses",
+    "expensesText": "Upload the first statement",
+    "storage": "Set up Home and kitchen",
+    "storageText": "Write down what is at home"
   },
   "choose": "Choose your sections",
-  "chooseText": "Their tasks will stand in your day too.",
+  "chooseText": "Tasks from your enabled sections will appear here.",
+  "openSections": "Browse sections",
+  "done": "All done for today",
+  "doneText": "Time to relax.",
+  "tomorrow": "Tomorrow",
+  "nothingTomorrow": "Nothing planned for tomorrow yet.",
+  "loading": "Loading tasks…",
+  "failed": "Could not load tasks",
+  "failedText": "Check your internet connection.",
   "failedPart": "Some tasks did not load.",
   "offlineText": "Saved sessions are available in Workouts.",
   "order": "Order",
@@ -57,7 +69,5 @@
   "orderUnsaved": "The new order isn’t saved yet.",
   "orderFailed": "Could not save. Check your connection and try again.",
   "more": "Show more",
-  "undo": "Undo",
-  "done": "All done for today",
-  "also": "Also today"
+  "undo": "Undo"
 }

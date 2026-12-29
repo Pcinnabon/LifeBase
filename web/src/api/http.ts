@@ -36,6 +36,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether the API has refused for this very reason. */
+export const hasCode = (error: unknown, code: ErrorCode): boolean =>
+  error instanceof ApiError && error.code === code
+
 /** Tells the generated client which error type its hooks receive. */
 export type ErrorType<Body> = ApiError & { body?: Body }
 

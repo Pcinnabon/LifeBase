@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { SectionName } from '@/components/SectionName'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { errorMessage } from '@/i18n/errors'
@@ -315,35 +316,38 @@ function OnboardingPage({
                 {t('onboarding.choose')}
               </p>
               <div className="-mx-3 grid gap-2">
-                {SECTIONS.map(({ id, icon: Icon, title, summary }) => (
-                  <label
-                    key={id}
-                    data-section={id}
-                    className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-4 transition-colors duration-(--duration-fast) has-[[aria-checked=true]]:bg-card"
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tone text-on-tone">
-                      <Icon aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <strong className="block text-sm/5">{t(title)}</strong>
-                      <span className="block text-sm/5 text-muted-foreground">
-                        {t(summary)}
+                {SECTIONS.map((section) => {
+                  const { id, icon: Icon, summary } = section
+                  return (
+                    <label
+                      key={id}
+                      data-section={id}
+                      className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-4 transition-colors duration-(--duration-fast) has-[[aria-checked=true]]:bg-card"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tone text-on-tone">
+                        <Icon aria-hidden="true" />
                       </span>
-                    </span>
-                    <Checkbox
-                      className="mr-1.5"
-                      checked={sections.includes(id)}
-                      onCheckedChange={(on) => {
-                        touch()
-                        setSections((current) =>
-                          on === true
-                            ? [...current, id]
-                            : current.filter((item) => item !== id),
-                        )
-                      }}
-                    />
-                  </label>
-                ))}
+                      <span className="min-w-0 flex-1">
+                        <SectionName section={section} className="text-sm/5" />
+                        <span className="block text-sm/5 text-muted-foreground">
+                          {t(summary)}
+                        </span>
+                      </span>
+                      <Checkbox
+                        className="mr-1.5"
+                        checked={sections.includes(id)}
+                        onCheckedChange={(on) => {
+                          touch()
+                          setSections((current) =>
+                            on === true
+                              ? [...current, id]
+                              : current.filter((item) => item !== id),
+                          )
+                        }}
+                      />
+                    </label>
+                  )
+                })}
               </div>
               <p className="text-sm/5 text-muted-foreground">
                 {t('onboarding.later')}

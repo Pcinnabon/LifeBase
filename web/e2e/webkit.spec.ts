@@ -122,3 +122,25 @@ test('opens without a network and shows the data loaded last', async ({
     [],
   )
 })
+
+test('sends feedback with a photo that Safari draws anew', async ({
+  page,
+  context,
+}) => {
+  await fakeApi(context, { signedIn: true })
+  const errors = collectErrors(page)
+  await page.goto('/profile/feedback')
+  await page.getByRole('textbox', { name: 'What happened' }).fill('Demo')
+  await page.getByTestId('photo-files').setInputFiles('public/pwa-512x512.png')
+  await expect(
+    page.getByRole('button', { name: 'Remove photo 1' }),
+  ).toBeVisible()
+  // The Content-Security-Policy (deploy/caddy/) lets the thumbnail in as a blob.
+  await expect(page.locator('img[src^="blob:"]')).toHaveJSProperty(
+    'naturalWidth',
+    512,
+  )
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText('Thank you, your message is sent')).toBeVisible()
+  expect(errors).toEqual([])
+})

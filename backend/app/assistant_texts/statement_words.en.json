@@ -1,0 +1,6 @@
+{
+  "missing": "{sum} is missing from the bank's total.",
+  "extra": "What was read is {sum} more than the bank's total: some operation was read with a wrong sum.",
+  "days": "Rows of these days could not be read: {days}.",
+  "lines": "Rows without a clear day that could not be read: {count}."
+}

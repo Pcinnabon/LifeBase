@@ -1,4 +1,8 @@
 {
+  "home": {
+    "progress": "{{done}} of {{total}} done",
+    "more": "And {{count}} more"
+  },
   "tabs": {
     "label": "Planner pages",
     "day": "Day",

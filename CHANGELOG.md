@@ -1,5 +1,62 @@
 # Changelog
 
+## [0.18.0](https://github.com/Pcinnabon/LifeBase/compare/v0.17.0...v0.18.0) (2026-12-29)
+
+
+### Features
+
+* Add friends, one list of people for every section ([#388](https://github.com/Pcinnabon/LifeBase/issues/388)) ([5be994c](https://github.com/Pcinnabon/LifeBase/commit/5be994c55f12e57a631ffa99459e8ea733f25765))
+* Let a member's own AI assistant work with Expenses ([#387](https://github.com/Pcinnabon/LifeBase/issues/387)) ([848d290](https://github.com/Pcinnabon/LifeBase/commit/848d290ebab2d5587c34c2aac6bce6410935f000))
+* Say how much is enough at home, add photos, a shopping mode and orders ([#393](https://github.com/Pcinnabon/LifeBase/issues/393)) ([700a6a7](https://github.com/Pcinnabon/LifeBase/commit/700a6a777ece671d63c0d0c630547eccde558fc7))
+
+
+### Bug Fixes
+
+* Tell an assistant where null is allowed in a bank template ([#392](https://github.com/Pcinnabon/LifeBase/issues/392)) ([0ff34c2](https://github.com/Pcinnabon/LifeBase/commit/0ff34c2a55676668b58b52d1fdbb2c2e1a5c3305))
+
+## [0.17.0](https://github.com/Pcinnabon/LifeBase/compare/v0.16.0...v0.17.0) (2026-12-26)
+
+
+### Features
+
+* Bring in the section Home and kitchen ([#382](https://github.com/Pcinnabon/LifeBase/issues/382)) ([e7fba06](https://github.com/Pcinnabon/LifeBase/commit/e7fba06b7c61502251195bb0f1c4bf66e0985db0))
+
+## [0.16.0](https://github.com/Pcinnabon/LifeBase/compare/v0.15.0...v0.16.0) (2026-12-26)
+
+
+### Features
+
+* Go back to an answer about a payment and change it ([#380](https://github.com/Pcinnabon/LifeBase/issues/380)) ([d5b5680](https://github.com/Pcinnabon/LifeBase/commit/d5b5680d1acb14830106cbe8b1d81a0c7cd52fde))
+* Make the timer and ticks of a workout easy to hit ([#377](https://github.com/Pcinnabon/LifeBase/issues/377)) ([446ef34](https://github.com/Pcinnabon/LifeBase/commit/446ef344e095439166cb7282e2af94cfc8e84778))
+* **web:** Refresh a page by pulling it down without loading the website again ([#381](https://github.com/Pcinnabon/LifeBase/issues/381)) ([62cdcf3](https://github.com/Pcinnabon/LifeBase/commit/62cdcf37f13b42870af0fe08e56227122f8ba3c2))
+
+
+### Bug Fixes
+
+* **web:** Fix small annoyances found by members ([#376](https://github.com/Pcinnabon/LifeBase/issues/376)) ([4c90581](https://github.com/Pcinnabon/LifeBase/commit/4c905812e77c8ca4e4faa3434f35de9bdcb7112d))
+* **web:** Leave one way out on every page and smooth the tabs and choices ([#374](https://github.com/Pcinnabon/LifeBase/issues/374)) ([f877b98](https://github.com/Pcinnabon/LifeBase/commit/f877b9839755479d30ba106411dda1fe57a1f5a8))
+
+## [0.15.0](https://github.com/Pcinnabon/LifeBase/compare/v0.14.0...v0.15.0) (2026-12-25)
+
+
+### Features
+
+* Bring in the section Expenses on trial ([#367](https://github.com/Pcinnabon/LifeBase/issues/367)) ([8ab7d85](https://github.com/Pcinnabon/LifeBase/commit/8ab7d853deec356bed8e73124e94790eacdc63d3))
+
+## [0.14.0](https://github.com/Pcinnabon/LifeBase/compare/v0.13.0...v0.14.0) (2026-12-25)
+
+
+### Features
+
+* Shared reminders for every section on Today and in the profile ([#363](https://github.com/Pcinnabon/LifeBase/issues/363)) ([18dedcd](https://github.com/Pcinnabon/LifeBase/commit/18dedcdb01d5acc23ce22f786de295d9807e89e6))
+
+## [0.13.0](https://github.com/Pcinnabon/LifeBase/compare/v0.12.0...v0.13.0) (2026-12-25)
+
+
+### Features
+
+* Add a feedback form to the profile ([#350](https://github.com/Pcinnabon/LifeBase/issues/350)) ([1758e02](https://github.com/Pcinnabon/LifeBase/commit/1758e02b5f18993f3aa0faabad8a9b1d355796ca))
+
 ## [0.12.0](https://github.com/Pcinnabon/LifeBase/compare/v0.11.1...v0.12.0) (2026-12-25)
 
 

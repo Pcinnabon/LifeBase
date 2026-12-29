@@ -71,7 +71,6 @@ function Bars() {
           sub={t('frame.bar.members')}
           large
           back={HERE}
-          close={HERE}
           tools={
             <>
               <BarSearch label={t('frame.bar.search')} />
@@ -127,7 +126,6 @@ function Bars() {
           section="watchlist"
           title={t('frame.bar.add')}
           back={HERE}
-          close={HERE}
           search={<BarSearch cover label={t('frame.bar.search')} />}
         />
       </Bar>

@@ -27,12 +27,36 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Body weight with an optional goal, a chart for a month, a quarter, a year or all time, and the history of records.
 - A reminder on the home page and before a workout, only while today's weight is missing.
 
-**Today, the plan of the day** (personal data, a test version)
-- The first screen of LifeBase: the day by the hour with the items of every section: a workout, a movie, a trip to the shop, errands, work, and the free time between them with what fits into it.
+**Expenses** (personal data, in beta)
+- Bank statements in PDF become transactions; repeated uploads add nothing twice, and the file is not kept. Freedom Bank is known; for any other bank an AI assistant of your choice makes a template by the steps on the page, and you see what it reads before saving.
+- The sum of a statement is compared with the bank's own total. When something is missing, you see what and how much, and can have it found by an assistant before anything is added.
+- An unknown shop, person or operation is asked about once and remembered for you. An answer can be undone or changed, for new purchases only or for past ones too.
+- Receipts by their QR code show what a purchase was made of, so spending can be seen by a single product and its price over time.
+- Photos of any receipts, one or many, through an AI assistant of your choice: LifeBase gives the request, reads the answer and shows it before saving.
+- Reminders on the home page: when there were no new receipts for a week, and to upload a statement every week, two weeks or month from a day you choose.
+- Shops: how much and how often is spent at each one, by month, and what was bought there.
+- A month's overview: categories with limits, days, monthly payments, income; cash can be written down by hand: what for and, if you like, where, with suggestions from earlier entries.
+
+**Home and kitchen** (shared by a household)
+- What is at home, by category: amounts (8 cartons of 450 ml are typed just so), or just "enough, low, none" for what nobody measures.
+- A receipt added in Expenses fills it: a new name is asked about once, then goes in by itself.
+- Without a receipt, bar codes scanned one after another do the same; an unknown one is filled in once. A receipt added later counts nothing twice.
+- The shopping list writes itself from the menu and what is at home. Say how much of something is enough and how little is too little, and it goes on the list in time.
+- LifeBase notices how often you buy a thing. When the usual time has passed and nothing new has come, it asks whether there is any left; it never writes anything off by itself.
+- What you order instead of buying in a shop has a list of its own: it comes there by itself when it runs out, and what arrives goes back into the storage.
+- A photo says which one exactly to buy. The shopping mode shows only the list, large, and ticks work without a network.
+- A week's menu with its own number of portions for every dish; "cooked" takes the food out. What to eat first stands beside it.
+- Recipes through an AI assistant of your choice: LifeBase gives a request with what is at home and reads the answer.
+- One storage for everybody at home, by a one-time link.
+
+**The plan of the day** (personal data, a test version)
+- A screen of its own, one tap from Today, which shows what comes next: the day by the hour with the items of every section: a workout, a movie, a trip to the shop, errands, work, and the free time between them with what fits into it.
 - A draft of the day arranged by itself, at any hour; nothing moves until it is accepted. What was not marked is asked about.
 - A calendar by month and week, items without a day, steps, "after this do that", and handing an item to a friend.
 
 **Assistant**
+- Connect your own AI assistant (ChatGPT, Gemini, Claude) by a link or a key and give it tasks in words: "add this statement", "how much did I spend on cafes". For now it works with Expenses only; other sections stay closed to it.
+- You choose what it may do, see everything it has changed and can disconnect it at once.
 - Manage data with plain-language commands, e.g. "mark the last 5 days as sick".
 - Uses the same API as the apps, with confirmation for bulk actions and an operation log.
 
@@ -42,7 +66,12 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Profile: display name, a unique nickname others see, avatar (a default picture or your own photo), language, light or dark theme, and the sections you use; changes save at once.
 - Each user turns on the sections they need; the menu and the home page show only those.
 - Account deletion with a 30-day grace period, cancelled by signing in again.
+- Feedback from the profile: a problem or an idea with up to three photos reaches the operator as a letter.
 - Sessions can be ended at once: signing out or disabling a user takes effect immediately.
+
+**Friends**
+- Members add each other by the exact nickname or from the people they already share something with. Whoever joins by a member's link is their friend at once. A refusal is not reported to whoever asked.
+- One list for the whole portal: friends are offered where people are invited to a watchlist.
 
 **Installable app (PWA)**
 - Installs to the home screen on Android and iOS or as an app on a computer and opens without the browser's address bar; the profile starts the installation or shows what to press on your device.

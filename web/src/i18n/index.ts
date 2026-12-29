@@ -9,6 +9,8 @@ import arrivalen from '../locales/en/arrival.json'
 import arrivalru from '../locales/ru/arrival.json'
 import memberen from '../locales/en/member.json'
 import memberru from '../locales/ru/member.json'
+import remindersen from '../locales/en/reminders.json'
+import remindersru from '../locales/ru/reminders.json'
 import planneren from '../locales/en/planner.json'
 import plannerru from '../locales/ru/planner.json'
 import todayen from '../locales/en/today.json'
@@ -26,6 +28,7 @@ export const resources = {
     translation: en,
     arrival: arrivalen,
     member: memberen,
+    reminders: remindersen,
     planner: planneren,
     today: todayen,
   },
@@ -33,6 +36,7 @@ export const resources = {
     translation: ru,
     arrival: arrivalru,
     member: memberru,
+    reminders: remindersru,
     planner: plannerru,
     today: todayru,
   },

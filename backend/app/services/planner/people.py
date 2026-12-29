@@ -1,53 +1,25 @@
-"""The people a member may hand items to. LifeBase will get friends of its own, shared by
-every section; until then this file stands in for them and knows only made-up accounts.
-Everything about who may hand what to whom is asked here: when friends come, `_friends_of`
-is all that changes (and what ends a friendship has to give the items back to their
-owners). Functions do not commit."""
+"""Whom a member may hand items to: the friends of LifeBase. When two of them part, what one
+handed to the other goes back to its owner. Functions do not commit."""
 
 import uuid
 
-from sqlalchemy import ColumnElement, and_, func, select
+from sqlalchemy import and_, or_, update
 from sqlalchemy.orm import Session
 
 from app.models import User
 from app.models.planner import PlanHandover, PlanItem
-from app.services.people import is_reachable
-
-# Nobody can sign in with such an address: RFC 6761 keeps the domain for tests.
-MADE_UP = "@example.test"
+from app.services.friends import list_people, on_parting
 
 
 class NotAFriendError(Exception):
     """No such person among the member's friends."""
 
 
-def _friends_of(user: User) -> ColumnElement[bool]:
-    """Made-up accounts are friends of each other; a real member has none yet."""
-    return and_(
-        User.id != user.id,
-        User.email.endswith(MADE_UP) if user.email.endswith(MADE_UP) else User.id.is_(None),
-        is_reachable(),
-    )
-
-
 def list_friends(
     session: Session, user: User, *, limit: int, offset: int
 ) -> tuple[list[User], int]:
-    condition = _friends_of(user)
-    rows = session.scalars(
-        select(User)
-        .where(condition)
-        .order_by(func.lower(User.display_name), User.id)
-        .limit(limit)
-        .offset(offset)
-    ).all()
-    total = session.scalar(select(func.count()).select_from(User).where(condition)) or 0
-    return list(rows), total
-
-
-def check_friend(session: Session, user: User, person_id: uuid.UUID) -> None:
-    if session.scalar(select(User.id).where(User.id == person_id, _friends_of(user))) is None:
-        raise NotAFriendError
+    friends = list_people(session, user.id).friends
+    return friends[offset : offset + limit], len(friends)
 
 
 def give(session: Session, user: User, item: PlanItem, person_id: uuid.UUID | None) -> None:
@@ -56,10 +28,28 @@ def give(session: Session, user: User, item: PlanItem, person_id: uuid.UUID | No
         item.assignee_id = None
         item.handover = None
     else:
-        check_friend(session, user, person_id)
+        if person_id not in {friend.id for friend in list_people(session, user.id).friends}:
+            raise NotAFriendError
         if item.assignee_id == person_id and item.handover is not PlanHandover.DECLINED:
             return
         item.assignee_id = person_id
         item.handover = PlanHandover.GIVEN
     item.handover_note = ""
     session.flush()
+
+
+def _take_back(session: Session, one: uuid.UUID, other: uuid.UUID) -> None:
+    """What the two handed to each other is its owner's again."""
+    session.execute(
+        update(PlanItem)
+        .where(
+            or_(
+                and_(PlanItem.user_id == one, PlanItem.assignee_id == other),
+                and_(PlanItem.user_id == other, PlanItem.assignee_id == one),
+            )
+        )
+        .values(assignee_id=None, handover=None, handover_note="")
+    )
+
+
+on_parting(_take_back)

@@ -1,8 +1,32 @@
 """Database models. Import every new model here so Alembic can see it."""
 
+from app.models.assistant import (
+    AssistantAction,
+    AssistantConnection,
+    AssistantPermission,
+    ConnectionKind,
+)
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
+from app.models.expense import (
+    ExpenseAccount,
+    ExpenseBank,
+    ExpenseCategory,
+    ExpenseKind,
+    ExpenseProduct,
+    ExpenseProductAlias,
+    ExpenseReceipt,
+    ExpenseReceiptItem,
+    ExpenseReview,
+    ExpenseRule,
+    ExpenseSource,
+    ExpenseStatement,
+    ExpenseTransaction,
+)
+from app.models.feedback import FeedbackKind, FeedbackMessage
+from app.models.friendship import Friendship
+from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.invite import AppInvite
 from app.models.planner import (
     PlanChain,
@@ -12,6 +36,29 @@ from app.models.planner import (
 )
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
+from app.models.reminder import (
+    ReminderAnswer,
+    ReminderImportance,
+    ReminderRepeat,
+    ReminderSetting,
+)
+from app.models.storage import (
+    Meal,
+    MovementReason,
+    ReceiptRowState,
+    Recipe,
+    RecipeIngredient,
+    ShoppingRow,
+    StockAlias,
+    StockItem,
+    StockLevel,
+    StockMovement,
+    StockSkip,
+    StockUnit,
+    StorageCategory,
+    StorageOrder,
+    StorageReceiptRow,
+)
 from app.models.title import (
     Genre,
     LabelColor,
@@ -51,16 +98,42 @@ from app.models.workout import (
 )
 
 __all__ = [
+    "SKIP_STATUSES",
     "AllowedEmail",
     "AppInvite",
+    "AssistantAction",
+    "AssistantConnection",
+    "AssistantPermission",
     "AuthSession",
     "Base",
     "BodyWeight",
     "BodyWeightGoal",
     "ClientType",
+    "ConnectionKind",
+    "FeedbackKind",
+    "FeedbackMessage",
+    "ExpenseAccount",
+    "ExpenseBank",
+    "ExpenseCategory",
+    "ExpenseKind",
+    "ExpenseProduct",
+    "ExpenseProductAlias",
+    "ExpenseReceipt",
+    "ExpenseReceiptItem",
+    "ExpenseReview",
+    "ExpenseRule",
+    "ExpenseSource",
+    "ExpenseStatement",
+    "ExpenseTransaction",
     "Genre",
+    "Friendship",
+    "Household",
+    "HouseholdInvite",
+    "HouseholdMember",
     "LabelColor",
     "Locale",
+    "Meal",
+    "MovementReason",
     "PlanChain",
     "PlanItem",
     "PlanSettings",
@@ -70,8 +143,25 @@ __all__ = [
     "ProgramVersion",
     "Provider",
     "RateLimitCounter",
+    "ReceiptRowState",
+    "Recipe",
+    "RecipeIngredient",
+    "ReminderAnswer",
+    "ReminderImportance",
+    "ReminderRepeat",
+    "ReminderSetting",
     "Role",
     "Section",
+    "ShoppingRow",
+    "StockAlias",
+    "StockItem",
+    "StockLevel",
+    "StockMovement",
+    "StockSkip",
+    "StockUnit",
+    "StorageCategory",
+    "StorageOrder",
+    "StorageReceiptRow",
     "Theme",
     "Title",
     "TitleGenre",
@@ -90,7 +180,6 @@ __all__ = [
     "WatchlistLabel",
     "WatchlistMember",
     "WatchlistRole",
-    "SKIP_STATUSES",
     "WorkoutSession",
     "WorkoutSet",
     "WorkoutStatus",

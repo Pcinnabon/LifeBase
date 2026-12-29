@@ -13,10 +13,17 @@
       '<aside role="status" class="health sc-note">' + text + "</aside>",
     8,
   );
+  add(
+    "badge.trial",
+    "Пометка раздела в тестовом режиме",
+    (text = "Тестовый режим") => '<em class="sc-trial expenses">' + text + "</em>",
+  );
   for (const [tone, glyph, name] of [
     ["workouts", "Dumbbell", "Тренировки"],
     ["watchlist", "Clapperboard", "Киносписки"],
     ["health", "Activity", "Здоровье"],
+    ["expenses", "Wallet", "Траты"],
+    ["storage", "Refrigerator", "Дом и кухня"],
   ]) {
     for (const mode of ["enabled", "available"]) {
       add(
@@ -54,7 +61,7 @@
                   "off" + tone,
                   art.Ellipsis,
                   "icon",
-                  more + " · " + title,
+                  more + " · " + title.replace(/<.*/, "").trim(),
                 )) +
             "</article>"
           );

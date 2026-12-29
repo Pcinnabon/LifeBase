@@ -37,6 +37,7 @@ from app.models import (
 from app.models.common import utc_now
 from app.services import google_oidc
 from app.services.app_invites import create_app_invite
+from app.services.friends import are_friends
 from app.services.google_oidc import TOKEN_ENDPOINT
 from app.services.invites import create_invite
 from app.services.one_time_links import find_open, find_open_link, use
@@ -649,8 +650,9 @@ def test_invite_mode_signs_up_a_new_person_who_joins_the_watchlist(
     assert [row.section for row in user.sections] == [Section.WATCHLIST]
     invite = db_session.get(WatchlistInvite, owner_invite.invite_id)
     assert invite is not None and invite.used_by == user.id
-    # Whose link it was is remembered: the two know each other.
+    # Whose link it was is remembered: the two are friends.
     assert user.invited_by == invite.created_by
+    assert are_friends(db_session, user.id, invite.created_by)
     # The pending invite does not stay in the browser.
     cookies = response.headers.get_list("set-cookie")
     assert any(c.startswith("pending_invite=") and "Max-Age=0" in c for c in cookies)
@@ -729,6 +731,7 @@ def test_a_link_to_lifebase_signs_up_one_new_person(
     invite = db_session.get(AppInvite, app_link.invite_id)
     assert user is not None and invite is not None
     assert (invite.used_by, user.invited_by) == (user.id, invite.created_by)
+    assert are_friends(db_session, user.id, invite.created_by)
     # No watchlist and no section: the person chooses in onboarding.
     assert list(db_session.scalars(select(WatchlistMember))) == []
     assert user.sections == []
@@ -826,6 +829,10 @@ def test_an_invite_and_a_cancelled_deletion_go_together(
     response = sign_in_with_invite(client, google, owner_invite.token)
 
     assert landing(response) == f"/invite/{owner_invite.token}?deletion_cancelled=1"
+    # Somebody who was a member before is not made a friend by a link.
+    user, invite = new_user(db_session), db_session.get(WatchlistInvite, owner_invite.invite_id)
+    assert user is not None and invite is not None
+    assert not are_friends(db_session, user.id, invite.created_by)
 
 
 def test_a_malformed_invite_is_not_kept(

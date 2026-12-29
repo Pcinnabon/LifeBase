@@ -115,13 +115,13 @@ flow(
   "H1 H1.practice H1.version TRAIN.practice",
   "H1|Продолжить|H1.resume T5",
   "H1|Пропустить|H1.skip H1.skipped",
-  "H1|Взвеситься|H1.weight",
+  "H1|Взвеситься|H1.remind",
 );
 flow(
   "film",
   "Фильм и оценка",
-  "H1 H1.movies H1.film",
-  "H1.movies|Оценить|H1.rating",
+  "H1 H1.remindFilm",
+  "H1.remindFilm|Оценить|H1.rating",
 );
 flow(
   "incoming",
@@ -150,6 +150,53 @@ flow(
   "Неотправленные записи",
   "H1.waiting H1",
   "H1.waiting|Сервер не принял|H1.refused CAL.day",
+);
+section("Напоминания", "bell");
+flow(
+  "remind-do",
+  "Сделать по напоминанию",
+  "H1.reminders Z.history.add H1.remindDone",
+  "H1.reminders|Нет тренировки|H1.remind",
+);
+flow(
+  "remind-lead",
+  "Самое важное становится главным",
+  "H1.remind Z.history.add H1.remindDone",
+  "H1.remind|Важнее просмотр|H1.remindFilm",
+);
+flow(
+  "remind-later",
+  "Отложить",
+  "H1.reminders H1.remindMenu H1.remindLater",
+  "H1.reminders|Не каждый день|H1.remindWeekly",
+  "H1.remindMenu|Сбой|H1.remindFailed",
+);
+flow(
+  "remind-off",
+  "Отключить и вернуть",
+  "H1.remindMenu H1.remindOff PROFILE.root PROFILE.reminders.off PROFILE.reminders",
+);
+flow(
+  "remind-set",
+  "Настроить частоту и важность",
+  "PROFILE.root PROFILE.reminders PROFILE.reminders.daily PROFILE.reminders.weekly PROFILE.reminders.saved",
+  "PROFILE.reminders|По событию|PROFILE.reminders.event",
+  "PROFILE.reminders.weekly|Вернуть базовые настройки|PROFILE.reminders.daily",
+  "PROFILE.reminders.weekly|Неверная дата|PROFILE.reminders.date",
+  "PROFILE.reminders.weekly|Сбой|PROFILE.reminders.error",
+);
+flow(
+  "remind-since",
+  "Срок после события, заготовка для разделов",
+  "PROFILE.reminders PROFILE.reminders.since",
+);
+flow(
+  "remind-open",
+  "Открыть список напоминаний",
+  "PROFILE.reminders.loading PROFILE.reminders",
+  "PROFILE.reminders.loading|Сбой|PROFILE.reminders.failed",
+  "PROFILE.reminders.loading|Нет сети|PROFILE.reminders.offline",
+  "PROFILE.reminders.loading|Нет разделов|PROFILE.reminders.empty C1.empty",
 );
 section("Разделы", "grid");
 flow(
@@ -275,6 +322,17 @@ flow(
   "PROFILE.about|Нет сети|PROFILE.about.offline",
 );
 flow(
+  "feedback",
+  "Сообщить об ошибке или идее",
+  "PROFILE.root PROFILE.feedback PROFILE.feedback.pending PROFILE.feedback.sent",
+  "PROFILE.feedback|Идея|PROFILE.feedback.idea",
+  "PROFILE.feedback|Фото не подходит|PROFILE.feedback.photo",
+  "PROFILE.feedback|Уйти без отправки|PROFILE.feedback.leave",
+  "PROFILE.feedback|Нет сети|PROFILE.feedback.offline",
+  "PROFILE.feedback.pending|Сбой|PROFILE.feedback.error",
+  "PROFILE.feedback.pending|Лимит|PROFILE.feedback.limit",
+);
+flow(
   "profile",
   "Открыть профиль",
   "PROFILE.root.loading PROFILE.root",
@@ -287,6 +345,92 @@ flow(
   "PROFILE.root PROFILE.root.signout A1",
   "PROFILE.root|Остались изменения|PROFILE.root.unsynced",
   "PROFILE.root.signout|Сбой|PROFILE.root.exitError",
+);
+section("Нейросеть", "spark");
+flow(
+  "assistant-link",
+  "Подключить по ссылке",
+  "PROFILE.root PROFILE.assistants.first PROFILE.connect PROFILE.connect.pending PROFILE.assistants.new PROFILE.assistants",
+  "PROFILE.connect|Просит программа|PROFILE.connect.program",
+  "PROFILE.connect|Уже подключена другая|PROFILE.connect.replace",
+  "PROFILE.connect|Запрос неверный|PROFILE.connect.wrong",
+  "PROFILE.connect|Запрос не проверен|PROFILE.connect.failed",
+  "PROFILE.connect|Нет сети|PROFILE.connect.offline",
+  "PROFILE.connect.pending|Сбой|PROFILE.connect.error",
+);
+flow(
+  "assistant-key",
+  "Подключить по ключу",
+  "PROFILE.assistants.first PROFILE.assistants.key PROFILE.assistants.creating PROFILE.assistants.ready PROFILE.assistants.copied PROFILE.assistants.byKey",
+  "PROFILE.assistants.creating|Сбой|PROFILE.assistants.keyError",
+  "PROFILE.assistants.ready|Браузер не дал скопировать|PROFILE.assistants.manual",
+);
+flow(
+  "assistant-another",
+  "Заменить нейросеть",
+  "PROFILE.assistants PROFILE.assistants.another PROFILE.assistants.replace PROFILE.assistants.ready",
+);
+flow(
+  "assistant-log",
+  "Проверить, что она меняла",
+  "PROFILE.assistants PROFILE.assistants.log",
+);
+flow(
+  "assistant-off",
+  "Отключить нейросеть",
+  "PROFILE.assistants PROFILE.assistants.disconnect PROFILE.assistants.off",
+  "PROFILE.assistants.disconnect|Сбой|PROFILE.assistants.disconnectError",
+);
+flow(
+  "assistant-loading",
+  "Загрузка страницы нейросети",
+  "PROFILE.assistants.loading PROFILE.assistants",
+  "PROFILE.assistants.loading|Сбой|PROFILE.assistants.failed",
+  "PROFILE.assistants.loading|Нет сети|PROFILE.assistants.offline",
+);
+section("Друзья", "people");
+flow(
+  "friend-answer",
+  "Ответить на запрос",
+  "H1.friends H1.friendsDone",
+  "H1.friends|Запросов несколько|H1.friendsMany PROFILE.friends.several",
+  "H1.friends|Других дел нет|H1.friendsFree",
+  "PROFILE.friends.several|Принять|PROFILE.friends.accepted",
+  "PROFILE.friends.several|Отклонить|PROFILE.friends.declined",
+  "PROFILE.friends.several|Сбой|PROFILE.friends.error",
+);
+flow(
+  "friend-add",
+  "Добавить друга",
+  "PROFILE.friends.menu PROFILE.friends PROFILE.friends.add PROFILE.friends.asked",
+  "PROFILE.friends.add|Найти по никнейму|PROFILE.friends.found",
+  "PROFILE.friends.add|Человек уже отправил запрос|PROFILE.friends.mutual",
+  "PROFILE.friends.add|Никого не нашлось|PROFILE.friends.nobody P11",
+  "PROFILE.friends.add|Уже в друзьях|PROFILE.friends.already",
+  "PROFILE.friends.add|Свой никнейм|PROFILE.friends.self",
+  "PROFILE.friends.add|Слишком много поисков|PROFILE.friends.often",
+  "PROFILE.friends.found|Друзей слишком много|PROFILE.friends.limit",
+  "PROFILE.friends.found|Уже просили три раза|PROFILE.friends.again",
+  "PROFILE.friends.asked|Человек отклонил|PROFILE.friends.gone",
+);
+flow(
+  "friend-remove",
+  "Убрать из друзей",
+  "PROFILE.friends PROFILE.friends.remove PROFILE.friends.removed",
+);
+flow(
+  "friend-open",
+  "Открыть друзей",
+  "PROFILE.friends.loading PROFILE.friends",
+  "PROFILE.friends.loading|Друзей пока нет|PROFILE.friends.empty PROFILE.friends.add",
+  "PROFILE.friends.loading|Сбой|PROFILE.friends.failed",
+  "PROFILE.friends.loading|Нет сети|PROFILE.friends.offline",
+);
+flow(
+  "friend-pick",
+  "Поручить другу, заготовка для плана дня и «Личных дел»",
+  "PROFILE.friends.pick",
+  "PROFILE.friends.pick|Друзей нет|PROFILE.friends.pickNone PROFILE.friends.add",
 );
 section("Киносписок", "film");
 flow(
@@ -583,6 +727,402 @@ flow(
   "Z.weight.loading Z.weight",
   "Z.weight.loading|Сбой|Z.weight.error",
   "Z.weight.loading|Нет сети|Z.weight.offline",
+);
+section("Траты: выписка", "wallet");
+flow(
+  "statement",
+  "Загрузить выписку",
+  "EXP.overview.first EXP.upload.first EXP.upload.reading EXP.result EXP.sort.transfer EXP.sort.done EXP.overview.past",
+  "EXP.upload.reading|Вопросов нет|EXP.result.clear",
+  "EXP.upload.reading|Всё уже было|EXP.result.repeat",
+  "EXP.result|Позже|EXP.overview.questions",
+);
+flow(
+  "statement-again",
+  "Следующая выписка",
+  "EXP.overview EXP.upload EXP.upload.reading EXP.result.clear",
+  "EXP.upload|Свой банк|EXP.upload.own",
+);
+flow(
+  "statement-partly",
+  "Прочиталось не всё",
+  "EXP.upload.reading EXP.result.partly EXP.fix EXP.fix.copied EXP.fix.checking EXP.fix.right EXP.result",
+  "EXP.upload.reading|Строка неизвестна|EXP.result.sums",
+  "EXP.result.partly|Добавить как есть|EXP.result.added EXP.overview.past",
+  "EXP.result.partly|Не добавлять|EXP.upload",
+  "EXP.fix.copied|Вставить текст|EXP.fix.paste",
+  "EXP.fix.checking|Ответ не подошёл|EXP.fix.wrong",
+);
+flow(
+  "statement-failed",
+  "Выписка не прочиталась",
+  "EXP.upload.reading EXP.failed EXP.upload",
+  "EXP.upload.reading|Пароль|EXP.failed.locked",
+  "EXP.upload.reading|Сбой сети|EXP.failed.network",
+);
+flow(
+  "sort",
+  "Разобрать непонятные операции",
+  "EXP.sort.transfer EXP.sort.aside EXP.sort.saving EXP.sort EXP.sort.money EXP.sort.cash EXP.sort.done",
+  "EXP.sort.transfer|Считать тратой|EXP.sort.spent",
+  "EXP.sort.transfer|Пропустить|EXP.sort.later EXP.overview.questions",
+  "EXP.sort.saving|Сбой|EXP.sort.error",
+  "EXP.sort|Предыдущий|EXP.sort.answered",
+  "EXP.sort|Раскрыть операции|EXP.sort.opened",
+);
+flow(
+  "sort-several",
+  "Несколько переводов одному человеку",
+  "EXP.sort.several EXP.sort",
+  "EXP.sort.several|Они разные|EXP.sort.transfer",
+);
+flow(
+  "bank",
+  "Моего банка нет в списке",
+  "EXP.upload.first EXP.bank EXP.bank.file EXP.bank.copied EXP.bank.checking EXP.bank.right EXP.result.clear",
+  "EXP.bank.copied|Вставить текст|EXP.bank.paste",
+  "EXP.bank.checking|Ответ не подошёл|EXP.bank.wrong",
+  "EXP.bank.right|Выйти без сохранения|EXP.bank.leave",
+);
+flow(
+  "uploads",
+  "Загруженные выписки",
+  "EXP.upload EXP.upload.one EXP.upload.undo EXP.upload.undone",
+  "EXP.upload|Показать все|EXP.upload.all",
+  "EXP.upload|Удалить свой банк|EXP.upload.own EXP.upload.delete",
+);
+flow(
+  "expenses-loading",
+  "Загрузка страниц",
+  "EXP.upload.loading EXP.upload",
+  "EXP.upload.loading|Сбой|EXP.upload.error",
+  "EXP.upload.loading|Нет сети|EXP.upload.offline",
+);
+flow(
+  "sort-loading",
+  "Загрузка вопросов",
+  "EXP.sort.loading EXP.sort.transfer",
+  "EXP.sort.loading|Сбой|EXP.sort.failed",
+);
+section("Траты: раздел", "wallet");
+flow(
+  "expenses-first",
+  "Включить раздел",
+  "C1.expenses EXP.overview.first EXP.upload.first",
+  "EXP.overview.first|Записать вручную|EXP.add",
+);
+flow(
+  "expenses-month",
+  "Посмотреть месяц",
+  "EXP.overview EXP.list EXP.item EXP.item.saved",
+  "EXP.overview|Прошлый месяц|EXP.overview.past",
+  "EXP.overview|В этом месяце пусто|EXP.overview.empty EXP.overview.past",
+  "EXP.list|Перевод|EXP.item.transfer",
+  "EXP.item|Выйти без сохранения|EXP.item.leave",
+);
+flow(
+  "expenses-find",
+  "Найти операцию",
+  "EXP.list EXP.list.found EXP.item.receipt",
+  "EXP.list|Не нашлось|EXP.list.nothing",
+  "EXP.list|Пустой месяц|EXP.list.empty",
+  "EXP.item.receipt|Убрать чек|EXP.item.receiptDelete",
+);
+flow(
+  "expenses-shops",
+  "Сколько уходит в магазине",
+  "EXP.shops EXP.shop EXP.good",
+  "EXP.shops|Чеков ещё нет|EXP.shop.bare EXP.add",
+  "EXP.shops|Не нашлось|EXP.shops.nothing",
+  "EXP.shops|Операций ещё нет|EXP.shops.empty",
+);
+flow(
+  "expenses-goods",
+  "Сколько стоит товар",
+  "EXP.goods EXP.good EXP.good.merge EXP.good.merged",
+  "EXP.goods|Не нашлось|EXP.goods.nothing",
+  "EXP.goods|Чеков ещё нет|EXP.goods.empty",
+);
+flow(
+  "receipt",
+  "Добавить чек по QR-коду",
+  "EXP.add EXP.add.scan EXP.add.reading EXP.add.added EXP.item.receipt",
+  "EXP.add|По ссылке|EXP.add.link EXP.add.reading",
+  "EXP.add.scan|Камера закрыта|EXP.add.denied EXP.add.reading",
+  "EXP.add.reading|QR-код не виден|EXP.add.noCode",
+  "EXP.add.reading|Другой оператор|EXP.add.foreign EXP.ai",
+  "EXP.add.reading|Чека у оператора нет|EXP.add.missing",
+  "EXP.add.added|Покупки в выписках ещё нет|EXP.item.alone",
+);
+flow(
+  "manual",
+  "Записать трату вручную",
+  "EXP.add.manual EXP.add.typing EXP.add.saved EXP.item.manual",
+  "EXP.add.manual|Нового места ещё нет|EXP.add.fresh",
+  "EXP.add.manual|Доход|EXP.add.income",
+  "EXP.add.manual|Не всё заполнено|EXP.add.wrong",
+  "EXP.item.manual|Удалить|EXP.item.delete",
+);
+flow(
+  "receipts-ai",
+  "Чеки через нейросеть",
+  "EXP.add EXP.ai EXP.ai.copied EXP.ai.checking EXP.ai.found EXP.ai.one EXP.ai.fixed EXP.ai.added",
+  "EXP.ai.copied|Вставить текст|EXP.ai.paste",
+  "EXP.ai.checking|Ответ не подошёл|EXP.ai.wrong",
+  "EXP.ai.fixed|Выйти без сохранения|EXP.ai.leave",
+);
+flow(
+  "expenses-categories",
+  "Категории и лимиты",
+  "EXP.settings EXP.categories EXP.categories.edit",
+  "EXP.categories|Новая|EXP.categories.new EXP.categories.leave",
+  "EXP.categories.edit|Удалить|EXP.categories.delete",
+);
+flow(
+  "expenses-rules",
+  "Поправить свой ответ",
+  "EXP.settings EXP.rules EXP.rules.one EXP.rules.past EXP.rules.changed",
+  "EXP.rules.one|Забыть ответ|EXP.rules.forget",
+  "EXP.rules|Ответ о человеке|EXP.rules.person",
+  "EXP.rules|Не нашлось|EXP.rules.nothing",
+  "EXP.rules|Ответов ещё нет|EXP.rules.empty",
+);
+flow(
+  "expenses-reminders",
+  "Напоминания о чеках и выписке",
+  "H1.expenses EXP.upload EXP.result",
+  "H1.expenses|Добавить чек|EXP.add",
+  "H1.expenses|Настроить|EXP.reminders EXP.reminders.statement",
+  "EXP.reminders|Срок для чеков|EXP.reminders.receipts",
+  "EXP.reminders|Отключить|EXP.reminders.off",
+);
+flow(
+  "expenses-loading-all",
+  "Загрузка страниц раздела",
+  "EXP.overview.loading EXP.overview",
+  "EXP.overview.loading|Сбой|EXP.overview.error",
+  "EXP.overview.loading|Нет сети|EXP.overview.offline",
+  "EXP.overview.loading|Операции|EXP.list.loading EXP.list.error",
+  "EXP.overview.loading|Магазины|EXP.shops.loading EXP.shops.error",
+  "EXP.overview.loading|Товары|EXP.goods.loading EXP.goods.error",
+  "EXP.overview.loading|Категории|EXP.categories.loading EXP.categories.error",
+  "EXP.overview.loading|Ответы|EXP.rules.loading EXP.rules.error",
+);
+section("Дом и кухня: склад", "fridge");
+flow(
+  "storage-first",
+  "Включить раздел и заполнить",
+  "C1.storage STO.overview.first STO.overview.add STO.new STO.new.filled STO.new.saved",
+  "STO.overview.first|Чеки уже есть|STO.overview.taken STO.receipts",
+  "STO.overview.first|Чеков за неделю нет|STO.overview.noReceipts",
+  "STO.new|По весу|STO.new.weight",
+  "STO.new|На глаз|STO.new.level",
+  "STO.new.filled|Такое название есть|STO.new.wrong",
+  "STO.new.filled|Больше не помещается|STO.new.limit",
+  "STO.new.filled|Выйти без сохранения|STO.new.leave",
+);
+flow(
+  "storage-overview",
+  "Посмотреть, что требует внимания",
+  "STO.overview STO.menu",
+  "STO.overview|Ничего не требуется|STO.overview.calm",
+  "STO.overview|Ещё есть|STO.overview.later",
+  "STO.overview|Закончилось|STO.overview.gone STO.buy",
+  "STO.overview|Больше не нужно|STO.overview.never",
+);
+flow(
+  "storage-stock",
+  "Найти товар и записать расход",
+  "STO.stock STO.stock.found STO.item STO.item.saved",
+  "STO.stock|Закончилось|STO.stock.gone",
+  "STO.stock|Ничего не закончилось|STO.stock.goneEmpty",
+  "STO.stock|Товаров много|STO.stock.more",
+  "STO.stock|Не нашлось|STO.stock.nothing STO.new",
+  "STO.item|Пополнить|STO.item.add",
+  "STO.item|Исправить остаток|STO.item.set",
+  "STO.item|Не число|STO.item.wrong",
+  "STO.item|Много упаковок|STO.item.packs",
+  "STO.item|На глаз|STO.item.level",
+  "STO.item|Отменить запись|STO.item.undo",
+  "STO.item|В список покупок|STO.item.listed",
+  "STO.item|Закончилось|STO.item.gone STO.buy",
+  "STO.item|Закончилось, берут на заказ|STO.item.goneOrder STO.orders",
+  "STO.item|Закончилось, покупать не нужно|STO.item.goneOnly STO.stock.gone",
+  "STO.stock|Давно не покупали|STO.item.question",
+);
+flow(
+  "storage-photo",
+  "Добавить фото товара",
+  "STO.stock STO.item STO.item.photo STO.buy.item",
+  "STO.item|Это не картинка|STO.item.photoWrong",
+  "STO.item.photo|Убрать фото|STO.item.photoRemove",
+);
+flow(
+  "storage-enough",
+  "Задать, сколько достаточно",
+  "STO.stock STO.item STO.minimum STO.buy",
+  "STO.minimum|Своё число|STO.minimum.own",
+  "STO.minimum|Минимум слишком большой|STO.minimum.over",
+  "STO.minimum|Берут на заказ|STO.minimum.order",
+);
+flow(
+  "storage-edit",
+  "Изменить товар",
+  "STO.item STO.item.edit STO.item.saved",
+  "STO.item.edit|Удалить|STO.item.delete",
+  "STO.item.edit|Выйти без сохранения|STO.item.leave",
+  "STO.item|Связать штрихкод|STO.scan.link",
+);
+flow(
+  "storage-receipts",
+  "Разобрать покупки из чека",
+  "STO.overview STO.receipts STO.receipts.unnamed STO.receipts.ready STO.receipts.saved",
+  "STO.receipts|Товар уже есть|STO.receipts.known STO.receipts.typing",
+  "STO.receipts|Новый товар|STO.receipts.new",
+  "STO.receipts|Не добавлять|STO.receipts.skip",
+  "STO.receipts.unnamed|Выйти без сохранения|STO.receipts.leave",
+  "STO.receipts.ready|Не сохранилось|STO.receipts.failed",
+  "STO.receipts.saved|Исправить ответ|STO.receipts.done STO.receipts.reopen",
+  "STO.receipts|Чеков ещё нет|STO.receipts.empty EXP.add",
+);
+flow(
+  "storage-scan",
+  "Отсканировать покупки без чека",
+  "STO.overview.add STO.scan STO.scan.list STO.scan.added",
+  "STO.scan|Камера закрыта|STO.scan.denied",
+  "STO.scan|Камера не открылась|STO.scan.noCamera",
+  "STO.scan|На фото нет кода|STO.scan.noCode",
+  "STO.scan|Ввести цифры|STO.scan.digits STO.scan.misread",
+  "STO.scan|Незнакомый штрихкод|STO.scan.unknown STO.scan.fill",
+  "STO.scan.unknown|Товар уже есть|STO.scan.known",
+  "STO.scan.list|Уточнить количество|STO.scan.exact",
+  "STO.scan.list|Уже добавлено по чеку|STO.scan.received",
+  "STO.scan|Это QR-код чека|STO.scan.receipt EXP.add.reading",
+  "STO.scan.list|Нет сети|STO.scan.offline",
+);
+flow(
+  "storage-buy",
+  "Сходить в магазин",
+  "STO.buy STO.buy.typing STO.buy.full STO.buy STO.buy.cart EXP.add",
+  "STO.buy|Открыть товар|STO.buy.item",
+  "STO.buy|Открыть запись словами|STO.buy.words",
+  "STO.buy|Убрать товар|STO.buy.remove",
+  "STO.buy|Убрать запись|STO.buy.removeWords",
+  "STO.buy|Список длинный|STO.buy.shelves",
+  "STO.buy|Ничего не вписано|STO.buy.blank",
+  "STO.buy.full|Товар уже есть|STO.buy.known",
+  "STO.buy.cart|Без чека|STO.buy.finished",
+  "STO.buy|Покупать нечего|STO.buy.empty",
+);
+flow(
+  "storage-orders",
+  "Заказать и получить",
+  "STO.orders STO.orders.typing STO.orders.added STO.orders STO.orders.toWay STO.orders.ordered STO.orders.toReady STO.orders.ready STO.orders.rinseCome STO.orders.fill STO.orders.received STO.orders.archive",
+  "STO.orders|Открыть то, что закончилось|STO.orders.item",
+  "STO.orders|Открыть заказ|STO.orders.one",
+  "STO.orders|Указать количество|STO.orders.much",
+  "STO.orders|Ничего не вписано|STO.orders.new",
+  "STO.orders|Получено, товара на складе нет|STO.orders.come STO.orders.toStock",
+  "STO.orders|Удалить|STO.orders.remove",
+  "STO.orders|Заказывать нечего|STO.orders.empty",
+  "STO.orders|Загрузка|STO.orders.loading STO.orders.error",
+);
+flow(
+  "storage-shop",
+  "Идти по списку в магазине",
+  "STO.buy STO.shop STO.shop.ticked STO.shop.shelf STO.shop.done EXP.add",
+  "STO.shop|Посмотреть фото|STO.shop.photo",
+  "STO.shop.shelf|Открыть корзину|STO.shop.cart",
+  "STO.shop|Нет сети|STO.shop.offline",
+  "STO.shop.done|Без чека|STO.buy.finished",
+  "STO.shop|Покупать нечего|STO.shop.empty",
+  "STO.shop|Загрузка|STO.shop.loading STO.shop.error",
+);
+flow(
+  "storage-loading",
+  "Загрузка склада",
+  "STO.overview.loading STO.stock.loading STO.item.loading STO.buy.loading STO.receipts.loading",
+  "STO.overview.loading|Сбой|STO.overview.error",
+  "STO.overview.loading|Нет сети|STO.overview.offline",
+  "STO.stock.loading|Сбой|STO.stock.error",
+  "STO.item.loading|Сбой|STO.item.error",
+  "STO.buy.loading|Сбой|STO.buy.error",
+  "STO.receipts.loading|Сбой|STO.receipts.error",
+);
+section("Дом и кухня: кухня и настройки", "fridge");
+flow(
+  "kitchen-menu",
+  "Составить меню и приготовить",
+  "STO.menu STO.menu.choose STO.menu.dish STO.menu.cooked STO.menu.done",
+  "STO.menu|Меню пустое|STO.menu.empty",
+  "STO.menu.choose|Не нашлось|STO.menu.chooseNothing",
+  "STO.menu.choose|Рецептов ещё нет|STO.menu.chooseEmpty",
+  "STO.menu.done|Вернуть продукты|STO.menu.cookedDish",
+  "STO.menu.cookedDish|Убрать из меню|STO.menu.remove",
+);
+flow(
+  "kitchen-recipes",
+  "Открыть рецепт",
+  "STO.recipes STO.recipe STO.recipe.added",
+  "STO.recipes|Не нашлось|STO.recipes.nothing",
+  "STO.recipe|Удалить|STO.recipe.delete",
+);
+flow(
+  "kitchen-ai",
+  "Рецепты от нейросети",
+  "STO.recipes.empty STO.ai STO.ai.copied STO.ai.checking STO.ai.found STO.recipes.saved",
+  "STO.ai|Не скопировалось|STO.ai.copyFailed",
+  "STO.ai.copied|Вставить текст|STO.ai.paste",
+  "STO.ai.checking|Ответ не подошёл|STO.ai.wrong",
+);
+flow(
+  "storage-share",
+  "Вести склад вместе",
+  "STO.settings.alone STO.settings.invite STO.settings.copied STO.join STO.overview",
+  "STO.settings.alone|Мест больше нет|STO.settings.full",
+  "STO.join|Свой склад уже есть|STO.join.own",
+  "STO.join|Вы уже здесь|STO.join.mine",
+  "STO.join|Ссылка не работает|STO.join.broken",
+  "STO.settings.copied|Выйти|STO.settings STO.settings.leave",
+);
+flow(
+  "storage-categories",
+  "Свои категории",
+  "STO.settings STO.categories STO.categories.new",
+  "STO.categories.new|Такое название есть|STO.categories.wrong",
+  "STO.categories|Переименовать|STO.categories.edit STO.categories.delete",
+  "STO.categories.new|Выйти без сохранения|STO.categories.leave",
+);
+flow(
+  "storage-rules",
+  "Забыть ответ о покупке",
+  "STO.settings STO.rules STO.rules.forget",
+  "STO.rules|Ответов ещё нет|STO.rules.empty",
+);
+flow(
+  "storage-reminders",
+  "Напоминания о продуктах",
+  "H1.storage STO.menu STO.recipes",
+  "H1.storage|Разобрать покупки|STO.receipts",
+  "H1.storage|Список покупок|STO.buy",
+  "H1.storage|Проверить, осталось ли|H1.storageCheck STO.reminders.check",
+  "H1.storage|Настроить|STO.reminders STO.reminders.expiry",
+  "STO.reminders|О чеках|STO.reminders.receipts",
+  "STO.reminders|О том, что заканчивается|STO.reminders.low",
+  "STO.reminders|Отключить|STO.reminders.off",
+);
+flow(
+  "kitchen-loading",
+  "Загрузка кухни и настроек",
+  "STO.menu.loading STO.recipes.loading STO.recipe.loading STO.settings.loading STO.categories.loading STO.rules.loading STO.join.loading",
+  "STO.menu.loading|Сбой|STO.menu.error",
+  "STO.menu.loading|Нет сети|STO.menu.offline",
+  "STO.recipes.loading|Сбой|STO.recipes.error",
+  "STO.recipe.loading|Сбой|STO.recipe.error",
+  "STO.settings.loading|Сбой|STO.settings.error",
+  "STO.categories.loading|Сбой|STO.categories.error",
+  "STO.rules.loading|Сбой|STO.rules.error",
+  "STO.join.loading|Сбой|STO.join.error",
 );
 section("Система", "monitor");
 flow(
