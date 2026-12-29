@@ -46,6 +46,13 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Recipes through an AI assistant of your choice: LifeBase gives a request with what is at home and reads the answer.
 - One storage for everybody at home, by a one-time link.
 
+**Errands** (personal data, a test version)
+- Errands with or without a label: home, car, papers or one of your own with its sign. One errand can have several.
+- Today with what was not done in time, plans day by day, and each label as a list of its own.
+- What repeats: by days, weeks, months, years, or counted from when it was done; the next one comes by itself.
+- A checklist, three levels of importance, templates, and a list of errands told to an AI assistant of your choice in your own words.
+- An errand can be given to a friend, who takes it or says no.
+
 **Assistant**
 - Connect your own AI assistant (ChatGPT, Gemini, Claude) by a link or a key and give it tasks in words: "add this statement", "how much did I spend on cafes". For now it works with Expenses only; other sections stay closed to it.
 - You choose what it may do, see everything it has changed and can disconnect it at once.

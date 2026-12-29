@@ -222,6 +222,27 @@ class ErrorCode(StrEnum):
     HOUSEHOLD_FULL = "household_full"
     # The person keeps things of their own, which joining another household drops.
     HOUSEHOLD_IN_USE = "household_in_use"
+    # Errands.
+    # No such errand, step or series that this member may see.
+    ERRAND_NOT_FOUND = "errand_not_found"
+    # The errand is done, skipped or missed already.
+    ERRAND_CLOSED = "errand_closed"
+    # The errand is open, or a newer one of its series is closed already.
+    ERRAND_NOT_REOPENABLE = "errand_not_reopenable"
+    # It was given to somebody else, or only its owner may do this.
+    ERRAND_NOT_ALLOWED = "errand_not_allowed"
+    # An errand goes only to a friend of the member.
+    ERRAND_PERSON_INVALID = "errand_person_invalid"
+    # The rule never comes, for example after the last day.
+    ERRAND_REPEAT_INVALID = "errand_repeat_invalid"
+    ERRAND_LIMIT_REACHED = "errand_limit_reached"
+    ERRAND_LABEL_NOT_FOUND = "errand_label_not_found"
+    # There is a label with this name already (letter case ignored).
+    ERRAND_LABEL_EXISTS = "errand_label_exists"
+    ERRAND_LABEL_LIMIT_REACHED = "errand_label_limit_reached"
+    ERRAND_TEMPLATE_NOT_FOUND = "errand_template_not_found"
+    ERRAND_TEMPLATE_LIMIT_REACHED = "errand_template_limit_reached"
+
     # As many friends and sent requests as allowed.
     FRIEND_LIMIT_REACHED = "friend_limit_reached"
 

@@ -9,6 +9,18 @@ from app.models.assistant import (
 from app.models.auth import AuthSession, ClientType
 from app.models.base import Base
 from app.models.body_weight import BodyWeight, BodyWeightGoal
+from app.models.errand import (
+    Errand,
+    ErrandImportance,
+    ErrandLabel,
+    ErrandLabelIcon,
+    ErrandLabelLink,
+    ErrandOrigin,
+    ErrandSeries,
+    ErrandStatus,
+    ErrandStep,
+    ErrandTemplate,
+)
 from app.models.expense import (
     ExpenseAccount,
     ExpenseBank,
@@ -103,6 +115,16 @@ __all__ = [
     "BodyWeightGoal",
     "ClientType",
     "ConnectionKind",
+    "Errand",
+    "ErrandImportance",
+    "ErrandLabel",
+    "ErrandLabelIcon",
+    "ErrandLabelLink",
+    "ErrandOrigin",
+    "ErrandSeries",
+    "ErrandStatus",
+    "ErrandStep",
+    "ErrandTemplate",
     "FeedbackKind",
     "FeedbackMessage",
     "ExpenseAccount",

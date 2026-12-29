@@ -9,11 +9,13 @@ from datetime import date, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cli.load_demo_errands import SEED_FILE as ERRANDS
+from app.cli.load_demo_errands import fill as fill_errands
 from app.cli.load_demo_expenses import SEED_FILE as EXPENSES
 from app.cli.load_demo_expenses import fill as fill_expenses
 from app.cli.manage_users import main as manage_users
@@ -22,6 +24,7 @@ from app.models import (
     AppInvite,
     AuthSession,
     Base,
+    Errand,
     ProgramVersion,
     Provider,
     Title,
@@ -439,6 +442,13 @@ def test_purge_removes_all_of_the_users_data(
         if number != 2:
             ask(db_session, friend, account.id, max_friends=10, max_repeats=3)
         ask(db_session, account, friend.id, max_friends=10, max_repeats=3)
+    db_session.commit()
+    # Errands, one with every role of user A in it.
+    db_session.refresh(account)
+    fill_errands(db_session, account, json.loads(ERRANDS.read_text(encoding="utf-8")))
+    db_session.execute(
+        update(Errand).values(assignee_user_id=user_a.user.id, declined_by=user_a.user.id)
+    )
     db_session.commit()
     # Storage: the household takes the receipts in, cooks and shops.
     omelette = {

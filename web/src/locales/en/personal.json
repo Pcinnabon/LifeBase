@@ -1,0 +1,337 @@
+{
+  "offline": "No connection. You can read your errands and change them once it is back.",
+  "emptyTitle": "Your errands will be here",
+  "emptyText": "Book the dentist, pay for the internet, change the filter twice a year. What matters is not lost, what repeats comes back by itself.",
+  "home": {
+    "late_one": "{{count}} not done in time",
+    "late_other": "{{count}} not done in time",
+    "next": "next {{day}}",
+    "asked": "{{name}} waits for an answer"
+  },
+  "today": {
+    "title": "Today",
+    "yesterday": "Not done yesterday",
+    "late": "Not done in time",
+    "none": "Nothing for today."
+  },
+  "plans": {
+    "title": "Plans",
+    "none": "Nothing for the days to come yet."
+  },
+  "given": {
+    "title": "With friends",
+    "asked": "They ask me",
+    "given": "I ask them",
+    "none": "Nothing here yet. Who does an errand is chosen in the errand.",
+    "alone": "An errand can be given to a friend. Add friends first."
+  },
+  "unlabelled": {
+    "title": "No label"
+  },
+  "search": {
+    "title": "Search",
+    "label": "Find an errand",
+    "important": "Important",
+    "repeating": "Repeating",
+    "done": "Done",
+    "none": "No such errands."
+  },
+  "done": {
+    "title": "Done",
+    "of": "Done: {{name}}",
+    "none": "What is done and skipped will be here.",
+    "skipped": "skipped",
+    "missed": "not done"
+  },
+  "add": {
+    "short": "Errand",
+    "errand": "New errand",
+    "today": "Errand for today",
+    "tomorrow": "Errand for tomorrow",
+    "labelled": "Errand labelled “{{name}}”",
+    "first": "Add an errand",
+    "title": "New errand",
+    "added": "Errand added",
+    "addedOn": "Errand added: {{day}}"
+  },
+  "list": {
+    "more_one": "Show {{count}} more",
+    "more_other": "Show {{count}} more",
+    "none": "No open errands."
+  },
+  "row": {
+    "finish": "Done: {{title}}",
+    "lastDay": "the last day",
+    "stepsDone": "{{done}} of {{total}} steps",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps"
+  },
+  "who": {
+    "declined": "{{name}} cannot do it",
+    "from": "from {{name}}",
+    "accepted": "{{name}} does it",
+    "waiting": "waiting for {{name}}"
+  },
+  "when": {
+    "someday": "no date",
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "by": "by {{day}}",
+    "yesterday": "yesterday",
+    "once": "Only this time moves, the schedule stays.",
+    "days": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "monday": "Monday",
+      "someday": "No date"
+    }
+  },
+  "importance": {
+    "low": "Low",
+    "normal": "Normal",
+    "high": "High",
+    "full": {
+      "high": "High importance"
+    },
+    "short": {
+      "low": "low",
+      "normal": "normal",
+      "high": "high"
+    }
+  },
+  "remind": {
+    "date": "Errands remind of themselves by their day and importance.",
+    "event": "When a friend asks you to do something.",
+    "low": {
+      "dated": "We remind you once, on this day.",
+      "someday": "We remind you once a week."
+    },
+    "normal": {
+      "dated": "We remind you on this day and the next one.",
+      "someday": "We remind you every three days."
+    },
+    "high": {
+      "dated": "We remind you a day before, then daily until it is done.",
+      "someday": "We remind you every day."
+    }
+  },
+  "whose": {
+    "me": "Me",
+    "i": "me",
+    "text": "A friend sees the errand and can take it or say no.",
+    "alone": "An errand can be given to a friend. Add friends first."
+  },
+  "fields": {
+    "title": "Errand",
+    "example": "What has to be done?",
+    "noTitle": "Write what needs doing.",
+    "notes": "Note",
+    "noNotes": "none",
+    "labels": "Labels",
+    "when": "When",
+    "date": "Date",
+    "time": "Time",
+    "deadline": "The last day",
+    "deadlineHint": "It can be done earlier",
+    "repeat": "Repeat",
+    "whose": "Who does it",
+    "importance": "Importance",
+    "ready": "Done",
+    "unsaved": "The errand is not saved yet."
+  },
+  "steps": {
+    "title": "Checklist",
+    "step": "Step {{number}}",
+    "remove": "Remove step {{number}}",
+    "add": "Add a step",
+    "one": "Step",
+    "new": "New step"
+  },
+  "repeat": {
+    "no": "no",
+    "unit": {
+      "none": "No",
+      "day": "Days",
+      "week": "Weeks",
+      "month": "Months",
+      "year": "Years"
+    },
+    "count": {
+      "day": "Every how many days",
+      "week": "Every how many weeks",
+      "month": "Every how many months",
+      "year": "Every how many years"
+    },
+    "every": {
+      "day_one": "every {{count}} day",
+      "day_other": "every {{count}} days",
+      "week_one": "every {{count}} week",
+      "week_other": "every {{count}} weeks",
+      "month_one": "every {{count}} month",
+      "month_other": "every {{count}} months",
+      "year_one": "every {{count}} year",
+      "year_other": "every {{count}} years",
+      "after_done_one": "{{count}} day after it is done",
+      "after_done_other": "{{count}} days after it is done"
+    },
+    "single": {
+      "day": "every day",
+      "week": "every week",
+      "month": "every month",
+      "year": "every year"
+    },
+    "lastDay": "on the last day of the month",
+    "monthDay": "on day {{day}}",
+    "nth": {
+      "1": "on the 1st {{weekday}}",
+      "2": "on the 2nd {{weekday}}",
+      "3": "on the 3rd {{weekday}}",
+      "4": "on the 4th {{weekday}}"
+    },
+    "lastWeekday": "on the last {{weekday}}",
+    "until": "until {{day}}",
+    "weekdays": "On which days",
+    "which": "Day of the month",
+    "after": "Count from when it is done",
+    "afterText": "Done later, the next one moves too",
+    "end": "Ends",
+    "endHint": "Can be left empty",
+    "next": "Next: {{days}}."
+  },
+  "closed": {
+    "done": "Done",
+    "doneNext": "Done. Next: {{day}}",
+    "skipped": "Skipped",
+    "skippedNext": "Skipped. Next: {{day}}",
+    "undo": "Undo",
+    "askTitle": "Mark the errand as done?",
+    "steps_one": "{{count}} step of the checklist is left.",
+    "steps_other": "{{count}} steps of the checklist are left.",
+    "anyway": "Done anyway"
+  },
+  "errand": {
+    "title": "Errand",
+    "menu": "What to do with the errand",
+    "edit": "Edit the errand",
+    "from": "Given by {{name}}",
+    "accepted": "{{name}} has accepted it.",
+    "waiting": "Given to {{name}}. No answer yet.",
+    "declined": "{{name}} cannot do it. The errand is yours again.",
+    "done": "Done {{day}}.",
+    "doneBy": "Done {{day}} by {{name}}.",
+    "skipped": "Skipped {{day}}.",
+    "missed": "Not done in time, marked {{day}}.",
+    "accept": "I will",
+    "decline": "I cannot",
+    "giveBack": "Give the errand back",
+    "finish": "Done",
+    "skip": "Skip this time",
+    "reopen": "Return to the list",
+    "delete": "Delete",
+    "deleteTitle": "Delete the errand?",
+    "deleteText": "It cannot be brought back.",
+    "deleteSeries": "It will not repeat any more. To drop only this time, choose “Skip this time”.",
+    "forSeries": "This errand and all the next ones change."
+  },
+  "templates": {
+    "title": "Templates",
+    "use": "Take from a template",
+    "keep": "Keep as a template",
+    "kept": "Template saved",
+    "none": "No templates yet.",
+    "how": "Any errand can be kept as a template from its menu, with its labels.",
+    "clean": "Remove templates",
+    "remove": "Delete the template: {{name}}",
+    "deleteTitle": "Delete the template?",
+    "deleteText": "The errands made from it stay."
+  },
+  "labels": {
+    "title": "Labels",
+    "one": "Label",
+    "nothing": "none",
+    "new": "New label",
+    "edit": "Edit label",
+    "name": "Name",
+    "example": "For example, Garden",
+    "icon": "Sign",
+    "icons": {
+      "tag": "Tag",
+      "home": "House",
+      "family": "Heart",
+      "car": "Car",
+      "papers": "Paper",
+      "health": "Stethoscope",
+      "work": "Briefcase",
+      "money": "Money",
+      "shopping": "Bag",
+      "trip": "Plane",
+      "garden": "Sprout",
+      "pet": "Paw"
+    },
+    "several": "Choose several or none.",
+    "kept": "If you delete a label, its errands stay and go to “No label”.",
+    "menu": "What to do with the label",
+    "gone": "This label is no longer here.",
+    "delete": "Delete",
+    "deleteTitle": "Delete the label?"
+  },
+  "settings": {
+    "title": "Errand settings",
+    "friends": "Whom you can give an errand to"
+  },
+  "assistant": {
+    "open": "Bring a list in with AI",
+    "title": "With AI",
+    "send": "Send the request to an AI assistant",
+    "sendText": "Any assistant will do. The request holds the rules, the names of your labels and of your friends.",
+    "copy": "Copy the request",
+    "copied": "Copied",
+    "copyFailed": "Copying did not work. Select the text below and copy it, or download it as a file.",
+    "download": "Download as a file",
+    "fileName": "lifebase-errands.txt",
+    "talk": "Tell it about your errands",
+    "talkText": "In your own words, as a list or as a photo of your notes. The assistant sends back JSON, as a file or a text. LifeBase sends it nothing, you do.",
+    "load": "Load the answer",
+    "loadText": "You can look everything through before it is saved.",
+    "chooseFile": "Choose a file",
+    "paste": "Paste the text",
+    "pasteText": "Copy the whole answer. Words around the JSON do no harm.",
+    "pasteLabel": "The assistant's answer",
+    "check": "Check",
+    "copyError": "Copy the error for the assistant",
+    "request": "The request",
+    "noJson": "There is no JSON here. Copy the whole answer.",
+    "cut": "The JSON breaks off. Ask for all of it, better as a file.",
+    "cutNear": "The JSON breaks off at “{{name}}”. Ask for all of it, better as a file.",
+    "broken": "The JSON has an error. Ask the assistant to correct it.",
+    "brokenLine": "The JSON has an error in line {{line}}. Ask the assistant to correct it.",
+    "foreign": "This is JSON, but there are no errands in it. Send the assistant the request from step 1.",
+    "empty": "The assistant has found no errands. Tell it more about them.",
+    "tooMany": "Up to 100 errands can be loaded at once.",
+    "tooBig": "The file is too big for a list of errands.",
+    "found_one": "{{count}} errand found",
+    "found_other": "{{count}} errands found",
+    "take": "Add “{{title}}”",
+    "problem": {
+      "date": "The date could not be read.",
+      "time": "The time could not be read.",
+      "repeat": "The repeat could not be read.",
+      "person": "There is no such friend, the errand stays yours."
+    },
+    "unknownLabels": "No such labels: {{names}}.",
+    "fix": "Correct the errands with an error or untick them.",
+    "save_one": "Add {{count}} errand",
+    "save_other": "Add {{count}} errands",
+    "saveNone": "Tick the errands",
+    "other": "Load another answer",
+    "unsaved": "The errands are not added yet.",
+    "ready": "Ready",
+    "added_one": "{{count}} errand added",
+    "added_other": "{{count}} errands added",
+    "toErrands": "To the errands",
+    "more": "Load more"
+  },
+  "friends": {
+    "title": "Friends"
+  }
+}

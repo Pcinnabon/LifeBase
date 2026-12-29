@@ -4,6 +4,7 @@ import { baseKeys, leaves, type Tree } from '../test/translationKeys'
 import { assistantTexts } from '../assistant/texts'
 import { expensesTexts } from '../expenses/texts'
 import { storageTexts } from '../storage/texts'
+import { personalTexts } from '../personal/texts'
 import { healthTexts } from '../health/texts'
 import { watchlistTexts } from '../watchlist/texts'
 import { workoutsTexts } from '../workouts/texts'
@@ -16,6 +17,7 @@ const all = {
     assistant: assistantTexts.en,
     expenses: expensesTexts.en,
     storage: storageTexts.en,
+    personal: personalTexts.en,
     health: healthTexts.en,
     watchlist: watchlistTexts.en,
     workouts: workoutsTexts.en,
@@ -25,6 +27,7 @@ const all = {
     assistant: assistantTexts.ru,
     expenses: expensesTexts.ru,
     storage: storageTexts.ru,
+    personal: personalTexts.ru,
     health: healthTexts.ru,
     watchlist: watchlistTexts.ru,
     workouts: workoutsTexts.ru,

@@ -1,0 +1,36 @@
+{
+  "labels": [
+    { "key": "home", "name": "Дом", "icon": "home" },
+    { "key": "family", "name": "Семья", "icon": "family" },
+    { "key": "papers", "name": "Документы", "icon": "papers" },
+    { "key": "car", "name": "Машина", "icon": "car" },
+    { "key": "health", "name": "Здоровье", "icon": "health" }
+  ],
+  "history": [
+    { "days_ago": 6, "title": "Заменить лампочку в ванной", "labels": ["home"] },
+    { "days_ago": 4, "title": "Забрать посылку", "labels": [] },
+    { "days_ago": 2, "title": "Позвонить бабушке", "labels": ["family"] }
+  ],
+  "from_friend": [{ "title": "Забрать костюм из химчистки" }],
+  "errands": [
+    { "title": "Передать показания счётчиков", "in_days": -5, "deadline": true, "importance": "high", "labels": ["home"], "steps": ["Холодная вода", "Горячая вода", "Электричество"], "repeat": { "unit": "month" } },
+    { "title": "Отвезти маму к врачу", "in_days": 0, "time": "15:00", "importance": "high", "labels": ["family"], "steps": ["Взять документы", "Заправить машину"] },
+    { "title": "Купить подарок Олегу", "in_days": 0, "labels": [] },
+    { "title": "Вынести мусор", "in_days": 0, "friend": true, "labels": ["home"], "repeat": { "unit": "day", "every": 2 } },
+    { "title": "Полить цветы", "in_days": 1, "labels": ["home"], "repeat": { "unit": "after_done", "every": 5 } },
+    { "title": "Уборка квартиры", "in_days": 2, "labels": ["home"], "steps": ["Пропылесосить", "Вымыть пол", "Протереть пыль", "Почистить ванную", "Сменить постельное бельё"], "repeat": { "unit": "week" } },
+    { "title": "Продлить страховку", "in_days": 5, "deadline": true, "importance": "high", "labels": ["car", "papers"], "notes": "Сравнить две компании, прошлый полис лежит в бардачке." },
+    { "title": "Оплатить интернет", "in_days": 6, "deadline": true, "labels": ["home"], "repeat": { "unit": "month", "month_day": -1 } },
+    { "title": "День рождения Саши", "in_days": 16, "importance": "high", "labels": ["family"], "repeat": { "unit": "year" } },
+    { "title": "Заказать торт", "in_days": 13, "deadline": true, "labels": ["family"] },
+    { "title": "Записаться к стоматологу", "labels": ["health"] },
+    { "title": "Узнать про замену паспорта", "labels": ["papers"] },
+    { "title": "Повесить полку в коридоре", "importance": "low", "labels": ["home"] },
+    { "title": "Разобрать фотографии", "importance": "low", "labels": ["family"] }
+  ],
+  "templates": [
+    { "name": "Уборка кухни", "content": { "title": "Уборка кухни", "steps": ["Плита и духовка", "Холодильник", "Раковина", "Пол"] }, "labels": ["home"] },
+    { "name": "Собраться в поездку", "content": { "title": "Собраться в поездку", "steps": ["Документы", "Зарядка", "Аптечка", "Вещи по погоде", "Выключить воду"] }, "labels": [] },
+    { "name": "Показания счётчиков", "content": { "title": "Передать показания счётчиков", "importance": "high", "deadline": true, "steps": ["Холодная вода", "Горячая вода", "Электричество"], "repeat": { "unit": "month", "month_day": 20 } }, "labels": ["home"] }
+  ]
+}

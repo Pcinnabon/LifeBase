@@ -39,7 +39,12 @@ export function stateOf(people: FriendsResponse, id: string): FriendState {
 }
 
 /** After a change: a section that hands something to friends adds its address here, and the
- * people to invite to a watchlist change with the friends. */
+ * people to invite to a watchlist change with the friends. Errands of a friend who is
+ * gone return to whoever gave them. */
 export function useRefreshFriends() {
-  return useRefresh(['/api/v1/friends', '/api/v1/watchlists'])
+  return useRefresh([
+    '/api/v1/friends',
+    '/api/v1/watchlists',
+    '/api/v1/personal',
+  ])
 }

@@ -163,6 +163,23 @@
         "rule": "While something is running out",
         "about": "It comes while there is less of something than its minimum. Buy more, and it leaves by itself."
       }
+    },
+    "personal": {
+      "asked": {
+        "name": "Errands from friends",
+        "title": "A friend has given you an errand",
+        "action": "Look",
+        "count_one": "{{count}} errand waits for your answer",
+        "count_other": "{{count}} errands wait for your answer",
+        "rule": "While a friend waits for your answer",
+        "about": "It comes while an errand of a friend has no answer from you. Take it or say you cannot, and it leaves by itself."
+      },
+      "errand": {
+        "name": "Errands",
+        "title": "An errand without a date",
+        "action": "Open the errand",
+        "due": "Due {{day}}"
+      }
     }
   }
 }

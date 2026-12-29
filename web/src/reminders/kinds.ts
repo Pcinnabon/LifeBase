@@ -1,6 +1,7 @@
 import {
   Camera,
   FileUp,
+  ListTodo,
   Play,
   Scale,
   Star,
@@ -13,6 +14,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type { OpenReminderResponse } from '@/api/generated'
 import { ADD, UPLOAD } from '@/expenses/addresses'
 import { WeightWindow } from '@/health/WeightWindow'
+import { errandAddress, GIVEN } from '@/personal/addresses'
 import { RateWindow, WatchingLead, WatchingRow } from '@/pages/HomeWatch'
 import { MENU, RECEIPTS, SHOPPING } from '@/storage/addresses'
 
@@ -52,6 +54,12 @@ export const REMINDER_KINDS: Record<string, ReminderLook | undefined> = {
   'watchlist.unrated': { icon: Star, Window: RateWindow },
   'expenses.receipts': { icon: Camera, to: ADD },
   'expenses.statement': { icon: FileUp, to: UPLOAD },
+  'personal.asked': { icon: ListTodo, to: GIVEN },
+  'personal.errand': {
+    icon: ListTodo,
+    // `ref` is "errand:<id>".
+    to: ({ ref }) => errandAddress(ref.replace('errand:', '')),
+  },
   'storage.expiry': { icon: Timer, to: MENU },
   'storage.receipts': { icon: ReceiptText, to: RECEIPTS },
   'storage.low': { icon: ShoppingCart, to: SHOPPING },

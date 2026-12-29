@@ -42,6 +42,8 @@ class Section(StrEnum):
     EXPENSES = "expenses"
     # What a household has at home, what to buy and what to cook.
     STORAGE = "storage"
+    # Errands and chores that belong to no other section.
+    PERSONAL = "personal"
 
 
 class Provider(StrEnum):

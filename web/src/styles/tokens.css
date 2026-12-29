@@ -25,6 +25,10 @@
   --color-on-storage: var(--on-storage);
   --color-storage-container: var(--storage-container);
   --color-on-storage-container: var(--on-storage-container);
+  --color-personal: var(--personal);
+  --color-on-personal: var(--on-personal);
+  --color-personal-container: var(--personal-container);
+  --color-on-personal-container: var(--on-personal-container);
   --color-rating-1: var(--rating-1);
   --color-on-rating-1: var(--on-rating-1);
   --color-rating-1-container: var(--rating-1-container);
@@ -151,6 +155,10 @@
   --on-storage: #FFFFFF;
   --storage-container: #FFECE0;
   --on-storage-container: #8F3D00;
+  --personal: #0B8249;
+  --on-personal: #FFFFFF;
+  --personal-container: #CDF0DC;
+  --on-personal-container: #06603A;
   --rating-1: #6B6F78;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #ECEDF0;
@@ -261,6 +269,10 @@
   --on-storage: #FFFFFF;
   --storage-container: #42210A;
   --on-storage-container: #FFB37A;
+  --personal: #0B8249;
+  --on-personal: #FFFFFF;
+  --personal-container: #08301F;
+  --on-personal-container: #6FDDA8;
   --rating-1: #70747E;
   --on-rating-1: #FFFFFF;
   --rating-1-container: #2A2D33;
@@ -365,4 +377,11 @@
   --on-tone: var(--on-storage);
   --tone-container: var(--storage-container);
   --on-tone-container: var(--on-storage-container);
+}
+
+[data-section='personal'] {
+  --tone: var(--personal);
+  --on-tone: var(--on-personal);
+  --tone-container: var(--personal-container);
+  --on-tone-container: var(--on-personal-container);
 }

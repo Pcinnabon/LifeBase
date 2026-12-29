@@ -2,6 +2,7 @@ import {
   Activity,
   Clapperboard,
   Dumbbell,
+  ListTodo,
   Refrigerator,
   Wallet,
   type LucideIcon,
@@ -46,12 +47,18 @@ export const expenses = defineSection('expenses', {
 
 export const storage = defineSection('storage', { icon: Refrigerator })
 
+export const personal = defineSection('personal', {
+  icon: ListTodo,
+  trial: true,
+})
+
 export const SECTIONS = [
   watchlist,
   workouts,
   health,
   expenses,
   storage,
+  personal,
 ] as const
 export type Section = (typeof SECTIONS)[number]
 
