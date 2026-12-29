@@ -44,7 +44,7 @@ from app.services.errands.access import (
 )
 from app.services.errands.errands import steps_of
 from app.services.errands.labels import labels_by_errand
-from app.services.local_dates import local_date, user_today
+from app.services.local_dates import local_date, start_of_day, user_today
 from app.services.profile import DefaultAvatar
 
 NEXT_DATES = 3
@@ -101,6 +101,12 @@ def _where(
 ) -> list[ColumnElement[bool]]:
     if view is ErrandView.CLOSED:
         where = [visible(user), Errand.status != ErrandStatus.OPEN]
+    elif view is ErrandView.DONE_TODAY:
+        where = [
+            visible(user),
+            Errand.status == ErrandStatus.DONE,
+            Errand.closed_at >= start_of_day(user, today),
+        ]
     elif whose is ErrandFilter.ASKED:
         where = [visible(user)]
     else:
@@ -123,7 +129,7 @@ def _where(
 
 
 def _order(view: ErrandView) -> tuple[Any, ...]:
-    if view is ErrandView.CLOSED:
+    if view is not ErrandView.OPEN:
         return (Errand.closed_at.desc(), Errand.id)
     return (
         Errand.on_date.is_(None),

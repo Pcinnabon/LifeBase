@@ -11038,10 +11038,10 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/ErrandView",
-              "description": "Closed ones come newest first.",
+              "description": "Closed and done ones come newest first.",
               "default": "open"
             },
-            "description": "Closed ones come newest first."
+            "description": "Closed and done ones come newest first."
           },
           {
             "name": "whose",
@@ -22925,7 +22925,8 @@
         "type": "string",
         "enum": [
           "open",
-          "closed"
+          "closed",
+          "done_today"
         ],
         "title": "ErrandView"
       },

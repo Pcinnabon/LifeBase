@@ -1030,6 +1030,7 @@ export type ErrandView = (typeof ErrandView)[keyof typeof ErrandView]
 export const ErrandView = {
   open: 'open',
   closed: 'closed',
+  done_today: 'done_today',
 } as const
 
 export type ErrandWhen = (typeof ErrandWhen)[keyof typeof ErrandWhen]
@@ -4738,7 +4739,7 @@ export type FindFriendParams = {
 }
 
 export type ListErrandsParams = {
-  /** Closed ones come newest first. */
+  /** Closed and done ones come newest first. */
   view?: ErrandView
   /** Null: every one but those a friend still waits for an answer about. */
   whose?: ErrandFilter | null

@@ -67,6 +67,8 @@ class ErrandWhen(StrEnum):
 class ErrandView(StrEnum):
     OPEN = "open"
     CLOSED = "closed"
+    # Ticked off today, whatever day they were for.
+    DONE_TODAY = "done_today"
 
 
 class RepeatUnit(StrEnum):

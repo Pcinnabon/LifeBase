@@ -2,16 +2,19 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/auth/session'
 import { fullDayText, previousDay, sentence, todayIn } from '@/workouts/format'
 import { newAddress } from './addresses'
+import { DoneBlock } from './DoneBlock'
 import { ErrandBlock, ListState } from './ErrandList'
 import { ListPage } from './SectionPage'
 import { useErrands } from './useErrandData'
 import { useFinish } from './useFinish'
 
-/** The errands of today, and over them those that should have been done before. */
+/** The errands of today, over them those that should have been done before, and under them
+ * what is done already. */
 export function TodayPage() {
   const { t, i18n } = useTranslation('personal')
   const today = todayIn(useCurrentUser().timezone)
   const list = useErrands({ when: 'today' })
+  const done = useErrands({ view: 'done_today' })
   const finishing = useFinish()
   const late = list.items.filter((one) => one.late)
   const now = list.items.filter((one) => !one.late)
@@ -23,7 +26,10 @@ export function TodayPage() {
       place="today"
       add={{ label: t('add.today'), to: newAddress({ date: today }) }}
     >
-      <ListState list={list} none={t('today.none')}>
+      <ListState
+        list={list}
+        none={t(done.items.length > 0 ? 'today.allDone' : 'today.none')}
+      >
         <ErrandBlock
           late
           title={t(yesterday ? 'today.yesterday' : 'today.late')}
@@ -41,6 +47,9 @@ export function TodayPage() {
           day
         />
       </ListState>
+      {list.first.isSuccess ? (
+        <DoneBlock errands={done.items} finishing={finishing} />
+      ) : null}
       {finishing.dialog}
     </ListPage>
   )

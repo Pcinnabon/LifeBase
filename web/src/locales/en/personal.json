@@ -12,7 +12,9 @@
     "title": "Today",
     "yesterday": "Not done yesterday",
     "late": "Not done in time",
-    "none": "Nothing for today."
+    "none": "Nothing for today.",
+    "done": "Done",
+    "allDone": "Everything for today is done."
   },
   "plans": {
     "title": "Plans",
@@ -64,7 +66,8 @@
     "lastDay": "the last day",
     "stepsDone": "{{done}} of {{total}} steps",
     "steps_one": "{{count}} step",
-    "steps_other": "{{count}} steps"
+    "steps_other": "{{count}} steps",
+    "reopen": "Return to the list: {{title}}"
   },
   "who": {
     "declined": "{{name}} cannot do it",

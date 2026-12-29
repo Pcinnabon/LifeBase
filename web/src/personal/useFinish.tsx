@@ -68,6 +68,9 @@ export function useFinish(onClosed?: (closed: ErrandClosed) => void) {
       if (errand.steps_done < errand.steps_total) ask(errand)
       else done.mutate({ errandId: errand.id })
     },
+    /** Takes "done" back. */
+    reopen: (errand: ErrandResponse) => reopen.mutate({ errandId: errand.id }),
+    reopeningId: reopen.isPending ? reopen.variables.errandId : null,
     skip: (errand: ErrandResponse) => skip.mutate({ errandId: errand.id }),
     dialog: (
       <ConfirmDialog

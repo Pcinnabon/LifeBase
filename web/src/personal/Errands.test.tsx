@@ -180,22 +180,45 @@ describe('the first page', () => {
     )
   })
 
-  it('ticks an errand off and takes it back', async () => {
+  it('keeps what is ticked off under the list until it is taken back', async () => {
     const { events, calls } = open('/personal/today', { errands: errands() })
     await events.click(
       await screen.findByRole('checkbox', { name: 'Done: Doctor' }),
     )
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('link', { name: /Doctor/ }),
-      ).not.toBeInTheDocument(),
-    )
-    await events.click(button('Undo'))
-    expect(await link(/Doctor/)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Done' }),
+    ).toBeInTheDocument()
+    expect(await link(/^Doctor.*Car, Home$/)).toBeInTheDocument()
+    const back = screen.getByRole('checkbox', {
+      name: 'Return to the list: Doctor',
+    })
+    expect(back).toBeChecked()
+    // What is late is still to do.
+    expect(
+      screen.getByRole('checkbox', { name: 'Done: Meters' }),
+    ).not.toBeChecked()
+    await events.click(back)
+    expect(
+      await screen.findByRole('checkbox', { name: 'Done: Doctor' }),
+    ).not.toBeChecked()
+    expect(screen.queryByRole('heading', { name: 'Done' })).toBeNull()
     expect(sent(calls).map(({ call }) => call.split('/').at(-1))).toEqual([
       'done',
       'reopen',
     ])
+  })
+
+  it('says so when everything for today is done', async () => {
+    const { events } = open('/personal/today', {
+      errands: [fakeErrand({ title: 'Lamp', date: ERRANDS_TODAY })],
+    })
+    await events.click(
+      await screen.findByRole('checkbox', { name: 'Done: Lamp' }),
+    )
+    expect(
+      await screen.findByText('Everything for today is done.'),
+    ).toBeInTheDocument()
+    expect(await link(/^Lamp$/)).toBeInTheDocument()
   })
 
   it('asks before it closes an errand with something left', async () => {

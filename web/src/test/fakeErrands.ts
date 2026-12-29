@@ -314,9 +314,15 @@ export function fakeErrands(data: FakeErrands = noErrands()): FakeRoutes {
     const label = params.get('label_id')
     const importance = params.get('importance')
     const search = params.get('search')?.toLowerCase()
-    const closed = params.get('view') === 'closed'
+    const view = params.get('view') ?? 'open'
+    const closed = view !== 'open'
     return data.errands
       .filter((one) => (one.status !== 'open') === closed)
+      .filter(
+        ({ status, closedAt }) =>
+          view !== 'done_today' ||
+          (status === 'done' && !!closedAt?.startsWith(data.today)),
+      )
       .filter((one) => isAsked(one) === (whose === 'asked'))
       .filter((one) => whose !== 'given' || isGiven(one))
       .filter((one) => whose !== 'mine' || isMine(one))

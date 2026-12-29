@@ -143,7 +143,7 @@ def list_my_errands(
     me: Today,
     page: Pagination,
     db: Db,
-    view: Annotated[ErrandView, Query(description="Closed ones come newest first.")] = (
+    view: Annotated[ErrandView, Query(description="Closed and done ones come newest first.")] = (
         ErrandView.OPEN
     ),
     whose: Annotated[

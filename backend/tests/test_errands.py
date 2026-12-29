@@ -214,6 +214,33 @@ def test_a_field_is_not_cleared_by_null(client: TestClient, ann: SignedInUser) -
         assert code_of(answer) == (422, "validation_error")
 
 
+def test_done_today_stays_until_midnight(
+    client: TestClient,
+    ann: SignedInUser,
+    bob: SignedInUser,
+    clock: Clock,
+    db_session: Session,
+) -> None:
+    ann.user.timezone = "Asia/Almaty"
+    db_session.commit()
+    first = add(client, ann, "Call", date="2026-12-20")
+    second = add(client, ann, "Water", repeat={"unit": "day"})
+    left = add(client, ann, "Rubbish", date="2026-12-25")
+    act(client, ann, first["id"], "done")
+    act(client, ann, second["id"], "done")
+    act(client, ann, left["id"], "skip")
+    # What was late is there too; what was skipped is not done.
+    assert sorted(titles(client, ann, view="done_today")) == ["Call", "Water"]
+    assert titles(client, bob, view="done_today") == []
+    act(client, ann, first["id"], "reopen")
+    assert titles(client, ann, view="done_today") == ["Water"]
+    # 18:00 UTC is 23:00 in Almaty, and two hours later it is the next day there.
+    clock.now = datetime(2026, 12, 25, 18, 0, tzinfo=UTC)
+    assert titles(client, ann, view="done_today") == ["Water"]
+    clock.now = datetime(2026, 12, 25, 20, 0, tzinfo=UTC)
+    assert titles(client, ann, view="done_today") == []
+
+
 def test_done_skipped_and_back(client: TestClient, ann: SignedInUser) -> None:
     made = add(client, ann, date="2026-12-25")
     closed = act(client, ann, made["id"], "done")
