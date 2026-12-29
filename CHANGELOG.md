@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/Pcinnabon/LifeBase/compare/v0.18.0...v0.18.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* Ask what was bought before the cart is put away ([#396](https://github.com/Pcinnabon/LifeBase/issues/396)) ([8da7b56](https://github.com/Pcinnabon/LifeBase/commit/8da7b56f99a5c1948b21d7880daa456ea2c2aa95))
+
 ## [0.18.0](https://github.com/Pcinnabon/LifeBase/compare/v0.17.0...v0.18.0) (2026-12-29)
 
 
