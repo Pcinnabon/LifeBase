@@ -43,7 +43,7 @@
     "Дело плана",
     (
       name = "Отвезти маму к врачу",
-      details = ["Личные дела · 30 мин · 0 из 2 пунктов"],
+      details = ['<span class="plan-source">Личные дела</span> · 30 мин · 0 из 2 пунктов'],
       source = "personal",
       { done = false, plain = false, away = "", open = "", tap = "", label = "Готово" } = {},
     ) =>
@@ -60,7 +60,7 @@
   add(
     "plan.pick",
     "Дело в черновике",
-    (name = "Полить цветы", details = ["Личные дела · 10 мин"], source = "personal", on = true, next = "") =>
+    (name = "Полить цветы", details = ['<span class="plan-source">Личные дела</span> · 10 мин'], source = "personal", on = true, next = "") =>
       '<button class="plan-card" data-source="' + source + '" aria-pressed="' + on + '"' + to(next) + ">" +
       '<span class="plan-text">' + words(name, details) + '</span><span class="plan-tick"><span>' + (on ? art.Check : "") + "</span></span></button>",
   );

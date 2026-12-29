@@ -1,4 +1,6 @@
-/* The plan of the day: every item in the colours of the section it came from. */
+/* The plan of the day: the stripe, the ground and the circle of an item are of the section it
+   came from, and so is the section's name. The other words are in the colours of any text, so
+   the name of the item stands out. */
 [data-source] {
   --fill: var(--label-gray-container);
   --on-fill: var(--on-label-gray-container);
@@ -56,14 +58,19 @@
 }
 .plan-card b {
   display: block;
+  color: var(--on-surface);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .plan-card small {
   display: block;
+  color: var(--on-surface-variant);
   font-size: 14px;
   line-height: 20px;
   overflow-wrap: anywhere;
+}
+.plan-source {
+  color: var(--on-fill);
 }
 .plan-tick {
   display: grid;
@@ -296,7 +303,7 @@
   border-left: 3px solid var(--on-fill);
   border-radius: 3px;
   background: var(--fill);
-  color: var(--on-fill);
+  color: var(--on-surface);
   font-size: 13px;
   font-weight: 600;
   line-height: 16px;

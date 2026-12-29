@@ -7,8 +7,11 @@ import type {
 } from '@/api/generated'
 import { Block } from '@/components/Block'
 import { Button } from '@/components/ui/button'
-import { lengthText, minutesOf } from './clock'
+import { useCurrentUser } from '@/auth/session'
+import { todayIn } from '@/workouts/format'
+import { clockText, lengthText } from './clock'
 import { entriesOf } from './entries'
+import { useMinute } from './useMinute'
 
 /** The day by the hour: items, the working time, free time and the line of now. */
 export function Timeline({
@@ -23,10 +26,15 @@ export function Timeline({
 }) {
   const { t } = useTranslation('planner')
   const entries = entriesOf(plan)
-  const now = plan.now ? minutesOf(plan.now) : null
+  const { timezone } = useCurrentUser()
+  const minute = useMinute()
+  // By the clock of the device: the plan may be a saved one, read without a network.
+  const now = plan.day === todayIn(timezone) ? minute : null
   const next = now === null ? -1 : entries.findIndex(({ at }) => at > now)
   const line = (
-    <li className="plan-now">{t('timeline.now', { time: plan.now })}</li>
+    <li className="plan-now">
+      {now === null ? null : t('timeline.now', { time: clockText(now) })}
+    </li>
   )
   if (entries.length === 0) {
     return (

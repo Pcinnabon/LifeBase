@@ -20,7 +20,7 @@ const planMain = (content, still = false) => {
 const of = { personal: "Личные дела|Errands", storage: "Дом и кухня|Home and kitchen", workouts: "Тренировки|Workouts", watchlist: "Киносписки|Watchlist", expenses: "Траты|Expenses" };
 // The same items everywhere: a name, a section, what stands under the name, where it leads.
 const ITEMS = {
-  exercises: ["Утренняя зарядка|Morning stretches", "personal", "15 мин|15 min"],
+  dog: ["Выгулять собаку|Walk the dog", "personal", "15 мин|15 min"],
   doctor: ["Отвезти маму к врачу|Take mum to the doctor", "personal", "30 мин · 0 из 2 пунктов|30 min · 0 of 2 steps", { tap: "PLAN.day.steps" }],
   dinner: ["Приготовить: Паста с курицей|Cook: Chicken pasta", "storage", "45 мин · сначала: Докупить сливки|45 min · waits for: Buy cream", { away: "STO.menu", open: "PLAN.item.dinner" }],
   film: ["Шарада|Charade", "watchlist", "2 ч|2 h", { open: "PLAN.item.section" }],
@@ -32,9 +32,11 @@ const ITEMS = {
   gift: ["Купить подарок Артёму|Buy a present for Artem", "personal", "1 ч|1 h"],
   receipts: ["Загрузить чеки|Scan the receipts", "expenses", "10 мин|10 min", { away: "EXP.ai" }],
 };
+// Under the name: the section in its own colour, then the rest.
+const under = (source, detail) => '<span class="plan-source">' + t(of[source]) + "</span> · " + t(detail);
 const itemWords = (key) => {
   const [name, source, detail] = ITEMS[key];
-  return [t(name), [t(of[source]) + " · " + t(detail)], source];
+  return [t(name), [under(source, detail)], source];
 };
 const item = (key, options = {}) =>
   h("plan.card", ...itemWords(key), {
@@ -81,7 +83,7 @@ const planDay = ({ question = false, done = false, placed = false, still = false
     strip7(TODAY_IS, done ? { done: "Сделано 2 из 6|2 of 6 done", part: 33 } : {}),
     (question ? planAsk() : "") +
       line([
-        ["08:15", item("exercises", { done: true, tap: "PLAN.day" })],
+        ["08:15", item("dog", { done: true, tap: "PLAN.day" })],
         ["10:00", work()],
         nowLine,
         ["15:00", item("doctor", { done, tap: done ? "PLAN.day" : "PLAN.day.steps" })],
@@ -143,7 +145,7 @@ groupOf(30, "PLAN.day", "", (p) => {
   // Long names wrap, the night is there when something stands in it, one hour holds several.
   day("long", () => {
     const long = t("Созвониться с поставщиками оборудования и согласовать окончательный график монтажа|Call the suppliers of the equipment and agree on the final schedule of the installation");
-    const card = (name, detail, source = "personal") => h("plan.card", name, [t(of[source]) + " · " + t(detail)], source, { open: "PLAN.item", tap: "PLAN.day.done", label: t("Готово|Done") });
+    const card = (name, detail, source = "personal") => h("plan.card", name, [under(source, detail)], source, { open: "PLAN.item", tap: "PLAN.day.done", label: t("Готово|Done") });
     return twoSides(
       strip7("Четверг, 17 июня|Thursday, June 17", { chosen: 3, busy: [0, 1, 2, 3, 5], done: "Сделано 0 из 5|0 of 5 done", part: 0, back: true }),
       line([
@@ -255,7 +257,7 @@ groupOf(30, "PLAN.item", "PLAN.day", (p) => {
   p("done", title, () =>
     sheet(
       "PLAN.day",
-      ITEMS.exercises[0],
+      ITEMS.dog[0],
       facts("Сегодня, 08:15|Today, 08:15", "Личные дела · 15 мин|Errands · 15 min"),
       go(art.Undo + t("Ещё не сделано|Not done yet"), "PLAN.day", "soft"),
       acts(openIn("Открыть в разделе «Личные дела»|Open in “Errands”", "PER.errand.done"), drop("Удалить|Delete")),
@@ -406,7 +408,7 @@ groupOf(30, "PLAN.calendar", "", (p) => {
   page("", () =>
     planMain(
       panel(head("Июнь 2027|June 2027", false), h("plan.month", WEEK(), month(), 14, "PLAN.calendar")) +
-        list(TODAY_IS, [["08:15", item("exercises", { done: true })], ["15:00", item("doctor")], ["19:45", item("dinner")], ["21:00", item("film")], [" ", item("flowers")], [" ", item("workout")]]),
+        list(TODAY_IS, [["08:15", item("dog", { done: true })], ["15:00", item("doctor")], ["19:45", item("dinner")], ["21:00", item("film")], [" ", item("flowers")], [" ", item("workout")]]),
     ),
   );
   // A computer has the hours of a week side by side, a phone lists its days.

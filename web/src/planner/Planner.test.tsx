@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query'
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hideToast } from '@/components/toastStore'
@@ -34,6 +34,8 @@ afterEach(() => {
 })
 
 const member = demoUser({
+  // Ten past one there, as in the made-up plan.
+  timezone: 'Europe/Berlin',
   enabled_sections: ['watchlist'],
   completed_section_setups: ['watchlist'],
 })
@@ -212,6 +214,40 @@ describe('the day', () => {
     expect(
       await screen.findByText(/^There is no such item in the plan/),
     ).toBeInTheDocument()
+  })
+
+  it('keeps the time without the server', async () => {
+    const ticks = vi.spyOn(window, 'setInterval')
+    let broken = false
+    const state = demoPlan({
+      items: [demoItem('Tires', { day: PLAN_TODAY, start: '20:00' })],
+    })
+    fakeApi(
+      member,
+      combine(
+        ({ path }) =>
+          broken && path.startsWith('/api/v1/plan/')
+            ? new Response(null, { status: 502 })
+            : undefined,
+        fakePlans(state),
+      ),
+    )
+    renderRoute('/plan')
+    expect(await screen.findByText('Now 13:10')).toBeInTheDocument()
+
+    broken = true
+    const go = (time: string) => {
+      vi.setSystemTime(new Date(time))
+      act(() => {
+        for (const [tick, wait] of ticks.mock.calls)
+          if (wait === 20_000 && typeof tick === 'function') tick()
+      })
+    }
+    go(`${PLAN_TODAY}T12:45:00Z`)
+    expect(screen.getByText('Now 13:45')).toBeInTheDocument()
+    // The day is over: the saved plan is not of now any more.
+    go(`${SATURDAY}T12:45:00Z`)
+    expect(screen.queryByText(/^Now /)).not.toBeInTheDocument()
   })
 
   it('that did not load can be asked for again', async () => {

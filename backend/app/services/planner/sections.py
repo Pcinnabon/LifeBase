@@ -93,6 +93,7 @@ class WorkoutsLink(SectionLink):
             )
             _, variant = slot(document, index)
             hour = self._usual_hour(session, user, entry.program_id, entry.day)
+            name = entry.workout_name or ""
             publish(
                 session,
                 user,
@@ -100,7 +101,8 @@ class WorkoutsLink(SectionLink):
                 ref,
                 Entry(
                     title=entry.program_name,
-                    note=entry.workout_name or "",
+                    # A program of one workout often gives it its own name.
+                    note="" if name == entry.program_name else name,
                     kind=PlanKind.ROUTINE,
                     day=entry.day,
                     start_at=None if hour is None else moment(user, entry.day, hour),

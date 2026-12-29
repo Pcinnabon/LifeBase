@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
-import { useItemDetail } from './useItemDetail'
+import { ItemDetail } from './ItemDetail'
 import { useRefreshPlan } from './useRefreshPlan'
 
 /** Where the items without an hour would stand. The member leaves out what they do not
@@ -27,7 +27,6 @@ export function DraftSheet({
 }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('planner')
-  const detail = useItemDetail()
   const refresh = useRefreshPlan()
   const [without, setWithout] = useState<ReadonlySet<string>>(new Set())
   const { mutate, ...draft } = useDraftPlanDay()
@@ -75,7 +74,7 @@ export function DraftSheet({
                 >
                   <span className="plan-text">
                     <b>{item.title}</b>
-                    <small>{detail(item)}</small>
+                    <ItemDetail item={item} />
                   </span>
                   <span className="plan-tick">
                     <span>

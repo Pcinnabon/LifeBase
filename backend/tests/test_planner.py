@@ -369,6 +369,16 @@ def test_workouts_stand_in_the_plan(client: TestClient, me: SignedInUser) -> Non
     assert (next_one["note"], next_one["start"]) == ("Lower", "20:00")
 
 
+def test_a_workout_named_as_its_program_is_named_once(client: TestClient, me: SignedInUser) -> None:
+    named = document()
+    for workout in named["workouts"]:
+        workout["name"] = named["name"]
+    named["workouts"] = named["workouts"][:1]
+    start_program(client, me, document=named)
+    [workout] = read(client, me)["untimed"]
+    assert (workout["title"], workout["note"]) == ("Demo program", "")
+
+
 def test_a_logged_workout_closes_its_item(client: TestClient, me: SignedInUser) -> None:
     program = start_program(client, me)
     [item] = read(client, me)["untimed"]

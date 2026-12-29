@@ -2,9 +2,9 @@
 
 Run from the repository root (see scripts/load_demo_planner.py):
     python scripts/load_demo_planner.py tester@example.test
-They are errands, written down in the plan. Storage, Expenses, Health and Workouts bring
-their own items from what is in them. Local only: it refuses to
-run with APP_ENV=production.
+They are errands, written down in the plan. Workouts, dishes and the rest come from their
+sections, so fill those with their own demo data. Local only: it refuses to run with
+APP_ENV=production.
 """
 
 import argparse

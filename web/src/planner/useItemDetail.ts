@@ -8,9 +8,9 @@ import { useDayName } from './useDayName'
 export function useItemDetail() {
   const { t } = useTranslation('planner')
   const dayName = useDayName()
-  return (item: PlanItemResponse, { length = true } = {}) =>
+  return (item: PlanItemResponse, { section = true } = {}) =>
     [
-      item.mine ? t(`sources.${item.source_section}`) : null,
+      section && item.mine ? t(`sources.${item.source_section}`) : null,
       item.owner ? t('card.from', { name: item.owner.display_name }) : null,
       item.assignee && item.mine && item.handover !== 'declined'
         ? t('card.to', { name: item.assignee.display_name })
@@ -18,9 +18,7 @@ export function useItemDetail() {
       item.handover === 'declined' && item.assignee
         ? t('card.declined', { name: item.assignee.display_name })
         : null,
-      length && item.kind !== 'reminder'
-        ? lengthText(t, item.duration_min)
-        : null,
+      item.kind !== 'reminder' ? lengthText(t, item.duration_min) : null,
       item.checklist_total > 0
         ? t('card.checklist', {
             done: item.checklist_done,

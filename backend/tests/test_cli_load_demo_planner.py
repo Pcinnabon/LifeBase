@@ -26,9 +26,9 @@ def test_fills_the_plan_once(
 
     client = make_client()
     plan = client.get("/api/v1/plan/day", headers=user_a.headers).json()
-    dinner = next(item for item in plan["timed"] if item["steps"])
-    assert dinner["steps"][0]["assignee"]["username"] == "sasha_demo"
-    assert dinner["waits_for"] == 1
+    party = next(item for item in plan["timed"] if item["steps"])
+    assert party["steps"][0]["assignee"]["username"] == "sasha_demo"
+    assert party["waits_for"] == 1
     assert len(plan["handed"]) == 1
     assert plan["done"] == 1
 
