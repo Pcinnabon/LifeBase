@@ -16,7 +16,7 @@ export function ErrandBlock({
   note,
   late = false,
   errands,
-  finishing: { finish, pendingId },
+  finishing: { finish, reopen, pendingId },
   ...context
 }: RowContext & {
   title?: string
@@ -56,6 +56,7 @@ export function ErrandBlock({
           errand={errand}
           pending={pendingId === errand.id}
           onFinish={finish}
+          onReopen={reopen}
           {...context}
         />
       ))}

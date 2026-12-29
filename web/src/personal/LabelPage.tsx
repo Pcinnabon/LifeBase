@@ -22,8 +22,8 @@ import { LabelView } from './LabelView'
 import { MoreMenu } from './MoreMenu'
 import { ListPage } from './SectionPage'
 import { useErrands, useLabels } from './useErrandData'
-import { useFinish } from './useFinish'
 import { useRefreshErrands } from './useRefreshErrands'
+import { useStaying } from './useStaying'
 import { useView } from './useView'
 
 const EDIT = 'edit-label'
@@ -90,9 +90,8 @@ function Errands({
   const { t } = useTranslation('personal')
   const location = useLocation()
   const today = todayIn(useCurrentUser().timezone)
-  const list = useErrands(of)
+  const { list, finishing } = useStaying(useErrands(of))
   const closed = useListErrands({ ...of, view: 'closed', limit: 1 })
-  const finishing = useFinish()
   return (
     <>
       <ListState list={list} none={t('list.none')}>

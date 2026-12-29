@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { useCurrentUser } from '@/auth/session'
 import { fullDayText, previousDay, sentence, todayIn } from '@/workouts/format'
 import { newAddress } from './addresses'
-import { DoneBlock } from './DoneBlock'
 import { ErrandBlock, ListState } from './ErrandList'
 import { ListPage } from './SectionPage'
 import { useErrands } from './useErrandData'
@@ -48,7 +47,13 @@ export function TodayPage() {
         />
       </ListState>
       {list.first.isSuccess ? (
-        <DoneBlock errands={done.items} finishing={finishing} />
+        <ErrandBlock
+          title={t('today.done')}
+          errands={done.items}
+          finishing={finishing}
+          today={today}
+          day
+        />
       ) : null}
       {finishing.dialog}
     </ListPage>

@@ -15,9 +15,16 @@ import { useRefreshErrands } from './useRefreshErrands'
 
 /**
  * "Done" and "not this time" from any page, each with a way back in the message about it.
- * An errand with something left to tick asks first. `dialog` goes onto the page.
+ * An errand with something left to tick asks first, and with `asks` every one does.
+ * `dialog` goes onto the page.
  */
-export function useFinish(onClosed?: (closed: ErrandClosed) => void) {
+export function useFinish({
+  asks = false,
+  onClosed,
+}: {
+  asks?: boolean
+  onClosed?: (closed: ErrandClosed) => void
+} = {}) {
   const { t, i18n } = useTranslation()
   const { t: s } = useTranslation('personal')
   const refresh = useRefreshErrands()
@@ -63,22 +70,27 @@ export function useFinish(onClosed?: (closed: ErrandClosed) => void) {
     pendingId:
       (done.isPending && done.variables.errandId) ||
       (skip.isPending && skip.variables.errandId) ||
+      (reopen.isPending && reopen.variables.errandId) ||
       null,
     finish: (errand: ErrandResponse) => {
-      if (errand.steps_done < errand.steps_total) ask(errand)
+      if (asks || errand.steps_done < errand.steps_total) ask(errand)
       else done.mutate({ errandId: errand.id })
     },
     /** Takes "done" back. */
     reopen: (errand: ErrandResponse) => reopen.mutate({ errandId: errand.id }),
-    reopeningId: reopen.isPending ? reopen.variables.errandId : null,
     skip: (errand: ErrandResponse) => skip.mutate({ errandId: errand.id }),
     dialog: (
       <ConfirmDialog
         open={asking !== null}
         onOpenChange={() => ask(null)}
         title={s('closed.askTitle')}
-        text={s('closed.steps', { count: left })}
-        confirm={s('closed.anyway')}
+        text={[
+          asks ? last?.title : null,
+          left > 0 ? s('closed.steps', { count: left }) : null,
+        ]
+          .filter(Boolean)
+          .join('. ')}
+        confirm={s(left > 0 ? 'closed.anyway' : 'closed.done')}
         pending={done.isPending}
         error={null}
         onConfirm={() => {

@@ -20,12 +20,22 @@ export interface RowContext {
   labels?: boolean
 }
 
+/** The member does it, so the member also takes "done" back. */
+const isOwn = ({ person, owner }: ErrandResponse) =>
+  person === null || owner !== null
+
 /** What matters about an errand, in one line of plain text. */
 function useDetails(errand: ErrandResponse, { labels }: RowContext) {
   const { t, i18n } = useTranslation('personal')
   const { steps_done: done, steps_total: total } = errand
+  const names = labels ? '' : errand.labels.map(({ name }) => name).join(', ')
+  // Of one that is over only this matters.
+  if (errand.status !== 'open') {
+    const friend = isOwn(errand) ? null : errand.closed_by?.display_name
+    return [names, friend].filter(Boolean).join(' · ')
+  }
   return [
-    labels ? null : errand.labels.map(({ name }) => name).join(', '),
+    names,
     whoText(errand, t),
     errand.deadline ? t('row.lastDay') : null,
     errand.repeat ? repeatText(errand.repeat, i18n.language, t) : null,
@@ -39,22 +49,26 @@ function useDetails(errand: ErrandResponse, { labels }: RowContext) {
     .join(' · ')
 }
 
-/** An errand in a list: a tick, what it is, and when. */
+/** An errand in a list: a tick, what it is, and when. One that is done can stay in its
+ * list, struck through; its tick can be taken off. */
 export function ErrandRow({
   errand,
   pending,
   onFinish,
+  onReopen,
   ...context
 }: RowContext & {
   errand: ErrandResponse
   pending: boolean
   onFinish: (errand: ErrandResponse) => void
+  onReopen: (errand: ErrandResponse) => void
 }) {
   const { t, i18n } = useTranslation('personal')
   const online = useOnline()
   const location = useLocation()
   const details = useDetails(errand, context)
   const { date, time, person } = errand
+  const done = errand.status === 'done'
   const when = [
     date && !context.day
       ? shortDayText(date, context.today, i18n.language, t)
@@ -65,13 +79,15 @@ export function ErrandRow({
     .join(', ')
   return (
     <div className="flex items-center gap-4">
-      {errand.can_close ? (
+      {errand.can_close || done ? (
         <Checkbox
-          aria-label={t('row.finish', { title: errand.title })}
-          // Ticked at once: the row leaves when the server has answered.
-          checked={pending}
-          disabled={!online || pending}
-          onCheckedChange={() => onFinish(errand)}
+          aria-label={t(done ? 'row.reopen' : 'row.finish', {
+            title: errand.title,
+          })}
+          // The tap shows at once, the answer of the server confirms it.
+          checked={done !== pending}
+          disabled={!online || pending || (done && !isOwn(errand))}
+          onCheckedChange={() => (done ? onReopen(errand) : onFinish(errand))}
         />
       ) : person ? (
         <UserAvatar user={person} className="size-6 text-xs" />
@@ -82,8 +98,10 @@ export function ErrandRow({
         end={null}
         title={
           <>
-            {errand.title}
-            {errand.importance === 'high' ? (
+            <span className={cn(done && 'text-muted-foreground line-through')}>
+              {errand.title}
+            </span>
+            {errand.importance === 'high' && !done ? (
               <Flag
                 role="img"
                 aria-label={t('importance.full.high')}

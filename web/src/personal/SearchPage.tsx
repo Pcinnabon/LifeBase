@@ -14,7 +14,7 @@ import { ClosedRow } from './DonePage'
 import { ErrandBlock, ListState } from './ErrandList'
 import { ListPage } from './SectionPage'
 import { useErrands } from './useErrandData'
-import { useFinish } from './useFinish'
+import { useStaying } from './useStaying'
 
 const KINDS = {
   important: { icon: Flag, params: { importance: 'high' } },
@@ -34,8 +34,7 @@ export function SearchPage() {
 function Kind({ kind }: { kind: Kind }) {
   const { t } = useTranslation('personal')
   const today = todayIn(useCurrentUser().timezone)
-  const list = useErrands(KINDS[kind].params)
-  const finishing = useFinish()
+  const { list, finishing } = useStaying(useErrands(KINDS[kind].params))
   return (
     <ListPage title={t(`search.${kind}`)}>
       <ListState list={list} none={t('list.none')}>
@@ -101,13 +100,15 @@ function Offers() {
 function Found({ words }: { words: string }) {
   const { t } = useTranslation('personal')
   const today = todayIn(useCurrentUser().timezone)
-  const open = useErrands({ search: words })
+  const { list: open, finishing } = useStaying(useErrands({ search: words }))
   const closed = useListErrands(
     { search: words, view: 'closed', limit: 20 },
     { query: { placeholderData: keepPreviousData } },
   )
-  const finishing = useFinish()
-  const done = closed.data?.items ?? []
+  // What was ticked off just now is still in its place above.
+  const done = (closed.data?.items ?? []).filter(
+    ({ id }) => !open.items.some((one) => one.id === id),
+  )
   return (
     <>
       {open.items.length > 0 || done.length === 0 ? (

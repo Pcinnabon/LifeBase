@@ -191,7 +191,9 @@ function Head({
   const online = useOnline()
   const leave = useLeaveTo()
   // The errand stays among the done ones; the page it was opened from has the next one.
-  const { finish, dialog, pendingId } = useFinish(() => leave(back))
+  const { finish, dialog, pendingId } = useFinish({
+    onClosed: () => leave(back),
+  })
   const { owner, person, status, declined_by: declined, closed_by: by } = errand
   const open = status === 'open'
   const lines = [
@@ -415,7 +417,7 @@ function ErrandMenu({ errand, back }: { errand: ErrandDetails; back: string }) {
   const refresh = useRefreshErrands()
   const leave = useLeaveTo()
   const [deleting, setDeleting] = useState(false)
-  const { skip } = useFinish(() => leave(back))
+  const { skip } = useFinish({ onClosed: () => leave(back) })
   const failed = (error: unknown) =>
     showToast({
       text: errorMessage(t, error),

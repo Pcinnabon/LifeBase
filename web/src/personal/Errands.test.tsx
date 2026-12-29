@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
@@ -188,7 +188,7 @@ describe('the first page', () => {
     expect(
       await screen.findByRole('heading', { name: 'Done' }),
     ).toBeInTheDocument()
-    expect(await link(/^Doctor.*Car, Home$/)).toBeInTheDocument()
+    expect(await link(/^Doctor.*Car, Home.*15:00$/)).toBeInTheDocument()
     const back = screen.getByRole('checkbox', {
       name: 'Return to the list: Doctor',
     })
@@ -219,6 +219,83 @@ describe('the first page', () => {
       await screen.findByText('Everything for today is done.'),
     ).toBeInTheDocument()
     expect(await link(/^Lamp$/)).toBeInTheDocument()
+  })
+
+  it('asks in the plans, and what is done keeps its place until the page is left', async () => {
+    const { events, calls, router } = open('/personal/plans', {
+      errands: errands(),
+    })
+    await events.click(
+      await screen.findByRole('checkbox', { name: 'Done: Insurance' }),
+    )
+    let dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Mark the errand as done?')
+    expect(dialog).toHaveTextContent('Insurance')
+    await events.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(sent(calls)).toEqual([])
+
+    const tick = async (name: string) => {
+      await events.click(
+        await screen.findByRole('checkbox', { name: `Done: ${name}` }),
+      )
+      dialog = await screen.findByRole('alertdialog')
+      await events.click(within(dialog).getByRole('button', { name: 'Done' }))
+      return screen.findByRole('checkbox', {
+        name: `Return to the list: ${name}`,
+      })
+    }
+    expect(await tick('Insurance')).toBeChecked()
+    // Its day still stands between tomorrow and May.
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map((one) => one.textContent),
+    ).toEqual(['Tomorrow', 'Sunday', 'Friday, May 1'])
+
+    // Taken back, it can be done again.
+    await events.click(
+      screen.getByRole('checkbox', { name: 'Return to the list: Insurance' }),
+    )
+    expect(await tick('Insurance')).toBeChecked()
+
+    await events.click(await link('Back'))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/personal'),
+    )
+    await events.click(await link(/^Plans.*2$/))
+    expect(await link(/^Passport/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Insurance/ })).toBeNull()
+  })
+
+  it('keeps the order of a label when several are done', async () => {
+    const { events } = open('/personal/labels/home', {
+      errands: ['One', 'Two', 'Three'].map((title, index) =>
+        fakeErrand({ title, date: `2026-03-0${index + 5}`, labels: ['home'] }),
+      ),
+    })
+    for (const name of ['Two', 'One']) {
+      await events.click(
+        await screen.findByRole('checkbox', { name: `Done: ${name}` }),
+      )
+      const dialog = await screen.findByRole('alertdialog')
+      await events.click(within(dialog).getByRole('button', { name: 'Done' }))
+      await screen.findByRole('checkbox', {
+        name: `Return to the list: ${name}`,
+      })
+    }
+    expect(screen.getAllByRole('checkbox').map((one) => one.ariaLabel)).toEqual(
+      ['Return to the list: One', 'Return to the list: Two', 'Done: Three'],
+    )
+    // Pulled down, the page asks again and shows only what is open.
+    const page = screen.getByRole('main')
+    const at = (y: number) => ({
+      touches: [{ identifier: 0, target: page, clientX: 200, clientY: y }],
+    })
+    fireEvent.touchStart(page, at(100))
+    fireEvent.touchMove(page, at(110))
+    fireEvent.touchMove(page, at(300))
+    fireEvent.touchEnd(page, { touches: [] })
+    await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(1))
   })
 
   it('asks before it closes an errand with something left', async () => {
