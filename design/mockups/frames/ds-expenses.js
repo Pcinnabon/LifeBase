@@ -247,6 +247,7 @@
       detail = "Об этом магазине я больше не спрошу.",
       on = true,
       tone = "expenses",
+      disabled = false,
     ) =>
       '<div class="ex-remember ' +
       tone +
@@ -255,7 +256,7 @@
       "<small>" +
       detail +
       "</small></span>" +
-      h("switch." + (on ? "on" : "off"), title) +
+      h("switch." + (on ? "on" : "off"), title, disabled) +
       "</div>",
     2,
   );

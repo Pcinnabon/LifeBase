@@ -170,7 +170,7 @@
     flex-wrap: wrap;
   }
   .app-block > .jr-actions button,
-  .app-block > :is(.primary, .soft, .ghost, .hm-action),
+  .app-block > :is(.primary:not(.hm-item), .soft, .ghost, .hm-action),
   .app-block > .jr-panel > :is(.primary, .soft, .pf-delete),
   .app-block > .jr-panel > .jr-actions button {
     width: auto;

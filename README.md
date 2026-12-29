@@ -49,6 +49,8 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - One storage for everybody at home, by a one-time link.
 
 **Assistant**
+- Connect your own AI assistant (ChatGPT, Gemini, Claude) by a link or a key and give it tasks in words: "add this statement", "how much did I spend on cafes". For now it works with Expenses only; other sections stay closed to it.
+- You choose what it may do, see everything it has changed and can disconnect it at once.
 - Manage data with plain-language commands, e.g. "mark the last 5 days as sick".
 - Uses the same API as the apps, with confirmation for bulk actions and an operation log.
 
@@ -60,6 +62,10 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Account deletion with a 30-day grace period, cancelled by signing in again.
 - Feedback from the profile: a problem or an idea with up to three photos reaches the operator as a letter.
 - Sessions can be ended at once: signing out or disabling a user takes effect immediately.
+
+**Friends**
+- Members add each other by the exact nickname or from the people they already share something with. Whoever joins by a member's link is their friend at once. A refusal is not reported to whoever asked.
+- One list for the whole portal: friends are offered where people are invited to a watchlist.
 
 **Installable app (PWA)**
 - Installs to the home screen on Android and iOS or as an app on a computer and opens without the browser's address bar; the profile starts the installation or shows what to press on your device.

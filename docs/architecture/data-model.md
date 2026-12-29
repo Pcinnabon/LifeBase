@@ -31,6 +31,7 @@ ISO 8601 dates, weight in kg, time in seconds. All `id` columns are UUIDs. Peopl
 - `watchlist_members`: watchlist_id, user_id, role (owner / member), created_at. The owner manages the watchlist and its people (rename, delete, invite, remove, transfer ownership); members add, edit and delete entries and labels and rate; anyone may leave. When the owner leaves, the watchlist passes to its longest-standing member, as on account purge; the last member leaving deletes it. A `viewer` role may be added later.
 - An **invite** is a one-time link for whoever holds it, an **invitation** is addressed to a member and has no link.
 - `watchlist_invites`: id, watchlist_id, token_hash, created_by, expires_at, used_by, used_at. One-time and expiring. In the `invite` registration mode, a valid invite also lets a new person sign up.
+- `friendships` (used by every section): first_id, second_id (together the key, the smaller id first, so two members have one row whoever asked), asked_by, asked_at, times and counted_from (how often they asked lately), accepted_at (null while the request waits), closed_at (declined or taken back: seen by neither, erased by the daily job after 7 days; never together with accepted_at), created_at, updated_at.
 - `app_invites`: the same without a watchlist: the link lets one new person into LifeBase. `users.invited_by` keeps whose link a person signed up with (either kind), null once that account is deleted.
 - `watchlist_invitations`: id, watchlist_id, user_id (the invited member), created_by, created_at, expires_at, closed_at. One waiting invitation per person and watchlist (a partial unique index). An answered or revoked one is closed and kept for 7 days only to count how often the same person was invited; for that count it also outlives its watchlist (`watchlist_id` becomes null).
 - `titles`: id, watchlist_id, title (the entry's own name: typed, edited by hand, or TMDB's), title_en and title_ru (TMDB's names, shown to each member in their language; cleared when the name is edited by hand), title_edited, original_title (from TMDB), kind (movie / series / cartoon / animated_series / anime), year, status (want / now / pause / done), status_changed_at (UTC, null on older records until the next change), tmdb_type (movie / tv: TMDB numbers movies and TV shows separately) and tmdb_id (both or neither; tmdb_synced_at records the last TMDB fetch; one entry per TMDB title in a watchlist, any number of entries added by hand), poster_path (TMDB image path; the client picks the size and loads it from TMDB), note, watched_on (a date: set when the status becomes done, editable), season and episode (series progress), created_at, updated_at. Status, note, watched_on and progress are shared by the watchlist's members.
@@ -71,6 +72,11 @@ Money is stored in minor units (`*_minor`, tiyn or cents) with its currency; mon
 - `expense_categories`: a starting set by `code` (clients translate it) and the member's own by `name`; icon, position, an optional monthly limit.
 - `expense_receipts` and `expense_receipt_items`: a receipt of one transaction and its rows; the fiscal numbers are null when an assistant has read it. A receipt never adds spending of its own when a statement has the purchase.
 - `expense_products` and `expense_product_aliases`: a product of the member's receipts and manual entries and what it is recognized by (bar code, catalogue code, printed name). A product with a category of its own moves its part of the purchase there.
+
+### Assistants
+
+- `assistant_connections`: the assistant of a member: its name, `kind` (key / link), permissions, when it was used last and until when it works; hashes of the key or of the tokens, never the tokens. One finished row per member. A link that was not finished has the hash of its one-time code.
+- `assistant_actions`: what a connection changed or tried to change: the operation and the status, without any of the data; kept 90 days.
 
 ### Storage
 

@@ -346,6 +346,92 @@ flow(
   "PROFILE.root|Остались изменения|PROFILE.root.unsynced",
   "PROFILE.root.signout|Сбой|PROFILE.root.exitError",
 );
+section("Нейросеть", "spark");
+flow(
+  "assistant-link",
+  "Подключить по ссылке",
+  "PROFILE.root PROFILE.assistants.first PROFILE.connect PROFILE.connect.pending PROFILE.assistants.new PROFILE.assistants",
+  "PROFILE.connect|Просит программа|PROFILE.connect.program",
+  "PROFILE.connect|Уже подключена другая|PROFILE.connect.replace",
+  "PROFILE.connect|Запрос неверный|PROFILE.connect.wrong",
+  "PROFILE.connect|Запрос не проверен|PROFILE.connect.failed",
+  "PROFILE.connect|Нет сети|PROFILE.connect.offline",
+  "PROFILE.connect.pending|Сбой|PROFILE.connect.error",
+);
+flow(
+  "assistant-key",
+  "Подключить по ключу",
+  "PROFILE.assistants.first PROFILE.assistants.key PROFILE.assistants.creating PROFILE.assistants.ready PROFILE.assistants.copied PROFILE.assistants.byKey",
+  "PROFILE.assistants.creating|Сбой|PROFILE.assistants.keyError",
+  "PROFILE.assistants.ready|Браузер не дал скопировать|PROFILE.assistants.manual",
+);
+flow(
+  "assistant-another",
+  "Заменить нейросеть",
+  "PROFILE.assistants PROFILE.assistants.another PROFILE.assistants.replace PROFILE.assistants.ready",
+);
+flow(
+  "assistant-log",
+  "Проверить, что она меняла",
+  "PROFILE.assistants PROFILE.assistants.log",
+);
+flow(
+  "assistant-off",
+  "Отключить нейросеть",
+  "PROFILE.assistants PROFILE.assistants.disconnect PROFILE.assistants.off",
+  "PROFILE.assistants.disconnect|Сбой|PROFILE.assistants.disconnectError",
+);
+flow(
+  "assistant-loading",
+  "Загрузка страницы нейросети",
+  "PROFILE.assistants.loading PROFILE.assistants",
+  "PROFILE.assistants.loading|Сбой|PROFILE.assistants.failed",
+  "PROFILE.assistants.loading|Нет сети|PROFILE.assistants.offline",
+);
+section("Друзья", "people");
+flow(
+  "friend-answer",
+  "Ответить на запрос",
+  "H1.friends H1.friendsDone",
+  "H1.friends|Запросов несколько|H1.friendsMany PROFILE.friends.several",
+  "H1.friends|Других дел нет|H1.friendsFree",
+  "PROFILE.friends.several|Принять|PROFILE.friends.accepted",
+  "PROFILE.friends.several|Отклонить|PROFILE.friends.declined",
+  "PROFILE.friends.several|Сбой|PROFILE.friends.error",
+);
+flow(
+  "friend-add",
+  "Добавить друга",
+  "PROFILE.friends.menu PROFILE.friends PROFILE.friends.add PROFILE.friends.asked",
+  "PROFILE.friends.add|Найти по никнейму|PROFILE.friends.found",
+  "PROFILE.friends.add|Человек уже отправил запрос|PROFILE.friends.mutual",
+  "PROFILE.friends.add|Никого не нашлось|PROFILE.friends.nobody P11",
+  "PROFILE.friends.add|Уже в друзьях|PROFILE.friends.already",
+  "PROFILE.friends.add|Свой никнейм|PROFILE.friends.self",
+  "PROFILE.friends.add|Слишком много поисков|PROFILE.friends.often",
+  "PROFILE.friends.found|Друзей слишком много|PROFILE.friends.limit",
+  "PROFILE.friends.found|Уже просили три раза|PROFILE.friends.again",
+  "PROFILE.friends.asked|Человек отклонил|PROFILE.friends.gone",
+);
+flow(
+  "friend-remove",
+  "Убрать из друзей",
+  "PROFILE.friends PROFILE.friends.remove PROFILE.friends.removed",
+);
+flow(
+  "friend-open",
+  "Открыть друзей",
+  "PROFILE.friends.loading PROFILE.friends",
+  "PROFILE.friends.loading|Друзей пока нет|PROFILE.friends.empty PROFILE.friends.add",
+  "PROFILE.friends.loading|Сбой|PROFILE.friends.failed",
+  "PROFILE.friends.loading|Нет сети|PROFILE.friends.offline",
+);
+flow(
+  "friend-pick",
+  "Поручить другу, заготовка для плана дня и «Личных дел»",
+  "PROFILE.friends.pick",
+  "PROFILE.friends.pick|Друзей нет|PROFILE.friends.pickNone PROFILE.friends.add",
+);
 section("Киносписок", "film");
 flow(
   "first-list",

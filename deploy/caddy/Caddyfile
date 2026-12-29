@@ -18,8 +18,8 @@
 	log {
 		output stderr
 		format filter {
-			request>uri regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
-			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>uri regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
 			wrap json
 		}
 	}
@@ -62,6 +62,16 @@
 		reverse_proxy backend:8000
 	}
 
+	# Assistants of members: their protocols (MCP, OAuth) set these addresses, so they are
+	# outside /api. The page /connect, where a member says yes, is a page of the website.
+	@assistants path /mcp /oauth/register /oauth/token /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/mcp /.well-known/oauth-authorization-server
+	handle @assistants {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy backend:8000
+	}
+
 	# The website: files from the build, every other path opens the app (browser routing).
 	handle {
 		root * /srv
@@ -85,9 +95,9 @@
 	log {
 		output stdout
 		format filter {
-			request>uri regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
-			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
-			resp_headers>Location regexp "([?&](?:invite|code|state|q|key|name|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>uri regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			request>headers>Referer regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
+			resp_headers>Location regexp "([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#]+|(/invites?/|/storage/join/)[^/?#]+" "${1}${2}REDACTED"
 			wrap console
 		}
 	}

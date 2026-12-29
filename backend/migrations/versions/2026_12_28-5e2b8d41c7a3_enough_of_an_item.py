@@ -4,7 +4,7 @@ As much of an item as the household wants to have; the minimums that are set alr
 The random name of the photo of an item.
 
 Revision ID: 5e2b8d41c7a3
-Revises: c41f7e90b5d2
+Revises: ded645e2ff9f
 Create Date: 2026-12-28 01:30:00.000000
 
 """
@@ -16,7 +16,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "5e2b8d41c7a3"
-down_revision: str | Sequence[str] | None = "c41f7e90b5d2"
+down_revision: str | Sequence[str] | None = "ded645e2ff9f"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

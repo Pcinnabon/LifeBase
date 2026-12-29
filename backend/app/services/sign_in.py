@@ -7,7 +7,7 @@
    "allowlist" needs the email in allowed_emails, "open" lets anyone in, "invite"
    needs an open link to LifeBase or to a watchlist. Signing up uses the link up, so one
    link signs up one person; with a watchlist link they join that watchlist at once.
-   Whose link it was is remembered in `User.invited_by`.
+   Whose link it was is remembered in `User.invited_by`, and the two are friends at once.
 Disabled users are refused in every case. A user who asked to delete their account keeps
 it by signing in before the deletion is due. Functions do not commit.
 """
@@ -23,6 +23,7 @@ from app.models.common import utc_now
 from app.models.user import normalize_email
 from app.schemas.errors import ErrorCode
 from app.services.account_deletion import DeletionDueError, cancel_on_sign_in
+from app.services.friends import befriend
 from app.services.google_oidc import SignInError
 from app.services.invites import accept_invite
 from app.services.one_time_links import InviteNotFoundError, find_open_link, use
@@ -124,6 +125,7 @@ def resolve_user(
     user.identities.append(UserIdentity(provider=provider, subject=subject))
     session.flush()
     if created and link is not None:
+        befriend(session, link.created_by, user)
         if isinstance(link, AppInvite):
             _use_app_invite(session, user, link)
         elif mode == "invite" and invite_token is not None:

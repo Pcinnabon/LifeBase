@@ -18,6 +18,8 @@ from app.core.errors import ApiError
 from app.models import User
 from app.models.common import utc_now
 from app.schemas.errors import ErrorCode
+from app.services import rate_limits
+from app.services.assistants import connections as assistants
 from app.services.auth_sessions import InvalidTokenError, IssuedTokens, authenticate
 
 # How clients send the access token. Declared as security schemes, so OpenAPI marks
@@ -96,6 +98,35 @@ ALLOWED_WHILE_DELETION_PENDING = frozenset(
 )
 
 
+def assistant_caller(db: Session, settings: Settings, token: str) -> assistants.Caller:
+    """The assistant a token belongs to. Counts the request and commits. What it may do is
+    checked apart (`check_assistant`)."""
+    try:
+        caller = assistants.authenticate(db, token)
+    except assistants.UnknownAssistantError:
+        raise ApiError(401, ErrorCode.NOT_AUTHENTICATED) from None
+    try:
+        rate_limits.hit(db, f"assistant:{caller.connection.id}", settings.rate_limit_assistant)
+    except rate_limits.RateLimitedError as error:
+        db.commit()
+        raise ApiError(
+            429, ErrorCode.RATE_LIMITED, headers={"Retry-After": str(error.retry_after)}
+        ) from None
+    db.commit()
+    if caller.user.deletion_scheduled_at is not None:
+        raise ApiError(403, ErrorCode.ACCOUNT_PENDING_DELETION)
+    return caller
+
+
+def check_assistant(caller: assistants.Caller, operation: str) -> None:
+    if not caller.may(operation):
+        raise ApiError(403, ErrorCode.ASSISTANT_NOT_ALLOWED)
+
+
+def _operation_of(request: Request) -> str:
+    return getattr(request.scope.get("route"), "operation_id", None) or ""
+
+
 def require_auth(
     request: Request,
     cookie_token: Annotated[str | None, Depends(cookie_scheme)],
@@ -111,6 +142,13 @@ def require_auth(
     token = bearer.credentials if bearer is not None else cookie_token
     if not token or settings.secret_key is None:
         raise ApiError(401, ErrorCode.NOT_AUTHENTICATED)
+    if bearer is not None and assistants.is_assistant_token(token):
+        caller = assistant_caller(db, settings, token)
+        # Read by the log of changes (core/assistant_log.py), which keeps refused ones too,
+        # and by the assistant's tools.
+        request.state.assistant = caller
+        check_assistant(caller, _operation_of(request))
+        return caller.user
     try:
         user = authenticate(db, token, settings.secret_key)
     except InvalidTokenError:
@@ -122,6 +160,18 @@ def require_auth(
         raise ApiError(403, ErrorCode.ACCOUNT_PENDING_DELETION)
     return user
 
+
+def require_assistant(
+    request: Request, _user: Annotated[User, Depends(require_auth)]
+) -> assistants.Caller:
+    """The connected assistant that makes the request, or 403 for a member themselves."""
+    caller = getattr(request.state, "assistant", None)
+    if not isinstance(caller, assistants.Caller):
+        raise ApiError(403, ErrorCode.FORBIDDEN)
+    return caller
+
+
+CurrentAssistant = Annotated[assistants.Caller, Depends(require_assistant)]
 
 # Endpoint parameter type for the signed-in user: `def handler(user: CurrentUser)`.
 CurrentUser = Annotated[User, Depends(require_auth)]

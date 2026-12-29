@@ -23,6 +23,87 @@ import type {
 import { http } from './http'
 import type { ErrorType } from './http'
 /**
+ * A change the assistant made or tried.
+ */
+export interface AssistantActionResponse {
+  id: string
+  created_at: string
+  /** The operation of the API, such as `add_expense_receipts`. */
+  operation: string
+  /** Below 400: it was done. */
+  status_code: number
+}
+
+export interface AssistantActionPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: AssistantActionResponse[]
+}
+
+export type ConnectionKind =
+  (typeof ConnectionKind)[keyof typeof ConnectionKind]
+
+export const ConnectionKind = {
+  key: 'key',
+  link: 'link',
+} as const
+
+/**
+ * What a connection may do, also the scopes of OAuth. A section gets its own ones.
+ */
+export type AssistantPermission =
+  (typeof AssistantPermission)[keyof typeof AssistantPermission]
+
+export const AssistantPermission = {
+  'expenses:read': 'expenses:read',
+  'expenses:write': 'expenses:write',
+  'expenses:delete': 'expenses:delete',
+} as const
+
+export interface AssistantConnectionResponse {
+  id: string
+  name: string
+  kind: ConnectionKind
+  /** In the order of the enum. */
+  permissions: AssistantPermission[]
+  created_at: string
+  /** Accurate to a minute; null: never. */
+  last_used_at: string | null
+  /** For a link it moves with every use. */
+  expires_at: string
+}
+
+export interface AssistantConnectionPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  /** What a member gives an assistant to connect by a link. */
+  address: string
+  items: AssistantConnectionResponse[]
+}
+
+export interface AssistantKeyCreate {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  /** @minItems 1 */
+  permissions: AssistantPermission[]
+}
+
+export interface AssistantKeyCreated {
+  connection: AssistantConnectionResponse
+  /** Only in this answer: the server keeps a hash of it. */
+  key: string
+  /** Instructions with the key in them, in the member's language, to copy to the assistant. */
+  text: string
+}
+
+/**
  * What the request says about the member's training, to be shown before it is copied.
  */
 export interface RequestResults {
@@ -42,6 +123,64 @@ export interface AssistantRequest {
   text: string
   /** Null in the request for a first program. */
   results?: RequestResults | null
+}
+
+export type AssistantRequestAnswerParams = { [key: string]: string }
+
+export interface AssistantRequestAnswer {
+  params: AssistantRequestAnswerParams
+  /** What the member allows; empty: they said no. */
+  permissions: AssistantPermission[]
+}
+
+export interface AssistantRequestAnswered {
+  /** Where to send the member: back to the assistant. */
+  url: string
+}
+
+export type AssistantRequestCheckParams = { [key: string]: string }
+
+/**
+ * The query of the page `/connect`, as the assistant sent it.
+ */
+export interface AssistantRequestCheck {
+  params: AssistantRequestCheckParams
+}
+
+/**
+ * Who wants to be connected.
+ */
+export interface AssistantRequestResponse {
+  /** What the assistant calls itself; nobody has checked it. */
+  name: string
+  /** Where the member goes back to: this is what to trust. */
+  host: string
+  /** A program on the member's own computer. */
+  local: boolean
+  /** What it asks for. */
+  permissions: AssistantPermission[]
+}
+
+/**
+ * JSON Schema of the arguments.
+ */
+export type AssistantToolInputSchema = { [key: string]: unknown }
+
+export interface AssistantTool {
+  name: string
+  description: string
+  /** It changes data; the others only read. */
+  changes: boolean
+  /** JSON Schema of the arguments. */
+  input_schema: AssistantToolInputSchema
+}
+
+/**
+ * For assistants that send plain requests; the others read the same over MCP.
+ */
+export interface AssistantToolList {
+  rules: string
+  items: AssistantTool[]
 }
 
 /**
@@ -589,6 +728,9 @@ export const ErrorCode = {
   receipt_missing: 'receipt_missing',
   receipt_unavailable: 'receipt_unavailable',
   receipt_exists: 'receipt_exists',
+  expense_statement_wrong: 'expense_statement_wrong',
+  assistant_not_allowed: 'assistant_not_allowed',
+  assistant_request_invalid: 'assistant_request_invalid',
   storage_not_found: 'storage_not_found',
   storage_category_not_found: 'storage_category_not_found',
   storage_name_exists: 'storage_name_exists',
@@ -600,6 +742,7 @@ export const ErrorCode = {
   household_invite_limit_reached: 'household_invite_limit_reached',
   household_full: 'household_full',
   household_in_use: 'household_in_use',
+  friend_limit_reached: 'friend_limit_reached',
 } as const
 
 /**
@@ -608,6 +751,8 @@ export const ErrorCode = {
 export interface ErrorDetail {
   loc: (string | number)[]
   type: string
+  expected?: string | null
+  actual?: string | null
 }
 
 export interface ErrorBody {
@@ -1404,6 +1549,82 @@ export interface ExpenseStatementCheck {
   seen?: string
 }
 
+/**
+ * `purchase`: a purchase, a service, a fee; `pending`: a purchase the bank has not confirmed yet; `refund`: money back from a shop; `transfer`: to another person; `incoming`: a salary, a deposit, a transfer from another person; `own`: between the member's own accounts, savings, a payment of a loan; `cash`: from an ATM; `reward`: interest and cashback.
+ */
+export type ExpenseStatementOperationOperation =
+  (typeof ExpenseStatementOperationOperation)[keyof typeof ExpenseStatementOperationOperation]
+
+export const ExpenseStatementOperationOperation = {
+  purchase: 'purchase',
+  pending: 'pending',
+  refund: 'refund',
+  transfer: 'transfer',
+  incoming: 'incoming',
+  own: 'own',
+  cash: 'cash',
+  reward: 'reward',
+} as const
+
+/**
+ * One line of a statement an assistant has read.
+ */
+export interface ExpenseStatementOperation {
+  /** The day of the operation. */
+  date: string
+  /** As printed, in whole units and not in hundredths: -3900.50. Money that left is negative. */
+  amount: number | string
+  /**
+   * The shop, the person or the purpose exactly as printed, without the date and the sum.
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string
+  /** `purchase`: a purchase, a service, a fee; `pending`: a purchase the bank has not confirmed yet; `refund`: money back from a shop; `transfer`: to another person; `incoming`: a salary, a deposit, a transfer from another person; `own`: between the member's own accounts, savings, a payment of a loan; `cash`: from an ATM; `reward`: interest and cashback. */
+  operation: ExpenseStatementOperationOperation
+  /** Only when it is not the currency of the statement. */
+  currency?: string | null
+}
+
+/**
+ * A statement of one card, read by an assistant. The file itself is never sent.
+ */
+export interface ExpenseStatementOperations {
+  /**
+   * An id from the list of banks, or the name of a bank that is not there. For a card that is here already use the same name as before.
+   * @minLength 1
+   * @maxLength 60
+   */
+  bank: string
+  /**
+   * The last four digits of the card or the account, the same as in earlier statements; empty when none are printed. Never the whole number.
+   * @pattern ^(\d{4})?$
+   */
+  last_digits?: string
+  /** The first day of the period. */
+  first?: string | null
+  /** The last day of the period. */
+  last?: string | null
+  /** @pattern ^[A-Z]{3}$ */
+  currency: string
+  /** What the bank printed as spent in the period, without a sign. Printed totals and balances are what the operations are checked against: send every one the statement has, and never count them yourself. */
+  total_out?: number | string | null
+  /** What the bank printed as received in the period. */
+  total_in?: number | string | null
+  /** The printed balance at the start of the period. */
+  balance_before?: number | string | null
+  /** The printed balance at the end of the period. */
+  balance_after?: number | string | null
+  /**
+   * Every operation of the statement. A day is always sent whole: operations that are here already are recognized by the other ones of their day.
+   * @minItems 1
+   * @maxItems 2000
+   */
+  operations: ExpenseStatementOperation[]
+  /** Add it though the totals do not agree. Only when the member has said so. */
+  as_is?: boolean
+}
+
 export interface ExpenseStatementResponse {
   id: string
   created_at: string
@@ -1543,6 +1764,38 @@ export interface ExpenseTransactionUpdate {
 export interface FeedbackReceipt {
   id: string
   created_at: string
+}
+
+export interface FriendPerson {
+  id: string
+  display_name: string
+  username: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+}
+
+export type FriendState = (typeof FriendState)[keyof typeof FriendState]
+
+export const FriendState = {
+  none: 'none',
+  sent: 'sent',
+  received: 'received',
+  friend: 'friend',
+} as const
+
+export interface FriendFound {
+  person: FriendPerson
+  state: FriendState
+}
+
+export interface FriendsResponse {
+  friends: FriendPerson[]
+  /** They have asked and wait for an answer. */
+  received: FriendPerson[]
+  /** The member has asked and waits. */
+  sent: FriendPerson[]
+  /** People the member knows from a watchlist or an invitation, not asked yet. */
+  known: FriendPerson[]
 }
 
 /**
@@ -4201,6 +4454,14 @@ export type ListExpenseSellersParams = {
   offset?: number
 }
 
+export type FindFriendParams = {
+  /**
+   * Latin letters, digits and underscores, 3-30 characters; case is ignored.
+   * @pattern ^[A-Za-z0-9_]{3,30}$
+   */
+  username: string
+}
+
 export type ListStockItemsParams = {
   /** Only what there is, or is not. */
   at_home?: boolean | null
@@ -4379,6 +4640,36 @@ export type TakeBackReminderAnswerParams = {
   /** @maxLength 100 */
   ref?: string
 }
+
+export type ListAssistantConnectionsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListAssistantActionsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type CallAssistantToolBody = { [key: string]: unknown }
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
 
@@ -16171,6 +16462,113 @@ export function useListExpenseStatements<
   return withQueryKey(query, queryOptions.queryKey)
 }
 
+export const getAddExpenseStatementUrl = () => {
+  return `/api/v1/expenses/statements/operations`
+}
+
+/**
+ * Add a statement of one card that an assistant has read itself: the operations as data,
+ * without the file. They are checked against the totals the bank printed, and with a
+ * mistake nothing is stored. Operations that are here already are not added again.
+ * @summary Add My Statement
+ */
+export const addExpenseStatement = async (
+  expenseStatementOperations: ExpenseStatementOperations,
+  options?: Parameters<typeof http>[1],
+): Promise<ExpenseImportResponse> => {
+  return http<ExpenseImportResponse>(getAddExpenseStatementUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(expenseStatementOperations),
+  })
+}
+
+export const getAddExpenseStatementMutationKey = () =>
+  ['addExpenseStatement'] as const
+
+export const getAddExpenseStatementMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addExpenseStatement>>,
+    TError,
+    AddExpenseStatementMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addExpenseStatement>>,
+  TError,
+  AddExpenseStatementMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddExpenseStatementMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addExpenseStatement>>,
+    AddExpenseStatementMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return addExpenseStatement(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddExpenseStatementMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addExpenseStatement>>
+>
+export type AddExpenseStatementMutationBody = ExpenseStatementOperations
+export type AddExpenseStatementMutationError = ErrorType<ErrorResponse>
+export type AddExpenseStatementMutationVariables = {
+  data: ExpenseStatementOperations
+}
+
+/**
+ * Add a statement of one card that an assistant has read itself: the operations as data,
+ * without the file. They are checked against the totals the bank printed, and with a
+ * mistake nothing is stored. Operations that are here already are not added again.
+ * @summary Add My Statement
+ */
+export const useAddExpenseStatement = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addExpenseStatement>>,
+      TError,
+      AddExpenseStatementMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addExpenseStatement>>,
+  TError,
+  AddExpenseStatementMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAddExpenseStatementMutationOptions(options),
+    queryClient,
+  )
+}
+
 export const getCheckExpenseStatementUrl = () => {
   return `/api/v1/expenses/statements/check`
 }
@@ -20695,6 +21093,529 @@ export function useGetExpenseSeller<
   }
 
   return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListFriendsUrl = () => {
+  return `/api/v1/friends`
+}
+
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export const listFriends = async (
+  options?: Parameters<typeof http>[1],
+): Promise<FriendsResponse> => {
+  return http<FriendsResponse>(getListFriendsUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListFriendsQueryKey = () => {
+  const queryKey = [`/api/v1/friends`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listFriends>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListFriendsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListFriendsQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listFriends>>> = ({
+    signal,
+  }) => listFriends({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listFriends>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+  }
+}
+
+export type ListFriendsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listFriends>>
+>
+export type ListFriendsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFriends>>,
+          TError,
+          Awaited<ReturnType<typeof listFriends>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+}
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFriends>>,
+          TError,
+          Awaited<ReturnType<typeof listFriends>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+}
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+}
+/**
+ * Friends, open requests both ways and people to ask, each by name.
+ * @summary List My Friends
+ */
+export function useListFriends<
+  TData = Awaited<ReturnType<typeof listFriends>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listFriends>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+} {
+  const queryOptions = getListFriendsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listFriends>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getFindFriendUrl = (params: FindFriendParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/friends/search?${stringifiedParams}`
+    : `/api/v1/friends/search`
+}
+
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export const findFriend = async (
+  params: FindFriendParams,
+  options?: Parameters<typeof http>[1],
+): Promise<FriendFound> => {
+  return http<FriendFound>(getFindFriendUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getFindFriendQueryKey = (params?: FindFriendParams) => {
+  const queryKey = [
+    `/api/v1/friends/search`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof findFriend>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getFindFriendQueryOptions = <
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getFindFriendQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof findFriend>>> = ({
+    signal,
+  }) => findFriend(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof findFriend>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+  }
+}
+
+export type FindFriendQueryResult = NonNullable<
+  Awaited<ReturnType<typeof findFriend>>
+>
+export type FindFriendQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findFriend>>,
+          TError,
+          Awaited<ReturnType<typeof findFriend>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+}
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findFriend>>,
+          TError,
+          Awaited<ReturnType<typeof findFriend>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+}
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+}
+/**
+ * The member with exactly this username, letter case ignored.
+ * @summary Find Friend
+ */
+export function useFindFriend<
+  TData = Awaited<ReturnType<typeof findFriend>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: FindFriendParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof findFriend>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+} {
+  const queryOptions = getFindFriendQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findFriend>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getAddFriendUrl = (personId: string) => {
+  return `/api/v1/friends/${personId}`
+}
+
+/**
+ * Ask a person to be friends, or accept their request.
+ * @summary Add Friend
+ */
+export const addFriend = async (
+  personId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<FriendFound> => {
+  return http<FriendFound>(getAddFriendUrl(personId), {
+    ...options,
+    method: 'PUT',
+  })
+}
+
+export const getAddFriendMutationKey = () => ['addFriend'] as const
+
+export const getAddFriendMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addFriend>>,
+    TError,
+    AddFriendMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addFriend>>,
+  TError,
+  AddFriendMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddFriendMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addFriend>>,
+    AddFriendMutationVariables
+  > = (props) => {
+    const { personId } = props ?? {}
+
+    return addFriend(personId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AddFriendMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addFriend>>
+>
+
+export type AddFriendMutationError = ErrorType<ErrorResponse>
+export type AddFriendMutationVariables = { personId: string }
+
+/**
+ * Ask a person to be friends, or accept their request.
+ * @summary Add Friend
+ */
+export const useAddFriend = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addFriend>>,
+      TError,
+      AddFriendMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addFriend>>,
+  TError,
+  AddFriendMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddFriendMutationOptions(options), queryClient)
+}
+
+export const getRemoveFriendUrl = (personId: string) => {
+  return `/api/v1/friends/${personId}`
+}
+
+/**
+ * End a friendship, take a request back or decline one. The other person is not
+ * told. What the two handed to each other goes back to its owner.
+ * @summary Remove Friend
+ */
+export const removeFriend = async (
+  personId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getRemoveFriendUrl(personId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getRemoveFriendMutationKey = () => ['removeFriend'] as const
+
+export const getRemoveFriendMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof removeFriend>>,
+    TError,
+    RemoveFriendMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof removeFriend>>,
+  TError,
+  RemoveFriendMutationVariables,
+  TContext
+> => {
+  const mutationKey = getRemoveFriendMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof removeFriend>>,
+    RemoveFriendMutationVariables
+  > = (props) => {
+    const { personId } = props ?? {}
+
+    return removeFriend(personId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type RemoveFriendMutationResult = NonNullable<
+  Awaited<ReturnType<typeof removeFriend>>
+>
+
+export type RemoveFriendMutationError = ErrorType<ErrorResponse>
+export type RemoveFriendMutationVariables = { personId: string }
+
+/**
+ * End a friendship, take a request back or decline one. The other person is not
+ * told. What the two handed to each other goes back to its owner.
+ * @summary Remove Friend
+ */
+export const useRemoveFriend = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof removeFriend>>,
+      TError,
+      RemoveFriendMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof removeFriend>>,
+  TError,
+  RemoveFriendMutationVariables,
+  TContext
+> => {
+  return useMutation(getRemoveFriendMutationOptions(options), queryClient)
 }
 
 export const getGetStorageOverviewUrl = () => {
@@ -30489,4 +31410,1198 @@ export const useTakeBackReminderAnswer = <
     getTakeBackReminderAnswerMutationOptions(options),
     queryClient,
   )
+}
+
+export const getListAssistantConnectionsUrl = (
+  params?: ListAssistantConnectionsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/assistant/connections?${stringifiedParams}`
+    : `/api/v1/assistant/connections`
+}
+
+/**
+ * The assistant you have connected: one at most.
+ * @summary List Mine
+ */
+export const listAssistantConnections = async (
+  params?: ListAssistantConnectionsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantConnectionPage> => {
+  return http<AssistantConnectionPage>(getListAssistantConnectionsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListAssistantConnectionsQueryKey = (
+  params?: ListAssistantConnectionsParams,
+) => {
+  const queryKey = [
+    `/api/v1/assistant/connections`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listAssistantConnections>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListAssistantConnectionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAssistantConnections>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAssistantConnectionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantConnections>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListAssistantConnectionsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAssistantConnections>>
+  > = ({ signal }) =>
+    listAssistantConnections(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAssistantConnections>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAssistantConnections>>,
+      TError
+    >
+  }
+}
+
+export type ListAssistantConnectionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAssistantConnections>>
+>
+export type ListAssistantConnectionsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The assistant you have connected: one at most.
+ * @summary List Mine
+ */
+export function useListAssistantConnections<
+  TData = Awaited<ReturnType<typeof listAssistantConnections>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListAssistantConnectionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantConnections>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssistantConnections>>,
+          TError,
+          Awaited<ReturnType<typeof listAssistantConnections>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantConnections>>,
+    TError
+  >
+}
+/**
+ * The assistant you have connected: one at most.
+ * @summary List Mine
+ */
+export function useListAssistantConnections<
+  TData = Awaited<ReturnType<typeof listAssistantConnections>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAssistantConnectionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantConnections>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssistantConnections>>,
+          TError,
+          Awaited<ReturnType<typeof listAssistantConnections>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantConnections>>,
+    TError
+  >
+}
+/**
+ * The assistant you have connected: one at most.
+ * @summary List Mine
+ */
+export function useListAssistantConnections<
+  TData = Awaited<ReturnType<typeof listAssistantConnections>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAssistantConnectionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantConnections>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantConnections>>,
+    TError
+  >
+}
+/**
+ * The assistant you have connected: one at most.
+ * @summary List Mine
+ */
+export function useListAssistantConnections<
+  TData = Awaited<ReturnType<typeof listAssistantConnections>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAssistantConnectionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantConnections>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantConnections>>,
+    TError
+  >
+} {
+  const queryOptions = getListAssistantConnectionsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAssistantConnections>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateAssistantKeyUrl = () => {
+  return `/api/v1/assistant/connections`
+}
+
+/**
+ * Make a key for an assistant that cannot sign in by a link. The key and the text with it
+ * are in this answer only. It works for 90 days. A member has one assistant at a time: the
+ * one connected before is disconnected.
+ * @summary Create Key
+ */
+export const createAssistantKey = async (
+  assistantKeyCreate: AssistantKeyCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantKeyCreated> => {
+  return http<AssistantKeyCreated>(getCreateAssistantKeyUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(assistantKeyCreate),
+  })
+}
+
+export const getCreateAssistantKeyMutationKey = () =>
+  ['createAssistantKey'] as const
+
+export const getCreateAssistantKeyMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAssistantKey>>,
+    TError,
+    CreateAssistantKeyMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAssistantKey>>,
+  TError,
+  CreateAssistantKeyMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateAssistantKeyMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAssistantKey>>,
+    CreateAssistantKeyMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createAssistantKey(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateAssistantKeyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAssistantKey>>
+>
+export type CreateAssistantKeyMutationBody = AssistantKeyCreate
+export type CreateAssistantKeyMutationError = ErrorType<ErrorResponse>
+export type CreateAssistantKeyMutationVariables = { data: AssistantKeyCreate }
+
+/**
+ * Make a key for an assistant that cannot sign in by a link. The key and the text with it
+ * are in this answer only. It works for 90 days. A member has one assistant at a time: the
+ * one connected before is disconnected.
+ * @summary Create Key
+ */
+export const useCreateAssistantKey = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createAssistantKey>>,
+      TError,
+      CreateAssistantKeyMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createAssistantKey>>,
+  TError,
+  CreateAssistantKeyMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateAssistantKeyMutationOptions(options), queryClient)
+}
+
+export const getDeleteAssistantConnectionUrl = (connectionId: string) => {
+  return `/api/v1/assistant/connections/${connectionId}`
+}
+
+/**
+ * Disconnect an assistant: its next request is refused. What it has added stays. One you
+ * have just agreed to and that has not come yet is refused too.
+ * @summary Disconnect
+ */
+export const deleteAssistantConnection = async (
+  connectionId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteAssistantConnectionUrl(connectionId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteAssistantConnectionMutationKey = () =>
+  ['deleteAssistantConnection'] as const
+
+export const getDeleteAssistantConnectionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAssistantConnection>>,
+    TError,
+    DeleteAssistantConnectionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAssistantConnection>>,
+  TError,
+  DeleteAssistantConnectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteAssistantConnectionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAssistantConnection>>,
+    DeleteAssistantConnectionMutationVariables
+  > = (props) => {
+    const { connectionId } = props ?? {}
+
+    return deleteAssistantConnection(connectionId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteAssistantConnectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAssistantConnection>>
+>
+
+export type DeleteAssistantConnectionMutationError = ErrorType<ErrorResponse>
+export type DeleteAssistantConnectionMutationVariables = {
+  connectionId: string
+}
+
+/**
+ * Disconnect an assistant: its next request is refused. What it has added stays. One you
+ * have just agreed to and that has not come yet is refused too.
+ * @summary Disconnect
+ */
+export const useDeleteAssistantConnection = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteAssistantConnection>>,
+      TError,
+      DeleteAssistantConnectionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAssistantConnection>>,
+  TError,
+  DeleteAssistantConnectionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteAssistantConnectionMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListAssistantActionsUrl = (
+  connectionId: string,
+  params?: ListAssistantActionsParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/assistant/connections/${connectionId}/actions?${stringifiedParams}`
+    : `/api/v1/assistant/connections/${connectionId}/actions`
+}
+
+/**
+ * What an assistant has changed or tried to in the last 90 days, the latest first.
+ * @summary List Actions
+ */
+export const listAssistantActions = async (
+  connectionId: string,
+  params?: ListAssistantActionsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantActionPage> => {
+  return http<AssistantActionPage>(
+    getListAssistantActionsUrl(connectionId, params),
+    {
+      ...options,
+      method: 'GET',
+    },
+  )
+}
+
+export const getListAssistantActionsQueryKey = (
+  connectionId: string,
+  params?: ListAssistantActionsParams,
+) => {
+  const queryKey = [
+    `/api/v1/assistant/connections/${connectionId}/actions`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listAssistantActions>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListAssistantActionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAssistantActions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  connectionId: string,
+  params?: ListAssistantActionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantActions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ??
+    getListAssistantActionsQueryKey(connectionId, params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAssistantActions>>
+  > = ({ signal }) =>
+    listAssistantActions(connectionId, params, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: connectionId !== null && connectionId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAssistantActions>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAssistantActions>>,
+      TError
+    >
+  }
+}
+
+export type ListAssistantActionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAssistantActions>>
+>
+export type ListAssistantActionsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * What an assistant has changed or tried to in the last 90 days, the latest first.
+ * @summary List Actions
+ */
+export function useListAssistantActions<
+  TData = Awaited<ReturnType<typeof listAssistantActions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  connectionId: string,
+  params: undefined | ListAssistantActionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantActions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssistantActions>>,
+          TError,
+          Awaited<ReturnType<typeof listAssistantActions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantActions>>,
+    TError
+  >
+}
+/**
+ * What an assistant has changed or tried to in the last 90 days, the latest first.
+ * @summary List Actions
+ */
+export function useListAssistantActions<
+  TData = Awaited<ReturnType<typeof listAssistantActions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  connectionId: string,
+  params?: ListAssistantActionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantActions>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssistantActions>>,
+          TError,
+          Awaited<ReturnType<typeof listAssistantActions>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantActions>>,
+    TError
+  >
+}
+/**
+ * What an assistant has changed or tried to in the last 90 days, the latest first.
+ * @summary List Actions
+ */
+export function useListAssistantActions<
+  TData = Awaited<ReturnType<typeof listAssistantActions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  connectionId: string,
+  params?: ListAssistantActionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantActions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantActions>>,
+    TError
+  >
+}
+/**
+ * What an assistant has changed or tried to in the last 90 days, the latest first.
+ * @summary List Actions
+ */
+export function useListAssistantActions<
+  TData = Awaited<ReturnType<typeof listAssistantActions>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  connectionId: string,
+  params?: ListAssistantActionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantActions>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantActions>>,
+    TError
+  >
+} {
+  const queryOptions = getListAssistantActionsQueryOptions(
+    connectionId,
+    params,
+    options,
+  )
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAssistantActions>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCheckAssistantRequestUrl = () => {
+  return `/api/v1/assistant/requests/check`
+}
+
+/**
+ * Who asks to be connected and what for. Stores nothing.
+ * @summary Check Request
+ */
+export const checkAssistantRequest = async (
+  assistantRequestCheck: AssistantRequestCheck,
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantRequestResponse> => {
+  return http<AssistantRequestResponse>(getCheckAssistantRequestUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(assistantRequestCheck),
+  })
+}
+
+export const getCheckAssistantRequestMutationKey = () =>
+  ['checkAssistantRequest'] as const
+
+export const getCheckAssistantRequestMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkAssistantRequest>>,
+    TError,
+    CheckAssistantRequestMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkAssistantRequest>>,
+  TError,
+  CheckAssistantRequestMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckAssistantRequestMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkAssistantRequest>>,
+    CheckAssistantRequestMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkAssistantRequest(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckAssistantRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkAssistantRequest>>
+>
+export type CheckAssistantRequestMutationBody = AssistantRequestCheck
+export type CheckAssistantRequestMutationError = ErrorType<ErrorResponse>
+export type CheckAssistantRequestMutationVariables = {
+  data: AssistantRequestCheck
+}
+
+/**
+ * Who asks to be connected and what for. Stores nothing.
+ * @summary Check Request
+ */
+export const useCheckAssistantRequest = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkAssistantRequest>>,
+      TError,
+      CheckAssistantRequestMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkAssistantRequest>>,
+  TError,
+  CheckAssistantRequestMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCheckAssistantRequestMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getAnswerAssistantRequestUrl = () => {
+  return `/api/v1/assistant/requests`
+}
+
+/**
+ * Say yes, with the permissions you choose, or no. The website then sends you to `url`.
+ * When the assistant comes for its token, it takes the place of the one connected before.
+ * @summary Answer Request
+ */
+export const answerAssistantRequest = async (
+  assistantRequestAnswer: AssistantRequestAnswer,
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantRequestAnswered> => {
+  return http<AssistantRequestAnswered>(getAnswerAssistantRequestUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(assistantRequestAnswer),
+  })
+}
+
+export const getAnswerAssistantRequestMutationKey = () =>
+  ['answerAssistantRequest'] as const
+
+export const getAnswerAssistantRequestMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof answerAssistantRequest>>,
+    TError,
+    AnswerAssistantRequestMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof answerAssistantRequest>>,
+  TError,
+  AnswerAssistantRequestMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAnswerAssistantRequestMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof answerAssistantRequest>>,
+    AnswerAssistantRequestMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return answerAssistantRequest(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AnswerAssistantRequestMutationResult = NonNullable<
+  Awaited<ReturnType<typeof answerAssistantRequest>>
+>
+export type AnswerAssistantRequestMutationBody = AssistantRequestAnswer
+export type AnswerAssistantRequestMutationError = ErrorType<ErrorResponse>
+export type AnswerAssistantRequestMutationVariables = {
+  data: AssistantRequestAnswer
+}
+
+/**
+ * Say yes, with the permissions you choose, or no. The website then sends you to `url`.
+ * When the assistant comes for its token, it takes the place of the one connected before.
+ * @summary Answer Request
+ */
+export const useAnswerAssistantRequest = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof answerAssistantRequest>>,
+      TError,
+      AnswerAssistantRequestMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof answerAssistantRequest>>,
+  TError,
+  AnswerAssistantRequestMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getAnswerAssistantRequestMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getListAssistantToolsUrl = () => {
+  return `/api/v1/assistant/tools`
+}
+
+/**
+ * The rules, and the tools this connection may use.
+ * @summary List Tools
+ */
+export const listAssistantTools = async (
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantToolList> => {
+  return http<AssistantToolList>(getListAssistantToolsUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListAssistantToolsQueryKey = () => {
+  const queryKey = [`/api/v1/assistant/tools`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listAssistantTools>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListAssistantToolsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAssistantTools>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof listAssistantTools>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListAssistantToolsQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAssistantTools>>
+  > = ({ signal }) => listAssistantTools({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAssistantTools>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAssistantTools>>,
+      TError
+    >
+  }
+}
+
+export type ListAssistantToolsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAssistantTools>>
+>
+export type ListAssistantToolsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The rules, and the tools this connection may use.
+ * @summary List Tools
+ */
+export function useListAssistantTools<
+  TData = Awaited<ReturnType<typeof listAssistantTools>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantTools>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssistantTools>>,
+          TError,
+          Awaited<ReturnType<typeof listAssistantTools>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantTools>>,
+    TError
+  >
+}
+/**
+ * The rules, and the tools this connection may use.
+ * @summary List Tools
+ */
+export function useListAssistantTools<
+  TData = Awaited<ReturnType<typeof listAssistantTools>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantTools>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAssistantTools>>,
+          TError,
+          Awaited<ReturnType<typeof listAssistantTools>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantTools>>,
+    TError
+  >
+}
+/**
+ * The rules, and the tools this connection may use.
+ * @summary List Tools
+ */
+export function useListAssistantTools<
+  TData = Awaited<ReturnType<typeof listAssistantTools>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantTools>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantTools>>,
+    TError
+  >
+}
+/**
+ * The rules, and the tools this connection may use.
+ * @summary List Tools
+ */
+export function useListAssistantTools<
+  TData = Awaited<ReturnType<typeof listAssistantTools>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listAssistantTools>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listAssistantTools>>,
+    TError
+  >
+} {
+  const queryOptions = getListAssistantToolsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listAssistantTools>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCallAssistantToolUrl = (name: string) => {
+  return `/api/v1/assistant/tools/${name}`
+}
+
+/**
+ * Use a tool. The answer and its status are the ones of the operation behind it.
+ * @summary Call Tool
+ */
+export const callAssistantTool = async (
+  name: string,
+  callAssistantToolBody?: CallAssistantToolBody,
+  options?: Parameters<typeof http>[1],
+): Promise<unknown> => {
+  return http<unknown>(getCallAssistantToolUrl(name), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(callAssistantToolBody),
+  })
+}
+
+export const getCallAssistantToolMutationKey = () =>
+  ['callAssistantTool'] as const
+
+export const getCallAssistantToolMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof callAssistantTool>>,
+    TError,
+    CallAssistantToolMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof callAssistantTool>>,
+  TError,
+  CallAssistantToolMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCallAssistantToolMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof callAssistantTool>>,
+    CallAssistantToolMutationVariables
+  > = (props) => {
+    const { name, data } = props ?? {}
+
+    return callAssistantTool(name, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CallAssistantToolMutationResult = NonNullable<
+  Awaited<ReturnType<typeof callAssistantTool>>
+>
+export type CallAssistantToolMutationBody = CallAssistantToolBody | undefined
+export type CallAssistantToolMutationError = ErrorType<ErrorResponse>
+export type CallAssistantToolMutationVariables = {
+  name: string
+  data?: CallAssistantToolBody
+}
+
+/**
+ * Use a tool. The answer and its status are the ones of the operation behind it.
+ * @summary Call Tool
+ */
+export const useCallAssistantTool = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof callAssistantTool>>,
+      TError,
+      CallAssistantToolMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof callAssistantTool>>,
+  TError,
+  CallAssistantToolMutationVariables,
+  TContext
+> => {
+  return useMutation(getCallAssistantToolMutationOptions(options), queryClient)
 }

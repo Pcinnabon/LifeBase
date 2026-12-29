@@ -200,6 +200,10 @@ export function fakeApi(
           offset: 0,
         })
       }
+      // Nobody yet, unless a test says otherwise (fakeFriends.ts).
+      if (path === '/api/v1/friends' && method === 'GET') {
+        return json(200, { friends: [], received: [], sent: [], known: [] })
+      }
       return json(404, { error: { code: 'not_found' } })
     }),
   )

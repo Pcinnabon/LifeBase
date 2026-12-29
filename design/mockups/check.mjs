@@ -86,7 +86,7 @@ try {
         drawings.map((svg) => svg.getAnimations({ subtree: true }).length > 0),
       );
     if (
-      moving.length !== 15 ||
+      moving.length !== 16 ||
       moving.some((value) => value !== (reducedMotion === "no-preference"))
     )
       throw Error("Unexpected illustration motion: " + moving);
@@ -446,12 +446,13 @@ try {
                   )
                     return "Missing movie asset " + image.src;
               }
+              // A page of its own, like the welcome page, has the mark and no bar.
+              const alone =
+                /\/(auth|on)\.html$/.test(location.pathname) ||
+                document.body.classList.contains("entry");
               const bars = document.querySelectorAll(".app-bar");
-              if (
-                !/\/(auth|on)\.html$/.test(location.pathname) &&
-                bars.length !== 1
-              )
-                return "Expected one top bar, found " + bars.length;
+              if (bars.length !== (alone ? 0 : 1))
+                return "Unexpected number of top bars: " + bars.length;
               if (document.documentElement.scrollWidth > innerWidth + 2)
                 return "Page overflow";
               for (const el of document.querySelectorAll("button,.stack")) {

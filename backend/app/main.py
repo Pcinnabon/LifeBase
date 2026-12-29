@@ -6,12 +6,15 @@ Run locally (from the repository root):
 
 from fastapi import APIRouter, Depends, FastAPI
 
+from app.core.assistant_log import register_assistant_log
 from app.core.csrf import register_csrf_protection
 from app.core.errors import AUTH_ERROR_RESPONSES, COMMON_ERROR_RESPONSES, register_error_handlers
 from app.core.log_setup import configure_logging
 from app.core.security import require_auth
 from app.routers import (
     app_invites,
+    assistant_tools,
+    assistants,
     auth,
     auth_google,
     auth_tokens,
@@ -21,11 +24,13 @@ from app.routers import (
     expense_statements,
     expenses,
     feedback,
+    friends,
     health,
     invitations,
     invite_senders,
     invites,
     labels,
+    mcp,
     media,
     program_samples,
     programs,
@@ -68,10 +73,13 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     expense_banks.router,
     expense_statements.router,
     expenses.router,
+    friends.router,
     storage.router,
     workouts.router,
     feedback.router,
     reminders.router,
+    assistants.router,
+    assistant_tools.router,
 ]
 
 
@@ -80,6 +88,10 @@ def create_app() -> FastAPI:
     app = FastAPI(title=API_TITLE, version=API_VERSION)
     register_error_handlers(app)
     register_csrf_protection(app)
+    register_assistant_log(app)
+    # MCP and OAuth: their addresses are set by the protocols, outside /api/v1. `/mcp` checks
+    # its token itself, because it has to answer 401 in a way of its own.
+    app.include_router(mcp.router)
     for router in PUBLIC_ROUTERS:
         app.include_router(router, prefix=API_V1_PREFIX, responses=COMMON_ERROR_RESPONSES)
     for router in PROTECTED_ROUTERS:

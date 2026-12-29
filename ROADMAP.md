@@ -1,12 +1,11 @@
 # Stage 15. New sections
 
-**Current step** 15.4 [Friends](https://github.com/Pcinnabon/LifeBase/issues/358)
+**Current step** 15.5 [The plan of the day on Today](https://github.com/Pcinnabon/LifeBase/issues/359)
 
 The author chose new sections before the assistant: [Stage 12](https://github.com/Pcinnabon/LifeBase/milestone/4) waits until this stage is finished. The order follows what each step needs from the ones before it. Every new screen follows the [review rules](docs/architecture/design.md#web-design-review): boards first, integration after the author approves them. A section is added by the [checklist](docs/adding-a-section.md).
 
 | Step | Scope |
 | --- | --- |
-| [15.4](https://github.com/Pcinnabon/LifeBase/issues/358) | **Friends.** Members connect with each other across LifeBase. An errand or an item of the plan can be handed to a friend. |
 | [15.5](https://github.com/Pcinnabon/LifeBase/issues/359) | **The plan of the day on Today.** The task manager is not a section: Today itself becomes the plan of the day, and sections publish into it. |
 | [15.6](https://github.com/Pcinnabon/LifeBase/issues/360) | **Personal errands.** A new section: errands with steps, repeats, labels and templates. |
 

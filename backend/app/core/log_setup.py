@@ -6,10 +6,10 @@ example the reason a sign-in was refused is in the log.
 
 Request addresses can carry one-time secrets: an invite token (`?invite=`, `/invite/<token>`
 and `/storage/join/<token>` on the website, `/invites/<token>` in the API) and Google's `code`
-and `state`. They can also carry private words: what a member looks for (`q`, `name`), the
-shop and the person a question of Expenses is about (`key`), what somebody eats and does not
-(`wishes`). The access log replaces them with REDACTED. The same rule is
-applied by Caddy (deploy/caddy/Caddyfile).
+and `state`. They can also carry private words: what a member looks for (`q`, `name`), whom
+they look for (`username`), the shop and the person a question of Expenses is about (`key`),
+what somebody eats and does not (`wishes`). The access log replaces them with REDACTED. The
+same rule is applied by Caddy (deploy/caddy/Caddyfile).
 
 A library that reads PDF files can quote a damaged one in its messages, and this file is a
 bank statement: these loggers are silent.
@@ -20,7 +20,7 @@ import re
 
 REDACTED = "REDACTED"
 # A value of the query that is a secret or private (Google's code contains "/").
-SECRET_IN_QUERY = re.compile(r"([?&](?:invite|code|state|q|key|name|wishes)=)[^&#\s\"]+")
+SECRET_IN_QUERY = re.compile(r"([?&](?:invite|code|state|q|key|name|username|wishes)=)[^&#\s\"]+")
 # The path segment after /invite/ and /storage/join/ (website) or /invites/ (API).
 SECRET_IN_PATH = re.compile(r"(/invites?/|/storage/join/)[^/?#\s\"]+")
 

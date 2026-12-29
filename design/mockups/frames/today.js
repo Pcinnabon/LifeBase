@@ -472,6 +472,40 @@ if (order) {
         h("reminder.row", "storage", r("Разобрать покупки", "Say what you bought"), r("6 покупок из чеков", "6 purchases of receipts"), "ReceiptText", act, "journey.html#STO.receipts", menuOf) +
         h("reminder.row", "storage", r("Пора в магазин", "Time to go shopping"), r("3 товара заканчиваются", "3 products are running out"), "Cart", act, "journey.html#STO.buy", menuOf);
       break;
+    // Somebody wants to be friends: one person is answered right here, several on the page of
+    // friends. Without other tasks the request stands alone.
+    case 53:
+    case 54:
+    case 55:
+    case 56: {
+      const wanted =
+        s === 54
+          ? h("task.primary", r("У вас есть запросы в друзья", "You have friend requests"), r("3 запроса", "3 requests"), "UsersRound").replace(
+              "<button",
+              '<button data-preview="profile.html#PROFILE.friends.several"',
+            )
+          : h(
+              "journey.panel",
+              h(
+                "journey.memberAsks",
+                r("Лев Орлов", "Leo Marsh"),
+                r("Хочет дружить", "Wants to be friends"),
+                7,
+                r("Принять", "Accept"),
+                r("Отклонить", "Decline"),
+                "today.html#H1.friendsDone",
+                "today.html#H1.reminders",
+              ),
+            );
+      if (s !== 56) hero = plan();
+      cards =
+        s === 55
+          ? DS.toast(r("Теперь вы друзья", "You’re friends now")) + remind("weight", "film")
+          : s === 56
+            ? wanted
+            : wanted + remind("weight", "film");
+      break;
+    }
     case 43:
       hero = leading(
         h(

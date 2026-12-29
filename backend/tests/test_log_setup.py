@@ -44,6 +44,11 @@ TOKEN = "made-up-token_0123456789abcdef"
             f"/api/v1/storage/recipes/assistant-request?wishes={REDACTED}",
         ),
         ("/api/v1/storage/items/hint?name=Milk", f"/api/v1/storage/items/hint?name={REDACTED}"),
+        # Whom a member looks for: friends, people to invite, a username being chosen.
+        (
+            "/api/v1/friends/search?username=made_up_person",
+            f"/api/v1/friends/search?username={REDACTED}",
+        ),
         # Other parameters that only end in "code" stay.
         ("/api/v1/x?zipcode=123", "/api/v1/x?zipcode=123"),
     ],

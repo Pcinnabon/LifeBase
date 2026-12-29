@@ -122,3 +122,58 @@
     background: none;
   }
 }
+
+/* Permissions and records are one list, the first of them has no line above. */
+.pf-may {
+  display: grid;
+}
+.pf-may > :first-child {
+  border-top: 0;
+}
+.pf-may > .ex-remember {
+  padding: 12px 0;
+}
+/* The text of the instructions is only copied, never edited. */
+.app-sheet .pf-area {
+  background-image: none;
+}
+/* An assistant asks to be connected: a page of its own, without the menu. */
+body.entry {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pf-alone > header {
+  max-width: 500px;
+  margin: auto;
+  padding: 16px 16px 4px;
+}
+.pf-alone > .pf-layout,
+.pf-alone > .pf-layout:has(> .stack:last-child > .hm-summary) {
+  display: block;
+  max-width: 500px;
+}
+.pf-alone .app-block,
+.pf-alone > .pf-layout:has(> .stack:last-child > .hm-summary) > .stack {
+  background: none;
+}
+.pf-layout .app-block > button:is(.primary, .ghost):where(.pf-alone *) {
+  width: 100%;
+}
+@media (min-width: 760px) {
+  .pf-alone > header {
+    padding: 24px 28px 0;
+  }
+  .pf-alone > .pf-layout {
+    padding-inline: 0;
+  }
+}
+/* A footnote: smaller than the text it belongs to. */
+.pf-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}
+.pf-ask {
+  display: grid;
+  gap: 8px;
+}

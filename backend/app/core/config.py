@@ -85,6 +85,8 @@ class Settings(BaseSettings):
     max_programs_per_user: int = Field(default=100, ge=1)
     # Programs one person trains by at the same time, short routines included.
     max_active_programs_per_user: int = Field(default=15, ge=1)
+    # Friends and unanswered requests sent by one person.
+    max_friends: int = Field(default=200, ge=1)
     # Expense categories of one person, the starting set included.
     max_expense_categories: int = Field(default=60, ge=1)
     # People in one household (the section Storage).
@@ -96,7 +98,19 @@ class Settings(BaseSettings):
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.
     max_open_app_invites: int = Field(default=5, ge=1)
-    # How often one member may invite the same person to watchlists within 7 days.
+    # Where an assistant may send a member back after they connect it by a link: addresses
+    # without https:// and with a comma between them, a star at the end is any one name.
+    # Programs on the member's own computer need no entry.
+    assistant_return_addresses: str = (
+        "claude.ai/api/mcp/auth_callback,claude.com/api/mcp/auth_callback,"
+        "chatgpt.com/connector/oauth/*,chatgpt.com/connector_platform_oauth_redirect,"
+        # Google serves many programs from this host: only the ones a person has added to
+        # their own Gemini begin like this.
+        "oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-*,"
+        "oauth-redirect.googleusercontent.com/a/user_bound_custom-mcp-*"
+    )
+    # How often one member may invite the same person to watchlists, or ask them to be friends,
+    # within 7 days.
     max_invitations_per_person: int = Field(default=3, ge=1)
     # How long an invite link works and an invitation waits for an answer.
     invite_lifetime_days: int = Field(default=7, ge=1, le=90)
@@ -137,6 +151,11 @@ class Settings(BaseSettings):
     rate_limit_statements: RateLimit = Limit(60, timedelta(hours=1))
     # Receipts asked from a fiscal operator per user.
     rate_limit_receipts: RateLimit = Limit(60, timedelta(hours=1))
+    # Requests of one connected assistant.
+    rate_limit_assistant: RateLimit = Limit(240, timedelta(minutes=1))
+    # Requests of assistants without a key yet, per address. The servers of one company
+    # share a few addresses, so this is far above what one member needs.
+    rate_limit_assistant_sign_in: RateLimit = Limit(120, timedelta(minutes=1))
 
     @field_validator(
         "secret_key",

@@ -3,8 +3,9 @@
 import uuid
 from datetime import date as Date
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -18,7 +19,7 @@ from app.models.expense import (
 )
 from app.schemas.bank_template import BankTemplate
 from app.schemas.pagination import PageInfo
-from app.services.expenses.statements import LineProblem
+from app.services.expenses.statements import LineProblem, Operation
 
 # A limit no real purchase reaches; it keeps the sums far from the size of the column.
 MAX_MINOR = 10**13
@@ -29,6 +30,8 @@ MAX_RECEIPT_ITEMS = 500
 MAX_ANSWER_LENGTH = 1_000_000
 # It travels in a form together with the statement, where a field holds 1 MB.
 MAX_FIX_LENGTH = 300_000
+# Years of one card: a longer statement is sent in parts.
+MAX_OPERATIONS = 2000
 
 Name = Annotated[
     str,
@@ -287,6 +290,91 @@ class ExpenseImportResponse(BaseModel):
         description="A text for any assistant, in the member's language, that asks to find what "
         "is missing: `POST /expenses/statements/check` reads the answer. Null when everything "
         "was read, or when an assistant cannot help."
+    )
+
+
+# As a bank prints it: whole units with two digits after the point.
+Printed = Annotated[Decimal, Field(max_digits=13, decimal_places=2)]
+
+
+class ExpenseStatementOperation(BaseModel):
+    """One line of a statement an assistant has read."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    date: Date = Field(description="The day of the operation.")
+    amount: Printed = Field(
+        description="As printed, in whole units and not in hundredths: -3900.50. Money that "
+        "left is negative."
+    )
+    name: Name = Field(
+        description="The shop, the person or the purpose exactly as printed, without the date "
+        "and the sum."
+    )
+    operation: Literal[
+        Operation.PURCHASE,
+        Operation.PENDING,
+        Operation.REFUND,
+        Operation.TRANSFER,
+        Operation.INCOMING,
+        Operation.OWN,
+        Operation.CASH,
+        Operation.REWARD,
+    ] = Field(
+        description="`purchase`: a purchase, a service, a fee; `pending`: a purchase the bank "
+        "has not confirmed yet; `refund`: money back from a shop; `transfer`: to another "
+        "person; `incoming`: a salary, a deposit, a transfer from another person; `own`: "
+        "between the member's own accounts, savings, a payment of a loan; `cash`: from an "
+        "ATM; `reward`: interest and cashback."
+    )
+    currency: Currency | None = Field(
+        default=None, description="Only when it is not the currency of the statement."
+    )
+
+
+class ExpenseStatementOperations(BaseModel):
+    """A statement of one card, read by an assistant. The file itself is never sent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bank: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] = (
+        Field(
+            description="An id from the list of banks, or the name of a bank that is not there. "
+            "For a card that is here already use the same name as before."
+        )
+    )
+    last_digits: Annotated[str, StringConstraints(pattern=r"^(\d{4})?$")] = Field(
+        default="",
+        description="The last four digits of the card or the account, the same as in earlier "
+        "statements; empty when none are printed. Never the whole number.",
+    )
+    first: Date | None = Field(default=None, description="The first day of the period.")
+    last: Date | None = Field(default=None, description="The last day of the period.")
+    currency: Currency
+    total_out: Annotated[Printed, Field(ge=0)] | None = Field(
+        default=None,
+        description="What the bank printed as spent in the period, without a sign. Printed "
+        "totals and balances are what the operations are checked against: send every one the "
+        "statement has, and never count them yourself.",
+    )
+    total_in: Annotated[Printed, Field(ge=0)] | None = Field(
+        default=None, description="What the bank printed as received in the period."
+    )
+    balance_before: Printed | None = Field(
+        default=None, description="The printed balance at the start of the period."
+    )
+    balance_after: Printed | None = Field(
+        default=None, description="The printed balance at the end of the period."
+    )
+    operations: Annotated[
+        list[ExpenseStatementOperation], Field(min_length=1, max_length=MAX_OPERATIONS)
+    ] = Field(
+        description="Every operation of the statement. A day is always sent whole: operations "
+        "that are here already are recognized by the other ones of their day."
+    )
+    as_is: bool = Field(
+        default=False,
+        description="Add it though the totals do not agree. Only when the member has said so.",
     )
 
 
