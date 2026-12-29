@@ -94,7 +94,8 @@
     "until": "until {{time}}",
     "due": "due {{day}}",
     "open": "Open: {{title}}",
-    "mark": "Done: {{title}}"
+    "mark": "Done: {{title}}",
+    "checklist": "{{done}} of {{total}} steps"
   },
   "timeline": {
     "title": "By the hour",
@@ -112,7 +113,7 @@
   "day": {
     "progress": "{{done}} of {{total}} done",
     "progressLabel": "Done today",
-    "toToday": "To today",
+    "toToday": "Back to today",
     "untimed": "Without an hour",
     "handed": "Done by others"
   },
@@ -127,9 +128,11 @@
     "tomorrow": "Tomorrow",
     "skip": "Not needed"
   },
-  "offer": {
-    "accept": "Add to the plan",
-    "reject": "No, thanks"
+  "checklist": {
+    "title": "Mark the errand as done?",
+    "left_one": "{{count}} step of the checklist is left.",
+    "left_other": "{{count}} steps of the checklist are left.",
+    "done": "Done anyway"
   },
   "draft": {
     "button": "Arrange by the hour",
@@ -252,9 +255,5 @@
     "title": "Who helps",
     "text": "You can hand items to your friends. They see the item at once and can give it back.",
     "none": "Your friends in LifeBase will be here, and you will be able to hand items to them."
-  },
-  "google": {
-    "title": "Google Calendar",
-    "text": "Not connected yet. For now the planner keeps its own calendar."
   }
 }

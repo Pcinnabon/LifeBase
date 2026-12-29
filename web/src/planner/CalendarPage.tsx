@@ -37,6 +37,7 @@ import { CALENDAR, dayAddress } from './addresses'
 import { minutesOf } from './clock'
 import { ItemCard } from './ItemCard'
 import { ItemSheet } from './ItemSheet'
+import { lanesOf } from './lanes'
 import { PlanPage } from './PlanPage'
 import { useItemActions } from './useItemActions'
 
@@ -206,6 +207,9 @@ function Month({
 
 /** The height of an hour in the week, in pixels. */
 const HOUR = 44
+/** The least height of an item, a line of text, and the air under it. */
+const LINE = 20
+const AIR = 2
 
 /** A week by the hour. What has no hour stands under the name of its day. */
 function Week({
@@ -238,10 +242,38 @@ function Week({
   const place = (from: number, to: number) => {
     const top = Math.max(0, ((from - opens * 60) / 60) * HOUR)
     const bottom = Math.min(height, ((to - opens * 60) / 60) * HOUR)
-    return { top, height: Math.max(20, bottom - top - 2) }
+    return { top, height: Math.max(LINE, bottom - top - AIR) }
+  }
+  /** What has an hour on a day, each in its column when several stand at one time. */
+  const placed = (items: PlanItemResponse[]) => {
+    const spans = items.flatMap((item) => {
+      if (!item.start) return []
+      const from = minutesOf(item.start)
+      return [{ item, from, style: place(from, from + item.duration_min) }]
+    })
+    const lanes = lanesOf(
+      spans.map(({ from, style }) => [
+        from,
+        from + ((style.height + AIR) / HOUR) * 60,
+      ]),
+    )
+    return spans.map(({ item, style }, index) => {
+      const { lane, of } = lanes[index]
+      return {
+        item,
+        style: {
+          ...style,
+          left: `${(lane / of) * 100}%`,
+          width: `${100 / of}%`,
+        },
+      }
+    })
   }
   const byDay = new Map(data.days.map(({ day, items }) => [day, items]))
-  const chip = (item: PlanItemResponse, style?: { top: number }) => (
+  const chip = (
+    item: PlanItemResponse,
+    style?: { top: number; height: number },
+  ) => (
     <button
       key={item.id}
       type="button"
@@ -254,7 +286,19 @@ function Week({
       onClick={() => onOpen(item.id)}
     >
       {item.start ? <span className="sr-only">{item.start} </span> : null}
-      {item.title}
+      {style ? (
+        // Whole lines only: as many as the height holds.
+        <span
+          className="line-clamp-(--lines)"
+          style={{
+            '--lines': Math.max(1, Math.floor((style.height - 6) / 16)),
+          }}
+        >
+          {item.title}
+        </span>
+      ) : (
+        item.title
+      )}
     </button>
   )
   return (
@@ -298,16 +342,8 @@ function Week({
               )}
             />
           ) : null}
-          {(byDay.get(day) ?? []).map((item) =>
-            item.start
-              ? chip(
-                  item,
-                  place(
-                    minutesOf(item.start),
-                    minutesOf(item.start) + item.duration_min,
-                  ),
-                )
-              : null,
+          {placed(byDay.get(day) ?? []).map(({ item, style }) =>
+            chip(item, style),
           )}
         </div>
       ))}
@@ -365,6 +401,7 @@ function DayList({
           ))}
         </ol>
       )}
+      {actions.dialog}
     </Block>
   )
 }

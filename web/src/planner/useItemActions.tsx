@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   useAnswerPlanItem,
@@ -10,12 +11,15 @@ import {
   type PlanItemResponse,
   type PostponeTo,
 } from '@/api/generated'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { showToast } from '@/components/toastStore'
 import { errorMessage } from '@/i18n/errors'
 import { useDayName } from './useDayName'
 import { useRefreshPlan } from './useRefreshPlan'
 
-/** What one tap does with an item. Everything is said in a line that also takes it back. */
+/** What one tap does with an item. Everything is said in a line that also takes it back.
+ * An item with something left in its checklist asks first, as in its section: `dialog` goes
+ * onto the page. */
 export function useItemActions(onDone?: () => void) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('planner')
@@ -47,6 +51,25 @@ export function useItemActions(onDone?: () => void) {
   const remove = useDeletePlanItem({ mutation })
   const answer = useAnswerPlanItem({ mutation })
 
+  const [asking, ask] = useState<PlanItemResponse | null>(null)
+  // The window keeps its text while it fades out.
+  const [last, setLast] = useState(asking)
+  if (asking && asking !== last) setLast(asking)
+  const done = (item: PlanItemResponse) =>
+    finish.mutate(
+      { itemId: item.id },
+      {
+        onSuccess: ({ started }) =>
+          say(
+            started.length > 0
+              ? s('said.started', { title: started[0].title })
+              : s('said.done'),
+            () => reopen.mutate({ itemId: item.id }),
+          ),
+        onSettled: () => ask(null),
+      },
+    )
+
   const back = (item: Pick<PlanItemResponse, 'id' | 'day' | 'start'>) => () =>
     update.mutate({
       itemId: item.id,
@@ -57,18 +80,23 @@ export function useItemActions(onDone?: () => void) {
       (one) => one.isPending,
     ),
     finish: (item: PlanItemResponse) =>
-      finish.mutate(
-        { itemId: item.id },
-        {
-          onSuccess: ({ started }) =>
-            say(
-              started.length > 0
-                ? s('said.started', { title: started[0].title })
-                : s('said.done'),
-              () => reopen.mutate({ itemId: item.id }),
-            ),
-        },
-      ),
+      item.checklist_done < item.checklist_total ? ask(item) : done(item),
+    dialog: (
+      <ConfirmDialog
+        open={asking !== null}
+        onOpenChange={() => ask(null)}
+        title={s('checklist.title')}
+        text={s('checklist.left', {
+          count: last ? last.checklist_total - last.checklist_done : 0,
+        })}
+        confirm={s('checklist.done')}
+        pending={finish.isPending}
+        error={null}
+        onConfirm={() => {
+          if (asking) done(asking)
+        }}
+      />
+    ),
     reopen: (item: PlanItemResponse) => reopen.mutate({ itemId: item.id }),
     skip: (item: PlanItemResponse) =>
       skip.mutate(

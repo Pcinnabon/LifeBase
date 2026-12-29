@@ -117,12 +117,6 @@ class PlanCompletion(StrEnum):
     SECTION = "section"
 
 
-class SuggestionStatus(StrEnum):
-    WAITING = "waiting"
-    ACCEPTED = "accepted"
-    REJECTED = "rejected"
-
-
 class PlanItem(UUIDPrimaryKey, Timestamps, Base):
     __tablename__ = "plan_items"
     __table_args__ = (
@@ -165,8 +159,9 @@ class PlanItem(UUIDPrimaryKey, Timestamps, Base):
     place: Mapped[PlanPlace] = mapped_column(
         str_enum(PlanPlace, "plan_place"), default=PlanPlace.ANY
     )
-    # The last day it makes sense.
+    # The last day it makes sense, and the last moment of it when there is one.
     due_day: Mapped[date | None] = mapped_column(Date)
+    due_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     # Due this many minutes before the parent starts; moves together with the parent.
     due_before_min: Mapped[int | None] = mapped_column(Integer)
     # Cannot go to another day: the section plans its days (workouts).
@@ -180,6 +175,9 @@ class PlanItem(UUIDPrimaryKey, Timestamps, Base):
         str_enum(PlanAuthor, "plan_author"), default=PlanAuthor.SECTION
     )
     done_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # The checklist the section keeps with its record: the plan shows how much is ticked.
+    checklist_done: Mapped[int] = mapped_column(Integer, default=0)
+    checklist_total: Mapped[int] = mapped_column(Integer, default=0)
 
     # A step of another item: the parent waits until its steps are done.
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -203,37 +201,6 @@ class PlanItem(UUIDPrimaryKey, Timestamps, Base):
     parent: Mapped["PlanItem | None"] = relationship(remote_side="PlanItem.id", viewonly=True)
     owner: Mapped[User] = relationship(foreign_keys=[user_id], lazy="joined")
     assignee: Mapped[User | None] = relationship(foreign_keys=[assignee_id], lazy="joined")
-
-
-class PlanSuggestion(UUIDPrimaryKey, Timestamps, Base):
-    """An item a section offers and the member has not taken yet: "time to go shopping"."""
-
-    __tablename__ = "plan_suggestions"
-    __table_args__ = (
-        UniqueConstraint("user_id", "source_section", "source_ref"),
-        Index("ix_plan_suggestions_user_id_status", "user_id", "status"),
-    )
-
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    source_section: Mapped[PlanSource] = mapped_column(
-        str_enum(PlanSource, "plan_suggestion_source")
-    )
-    source_ref: Mapped[str] = mapped_column(String(PLAN_REF_MAX_LENGTH))
-    kind: Mapped[PlanKind] = mapped_column(str_enum(PlanKind, "plan_suggestion_kind"))
-    title: Mapped[str] = mapped_column(String(PLAN_TITLE_MAX_LENGTH))
-    # Why it is offered, in the section's words.
-    note: Mapped[str] = mapped_column(String(PLAN_NOTE_MAX_LENGTH), default="")
-    day: Mapped[date | None] = mapped_column(Date)
-    start_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
-    duration_min: Mapped[int] = mapped_column(Integer, default=30)
-    place: Mapped[PlanPlace] = mapped_column(
-        str_enum(PlanPlace, "plan_suggestion_place"), default=PlanPlace.ANY
-    )
-    link: Mapped[str | None] = mapped_column(String(PLAN_LINK_MAX_LENGTH))
-    status: Mapped[SuggestionStatus] = mapped_column(
-        str_enum(SuggestionStatus, "plan_suggestion_status"), default=SuggestionStatus.WAITING
-    )
-    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class PlanChain(UUIDPrimaryKey, Timestamps, Base):

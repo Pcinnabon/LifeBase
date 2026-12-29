@@ -23,7 +23,6 @@ from app.models.planner import (
     PlanSettings,
     PlanSource,
     PlanStatus,
-    PlanSuggestion,
     PlanWindow,
 )
 from app.schemas.pagination import PageInfo
@@ -98,9 +97,7 @@ class PlanItemResponse(BaseModel):
     importance: PlanImportance
     place: PlanPlace
     due_day: date | None
-    due_time: Clock | None = Field(
-        description="For a step that is due before its parent starts: until what hour."
-    )
+    due_time: Clock | None = Field(description="Until what hour of `due_day`, when there is one.")
     due_before_min: int | None
     fixed_day: bool = Field(
         description="The section plans the days itself: only the hour can be changed."
@@ -118,6 +115,10 @@ class PlanItemResponse(BaseModel):
     assignee: PlanPersonBrief | None
     handover: PlanHandover | None
     handover_note: str
+    checklist_done: int
+    checklist_total: int = Field(
+        description="The checklist of an errand, ticked in its section; 0 without one."
+    )
     parent_id: uuid.UUID | None = Field(description="Null also when the parent is not yours.")
     steps: list[PlanStep]
     waits_for: int = Field(description="Steps that are not done yet.")
@@ -149,7 +150,8 @@ class PlanItemResponse(BaseModel):
             place=item.place,
             due_day=due_day,
             due_time=None if due_minute is None else clock_text(due_minute),
-            due_before_min=item.due_before_min,
+            # With the due time it would tell when the parent starts.
+            due_before_min=item.due_before_min if mine else None,
             fixed_day=item.fixed_day,
             completion=item.completion,
             # The page of the owner's record is not theirs to open; that of an errand is.
@@ -161,6 +163,8 @@ class PlanItemResponse(BaseModel):
             assignee=None if item.assignee is None else PlanPersonBrief.of(item.assignee),
             handover=item.handover,
             handover_note=item.handover_note,
+            checklist_done=item.checklist_done,
+            checklist_total=item.checklist_total,
             parent_id=item.parent_id if mine else None,
             steps=[
                 PlanStep(
@@ -308,45 +312,6 @@ class PlanGap(PlanSpan):
     fits_start: Clock | None
 
 
-class PlanSuggestionResponse(BaseModel):
-    """Something a section offers to put into the plan."""
-
-    id: uuid.UUID
-    source_section: PlanSource
-    kind: PlanKind
-    title: str
-    note: str
-    day: date | None
-    start: Clock | None
-    duration_min: int
-    place: PlanPlace
-
-    @classmethod
-    def of(cls, row: PlanSuggestion, viewer: User) -> Self:
-        day, start = row.day, None
-        if row.start_at is not None:
-            day, minute = local(viewer, row.start_at)
-            start = clock_text(minute)
-        return cls(
-            id=row.id,
-            source_section=row.source_section,
-            kind=row.kind,
-            title=row.title,
-            note=row.note,
-            day=day,
-            start=start,
-            duration_min=row.duration_min,
-            place=row.place,
-        )
-
-
-class PlanSuggestionAccept(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    day: date | None = Field(default=None, description="Another day than the one offered.")
-    start: Clock | None = None
-
-
 class PlanDayResponse(BaseModel):
     day: date
     today: date
@@ -359,7 +324,6 @@ class PlanDayResponse(BaseModel):
     questions: list[PlanItemResponse] = Field(
         description="Today only: what should be over and is not marked, the latest first."
     )
-    suggestions: list[PlanSuggestionResponse]
     handed: list[PlanItemResponse] = Field(description="Yours, but another person does it.")
     done: int
     total: int = Field(description="Everything of the day that was not skipped.")
@@ -393,7 +357,6 @@ class PlanDayResponse(BaseModel):
                 for gap in plan.gaps
             ],
             questions=[PlanItemResponse.of(one, viewer) for one in plan.questions],
-            suggestions=[PlanSuggestionResponse.of(one, viewer) for one in plan.suggestions],
             handed=[PlanItemResponse.of(one, viewer) for one in plan.handed],
             done=sum(one.status is PlanStatus.DONE for one in counted),
             total=len(counted),

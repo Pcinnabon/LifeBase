@@ -63,3 +63,16 @@ which sections a member has enabled and which setups they have completed.
    part or one of them asks to delete their account. The daily job has no routers, so
    services/account_deletion.py imports the module that registers. On the website
    `useFriends` gives the list and `/profile/friends` is where friends are added.
+10. What the section wants done on a day goes into the plan of the day, not into a list of
+   its own on Today. The record stays in the section, the plan only places it. Write a
+   `SectionLink` (backend/app/services/planner/contract.py) and add it to sections.py
+   there. Its `sync` brings the items of the days shown with `publish(Entry(...))`: the same
+   `source_ref` updates the item and never doubles it, so no job is needed. Call `finish`
+   when the record is done in the section. `on_done`, `on_undone`, `on_skip`, `on_move` and
+   the others say what happened in the plan. Set `fixed_day` when the section plans the days
+   itself, and `completion=SECTION` with a `link` when only the section can mark it done.
+   Check in every hook that the member may still change the record, and that a friend it was
+   handed to may do it. Remove the items when the member leaves what the section shares. A
+   reminder about the same thing uses the kind as the `source_ref`, so Today shows it once.
+   On the website add the section to web/src/planner/sources.ts, its colours to planner.css
+   and its name to `sources` in locales/{en,ru}/planner.json.

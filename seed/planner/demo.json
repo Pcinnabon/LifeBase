@@ -13,8 +13,5 @@
     { "title": "Поменять резину", "kind": "event", "day": 4, "start": "19:30", "minutes": 60, "place": "city" },
     { "title": "Разобрать шкаф", "minutes": 60, "place": "home" },
     { "title": "Записаться к стоматологу", "minutes": 10, "importance": "high", "due": 3 }
-  ],
-  "suggestions": [
-    { "section": "storage", "title": "Поездка на рынок", "note": "Молоко и хлеб закончатся через два дня", "kind": "event", "day": 2, "start": "15:00", "minutes": 50, "place": "city" }
   ]
 }

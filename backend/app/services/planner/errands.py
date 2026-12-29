@@ -7,11 +7,11 @@ import uuid
 from datetime import date
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.models import Errand, ErrandImportance, ErrandStatus, Section, User
+from app.models import Errand, ErrandImportance, ErrandStatus, ErrandStep, Section, User
 from app.models.planner import (
     PlanAuthor,
     PlanHandover,
@@ -25,7 +25,7 @@ from app.models.planner import (
 )
 from app.schemas.errands import ErrandCreate, ErrandUpdate
 from app.services.errands import errands, repeats
-from app.services.errands.access import visible
+from app.services.errands.access import can_be_given_to, visible
 from app.services.local_dates import user_today
 from app.services.planner.clock import clock_text, local
 from app.services.planner.contract import SectionLink
@@ -88,39 +88,92 @@ class ErrandsLink(SectionLink):
             )
         ):
             items[item.source_ref] = item
+        ticks = self._ticks(session, list(found))
+        moved = []
         for errand in found.values():
             item_of = items.pop(ref_of(errand.id), None)
             own = errand.owner_user_id == user.id and errand.assignee_user_id is None
             if on or not own:
-                self.show(session, errand, item_of)
+                before = None if item_of is None else item_of.assignee_id
+                shown = self._bring(session, errand, item_of, ticks)
+                if shown.assignee_id != before:
+                    moved.append(shown)
             elif item_of is not None and item_of.status is PlanStatus.PLANNED:
                 session.delete(item_of)
         for item in items.values():
             session.delete(item)
+        # All at once: a member may have a thousand errands.
         session.flush()
+        for item in moved:
+            session.expire(item, ["assignee"])
+
+    @staticmethod
+    def _ticks(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, int]]:
+        """How much of their checklists is ticked, and how long they are."""
+        rows = session.execute(
+            select(
+                ErrandStep.errand_id,
+                func.sum(case((ErrandStep.done, 1), else_=0)),
+                func.count(),
+            )
+            .where(ErrandStep.errand_id.in_(ids))
+            .group_by(ErrandStep.errand_id)
+        )
+        return {errand_id: (done, total) for errand_id, done, total in rows}
 
     # ---- The errand as an item ----
 
+    def refresh(self, session: Session, item: PlanItem) -> bool:
+        """Bring one item in line before it is read or changed. False: its errand is gone."""
+        errand = session.get(Errand, errand_id_of(item))
+        if errand is None:
+            return False
+        self.show(session, errand, item)
+        return True
+
     def show(self, session: Session, errand: Errand, item: PlanItem | None) -> PlanItem:
         """Bring the item in line with its errand; without one, make it."""
+        before = None if item is None else item.assignee_id
+        item = self._bring(session, errand, item, self._ticks(session, [errand.id]))
+        session.flush()
+        if item.assignee_id != before:
+            session.expire(item, ["assignee"])
+        return item
+
+    def _bring(
+        self,
+        session: Session,
+        errand: Errand,
+        item: PlanItem | None,
+        ticks: dict[uuid.UUID, tuple[int, int]],
+    ) -> PlanItem:
         if item is None:
             item = self._new(session, errand)
         elif item.status is PlanStatus.REMOVED:
             return item
         owner = session.get_one(User, errand.owner_user_id)
-        day, start_at, due_day = errand.on_date, errand.at, None
+        day, start_at, due_day, due_at = errand.on_date, errand.at, None, None
         if errand.deadline and errand.on_date is not None:
-            due_day = errand.on_date
+            due_day, due_at = errand.on_date, errand.at
             if item.placed and item.day is not None:
                 day, start_at = item.day, item.start_at
             else:
                 # It waits among the ones without a day until its last one comes.
                 day, start_at = due_day if due_day <= user_today(owner) else None, None
         person, handover = errand.assignee_user_id, None
+        if (
+            person is not None
+            and item.assignee_id is None
+            and errand.status is not ErrandStatus.OPEN
+            and not can_be_given_to(session, errand.owner_user_id, person)
+        ):
+            # They have parted: the errand remembers who did it, the plan shows it to nobody.
+            person = None
         if person is not None:
             handover = PlanHandover.TAKEN if errand.accepted else PlanHandover.GIVEN
         elif errand.declined_by is not None:
             person, handover = errand.declined_by, PlanHandover.DECLINED
+        ticked, total = ticks.get(errand.id, (0, 0))
         values: dict[str, Any] = {
             "title": errand.title,
             "note": errand.notes,
@@ -128,6 +181,9 @@ class ErrandsLink(SectionLink):
             "day": day,
             "start_at": start_at,
             "due_day": due_day,
+            "due_at": due_at,
+            "checklist_done": ticked,
+            "checklist_total": total,
             "status": STATUS[errand.status],
             "done_at": errand.closed_at if errand.status is ErrandStatus.DONE else None,
             "assignee_id": person,
@@ -137,15 +193,11 @@ class ErrandsLink(SectionLink):
             values["kind"] = PlanKind.ROUTINE
         if handover is not PlanHandover.DECLINED:
             values["handover_note"] = ""
-        moved = item.assignee_id != person
         for name, value in values.items():
             # Only real changes: `updated_at` is what clients sync by.
             if getattr(item, name) != value:
                 setattr(item, name, value)
         session.add(item)
-        session.flush()
-        if moved:
-            session.expire(item, ["assignee"])
         return item
 
     @staticmethod
@@ -245,7 +297,9 @@ class ErrandsLink(SectionLink):
             if due_day is not None:
                 # Its day in the plan stays; the errand is "by" the new one.
                 item.placed = True
-                sent |= {"date": due_day, "time": None, "deadline": True}
+                sent |= {"date": due_day, "deadline": True}
+                if not errand.deadline:
+                    sent["time"] = None
             else:
                 sent |= {"date": item.day, "time": _clock(user, item), "deadline": False}
         if sent:

@@ -1,13 +1,7 @@
-# Stage 15. New sections
+# After Stage 15. What comes next
 
-**Current step** 15.5 [The plan of the day on Today](https://github.com/Pcinnabon/LifeBase/issues/359)
+**Current step** Review what comes next, starting with [Stage 12. Assistant](https://github.com/Pcinnabon/LifeBase/milestone/4)
 
-The author chose new sections before the assistant: [Stage 12](https://github.com/Pcinnabon/LifeBase/milestone/4) waits until this stage is finished. The order follows what each step needs from the ones before it. Every new screen follows the [review rules](docs/architecture/design.md#web-design-review): boards first, integration after the author approves them. A section is added by the [checklist](docs/adding-a-section.md).
+Stage 15 is finished: Expenses, Home and kitchen, Errands, friends, shared reminders and the plan of the day are on the website. The author put [Stage 12](https://github.com/Pcinnabon/LifeBase/milestone/4) off until then. The review needs the author's agreement before anything is built: what of the assistant is still wanted, now that a member can already connect an assistant of their own to Expenses, and what goes first. Follow the [review rules](.agents/skills/session-and-roadmap/SKILL.md) and check the [backlog](https://github.com/Pcinnabon/LifeBase/issues?q=is%3Aissue%20is%3Aopen%20label%3Abacklog) for what is due.
 
-| Step | Scope |
-| --- | --- |
-| [15.5](https://github.com/Pcinnabon/LifeBase/issues/359) | **The plan of the day on Today.** The task manager is not a section: Today itself becomes the plan of the day, and sections publish into it. |
-
-Each step may go out on its own. A release needs the author's request. Features drawn on the boards but put off stay in the [backlog](https://github.com/Pcinnabon/LifeBase/issues?q=is%3Aissue%20is%3Aopen%20label%3Abacklog) and hidden on the website. Notifications on the phone are separate work, put off by the author ([#170](https://github.com/Pcinnabon/LifeBase/issues/170)).
-
-Finish when every step is on the website. Then review what comes next, starting with Stage 12. Apply the [handoff rules](.agents/skills/session-and-roadmap/SKILL.md#step-and-stage-handoff).
+A release needs the author's request. Features drawn on the boards but put off stay in the backlog and hidden on the website. Notifications on the phone are separate work, put off by the author ([#170](https://github.com/Pcinnabon/LifeBase/issues/170)).

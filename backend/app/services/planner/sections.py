@@ -4,11 +4,12 @@ Health want done in section_items.py, errands in errands.py."""
 import uuid
 from datetime import date
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Section, Title, TitleKind, TitleStatus, TmdbMediaType, User
 from app.models.planner import (
+    PLAN_TITLE_MAX_LENGTH,
     PlanCompletion,
     PlanItem,
     PlanKind,
@@ -20,13 +21,23 @@ from app.models.planner import (
 from app.schemas.workouts import CalendarEntry, CalendarStatus
 from app.services.local_dates import user_today
 from app.services.planner.clock import local, moment
-from app.services.planner.contract import Entry, SectionLink, finish, publish
+from app.services.planner.contract import (
+    CHAIN,
+    Entry,
+    NotOwnerError,
+    SectionLink,
+    finish,
+    publish,
+)
 from app.services.planner.errands import ERRANDS
 from app.services.planner.section_items import sync_section_items
 from app.services.program_plan import minutes, slot
 from app.services.programs import active_programs, document_of, load_documents
 from app.services.titles import get_title_for_member, shown_title, update_title
 from app.services.workouts import calendar
+
+# Not what a chain of the member put under the section.
+OF_SECTION = ~PlanItem.source_ref.startswith(CHAIN)
 
 WORKOUT_ENDED = frozenset({CalendarStatus.DONE, CalendarStatus.PARTIAL})
 WORKOUT_SKIPPED = frozenset({CalendarStatus.SKIPPED_UNABLE, CalendarStatus.SKIPPED_UNWILLING})
@@ -53,6 +64,7 @@ class WorkoutsLink(SectionLink):
             select(PlanItem).where(
                 PlanItem.user_id == user.id,
                 PlanItem.source_section == PlanSource.WORKOUTS,
+                OF_SECTION,
                 PlanItem.status == PlanStatus.PLANNED,
                 PlanItem.day >= max(first, today),
                 PlanItem.day <= last,
@@ -161,23 +173,43 @@ class WatchlistLink(SectionLink):
             select(PlanItem).where(
                 PlanItem.user_id == user.id,
                 PlanItem.source_section == PlanSource.WATCHLIST,
-                PlanItem.status == PlanStatus.PLANNED,
-                PlanItem.day >= first,
-                PlanItem.day <= last,
+                OF_SECTION,
+                or_(PlanItem.status == PlanStatus.PLANNED, PlanItem.day.between(first, last)),
             )
         ).all():
-            title = self._title(session, user, item)
+            title = self.rename(session, item)
             if title is None:
-                session.delete(item)
-            elif title.status is TitleStatus.DONE and not is_episodic(title):
+                continue
+            if title.status is TitleStatus.DONE and not is_episodic(title):
                 finish(session, user, PlanSource.WATCHLIST, item.source_ref)
         session.flush()
+
+    def rename(self, session: Session, item: PlanItem) -> Title | None:
+        """The name of the title as it is now. Without the title, or without its watchlist,
+        the item goes: the name is TMDB's and must not outlive it."""
+        title = self._title(session, item.owner, item)
+        if title is None:
+            session.delete(item)
+        elif item.title != (name := shown_title(title, item.owner.locale)[:PLAN_TITLE_MAX_LENGTH]):
+            item.title = name
+        return title
 
     def on_done(self, session: Session, user: User, item: PlanItem) -> None:
         self._mark(session, user, item, TitleStatus.DONE)
 
     def on_undone(self, session: Session, user: User, item: PlanItem) -> None:
+        if user.id != item.user_id and self._marked_in_list(session, item):
+            # A friend outside the watchlist takes back only their own mark.
+            raise NotOwnerError
         self._mark(session, user, item, TitleStatus.WANT)
+
+    def _marked_in_list(self, session: Session, item: PlanItem) -> bool:
+        """Watched by the word of its watchlist: the mark there is older than the one here."""
+        title = self._title(session, item.owner, item)
+        if title is None or is_episodic(title) or title.status is not TitleStatus.DONE:
+            return False
+        changed, here = title.status_changed_at, item.done_at
+        return changed is None or (here is not None and changed < here)
 
     def _mark(self, session: Session, user: User, item: PlanItem, status: TitleStatus) -> None:
         # Of the owner's list, whoever has watched it.
@@ -201,7 +233,7 @@ PLAIN = SectionLink()
 
 
 def link_of(item: PlanItem) -> SectionLink:
-    return LINKS.get(item.source_section, PLAIN)
+    return PLAIN if item.source_ref.startswith(CHAIN) else LINKS.get(item.source_section, PLAIN)
 
 
 def sync_sections(session: Session, user: User, first: date, last: date) -> None:
@@ -217,6 +249,7 @@ def sync_sections(session: Session, user: User, first: date, last: date) -> None
         delete(PlanItem).where(
             PlanItem.user_id == user.id,
             PlanItem.source_section == PlanSource.WORKOUTS,
+            OF_SECTION,
             PlanItem.status == PlanStatus.PLANNED,
             PlanItem.day >= max(first, user_today(user)),
             PlanItem.day <= last,

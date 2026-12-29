@@ -30,7 +30,6 @@ from app.models import (
     Errand,
     ErrandLabelLink,
     ErrandStep,
-    PlanSuggestion,
     ProgramVersion,
     Provider,
     Title,
@@ -41,7 +40,6 @@ from app.models import (
     WorkoutSet,
 )
 from app.models.common import utc_now
-from app.models.planner import PlanKind, PlanSource
 from app.services.account_deletion import (
     DeletionDueError,
     cancel_on_sign_in,
@@ -344,19 +342,9 @@ def test_anonymous_requests_are_rejected(client: TestClient) -> None:
 def fill_plans(
     client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
 ) -> None:
-    """User A's plan: an item with a step, hours, a chain, an offer, a person. An item of
+    """User A's plan: an item with a step, hours, a chain, a person. An item of
     user B is handed to user A (it stays after the purge)."""
     plan = "/api/v1/plan"
-    db_session.add(
-        PlanSuggestion(
-            user_id=user_a.user.id,
-            source_section=PlanSource.STORAGE,
-            source_ref="demo",
-            kind=PlanKind.EVENT,
-            title="Demo",
-        )
-    )
-    db_session.commit()
     item = client.post(f"{plan}/items", json={"title": "Demo"}, headers=user_a.headers).json()
     step = {"title": "Demo", "parent_id": item["id"]}
     client.post(f"{plan}/items", json=step, headers=user_a.headers)

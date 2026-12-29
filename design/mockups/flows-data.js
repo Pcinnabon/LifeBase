@@ -1255,6 +1255,79 @@ flow(
   "PER.errand.loading|Сбой|PER.errand.error",
   "PER.given.loading|Сбой|PER.given.error",
 );
+section("План дня", "calendar");
+flow(
+  "plan-day",
+  "Прожить день по плану",
+  "H1.plan PLAN.day PLAN.day.steps PLAN.day.done PLAN.day.next",
+  "H1.plan|Дело скоро|H1.planSoon STO.menu",
+  "H1.plan|Осталось одно дело|H1.rest",
+  "PLAN.day|Вчерашнее не отмечено|PLAN.day.question",
+  "PLAN.day|Другой день|PLAN.day.other",
+  "PLAN.day.other|Свободный день|PLAN.day.empty",
+  "PLAN.day.other|Прошедший день|PLAN.day.over",
+  "PLAN.day.other|Длинные названия и ночь|PLAN.day.long",
+  "PLAN.day|Загрузка|PLAN.day.loading PLAN.day.error",
+  "PLAN.day|Нет сети|PLAN.day.offline",
+);
+flow(
+  "plan-arrange",
+  "Разложить дела по часам",
+  "PLAN.day PLAN.draft PLAN.day.placed",
+  "PLAN.draft|Убрать лишнее|PLAN.draft.without",
+  "PLAN.draft|Поместилось не всё|PLAN.draft.left",
+  "PLAN.draft|Времени нет|PLAN.draft.none",
+);
+flow(
+  "plan-item",
+  "Изменить дело в плане",
+  "PLAN.day PLAN.item PLAN.edit",
+  "PLAN.day|Дело раздела|PLAN.item.section PLAN.edit.time",
+  "PLAN.day|Сделано по ошибке|PLAN.item.done",
+  "PLAN.day|Ужин из меню|PLAN.item.dinner PLAN.item.step",
+);
+flow(
+  "plan-hand",
+  "Передать дело другу",
+  "PLAN.item PLAN.item.hand PLAN.item.handed",
+  "PLAN.item.handed|Друг отказался|PLAN.item.declined",
+);
+flow(
+  "plan-asked",
+  "Получить дело от друга",
+  "PLAN.day.asked PLAN.item.asked",
+  "PLAN.item.asked|Отказаться|PLAN.item.refuse",
+);
+flow(
+  "plan-new",
+  "Добавить дело в план",
+  "PLAN.day PLAN.new PLAN.new.hour",
+  "PLAN.new|Не всё заполнено|PLAN.new.wrong",
+  "PLAN.new|Фильм|PLAN.new.film",
+  "PLAN.new.film|Списков нет|PLAN.new.noLists",
+);
+flow(
+  "plan-calendar",
+  "Посмотреть месяц и неделю",
+  "PLAN.calendar PLAN.calendar.week",
+  "PLAN.calendar|Загрузка|PLAN.calendar.loading PLAN.calendar.error",
+);
+flow(
+  "plan-someday",
+  "Дела без дня",
+  "PLAN.someday PLAN.item",
+  "PLAN.someday|Пусто|PLAN.someday.empty",
+  "PLAN.someday|Загрузка|PLAN.someday.loading PLAN.someday.error",
+);
+flow(
+  "plan-settings",
+  "Настроить план",
+  "PLAN.settings PLAN.settings.saved",
+  "PLAN.settings|Часы заданы неверно|PLAN.settings.wrong",
+  "PLAN.settings|Добавить пару|PLAN.settings.pair",
+  "PLAN.settings|Друзей нет|PLAN.settings.alone PROFILE.friends",
+  "PLAN.settings|Загрузка|PLAN.settings.loading PLAN.settings.error",
+);
 section("Система", "monitor");
 flow(
   "install",

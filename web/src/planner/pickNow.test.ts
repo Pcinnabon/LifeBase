@@ -70,6 +70,9 @@ describe('what leads the day', () => {
     const parcel = item('Parcel', { due_day: PLAN_TODAY })
     expect(lead('13:10', plants, workout, parcel)).toBe('today: Parcel')
     expect(lead('13:10', plants, workout)).toBe('today: Home basics')
+    // An hour of a later day is not today's.
+    const form = item('Form', { due_day: '2026-12-30', due_time: '18:00' })
+    expect(lead('13:10', form, workout)).toBe('today: Home basics')
     expect(lead('13:10', plants, item('Dinner', at('20:00')))).toBe(
       'today: Plants',
     )
@@ -78,7 +81,10 @@ describe('what leads the day', () => {
   it('waits for its part of the day and for its steps', () => {
     const plants = item('Plants', { window: 'evening' })
     const dinner = item('Dinner', at('20:00'))
-    const cream = item('Cream', { due_time: '19:00' })
+    const cream = item('Cream', {
+      due_day: PLAN_TODAY,
+      due_time: '19:00',
+    })
     expect(lead('13:10', plants, dinner)).toBe('next: Dinner')
     expect(lead('17:00', plants, dinner)).toBe('today: Plants')
     expect(lead('13:10', item('Cook', { waits_for: 1 }), cream)).toBe(

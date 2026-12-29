@@ -14,7 +14,7 @@ LifeBase is a portal for personal and shared use. The real deployment serves a s
 - **Expenses** (personal, ✅): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
 - **Home and kitchen** (`storage`, of a household, ✅): what is at home, what to buy, what to order and what to cook; a receipt of Expenses fills it.
 - **Errands** (`personal`, ✅): what to do, by day and by label, what repeats, templates; an errand can be given to a friend.
-- **The plan of the day** (personal, a test version) is not a section but a page of its own over all of them, opened from the bar of Today: the day by the hour with the items of every section, a calendar and what waits for free time. Today shows only what comes next in it.
+- **The plan of the day** (personal) is not a section but a page of its own over all of them, opened from the bar of Today: the day by the hour with the items of every section, a calendar and what waits for free time. Today shows only what comes next in it.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -109,7 +109,7 @@ LifeBase/
 │   └── tests/                  pytest tests
 ├── design/mockups/            Versioned design boards of the website, reviewed before integration
 ├── design/tokens.json          The design tokens: colours (Material 3 roles, sections, ratings), fonts, radii, motion; the source of every client's theme
-├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses, Storage, Personal
+├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses, Storage, Personal, the plan of the day
 │   ├── package.json            npm scripts (dev, build, lint, format, typecheck) and dependencies
 │   ├── .node-version           Node.js version (26 LTS)
 │   ├── .oxlintrc.json          Lint rules (oxlint, type-aware)

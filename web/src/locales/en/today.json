@@ -58,6 +58,8 @@
   "openSections": "Browse sections",
   "done": "All done for today",
   "doneText": "Time to relax.",
+  "rest": "Nothing else is waiting",
+  "restText": "No other tasks or reminders today.",
   "tomorrow": "Tomorrow",
   "nothingTomorrow": "Nothing planned for tomorrow yet.",
   "loading": "Loading tasks…",

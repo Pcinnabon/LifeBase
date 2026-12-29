@@ -1,5 +1,5 @@
-"""The plan of the day through the API: items, days, the other sections, chains, offers and
-handing over. The clock stands still; made-up data only."""
+"""The plan of the day through the API: items, days, the other sections, chains and handing
+over. The clock stands still; made-up data only."""
 
 import uuid
 from collections.abc import Callable
@@ -15,10 +15,12 @@ from app.core.config import get_settings
 from app.models import PlanItem
 from app.models.planner import PlanKind, PlanSource
 from app.services import local_dates
+from app.services import titles as films
 from app.services.errands import errands, repeats
 from app.services.friends import befriend
-from app.services.planner import contract, items, preferences, reminders
+from app.services.planner import contract, items, preferences
 from app.services.planner import day as days
+from app.services.planner.film_names import refresh_names
 from app.services.profile import set_enabled_sections
 from tests.conftest import SignedInUser
 from tests.training import EVERY_DAY, document
@@ -30,6 +32,7 @@ ZONE = "Asia/Almaty"
 TODAY = date(2026, 1, 9)
 TOMORROW = date(2026, 1, 10)
 Clock = Callable[[str], None]
+CLOCKS = (days, items, preferences, contract, local_dates, errands, repeats, films)
 
 
 @pytest.fixture
@@ -44,7 +47,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     def _set(text: str, day: date = TODAY) -> None:
         hour, minute = map(int, text.split(":"))
         now = datetime(day.year, day.month, day.day, hour, minute, tzinfo=ZoneInfo(ZONE))
-        for module in (days, items, preferences, contract, local_dates, errands, repeats):
+        for module in CLOCKS:
             monkeypatch.setattr(module, "utc_now", lambda: now.astimezone(UTC))
 
     _set("12:00")
@@ -225,16 +228,6 @@ def test_questions_about_what_is_over(client: TestClient, me: SignedInUser, cloc
         read(client, me)["questions"]
     ) == ["Yesterday", "Over"]
     assert read(client, me, TOMORROW)["questions"] == []
-
-
-def test_the_reminder_counts_past_days_only(
-    client: TestClient, me: SignedInUser, db_session: Session
-) -> None:
-    add(client, me, "Yesterday", day=on(TODAY - timedelta(days=1)))
-    add(client, me, "Over", day=on(TODAY), start="10:00")
-    db_session.refresh(me.user)
-
-    assert reminders.unsettled(db_session, me.user) == 1
 
 
 def test_postpone(client: TestClient, me: SignedInUser, clock: Clock) -> None:
@@ -461,6 +454,28 @@ def test_a_movie_marked_in_its_list_closes_the_item(client: TestClient, me: Sign
     assert len(read(client, me)["timed"]) == 1
 
 
+def test_a_film_gone_from_its_list_leaves_the_plan(
+    client: TestClient, me: SignedInUser, db_session: Session
+) -> None:
+    watched, some_day = film(client, me), film(client, me)
+    item = plan_film(client, me, watched["id"]).json()
+    client.post(f"{ITEMS}/{item['id']}/done", headers=me.headers)
+    later = plan_film(client, me, some_day["id"]).json()
+    client.patch(f"{ITEMS}/{later['id']}", json={"day": None}, headers=me.headers)
+
+    # Renamed in the list, renamed here: the names are TMDB's and must not outlive it.
+    client.patch(f"/api/v1/titles/{some_day['id']}", json={"title": "Other"}, headers=me.headers)
+    assert refresh_names(db_session) == 2
+    assert client.get(f"{ITEMS}/{later['id']}", headers=me.headers).json()["title"] == "Other"
+
+    client.delete(f"/api/v1/titles/{some_day['id']}", headers=me.headers)
+    assert client.get(ITEMS, headers=me.headers).json()["items"] == []
+    # A day nobody opens is looked after by the daily job.
+    client.delete(f"/api/v1/titles/{watched['id']}", headers=me.headers)
+    refresh_names(db_session)
+    assert client.get(f"{ITEMS}/{item['id']}", headers=me.headers).status_code == 404
+
+
 def test_an_evening_with_a_series_is_not_the_whole_series(
     client: TestClient, me: SignedInUser
 ) -> None:
@@ -502,12 +517,6 @@ def test_the_contract_updates_and_never_doubles(
     db_session.expire_all()
     publish(db_session, me)
     assert read(client, me)["timed"] == []
-
-    publish(db_session, me, ref="trip-2")
-    contract.withdraw(db_session, me.user, PlanSource.STORAGE, "trip-2")
-    contract.withdraw(db_session, me.user, PlanSource.STORAGE, "no such trip")
-    db_session.commit()
-    assert read(client, me)["untimed"] == []
 
     publish(db_session, me, ref="trip-3")
     contract.finish(db_session, me.user, PlanSource.STORAGE, "trip-3")
@@ -565,6 +574,12 @@ def test_own_chains(
 
     assert client.put(address, json=body, headers=other.headers).status_code == 404
     assert client.delete(address, headers=other.headers).status_code == 404
+    # Each has their own.
+    client.post(f"{PLAN}/chains", json={**body, "title": "Secret"}, headers=other.headers)
+    listed = client.get(f"{PLAN}/chains", headers=me.headers).json()
+    assert (listed["total"], "Secret" in titles(listed["items"])) == (2, False)
+    theirs = client.get(f"{PLAN}/chains", headers=other.headers).json()
+    assert "Rest" not in titles(theirs["items"])
     monkeypatch.setenv("MAX_PLAN_CHAINS_PER_USER", "2")
     get_settings.cache_clear()
     full = client.post(f"{PLAN}/chains", json=body, headers=me.headers)
@@ -572,49 +587,18 @@ def test_own_chains(
     assert client.delete(address, headers=me.headers).status_code == 204
 
 
-# ---- Offers ----
+@pytest.mark.parametrize("section", ["watchlist", "workouts", "storage"])
+def test_a_chain_under_any_section(client: TestClient, me: SignedInUser, section: str) -> None:
+    body = {"after_section": "personal", "section": section, "title": "Next"}
+    client.post(f"{PLAN}/chains", json=body, headers=me.headers)
+    item = add(client, me, "First", day=on(TODAY))
+    [after] = client.post(f"{ITEMS}/{item['id']}/done", headers=me.headers).json()["started"]
 
-
-def offer(db: Session, user: SignedInUser, ref: str = "low-milk", **values: Any) -> str:
-    db.refresh(user.user)
-    start = datetime(2026, 1, 9, 14, 30, tzinfo=UTC)
-    entry = contract.Entry(title="Shopping", kind=PlanKind.EVENT, start_at=start, duration_min=50)
-    row = contract.suggest(db, user.user, PlanSource.STORAGE, ref, entry, **values)
-    db.commit()
-    return str(row.id)
-
-
-def test_take_an_offer(client: TestClient, me: SignedInUser, db_session: Session) -> None:
-    first = offer(db_session, me)
-    assert offer(db_session, me) == first
-    [shown] = read(client, me)["suggestions"]
-    assert (shown["title"], shown["day"], shown["start"]) == ("Shopping", on(TODAY), "19:30")
-
-    item = client.post(f"{PLAN}/suggestions/{first}/accept", json={}, headers=me.headers).json()
-
-    assert (item["start"], item["source_section"]) == ("19:30", "storage")
-    assert read(client, me)["suggestions"] == []
-    again = client.post(f"{PLAN}/suggestions/{first}/accept", json={}, headers=me.headers)
-    assert (again.status_code, code(again)) == (404, "plan_suggestion_not_found")
-
-
-def test_an_offer_at_another_time_and_declined(
-    client: TestClient, me: SignedInUser, db_session: Session
-) -> None:
-    moved = client.post(
-        f"{PLAN}/suggestions/{offer(db_session, me)}/accept",
-        json={"day": on(TOMORROW), "start": "14:00"},
-        headers=me.headers,
-    ).json()
-    assert (moved["day"], moved["start"]) == (on(TOMORROW), "14:00")
-
-    second = f"{PLAN}/suggestions/{offer(db_session, me, 'low-bread')}/reject"
-    assert client.post(second, headers=me.headers).status_code == 204
-    assert client.post(second, headers=me.headers).status_code == 404
-    # The answer stands: the same offer does not come again.
-    offer(db_session, me, "low-bread")
-    offer(db_session, me, "old", expires_at=datetime(2026, 1, 1, tzinfo=UTC))
-    assert read(client, me)["suggestions"] == []
+    # The section has no record of it, and it stays all the same.
+    assert "Next" in titles(read(client, me)["untimed"])
+    client.post(f"{ITEMS}/{after['id']}/done", headers=me.headers)
+    client.post(f"{ITEMS}/{after['id']}/reopen", headers=me.headers)
+    assert "Next" in titles(read(client, me)["untimed"])
 
 
 # ---- Handing over ----
@@ -640,7 +624,8 @@ def test_dinner_waits_for_shopping(
     # The other person has it at once, without what it is for.
     [theirs] = read(client, other)["untimed"]
     assert (theirs["title"], theirs["mine"], theirs["due_time"]) == ("Buy products", False, "18:00")
-    assert theirs["parent_id"] is None
+    # Nor when that starts.
+    assert (theirs["parent_id"], theirs["due_before_min"]) == (None, None)
     # An errand they were given is in their section too.
     assert theirs["link"].startswith("/personal/errands/")
     assert theirs["owner"]["display_name"] == "User A"
@@ -652,6 +637,74 @@ def test_dinner_waits_for_shopping(
     done = client.post(f"{ITEMS}/{step['id']}/done", headers=other.headers).json()
     assert (done["item"]["status"], done["item"]["handover"]) == ("done", "taken")
     assert read(client, me)["timed"][0]["waits_for"] == 0
+
+
+def test_a_friend_marks_a_film_but_not_over_the_list(
+    client: TestClient, me: SignedInUser, other: SignedInUser, clock: Clock
+) -> None:
+    title = film(client, me)
+    item = plan_film(client, me, title["id"]).json()
+    address = f"{ITEMS}/{item['id']}"
+    client.patch(address, json={"assignee_id": str(other.user.id)}, headers=me.headers)
+
+    def watched_on() -> Any:
+        found = client.get(f"/api/v1/titles/{title['id']}", headers=me.headers).json()
+        return found["watched_on"]
+
+    # Their own mark they take back.
+    client.post(f"{address}/done", headers=other.headers)
+    assert watched_on() == on(TODAY)
+    assert client.post(f"{address}/reopen", headers=other.headers).status_code == 200
+    assert watched_on() is None
+
+    # A member's mark is not theirs to touch.
+    seen = {"status": "done", "watched_on": "2026-01-02"}
+    client.patch(f"/api/v1/titles/{title['id']}", json=seen, headers=me.headers)
+    clock("13:00")
+    assert read(client, me)["handed"][0]["status"] == "done"
+    refused = client.post(f"{address}/reopen", headers=other.headers)
+    assert (refused.status_code, code(refused)) == (403, "plan_not_owner")
+    assert watched_on() == "2026-01-02"
+    assert client.post(f"{address}/reopen", headers=me.headers).status_code == 200
+
+
+def test_a_film_planned_again_is_the_members_own(
+    client: TestClient, me: SignedInUser, other: SignedInUser
+) -> None:
+    title = film(client, me)
+    address = f"{ITEMS}/{plan_film(client, me, title['id']).json()['id']}"
+    client.patch(address, json={"assignee_id": str(other.user.id)}, headers=me.headers)
+    # Only moved, it stays with the friend.
+    assert plan_film(client, me, title["id"], start="20:00").json()["handover"] == "given"
+    client.delete(address, headers=me.headers)
+
+    again = plan_film(client, me, title["id"]).json()
+    assert (again["assignee"], again["handover"]) == (None, None)
+    assert client.get(address, headers=other.headers).status_code == 404
+    assert read(client, other)["timed"] == []
+
+
+def test_a_third_person_gets_nothing(
+    client: TestClient,
+    me: SignedInUser,
+    other: SignedInUser,
+    sign_in: Callable[..., SignedInUser],
+) -> None:
+    third = sign_in("third@example.org", username="third_one")
+    item = add(client, me, "Trip", day=on(TODAY), assignee_id=str(other.user.id))
+    address = f"{ITEMS}/{item['id']}"
+    missing = client.get(f"{ITEMS}/{uuid.uuid4()}", headers=third.headers)
+    for response in (
+        client.get(address, headers=third.headers),
+        client.post(f"{address}/done", headers=third.headers),
+        client.post(f"{address}/answer", json={"take": True}, headers=third.headers),
+    ):
+        # The same answer as for what does not exist.
+        assert (response.status_code, response.json()) == (404, missing.json())
+    # To a friend's friend it cannot be handed.
+    body = {"assignee_id": str(third.user.id)}
+    refused = client.patch(address, json=body, headers=me.headers)
+    assert (refused.status_code, code(refused)) == (404, "person_not_found")
 
 
 def test_the_other_person_only_answers(
@@ -669,6 +722,11 @@ def test_the_other_person_only_answers(
         client.delete(address, headers=other.headers),
         client.post(f"{address}/answer", json={"take": True}, headers=me.headers),
         client.post(ITEMS, json={"title": "Step", "parent_id": item["id"]}, headers=other.headers),
+        client.put(
+            f"{PLAN}/day/{TODAY}/arrangement",
+            json={"placed": [{"item_id": item["id"], "start": "20:00"}]},
+            headers=other.headers,
+        ),
     ):
         assert (response.status_code, code(response)) == (403, "plan_not_owner")
 
@@ -745,7 +803,6 @@ def test_another_member_sees_and_changes_nothing(
     item = add(client, me, "Secret", day=on(TODAY))
     add(client, me, "Secret, some day")
     title = film(client, me)
-    suggestion = offer(db_session, me)
     address = f"{ITEMS}/{item['id']}"
 
     requests = [
@@ -763,14 +820,12 @@ def test_another_member_sees_and_changes_nothing(
             json={"placed": [{"item_id": item["id"], "start": "20:00"}]},
             headers=other.headers,
         ),
-        client.post(f"{PLAN}/suggestions/{suggestion}/accept", json={}, headers=other.headers),
-        client.post(f"{PLAN}/suggestions/{suggestion}/reject", headers=other.headers),
         plan_film(client, other, title["id"]),
     ]
     assert {response.status_code for response in requests} == {404}
 
     theirs = read(client, other)
-    assert (theirs["total"], theirs["questions"], theirs["suggestions"]) == (0, [], [])
+    assert (theirs["total"], theirs["questions"], theirs["handed"]) == (0, [], [])
     assert client.get(ITEMS, headers=other.headers).json()["total"] == 0
     draft = client.post(f"{PLAN}/day/{TODAY}/draft", headers=other.headers).json()
     assert (draft["placed"], draft["left"]) == ([], [])

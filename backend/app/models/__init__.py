@@ -44,7 +44,6 @@ from app.models.planner import (
     PlanChain,
     PlanItem,
     PlanSettings,
-    PlanSuggestion,
 )
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
@@ -159,7 +158,6 @@ __all__ = [
     "PlanChain",
     "PlanItem",
     "PlanSettings",
-    "PlanSuggestion",
     "Program",
     "ProgramStatus",
     "ProgramVersion",

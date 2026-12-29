@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useArrangePlanDay, useDraftPlanDay } from '@/api/generated'
-import { ChoiceRow } from '@/components/Choices'
 import { Skeleton } from '@/components/Skeleton'
+import { TickIcon } from '@/components/TickIcon'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -62,18 +62,33 @@ export function DraftSheet({
         ) : null}
         {draft.isPending ? <Skeleton shape="rows" count={2} /> : null}
         {placed.length > 0 ? (
-          <div className="grid gap-1">
+          <ol className="plan-line">
             {placed.map(({ item, start }) => (
-              <ChoiceRow
-                key={item.id}
-                selected={!without.has(item.id)}
-                onSelect={() => toggle(item.id)}
-                detail={detail(item)}
-              >
-                {`${start} · ${item.title}`}
-              </ChoiceRow>
+              <li key={item.id}>
+                <time>{start}</time>
+                <button
+                  type="button"
+                  aria-pressed={!without.has(item.id)}
+                  className="plan-card"
+                  data-source={item.source_section}
+                  onClick={() => toggle(item.id)}
+                >
+                  <span className="plan-text">
+                    <b>{item.title}</b>
+                    <small>{detail(item)}</small>
+                  </span>
+                  <span className="plan-tick">
+                    <span>
+                      <TickIcon
+                        className="size-4"
+                        drawn={!without.has(item.id)}
+                      />
+                    </span>
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ol>
         ) : null}
         {draft.data && draft.data.left.length > 0 ? (
           <p className="text-sm/5 text-muted-foreground">

@@ -17,7 +17,7 @@ from app.core.db import get_db
 from app.core.errors import ApiError
 from app.core.security import CurrentUser
 from app.models import PlanItem, PlanSettings
-from app.models.planner import PlanStatus, SuggestionStatus
+from app.models.planner import PlanStatus
 from app.routers.personal import ERRAND_STATUS
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
@@ -40,7 +40,6 @@ from app.schemas.planner import (
     PlanPersonBrief,
     PlanPersonPage,
     PlanPostpone,
-    PlanSuggestionAccept,
     PlanTitleAdd,
 )
 from app.services.errands.errors import ErrandError
@@ -49,8 +48,8 @@ from app.services.planner import day as days
 from app.services.planner import items as plan
 from app.services.planner import people, preferences
 from app.services.planner.clock import local, minutes_of
-from app.services.planner.errands import ERRANDS
-from app.services.planner.sections import WATCHLIST
+from app.services.planner.contract import NotOwnerError
+from app.services.planner.sections import WATCHLIST, sync_sections
 from app.services.titles import get_title_for_member
 
 router = APIRouter(prefix="/plan", tags=["planner"])
@@ -75,7 +74,7 @@ def _item(db: Session, user: CurrentUser, item_id: uuid.UUID) -> PlanItem:
 
 # What can go wrong with an item, the same in every endpoint.
 PROBLEMS: dict[type[Exception], tuple[int, ErrorCode]] = {
-    plan.NotOwnerError: (403, ErrorCode.PLAN_NOT_OWNER),
+    NotOwnerError: (403, ErrorCode.PLAN_NOT_OWNER),
     plan.FieldNotEditableError: (409, ErrorCode.PLAN_FIELD_NOT_EDITABLE),
     plan.DayFixedError: (409, ErrorCode.PLAN_DAY_FIXED),
     plan.DoneInSectionError: (409, ErrorCode.PLAN_DONE_IN_SECTION),
@@ -171,10 +170,7 @@ def draft_day(day: date, user: CurrentUser, db: Db) -> PlanDraft:
     """Find an hour for every item of the day that has none, and for what is important or
     due soon among the items without a day. Changes nothing."""
     with telling:
-        draft = days.draft_day(db, user, day)
-    answer = PlanDraft.of(day, draft, user)
-    db.commit()
-    return answer
+        return _read(db, lambda: PlanDraft.of(day, days.draft_day(db, user, day), user))
 
 
 @router.put(
@@ -188,9 +184,8 @@ def arrange_day(day: date, body: PlanArrangement, user: CurrentUser, db: Db) -> 
     with telling:
         for one in body.placed:
             plan.place_item(db, user, _item(db, user, one.item_id), day, minutes_of(one.start))
-    answer = PlanDayResponse.of(days.read_day(db, user, day), user)
     db.commit()
-    return answer
+    return _read(db, lambda: PlanDayResponse.of(days.read_day(db, user, day), user))
 
 
 # ---- Items ----
@@ -202,7 +197,7 @@ def list_someday(user: CurrentUser, page: Pagination, db: Db) -> PlanItemPage:
 
     def read() -> PlanItemPage:
         today = user_today(user)
-        ERRANDS.sync(db, user, today, today)
+        sync_sections(db, user, today, today)
         rows, total = plan.list_someday(db, user, limit=page.limit, offset=page.offset)
         return PlanItemPage(
             items=[PlanItemResponse.of(row, user) for row in rows],
@@ -256,9 +251,13 @@ def plan_title(body: PlanTitleAdd, user: CurrentUser, db: Db) -> PlanItemRespons
         raise ApiError(404, ErrorCode.TITLE_NOT_FOUND)
     start = minutes_of(body.start)
     item = WATCHLIST.add(db, user, title, body.day, start)
-    # It may have been taken off the plan or watched before: the member wants it again.
-    item.status = PlanStatus.PLANNED
-    item.done_at = None
+    if item.status is not PlanStatus.PLANNED:
+        # Taken off the plan or watched before: the member wants it again, on their own.
+        item.status = PlanStatus.PLANNED
+        item.done_at = None
+        item.assignee_id = None
+        item.handover = None
+        item.handover_note = ""
     plan.place_item(db, user, item, body.day, start)
     return _shown(db, user, item)
 
@@ -270,7 +269,7 @@ def plan_title(body: PlanTitleAdd, user: CurrentUser, db: Db) -> PlanItemRespons
     responses=NO_ITEM,
 )
 def get_item(item_id: uuid.UUID, user: CurrentUser, db: Db) -> PlanItemResponse:
-    return PlanItemResponse.of(_item(db, user, item_id), user)
+    return _read(db, lambda: PlanItemResponse.of(_item(db, user, item_id), user))
 
 
 @router.patch(
@@ -395,43 +394,6 @@ def answer_item(item_id: uuid.UUID, body: PlanAnswer, user: CurrentUser, db: Db)
     """Take an item that was handed to you, or give it back."""
     with telling:
         plan.answer_item(db, user, _item(db, user, item_id), take=body.take, note=body.note)
-    db.commit()
-    return Response(status_code=204)
-
-
-# ---- Suggestions ----
-
-NO_SUGGESTION = _errors(404, ErrorCode.PLAN_SUGGESTION_NOT_FOUND)
-
-
-@router.post(
-    "/suggestions/{suggestion_id}/accept",
-    response_model=PlanItemResponse,
-    operation_id="accept_plan_suggestion",
-    responses=NO_SUGGESTION,
-)
-def accept_suggestion(
-    suggestion_id: uuid.UUID, body: PlanSuggestionAccept, user: CurrentUser, db: Db
-) -> PlanItemResponse:
-    row = plan.get_suggestion(db, user, suggestion_id)
-    if row is None:
-        raise ApiError(404, ErrorCode.PLAN_SUGGESTION_NOT_FOUND)
-    start = None if body.start is None else minutes_of(body.start)
-    return _shown(db, user, plan.accept_suggestion(db, user, row, body.day, start))
-
-
-@router.post(
-    "/suggestions/{suggestion_id}/reject",
-    status_code=204,
-    operation_id="reject_plan_suggestion",
-    responses=NO_SUGGESTION,
-)
-def reject_suggestion(suggestion_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
-    """Not now: this offer does not come again."""
-    row = plan.get_suggestion(db, user, suggestion_id)
-    if row is None:
-        raise ApiError(404, ErrorCode.PLAN_SUGGESTION_NOT_FOUND)
-    row.status = SuggestionStatus.REJECTED
     db.commit()
     return Response(status_code=204)
 

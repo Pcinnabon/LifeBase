@@ -1,13 +1,8 @@
 """What the plan and the other sections say to each other.
 
-A section publishes a record (`publish`), takes it back (`withdraw`), says that it is done
-(`finish`) or offers one (`suggest`). The plan answers through the section's `SectionLink`:
-the item was done, skipped or moved, and the section decides what that means for its own
-record. Neither side touches the other's tables.
-
-A section names its record with `ref`, unique in the section for the member: publishing the
-same name again updates the item. Functions do not commit; every query filters by the
-member.
+A section publishes a record (`publish`) or says that it is done (`finish`). The plan answers
+through the section's `SectionLink`: the item was done, skipped or moved, and the section
+decides what that means for its own record. Neither side touches the other's tables.
 """
 
 import uuid
@@ -31,9 +26,7 @@ from app.models.planner import (
     PlanPlace,
     PlanSource,
     PlanStatus,
-    PlanSuggestion,
     PlanWindow,
-    SuggestionStatus,
 )
 from app.services.planner.clock import local
 
@@ -104,6 +97,15 @@ class SectionLink:
         return False
 
 
+class NotOwnerError(Exception):
+    """The person an item was handed to may only mark it."""
+
+
+# Items made by a chain of the member are named so. They stand under a section, which has no
+# record of them.
+CHAIN = "chain:"
+
+
 def find(session: Session, user: User, section: PlanSource, ref: str) -> PlanItem | None:
     return session.scalars(
         select(PlanItem).where(
@@ -151,14 +153,6 @@ def publish(session: Session, user: User, section: PlanSource, ref: str, entry: 
     return item
 
 
-def withdraw(session: Session, user: User, section: PlanSource, ref: str) -> None:
-    """The record is gone from its section. What was done stays in the plan's past."""
-    item = find(session, user, section, ref)
-    if item is not None and item.status is not PlanStatus.DONE:
-        session.delete(item)
-        session.flush()
-
-
 def finish(
     session: Session, user: User, section: PlanSource, ref: str, at: datetime | None = None
 ) -> None:
@@ -168,38 +162,3 @@ def finish(
         item.status = PlanStatus.DONE
         item.done_at = at or utc_now()
         session.flush()
-
-
-def suggest(
-    session: Session,
-    user: User,
-    section: PlanSource,
-    ref: str,
-    entry: Entry,
-    expires_at: datetime | None = None,
-) -> PlanSuggestion:
-    """Offer a record without putting it into the plan. The member's answer stands: the
-    same offer does not come twice."""
-    row = session.scalars(
-        select(PlanSuggestion).where(
-            PlanSuggestion.user_id == user.id,
-            PlanSuggestion.source_section == section,
-            PlanSuggestion.source_ref == ref,
-        )
-    ).one_or_none()
-    if row is None:
-        row = PlanSuggestion(user_id=user.id, source_section=section, source_ref=ref)
-        session.add(row)
-    elif row.status is not SuggestionStatus.WAITING:
-        return row
-    row.kind = entry.kind
-    row.title = entry.title[:PLAN_TITLE_MAX_LENGTH]
-    row.note = entry.note[:PLAN_NOTE_MAX_LENGTH]
-    row.start_at = entry.start_at
-    row.day = local(user, entry.start_at)[0] if entry.start_at else entry.day
-    row.duration_min = entry.duration_min
-    row.place = entry.place
-    row.link = entry.link
-    row.expires_at = expires_at
-    session.flush()
-    return row

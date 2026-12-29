@@ -63,6 +63,7 @@ export function SomedayPage() {
         </Block>
       )}
       {shown ? <ItemSheet item={shown} onClose={() => setOpen(null)} /> : null}
+      {actions.dialog}
     </PlanPage>
   )
 }

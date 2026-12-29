@@ -3,8 +3,8 @@ import type { PlanItemResponse } from '@/api/generated'
 import { lengthText } from './clock'
 import { useDayName } from './useDayName'
 
-/** What stands under the name of an item: its section, how long it takes, what it waits
- * for and until when. */
+/** What stands under the name of an item: its section, how long it takes, how much of its
+ * checklist is ticked, what it waits for and until when. */
 export function useItemDetail() {
   const { t } = useTranslation('planner')
   const dayName = useDayName()
@@ -21,13 +21,24 @@ export function useItemDetail() {
       length && item.kind !== 'reminder'
         ? lengthText(t, item.duration_min)
         : null,
+      item.checklist_total > 0
+        ? t('card.checklist', {
+            done: item.checklist_done,
+            total: item.checklist_total,
+          })
+        : null,
       item.waits_for > 0 && item.status === 'planned'
         ? t('card.waits', { title: firstOpen(item)?.title ?? '' })
         : null,
-      item.due_time
+      // A step is due by an hour of its parent's day.
+      item.due_time && item.due_before_min !== null
         ? t('card.until', { time: item.due_time })
         : item.due_day
-          ? t('card.due', { day: dayName(item.due_day) })
+          ? t('card.due', {
+              day: [dayName(item.due_day), item.due_time]
+                .filter(Boolean)
+                .join(', '),
+            })
           : null,
     ]
       .filter(Boolean)

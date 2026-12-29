@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, event
 from sqlalchemy.orm import Session
 
 from app.models import Errand, PlanItem, Section
@@ -152,6 +153,67 @@ def test_the_last_day_and_the_day_of_the_plan(me: Person) -> None:
     assert (written["day"], written["due_day"]) == (str(TODAY), str(due))
 
 
+def test_the_hour_of_the_last_day(me: Person) -> None:
+    due = TODAY + timedelta(days=5)
+    made = me.errand(date=str(due), time="18:00", deadline=True)
+    item = me.someday()["Call"]
+    assert (item["start"], item["due_day"], item["due_time"]) == (None, str(due), "18:00")
+
+    # A day of the plan does not touch it, and neither does another last day.
+    me.item(item, "PATCH", body={"day": str(TOMORROW), "start": "10:00"})
+    assert me.plan("Call", TOMORROW)["due_time"] == "18:00"
+    me.item(item, "PATCH", body={"due_day": str(due + timedelta(days=1))})
+    errand = me.shown(made["id"])
+    assert (errand["date"], errand["time"]) == (str(due + timedelta(days=1)), "18:00")
+    # Without a last day there is no hour of it either.
+    me.item(item, "PATCH", body={"due_day": None})
+    assert me.plan("Call", TOMORROW)["due_time"] is None
+
+
+def test_the_checklist_of_an_errand(me: Person, friend: Person) -> None:
+    made = me.errand(date=str(TODAY), steps=["Tickets", "Passport"])
+    me.errand("Plain", date=str(TODAY))
+
+    def ticked(person: Person, title: str = "Call") -> tuple[int, int]:
+        item = person.plan(title)
+        return item["checklist_done"], item["checklist_total"]
+
+    assert (ticked(me), ticked(me, "Plain")) == ((0, 2), (0, 0))
+    first = me.shown(made["id"])["steps"][0]["id"]
+    me.call("PUT", f"personal/errands/{made['id']}/steps/{first}", {"done": True})
+    assert ticked(me) == (1, 2)
+    # Whoever does the errand sees the list too.
+    me.item(me.plan("Call"), "PATCH", body={"assignee_id": str(friend.user.user.id)})
+    assert ticked(friend) == (1, 2)
+
+
+def test_steps_move_in_the_section_too(me: Person) -> None:
+    dinner = me.write("Dinner", day=str(TODAY), start="19:00")
+    step = me.write("Buy cream", parent_id=dinner["id"])
+    me.item(dinner, "PATCH", body={"day": str(TOMORROW), "start": "19:00"})
+    # Read again, so that the section has its say.
+    assert me.plan("Buy cream") is None
+    assert me.plan("Buy cream", TOMORROW)["id"] == step["id"]
+    assert me.shown(errand_of(step))["date"] == str(TOMORROW)
+
+
+def test_many_errands_come_in_at_once(me: Person) -> None:
+    for index in range(30):
+        me.errand(f"Errand {index}", date=str(TODAY))
+    asked: list[str] = []
+
+    def note(_c: Any, _cursor: Any, statement: str, *_rest: Any) -> None:
+        asked.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", note)
+    try:
+        plan = me.call("GET", "plan/day")
+    finally:
+        event.remove(Engine, "before_cursor_execute", note)
+    assert plan["total"] == 30
+    assert len([one for one in asked if one.startswith("INSERT INTO plan_items")]) == 1
+
+
 def test_the_next_one_of_a_series(me: Person) -> None:
     made = me.errand("Flowers", date=str(TODAY), repeat={"unit": "day"})
     item = me.plan("Flowers")
@@ -218,6 +280,44 @@ def test_taken_back_leaves_the_friends_plan(me: Person, friend: Person) -> None:
     assert me.plan("Call")["handover"] is None
 
 
+def test_an_item_asked_for_by_itself_is_as_its_errand(me: Person, friend: Person) -> None:
+    made = me.errand(date=str(TODAY), person_id=str(friend.user.user.id))
+    item = friend.plan("Call")
+    address = f"/api/v1/plan/items/{item['id']}"
+
+    def ask(person: Person, method: str = "GET", what: str = "") -> tuple[int, str]:
+        answer = person.client.request(method, address + what, headers=person.user.headers)
+        body = answer.json()
+        return answer.status_code, body["error"]["code"] if "error" in body else body["title"]
+
+    # Nobody opens the plan in between: taken back, given again, deleted.
+    me.call("PATCH", f"personal/errands/{made['id']}", {"person_id": None, "title": "Secret"})
+    assert ask(friend) == ask(friend, "POST", "/done") == (404, "plan_item_not_found")
+    assert ask(me) == (200, "Secret")
+    me.item(item, "PATCH", body={"assignee_id": str(friend.user.user.id)})
+    assert me.shown(made["id"])["person"]["id"] == str(friend.user.user.id)
+    me.call("DELETE", f"personal/errands/{made['id']}")
+    for person in (me, friend):
+        assert ask(person) == ask(person, "POST", "/done") == (404, "plan_item_not_found")
+
+
+def test_what_a_former_friend_did_is_not_shown_to_them(me: Person, friend: Person) -> None:
+    dinner = me.write("Dinner", day=str(TODAY), start="19:00")
+    body = {"parent_id": dinner["id"], "assignee_id": str(friend.user.user.id)}
+    step = me.write("Buy cream", due_before_min=60, **body)
+    assert friend.item(step, "POST", "/done")["item"]["status"] == "done"
+    # Done, it does not tell where dinner moves.
+    me.item(dinner, "PATCH", body={"start": "20:00"})
+    assert friend.item(step)["due_time"] is None
+    assert me.item(step)["due_time"] == "19:00"
+
+    me.call("DELETE", f"friends/{friend.user.user.id}")
+    assert me.plan("Buy cream")["assignee"] is None
+    assert friend.plan("Buy cream") is None
+    address = f"/api/v1/plan/items/{step['id']}"
+    assert friend.client.get(address, headers=friend.user.headers).status_code == 404
+
+
 def test_steps_are_errands_too(me: Person, friend: Person) -> None:
     dinner = me.write("Dinner", day=str(TODAY), start="19:00")
     body = {"parent_id": dinner["id"], "assignee_id": str(friend.user.user.id)}
@@ -257,22 +357,29 @@ def test_a_leaving_member_gives_everything_back(me: Person, friend: Person) -> N
     assert (back["id"], back["assignee"], back["handover"]) == (item["id"], None, None)
 
 
+def test_the_owner_leaves_and_comes_back(me: Person, friend: Person) -> None:
+    """What they gave stays with the friend until the account is gone, as in Errands."""
+    me.write(day=str(TODAY), assignee_id=str(friend.user.user.id))
+    me.call("POST", "auth/me/deletion", {"confirm_email": me.user.user.email})
+    assert friend.plan("Call")["handover"] == "given"
+
+
 def test_two_pages_that_ask_at_once(me: Person, monkeypatch: pytest.MonkeyPatch) -> None:
     """The other one has brought the same errand in between."""
     # The first visit is over: nothing else is written while the plan is read.
     me.call("GET", "plan/day")
     made = me.errand(date=str(TODAY))
-    show, calls = ERRANDS.show, []
+    bring, calls = ERRANDS._bring, []
 
-    def first_here(session: Session, errand: Errand, item: PlanItem | None) -> PlanItem:
+    def first_here(session: Session, errand: Errand, item: PlanItem | None, ticks: Any) -> PlanItem:
         calls.append(item)
         if len(calls) == 1:
             with Session(session.get_bind()) as other:
-                show(other, other.get_one(Errand, errand.id), None)
+                bring(other, other.get_one(Errand, errand.id), None, ticks)
                 other.commit()
-        return show(session, errand, item)
+        return bring(session, errand, item, ticks)
 
-    monkeypatch.setattr(ERRANDS, "show", first_here)
+    monkeypatch.setattr(ERRANDS, "_bring", first_here)
     assert me.plan("Call")["source_ref"] == f"errand:{made['id']}"
     assert (calls[0] is None, len(calls)) == (True, 2)
 

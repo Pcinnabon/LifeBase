@@ -1,6 +1,6 @@
 """the plan of the day
 
-Items of the day, offers of the sections, chains and hours.
+Items of the day, chains and hours.
 
 Revision ID: e814a31b53ed
 Revises: 01aef5aa3cde
@@ -169,6 +169,7 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("due_day", sa.Date(), nullable=True),
+        sa.Column("due_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("due_before_min", sa.Integer(), nullable=True),
         sa.Column("fixed_day", sa.Boolean(), nullable=False),
         sa.Column(
@@ -193,6 +194,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.Column("done_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("checklist_done", sa.Integer(), nullable=False),
+        sa.Column("checklist_total", sa.Integer(), nullable=False),
         sa.Column("parent_id", sa.Uuid(), nullable=True),
         sa.Column("assignee_id", sa.Uuid(), nullable=True),
         sa.Column(
@@ -276,99 +279,10 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("user_id", name=op.f("pk_plan_settings")),
     )
-    op.create_table(
-        "plan_suggestions",
-        sa.Column("user_id", sa.Uuid(), nullable=False),
-        sa.Column(
-            "source_section",
-            sa.Enum(
-                "workouts",
-                "watchlist",
-                "health",
-                "expenses",
-                "storage",
-                "personal",
-                name="plan_suggestion_source",
-                native_enum=False,
-                create_constraint=True,
-            ),
-            nullable=False,
-        ),
-        sa.Column("source_ref", sa.String(length=200), nullable=False),
-        sa.Column(
-            "kind",
-            sa.Enum(
-                "task",
-                "event",
-                "routine",
-                "work",
-                "reminder",
-                name="plan_suggestion_kind",
-                native_enum=False,
-                create_constraint=True,
-            ),
-            nullable=False,
-        ),
-        sa.Column("title", sa.String(length=200), nullable=False),
-        sa.Column("note", sa.String(length=2000), nullable=False),
-        sa.Column("day", sa.Date(), nullable=True),
-        sa.Column("start_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("duration_min", sa.Integer(), nullable=False),
-        sa.Column(
-            "place",
-            sa.Enum(
-                "any",
-                "home",
-                "city",
-                name="plan_suggestion_place",
-                native_enum=False,
-                create_constraint=True,
-            ),
-            nullable=False,
-        ),
-        sa.Column("link", sa.String(length=300), nullable=True),
-        sa.Column(
-            "status",
-            sa.Enum(
-                "waiting",
-                "accepted",
-                "rejected",
-                name="plan_suggestion_status",
-                native_enum=False,
-                create_constraint=True,
-            ),
-            nullable=False,
-        ),
-        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("id", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(
-            ["user_id"],
-            ["users.id"],
-            name=op.f("fk_plan_suggestions_user_id_users"),
-            ondelete="CASCADE",
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_plan_suggestions")),
-        sa.UniqueConstraint(
-            "user_id",
-            "source_section",
-            "source_ref",
-            name=op.f("uq_plan_suggestions_user_id_source_section_source_ref"),
-        ),
-    )
-    with op.batch_alter_table("plan_suggestions", schema=None) as batch_op:
-        batch_op.create_index(
-            "ix_plan_suggestions_user_id_status", ["user_id", "status"], unique=False
-        )
 
 
 def downgrade() -> None:
     """The plans are deleted; the records of the other sections stay."""
-    with op.batch_alter_table("plan_suggestions", schema=None) as batch_op:
-        batch_op.drop_index("ix_plan_suggestions_user_id_status")
-
-    op.drop_table("plan_suggestions")
     op.drop_table("plan_settings")
     with op.batch_alter_table("plan_items", schema=None) as batch_op:
         batch_op.drop_index("ix_plan_items_user_id_start_at")

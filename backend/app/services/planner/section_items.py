@@ -58,6 +58,12 @@ def planned_items(
     }
 
 
+def _clear(session: Session, user: User, section: PlanSource, prefixes: tuple[str, ...]) -> None:
+    for prefix in prefixes:
+        for item in planned_items(session, user, section, prefix).values():
+            session.delete(item)
+
+
 class StorageLink(SectionLink):
     """The dishes of the menu, one trip to the shop while something is to buy, and orders
     that wait to be picked up."""
@@ -67,6 +73,8 @@ class StorageLink(SectionLink):
     def sync(self, session: Session, user: User, first: date, last: date) -> None:
         household = household_of(session, user)
         if household is None:
+            # The member has left it.
+            _clear(session, user, PlanSource.STORAGE, self.prefixes)
             return
         today = user_today(user)
         self._meals(session, user, household, max(first, today), last)
@@ -280,7 +288,5 @@ def sync_section_items(session: Session, user: User, first: date, last: date) ->
         if section in user.enabled_sections:
             link.sync(session, user, first, last)
             continue
-        for prefix in link.prefixes:
-            for item in planned_items(session, user, source, prefix).values():
-                session.delete(item)
+        _clear(session, user, source, link.prefixes)
     session.flush()

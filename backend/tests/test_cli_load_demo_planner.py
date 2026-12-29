@@ -29,7 +29,7 @@ def test_fills_the_plan_once(
     dinner = next(item for item in plan["timed"] if item["steps"])
     assert dinner["steps"][0]["assignee"]["username"] == "sasha_demo"
     assert dinner["waits_for"] == 1
-    assert len(plan["handed"]) == len(plan["suggestions"]) == 1
+    assert len(plan["handed"]) == 1
     assert plan["done"] == 1
 
 

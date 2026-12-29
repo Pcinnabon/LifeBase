@@ -32,6 +32,7 @@ for (const url of [
   "/design/logo.svg",
   "/web/public/favicon.svg",
   "/web/src/styles/tokens.css",
+  "/web/src/planner/planner.css",
 ])
   expose(url);
 for (const family of ["unbounded", "golos-text"]) {

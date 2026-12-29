@@ -14,7 +14,6 @@ import type {
   PlanPersonBrief,
   PlanPostpone,
   PlanStep,
-  PlanSuggestionResponse,
   PlanTitleAdd,
 } from '@/api/generated'
 import { clockText, minutesOf } from '@/planner/clock'
@@ -38,7 +37,6 @@ export interface FakePlan {
   now: () => string
   hours: PlanHours
   items: PlanItemResponse[]
-  suggestions: PlanSuggestionResponse[]
   chains: PlanChainResponse[]
   /** Friends of the member. */
   people: PlanPersonBrief[]
@@ -99,27 +97,11 @@ export function demoItem(
     assignee: null,
     handover: null,
     handover_note: '',
+    checklist_done: 0,
+    checklist_total: 0,
     parent_id: null,
     steps: [],
     waits_for: 0,
-    ...changes,
-  }
-}
-
-export function demoSuggestion(
-  title: string,
-  changes: Partial<PlanSuggestionResponse> = {},
-): PlanSuggestionResponse {
-  return {
-    id: newId('a400'),
-    source_section: 'storage',
-    kind: 'event',
-    title,
-    note: '',
-    day: null,
-    start: null,
-    duration_min: 45,
-    place: 'city',
     ...changes,
   }
 }
@@ -130,7 +112,6 @@ export function demoPlan(changes: Partial<FakePlan> = {}): FakePlan {
     now: () => PLAN_NOW,
     hours: PLAN_HOURS,
     items: [],
-    suggestions: [],
     chains: [],
     people: [],
     titles: {},
@@ -169,14 +150,15 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
         handover_note: step.handover_note,
       }))
     const parent = plan.items.find(({ id }) => id === item.parent_id)
+    const isDue = parent?.start && item.due_before_min !== null
     return {
       ...item,
       steps,
       waits_for: steps.filter(({ status }) => status === 'planned').length,
-      due_time:
-        parent?.start && item.due_before_min !== null
-          ? clockText(minutesOf(parent.start) - item.due_before_min)
-          : item.due_time,
+      due_day: isDue ? parent.day : item.due_day,
+      due_time: isDue
+        ? clockText(minutesOf(parent.start!) - item.due_before_min!)
+        : item.due_time,
     }
   }
   const isHanded = (item: PlanItemResponse) =>
@@ -320,7 +302,6 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
             )
             .map(shown)
         : [],
-      suggestions: day >= plan.today ? plan.suggestions : [],
       handed: plan.items
         .filter((item) => item.day === day && isHanded(item))
         .map(shown),
@@ -510,29 +491,6 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
         editable: false,
       })
       return json(201, add(item))
-    }
-    if (what === 'suggestions') {
-      const index = plan.suggestions.findIndex((one) => one.id === id)
-      if (index < 0) return error(404, 'plan_suggestion_not_found')
-      const [offer] = plan.suggestions.splice(index, 1)
-      if (action === 'reject') return new Response(null, { status: 204 })
-      const { title, note, kind, day, start } = offer
-      return json(
-        200,
-        add(
-          demoItem(title, {
-            source_section: offer.source_section,
-            note,
-            kind,
-            day,
-            start,
-            duration_min: offer.duration_min,
-            place: offer.place,
-            created_by: 'section',
-            editable: false,
-          }),
-        ),
-      )
     }
     if (what === 'hours') {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends PlanHours

@@ -380,7 +380,10 @@ try {
                     (!outline &&
                       css.getPropertyValue("--leaf") !==
                         css.getPropertyValue(
-                          role === "primary" ? "--art-primary" : "--" + role,
+                          // The plan of the day is LifeBase itself, not a section.
+                          ["primary", "brand"].includes(role)
+                            ? "--art-primary"
+                            : "--" + role,
                         ))
                   )
                     return "Wrong colour for " + key + " in " + role;

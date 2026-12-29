@@ -12,6 +12,7 @@ const paths = {
   wallet: "M20 7V4H5a2 2 0 0 0 0 4h16v12H5a2 2 0 0 1-2-2V6M21 12h-4v4h4",
   fridge: "M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM5 10h14M15 7v6",
   tasks: "M3 5h6v6H3zM3 17l2 2 4-4M13 6h8M13 12h8M13 18h8",
+  calendar: "M3 5h18v16H3zM3 10h18M8 2v5M16 2v5",
   pulse: "M2 12h5l3-9 4 18 3-9h5",
   heart: "M12 21L3 12C-2 5 7 0 12 6c5-6 14-1 9 6z",
   monitor: "M2 4h20v13H2zM12 17v4m-5 0h10",

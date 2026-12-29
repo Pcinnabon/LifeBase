@@ -21,7 +21,7 @@ from app.models.planner import (
     PlanStatus,
 )
 from app.services.planner.clock import local
-from app.services.planner.contract import Entry, find, publish
+from app.services.planner.contract import CHAIN, Entry, find, publish
 from app.services.planner.errands import ERRANDS, ref_of
 
 TEXTS = Path(__file__).resolve().parents[2] / "planner_texts"
@@ -103,7 +103,7 @@ def get_chain(session: Session, user: User, chain_id: uuid.UUID) -> PlanChain | 
 def _ref(chain: PlanChain, item: PlanItem) -> str:
     if chain.section is PlanSource.PERSONAL:
         return ref_of(_errand_id(chain, item))
-    return f"chain:{chain.id}:{item.id}"
+    return f"{CHAIN}{chain.id}:{item.id}"
 
 
 def _errand_id(chain: PlanChain, item: PlanItem) -> uuid.UUID:

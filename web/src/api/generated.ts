@@ -1283,7 +1283,6 @@ export const ErrorCode = {
   plan_step_of_step: 'plan_step_of_step',
   plan_no_free_time: 'plan_no_free_time',
   plan_past_day: 'plan_past_day',
-  plan_suggestion_not_found: 'plan_suggestion_not_found',
   plan_chain_limit_reached: 'plan_chain_limit_reached',
 } as const
 
@@ -3075,7 +3074,7 @@ export interface PlanItemResponse {
   importance: PlanImportance
   place: PlanPlace
   due_day: string | null
-  /** For a step that is due before its parent starts: until what hour. */
+  /** Until what hour of `due_day`, when there is one. */
   due_time: string | null
   due_before_min: number | null
   /** The section plans the days itself: only the hour can be changed. */
@@ -3094,6 +3093,9 @@ export interface PlanItemResponse {
   assignee: PlanPersonBrief | null
   handover: PlanHandover | null
   handover_note: string
+  checklist_done: number
+  /** The checklist of an errand, ticked in its section; 0 without one. */
+  checklist_total: number
   /** Null also when the parent is not yours. */
   parent_id: string | null
   steps: PlanStep[]
@@ -3185,21 +3187,6 @@ export interface PlanGap {
   fits_start: string | null
 }
 
-/**
- * Something a section offers to put into the plan.
- */
-export interface PlanSuggestionResponse {
-  id: string
-  source_section: PlanSource
-  kind: PlanKind
-  title: string
-  note: string
-  day: string | null
-  start: string | null
-  duration_min: number
-  place: PlanPlace
-}
-
 export interface PlanDayResponse {
   day: string
   today: string
@@ -3215,7 +3202,6 @@ export interface PlanDayResponse {
   gaps: PlanGap[]
   /** Today only: what should be over and is not marked, the latest first. */
   questions: PlanItemResponse[]
-  suggestions: PlanSuggestionResponse[]
   /** Yours, but another person does it. */
   handed: PlanItemResponse[]
   done: number
@@ -3366,12 +3352,6 @@ export interface PlanStage {
   /** Its sets decide whether the workout counts. */
   required?: boolean
   exercises: PlanExercise[]
-}
-
-export interface PlanSuggestionAccept {
-  /** Another day than the one offered. */
-  day?: string | null
-  start?: string | null
 }
 
 /**
@@ -38534,203 +38514,6 @@ export const useAnswerPlanItem = <
   TContext
 > => {
   return useMutation(getAnswerPlanItemMutationOptions(options), queryClient)
-}
-
-export const getAcceptPlanSuggestionUrl = (suggestionId: string) => {
-  return `/api/v1/plan/suggestions/${suggestionId}/accept`
-}
-
-/**
- * @summary Accept Suggestion
- */
-export const acceptPlanSuggestion = async (
-  suggestionId: string,
-  planSuggestionAccept: PlanSuggestionAccept,
-  options?: Parameters<typeof http>[1],
-): Promise<PlanItemResponse> => {
-  return http<PlanItemResponse>(getAcceptPlanSuggestionUrl(suggestionId), {
-    ...options,
-    method: 'POST',
-    headers: getHeaders(
-      { 'Content-Type': 'application/json' },
-      options?.headers,
-    ),
-    body: JSON.stringify(planSuggestionAccept),
-  })
-}
-
-export const getAcceptPlanSuggestionMutationKey = () =>
-  ['acceptPlanSuggestion'] as const
-
-export const getAcceptPlanSuggestionMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof acceptPlanSuggestion>>,
-    TError,
-    AcceptPlanSuggestionMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof acceptPlanSuggestion>>,
-  TError,
-  AcceptPlanSuggestionMutationVariables,
-  TContext
-> => {
-  const mutationKey = getAcceptPlanSuggestionMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof acceptPlanSuggestion>>,
-    AcceptPlanSuggestionMutationVariables
-  > = (props) => {
-    const { suggestionId, data } = props ?? {}
-
-    return acceptPlanSuggestion(suggestionId, data, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type AcceptPlanSuggestionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof acceptPlanSuggestion>>
->
-export type AcceptPlanSuggestionMutationBody = PlanSuggestionAccept
-export type AcceptPlanSuggestionMutationError = ErrorType<ErrorResponse>
-export type AcceptPlanSuggestionMutationVariables = {
-  suggestionId: string
-  data: PlanSuggestionAccept
-}
-
-/** @summary Accept Suggestion */
-export const useAcceptPlanSuggestion = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof acceptPlanSuggestion>>,
-      TError,
-      AcceptPlanSuggestionMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof acceptPlanSuggestion>>,
-  TError,
-  AcceptPlanSuggestionMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getAcceptPlanSuggestionMutationOptions(options),
-    queryClient,
-  )
-}
-
-export const getRejectPlanSuggestionUrl = (suggestionId: string) => {
-  return `/api/v1/plan/suggestions/${suggestionId}/reject`
-}
-
-/**
- * Not now: this offer does not come again.
- * @summary Reject Suggestion
- */
-export const rejectPlanSuggestion = async (
-  suggestionId: string,
-  options?: Parameters<typeof http>[1],
-): Promise<void> => {
-  return http<void>(getRejectPlanSuggestionUrl(suggestionId), {
-    ...options,
-    method: 'POST',
-  })
-}
-
-export const getRejectPlanSuggestionMutationKey = () =>
-  ['rejectPlanSuggestion'] as const
-
-export const getRejectPlanSuggestionMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof rejectPlanSuggestion>>,
-    TError,
-    RejectPlanSuggestionMutationVariables,
-    TContext
-  >
-  request?: SecondParameter<typeof http>
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof rejectPlanSuggestion>>,
-  TError,
-  RejectPlanSuggestionMutationVariables,
-  TContext
-> => {
-  const mutationKey = getRejectPlanSuggestionMutationKey()
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      'mutationKey' in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined }
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof rejectPlanSuggestion>>,
-    RejectPlanSuggestionMutationVariables
-  > = (props) => {
-    const { suggestionId } = props ?? {}
-
-    return rejectPlanSuggestion(suggestionId, requestOptions)
-  }
-
-  return { mutationFn, ...mutationOptions }
-}
-
-export type RejectPlanSuggestionMutationResult = NonNullable<
-  Awaited<ReturnType<typeof rejectPlanSuggestion>>
->
-
-export type RejectPlanSuggestionMutationError = ErrorType<ErrorResponse>
-export type RejectPlanSuggestionMutationVariables = { suggestionId: string }
-
-/**
- * Not now: this offer does not come again.
- * @summary Reject Suggestion
- */
-export const useRejectPlanSuggestion = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof rejectPlanSuggestion>>,
-      TError,
-      RejectPlanSuggestionMutationVariables,
-      TContext
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof rejectPlanSuggestion>>,
-  TError,
-  RejectPlanSuggestionMutationVariables,
-  TContext
-> => {
-  return useMutation(
-    getRejectPlanSuggestionMutationOptions(options),
-    queryClient,
-  )
 }
 
 export const getGetPlanHoursUrl = () => {

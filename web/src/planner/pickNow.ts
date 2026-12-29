@@ -80,8 +80,8 @@ export function pickNow(
 
   const loose = open.filter((item) => item.start === null)
   const ready = loose.filter(({ waits_for }) => waits_for === 0)
-  const due = ({ due_day, due_time }: PlanItemResponse) =>
-    due_time !== null || (due_day !== null && due_day <= today) ? 0 : 1
+  const due = ({ due_day }: PlanItemResponse) =>
+    due_day !== null && due_day <= today ? 0 : 1
   const important = first(
     [...ready, ...timed.filter((item) => endOf(item) <= now)].filter(
       ({ importance }) => importance === 'high',

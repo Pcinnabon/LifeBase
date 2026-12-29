@@ -632,6 +632,34 @@ describe('the plan of the day', () => {
     expect(screen.queryByText('Dinner')).toBeNull()
   })
 
+  it('says that nothing else is waiting under the only task', async () => {
+    openAt(
+      '20:10',
+      [at('Plants', {}), at('Exercises', { status: 'done' })],
+      onlyWorkouts,
+      fakeWorkouts([]),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing else is waiting' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Plants' })).toBeInTheDocument()
+  })
+
+  it('does not say it while the plan has more to do', async () => {
+    openAt(
+      '20:10',
+      [at('Plants', {}), at('Statement', {})],
+      onlyWorkouts,
+      fakeWorkouts([]),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Plants' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Nothing else is waiting' }),
+    ).toBeNull()
+  })
+
   it('does not show a reminder twice', async () => {
     const weight = ofSection('health', `health.weight:${PLAN_TODAY}`)
     const reminders = fakeReminders([demoReminder(), watching])

@@ -135,6 +135,11 @@ are `H1.personal`.
 
 ### Planner
 
-`planner-variants.html` stands apart from the boards: four variants of the main screen of
-the plan of the day, on a phone and on a computer. The first is built as a test version:
-a page of its own in the lime of LifeBase, opened from Today, not a section.
+`planner-variants.html`: the four variants of the main screen the author chose from, kept as
+they were shown. The first one is the plan of the day.
+
+The boards are on the journey canvas under `PLAN.*` in `frames/planner.js`, their parts in
+`frames/ds-planner.js`, their notes in `9.30.html`. The plan is a page of its own in the lime
+of LifeBase, opened from Today, not a section. The items, the hours, the month and the week
+take their look from the website's own `web/src/planner/planner.css`, so a board and the site
+cannot drift apart. What the plan gives to Today is `H1.plan`, `H1.planSoon` and `H1.rest`.

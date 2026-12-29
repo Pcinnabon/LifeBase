@@ -46,11 +46,6 @@ export function SettingsPage() {
           <Hours initial={hours.data} />
           <Chains />
           <People />
-          <Block title={t('google.title')}>
-            <p className="text-sm/5 text-muted-foreground">
-              {t('google.text')}
-            </p>
-          </Block>
         </>
       ) : hours.isError ? (
         <LoadFailed error={hours.error} onRetry={() => void hours.refetch()} />

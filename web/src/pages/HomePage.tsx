@@ -174,6 +174,7 @@ function useRetry() {
 }
 
 function TodayTasks() {
+  const { t } = useTranslation('today')
   const { enabled_sections: enabled } = useCurrentUser()
   const inOrder = useInOrder()
   const workouts = enabled.includes('workouts')
@@ -355,9 +356,22 @@ function TodayTasks() {
       </Today>
     )
   }
+  // Everything but the main task is done: the page says so instead of standing empty.
+  const alone =
+    rows.length === 0 && others.length === 0 && !wanted && !loading && !failed
+  const rest = plan.items.some(
+    (item) =>
+      item.status === 'planned' &&
+      item.kind !== 'work' &&
+      item !== pick?.item &&
+      !(workout && item.source_ref?.startsWith(`${workout.program_id}:`)),
+  )
   return (
     <Today hero={hero}>
       {rows.length > 0 ? <Block rows>{rows}</Block> : null}
+      {alone && !missing && !rest ? (
+        <Summary art={<DoneArt />} title={t('rest')} text={t('restText')} />
+      ) : null}
       {wanted ? <HomeFriends /> : null}
       <HomeReminders reminders={others} today={open.today} />
       {loading ? <Skeleton shape="cards" count={1} /> : null}

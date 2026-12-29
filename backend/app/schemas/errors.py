@@ -264,7 +264,6 @@ class ErrorCode(StrEnum):
     # The day is over and cannot be arranged.
     PLAN_PAST_DAY = "plan_past_day"
     # The offer was answered or has expired.
-    PLAN_SUGGESTION_NOT_FOUND = "plan_suggestion_not_found"
     PLAN_CHAIN_LIMIT_REACHED = "plan_chain_limit_reached"
 
 

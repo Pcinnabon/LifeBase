@@ -85,6 +85,7 @@ export function PlanHero({
         </Button>
       </HomeHero>
       {open ? <ItemSheet item={item} onClose={() => setOpen(false)} /> : null}
+      {actions.dialog}
     </Tone>
   )
 }

@@ -92,7 +92,7 @@ function Free({
       {gap.fits_id && onPlace ? (
         <Button
           variant="link"
-          className="h-auto min-h-8 min-w-0 p-0 text-left text-sm whitespace-normal"
+          className="h-auto min-h-8 shrink p-0 text-left text-sm wrap-anywhere whitespace-normal"
           onClick={() => onPlace(gap)}
         >
           {t('timeline.fits', { title: gap.fits_title })}

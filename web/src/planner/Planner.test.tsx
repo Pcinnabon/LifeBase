@@ -8,7 +8,6 @@ import {
   demoItem,
   demoPlan,
   demoPlanPerson,
-  demoSuggestion,
   fakePlans,
   PLAN_TODAY,
   type FakePlan,
@@ -191,6 +190,61 @@ describe('the day', () => {
     )
   })
 
+  it('leaves out what is not needed any more, and says what went wrong', async () => {
+    const { state, events } = open({
+      items: [
+        demoItem('Fetch the parcel', { day: PLAN_TODAY, start: '12:00' }),
+      ],
+    })
+
+    await events.click(await card('Not needed'))
+    expect(await screen.findByText('Not this time')).toBeInTheDocument()
+    expect(byTitle(state, 'Fetch the parcel')?.status).toBe('skipped')
+    await events.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() =>
+      expect(byTitle(state, 'Fetch the parcel')?.status).toBe('planned'),
+    )
+
+    // Deleted on another device meanwhile.
+    await screen.findByRole('heading', { name: /^Is it done/ })
+    state.items.length = 0
+    await events.click(await card('Tomorrow'))
+    expect(
+      await screen.findByText(/^There is no such item in the plan/),
+    ).toBeInTheDocument()
+  })
+
+  it('that did not load can be asked for again', async () => {
+    let broken = true
+    const state = demoPlan({ items: [demoItem('Tires', { day: PLAN_TODAY })] })
+    fakeApi(
+      member,
+      combine(
+        ({ path }) =>
+          broken && path.startsWith('/api/v1/plan/')
+            ? new Response(null, { status: 500 })
+            : undefined,
+        fakePlans(state),
+      ),
+    )
+    const events = userEvent.setup()
+    const { router } = renderRoute('/plan')
+
+    const retry = await card('Try again')
+    broken = false
+    await events.click(retry)
+    expect(await card(/^Tires/)).toBeInTheDocument()
+
+    broken = true
+    await router.navigate('/plan/someday')
+    const again = await card('Try again')
+    broken = false
+    await events.click(again)
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing waits here' }),
+    ).toBeInTheDocument()
+  })
+
   it('leads to the section that marks an item done itself', async () => {
     open({
       items: [
@@ -230,37 +284,6 @@ describe('the day', () => {
     )
   })
 
-  it('takes or refuses what a section offers', async () => {
-    const { state, events } = open({
-      suggestions: [
-        demoSuggestion('A trip to the market', {
-          day: SATURDAY,
-          start: '15:00',
-          note: 'Milk runs out',
-        }),
-        demoSuggestion('Check the dates'),
-      ],
-    })
-
-    const [offer] = await screen.findAllByRole('button', {
-      name: 'Add to the plan',
-    })
-    expect(
-      screen.getByText('Home and kitchen · tomorrow · 15:00 · 45 min'),
-    ).toBeInTheDocument()
-    await events.click(offer)
-    await waitFor(() =>
-      expect(screen.queryByText('Milk runs out')).not.toBeInTheDocument(),
-    )
-    expect(byTitle(state, 'A trip to the market')?.start).toBe('15:00')
-
-    await events.click(screen.getByRole('button', { name: 'No, thanks' }))
-    await waitFor(() =>
-      expect(screen.queryByText('Check the dates')).not.toBeInTheDocument(),
-    )
-    expect(state.items).toHaveLength(1)
-  })
-
   it('arranges the day only when the draft is accepted', async () => {
     const { state, events } = open({
       items: [
@@ -274,7 +297,7 @@ describe('the day', () => {
     const sheet = within(await screen.findByRole('dialog'))
     expect(await sheet.findByText('Did not fit: Endless')).toBeInTheDocument()
     expect(byTitle(state, 'Plants')?.start).toBeNull()
-    await events.click(sheet.getByText('19:45 · Statement'))
+    await events.click(sheet.getByRole('button', { name: /^Statement/ }))
     await events.click(sheet.getByRole('button', { name: 'Accept' }))
 
     await waitFor(() => expect(byTitle(state, 'Plants')?.start).toBe('19:15'))
@@ -282,6 +305,52 @@ describe('the day', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
+  })
+
+  it('asks before it closes an errand with an unfinished checklist', async () => {
+    const { state, events } = open({
+      items: [
+        demoItem('Pack', {
+          day: PLAN_TODAY,
+          checklist_done: 2,
+          checklist_total: 5,
+        }),
+      ],
+    })
+
+    expect(await card(/^Pack.*30 min · 2 of 5 steps$/)).toBeInTheDocument()
+    await events.click(await card('Done: Pack'))
+    const question = within(await screen.findByRole('alertdialog'))
+    expect(
+      question.getByText('3 steps of the checklist are left.'),
+    ).toBeInTheDocument()
+    await events.click(question.getByRole('button', { name: 'Cancel' }))
+    expect(byTitle(state, 'Pack')?.status).toBe('planned')
+
+    // The same from its sheet.
+    await events.click(await card(/^Pack/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await events.click(sheet.getByRole('button', { name: 'Done' }))
+    await events.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Done anyway',
+      }),
+    )
+    await waitFor(() => expect(byTitle(state, 'Pack')?.status).toBe('done'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('names the hour of the last day', async () => {
+    open({
+      items: [
+        demoItem('Form', {
+          day: PLAN_TODAY,
+          due_day: SATURDAY,
+          due_time: '18:00',
+        }),
+      ],
+    })
+    expect(await card(/^Form.*due tomorrow, 18:00$/)).toBeInTheDocument()
   })
 
   it('goes to another day of the week and back', async () => {
@@ -294,7 +363,9 @@ describe('the day', () => {
     )
     expect(router.state.location.search).toBe(`?day=${SATURDAY}`)
     expect(await card(/^Tires/)).toBeInTheDocument()
-    await events.click(screen.getAllByRole('link', { name: 'To today' })[0])
+    await events.click(
+      screen.getAllByRole('link', { name: 'Back to today' })[0],
+    )
     expect(await screen.findByText('Now 13:10')).toBeInTheDocument()
   })
 })
@@ -464,6 +535,29 @@ describe('adding and changing', () => {
     })
   })
 
+  it('says where a free item fits best', async () => {
+    const { state, events } = open({}, '/plan/add')
+
+    await events.type(await screen.findByLabelText('What to do'), 'Parcel')
+    await events.type(screen.getByLabelText('Note'), 'Take the passport')
+    await events.click(screen.getByRole('button', { name: 'Evening' }))
+    await events.click(screen.getByRole('button', { name: 'Important' }))
+    await events.click(screen.getByRole('button', { name: 'In the city' }))
+    await events.type(screen.getByLabelText('Not later than'), SATURDAY)
+    await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
+
+    await waitFor(() =>
+      expect(byTitle(state, 'Parcel')).toMatchObject({
+        note: 'Take the passport',
+        window: 'evening',
+        importance: 'high',
+        place: 'city',
+        day: null,
+        due_day: SATURDAY,
+      }),
+    )
+  })
+
   it('needs a day for an hour', async () => {
     const { calls, events } = open({}, '/plan/add')
 
@@ -504,6 +598,34 @@ describe('adding and changing', () => {
     )
   })
 
+  it('puts a movie of another watchlist on any day and hour', async () => {
+    const lists = [demoWatchlist('Weekend'), demoWatchlist('Family')]
+    const film = demoTitle(lists[1].id, 'Hills')
+    const { state, events } = open(
+      { titles: { [film.id]: 'Hills' } },
+      '/plan/add?what=film',
+      fakeWatchlists(lists, { titles: [film] }),
+    )
+
+    await events.click(await card('A movie'))
+    await events.click(await screen.findByRole('button', { name: 'Family' }))
+    await events.click(await screen.findByText('Hills'))
+    const day = screen.getByLabelText('Day')
+    await events.clear(day)
+    await events.type(day, SATURDAY)
+    const hour = screen.getByLabelText('Hour')
+    await events.clear(hour)
+    await events.type(hour, '19:30')
+    await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
+
+    await waitFor(() =>
+      expect(byTitle(state, 'Hills')).toMatchObject({
+        day: SATURDAY,
+        start: '19:30',
+      }),
+    )
+  })
+
   it('changes only the time of an item of another section', async () => {
     const workout = demoItem('Strength', {
       source_section: 'workouts',
@@ -538,7 +660,8 @@ describe('adding and changing', () => {
 
 describe('the calendar', () => {
   const items = [
-    demoItem('Tires', { day: SATURDAY, start: '12:00' }),
+    demoItem('Tires', { day: SATURDAY, start: '12:00', duration_min: 60 }),
+    demoItem('Lunch', { day: SATURDAY, start: '12:30' }),
     demoItem('Night train', { day: SATURDAY, start: '02:00' }),
     demoItem('Plants', { day: SATURDAY }),
   ]
@@ -547,7 +670,7 @@ describe('the calendar', () => {
     const { events, router } = open({ items }, '/plan/calendar')
 
     await events.click(
-      await screen.findByRole('link', { name: 'December 26, 3 items' }),
+      await screen.findByRole('link', { name: 'December 26, 4 items' }),
     )
     expect(await card(/^Tires/)).toBeInTheDocument()
     await events.click(screen.getByRole('link', { name: 'The next month' }))
@@ -582,6 +705,15 @@ describe('the calendar', () => {
       top: '0px',
     })
     expect(lane.queryByRole('button', { name: /Plants/ })).toBeNull()
+    // Two at the same hour share it.
+    expect(lane.getByRole('button', { name: /Tires/ })).toHaveStyle({
+      left: '0%',
+      width: '50%',
+    })
+    expect(lane.getByRole('button', { name: /Lunch/ })).toHaveStyle({
+      left: '50%',
+      width: '50%',
+    })
     await events.click(lane.getByRole('button', { name: /Tires/ }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
@@ -591,6 +723,13 @@ describe('some day', () => {
   it('lists what has no day', async () => {
     const { events } = open({ items: [demoItem('Wardrobe')] }, '/plan/someday')
 
+    await events.click(await card(/^Wardrobe/))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(sheet.getByText('Wardrobe')).toBeInTheDocument()
+    await events.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
     await events.click(await card('Done: Wardrobe'))
     expect(
       await screen.findByRole('heading', { name: 'Nothing waits here' }),

@@ -17,11 +17,9 @@ from app.models.planner import (
     PlanItem,
     PlanSource,
     PlanStatus,
-    PlanSuggestion,
-    SuggestionStatus,
 )
 from app.services.planner.clock import local, moment
-from app.services.planner.contract import Entry, publish
+from app.services.planner.contract import NotOwnerError
 from app.services.planner.errands import ERRANDS
 from app.services.planner.people import check_friend
 from app.services.planner.preferences import start_chains, undo_chains
@@ -46,10 +44,6 @@ class DoneInSectionError(Exception):
     """This item is marked done in its section."""
 
 
-class NotOwnerError(Exception):
-    """The person an item was handed to may only mark it."""
-
-
 class StepOfStepError(Exception):
     """A step cannot have steps of its own."""
 
@@ -66,13 +60,18 @@ def done_by(user: User) -> ColumnElement[bool]:
 
 
 def get_item(session: Session, user: User, item_id: uuid.UUID) -> PlanItem | None:
-    return session.scalars(
-        select(PlanItem).where(
-            PlanItem.id == item_id,
-            PlanItem.status != PlanStatus.REMOVED,
-            or_(PlanItem.user_id == user.id, done_by(user)),
-        )
-    ).one_or_none()
+    reached = select(PlanItem).where(
+        PlanItem.id == item_id,
+        PlanItem.status != PlanStatus.REMOVED,
+        or_(PlanItem.user_id == user.id, done_by(user)),
+    )
+    item = session.scalars(reached).one_or_none()
+    if item is None or item.source_section is not PlanSource.PERSONAL:
+        return item
+    if not ERRANDS.refresh(session, item):
+        return None
+    # In its section the errand may have been taken back since the plan was read.
+    return session.scalars(reached).one_or_none()
 
 
 def _check_owner(user: User, item: PlanItem) -> None:
@@ -139,6 +138,7 @@ def place_item(
     for step in item.steps:
         if step.status is PlanStatus.PLANNED and step.start_at is None and step.day == item.day:
             step.day = day
+            link_of(step).on_move(session, user, step)
     item.day = day
     item.start_at = start_at
     item.placed = True
@@ -231,74 +231,18 @@ def list_someday(
     return list(rows), total
 
 
-# ---- Suggestions ----
-
-
-def list_suggestions(session: Session, user: User, limit: int = 20) -> list[PlanSuggestion]:
-    return list(
-        session.scalars(
-            select(PlanSuggestion)
-            .where(
-                PlanSuggestion.user_id == user.id,
-                PlanSuggestion.status == SuggestionStatus.WAITING,
-                or_(PlanSuggestion.expires_at.is_(None), PlanSuggestion.expires_at > utc_now()),
-            )
-            .order_by(PlanSuggestion.created_at, PlanSuggestion.id)
-            .limit(limit)
-        ).all()
-    )
-
-
-def get_suggestion(session: Session, user: User, suggestion_id: uuid.UUID) -> PlanSuggestion | None:
-    return session.scalars(
-        select(PlanSuggestion).where(
-            PlanSuggestion.id == suggestion_id,
-            PlanSuggestion.user_id == user.id,
-            PlanSuggestion.status == SuggestionStatus.WAITING,
-        )
-    ).one_or_none()
-
-
-def accept_suggestion(
-    session: Session,
-    user: User,
-    suggestion: PlanSuggestion,
-    day: date | None = None,
-    start: int | None = None,
-) -> PlanItem:
-    """Put it into the plan, at its own time or at the one the member chose."""
-    suggestion.status = SuggestionStatus.ACCEPTED
-    start_at = suggestion.start_at
-    if day is not None:
-        start_at = None if start is None else moment(user, day, start)
-    item = publish(
-        session,
-        user,
-        suggestion.source_section,
-        suggestion.source_ref,
-        Entry(
-            title=suggestion.title,
-            note=suggestion.note,
-            kind=suggestion.kind,
-            day=day or suggestion.day,
-            start_at=start_at,
-            duration_min=suggestion.duration_min,
-            place=suggestion.place,
-            link=suggestion.link,
-        ),
-    )
-    item.placed = True
-    session.flush()
-    return item
-
-
 def due_of(item: PlanItem, viewer: User) -> tuple[date | None, int | None]:
-    """Until when: the day, and the minute of it for a step due before its parent starts."""
-    parent = item.parent
+    """Until when: the day, and the minute of it when there is one: an errand "by Friday,
+    18:00", or a step due before its parent starts. Once it is done, a friend does not hear
+    where the parent moves."""
+    ended = item.user_id != viewer.id and item.status is not PlanStatus.PLANNED
+    parent = None if ended else item.parent
     if item.due_before_min is not None and parent is not None:
         if parent.start_at is None:
             return parent.day, None
         day, minute = local(viewer, parent.start_at)
         minute -= item.due_before_min
         return (day, max(minute, 0))
+    if item.due_at is not None:
+        return local(viewer, item.due_at)
     return item.due_day, None

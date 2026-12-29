@@ -1,0 +1,239 @@
+/* The plan of the day on the boards. The items, the hours, the month and the week are drawn
+   by planner.css of the website; here is only what its base styles would give there. */
+.brand,
+.jr-layout.brand {
+  --tone: var(--primary);
+  --ink: var(--on-primary);
+  --tint: var(--primary-container);
+  --deep: var(--on-primary-container);
+  --on-tone: var(--on-primary);
+}
+.plan-grid > header {
+  display: grid;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 8px;
+  justify-content: stretch;
+  align-items: start;
+  border: 0;
+  background: none;
+}
+.plan-card,
+.plan-line,
+.plan-grid,
+.plan-month,
+.plan-week {
+  --card: var(--surface-container);
+  --focus: var(--on-primary-container);
+}
+:is(.plan-card, .plan-free, .plan-grid) button,
+button.plan-card {
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.plan-card.plan-card {
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border-left: 4px solid var(--on-fill);
+  border-radius: var(--shape-element);
+  background: var(--fill);
+  color: var(--on-fill);
+  font: 400 16px/24px "Golos Text";
+}
+.plan-card > button:first-child {
+  display: block;
+  padding: 10px 4px 10px 12px;
+}
+.plan-card button.plan-tick {
+  display: grid;
+  width: 52px;
+  padding: 0;
+}
+.plan-text {
+  align-self: center;
+}
+.plan-tick svg {
+  width: 22px;
+  height: 22px;
+}
+.plan-tick > span svg {
+  width: 16px;
+  height: 16px;
+}
+.plan-line {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-free button {
+  padding: 2px 0;
+  color: var(--on-primary-container);
+  font: 600 14px/20px "Golos Text";
+  overflow-wrap: anywhere;
+}
+.plan-grid button.plan-chip {
+  padding: 3px 6px;
+  border-left: 3px solid var(--on-fill);
+  border-radius: 3px;
+  background: var(--fill);
+  color: var(--on-fill);
+  font: 600 13px/16px "Golos Text";
+}
+.plan-lane > button.plan-chip {
+  border-right: 1px solid var(--card);
+}
+.plan-week a,
+.plan-month a,
+.plan-grid a {
+  cursor: pointer;
+}
+.plan-week small,
+.plan-month small {
+  font-family: "Golos Text";
+}
+.pl-week,
+.pl-meter {
+  display: grid;
+  gap: 14px;
+}
+.pl-meter {
+  gap: 8px;
+}
+.pl-meter p {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: 400 14px/20px "Golos Text";
+}
+.pl-meter > i {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-variant);
+}
+.pl-meter b {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.pl-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pl-head h2,
+.pl-title {
+  flex: 1;
+  margin: 0;
+  font: 700 16px/24px Unbounded;
+  letter-spacing: -0.03em;
+}
+.app-block:has(> .pl-question) {
+  background: var(--primary-container);
+}
+.pl-question.pl-question {
+  display: grid;
+  gap: 14px;
+  background: none;
+  color: var(--on-primary-container);
+}
+.pl-question h2 {
+  margin: 0;
+  font: 700 16px/24px Unbounded;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.pl-question p {
+  margin: 0;
+  color: inherit;
+  font: 400 14px/20px "Golos Text";
+}
+.pl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pl-buttons > button {
+  flex: 1;
+  width: auto;
+  min-width: 40%;
+  margin: 0;
+  white-space: nowrap;
+}
+.pl-buttons > button.soft {
+  background: var(--surface-container);
+}
+.pl-list,
+.pl-part {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pl-part {
+  gap: 14px;
+}
+/* What can be done with an item: plain rows under each other. */
+.pl-acts {
+  display: grid;
+}
+.pl-acts > .er-row {
+  min-height: 56px;
+  font-weight: 500;
+}
+.pl-acts > .er-row + .er-row {
+  border-top: 1px solid var(--outline-variant);
+}
+.pl-acts > .er-row.danger {
+  color: var(--error);
+}
+.pl-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.pl-group > p {
+  margin: 0 0 6px;
+  color: var(--on-surface-variant);
+  font: 400 14px/20px "Golos Text";
+}
+.app-fab.hidden {
+  display: none;
+}
+.pl-calendar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.pl-calendar .pl-head {
+  flex: 1 1 240px;
+}
+.pl-calendar h2 {
+  text-align: center;
+}
+@media (min-width: 960px) {
+  .pl-columns.pl-columns {
+    grid-template-columns: 1.5fr 1fr;
+  }
+}
+.pl-acts > .pl-open {
+  display: grid;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--outline-variant);
+}
+.pl-acts > .pl-open + .er-row {
+  border-top: 1px solid var(--outline-variant);
+}
+.pl-acts .rm-switch {
+  --tone: var(--primary);
+}

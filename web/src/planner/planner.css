@@ -43,11 +43,16 @@
 .plan-card[data-over] b {
   text-decoration: line-through;
 }
-.plan-card > button:first-child {
+.plan-card > button:first-child,
+.plan-text {
   flex: 1;
   min-width: 0;
   padding: 10px 4px 10px 12px;
   text-align: left;
+}
+/* In the draft a tap on the whole of it takes it out of the day. */
+.plan-card[aria-pressed='false'] {
+  opacity: 0.62;
 }
 .plan-card b {
   display: block;
@@ -74,11 +79,13 @@
   border: 2px solid currentColor;
   border-radius: 50%;
 }
+.plan-card[aria-pressed='true'] .plan-tick > span,
 .plan-tick[aria-pressed='true'] > span {
   background: var(--on-fill);
   color: var(--fill);
   border-color: var(--on-fill);
 }
+.plan-card:focus-visible,
 .plan-card button:focus-visible,
 .plan-card a:focus-visible {
   outline: 2px solid var(--focus);
@@ -294,6 +301,7 @@
   font-weight: 600;
   line-height: 16px;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .plan-chip[data-over] {
   opacity: 0.62;
@@ -301,5 +309,6 @@
 }
 .plan-lane > .plan-chip {
   position: absolute;
-  inset-inline: 0;
+  /* The air between two at the same hour. */
+  border-right: 1px solid var(--card);
 }

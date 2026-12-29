@@ -12,7 +12,7 @@ import json
 import sys
 import uuid
 from collections.abc import Callable, Sequence
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -25,14 +25,12 @@ from app.models.planner import (
     PlanImportance,
     PlanKind,
     PlanPlace,
-    PlanSource,
     PlanWindow,
 )
 from app.models.user import normalize_email
 from app.services.friends import befriend
 from app.services.local_dates import user_today
-from app.services.planner.clock import minutes_of, moment
-from app.services.planner.contract import Entry, suggest
+from app.services.planner.clock import minutes_of
 from app.services.planner.errands import ERRANDS
 from app.services.planner.preferences import get_settings_of
 from app.services.users import get_user_by_email
@@ -42,19 +40,6 @@ SEED_FILE = REPO_ROOT / "seed" / "planner" / "demo.json"
 
 class DemoDataError(Exception):
     """A reason the command refuses to run, shown without a traceback."""
-
-
-def _offer(user: User, today: date, spec: dict[str, Any]) -> Entry:
-    day = today + timedelta(days=spec["day"])
-    return Entry(
-        title=spec["title"],
-        note=spec["note"],
-        kind=PlanKind(spec["kind"]),
-        day=day,
-        start_at=moment(user, day, minutes_of(spec["start"])),
-        duration_min=spec["minutes"],
-        place=PlanPlace(spec["place"]),
-    )
 
 
 def _errand(
@@ -121,14 +106,6 @@ def fill(session: Session, user: User, data: dict[str, Any]) -> int:
         parent = by_name.get(spec.get("step_of", ""))
         item = _errand(session, user, spec, ids[index], parent, person)
         by_name[spec.get("name", str(index))] = item
-    for index, spec in enumerate(data["suggestions"]):
-        suggest(
-            session,
-            user,
-            PlanSource(spec["section"]),
-            f"demo:{index}",
-            _offer(user, user_today(user), spec),
-        )
     session.flush()
     return len(data["items"])
 

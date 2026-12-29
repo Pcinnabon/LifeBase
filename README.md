@@ -56,7 +56,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - A checklist, three levels of importance, templates, and a list of errands told to an AI assistant of your choice in your own words.
 - An errand can be given to a friend, who takes it or says no.
 
-**The plan of the day** (personal data, a test version)
+**The plan of the day** (personal data)
 - A screen of its own, one tap from Today, where the plan leads with what goes on or matters most now: the day by the hour with the items of every section: a workout, a movie, a trip to the shop, errands, work, and the free time between them with what fits into it.
 - A draft of the day arranged by itself, at any hour; nothing moves until it is accepted. What was not marked is asked about.
 - A calendar by month and week, items without a day, steps, "after this do that", and handing an item to a friend.

@@ -155,6 +155,13 @@ def test_a_section_turned_off_takes_its_items(me: Member) -> None:
     assert me.day() == {}
 
 
+def test_whoever_leaves_the_household_takes_nothing_along(me: Member) -> None:
+    me.dish("Omelette", "Eggs")
+    assert len(me.day()) == 2
+    me.call("DELETE", "storage/household/me")
+    assert (me.day(), me.someday()) == ({}, {})
+
+
 def test_nobody_sees_the_home_of_others(
     me: Member, user_b: SignedInUser, db_session: Session
 ) -> None:

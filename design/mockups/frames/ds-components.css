@@ -659,7 +659,7 @@ dialog .ds-choice {
   color: inherit;
 }
 /* The colour spreads from the point of the tap to the farthest corner. */
-@property --fill {
+@property --held {
   syntax: "<percentage>";
   inherits: false;
   initial-value: 100%;
@@ -668,8 +668,8 @@ dialog .ds-choice {
   .filling.filling {
     background: radial-gradient(
       circle farthest-corner at var(--at, 50%) 50%,
-      var(--tone, var(--primary)) var(--fill),
-      transparent calc(var(--fill) + 1%)
+      var(--tone, var(--primary)) var(--held),
+      transparent calc(var(--held) + 1%)
     );
     animation: option-fill var(--motion-duration-sheet) var(--motion-ease-out)
       backwards;
@@ -677,7 +677,7 @@ dialog .ds-choice {
 }
 @keyframes option-fill {
   from {
-    --fill: 0%;
+    --held: 0%;
     color: var(--deep, var(--on-primary-container));
   }
 }

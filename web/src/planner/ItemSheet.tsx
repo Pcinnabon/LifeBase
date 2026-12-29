@@ -66,196 +66,201 @@ export function ItemSheet({
   const when = [item.day ? dayName(item.day) : t('days.someday'), item.start]
   const busy = actions.pending
   return (
-    <Dialog open onOpenChange={(shown) => (shown ? null : onClose())}>
-      <DialogContent sheet>
-        <DialogTitle>{item.title}</DialogTitle>
-        <DialogDescription>
-          {sentence(when.filter(Boolean).join(', '), i18n.language)}
-          <br />
-          {detail}
-          {item.note ? (
-            <>
-              <br />
-              {item.note}
-            </>
-          ) : null}
-          {item.handover === 'declined' && item.handover_note ? (
-            <>
-              <br />
-              {t('sheet.reason', { note: item.handover_note })}
-            </>
-          ) : null}
-        </DialogDescription>
-        {item.steps.length > 0 ? (
-          <div className="divide-y divide-(--outline-variant)">
-            {item.steps.map((step) => (
-              <Row
-                key={step.id}
-                plain
-                icon={step.status === 'done' ? Check : Plus}
-                title={step.title}
-                detail={[
-                  step.assignee?.display_name,
-                  step.handover === 'declined'
-                    ? t('steps.declined')
-                    : t(`steps.${step.status === 'done' ? 'done' : 'open'}`),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              />
-            ))}
-          </div>
-        ) : null}
-        {!online ? (
-          <p className="text-sm text-muted-foreground">{t('offline')}</p>
-        ) : declining ? (
-          <Decline
-            onSend={(note) => actions.answer(item, false, note)}
-            onCancel={() => setDeclining(false)}
-          />
-        ) : adding ? (
-          <StepForm parent={item} onDone={() => setAdding(false)} />
-        ) : (
-          <>
+    <>
+      <Dialog open onOpenChange={(shown) => (shown ? null : onClose())}>
+        <DialogContent sheet>
+          <DialogTitle>{item.title}</DialogTitle>
+          <DialogDescription>
+            {sentence(when.filter(Boolean).join(', '), i18n.language)}
+            <br />
+            {detail}
+            {item.note ? (
+              <>
+                <br />
+                {item.note}
+              </>
+            ) : null}
+            {item.handover === 'declined' && item.handover_note ? (
+              <>
+                <br />
+                {t('sheet.reason', { note: item.handover_note })}
+              </>
+            ) : null}
+          </DialogDescription>
+          {item.steps.length > 0 ? (
             <div className="divide-y divide-(--outline-variant)">
-              {item.link ? (
-                <RowLink
+              {item.steps.map((step) => (
+                <Row
+                  key={step.id}
                   plain
-                  icon={ArrowRight}
-                  end={null}
-                  to={item.link}
-                  title={t('sheet.open', {
-                    section: t(`sources.${item.source_section}`),
-                  })}
+                  icon={step.status === 'done' ? Check : Plus}
+                  title={step.title}
+                  detail={[
+                    step.assignee?.display_name,
+                    step.handover === 'declined'
+                      ? t('steps.declined')
+                      : t(`steps.${step.status === 'done' ? 'done' : 'open'}`),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 />
-              ) : null}
-              {open && item.mine ? (
-                <>
-                  <RowButton
-                    plain
-                    icon={CalendarClock}
-                    end={null}
-                    title={t('sheet.later')}
+              ))}
+            </div>
+          ) : null}
+          {!online ? (
+            <p className="text-sm text-muted-foreground">{t('offline')}</p>
+          ) : declining ? (
+            <Decline
+              onSend={(note) => actions.answer(item, false, note)}
+              onCancel={() => setDeclining(false)}
+            />
+          ) : adding ? (
+            <StepForm parent={item} onDone={() => setAdding(false)} />
+          ) : (
+            <>
+              <div className="grid gap-2 empty:hidden">
+                {!item.mine && item.handover === 'given' && open ? (
+                  <Button
                     disabled={busy}
-                    onClick={() => actions.postpone(item, 'later')}
-                  />
-                  {item.fixed_day ? null : (
-                    <>
-                      <RowButton
-                        plain
-                        icon={Sunrise}
-                        end={null}
-                        title={t('sheet.tomorrow')}
-                        disabled={busy}
-                        onClick={() => actions.postpone(item, 'tomorrow')}
-                      />
-                      {item.day && item.kind !== 'routine' ? (
-                        <RowButton
-                          plain
-                          icon={Inbox}
-                          end={null}
-                          title={t('sheet.someday')}
-                          disabled={busy}
-                          onClick={() => actions.postpone(item, 'someday')}
-                        />
-                      ) : null}
-                    </>
-                  )}
+                    onClick={() => actions.answer(item, true)}
+                  >
+                    {t('sheet.take')}
+                  </Button>
+                ) : null}
+                {item.completion === 'section' || away ? null : open ? (
+                  <Button
+                    variant={
+                      !item.mine && item.handover === 'given'
+                        ? 'secondary'
+                        : 'default'
+                    }
+                    disabled={busy}
+                    onClick={() => actions.finish(item)}
+                  >
+                    <Check aria-hidden="true" />
+                    {t('sheet.done')}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => actions.reopen(item)}
+                  >
+                    <Undo2 aria-hidden="true" />
+                    {t('sheet.reopen')}
+                  </Button>
+                )}
+              </div>
+              <div className="divide-y divide-(--outline-variant)">
+                {item.link ? (
                   <RowLink
                     plain
-                    icon={Pencil}
+                    icon={ArrowRight}
                     end={null}
-                    title={t(item.editable ? 'sheet.edit' : 'sheet.time')}
-                    to={editAddress(item.id)}
-                    state={openedFrom(location)}
+                    to={item.link}
+                    title={t('sheet.open', {
+                      section: t(`sources.${item.source_section}`),
+                    })}
                   />
-                  {item.parent_id === null ? (
+                ) : null}
+                {open && item.mine ? (
+                  <>
                     <RowButton
                       plain
-                      icon={Plus}
+                      icon={CalendarClock}
                       end={null}
-                      title={t('sheet.step')}
-                      onClick={() => setAdding(true)}
-                    />
-                  ) : null}
-                  <Hand item={item} onDone={onClose} />
-                  {away ? null : (
-                    <RowButton
-                      plain
-                      icon={SkipForward}
-                      end={null}
-                      title={t('sheet.skip')}
+                      title={t('sheet.later')}
                       disabled={busy}
-                      onClick={() => actions.skip(item)}
+                      onClick={() => actions.postpone(item, 'later')}
                     />
-                  )}
-                </>
-              ) : null}
-              {open && !item.mine ? (
-                <RowButton
-                  plain
-                  icon={CalendarX}
-                  end={null}
-                  title={t('sheet.decline')}
-                  onClick={() => setDeclining(true)}
-                />
-              ) : null}
-              {item.mine ? (
-                <RowButton
-                  plain
-                  icon={Trash2}
-                  end={null}
-                  className="text-destructive"
-                  title={t(
-                    item.created_by === 'section'
-                      ? 'sheet.remove'
-                      : 'sheet.delete',
-                  )}
-                  disabled={busy}
-                  onClick={() => actions.remove(item)}
-                />
-              ) : null}
-            </div>
-            <DialogFooter>
-              {!item.mine && item.handover === 'given' && open ? (
-                <Button
-                  disabled={busy}
-                  onClick={() => actions.answer(item, true)}
-                >
-                  {t('sheet.take')}
-                </Button>
-              ) : null}
-              {item.completion === 'section' || away ? null : open ? (
-                <Button
-                  variant={
-                    !item.mine && item.handover === 'given'
-                      ? 'secondary'
-                      : 'default'
-                  }
-                  disabled={busy}
-                  onClick={() => actions.finish(item)}
-                >
-                  <Check aria-hidden="true" />
-                  {t('sheet.done')}
-                </Button>
-              ) : (
-                <Button
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => actions.reopen(item)}
-                >
-                  <Undo2 aria-hidden="true" />
-                  {t('sheet.reopen')}
-                </Button>
-              )}
-              <DialogClose asChild>
-                <Button variant="ghost">{t('sheet.close')}</Button>
-              </DialogClose>
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+                    {item.fixed_day ? null : (
+                      <>
+                        <RowButton
+                          plain
+                          icon={Sunrise}
+                          end={null}
+                          title={t('sheet.tomorrow')}
+                          disabled={busy}
+                          onClick={() => actions.postpone(item, 'tomorrow')}
+                        />
+                        {item.day && item.kind !== 'routine' ? (
+                          <RowButton
+                            plain
+                            icon={Inbox}
+                            end={null}
+                            title={t('sheet.someday')}
+                            disabled={busy}
+                            onClick={() => actions.postpone(item, 'someday')}
+                          />
+                        ) : null}
+                      </>
+                    )}
+                    <RowLink
+                      plain
+                      icon={Pencil}
+                      end={null}
+                      title={t(item.editable ? 'sheet.edit' : 'sheet.time')}
+                      to={editAddress(item.id)}
+                      state={openedFrom(location)}
+                    />
+                    {item.parent_id === null ? (
+                      <RowButton
+                        plain
+                        icon={Plus}
+                        end={null}
+                        title={t('sheet.step')}
+                        onClick={() => setAdding(true)}
+                      />
+                    ) : null}
+                    <Hand item={item} onDone={onClose} />
+                    {away ? null : (
+                      <RowButton
+                        plain
+                        icon={SkipForward}
+                        end={null}
+                        title={t('sheet.skip')}
+                        disabled={busy}
+                        onClick={() => actions.skip(item)}
+                      />
+                    )}
+                  </>
+                ) : null}
+                {open && !item.mine ? (
+                  <RowButton
+                    plain
+                    icon={CalendarX}
+                    end={null}
+                    title={t('sheet.decline')}
+                    onClick={() => setDeclining(true)}
+                  />
+                ) : null}
+                {item.mine ? (
+                  <RowButton
+                    plain
+                    icon={Trash2}
+                    end={null}
+                    className="text-destructive"
+                    title={t(
+                      item.created_by === 'section'
+                        ? 'sheet.remove'
+                        : 'sheet.delete',
+                    )}
+                    disabled={busy}
+                    onClick={() => actions.remove(item)}
+                  />
+                ) : null}
+              </div>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="ghost">{t('sheet.close')}</Button>
+                </DialogClose>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      {actions.dialog}
+    </>
   )
 }
 

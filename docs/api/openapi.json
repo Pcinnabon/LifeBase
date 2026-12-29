@@ -22566,192 +22566,6 @@
         }
       }
     },
-    "/api/v1/plan/suggestions/{suggestion_id}/accept": {
-      "post": {
-        "tags": [
-          "planner"
-        ],
-        "summary": "Accept Suggestion",
-        "operationId": "accept_plan_suggestion",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "suggestion_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Suggestion Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PlanSuggestionAccept"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanItemResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Codes: plan_suggestion_not_found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/plan/suggestions/{suggestion_id}/reject": {
-      "post": {
-        "tags": [
-          "planner"
-        ],
-        "summary": "Reject Suggestion",
-        "description": "Not now: this offer does not come again.",
-        "operationId": "reject_plan_suggestion",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "suggestion_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Suggestion Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Codes: plan_suggestion_not_found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/plan/hours": {
       "get": {
         "tags": [
@@ -26680,7 +26494,6 @@
           "plan_step_of_step",
           "plan_no_free_time",
           "plan_past_day",
-          "plan_suggestion_not_found",
           "plan_chain_limit_reached"
         ],
         "title": "ErrorCode",
@@ -32617,13 +32430,6 @@
             "title": "Questions",
             "description": "Today only: what should be over and is not marked, the latest first."
           },
-          "suggestions": {
-            "items": {
-              "$ref": "#/components/schemas/PlanSuggestionResponse"
-            },
-            "type": "array",
-            "title": "Suggestions"
-          },
           "handed": {
             "items": {
               "$ref": "#/components/schemas/PlanItemResponse"
@@ -32653,7 +32459,6 @@
           "untimed",
           "gaps",
           "questions",
-          "suggestions",
           "handed",
           "done",
           "total"
@@ -33176,7 +32981,7 @@
               }
             ],
             "title": "Due Time",
-            "description": "For a step that is due before its parent starts: until what hour."
+            "description": "Until what hour of `due_day`, when there is one."
           },
           "due_before_min": {
             "anyOf": [
@@ -33258,6 +33063,15 @@
             "type": "string",
             "title": "Handover Note"
           },
+          "checklist_done": {
+            "type": "integer",
+            "title": "Checklist Done"
+          },
+          "checklist_total": {
+            "type": "integer",
+            "title": "Checklist Total",
+            "description": "The checklist of an errand, ticked in its section; 0 without one."
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -33313,6 +33127,8 @@
           "assignee",
           "handover",
           "handover_note",
+          "checklist_done",
+          "checklist_total",
           "parent_id",
           "steps",
           "waits_for"
@@ -33750,106 +33566,6 @@
         ],
         "title": "PlanStep",
         "description": "A step of an item, in short."
-      },
-      "PlanSuggestionAccept": {
-        "properties": {
-          "day": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Day",
-            "description": "Another day than the one offered."
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "PlanSuggestionAccept"
-      },
-      "PlanSuggestionResponse": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "source_section": {
-            "$ref": "#/components/schemas/PlanSource"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/PlanKind"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "note": {
-            "type": "string",
-            "title": "Note"
-          },
-          "day": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Day"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "duration_min": {
-            "type": "integer",
-            "title": "Duration Min"
-          },
-          "place": {
-            "$ref": "#/components/schemas/PlanPlace"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "source_section",
-          "kind",
-          "title",
-          "note",
-          "day",
-          "start",
-          "duration_min",
-          "place"
-        ],
-        "title": "PlanSuggestionResponse",
-        "description": "Something a section offers to put into the plan."
       },
       "PlanTitleAdd": {
         "properties": {

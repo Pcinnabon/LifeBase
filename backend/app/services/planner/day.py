@@ -20,7 +20,6 @@ from app.models.planner import (
     PlanKind,
     PlanSettings,
     PlanStatus,
-    PlanSuggestion,
     PlanWindow,
 )
 from app.services.planner.arrange import (
@@ -37,7 +36,6 @@ from app.services.planner.items import (
     DayFixedError,
     done_by,
     list_someday,
-    list_suggestions,
     place_item,
 )
 from app.services.planner.preferences import get_settings_of
@@ -94,7 +92,6 @@ class DayPlan:
     untimed: list[PlanItem]
     gaps: list[Gap]
     questions: list[PlanItem]
-    suggestions: list[PlanSuggestion]
     handed: list[PlanItem]
 
 
@@ -228,7 +225,6 @@ def read_day(session: Session, user: User, day: date | None) -> DayPlan:
         untimed=untimed,
         gaps=_gaps(session, user, settings, day, today, minute, items),
         questions=_questions(session, user, today, now) if day == today else [],
-        suggestions=list_suggestions(session, user) if day >= today else [],
         handed=_handed(session, user, day),
     )
 
