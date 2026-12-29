@@ -1011,7 +1011,9 @@ flow(
   "STO.buy|Список длинный|STO.buy.shelves",
   "STO.buy|Ничего не вписано|STO.buy.blank",
   "STO.buy.full|Товар уже есть|STO.buy.known",
-  "STO.buy.cart|Без чека|STO.buy.finished",
+  "STO.buy.cart|Без чека|STO.buy.put STO.buy.putExact STO.buy.putReady STO.buy.finished",
+  "STO.buy.put|Записано словами|STO.buy.putWords STO.buy.putReady",
+  "STO.buy.cart|Только записи словами|STO.buy.putCrossOut STO.buy.finished",
   "STO.buy|Покупать нечего|STO.buy.empty",
 );
 flow(
@@ -1034,7 +1036,7 @@ flow(
   "STO.shop|Посмотреть фото|STO.shop.photo",
   "STO.shop.shelf|Открыть корзину|STO.shop.cart",
   "STO.shop|Нет сети|STO.shop.offline",
-  "STO.shop.done|Без чека|STO.buy.finished",
+  "STO.shop.done|Без чека|STO.buy.put",
   "STO.shop|Покупать нечего|STO.shop.empty",
   "STO.shop|Загрузка|STO.shop.loading STO.shop.error",
 );

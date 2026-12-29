@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
@@ -682,6 +682,10 @@ describe('the shopping list', () => {
       expect(router.state.location.pathname).toBe('/storage/shopping'),
     )
     await events.click(await findButton('Put away without a receipt'))
+    // Nothing goes in before the member has seen how much.
+    await screen.findByRole('dialog', { name: 'What was bought' })
+    expect(data.items.find(({ name }) => name === 'Eggs')!.amount).toBe(4)
+    await events.click(button('Put away: 1'))
     await waitFor(() =>
       expect(data.items.find(({ name }) => name === 'Eggs')!.amount).toBe(14),
     )
@@ -1142,6 +1146,7 @@ describe('the shopping mode', () => {
       await events.click(one)
     expect(await heading('Everything is in the cart')).toBeInTheDocument()
     await events.click(button('Put away without a receipt'))
+    await events.click(await findButton(/^Put away: /))
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/storage/shopping'),
     )
@@ -1189,6 +1194,157 @@ describe('the shopping mode', () => {
     act(() => onlineManager.setOnline(true))
     await waitFor(() => expect(data.marks[0]?.checked).toBe(true))
     expect(await box(/Eggs/)).toBeChecked()
+  })
+})
+
+describe('what was bought without a receipt', () => {
+  /** A cart with one thing of every kind. */
+  const bought = async () => {
+    const data = emptyStorage()
+    data.items.push(
+      fakeItem('Eggs', { unit: 'pcs', amount: 0 }),
+      fakeItem('Butter', { unit: 'g', amount: 0, pack: 200 }),
+      fakeItem('Cheese', { unit: 'g', amount: 0 }),
+      fakeItem('Tea', { unit: null, level: 'none' }),
+    )
+    const mark = { hidden: false, checked: true }
+    const planned: Record<string, number> = { Eggs: 10, Butter: 400 }
+    for (const { id, name } of data.items)
+      data.marks.push({
+        ...mark,
+        id: `row-${name}`,
+        item_id: id,
+        text: null,
+        amount: planned[name] ?? null,
+      })
+    data.marks.push({
+      ...mark,
+      id: 'row-napkins',
+      item_id: null,
+      text: 'Napkins',
+      amount: null,
+    })
+    const opened = open('/storage/shopping', data)
+    const { events } = opened
+    await events.click(await findButton('Put away without a receipt'))
+    await screen.findByRole('dialog', { name: 'What was bought' })
+    const amount = (name: string) =>
+      data.items.find((one) => one.name === name)?.amount
+    return { ...opened, data, amount }
+  }
+
+  it('takes the numbers of the list, and asks where there is none', async () => {
+    const { events, data, amount } = await bought()
+    expect(button(/^Eggs10 pcs/)).toBeInTheDocument()
+    expect(button(/^Butter.*2 of 200 g.*400 g/)).toBeInTheDocument()
+    expect(button(/^Tea.*Enough/i)).toBeInTheDocument()
+    expect(button(/^Cheese.*How much\?/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/1 thing stays in the cart until you say/),
+    ).toBeInTheDocument()
+    await events.click(button('Eggs: more'))
+    await events.click(button('Eggs: more'))
+    await events.click(button('Butter: less'))
+    await events.click(button('Put away: 3'))
+    expect(await screen.findByText('3 purchases put away')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect([amount('Eggs'), amount('Butter'), amount('Cheese')]).toEqual([
+      12, 200, 0,
+    ])
+    // Words are gone, the cheese still waits.
+    expect(data.marks).toMatchObject([{ id: 'row-Cheese', checked: true }])
+    expect(data.items.some(({ name }) => name === 'Napkins')).toBe(false)
+  })
+
+  it('takes the exact amount and the day it is good until', async () => {
+    const { events, data, amount } = await bought()
+    await events.click(button(/^Cheese.*How much/))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Cheese' }))
+    const save = sheet.getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+    await events.type(sheet.getByLabelText('Weight of one, g'), '0,3')
+    fireEvent.change(sheet.getByLabelText('Good until'), {
+      target: { value: '2026-12-30' },
+    })
+    await events.click(save)
+    expect(button(/^CheeseUntil.*300 g/)).toBeInTheDocument()
+    expect(screen.queryByText(/stays in the cart/)).not.toBeInTheDocument()
+    await events.click(button('Put away: 4'))
+    await waitFor(() => expect(amount('Cheese')).toBe(300))
+    const cheese = data.items.find(({ name }) => name === 'Cheese')!
+    expect(cheese.expires_on).toBe('2026-12-30')
+  })
+
+  it('keeps words as a thing when the member wants it', async () => {
+    const { events, data } = await bought()
+    await events.click(button(/^Napkins/))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Napkins' }))
+    expect(sheet.queryByLabelText('How many')).not.toBeInTheDocument()
+    await events.click(
+      sheet.getByRole('button', { name: /^Keep it in the storage/ }),
+    )
+    await events.click(sheet.getByRole('button', { name: 'Pieces' }))
+    const count = sheet.getByLabelText('How many')
+    await events.clear(count)
+    await events.type(count, '2')
+    await events.click(sheet.getByRole('button', { name: 'Save' }))
+    expect(button(/^NapkinsA new thing, 2 pcs/)).toBeInTheDocument()
+    await events.click(button('Put away: 4'))
+    await waitFor(() =>
+      expect(data.items.find(({ name }) => name === 'Napkins')).toMatchObject({
+        unit: 'pcs',
+        amount: 2,
+      }),
+    )
+  })
+
+  it('puts what was not bought back on the list', async () => {
+    const { events, data, amount } = await bought()
+    await events.click(button('Cheese: not bought, back to the list'))
+    await waitFor(() =>
+      expect(data.marks.find(({ id }) => id === 'row-Cheese')!.checked).toBe(
+        false,
+      ),
+    )
+    expect(
+      screen.getByRole('dialog', { name: 'What was bought' }),
+    ).toBeInTheDocument()
+    expect(button('Put away: 3')).toBeEnabled()
+    // Nothing is stored by closing the window.
+    await events.click(button('Cancel'))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(amount('Eggs')).toBe(0)
+  })
+
+  it('asks before what was typed is lost', async () => {
+    const { events, amount } = await bought()
+    await events.click(button('Eggs: more'))
+    await events.click(button('Cancel'))
+    expect(
+      await screen.findByText('The purchases are not in the storage yet.'),
+    ).toBeInTheDocument()
+    expect(amount('Eggs')).toBe(0)
+  })
+
+  it('only crosses out when there is nothing to store', async () => {
+    const data = emptyStorage()
+    data.marks.push({
+      id: 'row',
+      item_id: null,
+      text: 'Napkins',
+      amount: null,
+      hidden: false,
+      checked: true,
+    })
+    const { events } = open('/storage/shopping', data)
+    await events.click(await findButton('Put away without a receipt'))
+    await events.click(await findButton('Cross out of the list'))
+    expect(
+      await screen.findByText('Crossed out of the list'),
+    ).toBeInTheDocument()
+    expect(data.marks).toEqual([])
   })
 })
 
