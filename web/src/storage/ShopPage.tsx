@@ -18,6 +18,7 @@ import { useHoldAppUpdate } from '@/pwa/hold'
 import { useWakeLock } from '@/pwa/wakeLock'
 import { SHOPPING } from './addresses'
 import { CartActions } from './CartActions'
+import { CartSheet } from './CartSheet'
 import { FoldedBlock } from './FoldedBlock'
 import { toBuyText, useShelves, useShoppingList } from './shoppingLines'
 import { rowKey, tick } from './ticks'
@@ -29,9 +30,10 @@ import { rowKey, tick } from './ticks'
  */
 export function ShopPage() {
   const { t } = useTranslation('storage')
-  const { list, items } = useShoppingList()
+  const { list, items, today } = useShoppingList()
   const shelvesOf = useShelves(t('shopping.other'))
   const leave = useLeaveTo()
+  const [isPuttingAway, putAway] = useState(false)
   useWakeLock(true)
   useHoldAppUpdate(true)
   // The server puts what is ticked last; here every row keeps its place.
@@ -74,7 +76,7 @@ export function ShopPage() {
         </Summary>
       ) : isDone ? (
         <Summary art={<DoneArt />} title={t('shop.done')}>
-          <CartActions onFinished={() => leave(SHOPPING)} />
+          <CartActions onPutAway={() => putAway(true)} />
         </Summary>
       ) : null}
       {shelves.map(({ name, lines: rows }) => (
@@ -90,6 +92,14 @@ export function ShopPage() {
             <Line key={rowKey(line)} line={line} />
           ))}
         </FoldedBlock>
+      ) : null}
+      {isPuttingAway ? (
+        <CartSheet
+          lines={taken}
+          today={today}
+          onClose={() => putAway(false)}
+          onFinished={() => leave(SHOPPING)}
+        />
       ) : null}
     </Page>
   )

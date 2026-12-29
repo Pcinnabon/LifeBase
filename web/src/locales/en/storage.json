@@ -341,6 +341,26 @@
     "about": "About it",
     "aboutText": "It is on the list already. Fill in what you like, or just close the window."
   },
+  "cart": {
+    "title": "What was bought",
+    "text": "The amounts are those of the list. Correct them if you bought something else.",
+    "howMuch": "How much?",
+    "noAmount": "The list had no amount",
+    "notBought": "{{name}}: not bought, back to the list",
+    "words": "Written in words",
+    "crossing": "I’ll just cross it out",
+    "new": "A new thing, {{amount}}",
+    "crossOut": "Just cross it out",
+    "crossOutText": "It does not go to the storage",
+    "keep": "Keep it in the storage",
+    "keepText": "I’ll keep count of what is left",
+    "unknownLeft_one": "{{count}} thing stays in the cart until you say how much you bought.",
+    "unknownLeft_other": "{{count}} things stay in the cart until you say how much you bought.",
+    "put": "Put away: {{count}}",
+    "crossOutAll": "Cross out of the list",
+    "crossedOut": "Crossed out of the list",
+    "unsaved": "The purchases are not in the storage yet."
+  },
   "shop": {
     "title": "Shopping mode",
     "close": "Back to the list",

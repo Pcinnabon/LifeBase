@@ -1,4 +1,5 @@
 import type {
+  CartPutAway,
   HouseholdInvitePreview,
   HouseholdMemberResponse,
   MealResponse,
@@ -936,14 +937,26 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       case 'POST shopping *': {
         if (id === 'finish') {
           const cart = shopping().filter((line) => line.checked)
-          for (const line of cart) {
-            const item = itemOf(line.item_id)
+          let added = 0
+          for (const said of (sent as CartPutAway).lines) {
+            const line = cart.find((one) =>
+              said.item_id
+                ? one.item_id === said.item_id
+                : one.row_id === said.row_id,
+            )
+            if (!line) continue
+            const item = said.item
+              ? create({ ...said.item, amount: 0 })
+              : itemOf(line.item_id)
             data.marks = data.marks.filter((one) => one.id !== line.row_id)
-            if (item?.unit === null) write(item, null, 'enough', 'shopping')
-            else if (item)
-              write(item, line.amount ?? item.pack ?? 1, null, 'shopping')
+            if (!item) continue
+            added += 1
+            const { amount, expires_on: expires } = said
+            if (item.unit === null)
+              write(item, null, 'enough', 'shopping', expires)
+            else write(item, amount ?? 0, null, 'shopping', expires)
           }
-          return json(200, { added: cart.length })
+          return json(200, { added })
         }
         const {
           item_id: itemId,

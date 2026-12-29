@@ -467,6 +467,70 @@ export interface CalendarResponse {
   entries: CalendarEntry[]
 }
 
+export type StockUnit = (typeof StockUnit)[keyof typeof StockUnit]
+
+export const StockUnit = {
+  pcs: 'pcs',
+  g: 'g',
+  ml: 'ml',
+} as const
+
+/**
+ * For what nobody measures: cereals, spices, oil.
+ */
+export type StockLevel = (typeof StockLevel)[keyof typeof StockLevel]
+
+export const StockLevel = {
+  enough: 'enough',
+  low: 'low',
+  none: 'none',
+} as const
+
+export interface StockItemCreate {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  name: string
+  unit?: StockUnit | null
+  category_id?: string | null
+  /** Null: when nothing is left. Zero: the same; never, without enough. */
+  minimum?: number | null
+  enough?: number | null
+  pack?: number | null
+  shelf_days?: number | null
+  by_order?: boolean
+  order_url?: string | null
+  amount?: number | null
+  level?: StockLevel | null
+  expires_on?: string | null
+}
+
+/**
+ * What was bought: an item with how much of it, or a row in words. Words are only crossed
+ * out, unless they come with a new item to keep.
+ */
+export interface CartLine {
+  item_id?: string | null
+  row_id?: string | null
+  /** Keep the words as this. */
+  item?: StockItemCreate | null
+  /** Null for a level. */
+  amount?: number | null
+  /** The size of one package. */
+  pack?: number | null
+  /** Of what has come. */
+  expires_on?: string | null
+}
+
+export interface CartPutAway {
+  /**
+   * @minItems 1
+   * @maxItems 500
+   */
+  lines: CartLine[]
+}
+
 /**
  * A coming workout of an active program on its next scheduled day.
  */
@@ -1860,14 +1924,6 @@ export interface HouseholdResponse {
   full: boolean
 }
 
-export type StockUnit = (typeof StockUnit)[keyof typeof StockUnit]
-
-export const StockUnit = {
-  pcs: 'pcs',
-  g: 'g',
-  ml: 'ml',
-} as const
-
 export interface IngredientData {
   /**
    * @minLength 1
@@ -3108,6 +3164,7 @@ export interface ShoppingAdd {
 }
 
 export interface ShoppingFinished {
+  /** What has come into the storage, without crossed out words. */
   added: number
 }
 
@@ -3220,17 +3277,6 @@ export interface StockBarcode {
   /** How much of the item one package is. */
   pack: number
 }
-
-/**
- * For what nobody measures: cereals, spices, oil.
- */
-export type StockLevel = (typeof StockLevel)[keyof typeof StockLevel]
-
-export const StockLevel = {
-  enough: 'enough',
-  low: 'low',
-  none: 'none',
-} as const
 
 /**
  * So much is bought every so many days.
@@ -3361,26 +3407,6 @@ export const StockCheckAnswer = {
 
 export interface StockCheck {
   answer: StockCheckAnswer
-}
-
-export interface StockItemCreate {
-  /**
-   * @minLength 1
-   * @maxLength 100
-   */
-  name: string
-  unit?: StockUnit | null
-  category_id?: string | null
-  /** Null: when nothing is left. Zero: the same; never, without enough. */
-  minimum?: number | null
-  enough?: number | null
-  pack?: number | null
-  shelf_days?: number | null
-  by_order?: boolean
-  order_url?: string | null
-  amount?: number | null
-  level?: StockLevel | null
-  expires_on?: string | null
 }
 
 export interface StockLot {
@@ -26013,15 +26039,23 @@ export const getFinishShoppingUrl = () => {
 
 /**
  * Put the cart into the storage: for a purchase without a receipt. With one, the
- * receipt does it and clears the list.
+ * receipt does it and clears the list. The rows say how much was really bought, and only
+ * they are put away; a row that is not in the cart any more is passed over, so nothing comes
+ * in twice. Without a body the whole cart goes in with the amounts of the list.
  * @summary Finish My Shopping
  */
 export const finishShopping = async (
+  cartPutAwayNull?: CartPutAway | null,
   options?: Parameters<typeof http>[1],
 ): Promise<ShoppingFinished> => {
   return http<ShoppingFinished>(getFinishShoppingUrl(), {
     ...options,
     method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(cartPutAwayNull),
   })
 }
 
@@ -26034,14 +26068,14 @@ export const getFinishShoppingMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof finishShopping>>,
     TError,
-    void,
+    FinishShoppingMutationVariables,
     TContext
   >
   request?: SecondParameter<typeof http>
 }): UseMutationOptions<
   Awaited<ReturnType<typeof finishShopping>>,
   TError,
-  void,
+  FinishShoppingMutationVariables,
   TContext
 > => {
   const mutationKey = getFinishShoppingMutationKey()
@@ -26055,9 +26089,11 @@ export const getFinishShoppingMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof finishShopping>>,
-    void
-  > = () => {
-    return finishShopping(requestOptions)
+    FinishShoppingMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return finishShopping(data, requestOptions)
   }
 
   return { mutationFn, ...mutationOptions }
@@ -26066,12 +26102,15 @@ export const getFinishShoppingMutationOptions = <
 export type FinishShoppingMutationResult = NonNullable<
   Awaited<ReturnType<typeof finishShopping>>
 >
-
+export type FinishShoppingMutationBody = CartPutAway | null | undefined
 export type FinishShoppingMutationError = ErrorType<ErrorResponse>
+export type FinishShoppingMutationVariables = { data?: CartPutAway | null }
 
 /**
  * Put the cart into the storage: for a purchase without a receipt. With one, the
- * receipt does it and clears the list.
+ * receipt does it and clears the list. The rows say how much was really bought, and only
+ * they are put away; a row that is not in the cart any more is passed over, so nothing comes
+ * in twice. Without a body the whole cart goes in with the amounts of the list.
  * @summary Finish My Shopping
  */
 export const useFinishShopping = <
@@ -26082,7 +26121,7 @@ export const useFinishShopping = <
     mutation?: UseMutationOptions<
       Awaited<ReturnType<typeof finishShopping>>,
       TError,
-      void,
+      FinishShoppingMutationVariables,
       TContext
     >
     request?: SecondParameter<typeof http>
@@ -26091,7 +26130,7 @@ export const useFinishShopping = <
 ): UseMutationResult<
   Awaited<ReturnType<typeof finishShopping>>,
   TError,
-  void,
+  FinishShoppingMutationVariables,
   TContext
 > => {
   return useMutation(getFinishShoppingMutationOptions(options), queryClient)

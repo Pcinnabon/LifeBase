@@ -773,7 +773,8 @@ def test_the_cart(home: Home, buy: Buy) -> None:
     found = home.shopping()
     assert [row["checked"] for row in found.values()] == [False, True, True]
     assert home.get("overview")["to_buy"] == 1
-    assert home.call("POST", "shopping/finish") == {"added": 2}
+    # Words are crossed out: nothing of them has come into the storage.
+    assert home.call("POST", "shopping/finish") == {"added": 1}
     assert home.get(f"items/{milk['id']}")["amount"] == 900
     assert list(home.shopping()) == ["Tea"]
     # A removed row comes back when the item moves.
@@ -782,6 +783,134 @@ def test_the_cart(home: Home, buy: Buy) -> None:
     assert "Milk" not in home.shopping()
     home.change(milk, "set", amount=50)
     assert "Milk" in home.shopping()
+
+
+def _in_cart(home: Home) -> dict[str, Any]:
+    """Tick everything in the list."""
+    for row in home.shopping().values():
+        key = "item_id" if row["item_id"] else "row_id"
+        home.call("POST", "shopping/marks", json={key: row[key], "state": "checked"})
+    return home.shopping()
+
+
+def test_a_cart_nobody_was_asked_about(home: Home) -> None:
+    """An older client sends no amounts: what is weighed is never guessed."""
+    kept = {
+        name: home.item(name, unit=unit, pack=pack)
+        for name, unit, pack in (
+            ("Eggs", "pcs", None),
+            ("Cheese", "g", None),
+            ("Juice", "ml", None),
+            ("Butter", "g", 180),
+            ("Tea", None, None),
+        )
+    }
+    for item in kept.values():
+        home.call("POST", "shopping", json={"item_id": item["id"]})
+    _in_cart(home)
+    assert home.call("POST", "shopping/finish") == {"added": 3}
+    there = {name: home.get(f"items/{item['id']}") for name, item in kept.items()}
+    amounts = {name: item["amount"] for name, item in there.items()}
+    assert (amounts["Eggs"], amounts["Butter"], there["Tea"]["level"]) == (1, 180, "enough")
+    assert not amounts["Cheese"] and not amounts["Juice"]
+    # They wait in the cart until somebody says how much.
+    assert set(home.shopping()) == {"Cheese", "Juice"}
+    assert all(row["checked"] for row in home.shopping().values())
+
+
+def test_what_was_really_bought(home: Home) -> None:
+    eggs, cheese = home.item("Eggs"), home.item("Cheese", unit="g")
+    tea, milk = home.item("Tea", unit=None), home.item("Milk", unit="ml")
+    for item, amount in ((eggs, 10), (cheese, None), (tea, None), (milk, 1000)):
+        home.call("POST", "shopping", json={"item_id": item["id"], "amount": amount})
+    for text in ("Napkins", "Batteries", "Rice"):
+        home.call("POST", "shopping", json={"text": text})
+    rows = _in_cart(home)
+    until = (TODAY + timedelta(days=20)).isoformat()
+    lines = [
+        {"item_id": eggs["id"], "amount": 12},
+        {"item_id": cheese["id"], "amount": 600, "pack": 300, "expires_on": until},
+        {"item_id": tea["id"]},
+        # Only crossed out.
+        {"row_id": rows["Napkins"]["row_id"]},
+        # Kept from now on.
+        {
+            "row_id": rows["Rice"]["row_id"],
+            "item": {"name": "Rice", "unit": "g"},
+            "amount": 1600,
+            "pack": 800,
+        },
+    ]
+    body = {"lines": lines}
+    assert home.call("POST", "shopping/finish", json=body) == {"added": 4}
+    assert home.get(f"items/{eggs['id']}")["amount"] == 12
+    bought = home.get(f"items/{cheese['id']}")
+    assert (bought["amount"], bought["pack"], bought["expires_on"]) == (600, 300, until)
+    assert bought["history"][0]["reason"] == "shopping"
+    assert home.get(f"items/{tea['id']}")["level"] == "enough"
+    stored = {item["name"]: item for item in home.get("items")["items"]}
+    assert (stored["Rice"]["amount"], stored["Rice"]["pack"]) == (1600, 800)
+    assert not {"Napkins", "Batteries"} & set(stored)
+    # What was not named stays where it was.
+    assert set(home.shopping()) == {"Milk", "Batteries"}
+    # Sent once more, for example after a lost answer, nothing comes in twice.
+    assert home.call("POST", "shopping/finish", json=body) == {"added": 0}
+    assert home.get(f"items/{eggs['id']}")["amount"] == 12
+
+
+def test_a_cart_is_all_or_nothing(home: Home) -> None:
+    eggs, tea = home.item("Eggs"), home.item("Tea", unit=None)
+    for item in (eggs, tea):
+        home.call("POST", "shopping", json={"item_id": item["id"]})
+    home.call("POST", "shopping", json={"text": "Rice"})
+    row = _in_cart(home)["Rice"]["row_id"]
+    good = {"item_id": eggs["id"], "amount": 3}
+    weighed = {"row_id": row, "item": {"name": "Rice", "unit": "g"}}
+    for wrong, status, code in (
+        ({"item_id": tea["id"], "amount": 1}, 422, "storage_amount_invalid"),
+        (weighed, 422, "storage_amount_invalid"),
+        ({"row_id": row, "item": {"name": "Tea"}, "amount": 1}, 409, "storage_name_exists"),
+        ({"item_id": tea["id"], "row_id": row}, 422, "validation_error"),
+        ({"item_id": tea["id"], "item": {"name": "Tea"}}, 422, "validation_error"),
+        ({"amount": 1}, 422, "validation_error"),
+        ({"item_id": tea["id"], "amount": 0}, 422, "validation_error"),
+    ):
+        body = {"lines": [good, wrong]}
+        assert home.refused("POST", "shopping/finish", status, body) == code
+    assert home.refused("POST", "shopping/finish", 422, {"lines": []}) == "validation_error"
+    # An item is not words, whatever it is called by.
+    body = {"lines": [{"row_id": eggs["id"], "item": {"name": "New"}, "amount": 1}]}
+    assert home.call("POST", "shopping/finish", json=body) == {"added": 0}
+    assert not home.get(f"items/{eggs['id']}")["amount"]
+    assert set(home.shopping()) == {"Eggs", "Tea", "Rice"}
+
+
+def test_a_cart_of_another_household(home: Home, other: Home) -> None:
+    eggs = home.item("Eggs")
+    home.call("POST", "shopping", json={"item_id": eggs["id"], "amount": 10})
+    home.call("POST", "shopping", json={"text": "Rice"})
+    row = _in_cart(home)["Rice"]["row_id"]
+    category = home.categories()["dairy"]
+    lines = [
+        {"item_id": eggs["id"], "amount": 5},
+        {"row_id": row},
+        {"row_id": row, "item": {"name": "Rice", "category_id": category}, "amount": 1},
+    ]
+    # The answer is the same as for rows that do not exist.
+    unknown = [{"item_id": str(uuid.uuid4()), "amount": 5}, {"row_id": str(uuid.uuid4())}]
+    for sent in (lines, unknown):
+        assert other.call("POST", "shopping/finish", json={"lines": sent}) == {"added": 0}
+    assert other.get("items")["items"] == []
+    assert set(home.shopping()) == {"Eggs", "Rice"}
+    assert all(line["checked"] for line in home.shopping().values())
+    assert not home.get(f"items/{eggs['id']}")["amount"]
+    # Nor can an own row be put on somebody else's shelf.
+    other.call("POST", "shopping", json={"text": "Rice"})
+    own = _in_cart(other)["Rice"]["row_id"]
+    for shelf in (category, str(uuid.uuid4())):
+        thing = {"name": "Rice", "category_id": shelf}
+        body = {"lines": [{"row_id": own, "item": thing, "amount": 1}]}
+        assert other.refused("POST", "shopping/finish", 404, body) == "storage_category_not_found"
 
 
 def test_a_receipt_closes_the_list(home: Home, buy: Buy) -> None:

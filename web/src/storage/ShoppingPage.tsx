@@ -18,6 +18,7 @@ import { DoneArt } from '@/illustrations/DoneArt'
 import { openedFrom } from '@/layout/goBack'
 import { MENU, SHOP } from './addresses'
 import { CartActions } from './CartActions'
+import { CartSheet } from './CartSheet'
 import { useOnline } from '@/pwa/online'
 import { ItemForm } from './ItemForm'
 import { ItemSheet } from './ItemSheet'
@@ -134,6 +135,7 @@ function List({
   const shelvesOf = useShelves(t('shopping.other'))
   const open = items.filter(({ checked }) => !checked)
   const cart = items.filter(({ checked }) => checked)
+  const [isPuttingAway, putAway] = useState(false)
   return (
     <>
       {items.length > 0 ? (
@@ -159,11 +161,18 @@ function List({
         </Block>
       ))}
       {cart.length > 0 ? (
-        <Block rows title={t('shopping.cart')} actions={<CartActions />}>
+        <Block
+          rows
+          title={t('shopping.cart')}
+          actions={<CartActions onPutAway={() => putAway(true)} />}
+        >
           {cart.map((line) => (
             <Line key={rowKey(line)} line={line} today={today} />
           ))}
         </Block>
+      ) : null}
+      {isPuttingAway ? (
+        <CartSheet lines={cart} today={today} onClose={() => putAway(false)} />
       ) : null}
     </>
   )
