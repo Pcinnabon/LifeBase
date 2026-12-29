@@ -17,6 +17,7 @@ from app.models import (
     RecipeIngredient,
     ShoppingRow,
     StockItem,
+    StockUnit,
     User,
 )
 from app.services.storage import stock
@@ -194,19 +195,53 @@ def count_rows(session: Session, household: Household) -> int:
     return found or 0
 
 
-def finish(session: Session, household: Household, user: User, today: date) -> int:
-    """Put what is in the cart into the storage: for a purchase that has no receipt."""
-    done = 0
-    for line in list_shopping(session, household, today):
-        if not line.checked:
-            continue
-        if line.item is not None:
-            amount = line.amount or line.item.pack or 1
-            stock.bring(
-                session, user, line.item, amount, MovementReason.SHOPPING, pack=line.item.pack
-            )
-        if line.row_id is not None and (row := get_row(session, household, line.row_id)):
-            session.delete(row)
-        done += 1
+def cart(session: Session, household: Household, today: date) -> dict[uuid.UUID, ShoppingLine]:
+    """What is taken from the shelves, by the item, and words by their row."""
+    return {
+        key: line
+        for line in list_shopping(session, household, today)
+        if line.checked and (key := line.item.id if line.item else line.row_id)
+    }
+
+
+def put_away(
+    session: Session,
+    household: Household,
+    user: User,
+    line: ShoppingLine,
+    item: StockItem | None,
+    amount: int | None,
+    *,
+    pack: int | None = None,
+    expires_on: date | None = None,
+) -> None:
+    """Bring in what was bought and close its row; words without an item are only crossed out."""
+    if item is not None:
+        stock.bring(
+            session,
+            user,
+            item,
+            amount,
+            MovementReason.SHOPPING,
+            pack=pack,
+            expires_on=expires_on,
+        )
+    if line.row_id is not None and (row := get_row(session, household, line.row_id)):
+        session.delete(row)
     session.flush()
-    return done
+
+
+def finish(session: Session, household: Household, user: User, today: date) -> int:
+    """The whole cart as the list has it, for clients that do not ask how much was bought.
+    What is weighed stays in the cart when nobody has said how much: one gram is never true."""
+    added = 0
+    for line in cart(session, household, today).values():
+        item = line.item
+        amount = line.amount or (item.pack if item else None)
+        if item is not None and amount is None and item.unit is not None:
+            if item.unit is not StockUnit.PIECE:
+                continue
+            amount = 1
+        put_away(session, household, user, line, item, amount, pack=item.pack if item else None)
+        added += item is not None
+    return added

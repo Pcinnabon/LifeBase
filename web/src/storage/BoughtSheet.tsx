@@ -5,43 +5,45 @@ import { Field } from '@/components/Field'
 import { GuardedSheet } from '@/components/GuardedSheet'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import type { Bought } from './bought'
 import { PackageFields } from './PackageFields'
-import { toAdd, type Scanned } from './scanned'
 import { asPackages, usePackageInput } from './usePackageInput'
 
-/** Exactly how much has come and until when it is good. */
-export function ScannedSheet({
-  line,
+/** Exactly how much of a thing has come and until when it is good. */
+export function BoughtSheet({
+  name,
+  unit,
+  bought: { amount, pack, expiresOn },
   onSave,
   onClose,
 }: {
-  line: Scanned
-  onSave: (changes: Partial<Scanned>) => void
+  name: string
+  /** Null: it is watched by eye, so there is no amount. */
+  unit: StockUnit | null
+  bought: Bought
+  onSave: (bought: Bought) => void
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('storage')
-  const unit: StockUnit = line.item?.unit ?? 'pcs'
-  const come = usePackageInput(unit, asPackages(toAdd(line), line.pack))
-  const [expires, setExpires] = useState(line.expiresOn ?? '')
-  const isMeasured = !!line.item?.unit
-  const canSave = !isMeasured || !!come.amount
+  const come = usePackageInput(
+    unit ?? 'pcs',
+    amount === null ? { count: 1, size: pack } : asPackages(amount, pack),
+  )
+  const [expires, setExpires] = useState(expiresOn ?? '')
+  const canSave = !unit || !!come.amount
   const save = () => {
     if (!canSave) return
+    const isSaid = unit !== null && (come.changed || amount === null)
     onSave({
+      amount: isSaid ? come.amount : amount,
+      pack: isSaid ? (come.pack ?? pack) : pack,
       expiresOn: expires || null,
-      // What was typed is over what a receipt has brought.
-      ...(isMeasured && come.changed
-        ? {
-            total: line.received + (come.amount ?? 0),
-            pack: come.pack ?? line.pack,
-          }
-        : {}),
     })
   }
   return (
     <GuardedSheet
-      changed={come.changed || expires !== (line.expiresOn ?? '')}
+      changed={come.changed || expires !== (expiresOn ?? '')}
       text={s('item.unsaved')}
       canSave={canSave}
       onSave={save}
@@ -56,8 +58,8 @@ export function ScannedSheet({
           save()
         }}
       >
-        <DialogTitle>{line.item?.name}</DialogTitle>
-        {isMeasured ? <PackageFields input={come} /> : null}
+        <DialogTitle>{name}</DialogTitle>
+        {unit ? <PackageFields input={come} /> : null}
         <Field
           type="date"
           label={s('sheet.expires')}
