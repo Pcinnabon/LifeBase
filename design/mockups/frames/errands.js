@@ -689,7 +689,7 @@ groupOf(29, "PER.labelNew", "PER.home", (p) => {
   const title = "Новая метка|New label";
   const save = { save: "PER.home", leave: "PER.home" };
   p("", title, () => labelForm("", 0), "PER.home", save);
-  p("filled", title, () => labelForm("Дача|Garden", 10), "PER.home", save);
+  p("filled", title, () => labelForm("Дача|Garden", 5), "PER.home", save);
   p("wrong", title, () => labelForm("Дом|Home", 1, "Такая метка уже есть.|There is such a label already."), "PER.home", save);
 });
 groupOf(29, "PER.labelEdit", "PER.label", (p) =>

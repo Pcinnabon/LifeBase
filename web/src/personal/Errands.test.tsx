@@ -398,6 +398,9 @@ describe('labels', () => {
     // The tick is there from the start and waits for a name.
     expect(await findButton('Save')).toBeDisabled()
     await events.type(await screen.findByLabelText('Name'), 'Garden')
+    // Every sign can be told from the others by its name.
+    const signs = screen.getAllByRole('radio').map(({ ariaLabel }) => ariaLabel)
+    expect(new Set(signs).size).toBe(24)
     await events.click(screen.getByRole('radio', { name: 'Sprout' }))
     await events.click(button('Save'))
     expect(await link(/^Garden$/)).toBeInTheDocument()
