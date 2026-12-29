@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.0](https://github.com/Pcinnabon/LifeBase/compare/v0.17.0...v0.18.0) (2026-12-29)
+
+
+### Features
+
+* Add friends, one list of people for every section ([#388](https://github.com/Pcinnabon/LifeBase/issues/388)) ([5be994c](https://github.com/Pcinnabon/LifeBase/commit/5be994c55f12e57a631ffa99459e8ea733f25765))
+* Let a member's own AI assistant work with Expenses ([#387](https://github.com/Pcinnabon/LifeBase/issues/387)) ([848d290](https://github.com/Pcinnabon/LifeBase/commit/848d290ebab2d5587c34c2aac6bce6410935f000))
+* Say how much is enough at home, add photos, a shopping mode and orders ([#393](https://github.com/Pcinnabon/LifeBase/issues/393)) ([700a6a7](https://github.com/Pcinnabon/LifeBase/commit/700a6a777ece671d63c0d0c630547eccde558fc7))
+
+
+### Bug Fixes
+
+* Tell an assistant where null is allowed in a bank template ([#392](https://github.com/Pcinnabon/LifeBase/issues/392)) ([0ff34c2](https://github.com/Pcinnabon/LifeBase/commit/0ff34c2a55676668b58b52d1fdbb2c2e1a5c3305))
+
 ## [0.17.0](https://github.com/Pcinnabon/LifeBase/compare/v0.16.0...v0.17.0) (2026-12-26)
 
 
