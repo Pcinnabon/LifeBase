@@ -184,7 +184,7 @@ function Steps({
                   label={s('assistant.request')}
                   value={request}
                   spellCheck={false}
-                  className="max-h-60 min-h-28 pt-7 pb-3"
+                  long
                   onFocus={({ target }) => target.select()}
                 />
               </div>

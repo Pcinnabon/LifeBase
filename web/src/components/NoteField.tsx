@@ -6,11 +6,14 @@ import { Textarea } from '@/components/ui/textarea'
 export function NoteField({
   label,
   hint,
+  long,
   ...props
 }: ComponentProps<'textarea'> & {
   label: string
   /** Under the line: what the text is for. */
   hint?: string
+  /** A text of many screens: the field stops growing and scrolls inside. */
+  long?: boolean
 }) {
   const id = useId()
   return (
@@ -24,8 +27,12 @@ export function NoteField({
         </Label>
         <Textarea
           id={id}
-          // A long text scrolls under the label, so it fades out there.
-          className="mask-[linear-gradient(transparent_1.5rem,black_1.75rem)] min-h-16 pt-7 pb-3"
+          className={
+            long
+              ? // What scrolls up fades out before the label.
+                'max-h-60 min-h-28 mask-[linear-gradient(transparent_1.625rem,black_2rem)] pt-7 pb-3'
+              : 'min-h-16 pt-7 pb-3'
+          }
           aria-describedby={hint ? `${id}-hint` : undefined}
           {...props}
         />

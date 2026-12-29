@@ -59,7 +59,7 @@ export function RequestButtons({
             label={s('steps.requestLabel')}
             value={text}
             spellCheck={false}
-            className="max-h-60 min-h-28 pt-7 pb-3"
+            long
             onFocus={({ target }) => target.select()}
           />
         </div>
