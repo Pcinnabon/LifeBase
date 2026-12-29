@@ -18,7 +18,14 @@ from app.cli.load_demo_expenses import main as load_demo_expenses
 from app.cli.load_demo_storage import main as load_demo_storage
 from app.core.config import get_settings
 from app.core.storage import get_storage
-from app.models import HouseholdInvite, HouseholdMember, StockMovement, StorageReceiptRow, User
+from app.models import (
+    HouseholdInvite,
+    HouseholdMember,
+    StockMovement,
+    StorageOrder,
+    StorageReceiptRow,
+    User,
+)
 from app.models.common import utc_now
 from app.services import household
 from app.services.account_deletion import purge_due_accounts
@@ -1014,6 +1021,7 @@ def test_another_household_sees_nothing(home: Home, other: Home, buy: Buy) -> No
         ("GET", f"items/{milk['id']}", None),
         ("PATCH", f"items/{milk['id']}", {"name": "Mine"}),
         ("DELETE", f"items/{milk['id']}", None),
+        ("POST", f"items/{milk['id']}/check", {"answer": "there_is"}),
         ("POST", f"items/{milk['id']}/check", {"answer": "run_out"}),
         ("POST", f"items/{milk['id']}/check", {"answer": "not_needed"}),
         ("POST", f"items/{milk['id']}/changes", {"kind": "set", "amount": 0}),
@@ -1022,6 +1030,7 @@ def test_another_household_sees_nothing(home: Home, other: Home, buy: Buy) -> No
         ("PATCH", f"categories/{dairy}", {"name": "Mine"}),
         ("DELETE", f"categories/{dairy}", None),
         ("POST", "shopping", {"item_id": milk["id"]}),
+        ("POST", "orders", {"name": "Mine", "item_id": milk["id"]}),
         ("POST", "shopping/marks", {"row_id": row["row_id"], "state": "removed"}),
         ("POST", "shopping/marks", {"item_id": milk["id"], "state": "removed"}),
         ("GET", f"recipes/{dish['id']}", None),
@@ -1114,6 +1123,40 @@ def test_photos_go_with_what_they_show(home: Home) -> None:
     # The last person leaves, and the home goes with everything in it.
     home.call("DELETE", "household/me", 204)
     assert _stored() == 0
+
+
+def test_photos_and_orders_stay_with_the_home(
+    home: Home, other: Home, client: TestClient, sign_in: Any, db_session: Session
+) -> None:
+    join(home, other)
+    url = _photo(other, other.item("Milk"), _picture(size=(40, 40)))["photo_url"]
+    lamp = other.call("POST", "orders", 201, json={"name": "Lamp"})
+    other.call("DELETE", "household/me", 204)
+    # Who has left sees neither, even with the address; the others keep both.
+    assert (_look(other, url).status_code, _look(home, url).status_code) == (404, 200)
+    assert other.get("orders")["items"] == []
+    code = other.refused("PATCH", f"orders/{lamp['id']}", 404, {"note": "x"})
+    assert code == "storage_not_found"
+    assert home.get("orders")["items"] == [lamp]
+    # An order alone is something to lose when joining another home.
+    third = Home(client, sign_in("third@example.test"))
+    third.call("POST", "orders", 201, json={"name": "Rug"})
+    token = home.call("POST", "household/invites", 201)["url"].rsplit("/", 1)[1]
+    code = third.refused("POST", "household/join", 409, {"token": token})
+    assert code == "household_in_use"
+    # The last one goes to another home, and this one ends with its photos and orders.
+    join(third, home, leave=True)
+    assert (_stored(), _look(home, url).status_code) == (0, 404)
+    assert [one["name"] for one in home.get("orders")["items"]] == ["Rug"]
+    # So does a home whose only member deletes the account.
+    _photo(other, other.item("Tea"), _picture(size=(40, 40)))
+    other.call("POST", "orders", 201, json={"name": "Shelf"})
+    db_session.get_one(User, other.user.user.id).deletion_scheduled_at = utc_now()
+    db_session.commit()
+    purge_due_accounts(db_session, get_storage())
+    db_session.commit()
+    assert _stored() == 0
+    assert list(db_session.scalars(select(StorageOrder.name))) == ["Rug"]
 
 
 def test_invites(home: Home, other: Home, sign_in: Any, client: TestClient) -> None:
@@ -1406,8 +1449,10 @@ def test_what_it_reminds_of(home: Home, buy: Buy, db_session: Session) -> None:
 
 
 def test_it_reminds_to_look_whether_there_is_some(
-    home: Home, other: Home, today: dict[str, date], bring: Bring
+    home: Home, other: Home, today: dict[str, date], bring: Bring, sign_in: Any
 ) -> None:
+    stranger = Home(home.client, sign_in("third@example.test"))
+    stranger.get("overview")
     items = [bring(home.item(name, unit="g", pack=100), 14, 7, 0) for name in "ABCDE"]
     join(home, other)
 
@@ -1420,6 +1465,7 @@ def test_it_reminds_to_look_whether_there_is_some(
     today["day"] = TODAY + timedelta(days=9)
     # One line for all of them, with the first names.
     assert (found(home)["title"], found(home)["count"]) == ("A, B, C", 5)
+    assert found(stranger) is None
     for item in items[:4]:
         home.call("POST", f"items/{item['id']}/check", json={"answer": "run_out"})
     # Anybody of the household answers for all.
@@ -1434,6 +1480,7 @@ def test_reminders_stay_at_home(home: Home, other: Home, buy: Buy, sign_in: Any)
     join(home, other)
     home.item("Cream", unit="g", amount=200, expires_on="2026-12-26")
     home.item("Rice", unit=None, level="low")
+    home.item("Mouthwash", unit="ml", amount=0, minimum=500, by_order=True)
     buy(home, ("Bag", 1))
 
     def kinds(one: Home) -> set[str]:
@@ -1442,8 +1489,9 @@ def test_reminders_stay_at_home(home: Home, other: Home, buy: Buy, sign_in: Any)
         return {kind for kind in found if kind.startswith("storage.")}
 
     # The food is everybody's at home, a receipt is only its owner's.
-    assert kinds(home) == {"storage.expiry", "storage.low", "storage.receipts"}
-    assert kinds(other) == {"storage.expiry", "storage.low"}
+    shared = {"storage.expiry", "storage.low", "storage.order"}
+    assert kinds(home) == {*shared, "storage.receipts"}
+    assert kinds(other) == shared
     assert kinds(third) == set()
 
 
@@ -1614,8 +1662,17 @@ def test_an_order_may_become_an_item(home: Home, other: Home) -> None:
 
 def test_orders_belong_to_the_household(home: Home, other: Home, client: TestClient) -> None:
     lamp = home.call("POST", "orders", 201, json={"name": "Lamp"})
-    assert other.get("orders")["items"] == []
     path = f"orders/{lamp['id']}"
+    for state in ("ordered", "ready", "received", "to_order"):
+        lamp = home.call("PATCH", path, json={"state": state})
+        assert home.get("orders", state=state)["total"] == 1
+        assert other.get("orders", state=state)["items"] == [], state
+        assert other.get("overview")["to_pick_up"] == 0
+    # What is always ordered and has run out.
+    home.item("Mouthwash", unit="ml", pack=500, amount=0, minimum=500, by_order=True)
+    assert home.get("shopping", by_order=True)["items"]
+    assert other.get("shopping", by_order=True)["items"] == []
+    assert (home.get("overview")["to_order"], other.get("overview")["to_order"]) == (2, 0)
     for method, to, body in (
         ("PATCH", path, {"name": "Mine"}),
         ("DELETE", path, None),

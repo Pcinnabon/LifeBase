@@ -1195,8 +1195,12 @@ def finish_my_shopping(user: CurrentUser, household: Mine, db: Db) -> ShoppingFi
 
 
 def _orders(db: Session, user: User, found: list[StorageOrder]) -> list[StorageOrderResponse]:
-    wanted = [one.item_id for one in found if one.item_id is not None]
-    items = {one.id: one for one in db.scalars(select(StockItem).where(StockItem.id.in_(wanted)))}
+    # An order of a household has only its own items.
+    ours = select(StockItem).where(
+        StockItem.id.in_([one.item_id for one in found if one.item_id is not None]),
+        StockItem.household_id.in_({one.household_id for one in found}),
+    )
+    items = {one.id: one for one in db.scalars(ours)}
     return [
         StorageOrderResponse(
             id=order.id,
