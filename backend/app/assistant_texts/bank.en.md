@@ -5,7 +5,7 @@ I am attaching a statement of my bank to this message. The LifeBase app doesn't 
 - What matters is the table of operations: rows with a date and a sum. Skip summary tables and advertisements.
 - Copy the titles of the columns and the bank's words exactly as printed: in the same language, with the same abbreviations and signs.
 - Describe only the layout. Don't write my name, numbers, sums, names of shops or the operations themselves.
-- If something can't be seen, don't make it up: put `null` or leave the field out.
+- If something can't be seen, don't make it up: leave the field out. `null` may stand only where the fields below allow it.
 - Before sending, check on three rows of the table that your description gives the right date, sum and sign.
 
 # What to send
