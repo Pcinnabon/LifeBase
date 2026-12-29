@@ -737,6 +737,7 @@ export const ErrorCode = {
   storage_limit_reached: 'storage_limit_reached',
   storage_unit_in_use: 'storage_unit_in_use',
   storage_amount_invalid: 'storage_amount_invalid',
+  storage_minimum_invalid: 'storage_minimum_invalid',
   storage_barcode_invalid: 'storage_barcode_invalid',
   household_invite_not_found: 'household_invite_not_found',
   household_invite_limit_reached: 'household_invite_limit_reached',
@@ -2192,15 +2193,6 @@ export interface MemberRating {
   rating: number
 }
 
-export type MinimumBy = (typeof MinimumBy)[keyof typeof MinimumBy]
-
-export const MinimumBy = {
-  hand: 'hand',
-  speed: 'speed',
-  enough: 'enough',
-  gone: 'gone',
-} as const
-
 /**
  * Missed scheduled days by reason.
  */
@@ -2284,7 +2276,7 @@ export interface OpenReminderResponse {
   importance: ReminderImportance
   /** The record it is about; empty for a kind without records. */
   ref: string
-  /** records only: the name of the record. */
+  /** The name of the record, or of what waits. */
   title: string | null
   /** Since when it is due, or the date of the record. */
   due_on: string | null
@@ -3144,8 +3136,6 @@ export interface ShoppingLineResponse {
   checked: boolean
   /** What is there: null for a level and for plain words. */
   left: number | null
-  /** `left` is counted by the usual speed. */
-  guessed: boolean
   /** As much as the household wants to have. */
   enough: number | null
   photo_url: string | null
@@ -3242,6 +3232,17 @@ export const StockLevel = {
   none: 'none',
 } as const
 
+/**
+ * So much is bought every so many days.
+ */
+export interface StockHabit {
+  /** Null: the item has a level. */
+  amount: number | null
+  days: number
+  /** When it was bought last. */
+  last_on: string
+}
+
 export interface StockPackages {
   /** Whole ones; what is over is an open one. */
   count: number
@@ -3267,14 +3268,14 @@ export interface StockItemResponse {
   level: StockLevel | null
   /** As much as the household wants to have at home. */
   enough: number | null
-  /** Set by a member. Null: it is counted. */
+  /** Set only by a member. Null: when nothing is left. */
   minimum: number | null
-  /** The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched. */
+  /** With so much left the item goes to the shopping list. Null: it is not offered, or has a level. */
   buy_at: number | null
-  /** Where the minimum in force comes from. */
-  minimum_by: MinimumBy | null
-  /** What is probably left at the usual speed. */
-  expected: number | null
+  /** How it is usually bought, when that is alike. */
+  habit: StockHabit | null
+  /** Ask whether there is some when it is not bought as usual. */
+  ask: boolean
   /** The usual package. */
   pack: number | null
   /** How long it stays good; null: does not spoil. */
@@ -3286,9 +3287,9 @@ export interface StockItemResponse {
   low: boolean
   /** The first part of it is good until this day. */
   expires_on: string | null
-  /** How long it lasts at the usual speed. */
+  /** How long it lasts if it is used as usual. */
   days_left: number | null
-  /** By the usual speed it has probably run out: worth asking the member. */
+  /** It was not bought for longer than usual and nobody has said a word: worth asking whether there is still some. */
   doubtful: boolean
   /** Relative to the site; opens for the household only. */
   photo_url: string | null
@@ -3299,7 +3300,7 @@ export interface StockItemResponse {
   /** An order that has not come yet. */
   order: StockOnOrder | null
   /**
-   * Always null: a minimum is counted by itself.
+   * Always null: see `suggest_stock_minimum`.
    * @deprecated
    */
   offered_minimum?: number | null
@@ -3349,6 +3350,19 @@ export interface StockChange {
   pack?: number | null
 }
 
+export type StockCheckAnswer =
+  (typeof StockCheckAnswer)[keyof typeof StockCheckAnswer]
+
+export const StockCheckAnswer = {
+  there_is: 'there_is',
+  run_out: 'run_out',
+  not_needed: 'not_needed',
+} as const
+
+export interface StockCheck {
+  answer: StockCheckAnswer
+}
+
 export interface StockItemCreate {
   /**
    * @minLength 1
@@ -3357,7 +3371,7 @@ export interface StockItemCreate {
   name: string
   unit?: StockUnit | null
   category_id?: string | null
-  /** Null: counted. Zero: when nothing is left; never, without enough. */
+  /** Null: when nothing is left. Zero: the same; never, without enough. */
   minimum?: number | null
   enough?: number | null
   pack?: number | null
@@ -3398,14 +3412,14 @@ export interface StockItemDetails {
   level: StockLevel | null
   /** As much as the household wants to have at home. */
   enough: number | null
-  /** Set by a member. Null: it is counted. */
+  /** Set only by a member. Null: when nothing is left. */
   minimum: number | null
-  /** The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched. */
+  /** With so much left the item goes to the shopping list. Null: it is not offered, or has a level. */
   buy_at: number | null
-  /** Where the minimum in force comes from. */
-  minimum_by: MinimumBy | null
-  /** What is probably left at the usual speed. */
-  expected: number | null
+  /** How it is usually bought, when that is alike. */
+  habit: StockHabit | null
+  /** Ask whether there is some when it is not bought as usual. */
+  ask: boolean
   /** The usual package. */
   pack: number | null
   /** How long it stays good; null: does not spoil. */
@@ -3417,9 +3431,9 @@ export interface StockItemDetails {
   low: boolean
   /** The first part of it is good until this day. */
   expires_on: string | null
-  /** How long it lasts at the usual speed. */
+  /** How long it lasts if it is used as usual. */
   days_left: number | null
-  /** By the usual speed it has probably run out: worth asking the member. */
+  /** It was not bought for longer than usual and nobody has said a word: worth asking whether there is still some. */
   doubtful: boolean
   /** Relative to the site; opens for the household only. */
   photo_url: string | null
@@ -3430,7 +3444,7 @@ export interface StockItemDetails {
   /** An order that has not come yet. */
   order: StockOnOrder | null
   /**
-   * Always null: a minimum is counted by itself.
+   * Always null: see `suggest_stock_minimum`.
    * @deprecated
    */
   offered_minimum?: number | null
@@ -3458,21 +3472,21 @@ export interface StockItemUpdate {
   name?: string | null
   unit?: StockUnit | null
   category_id?: string | null
-  /** Null: counted. Zero: when nothing is left; never, without enough. */
+  /** Null: when nothing is left. Zero: the same; never, without enough. */
   minimum?: number | null
   enough?: number | null
   pack?: number | null
   shelf_days?: number | null
   by_order?: boolean | null
   order_url?: string | null
+  ask?: boolean | null
 }
 
 /**
- * A counted minimum; empty for an item with a level.
+ * To start with. Zero: when nothing is left.
  */
 export interface StockMinimum {
-  amount?: number | null
-  by?: MinimumBy | null
+  amount: number
 }
 
 export interface StockMovementUpdate {
@@ -3628,7 +3642,7 @@ export interface StorageOverview {
   /** At most three questions at a time. */
   doubtful: StockItemResponse[]
   /**
-   * Always empty: a minimum is counted by itself.
+   * Always empty: a minimum is set by a member.
    * @deprecated
    */
   offers?: StockItemResponse[]
@@ -4480,16 +4494,22 @@ export type ListStockItemsParams = {
   offset?: number
 }
 
+export type SuggestStockMinimumParams = {
+  /**
+   * @minimum 0
+   * @maximum 1000000
+   */
+  enough: number
+  unit: StockUnit
+  pack?: number | null
+}
+
 export type GetStockHintParams = {
   /**
    * @minLength 1
    * @maxLength 100
    */
   name: string
-}
-
-export type CountStockMinimumParams = {
-  enough?: number | null
 }
 
 export type ListStorageReceiptsParams = {
@@ -22125,6 +22145,240 @@ export const useCreateStockItem = <
   return useMutation(getCreateStockItemMutationOptions(options), queryClient)
 }
 
+export const getSuggestStockMinimumUrl = (
+  params: SuggestStockMinimumParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/storage/minimum?${stringifiedParams}`
+    : `/api/v1/storage/minimum`
+}
+
+/**
+ * A minimum to start with, for this much of enough: it fills in a form, and the member
+ * changes it as they like.
+ * @summary Suggest Minimum
+ */
+export const suggestStockMinimum = async (
+  params: SuggestStockMinimumParams,
+  options?: Parameters<typeof http>[1],
+): Promise<StockMinimum> => {
+  return http<StockMinimum>(getSuggestStockMinimumUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getSuggestStockMinimumQueryKey = (
+  params?: SuggestStockMinimumParams,
+) => {
+  const queryKey = [
+    `/api/v1/storage/minimum`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof suggestStockMinimum>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getSuggestStockMinimumQueryOptions = <
+  TData = Awaited<ReturnType<typeof suggestStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: SuggestStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof suggestStockMinimum>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getSuggestStockMinimumQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof suggestStockMinimum>>
+  > = ({ signal }) => suggestStockMinimum(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof suggestStockMinimum>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof suggestStockMinimum>>,
+      TError
+    >
+  }
+}
+
+export type SuggestStockMinimumQueryResult = NonNullable<
+  Awaited<ReturnType<typeof suggestStockMinimum>>
+>
+export type SuggestStockMinimumQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A minimum to start with, for this much of enough: it fills in a form, and the member
+ * changes it as they like.
+ * @summary Suggest Minimum
+ */
+export function useSuggestStockMinimum<
+  TData = Awaited<ReturnType<typeof suggestStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: SuggestStockMinimumParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof suggestStockMinimum>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suggestStockMinimum>>,
+          TError,
+          Awaited<ReturnType<typeof suggestStockMinimum>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof suggestStockMinimum>>,
+    TError
+  >
+}
+/**
+ * A minimum to start with, for this much of enough: it fills in a form, and the member
+ * changes it as they like.
+ * @summary Suggest Minimum
+ */
+export function useSuggestStockMinimum<
+  TData = Awaited<ReturnType<typeof suggestStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: SuggestStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof suggestStockMinimum>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suggestStockMinimum>>,
+          TError,
+          Awaited<ReturnType<typeof suggestStockMinimum>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof suggestStockMinimum>>,
+    TError
+  >
+}
+/**
+ * A minimum to start with, for this much of enough: it fills in a form, and the member
+ * changes it as they like.
+ * @summary Suggest Minimum
+ */
+export function useSuggestStockMinimum<
+  TData = Awaited<ReturnType<typeof suggestStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: SuggestStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof suggestStockMinimum>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof suggestStockMinimum>>,
+    TError
+  >
+}
+/**
+ * A minimum to start with, for this much of enough: it fills in a form, and the member
+ * changes it as they like.
+ * @summary Suggest Minimum
+ */
+export function useSuggestStockMinimum<
+  TData = Awaited<ReturnType<typeof suggestStockMinimum>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: SuggestStockMinimumParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof suggestStockMinimum>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof suggestStockMinimum>>,
+    TError
+  >
+} {
+  const queryOptions = getSuggestStockMinimumQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof suggestStockMinimum>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
 export const getGetStockHintUrl = (params: GetStockHintParams) => {
   const normalizedParams = new URLSearchParams()
 
@@ -22680,249 +22934,6 @@ export const useDeleteStockItem = <
   return useMutation(getDeleteStockItemMutationOptions(options), queryClient)
 }
 
-export const getCountStockMinimumUrl = (
-  itemId: string,
-  params?: CountStockMinimumParams,
-) => {
-  const normalizedParams = new URLSearchParams()
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  })
-
-  const stringifiedParams = normalizedParams.toString()
-
-  return stringifiedParams.length > 0
-    ? `/api/v1/storage/items/${itemId}/minimum?${stringifiedParams}`
-    : `/api/v1/storage/items/${itemId}/minimum`
-}
-
-/**
- * The minimum LifeBase would count for this much of enough, to fill in a form.
- * @summary Count My Minimum
- */
-export const countStockMinimum = async (
-  itemId: string,
-  params?: CountStockMinimumParams,
-  options?: Parameters<typeof http>[1],
-): Promise<StockMinimum> => {
-  return http<StockMinimum>(getCountStockMinimumUrl(itemId, params), {
-    ...options,
-    method: 'GET',
-  })
-}
-
-export const getCountStockMinimumQueryKey = (
-  itemId: string,
-  params?: CountStockMinimumParams,
-) => {
-  const queryKey = [
-    `/api/v1/storage/items/${itemId}/minimum`,
-    ...(params ? [params] : []),
-  ] as const
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof countStockMinimum>>,
-    ErrorType<ErrorResponse>
-  >
-}
-
-export const getCountStockMinimumQueryOptions = <
-  TData = Awaited<ReturnType<typeof countStockMinimum>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  itemId: string,
-  params?: CountStockMinimumParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof countStockMinimum>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {}
-
-  const queryKey =
-    queryOptions?.queryKey ?? getCountStockMinimumQueryKey(itemId, params)
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof countStockMinimum>>
-  > = ({ signal }) =>
-    countStockMinimum(itemId, params, { signal, ...requestOptions })
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: itemId !== null && itemId !== undefined,
-    ...queryOptions,
-  } as UseQueryOptions<
-    Awaited<ReturnType<typeof countStockMinimum>>,
-    TError,
-    TData
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof countStockMinimum>>,
-      TError
-    >
-  }
-}
-
-export type CountStockMinimumQueryResult = NonNullable<
-  Awaited<ReturnType<typeof countStockMinimum>>
->
-export type CountStockMinimumQueryError = ErrorType<ErrorResponse>
-
-/**
- * The minimum LifeBase would count for this much of enough, to fill in a form.
- * @summary Count My Minimum
- */
-export function useCountStockMinimum<
-  TData = Awaited<ReturnType<typeof countStockMinimum>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  itemId: string,
-  params: undefined | CountStockMinimumParams,
-  options: {
-    query: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof countStockMinimum>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof countStockMinimum>>,
-          TError,
-          Awaited<ReturnType<typeof countStockMinimum>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof countStockMinimum>>,
-    TError
-  >
-}
-/**
- * The minimum LifeBase would count for this much of enough, to fill in a form.
- * @summary Count My Minimum
- */
-export function useCountStockMinimum<
-  TData = Awaited<ReturnType<typeof countStockMinimum>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  itemId: string,
-  params?: CountStockMinimumParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof countStockMinimum>>,
-        TError,
-        TData
-      >
-    > &
-      Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof countStockMinimum>>,
-          TError,
-          Awaited<ReturnType<typeof countStockMinimum>>
-        >,
-        'initialData'
-      >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof countStockMinimum>>,
-    TError
-  >
-}
-/**
- * The minimum LifeBase would count for this much of enough, to fill in a form.
- * @summary Count My Minimum
- */
-export function useCountStockMinimum<
-  TData = Awaited<ReturnType<typeof countStockMinimum>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  itemId: string,
-  params?: CountStockMinimumParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof countStockMinimum>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof countStockMinimum>>,
-    TError
-  >
-}
-/**
- * The minimum LifeBase would count for this much of enough, to fill in a form.
- * @summary Count My Minimum
- */
-export function useCountStockMinimum<
-  TData = Awaited<ReturnType<typeof countStockMinimum>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  itemId: string,
-  params?: CountStockMinimumParams,
-  options?: {
-    query?: Partial<
-      UseQueryOptions<
-        Awaited<ReturnType<typeof countStockMinimum>>,
-        TError,
-        TData
-      >
-    >
-    request?: SecondParameter<typeof http>
-  },
-  queryClient?: QueryClient,
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<
-    QueryKey,
-    Awaited<ReturnType<typeof countStockMinimum>>,
-    TError
-  >
-} {
-  const queryOptions = getCountStockMinimumQueryOptions(itemId, params, options)
-
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
-    TData,
-    TError
-  > & {
-    queryKey: DataTag<
-      QueryKey,
-      Awaited<ReturnType<typeof countStockMinimum>>,
-      TError
-    >
-  }
-
-  return withQueryKey(query, queryOptions.queryKey)
-}
-
 export const getUploadStockPhotoUrl = (itemId: string) => {
   return `/api/v1/storage/items/${itemId}/photo`
 }
@@ -23403,6 +23414,109 @@ export const useChangeStockItem = <
   TContext
 > => {
   return useMutation(getChangeStockItemMutationOptions(options), queryClient)
+}
+
+export const getCheckStockItemUrl = (itemId: string) => {
+  return `/api/v1/storage/items/${itemId}/check`
+}
+
+/**
+ * Answer the question whether there is still some, for the whole household. Only "run
+ * out" changes what is at home.
+ * @summary Check My Item
+ */
+export const checkStockItem = async (
+  itemId: string,
+  stockCheck: StockCheck,
+  options?: Parameters<typeof http>[1],
+): Promise<StockItemDetails> => {
+  return http<StockItemDetails>(getCheckStockItemUrl(itemId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(stockCheck),
+  })
+}
+
+export const getCheckStockItemMutationKey = () => ['checkStockItem'] as const
+
+export const getCheckStockItemMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkStockItem>>,
+    TError,
+    CheckStockItemMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkStockItem>>,
+  TError,
+  CheckStockItemMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckStockItemMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkStockItem>>,
+    CheckStockItemMutationVariables
+  > = (props) => {
+    const { itemId, data } = props ?? {}
+
+    return checkStockItem(itemId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckStockItemMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkStockItem>>
+>
+export type CheckStockItemMutationBody = StockCheck
+export type CheckStockItemMutationError = ErrorType<ErrorResponse>
+export type CheckStockItemMutationVariables = {
+  itemId: string
+  data: StockCheck
+}
+
+/**
+ * Answer the question whether there is still some, for the whole household. Only "run
+ * out" changes what is at home.
+ * @summary Check My Item
+ */
+export const useCheckStockItem = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkStockItem>>,
+      TError,
+      CheckStockItemMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkStockItem>>,
+  TError,
+  CheckStockItemMutationVariables,
+  TContext
+> => {
+  return useMutation(getCheckStockItemMutationOptions(options), queryClient)
 }
 
 export const getUpdateStockMovementUrl = (movementId: string) => {

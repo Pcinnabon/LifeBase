@@ -30,6 +30,7 @@ from app.models import (
     StockLevel,
     StockMovement,
     StockSkip,
+    StockUnit,
     StorageCategory,
     StorageOrder,
     StorageReceiptRow,
@@ -74,6 +75,9 @@ from app.schemas.storage import (
     StockBarcodeLink,
     StockChange,
     StockChangeKind,
+    StockCheck,
+    StockCheckAnswer,
+    StockHabit,
     StockItemCreate,
     StockItemDetails,
     StockItemPage,
@@ -171,6 +175,20 @@ WRONG_AMOUNT: Responses = {
         "storage_amount_invalid)",
     }
 }
+WRONG_ITEM: Responses = {
+    422: {
+        "model": ErrorResponse,
+        "description": "An amount for an item with a level, or the other way round (code: "
+        "storage_amount_invalid), or a minimum that is not below enough (code: "
+        "storage_minimum_invalid)",
+    }
+}
+WRONG_MINIMUM: Responses = {
+    422: {
+        "model": ErrorResponse,
+        "description": "A minimum that is not below enough (code: storage_minimum_invalid)",
+    }
+}
 
 
 def _my_household(user: CurrentUser, db: Db) -> Household:
@@ -204,6 +222,11 @@ def _check_category(
         _category(db, household, category_id)
 
 
+def _check_minimum(item: StockItem) -> None:
+    if item.minimum and item.enough and item.minimum >= item.enough:
+        raise ApiError(422, ErrorCode.STORAGE_MINIMUM_INVALID)
+
+
 # ---- The overview ----
 
 
@@ -214,15 +237,13 @@ def get_my_storage(user: CurrentUser, household: Mine, db: Db) -> StorageOvervie
     today = user_today(user)
     states = stock.list_states(db, household, today)
     soon = [one for one in states if one.expires_on is not None and one.expires_on <= today + SOON]
-    doubtful = sorted((one for one in states if one.doubtful), key=lambda one: one.days_left or 0)
     receipts_open, rows_open = receipts.count_open(db, user)
     return StorageOverview(
         today=today,
         at_home=sum(1 for one in states if one.at_home),
-        soon=[_shown(one) for one in sorted(soon, key=lambda one: one.expires_on or today)],
-        # What may be there or not is a question first; the shopping list has it already.
-        low=[_shown(one) for one in states if one.low and not one.doubtful],
-        doubtful=[_shown(one) for one in doubtful[:MAX_QUESTIONS]],
+        soon=[_shown(one, today) for one in sorted(soon, key=lambda one: one.expires_on or today)],
+        low=[_shown(one, today) for one in states if one.low],
+        doubtful=[_shown(one, today) for one in stock.to_check(states, today)[:MAX_QUESTIONS]],
         to_buy=sum(1 for one in shopping.list_shopping(db, household, today) if not one.checked),
         to_order=len(shopping.list_shopping(db, household, today, by_order=True))
         + orders.count_orders(db, household, OrderState.TO_ORDER),
@@ -237,8 +258,8 @@ def get_my_storage(user: CurrentUser, household: Mine, db: Db) -> StorageOvervie
 # ---- Items ----
 
 
-def _shown(state: ItemState) -> StockItemResponse:
-    item = state.item
+def _shown(state: ItemState, today: date) -> StockItemResponse:
+    item, habit = state.item, state.rhythm
     return StockItemResponse(
         id=item.id,
         name=item.name,
@@ -248,9 +269,9 @@ def _shown(state: ItemState) -> StockItemResponse:
         level=state.level,
         enough=item.enough,
         minimum=item.minimum,
-        buy_at=state.minimum and state.minimum.amount,
-        minimum_by=state.minimum and state.minimum.by,
-        expected=state.expected,
+        buy_at=state.buy_at,
+        habit=habit and StockHabit(amount=habit.amount, days=habit.days, last_on=habit.last_on),
+        ask=item.ask,
         photo_url=photos.photo_url(item.photo_token),
         by_order=item.by_order,
         order_url=item.order_url,
@@ -262,13 +283,14 @@ def _shown(state: ItemState) -> StockItemResponse:
         packages=state.packages
         and StockPackages(count=state.packages.count, size=state.packages.size),
         expires_on=state.expires_on,
-        days_left=state.days_left,
-        doubtful=state.doubtful,
+        days_left=state.days_left(today),
+        doubtful=state.doubtful(today),
     )
 
 
 def _details(db: Session, user: User, household: Household, item: StockItem) -> StockItemDetails:
-    state = stock.get_state(db, household, user_today(user), item.id)
+    today = user_today(user)
+    state = stock.get_state(db, household, today, item.id)
     assert state is not None
     rows = db.execute(
         select(StockMovement, User.display_name, Recipe.name)
@@ -286,7 +308,7 @@ def _details(db: Session, user: User, household: Household, item: StockItem) -> 
         .order_by(StockAlias.name)
     ).all()
     return StockItemDetails(
-        **_shown(state).model_dump(),
+        **_shown(state, today).model_dump(),
         lots=[StockLot(expires_on=lot.expires_on, amount=lot.amount) for lot in state.lots],
         history=[
             StockMovementResponse(
@@ -321,16 +343,16 @@ def list_my_items(
     q: Annotated[str | None, Query(max_length=100)] = None,
 ) -> StockItemPage:
     """What the household keeps, by name."""
-    words = (q or "").strip().lower()
+    words, today = (q or "").strip().lower(), user_today(user)
     found = [
         one
-        for one in stock.list_states(db, household, user_today(user))
+        for one in stock.list_states(db, household, today)
         if (at_home is None or one.at_home is at_home)
         and (category_id is None or one.item.category_id == category_id)
         and words in one.item.name.lower()
     ]
     return StockItemPage(
-        items=[_shown(one) for one in found[page.offset : page.offset + page.limit]],
+        items=[_shown(one, today) for one in found[page.offset : page.offset + page.limit]],
         total=len(found),
         limit=page.limit,
         offset=page.offset,
@@ -358,6 +380,7 @@ def _create_item(
         household_id=household.id,
         **body.model_dump(exclude={"amount", "level", "expires_on"}),
     )
+    _check_minimum(item)
     db.add(item)
     db.flush()
     return item
@@ -368,7 +391,7 @@ def _create_item(
     response_model=StockItemDetails,
     status_code=201,
     operation_id="create_stock_item",
-    responses={**NOT_FOUND, **TAKEN, **WRONG_AMOUNT},
+    responses={**NOT_FOUND, **TAKEN, **WRONG_ITEM},
 )
 def create_my_item(
     body: StockItemCreate, user: CurrentUser, household: Mine, db: Db, settings: Config
@@ -390,6 +413,18 @@ def create_my_item(
         )
     db.commit()
     return _details(db, user, household, item)
+
+
+@router.get("/minimum", response_model=StockMinimum, operation_id="suggest_stock_minimum")
+def suggest_minimum(
+    _: CurrentUser,
+    enough: Annotated[int, Query(ge=0, le=MAX_AMOUNT)],
+    unit: StockUnit,
+    pack: Annotated[int | None, Query(gt=0, le=MAX_AMOUNT)] = None,
+) -> StockMinimum:
+    """A minimum to start with, for this much of enough: it fills in a form, and the member
+    changes it as they like."""
+    return StockMinimum(amount=stock.suggest_minimum(enough, unit, pack))
 
 
 @router.get("/items/hint", response_model=StorageIngredientHint, operation_id="get_stock_hint")
@@ -417,33 +452,11 @@ def get_my_item(item_id: uuid.UUID, user: CurrentUser, household: Mine, db: Db) 
     return _details(db, user, household, _item(db, household, item_id))
 
 
-@router.get(
-    "/items/{item_id}/minimum",
-    response_model=StockMinimum,
-    operation_id="count_stock_minimum",
-    responses=NOT_FOUND,
-)
-def count_my_minimum(
-    item_id: uuid.UUID,
-    user: CurrentUser,
-    household: Mine,
-    db: Db,
-    enough: Annotated[int | None, Query(ge=0, le=MAX_AMOUNT)] = None,
-) -> StockMinimum:
-    """The minimum LifeBase would count for this much of enough, to fill in a form."""
-    _item(db, household, item_id)
-    state = stock.get_state(db, household, user_today(user), item_id)
-    if state is None or state.item.unit is None:
-        return StockMinimum()
-    counted = state.counted_minimum(enough)
-    return StockMinimum(amount=counted.amount, by=counted.by)
-
-
 @router.patch(
     "/items/{item_id}",
     response_model=StockItemDetails,
     operation_id="update_stock_item",
-    responses={**NOT_FOUND, **TAKEN},
+    responses={**NOT_FOUND, **TAKEN, **WRONG_MINIMUM},
 )
 def update_my_item(
     item_id: uuid.UUID, body: StockItemUpdate, user: CurrentUser, household: Mine, db: Db
@@ -467,7 +480,10 @@ def update_my_item(
             raise ApiError(409, ErrorCode.STORAGE_UNIT_IN_USE)
         item.minimum = item.enough = item.pack = None
     for field, value in values.items():
-        setattr(item, field, value)
+        # A switch cannot be emptied.
+        if value is not None or field not in ("by_order", "ask"):
+            setattr(item, field, value)
+    _check_minimum(item)
     db.commit()
     return _details(db, user, household, item)
 
@@ -606,6 +622,28 @@ def change_my_item(
     return _details(db, user, household, item)
 
 
+@router.post(
+    "/items/{item_id}/check",
+    response_model=StockItemDetails,
+    operation_id="check_stock_item",
+    responses=NOT_FOUND,
+)
+def check_my_item(
+    item_id: uuid.UUID, body: StockCheck, user: CurrentUser, household: Mine, db: Db
+) -> StockItemDetails:
+    """Answer the question whether there is still some, for the whole household. Only "run
+    out" changes what is at home."""
+    item = _item(db, household, item_id)
+    if body.answer is StockCheckAnswer.THERE_IS:
+        item.seen_on = user_today(user)
+    elif body.answer is StockCheckAnswer.NOT_NEEDED:
+        item.ask = False
+    else:
+        stock.say(db, user, item, level=StockLevel.NONE if item.unit is None else None)
+    db.commit()
+    return _details(db, user, household, item)
+
+
 def _movement(db: Session, household: Household, movement_id: uuid.UUID) -> StockMovement:
     movement = db.scalars(
         select(StockMovement).where(
@@ -675,7 +713,7 @@ def _found(db: Session, user: User, household: Household, code: barcodes.Code) -
     received = receipts.recently(db, state.item, today) if state else None
     return StockBarcodeFound(
         code=code.digits,
-        item=_shown(state) if state else None,
+        item=_shown(state, today) if state else None,
         pack=alias.pack if alias else 1,
         weight=code.weight,
         name=None if state else barcodes.name_of(db, user, code),
@@ -1059,8 +1097,7 @@ def _shopping(
                 meal=line.meal,
                 need_by=line.need_by,
                 checked=line.checked,
-                left=line.state.probable if line.state else None,
-                guessed=line.state is not None and line.state.probable != line.state.amount,
+                left=line.state.amount if line.state else None,
                 enough=(line.item.enough or None) if line.item else None,
                 photo_url=photos.photo_url(line.item.photo_token) if line.item else None,
                 order_url=line.item.order_url if line.item else None,

@@ -6,14 +6,17 @@ import i18n from '@/i18n'
 import { shrinkPhoto } from '@/lib/photo'
 import { demoUser, fakeApi } from '@/test/fakeApi'
 import { fakeExpenses, sampleExpenses } from '@/test/fakeExpenses'
+import { demoReminder, fakeReminders } from '@/test/fakeReminders'
 import {
   emptyStorage,
   fakeItem,
   fakeStorage,
   sampleStorage,
+  STORAGE_TODAY,
 } from '@/test/fakeStorage'
 import { renderRoute } from '@/test/render'
 import { amountText, parseAmount } from './amounts'
+import { habitText, oftenText } from './habit'
 import { stepsOf } from './recipeText'
 import { addStorageTexts, storageTexts } from './texts'
 
@@ -37,10 +40,18 @@ const member = demoUser({
   completed_section_setups: ['storage', 'expenses'],
 })
 
-function open(path = '/storage', data = sampleStorage(), user = member) {
+function open(
+  path = '/storage',
+  data = sampleStorage(),
+  user = member,
+  reminders = fakeReminders(),
+) {
   const storage = fakeStorage(data)
   const expenses = fakeExpenses(sampleExpenses())
-  const calls = fakeApi(user, (call) => storage(call) ?? expenses(call))
+  const calls = fakeApi(
+    user,
+    (call) => storage(call) ?? expenses(call) ?? reminders(call),
+  )
   const events = userEvent.setup()
   const { router } = renderRoute(path)
   return { calls, events, router, data }
@@ -62,6 +73,14 @@ const heading = (name: string | RegExp) =>
 const block = async (name: string) =>
   within((await heading(name)).closest('section')!)
 
+/** The milk is at the minimum of the member, so it is on the list as well. */
+function lastMilk() {
+  const data = sampleStorage()
+  const milk = data.items.find(({ name }) => name === 'Milk')!
+  Object.assign(milk, { minimum: 900, doubtful: false })
+  return data
+}
+
 describe('amounts', () => {
   it('are written and read the way people do', () => {
     addStorageTexts()
@@ -73,6 +92,34 @@ describe('amounts', () => {
     expect(parseAmount('0.9', 'ml', t)).toBe(900)
     expect(parseAmount('2.5', 'pcs', t)).toBeNull()
     expect(parseAmount('some', 'g', t)).toBeNull()
+  })
+})
+
+describe('a habit', () => {
+  it.each([
+    [1, 'every day'],
+    [4, 'every 4 days'],
+    [7, 'once a week'],
+    [14, 'every two weeks'],
+    [30, 'once a month'],
+    [45, 'every 45 days'],
+    [61, 'every 2 months'],
+    [180, 'every 6 months'],
+  ])('of %i days is said the way people do', (days, words) => {
+    addStorageTexts()
+    expect(oftenText(days, i18n.getFixedT('en', 'storage'))).toBe(words)
+  })
+
+  it('needs no amount, and a date says more than a hundred days', () => {
+    addStorageTexts()
+    const t = i18n.getFixedT('en', 'storage')
+    const habit = { amount: null, days: 180, last_on: '2026-08-10' }
+    expect(habitText({ habit, unit: null }, STORAGE_TODAY, t, 'en')).toBe(
+      'Usually every 6 months, last time August 10.',
+    )
+    expect(
+      habitText({ habit: null, unit: 'g' }, STORAGE_TODAY, t, 'en'),
+    ).toBeNull()
   })
 })
 
@@ -112,21 +159,56 @@ describe('at home', () => {
     ])
   })
 
-  it('takes a no for milk that has run out', async () => {
+  const milkOf = (data: ReturnType<typeof sampleStorage>) =>
+    data.items.find(({ name }) => name === 'Milk')!
+  const question = async () =>
+    within(await screen.findByRole('group', { name: 'Milk' }))
+
+  it('asks about what was not bought for a while', async () => {
     const { events, calls, data } = open()
-    await events.click(await findButton('Milk: No'))
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('button', { name: 'Milk: No' }),
-      ).not.toBeInTheDocument(),
-    )
-    const milk = data.items.find(({ name }) => name === 'Milk')!
+    const asked = await question()
+    expect(
+      asked.getByText(
+        'Usually 1.8 l once a week, last time 9 days ago. Is there any left?',
+      ),
+    ).toBeInTheDocument()
+    await events.click(asked.getByRole('button', { name: 'Run out' }))
+    expect(
+      await screen.findByText('Run out. It is on the shopping list now'),
+    ).toBeInTheDocument()
+    expect((await block('Running out')).getByText('Milk')).toBeInTheDocument()
     expect(changesOf(calls)).toEqual([
-      [`POST items/${milk.id}/changes`, { kind: 'set', amount: 0 }],
+      [`POST items/${milkOf(data).id}/check`, { answer: 'run_out' }],
     ])
   })
 
-  it('counts when to buy from what is enough', async () => {
+  it.each([
+    ['Yes', "All right, I'll ask later", true],
+    ['Not needed any more', /^I won't ask again/, false],
+  ])('writes nothing off after "%s"', async (name, said, ask) => {
+    const { events, data } = open()
+    await events.click((await question()).getByRole('button', { name }))
+    expect(await screen.findByText(said)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('heading', { name: 'Is there any left?' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(milkOf(data)).toMatchObject({ ask, amount: 900 })
+    // The question can be turned off and on in the details.
+    await events.click(screen.getByRole('link', { name: 'At home' }))
+    await events.click(await findButton(/^Milk/))
+    await events.click(await findButton('Edit'))
+    const ask2 = await screen.findByRole('switch', {
+      name: 'Ask whether there is some left',
+    })
+    expect(ask2.getAttribute('aria-checked')).toBe(String(ask))
+    await events.click(ask2)
+    await events.click(button('Save'))
+    await waitFor(() => expect(milkOf(data).ask).toBe(!ask))
+  })
+
+  it('starts the minimum with a third of what is enough', async () => {
     const { events, data } = open('/storage/stock')
     const milk = fakeItem('Oat milk', {
       category: 'drinks',
@@ -140,15 +222,18 @@ describe('at home', () => {
     const sheet = within(
       await screen.findByRole('dialog', { name: 'When to buy: Oat milk' }),
     )
+    expect(sheet.getByLabelText('Minimum, pcs')).toHaveValue('')
     // Cartons, the way they stand on the shelf.
     await events.type(sheet.getByLabelText('Enough at home, pcs'), '12')
     expect(sheet.getByText('Of 500 ml each, 6 l in all')).toBeInTheDocument()
     await waitFor(() =>
       expect(sheet.getByLabelText('Minimum, pcs')).toHaveValue('4'),
     )
+    expect(sheet.getByText(/^I put a third here/)).toBeInTheDocument()
     await events.click(sheet.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(milk.enough).toBe(6000))
-    expect(milk.minimum).toBeNull()
+    // From now on it is a number of the member's.
+    expect(milk.minimum).toBe(2000)
     expect(
       await findButton(
         /Of 500 ml each. On the shopping list when 4 pcs is left/,
@@ -213,7 +298,7 @@ describe('at home', () => {
     expect(data.categories.filter(({ code }) => !code)).toHaveLength(1)
   })
 
-  it('keeps a minimum of the member and counts it again when asked', async () => {
+  it('keeps the minimum of the member whatever is enough', async () => {
     const { events, data } = open('/storage/stock')
     const chicken = data.items.find(({ name }) => name === 'Chicken')!
     const openSheet = async () => {
@@ -224,31 +309,29 @@ describe('at home', () => {
     }
     await events.click(await findButton(/^Chicken/))
     let sheet = await openSheet()
-    const field = sheet.getByLabelText('Minimum, g')
-    await waitFor(() => expect(field).toHaveValue('500'))
-    expect(sheet.getByText(/about 3 days of use/)).toBeInTheDocument()
-    await events.clear(field)
-    await events.type(field, '1.2 kg')
-    expect(
-      sheet.getByText("Your own number, I won't change it."),
-    ).toBeInTheDocument()
+    await events.type(sheet.getByLabelText('Minimum, g'), '1.2 kg')
     // More than enough makes no sense.
     const enough = sheet.getByLabelText('Enough at home, g')
     await events.type(enough, '1000')
+    expect(
+      sheet.getByText('The minimum has to be less than enough.'),
+    ).toBeInTheDocument()
     expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled()
     await events.clear(enough)
     await events.type(enough, '2 kg')
+    expect(sheet.getByLabelText('Minimum, g')).toHaveValue('1.2 kg')
     await events.click(sheet.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(chicken.minimum).toBe(1200))
-    sheet = await openSheet()
-    await events.click(
-      sheet.getByRole('button', { name: 'Count it automatically' }),
-    )
     await waitFor(() =>
-      expect(sheet.getByLabelText('Minimum, g')).toHaveValue('500'),
+      expect([chicken.enough, chicken.minimum]).toEqual([2000, 1200]),
     )
+    // An empty one: when nothing is left.
+    sheet = await openSheet()
+    await events.clear(sheet.getByLabelText('Minimum, g'))
     await events.click(sheet.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(chicken.minimum).toBeNull())
+    expect(
+      await findButton(/On the shopping list when nothing is left/),
+    ).toBeInTheDocument()
     sheet = await openSheet()
     await events.click(sheet.getByRole('button', { name: 'Do not suggest it' }))
     await waitFor(() =>
@@ -257,6 +340,20 @@ describe('at home', () => {
     expect(
       await screen.findByText("It doesn't go to the shopping list by itself."),
     ).toBeInTheDocument()
+  })
+
+  it('is not offered to the list again when it is there', async () => {
+    const { events } = open('/storage/stock')
+    await events.click(await findButton(/^Chicken/))
+    const card = within(await screen.findByRole('dialog', { name: 'Chicken' }))
+    expect(
+      card.getByRole('button', { name: 'To the shopping list' }),
+    ).toBeInTheDocument()
+    await events.click(card.getByRole('button', { name: 'Run out' }))
+    expect(await card.findByText('To buy')).toBeInTheDocument()
+    expect(
+      card.queryByRole('button', { name: 'To the shopping list' }),
+    ).not.toBeInTheDocument()
   })
 
   it('writes down what was taken and takes it back', async () => {
@@ -294,6 +391,18 @@ describe('at home', () => {
     expect(form.getByRole('button', { name: 'Save' })).toBeDisabled()
     await events.type(size, '450')
     expect(form.getByText('3.6 l in all')).toBeInTheDocument()
+    // Nothing to be less than yet; then a third, in packages like enough.
+    expect(form.queryByLabelText(/^Minimum/)).not.toBeInTheDocument()
+    await events.type(form.getByLabelText('Enough at home, pcs'), '6')
+    await waitFor(() =>
+      expect(form.getByLabelText('Minimum, pcs')).toHaveValue('2'),
+    )
+    // By the volume alone it is a third as well.
+    await events.clear(size)
+    await waitFor(() =>
+      expect(form.getByLabelText('Minimum, ml')).toHaveValue(''),
+    )
+    await events.type(size, '450')
     await events.click(form.getByRole('button', { name: 'Save' }))
     expect(await heading('1 thing')).toBeInTheDocument()
     expect(data.items[0]).toMatchObject({
@@ -301,6 +410,8 @@ describe('at home', () => {
       unit: 'ml',
       amount: 3600,
       pack: 450,
+      enough: 2700,
+      minimum: 900,
       shelf_days: 6,
     })
     await events.click(screen.getByRole('link', { name: 'At home' }))
@@ -537,11 +648,10 @@ describe('receipts', () => {
 
 describe('the shopping list', () => {
   it('counts itself, takes a line by hand and goes into the storage', async () => {
-    const { events, data, router } = open('/storage/shopping')
+    const { events, data, router } = open('/storage/shopping', lastMilk())
     // Twelve eggs are enough, four are there: a whole pack.
     expect(await screen.findByText('10 pcs')).toBeInTheDocument()
-    // Nobody has said that the milk is finished, but it usually is by now.
-    expect(screen.getByText('Gone by the usual speed')).toBeInTheDocument()
+    expect(screen.getByText('900 ml left')).toBeInTheDocument()
     await events.click(button(/Remove.*Milk/))
     await events.click(button('Remove'))
     await waitFor(() =>
@@ -631,6 +741,14 @@ describe('the shopping list', () => {
     await events.type(sheet.getByLabelText('Name'), 'chicken')
     await events.tab()
     expect(await sheet.findByText(/left: 800 g/)).toBeInTheDocument()
+    await events.clear(sheet.getByLabelText('Name'))
+    await events.type(sheet.getByLabelText('Name'), 'tomatoes')
+    await events.tab()
+    expect(await sheet.findByText(/it has run out/)).toBeInTheDocument()
+    await events.clear(sheet.getByLabelText('Name'))
+    await events.type(sheet.getByLabelText('Name'), 'chicken')
+    await events.tab()
+    await sheet.findByText(/left: 800 g/)
     expect(sheet.queryByRole('group', { name: 'Category' })).toBeNull()
     await events.type(sheet.getByLabelText('Weight of one, g'), '1500')
     await events.click(sheet.getByRole('button', { name: 'Save' }))
@@ -998,7 +1116,7 @@ describe('the shopping mode', () => {
   const box = (name: RegExp) => screen.findByRole('checkbox', { name })
 
   it('has the list and nothing else, and keeps rows in their places', async () => {
-    const { events, data, router } = open('/storage/shopping')
+    const { events, data, router } = open('/storage/shopping', lastMilk())
     await events.click(
       await screen.findByRole('link', { name: 'Shopping mode' }),
     )
@@ -1061,7 +1179,7 @@ describe('the shopping mode', () => {
   })
 
   it('ticks without a network and sends it later', async () => {
-    const { events, data } = open('/storage/shopping/shop')
+    const { events, data } = open('/storage/shopping/shop', lastMilk())
     await box(/Eggs/)
     act(() => onlineManager.setOnline(false))
     await events.click(await box(/Eggs/))
@@ -1269,6 +1387,36 @@ describe('the household', () => {
 })
 
 describe('Today', () => {
+  it('asks whether there is some left in a window over it', async () => {
+    const data = sampleStorage()
+    const kind = 'storage.check'
+    const { events } = open(
+      '/',
+      data,
+      undefined,
+      fakeReminders(
+        [demoReminder(kind, { trigger: 'waiting', repeat: null })],
+        {
+          [kind]: { title: 'Milk', count: 1 },
+        },
+      ),
+    )
+    // The main task of a day without a workout.
+    expect(await heading('Milk')).toBeInTheDocument()
+    expect(
+      screen.getByText('Not bought for a while. Any left?'),
+    ).toBeInTheDocument()
+    await events.click(button('Answer'))
+    const sheet = within(
+      await screen.findByRole('dialog', { name: 'Is there any left at home?' }),
+    )
+    const milk = await sheet.findByRole('group', { name: 'Milk' })
+    await events.click(within(milk).getByRole('button', { name: 'Run out' }))
+    await waitFor(() =>
+      expect(data.items.find(({ name }) => name === 'Milk')!.amount).toBe(0),
+    )
+  })
+
   it('leads to the section with what matters now, in Russian too', async () => {
     await i18n.changeLanguage('ru')
     const { events, router } = open('/', sampleStorage(), {

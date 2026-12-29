@@ -2,6 +2,7 @@ import {
   Camera,
   FileUp,
   Package,
+  PackageSearch,
   Play,
   Scale,
   Star,
@@ -16,6 +17,7 @@ import { ADD, UPLOAD } from '@/expenses/addresses'
 import { WeightWindow } from '@/health/WeightWindow'
 import { RateWindow, WatchingLead, WatchingRow } from '@/pages/HomeWatch'
 import { MENU, ORDERS, RECEIPTS, SHOPPING } from '@/storage/addresses'
+import { CheckWindow } from '@/storage/CheckWindow'
 
 export interface ReminderWindowProps {
   open: boolean
@@ -56,5 +58,6 @@ export const REMINDER_KINDS: Record<string, ReminderLook | undefined> = {
   'storage.expiry': { icon: Timer, to: MENU },
   'storage.receipts': { icon: ReceiptText, to: RECEIPTS },
   'storage.low': { icon: ShoppingCart, to: SHOPPING },
+  'storage.check': { icon: PackageSearch, Window: CheckWindow },
   'storage.order': { icon: Package, to: ORDERS },
 }

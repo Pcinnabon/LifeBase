@@ -21,7 +21,7 @@ from app.models import (
 )
 from app.services.storage import stock
 from app.services.storage.meals import scaled
-from app.services.storage.stock import ItemState, MinimumBy, round_up
+from app.services.storage.stock import ItemState, round_up
 
 # The list looks this far into the menu, today included.
 MENU_DAYS = 7
@@ -94,22 +94,11 @@ def _lacking(state: ItemState, need: _Need | None) -> tuple[ShoppingReason, int 
     if need and need.some and not wanted and not there:
         return ShoppingReason.MEAL, item.pack
     # The dishes of the week go first, and what they leave is compared with the minimum.
-    left = (state.probable or 0) - wanted
-    minimum = state.minimum
-    is_counted = minimum is not None and minimum.by is not MinimumBy.GONE
-    if is_counted and minimum and left <= minimum.amount:
-        lack = state.buy_to - left
-    elif there < wanted:
-        lack = wanted - there
-    elif state.low:
-        # It has run out, and nobody has said how much is enough.
-        return ShoppingReason.LOW, item.pack
-    else:
-        return None
-    return (
-        ShoppingReason.MEAL if there < wanted else ShoppingReason.LOW,
-        round_up(lack, item),
-    )
+    left = there - wanted
+    is_set = state.watched and bool(item.minimum or item.enough)
+    if state.low or (is_set and left <= (item.minimum or 0)):
+        return ShoppingReason.LOW if left >= 0 else ShoppingReason.MEAL, state.lack(left)
+    return (ShoppingReason.MEAL, round_up(-left, item)) if left < 0 else None
 
 
 def list_shopping(

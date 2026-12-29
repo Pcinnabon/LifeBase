@@ -89,9 +89,6 @@
     "lowTitle": "Running out",
     "toList": "To the shopping list",
     "doubtTitle": "Is there any left?",
-    "doubt": "Gone by the usual speed",
-    "yes": "Yes",
-    "no": "No",
     "search": "Find a product",
     "all": "All",
     "gone": "Run out",
@@ -103,6 +100,26 @@
     "type": "Type it in",
     "typeText": "For what has no bar code",
     "toOrders": "To the orders"
+  },
+  "check": {
+    "usual": "Usually {{amount}} {{often}}, last time {{ago}}.",
+    "often": "Usually {{often}}, last time {{ago}}.",
+    "any": "Is there any left?",
+    "every": {
+      "day": "every day",
+      "days_one": "every {{count}} day",
+      "days_other": "every {{count}} days",
+      "week": "once a week",
+      "weeks": "every two weeks",
+      "month": "once a month",
+      "months_one": "every {{count}} month",
+      "months_other": "every {{count}} months"
+    },
+    "there_is": "Yes",
+    "run_out": "Run out",
+    "not_needed": "Not needed any more",
+    "later": "All right, I'll ask later",
+    "never": "I won't ask again. You can turn the question on in the details of the product"
   },
   "stock": {
     "have": "At home",
@@ -217,7 +234,9 @@
     "fromShop": "In a shop",
     "fromOrder": "By order",
     "fromShopText": "When it runs out, it goes to To buy.",
-    "fromOrderText": "When it runs out, it goes to Orders."
+    "fromOrderText": "When it runs out, it goes to Orders.",
+    "ask": "Ask whether there is some left",
+    "askText": "If you have not bought it for a while, I'll remind you to check."
   },
   "buy": {
     "title": "When to buy: {{name}}",
@@ -227,13 +246,8 @@
     "packs": "Of {{size}} each, {{total}} in all",
     "minimum": "Minimum",
     "minimumHint": "With so much left the product goes to the shopping list.",
-    "by": {
-      "enough": "Counted automatically: a third of enough.",
-      "speed": "Counted automatically from your purchases: about 3 days of use.",
-      "gone": "It's not clear yet how fast it goes: I'll tell you when it runs out."
-    },
-    "own": "Your own number, I won't change it.",
-    "count": "Count it automatically",
+    "empty": "Empty: when nothing is left.",
+    "third": "I put a third here, change it as you like.",
     "over": "The minimum has to be less than enough.",
     "never": "Do not suggest it",
     "unsaved": "The numbers are not saved.",
@@ -250,7 +264,7 @@
   "sheet": {
     "lasts_one": "Lasts about {{count}} day",
     "lasts_other": "Lasts about {{count}} days",
-    "lastsOut": "Gone by the usual speed",
+    "lastsOut": "Judging by the purchases, it may have run out",
     "until": "Until {{day}}",
     "untilPast": "Was good until {{day}}",
     "untilAmount": "{{amount}} until {{day}}",
@@ -303,8 +317,7 @@
       "manual": "Added by hand",
       "meal": "{{meal}}, {{day}}",
       "gone": "Run out",
-      "left": "{{amount}} left",
-      "leftGuess": "About {{amount}} left"
+      "left": "{{amount}} left"
     },
     "cart": "In the cart",
     "finish": "Put away without a receipt",
@@ -318,6 +331,7 @@
     "each": "of {{size}}",
     "of": "{{left}} of {{enough}}",
     "known": "It is in the storage already, left: {{left}}. Say how much to buy.",
+    "knownGone": "You keep it already, and it has run out. Say how much to buy.",
     "left_one": "{{count}} thing left to buy",
     "left_other": "{{count}} things left to buy",
     "removeTitle": "Remove \"{{name}}\" from the list?",
@@ -369,6 +383,7 @@
     "takeInText": "The order goes to the archive. What about the thing itself?",
     "added": "Added to the storage",
     "known": "It is in the storage already, left: {{left}}. Say how much has come.",
+    "knownGone": "You keep it already, and it has run out. Say how much has come.",
     "inList": "It is in Orders now",
     "move": "{{name}}: {{stage}}",
     "moveTitle": {

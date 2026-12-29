@@ -40,15 +40,18 @@ import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { STOCK_GONE } from './addresses'
-import { amountText, leftText } from './amounts'
+import { leftText } from './amounts'
 import { CategoryChips } from './CategoryChips'
 import { PhotoBox } from './ItemPhoto'
+import { Remember } from '@/components/Remember'
 import { LinkField } from './LinkField'
 import { linkOf } from './orders'
 import { HOWS, NAME_MAX, type How } from './limits'
+import { EnoughFields } from './EnoughFields'
 import { PackageFields } from './PackageFields'
 import { useAmountInput } from './useAmountInput'
 import { useCategoryChoice } from './useCategoryChoice'
+import { useEnoughInput } from './useEnoughInput'
 import { startOf, usePackageInput } from './usePackageInput'
 import { useRefreshStorage } from './useRefreshStorage'
 
@@ -108,13 +111,14 @@ export function ItemForm({
   const startUrl = item?.order_url ?? order?.url ?? ''
   const [byOrder, setByOrder] = useState(startByOrder)
   const [url, setUrl] = useState(startUrl)
+  const [ask, setAsk] = useState(item?.ask ?? true)
   /** What is typed is kept already. */
   const [known, setKnown] = useState<StockItemResponse | null>(null)
   const [level, setLevel] = useState<StockLevel>('enough')
   const unit: StockUnit = how === 'level' ? 'pcs' : how
   const now = usePackageInput(unit, startOf(kept ?? order))
   // A new item: in packages when their size is known.
-  const enough = useAmountInput(now.pack ? 'pcs' : unit)
+  const enough = useEnoughInput(unit, now.pack)
   const pack = useAmountInput(unit, item?.pack)
   const shelf = useAmountInput('pcs', item?.shelf_days)
   const [deleting, setDeleting] = useState(false)
@@ -230,6 +234,7 @@ export function ItemForm({
         fields.some((field) => field.changed) ||
         url.trim() !== startUrl)) ||
     byOrder !== startByOrder ||
+    ask !== (item?.ask ?? true) ||
     !!category.draft?.trim() ||
     !!photo ||
     (item
@@ -266,7 +271,6 @@ export function ItemForm({
     if (mayBeKept && givenName) void hint()
   })
   useEffect(() => queueMicrotask(() => onOpen()), [])
-  const wanted = enough.amount ? enough.amount * (now.pack ?? 1) : null
   const measure = how === 'level' ? null : how
   const addToList = (id: string) =>
     buy.mutate({
@@ -304,12 +308,20 @@ export function ItemForm({
     if (item) {
       update.mutate({
         itemId: item.id,
-        data: { ...data, ...(measure === item.unit ? {} : { unit: measure }) },
+        data: {
+          ...data,
+          ask,
+          ...(measure === item.unit ? {} : { unit: measure }),
+        },
       })
       return
     }
     const there = measure
-      ? { amount: toBuy || order ? null : now.amount, enough: wanted }
+      ? {
+          amount: toBuy || order ? null : now.amount,
+          enough: enough.total,
+          minimum: enough.least,
+        }
       : { level: toBuy || order ? ('none' as const) : level }
     create.mutate({ ...data, unit: measure, ...there })
   }
@@ -376,9 +388,11 @@ export function ItemForm({
         />
         {known ? (
           <p role="status" className="text-sm/5 text-muted-foreground">
-            {s(order ? 'orders.known' : 'shopping.known', {
-              left: leftText(known, s, language),
-            })}
+            {known.at_home
+              ? s(order ? 'orders.known' : 'shopping.known', {
+                  left: leftText(known, s, language),
+                })
+              : s(order ? 'orders.knownGone' : 'shopping.knownGone')}
           </p>
         ) : null}
         {/* What has a history is counted one way for good. */}
@@ -444,17 +458,12 @@ export function ItemForm({
                 hint={s('item.packHint')}
               />
             ) : (
-              <Field
-                {...enough.field}
-                label={`${s('buy.enough')}, ${s(`unit.names.${now.pack ? 'pcs' : unit}`)}`}
-                hint={
-                  now.pack && wanted
-                    ? s('buy.packs', {
-                        size: amountText(now.pack, unit, s, language),
-                        total: amountText(wanted, unit, s, language),
-                      })
-                    : s('buy.newHint')
-                }
+              <EnoughFields
+                input={enough}
+                unit={unit}
+                pack={now.pack}
+                byOrder={byOrder}
+                isNew
               />
             )}
             <Field
@@ -463,6 +472,14 @@ export function ItemForm({
               label={s('item.shelf')}
               hint={s('item.shelfHint')}
             />
+            {item ? (
+              <Remember
+                label={s('item.ask')}
+                text={s('item.askText')}
+                checked={ask}
+                onChange={setAsk}
+              />
+            ) : null}
           </>
         )}
         <DialogFooter>

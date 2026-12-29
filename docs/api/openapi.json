@@ -11203,7 +11203,7 @@
             }
           },
           "422": {
-            "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid)",
+            "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid), or a minimum that is not below enough (code: storage_minimum_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11254,6 +11254,115 @@
           },
           "409": {
             "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/minimum": {
+      "get": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Suggest Minimum",
+        "description": "A minimum to start with, for this much of enough: it fills in a form, and the member\nchanges it as they like.",
+        "operationId": "suggest_stock_minimum",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "enough",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "title": "Enough"
+            }
+          },
+          {
+            "name": "unit",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/StockUnit"
+            }
+          },
+          {
+            "name": "pack",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 1000000,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pack"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockMinimum"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11487,7 +11596,7 @@
             }
           },
           "422": {
-            "description": "Invalid request (code: validation_error)",
+            "description": "A minimum that is not below enough (code: storage_minimum_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11578,116 +11687,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Invalid request (code: validation_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected server error (code: internal_error)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in (code: not_authenticated)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Account scheduled for deletion (code: account_pending_deletion)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/storage/items/{item_id}/minimum": {
-      "get": {
-        "tags": [
-          "storage"
-        ],
-        "summary": "Count My Minimum",
-        "description": "The minimum LifeBase would count for this much of enough, to fill in a form.",
-        "operationId": "count_stock_minimum",
-        "security": [
-          {
-            "APIKeyCookie": []
-          },
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "item_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Item Id"
-            }
-          },
-          {
-            "name": "enough",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 1000000,
-                  "minimum": 0
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Enough"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StockMinimum"
-                }
-              }
-            }
           },
           "422": {
             "description": "Invalid request (code: validation_error)",
@@ -12104,6 +12103,108 @@
           },
           "422": {
             "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storage/items/{item_id}/check": {
+      "post": {
+        "tags": [
+          "storage"
+        ],
+        "summary": "Check My Item",
+        "description": "Answer the question whether there is still some, for the whole household. Only \"run\nout\" changes what is at home.",
+        "operationId": "check_stock_item",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockItemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
             "content": {
               "application/json": {
                 "schema": {
@@ -20069,6 +20170,7 @@
           "storage_limit_reached",
           "storage_unit_in_use",
           "storage_amount_invalid",
+          "storage_minimum_invalid",
           "storage_barcode_invalid",
           "household_invite_not_found",
           "household_invite_limit_reached",
@@ -25346,16 +25448,6 @@
         "title": "MemberResponse",
         "description": "A person in a watchlist, as the other members see them. Never the email."
       },
-      "MinimumBy": {
-        "type": "string",
-        "enum": [
-          "hand",
-          "speed",
-          "enough",
-          "gone"
-        ],
-        "title": "MinimumBy"
-      },
       "MissedCounts": {
         "properties": {
           "skipped_unable": {
@@ -25491,7 +25583,7 @@
               }
             ],
             "title": "Title",
-            "description": "records only: the name of the record."
+            "description": "The name of the record, or of what waits."
           },
           "due_on": {
             "anyOf": [
@@ -28288,11 +28380,6 @@
             "title": "Left",
             "description": "What is there: null for a level and for plain words."
           },
-          "guessed": {
-            "type": "boolean",
-            "title": "Guessed",
-            "description": "`left` is counted by the usual speed."
-          },
           "enough": {
             "anyOf": [
               {
@@ -28343,7 +28430,6 @@
           "need_by",
           "checked",
           "left",
-          "guessed",
           "enough",
           "photo_url",
           "order_url"
@@ -28752,6 +28838,62 @@
         ],
         "title": "StockChangeKind"
       },
+      "StockCheck": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/StockCheckAnswer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "StockCheck"
+      },
+      "StockCheckAnswer": {
+        "type": "string",
+        "enum": [
+          "there_is",
+          "run_out",
+          "not_needed"
+        ],
+        "title": "StockCheckAnswer"
+      },
+      "StockHabit": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Null: the item has a level."
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "last_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Last On",
+            "description": "When it was bought last."
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "days",
+          "last_on"
+        ],
+        "title": "StockHabit",
+        "description": "So much is bought every so many days."
+      },
       "StockItemCreate": {
         "properties": {
           "name": {
@@ -28795,7 +28937,7 @@
               }
             ],
             "title": "Minimum",
-            "description": "Null: counted. Zero: when nothing is left; never, without enough."
+            "description": "Null: when nothing is left. Zero: the same; never, without enough."
           },
           "enough": {
             "anyOf": [
@@ -28975,7 +29117,7 @@
               }
             ],
             "title": "Minimum",
-            "description": "Set by a member. Null: it is counted."
+            "description": "Set only by a member. Null: when nothing is left."
           },
           "buy_at": {
             "anyOf": [
@@ -28987,30 +29129,23 @@
               }
             ],
             "title": "Buy At",
-            "description": "The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched."
+            "description": "With so much left the item goes to the shopping list. Null: it is not offered, or has a level."
           },
-          "minimum_by": {
+          "habit": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MinimumBy"
+                "$ref": "#/components/schemas/StockHabit"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Where the minimum in force comes from."
+            "description": "How it is usually bought, when that is alike."
           },
-          "expected": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected",
-            "description": "What is probably left at the usual speed."
+          "ask": {
+            "type": "boolean",
+            "title": "Ask",
+            "description": "Ask whether there is some when it is not bought as usual."
           },
           "pack": {
             "anyOf": [
@@ -29079,12 +29214,12 @@
               }
             ],
             "title": "Days Left",
-            "description": "How long it lasts at the usual speed."
+            "description": "How long it lasts if it is used as usual."
           },
           "doubtful": {
             "type": "boolean",
             "title": "Doubtful",
-            "description": "By the usual speed it has probably run out: worth asking the member."
+            "description": "It was not bought for longer than usual and nobody has said a word: worth asking whether there is still some."
           },
           "photo_url": {
             "anyOf": [
@@ -29136,7 +29271,7 @@
               }
             ],
             "title": "Offered Minimum",
-            "description": "Always null: a minimum is counted by itself.",
+            "description": "Always null: see `suggest_stock_minimum`.",
             "deprecated": true
           },
           "lots": {
@@ -29182,8 +29317,8 @@
           "enough",
           "minimum",
           "buy_at",
-          "minimum_by",
-          "expected",
+          "habit",
+          "ask",
           "pack",
           "shelf_days",
           "packages",
@@ -29313,7 +29448,7 @@
               }
             ],
             "title": "Minimum",
-            "description": "Set by a member. Null: it is counted."
+            "description": "Set only by a member. Null: when nothing is left."
           },
           "buy_at": {
             "anyOf": [
@@ -29325,30 +29460,23 @@
               }
             ],
             "title": "Buy At",
-            "description": "The minimum in force: with so much left the item goes to the shopping list. Null: it is not watched."
+            "description": "With so much left the item goes to the shopping list. Null: it is not offered, or has a level."
           },
-          "minimum_by": {
+          "habit": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MinimumBy"
+                "$ref": "#/components/schemas/StockHabit"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Where the minimum in force comes from."
+            "description": "How it is usually bought, when that is alike."
           },
-          "expected": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected",
-            "description": "What is probably left at the usual speed."
+          "ask": {
+            "type": "boolean",
+            "title": "Ask",
+            "description": "Ask whether there is some when it is not bought as usual."
           },
           "pack": {
             "anyOf": [
@@ -29417,12 +29545,12 @@
               }
             ],
             "title": "Days Left",
-            "description": "How long it lasts at the usual speed."
+            "description": "How long it lasts if it is used as usual."
           },
           "doubtful": {
             "type": "boolean",
             "title": "Doubtful",
-            "description": "By the usual speed it has probably run out: worth asking the member."
+            "description": "It was not bought for longer than usual and nobody has said a word: worth asking whether there is still some."
           },
           "photo_url": {
             "anyOf": [
@@ -29474,7 +29602,7 @@
               }
             ],
             "title": "Offered Minimum",
-            "description": "Always null: a minimum is counted by itself.",
+            "description": "Always null: see `suggest_stock_minimum`.",
             "deprecated": true
           }
         },
@@ -29489,8 +29617,8 @@
           "enough",
           "minimum",
           "buy_at",
-          "minimum_by",
-          "expected",
+          "habit",
+          "ask",
           "pack",
           "shelf_days",
           "packages",
@@ -29555,7 +29683,7 @@
               }
             ],
             "title": "Minimum",
-            "description": "Null: counted. Zero: when nothing is left; never, without enough."
+            "description": "Null: when nothing is left. Zero: the same; never, without enough."
           },
           "enough": {
             "anyOf": [
@@ -29619,6 +29747,17 @@
               }
             ],
             "title": "Order Url"
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask"
           }
         },
         "additionalProperties": false,
@@ -29665,30 +29804,16 @@
       "StockMinimum": {
         "properties": {
           "amount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Amount"
-          },
-          "by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MinimumBy"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
+        "required": [
+          "amount"
+        ],
         "title": "StockMinimum",
-        "description": "A counted minimum; empty for an item with a level."
+        "description": "To start with. Zero: when nothing is left."
       },
       "StockMovementResponse": {
         "properties": {
@@ -30556,7 +30681,7 @@
             },
             "type": "array",
             "title": "Offers",
-            "description": "Always empty: a minimum is counted by itself.",
+            "description": "Always empty: a minimum is set by a member.",
             "default": [],
             "deprecated": true
           },

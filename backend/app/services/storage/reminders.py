@@ -57,6 +57,16 @@ def to_order(session: Session, user: User) -> int:
     return _running_out(session, user, by_order=True)
 
 
+def to_check(session: Session, user: User) -> list[str]:
+    """The items that were not bought for longer than usual: is there still some?"""
+    household = household_of(session, user)
+    if household is None:
+        return []
+    today = user_today(user)
+    states = stock.list_states(session, household, today)
+    return [state.item.name for state in stock.to_check(states, today)]
+
+
 def receipt_rows(session: Session, user: User) -> int:
     """How many purchases of the member's receipts wait for a word on what they are."""
     return receipts.count_open(session, user)[1]
@@ -77,6 +87,12 @@ REMINDERS = (
         id="storage.low",
         section=Section.STORAGE,
         trigger=Waiting(count=running_out),
+        importance=ReminderImportance.LOW,
+    ),
+    ReminderKind(
+        id="storage.check",
+        section=Section.STORAGE,
+        trigger=Waiting(count=to_check),
         importance=ReminderImportance.LOW,
     ),
     ReminderKind(

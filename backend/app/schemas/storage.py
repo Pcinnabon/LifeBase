@@ -31,7 +31,6 @@ from app.services.storage.assistant_recipes import (
 )
 from app.services.storage.orders import OrderState
 from app.services.storage.shopping import ShoppingReason
-from app.services.storage.stock import MinimumBy
 
 ItemName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=STOCK_NAME_MAX_LENGTH)
@@ -105,6 +104,14 @@ class StockOnOrder(BaseModel):
     state: OrderState
 
 
+class StockHabit(BaseModel):
+    """So much is bought every so many days."""
+
+    amount: int | None = Field(description="Null: the item has a level.")
+    days: int
+    last_on: Date = Field(description="When it was bought last.")
+
+
 class StockItemResponse(BaseModel):
     id: uuid.UUID
     name: str
@@ -113,13 +120,13 @@ class StockItemResponse(BaseModel):
     amount: int | None
     level: StockLevel | None = Field(description="Null: nobody has said yet.")
     enough: int | None = Field(description="As much as the household wants to have at home.")
-    minimum: int | None = Field(description="Set by a member. Null: it is counted.")
+    minimum: int | None = Field(description="Set only by a member. Null: when nothing is left.")
     buy_at: int | None = Field(
-        description="The minimum in force: with so much left the item goes to the shopping list. "
-        "Null: it is not watched."
+        description="With so much left the item goes to the shopping list. Null: it is not "
+        "offered, or has a level."
     )
-    minimum_by: MinimumBy | None = Field(description="Where the minimum in force comes from.")
-    expected: int | None = Field(description="What is probably left at the usual speed.")
+    habit: StockHabit | None = Field(description="How it is usually bought, when that is alike.")
+    ask: bool = Field(description="Ask whether there is some when it is not bought as usual.")
     pack: int | None = Field(description="The usual package.")
     shelf_days: int | None = Field(description="How long it stays good; null: does not spoil.")
     packages: StockPackages | None = Field(
@@ -128,24 +135,24 @@ class StockItemResponse(BaseModel):
     at_home: bool
     low: bool = Field(description="On the shopping list by itself.")
     expires_on: Date | None = Field(description="The first part of it is good until this day.")
-    days_left: int | None = Field(description="How long it lasts at the usual speed.")
+    days_left: int | None = Field(description="How long it lasts if it is used as usual.")
     doubtful: bool = Field(
-        description="By the usual speed it has probably run out: worth asking the member."
+        description="It was not bought for longer than usual and nobody has said a word: worth "
+        "asking whether there is still some."
     )
     photo_url: str | None = Field(description="Relative to the site; opens for the household only.")
     by_order: bool = Field(description="Ordered somewhere: it runs out into the orders.")
     order_url: str | None = Field(description="Where it is usually ordered.")
     order: StockOnOrder | None = Field(description="An order that has not come yet.")
     offered_minimum: int | None = Field(
-        default=None, deprecated=True, description="Always null: a minimum is counted by itself."
+        default=None, deprecated=True, description="Always null: see `suggest_stock_minimum`."
     )
 
 
 class StockMinimum(BaseModel):
-    """A counted minimum; empty for an item with a level."""
+    """To start with. Zero: when nothing is left."""
 
-    amount: int | None = None
-    by: MinimumBy | None = None
+    amount: int
 
 
 class StockItemPage(PageInfo):
@@ -182,7 +189,7 @@ class StockItemCreate(Strict):
     category_id: uuid.UUID | None = None
     minimum: Amount | None = Field(
         default=None,
-        description="Null: counted. Zero: when nothing is left; never, without enough.",
+        description="Null: when nothing is left. Zero: the same; never, without enough.",
     )
     enough: Amount | None = None
     pack: PositiveAmount | None = None
@@ -203,13 +210,14 @@ class StockItemUpdate(Strict):
     category_id: uuid.UUID | None = None
     minimum: Amount | None = Field(
         default=None,
-        description="Null: counted. Zero: when nothing is left; never, without enough.",
+        description="Null: when nothing is left. Zero: the same; never, without enough.",
     )
     enough: Amount | None = None
     pack: PositiveAmount | None = None
     shelf_days: ShelfDays | None = None
     by_order: bool | None = None
     order_url: OrderUrl | None = None
+    ask: bool | None = None
 
 
 class StockChangeKind(StrEnum):
@@ -229,6 +237,19 @@ class StockChange(Strict):
     pack: PositiveAmount | None = Field(
         default=None, description="The size of one package of what has come; the item keeps it."
     )
+
+
+class StockCheckAnswer(StrEnum):
+    # Nobody knows how much: ask again later.
+    THERE_IS = "there_is"
+    # Nothing is left: it goes to the shopping list or to the orders.
+    RUN_OUT = "run_out"
+    # Do not ask about it any more.
+    NOT_NEEDED = "not_needed"
+
+
+class StockCheck(Strict):
+    answer: StockCheckAnswer
 
 
 class StockMovementUpdate(Strict):
@@ -370,7 +391,6 @@ class ShoppingLineResponse(BaseModel):
     need_by: Date | None
     checked: bool
     left: int | None = Field(description="What is there: null for a level and for plain words.")
-    guessed: bool = Field(description="`left` is counted by the usual speed.")
     enough: int | None = Field(description="As much as the household wants to have.")
     photo_url: str | None
     order_url: str | None = Field(description="Where it is usually ordered.")
@@ -660,7 +680,7 @@ class StorageOverview(BaseModel):
     low: list[StockItemResponse]
     doubtful: list[StockItemResponse] = Field(description="At most three questions at a time.")
     offers: list[StockItemResponse] = Field(
-        default=[], deprecated=True, description="Always empty: a minimum is counted by itself."
+        default=[], deprecated=True, description="Always empty: a minimum is set by a member."
     )
     to_buy: int
     to_order: int = Field(description="What runs out and is ordered, and the orders to make.")

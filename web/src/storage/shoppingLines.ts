@@ -72,12 +72,12 @@ export function toBuyText(
 
 /** Why a thing that runs out is here: "4 of 12 pcs left". */
 function lowText(
-  { unit, left, enough, guessed, pack }: ShoppingLineResponse,
+  { unit, left, enough, pack }: ShoppingLineResponse,
   t: Words,
   language: string,
 ): string {
   if (!unit || left === null) return t('shopping.reason.low')
-  if (left === 0) return t(guessed ? 'sheet.lastsOut' : 'shopping.reason.gone')
+  if (left === 0) return t('shopping.reason.gone')
   // An open carton is a part of one.
   const size = packOf({ unit, pack }, enough)
   const part = new Intl.NumberFormat(language, { maximumFractionDigits: 1 })
@@ -92,9 +92,7 @@ function lowText(
           enough: amountText(enough, unit, t, language),
         })
     : amountText(left, unit, t, language)
-  return t(guessed ? 'shopping.reason.leftGuess' : 'shopping.reason.left', {
-    amount: some,
-  })
+  return t('shopping.reason.left', { amount: some })
 }
 
 /** Why a row is in the list. */

@@ -2,12 +2,8 @@ import { ChefHat } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
-import {
-  useChangeStockItem,
-  type StockItemResponse,
-  type StorageOverview,
-} from '@/api/generated'
-import { Block, Row, RowLink } from '@/components/Block'
+import type { StorageOverview } from '@/api/generated'
+import { Block, RowLink } from '@/components/Block'
 import { Lead } from '@/components/Lead'
 import { Button } from '@/components/ui/button'
 import { openedFrom } from '@/layout/goBack'
@@ -15,11 +11,10 @@ import { cn } from '@/lib/utils'
 import { useOnline } from '@/pwa/online'
 import { AddItems } from './AddItems'
 import { MENU, ORDERS, RECEIPTS, SHOPPING } from './addresses'
-import { leftText } from './amounts'
 import { ItemRow } from './ItemRow'
 import { ItemSheet } from './ItemSheet'
+import { Question } from './Question'
 import { SectionPage } from './SectionPage'
-import { useRefreshStorage } from './useRefreshStorage'
 import { WithOverview } from './WithOverview'
 
 /** The first page of the section: what needs a look today. */
@@ -85,7 +80,7 @@ function Overview({ data }: { data: StorageOverview }) {
           {doubtful.length > 0 ? (
             <Block rows title={t('home.doubtTitle')}>
               {doubtful.map((item) => (
-                <Doubt key={item.id} item={item} />
+                <Question key={item.id} item={item} today={today} />
               ))}
             </Block>
           ) : null}
@@ -126,42 +121,5 @@ function Overview({ data }: { data: StorageOverview }) {
         <ItemSheet id={open} today={today} onClose={() => setOpen(null)} />
       ) : null}
     </>
-  )
-}
-
-/** By the usual speed it has run out: somebody looks and says. */
-function Doubt({ item }: { item: StockItemResponse }) {
-  const { t, i18n } = useTranslation('storage')
-  const online = useOnline()
-  const refresh = useRefreshStorage()
-  const change = useChangeStockItem({ mutation: { onSuccess: refresh } })
-  const say = (amount: number) =>
-    change.mutate({ itemId: item.id, data: { kind: 'set', amount } })
-  const disabled = !online || change.isPending
-  return (
-    <div className="flex items-center gap-2">
-      <Row
-        title={item.name}
-        detail={`${leftText(item, t, i18n.language)}. ${t('home.doubt')}`}
-      />
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={disabled}
-        aria-label={`${item.name}: ${t('home.yes')}`}
-        onClick={() => say(item.amount ?? 0)}
-      >
-        {t('home.yes')}
-      </Button>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={disabled}
-        aria-label={`${item.name}: ${t('home.no')}`}
-        onClick={() => say(0)}
-      >
-        {t('home.no')}
-      </Button>
-    </div>
   )
 }

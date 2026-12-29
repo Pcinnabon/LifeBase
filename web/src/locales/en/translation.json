@@ -374,6 +374,7 @@
     "storage_limit_reached": "The limit is reached. Delete what you do not need.",
     "storage_unit_in_use": "The product has a history, so it cannot be counted in another way. Add a new one.",
     "storage_amount_invalid": "This product is counted in another way. Refresh the page.",
+    "storage_minimum_invalid": "The minimum has to be less than enough.",
     "storage_barcode_invalid": "This is not a bar code of goods. Check the digits.",
     "household_invite_not_found": "The link does not work: it has been used or is out of date.",
     "household_invite_limit_reached": "Too many unused links. Wait until the old ones expire.",

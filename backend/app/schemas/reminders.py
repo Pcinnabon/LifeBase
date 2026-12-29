@@ -77,7 +77,7 @@ class OpenReminderResponse(BaseModel):
     trigger: ReminderTrigger
     importance: ReminderImportance
     ref: str = Field(description="The record it is about; empty for a kind without records.")
-    title: str | None = Field(description="records only: the name of the record.")
+    title: str | None = Field(description="The name of the record, or of what waits.")
     due_on: date | None = Field(description="Since when it is due, or the date of the record.")
     last_on: date | None = Field(description="When it was last done; null if never or unknown.")
     count: int | None = Field(description="waiting only: how many wait.")

@@ -109,6 +109,26 @@ def other(client: TestClient, user_b: SignedInUser) -> Home:
     return Home(client, user_b)
 
 
+Bring = Callable[..., Any]
+
+
+@pytest.fixture
+def bring(home: Home, today: dict[str, date]) -> Bring:
+    """Put an item into the storage so many days ago, several times; nobody writes down what
+    is eaten."""
+
+    def _bring(item: Any, *days_ago: int, amounts: tuple[int, ...] = ()) -> Any:
+        for place, ago in enumerate(days_ago):
+            today["day"] = TODAY - timedelta(days=ago)
+            amount = amounts[place] if amounts else item["pack"]
+            word = {"amount": amount} if item["unit"] else {"level": "enough"}
+            item = home.change(item, "add", **word)
+        today["day"] = TODAY
+        return item
+
+    return _bring
+
+
 Buy = Callable[..., Any]
 
 
@@ -208,27 +228,153 @@ def test_nothing_frozen_spoils(home: Home) -> None:
     assert home.item("Mince", category_id=codes["frozen"], **values)["expires_on"] is None
 
 
-def test_the_forecast_asks_and_offers(home: Home, today: dict[str, date]) -> None:
-    milk = home.item("Milk", unit="ml", pack=900)
-    for ago in (12, 8, 4):
-        today["day"] = TODAY - timedelta(days=ago)
-        milk = home.change(milk, "set", amount=0)
-        milk = home.change(milk, "add", amount=900)
-    # 1800 ml in 8 days: 225 ml a day.
-    assert (milk["days_left"], milk["doubtful"], milk["buy_at"]) == (4, False, 900)
-    today["day"] = TODAY
-    milk = home.get(f"items/{milk['id']}")
-    assert (milk["amount"], milk["days_left"], milk["doubtful"]) == (900, 0, True)
-    assert [one["name"] for one in home.get("overview")["doubtful"]] == ["Milk"]
-    # Before the member looks it is a question, and on the shopping list already.
-    assert (home.get("overview")["low"], list(home.shopping())) == ([], ["Milk"])
-    # "There is still some": the count starts from that word.
-    milk = home.change(milk, "set", amount=450)
+# ---- What is bought as a habit ----
+
+MILK_WEEKLY = (28, 21, 14, 7, 0)
+
+
+@pytest.mark.parametrize(
+    ("days_ago", "days", "asked_after"),
+    [
+        # Ten litres of milk a week.
+        (MILK_WEEKLY, 7, 9),
+        ((14, 7, 0), 7, 9),
+        # A pack of buckwheat every one or two months.
+        ((135, 105, 45, 0), 45, 57),
+        # A pack of salt twice a year.
+        ((540, 360, 180, 0), 180, 225),
+        # One long holiday changes nothing.
+        ((58, 51, 44, 14, 7, 0), 7, 9),
+        # Twice is a coincidence.
+        ((7, 0), None, None),
+        # Now after five days, now after three months.
+        ((107, 102, 12, 0), None, None),
+        # What was bought too long ago is no habit.
+        ((900, 800, 0), None, None),
+    ],
+)
+def test_a_habit_and_its_question(
+    home: Home,
+    today: dict[str, date],
+    bring: Bring,
+    days_ago: tuple[int, ...],
+    days: int | None,
+    asked_after: int | None,
+) -> None:
+    item = bring(home.item("Food", unit="g", pack=800), *days_ago)
+    path = f"items/{item['id']}"
+    if days is None:
+        assert (item["habit"], item["days_left"]) == (None, None)
+        today["day"] = TODAY + timedelta(days=400)
+        assert not home.get(path)["doubtful"]
+        return
+    assert asked_after is not None
+    assert item["habit"] == {"amount": 800, "days": days, "last_on": TODAY.isoformat()}
+    today["day"] = TODAY + timedelta(days=asked_after - 1)
+    assert (home.get(path)["doubtful"], home.get("overview")["doubtful"]) == (False, [])
+    today["day"] = TODAY + timedelta(days=asked_after)
+    item = home.get(path)
+    assert (item["doubtful"], item["days_left"]) == (True, 0)
+    assert [one["name"] for one in home.get("overview")["doubtful"]] == ["Food"]
+    # A question and nothing more: nothing is written off, nothing goes to the list.
+    assert (item["amount"], item["low"]) == (800 * len(days_ago), False)
+    assert (home.shopping(), home.get("overview")["low"]) == ({}, [])
+
+
+def test_a_question_waits_for_what_there_is(
+    home: Home, today: dict[str, date], bring: Bring
+) -> None:
+    # Twice as much lasts twice as long.
+    milk = home.item("Milk", unit="ml", pack=1000)
+    milk = bring(milk, 21, 14, 7, 0, amounts=(5000, 5000, 5000, 10_000))
+    assert (milk["habit"]["amount"], milk["days_left"]) == (5000, 14)
+    # Somebody looked: it is counted from that word.
+    milk = home.change(milk, "set", amount=2500)
+    assert (milk["amount"], milk["days_left"]) == (2500, 3)
+    today["day"] = TODAY + timedelta(days=4)
+    assert not home.get(f"items/{milk['id']}")["doubtful"]
+    today["day"] = TODAY + timedelta(days=5)
+    assert home.get(f"items/{milk['id']}")["doubtful"]
+    # And what somebody has taken out as well.
+    milk = home.change(milk, "take", amount=500)
     assert (milk["doubtful"], milk["days_left"]) == (False, 2)
-    assert [one["name"] for one in home.get("overview")["low"]] == ["Milk"]
-    # Not to be watched any more.
-    milk = home.call("PATCH", f"items/{milk['id']}", json={"minimum": 0})
-    assert (milk["buy_at"], milk["minimum_by"], home.shopping()) == (None, None, {})
+    # New milk is the best answer.
+    assert home.change(milk, "add", amount=5000)["days_left"] >= 7
+
+
+def test_the_answers_to_the_question(home: Home, today: dict[str, date], bring: Bring) -> None:
+    milk = bring(home.item("Milk", unit="ml", pack=900, minimum=100), *MILK_WEEKLY)
+    path = f"items/{milk['id']}"
+    today["day"] = TODAY + timedelta(days=9)
+    # "There is": only later again, nobody has said how much.
+    milk = home.call("POST", f"{path}/check", json={"answer": "there_is"})
+    assert (milk["doubtful"], milk["amount"], len(milk["history"])) == (False, 4500, 5)
+    today["day"] += timedelta(days=4)
+    assert home.get(path)["doubtful"]
+    # "It has run out": to the shopping list, as much as usual.
+    milk = home.call("POST", f"{path}/check", json={"answer": "run_out"})
+    assert (milk["doubtful"], milk["amount"], milk["low"]) == (False, 0, True)
+    assert home.shopping()["Milk"]["amount"] == 900
+    # "Not needed": no more questions, and the minimum of the member stays.
+    home.change(milk, "add", amount=900)
+    today["day"] += timedelta(days=30)
+    assert home.get(path)["doubtful"]
+    milk = home.call("POST", f"{path}/check", json={"answer": "not_needed"})
+    assert (milk["doubtful"], milk["ask"], milk["minimum"]) == (False, False, 100)
+    today["day"] += timedelta(days=30)
+    assert not home.get(path)["doubtful"]
+    # A member changes their mind; a switch cannot be emptied.
+    assert home.call("PATCH", path, json={"ask": True, "by_order": None})["doubtful"]
+    assert home.get(path)["by_order"] is False
+    home.refused("POST", f"{path}/check", 422, {"answer": "maybe"})
+
+
+def test_no_question_when_it_is_coming(home: Home, today: dict[str, date], bring: Bring) -> None:
+    milk = bring(home.item("Milk", unit="ml", pack=900), *MILK_WEEKLY)
+    path = f"items/{milk['id']}"
+    today["day"] = TODAY + timedelta(days=10)
+    assert home.get(path)["doubtful"]
+    # Somebody goes for it already.
+    home.call("POST", "shopping", json={"item_id": milk["id"]})
+    assert not home.get(path)["doubtful"]
+    home.call("POST", "shopping/marks", json={"item_id": milk["id"], "state": "removed"})
+    assert home.get(path)["doubtful"]
+    # Ordered.
+    order = home.call("POST", "orders", 201, json={"name": "Milk", "item_id": milk["id"]})
+    assert not home.get(path)["doubtful"]
+    home.call("DELETE", f"orders/{order['id']}", 204)
+    # On the list by the minimum of the member.
+    assert not home.call("PATCH", path, json={"minimum": 5000})["doubtful"]
+    # Not to be offered at all.
+    assert not home.call("PATCH", path, json={"minimum": 0})["doubtful"]
+
+
+def test_a_habit_of_an_item_with_a_level(home: Home, today: dict[str, date], bring: Bring) -> None:
+    salt = bring(home.item("Salt", unit=None), 90, 60, 30, 0)
+    path = f"items/{salt['id']}"
+    assert salt["habit"] == {"amount": None, "days": 30, "last_on": TODAY.isoformat()}
+    today["day"] = TODAY + timedelta(days=38)
+    assert home.get(path)["doubtful"]
+    salt = home.call("POST", f"{path}/check", json={"answer": "run_out"})
+    assert (salt["level"], salt["low"], salt["doubtful"]) == ("none", True, False)
+    assert list(home.shopping()) == ["Salt"]
+
+
+def test_a_dish_and_a_refund_are_no_habit(
+    home: Home, buy: Buy, today: dict[str, date], bring: Bring
+) -> None:
+    flour = bring(home.item("Flour", unit="g", pack=1000), 60, 30, 0)
+    # Some went into a dish: the rest is used as before.
+    meal = home.meal(home.recipe("Bread", ("Flour", 300, "g")))
+    home.call("POST", f"meals/{meal['id']}/cooked")
+    flour = home.get(f"items/{flour['id']}")
+    assert (flour["habit"]["days"], flour["days_left"]) == (30, 30)
+    # A purchase that went back was no purchase.
+    tea = home.item("Tea", unit="g", pack=100)
+    bring(tea, 60, 30, amounts=(100, 100))
+    home.call("PUT", f"barcodes/{MILK_BARS}", json={"item_id": tea["id"], "pack": 100})
+    home.call("POST", "scans", json={"lines": [{"item_id": tea["id"], "amount": 100}]})
+    assert home.get(f"items/{tea['id']}")["habit"]["days"] == 30
 
 
 def test_items_are_found_and_changed(home: Home) -> None:
@@ -494,47 +640,61 @@ def test_the_list_counts_itself(home: Home) -> None:
 
 def test_twelve_cartons_are_enough(home: Home) -> None:
     """The example of the author: 12 cartons of 500 ml, bought before the last one."""
-    milk = home.item("Milk", unit="ml", amount=6000, enough=6000, pack=500)
-    # Nothing is known about the speed yet: a third.
-    assert (milk["buy_at"], milk["minimum_by"], milk["minimum"]) == (2000, "enough", None)
+    milk = home.item("Milk", unit="ml", amount=6000, enough=6000, minimum=2000, pack=500)
+    assert (milk["buy_at"], milk["minimum"]) == (2000, 2000)
     milk = home.change(milk, "take", amount=3500)
     assert (milk["low"], home.shopping()) == (False, {})
     milk = home.change(milk, "take", amount=500)
     line = home.shopping()["Milk"]
     # Four are left, so eight more make twelve.
     assert (line["amount"], line["left"], line["enough"]) == (4000, 2000, 6000)
-    assert (line["reason"], line["guessed"], milk["low"]) == ("low", False, True)
+    assert (line["reason"], milk["low"]) == ("low", True)
     # An open one is not a whole one.
     home.change(milk, "take", amount=200)
     assert home.shopping()["Milk"]["amount"] == 4500
 
 
-def test_a_minimum_of_the_member_stays(home: Home) -> None:
+def test_the_minimum_is_only_what_the_member_says(home: Home) -> None:
     milk = home.item("Milk", unit="ml", amount=3000, enough=6000, pack=500)
     path = f"items/{milk['id']}"
+    # Nobody has said: when nothing is left.
+    assert (milk["minimum"], milk["buy_at"], milk["low"]) == (None, 0, False)
     milk = home.call("PATCH", path, json={"minimum": 3000})
-    assert (milk["buy_at"], milk["minimum_by"], milk["low"]) == (3000, "hand", True)
-    milk = home.call("PATCH", path, json={"enough": 9000})
-    assert (milk["buy_at"], milk["minimum_by"]) == (3000, "hand")
-    # Zero: when nothing is left.
+    assert (milk["minimum"], milk["buy_at"], milk["low"]) == (3000, 3000, True)
+    assert home.call("PATCH", path, json={"enough": 9000})["minimum"] == 3000
     assert home.call("PATCH", path, json={"minimum": 0})["buy_at"] == 0
     assert home.shopping() == {}
-    # Back to the counted one.
-    milk = home.call("PATCH", path, json={"minimum": None})
-    assert (milk["buy_at"], milk["minimum_by"]) == (3000, "enough")
-    assert home.get(f"{path}/minimum", enough=3000) == {"amount": 1000, "by": "enough"}
-    assert home.get(f"{path}/minimum") == {"amount": 0, "by": "gone"}
+    # Without enough a zero says that it is not to be offered.
+    assert home.call("PATCH", path, json={"enough": None})["buy_at"] is None
+    home.change(milk, "set", amount=0)
+    assert home.shopping() == {}
+
+
+def test_a_minimum_is_below_enough(home: Home) -> None:
+    code = "storage_minimum_invalid"
+    body = {"name": "Milk", "unit": "ml", "enough": 6000, "minimum": 6000}
+    assert home.refused("POST", "items", 422, body) == code
+    milk = home.item("Milk", unit="ml", enough=6000, minimum=2000)
+    path = f"items/{milk['id']}"
+    assert home.refused("PATCH", path, 422, {"minimum": 7000}) == code
+    assert home.refused("PATCH", path, 422, {"enough": 2000}) == code
+    assert home.get(path)["enough"] == 6000
+    # Without enough there is nothing to compare with.
+    assert home.call("PATCH", path, json={"enough": None, "minimum": 7000})["buy_at"] == 7000
 
 
 @pytest.mark.parametrize(
     ("enough", "minimum"), [(1, 0), (2, 1), (3, 1), (4, 1), (5, 2), (12, 4), (30, 10)]
 )
-def test_a_third_in_whole_pieces(home: Home, enough: int, minimum: int) -> None:
-    assert home.item("Eggs", unit="pcs", enough=enough, pack=10)["buy_at"] == minimum
+def test_a_third_to_start_with(home: Home, enough: int, minimum: int) -> None:
+    # Eggs one by one, whatever they are sold in; milk in whole cartons.
+    assert home.get("minimum", enough=enough, unit="pcs", pack=10) == {"amount": minimum}
+    hint = home.get("minimum", enough=enough * 500, unit="ml", pack=500)
+    assert hint == {"amount": minimum * 500}
 
 
 def test_the_menu_leaves_less_than_the_minimum(home: Home) -> None:
-    home.item("Eggs", unit="pcs", amount=8, enough=12, pack=10)
+    home.item("Eggs", unit="pcs", amount=8, enough=12, minimum=4, pack=10)
     home.item("One", unit="pcs", amount=1, enough=1)
     assert home.shopping() == {}
     home.meal(home.recipe("Omelette", ("Eggs", 5, "pcs")), TODAY)
@@ -542,40 +702,26 @@ def test_the_menu_leaves_less_than_the_minimum(home: Home) -> None:
     assert (eggs["amount"], eggs["reason"], eggs["left"]) == (10, "low", 8)
 
 
-def test_the_list_knows_the_usual_speed(home: Home, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Nobody writes down every glass: 12 cartons came every 12 days, one goes in a day."""
-    today = {"day": TODAY}
-    for module in ("services.storage.stock", "services.storage.reminders", "routers.storage"):
-        monkeypatch.setattr(f"app.{module}.user_today", lambda user: today["day"])
-    milk = home.item("Milk", unit="ml", enough=6000, pack=500)
-    for ago in (36, 24, 12):
-        today["day"] = TODAY - timedelta(days=ago)
-        milk = home.change(milk, "add", amount=6000, pack=500)
-    # What a purchase brought is eaten by the next one, though nobody has said so.
-    assert (milk["amount"], milk["expected"]) == (18000, 6000)
-    # Three days of it.
-    assert (milk["buy_at"], milk["minimum_by"]) == (1500, "speed")
-    today["day"] = TODAY - timedelta(days=4)
-    assert (home.get(f"items/{milk['id']}")["expected"], home.shopping()) == (2000, {})
-    today["day"] = TODAY - timedelta(days=3)
-    line = home.shopping()["Milk"]
-    assert (line["amount"], line["left"], line["guessed"]) == (4500, 1500, True)
-    # Without a word on what is enough: for a week.
+def test_how_much_to_buy(home: Home, bring: Bring) -> None:
+    """Up to enough; without a word on that, as much as the member usually takes."""
+    milk = bring(home.item("Milk", unit="ml", pack=500), 21, 14, 7, amounts=(5000, 5000, 5000))
+    home.change(milk, "set", amount=0)
+    assert home.shopping()["Milk"]["amount"] == 5000
     path = f"items/{milk['id']}"
-    assert home.call("PATCH", path, json={"enough": None})["buy_at"] == 1500
-    assert home.shopping()["Milk"]["amount"] == 2000
-    # Less than the speed asks for: a half, or it would never leave the list.
-    assert home.get(f"{path}/minimum", enough=2000) == {"amount": 1000, "by": "speed"}
-    # Somebody looked: there is more, so it is too early.
-    home.change(milk, "set", amount=5000)
-    assert home.shopping() == {}
+    home.call("PATCH", path, json={"enough": 3000})
+    assert home.shopping()["Milk"]["amount"] == 3000
+    # The dishes of the week need more than that.
+    home.call("PATCH", path, json={"enough": None})
+    home.meal(home.recipe("Feast", ("Milk", 7200, "ml")))
+    line = home.shopping()["Milk"]
+    assert (line["amount"], line["reason"]) == (7500, "meal")
 
 
 def test_what_has_run_out_does_not_disappear(home: Home, buy: Buy, today: dict[str, date]) -> None:
     """Without a minimum, "Run out" took it off every list, though nothing was deleted."""
     milk = home.item("Milk", unit="ml", amount=1000, pack=500)
     home.call("PUT", f"barcodes/{MILK_BARS}", json={"item_id": milk["id"], "pack": 500})
-    assert (milk["buy_at"], milk["minimum_by"], home.shopping()) == (0, "gone", {})
+    assert (milk["buy_at"], home.shopping()) == (0, {})
     milk = home.change(milk, "set", amount=0)
     # Its journal and its bar codes stay.
     assert (len(milk["history"]), len(milk["barcodes"]), milk["at_home"]) == (2, 1, False)
@@ -868,7 +1014,8 @@ def test_another_household_sees_nothing(home: Home, other: Home, buy: Buy) -> No
         ("GET", f"items/{milk['id']}", None),
         ("PATCH", f"items/{milk['id']}", {"name": "Mine"}),
         ("DELETE", f"items/{milk['id']}", None),
-        ("GET", f"items/{milk['id']}/minimum", None),
+        ("POST", f"items/{milk['id']}/check", {"answer": "run_out"}),
+        ("POST", f"items/{milk['id']}/check", {"answer": "not_needed"}),
         ("POST", f"items/{milk['id']}/changes", {"kind": "set", "amount": 0}),
         ("PATCH", f"movements/{movement}", {"expires_on": None}),
         ("DELETE", f"movements/{movement}", None),
@@ -1250,10 +1397,35 @@ def test_what_it_reminds_of(home: Home, buy: Buy, db_session: Session) -> None:
     assert found["storage.low"]["count"] == 1
     assert found["storage.receipts"]["count"] == 2
 
+    assert "storage.check" not in found
+
     # The fact closes a reminder: the cream is gone.
     home.change(cream, "set", amount=0)
     response = home.client.get("/api/v1/reminders/today", headers=home.user.headers)
     assert "storage.expiry" not in [one["kind"] for one in response.json()["items"]]
+
+
+def test_it_reminds_to_look_whether_there_is_some(
+    home: Home, other: Home, today: dict[str, date], bring: Bring
+) -> None:
+    items = [bring(home.item(name, unit="g", pack=100), 14, 7, 0) for name in "ABCDE"]
+    join(home, other)
+
+    def found(one: Home) -> Any:
+        response = one.client.get("/api/v1/reminders/today", headers=one.user.headers)
+        kinds = {item["kind"]: item for item in response.json()["items"]}
+        return kinds.get("storage.check")
+
+    assert found(home) is None
+    today["day"] = TODAY + timedelta(days=9)
+    # One line for all of them, with the first names.
+    assert (found(home)["title"], found(home)["count"]) == ("A, B, C", 5)
+    for item in items[:4]:
+        home.call("POST", f"items/{item['id']}/check", json={"answer": "run_out"})
+    # Anybody of the household answers for all.
+    assert (found(other)["title"], found(other)["count"]) == ("E", 1)
+    other.call("POST", f"items/{items[4]['id']}/check", json={"answer": "there_is"})
+    assert (found(home), found(other)) == (None, None)
 
 
 def test_reminders_stay_at_home(home: Home, other: Home, buy: Buy, sign_in: Any) -> None:
@@ -1299,7 +1471,7 @@ def test_the_demo_home(
     home = Home(client, user_a)
     seen = home.get("overview")
     # Something of every kind is there to look at.
-    for part in ("soon", "low", "receipt_rows", "to_buy"):
+    for part in ("soon", "low", "doubtful", "receipt_rows", "to_buy"):
         assert seen[part], part
     assert home.get("recipes")["total"] == 4
 
@@ -1352,6 +1524,7 @@ def test_what_is_ordered_runs_out_into_the_orders(home: Home) -> None:
         amount=1000,
         pack=500,
         enough=1500,
+        minimum=500,
         by_order=True,
         order_url="https://shop.example.test/rinse",
     )

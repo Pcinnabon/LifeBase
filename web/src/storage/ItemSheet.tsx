@@ -7,6 +7,7 @@ import {
   useChangeStockItem,
   useCreateStorageOrder,
   useDeleteStockMovement,
+  useGetShoppingList,
   useGetStockItem,
   useUnlinkStockBarcode,
   type ShoppingLineResponse,
@@ -36,9 +37,12 @@ import { SCAN } from './addresses'
 import { amountText, leftText, packagesText, packOf } from './amounts'
 import { BuySheet } from './BuySheet'
 import { useCategories } from './categories'
+import { goneText } from './gone'
+import { habitText } from './habit'
 import { ItemForm, Levels } from './ItemForm'
 import { ItemPhoto } from './ItemPhoto'
 import { PackageFields } from './PackageFields'
+import { Question } from './Question'
 import { ShopLink } from './ShopLink'
 import { reasonText, toBuyText } from './shoppingLines'
 import { useAmountInput } from './useAmountInput'
@@ -105,7 +109,7 @@ export function ItemSheet({
 function Card({
   item,
   today,
-  line,
+  line: given,
   onEdit,
   onBuy,
 }: {
@@ -126,15 +130,7 @@ function Card({
         // It leaves the page behind the card, so say where it is now.
         if (item.at_home && !changed.at_home) {
           showToast({
-            text: s(
-              !changed.low
-                ? 'sheet.goneOnly'
-                : !changed.by_order
-                  ? 'sheet.goneToBuy'
-                  : changed.order
-                    ? 'sheet.goneOnWay'
-                    : 'sheet.goneToOrder',
-            ),
+            text: goneText(changed, s),
             section: 'storage',
           })
         }
@@ -158,6 +154,12 @@ function Card({
       },
     },
   })
+  // Opened anywhere else, it says as well that it is on the list already.
+  const lines = useGetShoppingList(
+    item.by_order ? { by_order: true } : undefined,
+  )
+  const line =
+    given ?? lines.data?.items.find(({ item_id: id }) => id === item.id)
   const { unit, lots, days_left: days } = item
   const category = useCategories().of(item.category_id)
   const buy = line ? toBuyText(line, s, language) : null
@@ -165,11 +167,13 @@ function Card({
   const facts = [
     item.order ? s(`orders.state.${item.order.state}`) : null,
     packagesText(item, s, language),
-    item.at_home && days !== null
-      ? days > 0
-        ? s('sheet.lasts', { count: days })
-        : s('sheet.lastsOut')
-      : null,
+    item.at_home && days
+      ? s('sheet.lasts', { count: days })
+      : // The question says more.
+        item.at_home && days === 0 && !item.doubtful
+        ? s('sheet.lastsOut')
+        : null,
+    item.doubtful ? null : habitText(item, today, s, language),
     ...lots.map(({ expires_on, amount }) =>
       unit && amount && lots.length > 1
         ? s('sheet.untilAmount', {
@@ -211,6 +215,9 @@ function Card({
           <Settings2 />
         </Button>
       </div>
+      {item.doubtful ? (
+        <Question item={item} today={today} named={false} />
+      ) : null}
       <ItemPhoto item={item} />
       {item.by_order && item.order_url ? (
         <ShopLink url={item.order_url} />

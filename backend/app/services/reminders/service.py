@@ -39,6 +39,7 @@ from app.services.reminders.registry import all_kinds
 WAITING_SKIP_DAYS = 7
 # A record is recalled at most this long before its date.
 MAX_DAYS_BEFORE = 30
+MAX_NAMES = 3
 
 _ORDER = [
     ReminderImportance.HIGH,
@@ -96,7 +97,7 @@ class OpenReminder:
     kind: ReminderKind
     importance: ReminderImportance
     ref: str = ""
-    # The words of a record.
+    # The words of a record, or the names of what waits.
     title: str | None = None
     due_on: date | None = None
     last_on: date | None = None
@@ -245,10 +246,14 @@ def _overview(
     until = hidden.get((kind.id, ""))
     put_off = until is not None and today < until
     if isinstance(trigger, Waiting):
-        count = trigger.count(session, user)
+        found = trigger.count(session, user)
+        names = found if isinstance(found, list) else []
+        count = found if isinstance(found, int) else len(found)
         if count == 0:
             return [], None
-        one = OpenReminder(kind, importance, count=count)
+        # A line of Today holds no more than a few names.
+        title = ", ".join(names[:MAX_NAMES]) or None
+        one = OpenReminder(kind, importance, title=title, count=count)
         return ([], until) if put_off else ([one], None)
 
     last = trigger.last(session, user)

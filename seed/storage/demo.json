@@ -1,9 +1,9 @@
 {
   "items": [
     { "name": "Молоко", "category": "dairy", "unit": "ml", "pack": 1000, "shelf_days": 6, "came": [[15, 2000], [10, 2000], [6, 2000], [2, 2000]], "left": 1200 },
-    { "name": "Молоко безлактозное", "category": "dairy", "unit": "ml", "pack": 500, "enough": 6000, "shelf_days": 90, "came": [[24, 6000], [12, 6000]], "left": 2000 },
+    { "name": "Молоко безлактозное", "category": "dairy", "unit": "ml", "pack": 500, "enough": 6000, "minimum": 2000, "shelf_days": 90, "came": [[24, 6000], [12, 6000]], "left": 2000 },
     { "name": "Сметана", "category": "dairy", "unit": "g", "pack": 250, "shelf_days": 7, "came": [[6, 250]], "left": 180 },
-    { "name": "Яйца", "category": "dairy", "unit": "pcs", "pack": 10, "enough": 12, "shelf_days": 25, "came": [[16, 10], [9, 10]], "left": 4 },
+    { "name": "Яйца", "category": "dairy", "unit": "pcs", "pack": 10, "enough": 12, "minimum": 4, "shelf_days": 25, "came": [[16, 10], [9, 10]], "left": 4 },
     { "name": "Сыр", "category": "dairy", "unit": "g", "pack": 200, "shelf_days": 20, "came": [[4, 200]], "left": 150 },
     { "name": "Куриное филе", "category": "meat", "unit": "g", "shelf_days": 3, "came": [[12, 700], [2, 820]], "left": 820 },
     { "name": "Огурцы", "category": "produce", "unit": "g", "shelf_days": 6, "came": [[4, 600]], "left": 400 },
@@ -13,12 +13,13 @@
     { "name": "Гречка", "category": "grocery", "level": "enough" },
     { "name": "Рис", "category": "grocery", "level": "low" },
     { "name": "Подсолнечное масло", "category": "grocery", "level": "enough" },
+    { "name": "Овсяные хлопья", "category": "grocery", "unit": "g", "pack": 800, "came": [[130, 800], [95, 800], [52, 800]], "left": 800 },
     { "name": "Кофе в зёрнах", "category": "grocery", "unit": "g", "pack": 250, "minimum": 100, "came": [[20, 250], [8, 250]], "left": 180 },
     { "name": "Пельмени", "category": "frozen", "unit": "g", "pack": 800, "came": [[11, 800]], "left": 800 },
     { "name": "Средство для посуды", "category": "cleaning", "level": "low" },
     { "name": "Туалетная бумага", "category": "hygiene", "unit": "pcs", "pack": 8, "enough": 8, "came": [[13, 8]], "left": 5 },
-    { "name": "Ополаскиватель для рта", "category": "hygiene", "unit": "ml", "pack": 500, "enough": 1500, "by_order": true, "order_url": "https://shop.example.test/rinse", "came": [[40, 1500]], "left": 500 },
-    { "name": "Капсулы для посудомойки", "category": "cleaning", "unit": "pcs", "pack": 60, "enough": 60, "by_order": true, "order_url": "https://shop.example.test/capsules", "came": [[50, 60]], "left": 12 }
+    { "name": "Ополаскиватель для рта", "category": "hygiene", "unit": "ml", "pack": 500, "enough": 1500, "minimum": 500, "by_order": true, "order_url": "https://shop.example.test/rinse", "came": [[40, 1500]], "left": 500 },
+    { "name": "Капсулы для посудомойки", "category": "cleaning", "unit": "pcs", "pack": 60, "enough": 60, "minimum": 20, "by_order": true, "order_url": "https://shop.example.test/capsules", "came": [[50, 60]], "left": 12 }
   ],
   "recipes": [
     {

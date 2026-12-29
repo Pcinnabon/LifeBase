@@ -21,6 +21,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     false,
+    true,
 )
 from sqlalchemy import Date as DateColumn
 from sqlalchemy.orm import Mapped, mapped_column
@@ -99,9 +100,9 @@ class StockItem(UUIDPrimaryKey, Timestamps, Base):
     )
     # Null: only a level is kept, not an amount.
     unit: Mapped[StockUnit | None] = mapped_column(str_enum(StockUnit, "stock_unit"))
-    # Set by a member: with so much left it goes to the shopping list. Null: counted
-    # (stock.py). Zero: when nothing is left, and never without `enough`. An item with a
-    # level goes there when it is low.
+    # Set only by a member: with so much left it goes to the shopping list. Null: when
+    # nothing is left. Zero: the same, and never without `enough`. An item with a level goes
+    # there when it is low.
     minimum: Mapped[int | None] = mapped_column(Integer)
     # As much as the household wants to have: the shopping list buys up to it.
     enough: Mapped[int | None] = mapped_column(Integer)
@@ -114,6 +115,10 @@ class StockItem(UUIDPrimaryKey, Timestamps, Base):
     order_url: Mapped[str | None] = mapped_column(String(ORDER_URL_MAX_LENGTH))
     # The random name of its photo; a part of the address, new with every upload.
     photo_token: Mapped[str | None] = mapped_column(String(64))
+    # Whether to ask if there is still some when it was not bought for longer than usual.
+    ask: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # The day somebody answered "there is", without saying how much.
+    seen_on: Mapped[Date | None] = mapped_column(DateColumn)
 
 
 class StockMovement(UUIDPrimaryKey, Timestamps, Base):
