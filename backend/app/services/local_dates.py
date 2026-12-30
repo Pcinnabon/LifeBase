@@ -10,7 +10,7 @@ break, bulk marking of a period, the assistant) goes through `user_today`, so cl
 never have to send their own idea of today.
 """
 
-from datetime import UTC, date, datetime, tzinfo
+from datetime import UTC, date, datetime, time, tzinfo
 from functools import cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
@@ -48,6 +48,11 @@ def local_date(user: User, moment: datetime) -> date:
     if moment.tzinfo is None:
         raise ValueError("Naive datetime: pass a timezone-aware value")
     return moment.astimezone(zone_of(user)).date()
+
+
+def start_of_day(user: User, day: date) -> datetime:
+    """The moment a day begins on the member's calendar."""
+    return datetime.combine(day, time.min, zone_of(user)).astimezone(UTC)
 
 
 def user_today(user: User, now: datetime | None = None) -> date:

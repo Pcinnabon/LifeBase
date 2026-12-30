@@ -2,18 +2,23 @@
 
 import io
 import json
+import subprocess
+import sys
 import uuid
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cli.load_demo_errands import SEED_FILE as ERRANDS
+from app.cli.load_demo_errands import fill as fill_errands
 from app.cli.load_demo_expenses import SEED_FILE as EXPENSES
 from app.cli.load_demo_expenses import fill as fill_expenses
 from app.cli.manage_users import main as manage_users
@@ -22,6 +27,9 @@ from app.models import (
     AppInvite,
     AuthSession,
     Base,
+    Errand,
+    ErrandLabelLink,
+    ErrandStep,
     ProgramVersion,
     Provider,
     Title,
@@ -440,6 +448,13 @@ def test_purge_removes_all_of_the_users_data(
             ask(db_session, friend, account.id, max_friends=10, max_repeats=3)
         ask(db_session, account, friend.id, max_friends=10, max_repeats=3)
     db_session.commit()
+    # Errands, one with every role of user A in it.
+    db_session.refresh(account)
+    fill_errands(db_session, account, json.loads(ERRANDS.read_text(encoding="utf-8")))
+    db_session.execute(
+        update(Errand).values(assignee_user_id=user_a.user.id, declined_by=user_a.user.id)
+    )
+    db_session.commit()
     # Storage: the household takes the receipts in, cooks and shops.
     omelette = {
         "name": "Omelette",
@@ -477,6 +492,59 @@ def test_purge_removes_all_of_the_users_data(
     assert rows_of(db_session, b_id) == b_rows
     # The purged user's files are gone too; user B's picture stays.
     assert len(list(files.root.rglob("*.webp"))) == 1
+
+
+def test_purge_leaves_errands_with_whoever_owns_them(
+    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    """User A is about to go. What user B owns stays, without a word about A; what A owns goes
+    from B's history too."""
+    for one, other in ((user_a, user_b), (user_b, user_a)):
+        client.put(f"/api/v1/friends/{other.user.id}", headers=one.headers)
+
+    def add(owner: SignedInUser, title: str, friend: SignedInUser) -> str:
+        label = client.post(
+            "/api/v1/personal/labels", json={"name": title}, headers=owner.headers
+        ).json()
+        body = {
+            "title": title,
+            "person_id": str(friend.user.id),
+            "steps": ["Step"],
+            "label_ids": [label["id"]],
+        }
+        made = client.post("/api/v1/personal/errands", json=body, headers=owner.headers).json()
+        answer = client.post(f"/api/v1/personal/errands/{made['id']}/done", headers=friend.headers)
+        assert answer.status_code == 200, answer.text
+        return str(made["id"])
+
+    add(user_a, "Of A, done by B", user_b)
+    kept = add(user_b, "Of B, done by A", user_a)
+    request_deletion(client, user_a)
+    purge_due_accounts(db_session, get_storage(), now=utc_now() + timedelta(days=31))
+    db_session.commit()
+
+    closed = client.get(
+        "/api/v1/personal/errands", params={"view": "closed"}, headers=user_b.headers
+    ).json()
+    (left,) = closed["items"]
+    assert (left["id"], left["status"], left["steps_total"]) == (kept, "done", 1)
+    assert (left["person"], left["closed_by"], len(left["labels"])) == (None, None, 1)
+    # Steps and links hang on the errand, not on the account.
+    for model in (ErrandStep, ErrandLabelLink):
+        assert db_session.scalar(select(func.count()).select_from(model)) == 1
+
+
+def test_the_daily_job_knows_what_goes_back() -> None:
+    """It runs without the routers, which import the sections on the server."""
+    code = (
+        "import app.cli.manage_users; from app.services import friends;"
+        "print([one.__name__ for one in friends._parting])"
+    )
+    backend = Path(__file__).parents[1]
+    done = subprocess.run(
+        [sys.executable, "-c", code], cwd=backend, capture_output=True, text=True, check=True
+    )
+    assert "part_ways" in done.stdout
 
 
 def test_purge_command(

@@ -1,4 +1,11 @@
-import { expenses, health, storage, watchlist, workouts } from '@/sections'
+import {
+  expenses,
+  health,
+  personal,
+  storage,
+  watchlist,
+  workouts,
+} from '@/sections'
 import { lazy, Suspense } from 'react'
 import {
   createBrowserRouter,
@@ -62,6 +69,15 @@ function expensesPage(name: keyof typeof import('@/expenses/pages')) {
 function storagePage(name: keyof typeof import('@/storage/pages')) {
   const Page = lazy(async () => {
     const pages = await loadPages(import('@/storage/pages'))
+    return { default: pages[name] }
+  })
+  return <Page />
+}
+
+/** A page of Personal errands, loaded the same way. */
+function personalPage(name: keyof typeof import('@/personal/pages')) {
+  const Page = lazy(async () => {
+    const pages = await loadPages(import('@/personal/pages'))
     return { default: pages[name] }
   })
   return <Page />
@@ -274,6 +290,38 @@ const pages: RouteObject[] = [
               { path: 'reminders', element: storagePage('RemindersPage') },
               { path: 'rules', element: storagePage('RulesPage') },
               { path: 'join/:token', element: storagePage('JoinPage') },
+            ],
+          },
+          {
+            path: personal.path,
+            element: (
+              <SectionFrame
+                section={personal}
+                shape="rows"
+                className="max-w-260 md:px-8"
+              />
+            ),
+            errorElement: <SectionFailed section={personal} />,
+            children: [
+              { index: true, element: personalPage('HomePage') },
+              { path: 'today', element: personalPage('TodayPage') },
+              { path: 'plans', element: personalPage('PlansPage') },
+              { path: 'given', element: personalPage('GivenPage') },
+              { path: 'labels/:labelId', element: personalPage('LabelPage') },
+              { path: 'unlabelled', element: personalPage('LabelPage') },
+              { path: 'search', element: personalPage('SearchPage') },
+              { path: 'done', element: personalPage('DonePage') },
+              { path: 'new', element: personalPage('NewPage') },
+              {
+                path: 'errands/:errandId',
+                element: personalPage('ErrandPage'),
+              },
+              {
+                path: 'errands/:errandId/edit',
+                element: personalPage('EditPage'),
+              },
+              { path: 'settings', element: personalPage('SettingsPage') },
+              { path: 'assistant', element: personalPage('AssistantPage') },
             ],
           },
         ],

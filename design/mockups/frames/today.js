@@ -23,6 +23,7 @@ const menu = [
   [health, "Activity"],
   [r("Траты", "Expenses"), "Wallet"],
   [r("Дом и кухня", "Home and kitchen"), "Refrigerator"],
+  [r("Личные дела", "Errands"), "ListTodo"],
   [sections, "Inbox"],
 ];
 const main = document.querySelector("main");
@@ -493,6 +494,15 @@ if (order) {
         ).replace('class="app-sheet"', 'class="app-sheet storage"');
       break;
     }
+    // Errands remind by their day and importance. What a friend asks for says only how much.
+    case 58:
+      hero = plan();
+      cards =
+        title(r("Напоминания", "Reminders")) +
+        h("reminder.row", "personal", r("Продлить страховку", "Renew the insurance"), r("Срок завтра", "Due tomorrow"), "ListTodo", act, "journey.html#PER.errand", menuOf) +
+        h("reminder.row", "personal", r("Передать показания счётчиков", "Send the meter readings"), r("Срок вчера", "Due yesterday"), "ListTodo", act, "journey.html#PER.errand", menuOf) +
+        h("reminder.row", "personal", r("Друг поручил вам дело", "A friend has given you an errand"), r("1 дело ждёт ответа", "1 errand waits for your answer"), "ListTodo", act, "journey.html#PER.given", menuOf);
+      break;
     // Somebody wants to be friends: one person is answered right here, several on the page of
     // friends. Without other tasks the request stands alone.
     case 53:

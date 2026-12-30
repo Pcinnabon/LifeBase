@@ -42,7 +42,7 @@ document.addEventListener("click", (event) => {
       theme: document.documentElement.className,
       tone: event.target.closest(".cin-source")
         ? "watchlist"
-        : (["workouts", "watchlist", "health", "expenses", "storage"].find((tone) =>
+        : (["workouts", "watchlist", "health", "expenses", "storage", "personal"].find((tone) =>
             event.target.closest("." + tone),
           ) ?? document.querySelector(".jr-layout")?.classList[1]),
     },

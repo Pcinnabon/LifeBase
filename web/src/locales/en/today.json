@@ -49,7 +49,9 @@
     "expenses": "Set up expenses",
     "expensesText": "Upload the first statement",
     "storage": "Set up Home and kitchen",
-    "storageText": "Write down what is at home"
+    "storageText": "Write down what is at home",
+    "personal": "Set up Errands",
+    "personalText": "Add the first errand"
   },
   "choose": "Choose your sections",
   "chooseText": "Tasks from your enabled sections will appear here.",

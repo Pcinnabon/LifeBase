@@ -191,7 +191,7 @@
     "known": "People you know",
     "knownText": "You keep a list or a home together, or one of you invited the other to LifeBase.",
     "removeTitle": "Remove this friend?",
-    "removeText": "{{name}}, @{{username}}. You will disappear from each other’s friends. Shared lists stay.",
+    "removeText": "{{name}}, @{{username}}. You will disappear from each other’s friends. Shared lists stay, and errands return to whoever gave them.",
     "remove": "Remove"
   }
 }

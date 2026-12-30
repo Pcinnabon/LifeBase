@@ -55,7 +55,8 @@
     "workouts": "Workouts",
     "health": "Health",
     "expenses": "Expenses",
-    "storage": "Home and kitchen"
+    "storage": "Home and kitchen",
+    "personal": "Errands"
   },
   "demo": {
     "name": "Alex",
@@ -456,7 +457,8 @@
       "workouts": "Programs, practices, sets and statistics.",
       "health": "Body weight and its goal; sleep later.",
       "expenses": "Statements, receipts, products and limits.",
-      "storage": "Food at home, shopping, recipes and the menu."
+      "storage": "Food at home, shopping, recipes and the menu.",
+      "personal": "To-dos with labels, repeats and errands for friends."
     }
   },
   "frame": {

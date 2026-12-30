@@ -11,6 +11,8 @@ export interface ToastMessage {
   /** Something did not work: another glyph, read out at once. */
   failed?: boolean
   action?: { label: string; onSelect: () => void }
+  /** The id of the record it is about, to take it away once it is not true any more. */
+  about?: string
 }
 
 let current: ToastMessage | null = null
@@ -31,6 +33,11 @@ export function showToast(message: Omit<ToastMessage, 'id'>): void {
 /** Removes a message; one that has already been replaced stays. */
 export function hideToast(id: number): void {
   if (current?.id === id) set(null)
+}
+
+/** Removes the message about a record that has changed since. */
+export function hideToastAbout(about: string): void {
+  if (current?.about === about) set(null)
 }
 
 export function useToastMessage(): ToastMessage | null {

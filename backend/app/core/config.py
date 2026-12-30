@@ -94,6 +94,12 @@ class Settings(BaseSettings):
     # Things a household keeps count of, and its recipes.
     max_stock_items_per_household: int = Field(default=1000, ge=1)
     max_recipes_per_household: int = Field(default=500, ge=1)
+    # Open errands of one person, those given to friends included.
+    max_open_errands: int = Field(default=1000, ge=1)
+    # Labels of errands one person makes.
+    max_errand_labels: int = Field(default=50, ge=1)
+    # Templates of errands one person makes.
+    max_errand_templates: int = Field(default=100, ge=1)
     # Unused, unexpired links and waiting invitations of one watchlist at a time.
     max_open_invites_per_watchlist: int = Field(default=20, ge=1)
     # Unused, unexpired links to LifeBase of one member at a time.

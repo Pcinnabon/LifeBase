@@ -132,13 +132,14 @@ DS.home = (key, ...args) => library[key][2](...args);
       "</dialog>",
     4,
   );
-  for (const tone of ["workouts", "watchlist", "health", "expenses", "storage", "primary"]) {
+  for (const tone of ["workouts", "watchlist", "health", "expenses", "storage", "personal", "primary"]) {
     const name = {
       workouts: "Тренировки",
       watchlist: "Киносписки",
       health: "Здоровье",
       expenses: "Траты",
       storage: "Дом и кухня",
+      personal: "Личные дела",
       primary: "Приглашение",
     }[tone];
     const symbol = {
@@ -147,6 +148,7 @@ DS.home = (key, ...args) => library[key][2](...args);
       health: "Scale",
       expenses: "Wallet",
       storage: "Refrigerator",
+      personal: "ListTodo",
       primary: "Mail",
     }[tone];
     add(

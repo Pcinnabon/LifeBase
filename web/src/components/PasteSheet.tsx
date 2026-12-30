@@ -59,7 +59,7 @@ export function PasteSheet({
             value={text}
             autoFocus
             spellCheck={false}
-            className="max-h-60 min-h-28 pt-7 pb-3"
+            long
             onChange={({ target }) => setText(target.value)}
           />
           {error ? (

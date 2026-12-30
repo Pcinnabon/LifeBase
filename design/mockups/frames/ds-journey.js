@@ -24,6 +24,7 @@
         ["health", "Здоровье", "Health", "Activity", "Z.weight"],
         ["expenses", "Траты", "Expenses", "Wallet", "EXP.overview"],
         ["storage", "Дом и кухня", "Home and kitchen", "Refrigerator", "STO.overview"],
+        ["personal", "Личные дела", "Errands", "ListTodo", "PER.home"],
         ["sections", "Разделы", "Sections", "Inbox", "C1"],
         ["profile", "Профиль", "Profile", "UserRound", "PROFILE.root"],
       ]
