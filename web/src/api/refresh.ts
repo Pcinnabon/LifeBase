@@ -17,6 +17,15 @@ export function useRefresh(prefixes: readonly string[]) {
     })
 }
 
+const refreshed = new Set<() => void>()
+
+/** Calls back after the member has refreshed the page by hand (`refreshAll`): a page that
+ * keeps something of its own on the screen lets it go. Returns how to stop. */
+export function onRefreshAll(listener: () => void): () => void {
+  refreshed.add(listener)
+  return () => void refreshed.delete(listener)
+}
+
 /** Asks for everything on the screen again; the rest is asked for when it is opened. Ends
  * once the answers are in and says whether all that was shown is fresh now. Without a
  * network it ends at once: the top bar says so (NetworkStrip), and the queries wait. */
@@ -32,6 +41,7 @@ export async function refreshAll(queryClient: QueryClient): Promise<boolean> {
   })
   await Promise.race([queryClient.invalidateQueries(), offline])
   stop()
+  if (onlineManager.isOnline()) refreshed.forEach((listener) => listener())
   return !queryClient
     .getQueryCache()
     .findAll({ type: 'active' })

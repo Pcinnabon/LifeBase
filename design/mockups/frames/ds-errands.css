@@ -1,0 +1,338 @@
+/* Errands: rows to tick, labels, the checklist and requests of friends. */
+.personal,
+.jr-layout.personal {
+  --tone: var(--personal);
+  --ink: var(--on-personal);
+  --tint: var(--personal-container);
+  --deep: var(--on-personal-container);
+}
+.er-row.er-row,
+.er-choice.er-choice {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  min-height: 60px;
+  margin: 0;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  color: var(--on-surface);
+  font: 500 16px/22px "Golos Text";
+  text-align: left;
+  white-space: normal;
+}
+.er-row > span,
+.er-open > span,
+.er-choice > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.er-row, .er-open, .er-choice, .er-asked) small {
+  display: block;
+  margin-top: 2px;
+  font: 400 14px/20px "Golos Text";
+  color: var(--on-surface-variant);
+}
+.er-row > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.er-row > svg:last-child:not(:first-child) {
+  width: 20px;
+  height: 20px;
+}
+:is(.er-row, .er-open) > em {
+  flex: none;
+  font: 400 15px/20px "Golos Text";
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+.er-add.er-add {
+  font-weight: 600;
+}
+/* Rows of one block share a hairline instead of a gap. */
+.er-block.er-block {
+  display: grid;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.er-block > :is(.er-row, .er-item) + :is(.er-row, .er-item) {
+  border-top: 1px solid var(--outline-variant);
+}
+.app-block:has(> .er-block) {
+  padding-block: 8px;
+}
+.app-sheet > .er-block {
+  margin-block: -6px;
+}
+.er-heading.er-heading {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0 4px;
+}
+.er-heading h2 {
+  margin: 0;
+  font: 700 16px/20px Unbounded;
+}
+.er-heading span {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+.er-heading.late h2 {
+  color: var(--error);
+}
+.er-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.er-tick.er-tick {
+  flex: none;
+  width: 24px;
+  min-width: 24px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.er-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--outline);
+}
+.er-box.on {
+  background: var(--tone);
+  color: var(--ink);
+  box-shadow: none;
+}
+.er-box svg {
+  width: 18px;
+  height: 18px;
+}
+.er-box.large {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.er-box.large svg {
+  width: 22px;
+  height: 22px;
+}
+.er-open.er-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: auto;
+  min-height: 60px;
+  margin: 0;
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  color: var(--on-surface);
+  font: 500 16px/22px "Golos Text";
+  text-align: left;
+  white-space: normal;
+}
+.er-open u {
+  text-decoration: none;
+}
+.er-flag {
+  margin-left: 6px;
+  color: var(--error);
+}
+.er-flag svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -2px;
+}
+.er-item.late :is(small, .er-open > em) {
+  color: var(--error);
+}
+.er-item.done u,
+.er-step.done > span {
+  color: var(--on-surface-variant);
+  text-decoration: line-through;
+}
+.er-item.done :is(small, .er-open > em) {
+  color: var(--on-surface-variant);
+}
+.er-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.er-title .er-tick {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+.er-title > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.er-title h2 {
+  margin: 0;
+  font: 700 18px/24px Unbounded;
+}
+.er-title p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+.er-title.late p:first-of-type {
+  color: var(--error);
+  font-weight: 600;
+}
+.er-stepedit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.er-stepedit input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--outline);
+  border-radius: 0;
+  background: none;
+  color: var(--on-surface);
+  font: 400 16px/22px "Golos Text";
+}
+/* Another answer is plain text, the chosen one is filled. */
+.er-choice.er-choice {
+  margin-inline: -12px;
+  width: calc(100% + 24px);
+  padding: 9px 12px;
+  border-radius: var(--r-control);
+  font-weight: 600;
+}
+.er-choice.er-choice[aria-checked="true"],
+.er-choice[aria-checked="true"] small {
+  background: var(--tone);
+  color: var(--ink);
+}
+.er-signs p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+.er-signs > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 48px));
+  gap: 8px;
+}
+.jr-layout .er-signs button {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--on-surface);
+}
+.jr-layout .er-signs button[aria-checked="true"] {
+  background: var(--tone);
+  color: var(--ink);
+}
+.er-asked b {
+  display: block;
+  font: 700 17px/22px Unbounded;
+}
+.er-asked > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+.jr-layout .er-asked > div button {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+/* A quiet line on the grey between the blocks. */
+.er-quiet {
+  margin: 0;
+  padding-inline: 28px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface-variant);
+}
+/* The name of the list on a computer, where the bar keeps the name of the section. */
+.er-side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-inline: 28px;
+}
+.er-side h2 {
+  margin: 0;
+  font: 700 24px/28px Unbounded;
+  overflow-wrap: anywhere;
+}
+.jr-layout .er-go .primary {
+  width: 100%;
+}
+.app-sheet > .er-block {
+  padding: 0;
+  background: none;
+}
+.app-sheet > [role="radiogroup"] {
+  display: grid;
+  gap: 4px;
+}
+.er-switch .rm-switch {
+  flex: none;
+}
+@media (max-width: 959px) {
+  .er-quiet {
+    padding-inline: 16px;
+  }
+  /* A phone has one column: the first page, or the list a tap on its row has opened. */
+  .er-columns:not(.inner) > :last-child,
+  .er-columns.inner > :first-child,
+  .er-side,
+  .er-go {
+    display: none;
+  }
+}
+@media (min-width: 960px) {
+  .er-columns.er-columns {
+    grid-template-columns: 0.62fr 1fr;
+  }
+  .er-row.now.now {
+    width: calc(100% + 24px);
+    margin-inline: -12px;
+    padding-inline: 12px;
+    border-color: transparent;
+    border-radius: var(--r-control);
+    background: var(--tint);
+    color: var(--deep);
+  }
+  .er-row.now + .er-row {
+    border-color: transparent;
+  }
+}

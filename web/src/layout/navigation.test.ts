@@ -11,6 +11,7 @@ describe('navigation', () => {
       '/health',
       '/expenses',
       '/storage',
+      '/personal',
       '/sections',
       '/profile',
     ])

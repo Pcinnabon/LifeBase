@@ -49,6 +49,13 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - Recipes through an AI assistant of your choice: LifeBase gives a request with what is at home and reads the answer.
 - One storage for everybody at home, by a one-time link.
 
+**Errands** (personal data)
+- Errands with or without a label: home, car, papers or one of your own with its sign. One errand can have several.
+- Today with what was not done in time, plans day by day, and each label as a list of its own.
+- What repeats: by days, weeks, months, years, or counted from when it was done; the next one comes by itself.
+- A checklist, three levels of importance, templates, and a list of errands told to an AI assistant of your choice in your own words.
+- An errand can be given to a friend, who takes it or says no.
+
 **The plan of the day** (personal data, a test version)
 - A screen of its own, one tap from Today, where the plan leads with what goes on or matters most now: the day by the hour with the items of every section: a workout, a movie, a trip to the shop, errands, work, and the free time between them with what fits into it.
 - A draft of the day arranged by itself, at any hour; nothing moves until it is accepted. What was not marked is asked about.

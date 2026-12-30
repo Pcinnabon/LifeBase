@@ -10,6 +10,8 @@ import type expenses from '../locales/en/expenses.json'
 import type health from '../locales/en/health.json'
 // The design system showcase's own texts (src/showcase/), a separate namespace.
 import type showcase from '../showcase/locales/en/showcase.json'
+// The texts of the Personal section, loaded with its pages (src/personal/texts.ts).
+import type personal from '../locales/en/personal.json'
 // The texts of the Storage section, loaded with its pages (src/storage/texts.ts).
 import type storage from '../locales/en/storage.json'
 // The texts of the Watchlists section, loaded with its pages (src/watchlist/texts.ts).
@@ -26,6 +28,7 @@ declare module 'i18next' {
       expenses: typeof expenses
       health: typeof health
       showcase: typeof showcase
+      personal: typeof personal
       storage: typeof storage
       watchlist: typeof watchlist
       workouts: typeof workouts

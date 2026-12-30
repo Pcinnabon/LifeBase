@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Личные дела: варианты экрана</title>
+<meta name="claude:search" content="Three design options for the main screen of a personal errands section, each on a phone and on a computer, with made-up tasks, plus the card of one errand and the form of a repeating one. A switch at the top changes between the light and dark theme.">
+<link rel="stylesheet" href="../../web/src/styles/tokens.css">
+<link rel="stylesheet" href="frames/auth-font.css">
+<style>
+/* Options of the main screen of the section Personal (errands). Option A went to the website. */
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-padding-top: 72px }
+body { margin: 0; background: #d5d8de; color: #101114; font: 16px/1.5 "Golos Text", sans-serif; overflow-x: clip }
+.top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; padding: 8px 24px; background: #fff; border-bottom: 1px solid #c3c7cf }
+.top a { color: inherit; font-weight: 600; text-decoration: none; padding: 10px 0 } .top a:hover { text-decoration: underline }
+.top fieldset { display: flex; border: 0; padding: 0; margin: 0 0 0 auto; gap: 2px }
+.top label { position: relative; cursor: pointer } .top input { position: absolute; opacity: 0 }
+.top b { display: block; font-weight: 600; padding: 9px 14px; background: #e6e8ec; border-radius: 4px }
+.top :checked + b { background: #101114; color: #fff } .top :focus-visible + b { outline: 2px solid #44670d; outline-offset: 2px }
+main > section { padding: 34px 24px 26px; max-width: 1400px; margin: auto }
+h1, h2, .big, .bar strong { font-family: Unbounded, sans-serif; letter-spacing: -.03em; line-height: 1.2; margin: 0 }
+h1 { font-size: 28px } h2 { font-size: 22px }
+main > section > p { margin: 8px 0 0; max-width: 72ch }
+.chosen { font: 600 14px "Golos Text"; letter-spacing: 0; background: #0b8249; color: #fff; border-radius: 4px; padding: 4px 9px; vertical-align: 3px; margin-left: 8px; display: inline-block }
+.pair { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start }
+.pair.three { grid-template-columns: repeat(3, minmax(0, 372px)) }
+.screen { --tone: var(--personal); --ink: var(--on-personal); --soft: var(--personal-container); --deep: var(--on-personal-container); background: var(--background); color: var(--on-background); border-radius: 6px; overflow: hidden; font-size: 16px; line-height: 1.4 }
+.bar { background: var(--tone); color: var(--ink); padding: 0 16px }
+.bar > div { display: flex; align-items: center; min-height: 64px; gap: 14px } .bar strong { flex: 1; font-size: 19px }
+.tabs { display: flex; gap: 22px; font-weight: 600 } .tabs span { padding: 10px 0 11px; opacity: .85 } .tabs span:first-child { opacity: 1; box-shadow: inset 0 -3px var(--ink) }
+.body { display: grid; gap: 12px; padding: 12px 0 18px }
+.wide .body { grid-template-columns: 1.4fr 1fr; padding: 24px; align-items: start } .wide .body > .full { grid-column: 1 / -1 }
+.col { display: grid; gap: 12px }
+.block { background: var(--surface-container); padding: 16px; display: grid; gap: 8px }
+.wide .block { border-radius: 6px; padding: 18px 24px }
+.block h3 { margin: 0; font-size: 16px; display: flex; justify-content: space-between } .block h3 span { font-weight: 400; color: var(--on-surface-variant) }
+.block.late h3 { color: var(--error) }
+.muted, small { color: var(--on-surface-variant); font-size: 14px }
+.add { display: flex; gap: 10px; align-items: center } .add span { flex: 1; color: var(--on-surface-variant); border-bottom: 1px solid var(--outline); padding: 11px 0 }
+.btn { background: var(--tone); color: var(--ink); border-radius: 4px; padding: 11px 18px; font-weight: 600; text-align: center } .btn.soft { background: var(--soft); color: var(--deep) } .btn.ghost { background: none; color: inherit }
+.btns { display: grid; gap: 8px }
+.row { display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 12px; align-items: start; padding: 11px 0; border-top: 1px solid var(--outline-variant) }
+.rows .row:first-child { border-top: 0 }
+.tick { width: 24px; height: 24px; border-radius: 4px; border: 2px solid var(--outline); margin-top: 1px; display: grid; place-items: center }
+.tick.on { background: var(--tone); border-color: var(--tone); color: var(--ink); font-size: 14px; line-height: 1 }
+.row b { font-weight: 500; display: block } .row.off b { text-decoration: line-through; color: var(--on-surface-variant) }
+.row em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600 } .row em.late { color: var(--error) }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 14px; color: var(--on-surface-variant) }
+.tag { border-radius: 4px; padding: 1px 7px; font-size: 13px; font-weight: 500 }
+.high { color: var(--deep); font-weight: 600 }
+.who { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); color: var(--deep); display: grid; place-items: center; font-weight: 600; font-size: 13px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: 14px } .chips span { padding: 9px 12px; border-radius: 4px } .chips .on { background: var(--tone); color: var(--ink) }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center } .week span { padding: 8px 0; border-radius: 4px; display: grid; gap: 2px; justify-items: center } .week b { font: 700 17px Unbounded } .week .on { background: var(--tone); color: var(--ink) } .week .on small { color: inherit } .week i { height: 5px; min-width: 5px; border-radius: 3px; background: var(--tone) } .week .on i { background: var(--ink) } .week .no i { background: none }
+.grid { display: grid; gap: 12px } .wide .grid { grid-template-columns: repeat(3, 1fr) } .wide .grid .block { padding: 16px }
+.field { display: grid; padding: 9px 0; border-bottom: 1px solid var(--outline-variant) } .field small { font-size: 13px }
+.big { font-size: 24px; font-weight: 700 }
+@media (max-width: 1100px) { .pair, .pair.three { grid-template-columns: minmax(0, 1fr) } .pair .screen:not(.wide) { max-width: 372px } .wide .body, .wide .grid { grid-template-columns: minmax(0, 1fr) } .wide .body { padding: 14px } main > section { padding-inline: 12px } .top { padding-inline: 12px } }
+</style>
+<body>
+<nav class="top"><a href="#A">А По срокам</a><a href="#B">Б Неделя</a><a href="#C">В По меткам</a><a href="#D">Дело и повтор</a>
+<fieldset aria-label="Тема"><label><input type="radio" name="theme" value="light" checked><b>Светлая</b></label><label><input type="radio" name="theme" value="dark"><b>Тёмная</b></label></fieldset></nav>
+<main></main>
+<script>
+{
+// Made-up errands: [title, when, labels, extras]. A label is [name, colour of the palette].
+const L = { home: ["Дом", "orange"], family: ["Семья", "pink"], car: ["Машина", "blue"], papers: ["Документы", "purple"], health: ["Здоровье", "green"] };
+const E = {
+  meters: ["Передать показания счётчиков", "20 дек", ["home"], { late: 1, repeat: "20-го числа", level: "high" }],
+  mom: ["Отвезти маму к врачу", "10:00", ["family"], { level: "high" }],
+  bins: ["Вынести мусор", "до вечера", ["home"], { repeat: "через день", who: "К" }],
+  dentist: ["Записаться к стоматологу", "", ["health"], {}],
+  clean: ["Уборка квартиры", "вс", ["home"], { repeat: "каждое воскресенье", steps: "2 из 5" }],
+  flowers: ["Полить цветы", "сб", ["home"], { repeat: "через 5 дней после полива" }],
+  insurance: ["Продлить страховку", "30 дек", ["car", "papers"], { level: "high" }],
+  net: ["Оплатить интернет", "31 дек", ["home"], { repeat: "в последний день месяца" }],
+  shelf: ["Повесить полку в коридоре", "", ["home"], { level: "low" }],
+  photos: ["Разобрать фотографии", "", ["family"], { level: "low" }],
+  passport: ["Узнать про замену паспорта", "", ["papers"], {}],
+};
+const tag = ([name, colour]) => `<span class="tag" style="background:var(--label-${colour}-container);color:var(--on-label-${colour}-container)">${name}</span>`;
+const LEVEL = { high: "Высокая", low: "Низкая" };
+const row = (key, hide = []) => { const [title, when, labels, x] = E[key]; return `<div class="row"><span class="tick"></span><div><b>${title}</b><div class="meta">${x.level && x.level !== "low" ? `<span class="${x.level}">${LEVEL[x.level]}</span>` : ""}${labels.filter((l) => !hide.includes(l)).map((l) => tag(L[l])).join("")}${x.steps ? `<span>${x.steps}</span>` : ""}${x.repeat ? `<span>↻ ${x.repeat}</span>` : ""}</div></div><em class="${x.late ? "late" : ""}">${when}${x.who ? `<span class="who" style="margin:4px 0 0 auto">${x.who}</span>` : ""}</em></div>`; };
+const block = (title, note, keys, cls = "", hide) => `<div class="block ${cls}"><h3>${title}<span>${note}</span></h3><div class="rows">${keys.map((k) => row(k, hide)).join("")}</div></div>`;
+const bar = (name, tabs) => `<div class="bar"><div><strong>${name}</strong><span aria-hidden="true">✕</span></div>${tabs ? `<div class="tabs" style="min-height:0"><span>Дела</span><span>Повторы</span><span>Шаблоны</span></div>` : ""}</div>`;
+const main = bar("Личные дела", true);
+const add = `<div class="block"><div class="add"><span>Что нужно сделать?</span><b class="btn">Добавить</b></div></div>`;
+const chips = `<div class="block"><div class="chips"><span class="on">Все</span><span>Делаю я</span><span>Поручено</span></div></div>`;
+const days = [["пн", 21, 0], ["вт", 22, 0], ["ср", 23, 0], ["чт", 24, 0], ["пт", 25, 3], ["сб", 26, 1], ["вс", 27, 1]];
+const week = `<div class="block"><h3>21–27 декабря<span>‹ ›</span></h3><div class="week">${days.map(([d, n, c]) => `<span class="${n === 25 ? "on" : c ? "" : "no"}"><small>${d}</small><b>${n}</b><i style="width:${c * 7}px"></i></span>`).join("")}</div></div>`;
+const filter = `<div class="block"><h3>Метки</h3><div class="rows">${[["home", 6], ["family", 2], ["papers", 2], ["car", 1], ["health", 1]].map(([k, n]) => `<div class="row" style="grid-template-columns:1fr auto">${`<span>${tag(L[k])}</span>`}<em>${n}</em></div>`).join("")}</div></div>`;
+const byDate = [block("Просрочено", "1", ["meters"], "late"), block("Сегодня, 25 декабря", "2", ["mom", "bins"]), block("На неделе", "2", ["flowers", "clean"]), block("Позже", "2", ["insurance", "net"]), block("Когда-нибудь", "4", ["dentist", "passport", "shelf", "photos"])];
+const labels = [["home", ["meters", "bins", "clean", "net"]], ["family", ["mom", "photos"]], ["papers", ["insurance", "passport"]], ["health", ["dentist"]]].map(([k, keys]) => block(L[k][0], String(keys.length), keys, "", [k]));
+const field = (name, value) => `<div class="field"><small>${name}</small><span>${value}</span></div>`;
+const step = (text, on) => `<div class="row ${on ? "off" : ""}" style="grid-template-columns:26px 1fr"><span class="tick ${on ? "on" : ""}">${on ? "✓" : ""}</span><b>${text}</b></div>`;
+const card = bar("Уборка квартиры") + `<div class="body"><div class="block"><div class="big">Воскресенье, 27 декабря</div><div class="meta">${tag(L.home)}<span>↻ каждое воскресенье</span><span>Около 2 часов</span></div><div class="btns"><span class="btn">Сделано</span><span class="btn soft">Перенести</span><span class="btn ghost">Пропустить в этот раз</span></div></div><div class="block"><h3>Подпункты<span>2 из 5</span></h3><div class="rows">${step("Пропылесосить", 1)}${step("Вымыть пол", 1)}${step("Протереть пыль")}${step("Почистить ванную")}${step("Сменить постельное бельё")}</div></div><div class="block"><h3>Кто делает</h3><span class="muted">Делаю я. Дело можно поручить другу, он примет его или откажется</span></div></div>`;
+const form = bar("Новое дело") + `<div class="body"><div class="block">${field("Дело", "Передать показания счётчиков")}${field("Когда", "20 января")}${field("Время", "Весь день")}${field("Важность", "Высокая")}<span class="muted">Напомнит за день и потом каждый день, пока не отметишь</span></div><div class="block"><h3>Кто делает</h3><div class="chips"><span class="on">Я</span><span>Катя</span><span>Олег</span></div></div><div class="block"><h3>Метки</h3><div class="chips" style="font-weight:500">${tag(L.home)}${tag(L.papers)}<span style="padding:0">+ метка</span></div></div></div>`;
+const repeat = bar("Повтор") + `<div class="body"><div class="block"><div class="chips"><span>Без повтора</span><span>Дни</span><span>Недели</span><span class="on">Месяц</span><span>Год</span><span>После выполнения</span></div></div><div class="block">${field("Каждые", "1 месяц")}<div class="chips"><span class="on">20-го числа</span><span>В последний день</span><span>В третье воскресенье</span></div>${field("До какого дня", "Без конца")}</div><div class="block"><h3>Ближайшие</h3><span>20 января, 20 февраля, 20 марта</span><span class="muted">Следующее дело появится, когда отметишь это или наступит его день. Пропущенные не копятся.</span></div></div>`;
+const pair = (phone, wide) => `<div class="pair"><div class="screen">${phone}</div><div class="screen wide">${wide}</div></div>`;
+const SCREENS = [
+  ["A", "А. По срокам", "Сначала просроченное и сегодняшнее, дальше неделя, потом дела без даты. Сразу видно, за что браться, и дела без срока не теряются.", 1, pair(main + `<div class="body">${add}${chips}${byDate.join("")}</div>`, main + `<div class="body"><div class="full">${add}</div><div class="col">${byDate.slice(0, 4).join("")}</div><div class="col">${chips}${byDate[4]}${filter}</div></div>`)],
+  ["B", "Б. Неделя", "Полоска недели сверху, под ней дела выбранного дня. Хорошо для дел со временем, но то же самое будет показывать менеджер задач, а дела без даты уходят вниз.", 0, pair(main + `<div class="body">${week}${block("Пятница, 25 декабря", "2", ["mom", "bins"])}${block("Просрочено", "1", ["meters"], "late")}${block("Без даты", "4", ["dentist", "passport", "shelf", "photos"])}</div>`, main + `<div class="body"><div class="full">${week}</div><div class="col">${block("Пятница, 25 декабря", "2", ["mom", "bins"])}${block("Просрочено", "1", ["meters"], "late")}</div><div class="col">${add}${block("Без даты", "4", ["dentist", "passport", "shelf", "photos"])}</div></div>`)],
+  ["C", "В. По меткам", "Каждая метка отдельным списком: дом, семья, документы. Удобно, когда берёшься за одну область, но срочное приходится искать глазами.", 0, pair(main + `<div class="body">${add}${labels.join("")}</div>`, main + `<div class="body"><div class="full">${add}</div><div class="grid full">${labels.join("")}</div></div>`)],
+  ["D", "Дело, новое дело и повтор", "Эти экраны одинаковы для всех трёх вариантов.", 0, `<div class="pair three"><div class="screen">${card}</div><div class="screen">${form}</div><div class="screen">${repeat}</div></div>`],
+];
+document.querySelector("main").innerHTML = `<section><h1>Личные дела: варианты главного экрана</h1><p>Дела выдуманы. Цвет раздела зелёный, холоднее и темнее салатового цвета приложения: остальные цвета заняты другими разделами.</p></section>` + SCREENS.map(([id, name, text, chosen, html]) => `<section id="${id}"><h2>${name}${chosen ? '<span class="chosen">Этот я и делаю</span>' : ""}</h2><p>${text}</p>${html}</section>`).join("");
+document.querySelector("fieldset").addEventListener("change", (event) => { for (const node of document.querySelectorAll(".screen")) node.classList.toggle("dark", event.target.value === "dark"); });
+}
+</script>
+</body>
+</html>

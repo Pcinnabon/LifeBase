@@ -3,7 +3,7 @@
 Items of the day, offers of the sections, chains and hours.
 
 Revision ID: e814a31b53ed
-Revises: c83f5a1d6e40
+Revises: 01aef5aa3cde
 Create Date: 2026-12-29 17:20:46.938337
 
 """
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e814a31b53ed"
-down_revision: str | Sequence[str] | None = "c83f5a1d6e40"
+down_revision: str | Sequence[str] | None = "01aef5aa3cde"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

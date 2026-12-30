@@ -2,8 +2,8 @@
 
 export type Tree = { [key: string]: string | readonly string[] | Tree }
 
-/** "a.b_one" -> "a.b": plural forms differ between languages (Russian has more). */
-const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/
+/** "a.b_one" -> "a.b": plural forms and genders differ between languages (Russian has more). */
+const FORM_SUFFIX = /_(zero|one|two|few|many|other|feminine|neuter)$/
 
 function isList(value: readonly string[] | Tree): value is readonly string[] {
   return Array.isArray(value)
@@ -27,9 +27,9 @@ export function leaves(tree: Tree, prefix = ''): Map<string, string> {
   return result
 }
 
-/** The keys without plural suffixes, sorted. */
+/** The keys without the suffixes of their forms, sorted. */
 export function baseKeys(keys: Map<string, string>): string[] {
   return [
-    ...new Set([...keys.keys()].map((k) => k.replace(PLURAL_SUFFIX, ''))),
+    ...new Set([...keys.keys()].map((k) => k.replace(FORM_SUFFIX, ''))),
   ].sort()
 }

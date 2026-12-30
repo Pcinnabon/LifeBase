@@ -176,6 +176,14 @@ const tabs = [
     "DLight",
     "DDark",
   ],
+  [
+    "Новый раздел «Личные дела»",
+    "C1.personal · Новый раздел «Личные дела»",
+    14,
+    "M29",
+    "DLight",
+    "DDark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('sections', tabs);

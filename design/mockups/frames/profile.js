@@ -80,6 +80,7 @@
       [r("Здоровье", "Health"), "Activity"],
       [r("Траты", "Expenses"), "Wallet"],
       [r("Дом и кухня", "Home and kitchen"), "Refrigerator"],
+      [r("Личные дела", "Errands"), "ListTodo"],
       [sections, "Inbox"],
     ];
   const main = document.querySelector("main");

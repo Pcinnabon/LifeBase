@@ -8,8 +8,9 @@ Part of the [architecture map](../ARCHITECTURE.md). Changed together with the mo
 - **Health:** body weight, one record a day, with an optional goal, a chart and the history. It was a part of Workouts until step 11.6; sleep comes later. Personal data, never shared.
 - **Expenses:** what was spent, on what and where, from bank statements, fiscal receipts and manual entries. Personal data.
 - **Storage:** what a household has at home, what to buy and what to cook. Shared by the household.
+- **Personal:** errands with labels, what repeats and templates. An errand may be given to a friend. Personal data.
 - **The plan of the day** (a test version, a part of LifeBase and not a section): when things are done. Personal data; an item handed to a friend is seen by that friend.
-- **Later:** notes, to-dos and other sections.
+- **Later:** notes and other sections.
 
 The portal is a hub of sections (mini-apps): each user enables the sections they use. Navigation and the home page (a summary of cards, one per enabled section) are built from the enabled sections; a section may ask for its own data when it is enabled (for example the first weight for Health).
 
@@ -19,7 +20,7 @@ ISO 8601 dates, weight in kg, time in seconds. All `id` columns are UUIDs. Peopl
 ### Common
 
 - `users`: id, email (unique, stored in lower case), display_name, locale (en / ru), timezone (IANA name such as `Europe/Berlin`; null until the website fills it from the browser, UTC meanwhile; see Workouts), telegram_id (nullable), role (user / admin / assistant), is_active, theme (system / light / dark), workout_program_order (ordered program IDs for Today, empty by default), onboarding_completed_at (null until the first-visit setup is done), default_avatar (code of a default picture, plain text so codes can be added without migrations), avatar_token (random name of the uploaded picture; it is part of the picture's public address and changes with every upload; an uploaded and a default avatar are never set together; never the provider's photo), deletion_scheduled_at (when a requested account deletion is carried out; null if none, and signing in before then clears it), username (unique nickname shown to other people next to the display name: Latin letters, digits and underscores, 3-30 characters, unique ignoring case; suggested from the display name at sign-up, never from the email; chosen freely in onboarding, afterwards changed at most once in 30 days (`USERNAME_CHANGE_INTERVAL`); a few names such as `admin` or `support` are reserved), username_changed_at, created_at, updated_at. No passwords. Other users see only display_name, username and avatar, never the email.
-- `user_sections`: user_id, section (watchlist / workouts / health / expenses / storage), created_at. One row per enabled section; a new user has none (nothing is imposed, sections are chosen in onboarding or later).
+- `user_sections`: user_id, section (watchlist / workouts / health / expenses / storage / personal), created_at. One row per enabled section; a new user has none (nothing is imposed, sections are chosen in onboarding or later).
 - `user_section_setups`: user_id, section, completed_at. A section whose own short first-use setup (for example choosing a workout program) is done or skipped; kept apart from `user_sections`, so turning a section off and on does not ask again. Exposed as `completed_section_setups` in `GET/PATCH /auth/me`. Changing the list updates `users.updated_at`.
 - `allowed_emails`: email, created_at. Used when the registration mode is `allowlist`.
 - `user_identities`: id, user_id, provider (google / telegram), subject (the provider's user ID), created_at. Unique (provider, subject) and (user_id, provider): one account per provider per user. Deleted together with the user.
@@ -92,6 +93,15 @@ Amounts are whole numbers in the unit of the item (pieces, grams, millilitres). 
 - `recipes`, `recipe_ingredients` (an item, an amount for all the portions, optional), `meals` (a recipe on a date for so many portions, when it was cooked).
 - `storage_orders`: a name, an item it may be about, an optional amount with its unit and package, a link, a note, when it was ordered, arrived and received (its stage), and the movement it brought into the storage.
 - `shopping_rows`: only the marks of the list and lines written by hand; the list itself is not stored.
+
+### Personal
+
+Every table has `owner_user_id`; labels and templates are the owner's alone.
+
+- `errands`: title, notes, importance (low / normal / high), status (open / done / skipped / missed), `on_date` (null: some day), `at` (the moment, when it has a time), `deadline` (the day is the last one), `series_id` and `occurs_on` (its day by the rule; moving the errand leaves it), `assignee_user_id` (a friend), `accepted`, `declined_by`, `origin` (user / assistant), `closed_at`, `closed_by`.
+- `errand_steps`: the checklist, by position.
+- `errand_series`: `rrule` or `after_days`, `starts_on`, `until` and `content`, the JSON every new errand is made of.
+- `errand_labels` (a name and one of a dozen signs) with `errand_label_links`: an errand has several labels or none. `errand_templates`: `content` as in a series, with an optional rule.
 
 ### The plan of the day
 

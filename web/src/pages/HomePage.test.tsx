@@ -196,6 +196,7 @@ describe('the main task', () => {
         expenses: 'expenses.statement',
         workouts: null,
         storage: 'storage.low',
+        personal: 'personal.asked',
         watchlist: 'watchlist.watching',
       }
       const kind = kinds[id]

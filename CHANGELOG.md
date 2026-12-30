@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/Pcinnabon/LifeBase/compare/v0.18.1...v0.19.0) (2026-12-30)
+
+
+### Features
+
+* Add the section Errands ([#400](https://github.com/Pcinnabon/LifeBase/issues/400)) ([fc8a13c](https://github.com/Pcinnabon/LifeBase/commit/fc8a13c9b3418bd91df3821ce67a47fd87d1a47f))
+
 ## [0.18.1](https://github.com/Pcinnabon/LifeBase/compare/v0.18.0...v0.18.1) (2026-12-29)
 
 

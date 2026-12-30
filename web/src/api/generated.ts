@@ -706,6 +706,461 @@ export interface DeletionScheduled {
 }
 
 /**
+ * How often to remind of it, from once to until it is done.
+ */
+export type ErrandImportance =
+  (typeof ErrandImportance)[keyof typeof ErrandImportance]
+
+export const ErrandImportance = {
+  low: 'low',
+  normal: 'normal',
+  high: 'high',
+} as const
+
+export type ErrandStatus = (typeof ErrandStatus)[keyof typeof ErrandStatus]
+
+export const ErrandStatus = {
+  open: 'open',
+  done: 'done',
+  skipped: 'skipped',
+  missed: 'missed',
+} as const
+
+export interface ErrandPerson {
+  id: string
+  display_name: string
+  default_avatar: DefaultAvatar | null
+  avatar_url: string | null
+}
+
+/**
+ * The sign of a label. A client that does not know one shows `tag`.
+ */
+export type ErrandLabelIcon =
+  (typeof ErrandLabelIcon)[keyof typeof ErrandLabelIcon]
+
+export const ErrandLabelIcon = {
+  tag: 'tag',
+  home: 'home',
+  family: 'family',
+  kids: 'kids',
+  pet: 'pet',
+  garden: 'garden',
+  car: 'car',
+  repair: 'repair',
+  tech: 'tech',
+  clothes: 'clothes',
+  shopping: 'shopping',
+  gifts: 'gifts',
+  work: 'work',
+  study: 'study',
+  papers: 'papers',
+  offices: 'offices',
+  money: 'money',
+  calls: 'calls',
+  health: 'health',
+  sport: 'sport',
+  beauty: 'beauty',
+  leisure: 'leisure',
+  hobby: 'hobby',
+  trip: 'trip',
+} as const
+
+export interface ErrandLabelBrief {
+  id: string
+  name: string
+  icon: ErrandLabelIcon
+}
+
+export type RepeatUnit = (typeof RepeatUnit)[keyof typeof RepeatUnit]
+
+export const RepeatUnit = {
+  day: 'day',
+  week: 'week',
+  month: 'month',
+  year: 'year',
+  after_done: 'after_done',
+} as const
+
+/**
+ * A rule of repeating. What is left out follows the day of the errand: a weekly one
+ * repeats on its weekday, a monthly one on its day of the month.
+ */
+export interface ErrandRepeat {
+  unit: RepeatUnit
+  /**
+   * Every so many units.
+   * @minimum 1
+   * @maximum 365
+   */
+  every?: number
+  /**
+   * Of a week; for a month, one with `week`.
+   * @maxItems 7
+   * @items.minimum 1
+   * @items.maximum 7
+   */
+  weekdays?: number[]
+  /** Of a month or a year; -1 is the last day. */
+  month_day?: number | null
+  /** Which `weekdays` day of the month: 1 is the first, -1 is the last. */
+  week?: number | null
+  /** Of a year. */
+  month?: number | null
+  /** The last day; null: no end. */
+  until?: string | null
+}
+
+export type ErrandOrigin = (typeof ErrandOrigin)[keyof typeof ErrandOrigin]
+
+export const ErrandOrigin = {
+  user: 'user',
+  assistant: 'assistant',
+} as const
+
+export interface ErrandResponse {
+  id: string
+  title: string
+  notes: string
+  importance: ErrandImportance
+  status: ErrandStatus
+  /** It is open and its day has passed. */
+  late: boolean
+  date: string | null
+  time: string | null
+  deadline: boolean
+  /** Null: it is the member's own. */
+  owner: ErrandPerson | null
+  /** The friend it was given to. */
+  person: ErrandPerson | null
+  /** `person` has said they will do it. */
+  accepted: boolean
+  /** Who gave it back last. */
+  declined_by: ErrandPerson | null
+  can_edit: boolean
+  /** It is open and the member is the one to do it. */
+  can_close: boolean
+  labels: ErrandLabelBrief[]
+  steps_done: number
+  steps_total: number
+  repeat: ErrandRepeat | null
+  origin: ErrandOrigin
+  closed_at: string | null
+  closed_by: ErrandPerson | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ErrandClosed {
+  errand: ErrandResponse
+  /** The next one of the series. */
+  next: ErrandResponse | null
+}
+
+export interface ErrandCreate {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string
+  /** @maxLength 2000 */
+  notes?: string
+  importance?: ErrandImportance
+  time?: string | null
+  /** The day is the last one to do it. */
+  deadline?: boolean
+  /** @maxItems 10 */
+  label_ids?: string[]
+  /**
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  steps?: string[]
+  /** A friend who does it (GET /friends); null: the member. */
+  person_id?: string | null
+  /** Chosen by the client, so sending the same request again adds nothing. */
+  id?: string | null
+  /** Null: some day. */
+  date?: string | null
+  repeat?: ErrandRepeat | null
+}
+
+export interface ErrandStepResponse {
+  id: string
+  text: string
+  done: boolean
+}
+
+export interface ErrandDetails {
+  id: string
+  title: string
+  notes: string
+  importance: ErrandImportance
+  status: ErrandStatus
+  /** It is open and its day has passed. */
+  late: boolean
+  date: string | null
+  time: string | null
+  deadline: boolean
+  /** Null: it is the member's own. */
+  owner: ErrandPerson | null
+  /** The friend it was given to. */
+  person: ErrandPerson | null
+  /** `person` has said they will do it. */
+  accepted: boolean
+  /** Who gave it back last. */
+  declined_by: ErrandPerson | null
+  can_edit: boolean
+  /** It is open and the member is the one to do it. */
+  can_close: boolean
+  labels: ErrandLabelBrief[]
+  steps_done: number
+  steps_total: number
+  repeat: ErrandRepeat | null
+  origin: ErrandOrigin
+  closed_at: string | null
+  closed_by: ErrandPerson | null
+  created_at: string
+  updated_at: string
+  steps: ErrandStepResponse[]
+  /** The next days of a series by its rule. */
+  next_dates: string[]
+}
+
+/**
+ * What the assistant wrote and LifeBase could not read; the member fills it in.
+ */
+export type ErrandProblem = (typeof ErrandProblem)[keyof typeof ErrandProblem]
+
+export const ErrandProblem = {
+  date: 'date',
+  time: 'time',
+  repeat: 'repeat',
+  person: 'person',
+} as const
+
+export interface ErrandDraft {
+  errand: ErrandCreate
+  problems: ErrandProblem[]
+  /** There are no such labels; they are left out. */
+  unknown_labels: string[]
+}
+
+export type ErrandFilter = (typeof ErrandFilter)[keyof typeof ErrandFilter]
+
+export const ErrandFilter = {
+  mine: 'mine',
+  given: 'given',
+  asked: 'asked',
+} as const
+
+/**
+ * The first page of the section: how much there is and where.
+ */
+export interface ErrandHome {
+  /** The member has never had an errand. */
+  empty: boolean
+  /** Errands of today and those that are late. */
+  today: number
+  /** Those of days before today. */
+  late: number
+  /** The earliest day with a late errand. */
+  late_on: string | null
+  /** Errands of the days to come. */
+  ahead: number
+  /** The nearest day to come with an errand. */
+  ahead_on: string | null
+  /** Open errands the member gave to friends. */
+  given: number
+  /** Errands of friends that wait for an answer. */
+  asked: number
+  /** Whose errand has waited longest. */
+  asked_by: ErrandPerson | null
+  /** Open errands without a label. */
+  unlabelled: number
+}
+
+export interface ErrandLabelCreate {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name: string
+  icon?: ErrandLabelIcon
+}
+
+export interface ErrandLabelResponse {
+  id: string
+  name: string
+  icon: ErrandLabelIcon
+  /** How many open errands carry it. */
+  open_count: number
+}
+
+export interface ErrandLabelPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ErrandLabelResponse[]
+}
+
+export interface ErrandLabelUpdate {
+  name?: string | null
+  icon?: ErrandLabelIcon | null
+}
+
+export interface ErrandMove {
+  /** Null: some day. */
+  date: string | null
+  time?: string | null
+}
+
+export interface ErrandPage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ErrandResponse[]
+}
+
+export interface ErrandStepDone {
+  done: boolean
+}
+
+export interface ErrandStepUpdate {
+  /** Of a step that stays; null: a new one. */
+  id?: string | null
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  text: string
+}
+
+export interface ErrandTemplateContent {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string
+  /** @maxLength 2000 */
+  notes?: string
+  importance?: ErrandImportance
+  time?: string | null
+  deadline?: boolean
+  /** @maxItems 10 */
+  label_ids?: string[]
+  /**
+   * @maxItems 50
+   * @items.minLength 1
+   * @items.maxLength 200
+   */
+  steps?: string[]
+  repeat?: ErrandRepeat | null
+}
+
+export interface ErrandTemplateResponse {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string
+  content: ErrandTemplateContent
+  id: string
+}
+
+export interface ErrandTemplatePage {
+  /** How many items there are in all pages together. */
+  total: number
+  limit: number
+  offset: number
+  items: ErrandTemplateResponse[]
+}
+
+export interface ErrandTemplateSave {
+  /**
+   * @minLength 1
+   * @maxLength 200
+   */
+  name: string
+  content: ErrandTemplateContent
+}
+
+/**
+ * Only the fields sent change. A series is changed for the errands to come with
+ * `for_series`; `repeat` always concerns the series: null stops it.
+ */
+export interface ErrandUpdate {
+  title?: string | null
+  notes?: string | null
+  importance?: ErrandImportance | null
+  date?: string | null
+  time?: string | null
+  deadline?: boolean | null
+  /** A friend who does it; null takes it back. */
+  person_id?: string | null
+  label_ids?: string[] | null
+  steps?: ErrandStepUpdate[] | null
+  repeat?: ErrandRepeat | null
+  for_series?: boolean
+}
+
+export type ErrandView = (typeof ErrandView)[keyof typeof ErrandView]
+
+export const ErrandView = {
+  open: 'open',
+  closed: 'closed',
+  done_today: 'done_today',
+} as const
+
+export type ErrandWhen = (typeof ErrandWhen)[keyof typeof ErrandWhen]
+
+export const ErrandWhen = {
+  today: 'today',
+  ahead: 'ahead',
+} as const
+
+export interface ErrandsAdded {
+  added: number
+}
+
+export interface ErrandsProblem {
+  /** no_json, cut, broken, foreign, empty or too_many. */
+  code: string
+  near?: string | null
+  line?: number | null
+}
+
+export interface ErrandsCheck {
+  errands: ErrandDraft[]
+  /** Why there are none. */
+  problem: ErrandsProblem | null
+}
+
+export interface ErrandsCreate {
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  errands: ErrandCreate[]
+}
+
+export interface ErrandsRequest {
+  /** Take it to any assistant together with your own words. */
+  text: string
+}
+
+export interface ErrandsText {
+  /**
+   * @minLength 1
+   * @maxLength 300000
+   */
+  text: string
+}
+
+/**
  * All error codes the API can return. Clients keep a translation for each.
  */
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
@@ -807,6 +1262,18 @@ export const ErrorCode = {
   household_invite_limit_reached: 'household_invite_limit_reached',
   household_full: 'household_full',
   household_in_use: 'household_in_use',
+  errand_not_found: 'errand_not_found',
+  errand_closed: 'errand_closed',
+  errand_not_reopenable: 'errand_not_reopenable',
+  errand_not_allowed: 'errand_not_allowed',
+  errand_person_invalid: 'errand_person_invalid',
+  errand_repeat_invalid: 'errand_repeat_invalid',
+  errand_limit_reached: 'errand_limit_reached',
+  errand_label_not_found: 'errand_label_not_found',
+  errand_label_exists: 'errand_label_exists',
+  errand_label_limit_reached: 'errand_label_limit_reached',
+  errand_template_not_found: 'errand_template_not_found',
+  errand_template_limit_reached: 'errand_template_limit_reached',
   friend_limit_reached: 'friend_limit_reached',
   plan_item_not_found: 'plan_item_not_found',
   plan_item_limit_reached: 'plan_item_limit_reached',
@@ -2315,6 +2782,7 @@ export const Section = {
   health: 'health',
   expenses: 'expenses',
   storage: 'storage',
+  personal: 'personal',
 } as const
 
 export type ReminderTrigger =
@@ -4969,6 +5437,68 @@ export type FindFriendParams = {
    * @pattern ^[A-Za-z0-9_]{3,30}$
    */
   username: string
+}
+
+export type ListErrandsParams = {
+  /** Closed and done ones come newest first. */
+  view?: ErrandView
+  /** Null: every one but those a friend still waits for an answer about. */
+  whose?: ErrandFilter | null
+  /** Null: also those without a day. */
+  when?: ErrandWhen | null
+  /** Only with this label. */
+  label_id?: string | null
+  /** Only without a label. */
+  unlabelled?: boolean
+  importance?: ErrandImportance | null
+  /** Only what repeats. */
+  repeating?: boolean
+  /** In the title. */
+  q?: string | null
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type CreateErrandParams = {
+  /** Show how it would be stored, and store nothing. */
+  dry_run?: boolean
+}
+
+export type ListErrandLabelsParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
+}
+
+export type ListErrandTemplatesParams = {
+  /**
+   * How many items to return.
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * How many items to skip.
+   * @minimum 0
+   */
+  offset?: number
 }
 
 export type ListStockItemsParams = {
@@ -22184,6 +22714,2888 @@ export const useRemoveFriend = <
   TContext
 > => {
   return useMutation(getRemoveFriendMutationOptions(options), queryClient)
+}
+
+export const getGetErrandHomeUrl = () => {
+  return `/api/v1/personal/home`
+}
+
+/**
+ * How many errands stand in every list; the labels bring their own numbers.
+ * @summary Get Home
+ */
+export const getErrandHome = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandHome> => {
+  return http<ErrandHome>(getGetErrandHomeUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetErrandHomeQueryKey = () => {
+  const queryKey = [`/api/v1/personal/home`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getErrandHome>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetErrandHomeQueryOptions = <
+  TData = Awaited<ReturnType<typeof getErrandHome>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<Awaited<ReturnType<typeof getErrandHome>>, TError, TData>
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetErrandHomeQueryKey()
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getErrandHome>>> = ({
+    signal,
+  }) => getErrandHome({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getErrandHome>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getErrandHome>>,
+      TError
+    >
+  }
+}
+
+export type GetErrandHomeQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getErrandHome>>
+>
+export type GetErrandHomeQueryError = ErrorType<ErrorResponse>
+
+/**
+ * How many errands stand in every list; the labels bring their own numbers.
+ * @summary Get Home
+ */
+export function useGetErrandHome<
+  TData = Awaited<ReturnType<typeof getErrandHome>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrandHome>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getErrandHome>>,
+          TError,
+          Awaited<ReturnType<typeof getErrandHome>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrandHome>>, TError>
+}
+/**
+ * How many errands stand in every list; the labels bring their own numbers.
+ * @summary Get Home
+ */
+export function useGetErrandHome<
+  TData = Awaited<ReturnType<typeof getErrandHome>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrandHome>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getErrandHome>>,
+          TError,
+          Awaited<ReturnType<typeof getErrandHome>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrandHome>>, TError>
+}
+/**
+ * How many errands stand in every list; the labels bring their own numbers.
+ * @summary Get Home
+ */
+export function useGetErrandHome<
+  TData = Awaited<ReturnType<typeof getErrandHome>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrandHome>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrandHome>>, TError>
+}
+/**
+ * How many errands stand in every list; the labels bring their own numbers.
+ * @summary Get Home
+ */
+export function useGetErrandHome<
+  TData = Awaited<ReturnType<typeof getErrandHome>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrandHome>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrandHome>>, TError>
+} {
+  const queryOptions = getGetErrandHomeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getErrandHome>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getListErrandsUrl = (params?: ListErrandsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/personal/errands?${stringifiedParams}`
+    : `/api/v1/personal/errands`
+}
+
+/**
+ * @summary List My Errands
+ */
+export const listErrands = async (
+  params?: ListErrandsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandPage> => {
+  return http<ErrandPage>(getListErrandsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListErrandsQueryKey = (params?: ListErrandsParams) => {
+  const queryKey = [
+    `/api/v1/personal/errands`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listErrands>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListErrandsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listErrands>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listErrands>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListErrandsQueryKey(params)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listErrands>>> = ({
+    signal,
+  }) => listErrands(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listErrands>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listErrands>>, TError>
+  }
+}
+
+export type ListErrandsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listErrands>>
+>
+export type ListErrandsQueryError = ErrorType<ErrorResponse>
+
+/** @summary List My Errands */
+export function useListErrands<
+  TData = Awaited<ReturnType<typeof listErrands>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListErrandsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listErrands>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listErrands>>,
+          TError,
+          Awaited<ReturnType<typeof listErrands>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listErrands>>, TError>
+}
+/** @summary List My Errands */
+export function useListErrands<
+  TData = Awaited<ReturnType<typeof listErrands>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listErrands>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listErrands>>,
+          TError,
+          Awaited<ReturnType<typeof listErrands>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listErrands>>, TError>
+}
+/** @summary List My Errands */
+export function useListErrands<
+  TData = Awaited<ReturnType<typeof listErrands>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listErrands>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listErrands>>, TError>
+}
+/** @summary List My Errands */
+export function useListErrands<
+  TData = Awaited<ReturnType<typeof listErrands>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listErrands>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listErrands>>, TError>
+} {
+  const queryOptions = getListErrandsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listErrands>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateErrandUrl = (params?: CreateErrandParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/personal/errands?${stringifiedParams}`
+    : `/api/v1/personal/errands`
+}
+
+/**
+ * Add an errand; with `repeat` also its series. The same `id` again adds nothing. The
+ * section turns on by itself.
+ * @summary Create My Errand
+ */
+export const createErrand = async (
+  errandCreate: ErrandCreate,
+  params?: CreateErrandParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandDetails> => {
+  return http<ErrandDetails>(getCreateErrandUrl(params), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandCreate),
+  })
+}
+
+export const getCreateErrandMutationKey = () => ['createErrand'] as const
+
+export const getCreateErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createErrand>>,
+    TError,
+    CreateErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createErrand>>,
+  TError,
+  CreateErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createErrand>>,
+    CreateErrandMutationVariables
+  > = (props) => {
+    const { data, params } = props ?? {}
+
+    return createErrand(data, params, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createErrand>>
+>
+export type CreateErrandMutationBody = ErrandCreate
+export type CreateErrandMutationError = ErrorType<ErrorResponse>
+export type CreateErrandMutationVariables = {
+  data: ErrandCreate
+  params?: CreateErrandParams
+}
+
+/**
+ * Add an errand; with `repeat` also its series. The same `id` again adds nothing. The
+ * section turns on by itself.
+ * @summary Create My Errand
+ */
+export const useCreateErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createErrand>>,
+      TError,
+      CreateErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createErrand>>,
+  TError,
+  CreateErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateErrandMutationOptions(options), queryClient)
+}
+
+export const getGetErrandsRequestUrl = () => {
+  return `/api/v1/personal/errands/assistant-request`
+}
+
+/**
+ * A text for any assistant: it turns the member's own words into JSON for LifeBase. It
+ * holds today's date and the names of the member's labels and friends, no errands.
+ * @summary Get Errands Request
+ */
+export const getErrandsRequest = async (
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandsRequest> => {
+  return http<ErrandsRequest>(getGetErrandsRequestUrl(), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetErrandsRequestQueryKey = () => {
+  const queryKey = [`/api/v1/personal/errands/assistant-request`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getErrandsRequest>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetErrandsRequestQueryOptions = <
+  TData = Awaited<ReturnType<typeof getErrandsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: Partial<
+    UseQueryOptions<
+      Awaited<ReturnType<typeof getErrandsRequest>>,
+      TError,
+      TData
+    >
+  >
+  request?: SecondParameter<typeof http>
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetErrandsRequestQueryKey()
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getErrandsRequest>>
+  > = ({ signal }) => getErrandsRequest({ signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getErrandsRequest>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getErrandsRequest>>,
+      TError
+    >
+  }
+}
+
+export type GetErrandsRequestQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getErrandsRequest>>
+>
+export type GetErrandsRequestQueryError = ErrorType<ErrorResponse>
+
+/**
+ * A text for any assistant: it turns the member's own words into JSON for LifeBase. It
+ * holds today's date and the names of the member's labels and friends, no errands.
+ * @summary Get Errands Request
+ */
+export function useGetErrandsRequest<
+  TData = Awaited<ReturnType<typeof getErrandsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getErrandsRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getErrandsRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getErrandsRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getErrandsRequest>>,
+    TError
+  >
+}
+/**
+ * A text for any assistant: it turns the member's own words into JSON for LifeBase. It
+ * holds today's date and the names of the member's labels and friends, no errands.
+ * @summary Get Errands Request
+ */
+export function useGetErrandsRequest<
+  TData = Awaited<ReturnType<typeof getErrandsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getErrandsRequest>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getErrandsRequest>>,
+          TError,
+          Awaited<ReturnType<typeof getErrandsRequest>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getErrandsRequest>>,
+    TError
+  >
+}
+/**
+ * A text for any assistant: it turns the member's own words into JSON for LifeBase. It
+ * holds today's date and the names of the member's labels and friends, no errands.
+ * @summary Get Errands Request
+ */
+export function useGetErrandsRequest<
+  TData = Awaited<ReturnType<typeof getErrandsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getErrandsRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getErrandsRequest>>,
+    TError
+  >
+}
+/**
+ * A text for any assistant: it turns the member's own words into JSON for LifeBase. It
+ * holds today's date and the names of the member's labels and friends, no errands.
+ * @summary Get Errands Request
+ */
+export function useGetErrandsRequest<
+  TData = Awaited<ReturnType<typeof getErrandsRequest>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof getErrandsRequest>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof getErrandsRequest>>,
+    TError
+  >
+} {
+  const queryOptions = getGetErrandsRequestQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof getErrandsRequest>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCheckErrandsUrl = () => {
+  return `/api/v1/personal/errands/check`
+}
+
+/**
+ * Read an assistant's answer as it is. Stores nothing: the member looks it through.
+ * @summary Check Errands
+ */
+export const checkErrands = async (
+  errandsText: ErrandsText,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandsCheck> => {
+  return http<ErrandsCheck>(getCheckErrandsUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandsText),
+  })
+}
+
+export const getCheckErrandsMutationKey = () => ['checkErrands'] as const
+
+export const getCheckErrandsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkErrands>>,
+    TError,
+    CheckErrandsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof checkErrands>>,
+  TError,
+  CheckErrandsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCheckErrandsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof checkErrands>>,
+    CheckErrandsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return checkErrands(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CheckErrandsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkErrands>>
+>
+export type CheckErrandsMutationBody = ErrandsText
+export type CheckErrandsMutationError = ErrorType<ErrorResponse>
+export type CheckErrandsMutationVariables = { data: ErrandsText }
+
+/**
+ * Read an assistant's answer as it is. Stores nothing: the member looks it through.
+ * @summary Check Errands
+ */
+export const useCheckErrands = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkErrands>>,
+      TError,
+      CheckErrandsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof checkErrands>>,
+  TError,
+  CheckErrandsMutationVariables,
+  TContext
+> => {
+  return useMutation(getCheckErrandsMutationOptions(options), queryClient)
+}
+
+export const getCreateErrandsUrl = () => {
+  return `/api/v1/personal/errands/batch`
+}
+
+/**
+ * Add the errands of an assistant the member has looked through: all or none.
+ * @summary Create Errands
+ */
+export const createErrands = async (
+  errandsCreate: ErrandsCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandsAdded> => {
+  return http<ErrandsAdded>(getCreateErrandsUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandsCreate),
+  })
+}
+
+export const getCreateErrandsMutationKey = () => ['createErrands'] as const
+
+export const getCreateErrandsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createErrands>>,
+    TError,
+    CreateErrandsMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createErrands>>,
+  TError,
+  CreateErrandsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateErrandsMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createErrands>>,
+    CreateErrandsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createErrands(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateErrandsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createErrands>>
+>
+export type CreateErrandsMutationBody = ErrandsCreate
+export type CreateErrandsMutationError = ErrorType<ErrorResponse>
+export type CreateErrandsMutationVariables = { data: ErrandsCreate }
+
+/**
+ * Add the errands of an assistant the member has looked through: all or none.
+ * @summary Create Errands
+ */
+export const useCreateErrands = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createErrands>>,
+      TError,
+      CreateErrandsMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createErrands>>,
+  TError,
+  CreateErrandsMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateErrandsMutationOptions(options), queryClient)
+}
+
+export const getGetErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}`
+}
+
+/**
+ * An errand with its steps and the next days of its series.
+ * @summary Get My Errand
+ */
+export const getErrand = async (
+  errandId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandDetails> => {
+  return http<ErrandDetails>(getGetErrandUrl(errandId), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getGetErrandQueryKey = (errandId: string) => {
+  const queryKey = [`/api/v1/personal/errands/${errandId}`] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof getErrand>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getGetErrandQueryOptions = <
+  TData = Awaited<ReturnType<typeof getErrand>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  errandId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrand>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getGetErrandQueryKey(errandId)
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getErrand>>> = ({
+    signal,
+  }) => getErrand(errandId, { signal, ...requestOptions })
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: errandId !== null && errandId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getErrand>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrand>>, TError>
+  }
+}
+
+export type GetErrandQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getErrand>>
+>
+export type GetErrandQueryError = ErrorType<ErrorResponse>
+
+/**
+ * An errand with its steps and the next days of its series.
+ * @summary Get My Errand
+ */
+export function useGetErrand<
+  TData = Awaited<ReturnType<typeof getErrand>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  errandId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrand>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getErrand>>,
+          TError,
+          Awaited<ReturnType<typeof getErrand>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrand>>, TError>
+}
+/**
+ * An errand with its steps and the next days of its series.
+ * @summary Get My Errand
+ */
+export function useGetErrand<
+  TData = Awaited<ReturnType<typeof getErrand>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  errandId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrand>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getErrand>>,
+          TError,
+          Awaited<ReturnType<typeof getErrand>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrand>>, TError>
+}
+/**
+ * An errand with its steps and the next days of its series.
+ * @summary Get My Errand
+ */
+export function useGetErrand<
+  TData = Awaited<ReturnType<typeof getErrand>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  errandId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrand>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrand>>, TError>
+}
+/**
+ * An errand with its steps and the next days of its series.
+ * @summary Get My Errand
+ */
+export function useGetErrand<
+  TData = Awaited<ReturnType<typeof getErrand>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  errandId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getErrand>>, TError, TData>
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrand>>, TError>
+} {
+  const queryOptions = getGetErrandQueryOptions(errandId, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getErrand>>, TError>
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getUpdateErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}`
+}
+
+/**
+ * Change an errand, with `for_series` also those to come; `repeat` changes the rule.
+ * @summary Update My Errand
+ */
+export const updateErrand = async (
+  errandId: string,
+  errandUpdate: ErrandUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandDetails> => {
+  return http<ErrandDetails>(getUpdateErrandUrl(errandId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandUpdate),
+  })
+}
+
+export const getUpdateErrandMutationKey = () => ['updateErrand'] as const
+
+export const getUpdateErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateErrand>>,
+    TError,
+    UpdateErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateErrand>>,
+  TError,
+  UpdateErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateErrand>>,
+    UpdateErrandMutationVariables
+  > = (props) => {
+    const { errandId, data } = props ?? {}
+
+    return updateErrand(errandId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateErrand>>
+>
+export type UpdateErrandMutationBody = ErrandUpdate
+export type UpdateErrandMutationError = ErrorType<ErrorResponse>
+export type UpdateErrandMutationVariables = {
+  errandId: string
+  data: ErrandUpdate
+}
+
+/**
+ * Change an errand, with `for_series` also those to come; `repeat` changes the rule.
+ * @summary Update My Errand
+ */
+export const useUpdateErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateErrand>>,
+      TError,
+      UpdateErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateErrand>>,
+  TError,
+  UpdateErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateErrandMutationOptions(options), queryClient)
+}
+
+export const getDeleteErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}`
+}
+
+/**
+ * Delete an errand, and its series when it is the open one. To
+ * leave out one time only, skip it.
+ * @summary Delete My Errand
+ */
+export const deleteErrand = async (
+  errandId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteErrandUrl(errandId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteErrandMutationKey = () => ['deleteErrand'] as const
+
+export const getDeleteErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteErrand>>,
+    TError,
+    DeleteErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteErrand>>,
+  TError,
+  DeleteErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteErrand>>,
+    DeleteErrandMutationVariables
+  > = (props) => {
+    const { errandId } = props ?? {}
+
+    return deleteErrand(errandId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteErrand>>
+>
+
+export type DeleteErrandMutationError = ErrorType<ErrorResponse>
+export type DeleteErrandMutationVariables = { errandId: string }
+
+/**
+ * Delete an errand, and its series when it is the open one. To
+ * leave out one time only, skip it.
+ * @summary Delete My Errand
+ */
+export const useDeleteErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteErrand>>,
+      TError,
+      DeleteErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteErrand>>,
+  TError,
+  DeleteErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteErrandMutationOptions(options), queryClient)
+}
+
+export const getFinishErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}/done`
+}
+
+/**
+ * Done. A series goes on with its next errand.
+ * @summary Finish Errand
+ */
+export const finishErrand = async (
+  errandId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandClosed> => {
+  return http<ErrandClosed>(getFinishErrandUrl(errandId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getFinishErrandMutationKey = () => ['finishErrand'] as const
+
+export const getFinishErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof finishErrand>>,
+    TError,
+    FinishErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof finishErrand>>,
+  TError,
+  FinishErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getFinishErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof finishErrand>>,
+    FinishErrandMutationVariables
+  > = (props) => {
+    const { errandId } = props ?? {}
+
+    return finishErrand(errandId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type FinishErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof finishErrand>>
+>
+
+export type FinishErrandMutationError = ErrorType<ErrorResponse>
+export type FinishErrandMutationVariables = { errandId: string }
+
+/**
+ * Done. A series goes on with its next errand.
+ * @summary Finish Errand
+ */
+export const useFinishErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof finishErrand>>,
+      TError,
+      FinishErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof finishErrand>>,
+  TError,
+  FinishErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getFinishErrandMutationOptions(options), queryClient)
+}
+
+export const getSkipErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}/skip`
+}
+
+/**
+ * Not this time. A series goes on with its next errand.
+ * @summary Skip Errand
+ */
+export const skipErrand = async (
+  errandId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandClosed> => {
+  return http<ErrandClosed>(getSkipErrandUrl(errandId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getSkipErrandMutationKey = () => ['skipErrand'] as const
+
+export const getSkipErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof skipErrand>>,
+    TError,
+    SkipErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof skipErrand>>,
+  TError,
+  SkipErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSkipErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof skipErrand>>,
+    SkipErrandMutationVariables
+  > = (props) => {
+    const { errandId } = props ?? {}
+
+    return skipErrand(errandId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type SkipErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof skipErrand>>
+>
+
+export type SkipErrandMutationError = ErrorType<ErrorResponse>
+export type SkipErrandMutationVariables = { errandId: string }
+
+/**
+ * Not this time. A series goes on with its next errand.
+ * @summary Skip Errand
+ */
+export const useSkipErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof skipErrand>>,
+      TError,
+      SkipErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof skipErrand>>,
+  TError,
+  SkipErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getSkipErrandMutationOptions(options), queryClient)
+}
+
+export const getReopenErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}/reopen`
+}
+
+/**
+ * Take "done" or "skipped" back, with the next errand it has brought.
+ * @summary Reopen Errand
+ */
+export const reopenErrand = async (
+  errandId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandResponse> => {
+  return http<ErrandResponse>(getReopenErrandUrl(errandId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getReopenErrandMutationKey = () => ['reopenErrand'] as const
+
+export const getReopenErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reopenErrand>>,
+    TError,
+    ReopenErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reopenErrand>>,
+  TError,
+  ReopenErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReopenErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reopenErrand>>,
+    ReopenErrandMutationVariables
+  > = (props) => {
+    const { errandId } = props ?? {}
+
+    return reopenErrand(errandId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type ReopenErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reopenErrand>>
+>
+
+export type ReopenErrandMutationError = ErrorType<ErrorResponse>
+export type ReopenErrandMutationVariables = { errandId: string }
+
+/**
+ * Take "done" or "skipped" back, with the next errand it has brought.
+ * @summary Reopen Errand
+ */
+export const useReopenErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reopenErrand>>,
+      TError,
+      ReopenErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reopenErrand>>,
+  TError,
+  ReopenErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getReopenErrandMutationOptions(options), queryClient)
+}
+
+export const getMoveErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}/move`
+}
+
+/**
+ * Another day for this errand alone; its series keeps the rule.
+ * @summary Move Errand
+ */
+export const moveErrand = async (
+  errandId: string,
+  errandMove: ErrandMove,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandResponse> => {
+  return http<ErrandResponse>(getMoveErrandUrl(errandId), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandMove),
+  })
+}
+
+export const getMoveErrandMutationKey = () => ['moveErrand'] as const
+
+export const getMoveErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof moveErrand>>,
+    TError,
+    MoveErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof moveErrand>>,
+  TError,
+  MoveErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMoveErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof moveErrand>>,
+    MoveErrandMutationVariables
+  > = (props) => {
+    const { errandId, data } = props ?? {}
+
+    return moveErrand(errandId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type MoveErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof moveErrand>>
+>
+export type MoveErrandMutationBody = ErrandMove
+export type MoveErrandMutationError = ErrorType<ErrorResponse>
+export type MoveErrandMutationVariables = { errandId: string; data: ErrandMove }
+
+/**
+ * Another day for this errand alone; its series keeps the rule.
+ * @summary Move Errand
+ */
+export const useMoveErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof moveErrand>>,
+      TError,
+      MoveErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof moveErrand>>,
+  TError,
+  MoveErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getMoveErrandMutationOptions(options), queryClient)
+}
+
+export const getAcceptErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}/accept`
+}
+
+/**
+ * "I will do it", says the friend it was given to.
+ * @summary Accept Errand
+ */
+export const acceptErrand = async (
+  errandId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandResponse> => {
+  return http<ErrandResponse>(getAcceptErrandUrl(errandId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getAcceptErrandMutationKey = () => ['acceptErrand'] as const
+
+export const getAcceptErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof acceptErrand>>,
+    TError,
+    AcceptErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof acceptErrand>>,
+  TError,
+  AcceptErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAcceptErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof acceptErrand>>,
+    AcceptErrandMutationVariables
+  > = (props) => {
+    const { errandId } = props ?? {}
+
+    return acceptErrand(errandId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type AcceptErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof acceptErrand>>
+>
+
+export type AcceptErrandMutationError = ErrorType<ErrorResponse>
+export type AcceptErrandMutationVariables = { errandId: string }
+
+/**
+ * "I will do it", says the friend it was given to.
+ * @summary Accept Errand
+ */
+export const useAcceptErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof acceptErrand>>,
+      TError,
+      AcceptErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof acceptErrand>>,
+  TError,
+  AcceptErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getAcceptErrandMutationOptions(options), queryClient)
+}
+
+export const getDeclineErrandUrl = (errandId: string) => {
+  return `/api/v1/personal/errands/${errandId}/decline`
+}
+
+/**
+ * "I cannot": the errand goes back to its owner.
+ * @summary Decline Errand
+ */
+export const declineErrand = async (
+  errandId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeclineErrandUrl(errandId), {
+    ...options,
+    method: 'POST',
+  })
+}
+
+export const getDeclineErrandMutationKey = () => ['declineErrand'] as const
+
+export const getDeclineErrandMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof declineErrand>>,
+    TError,
+    DeclineErrandMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof declineErrand>>,
+  TError,
+  DeclineErrandMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeclineErrandMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof declineErrand>>,
+    DeclineErrandMutationVariables
+  > = (props) => {
+    const { errandId } = props ?? {}
+
+    return declineErrand(errandId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeclineErrandMutationResult = NonNullable<
+  Awaited<ReturnType<typeof declineErrand>>
+>
+
+export type DeclineErrandMutationError = ErrorType<ErrorResponse>
+export type DeclineErrandMutationVariables = { errandId: string }
+
+/**
+ * "I cannot": the errand goes back to its owner.
+ * @summary Decline Errand
+ */
+export const useDeclineErrand = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof declineErrand>>,
+      TError,
+      DeclineErrandMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof declineErrand>>,
+  TError,
+  DeclineErrandMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeclineErrandMutationOptions(options), queryClient)
+}
+
+export const getTickErrandStepUrl = (errandId: string, stepId: string) => {
+  return `/api/v1/personal/errands/${errandId}/steps/${stepId}`
+}
+
+/**
+ * @summary Tick Step
+ */
+export const tickErrandStep = async (
+  errandId: string,
+  stepId: string,
+  errandStepDone: ErrandStepDone,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandDetails> => {
+  return http<ErrandDetails>(getTickErrandStepUrl(errandId, stepId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandStepDone),
+  })
+}
+
+export const getTickErrandStepMutationKey = () => ['tickErrandStep'] as const
+
+export const getTickErrandStepMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof tickErrandStep>>,
+    TError,
+    TickErrandStepMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof tickErrandStep>>,
+  TError,
+  TickErrandStepMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTickErrandStepMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof tickErrandStep>>,
+    TickErrandStepMutationVariables
+  > = (props) => {
+    const { errandId, stepId, data } = props ?? {}
+
+    return tickErrandStep(errandId, stepId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type TickErrandStepMutationResult = NonNullable<
+  Awaited<ReturnType<typeof tickErrandStep>>
+>
+export type TickErrandStepMutationBody = ErrandStepDone
+export type TickErrandStepMutationError = ErrorType<ErrorResponse>
+export type TickErrandStepMutationVariables = {
+  errandId: string
+  stepId: string
+  data: ErrandStepDone
+}
+
+/** @summary Tick Step */
+export const useTickErrandStep = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof tickErrandStep>>,
+      TError,
+      TickErrandStepMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof tickErrandStep>>,
+  TError,
+  TickErrandStepMutationVariables,
+  TContext
+> => {
+  return useMutation(getTickErrandStepMutationOptions(options), queryClient)
+}
+
+export const getListErrandLabelsUrl = (params?: ListErrandLabelsParams) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/personal/labels?${stringifiedParams}`
+    : `/api/v1/personal/labels`
+}
+
+/**
+ * The member's labels by name.
+ * @summary List My Labels
+ */
+export const listErrandLabels = async (
+  params?: ListErrandLabelsParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandLabelPage> => {
+  return http<ErrandLabelPage>(getListErrandLabelsUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListErrandLabelsQueryKey = (
+  params?: ListErrandLabelsParams,
+) => {
+  const queryKey = [
+    `/api/v1/personal/labels`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listErrandLabels>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListErrandLabelsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listErrandLabels>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandLabelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandLabels>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey = queryOptions?.queryKey ?? getListErrandLabelsQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listErrandLabels>>
+  > = ({ signal }) => listErrandLabels(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listErrandLabels>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listErrandLabels>>,
+      TError
+    >
+  }
+}
+
+export type ListErrandLabelsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listErrandLabels>>
+>
+export type ListErrandLabelsQueryError = ErrorType<ErrorResponse>
+
+/**
+ * The member's labels by name.
+ * @summary List My Labels
+ */
+export function useListErrandLabels<
+  TData = Awaited<ReturnType<typeof listErrandLabels>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListErrandLabelsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandLabels>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listErrandLabels>>,
+          TError,
+          Awaited<ReturnType<typeof listErrandLabels>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandLabels>>,
+    TError
+  >
+}
+/**
+ * The member's labels by name.
+ * @summary List My Labels
+ */
+export function useListErrandLabels<
+  TData = Awaited<ReturnType<typeof listErrandLabels>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandLabelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandLabels>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listErrandLabels>>,
+          TError,
+          Awaited<ReturnType<typeof listErrandLabels>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandLabels>>,
+    TError
+  >
+}
+/**
+ * The member's labels by name.
+ * @summary List My Labels
+ */
+export function useListErrandLabels<
+  TData = Awaited<ReturnType<typeof listErrandLabels>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandLabelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandLabels>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandLabels>>,
+    TError
+  >
+}
+/**
+ * The member's labels by name.
+ * @summary List My Labels
+ */
+export function useListErrandLabels<
+  TData = Awaited<ReturnType<typeof listErrandLabels>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandLabelsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandLabels>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandLabels>>,
+    TError
+  >
+} {
+  const queryOptions = getListErrandLabelsQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listErrandLabels>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateErrandLabelUrl = () => {
+  return `/api/v1/personal/labels`
+}
+
+/**
+ * @summary Create My Label
+ */
+export const createErrandLabel = async (
+  errandLabelCreate: ErrandLabelCreate,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandLabelResponse> => {
+  return http<ErrandLabelResponse>(getCreateErrandLabelUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandLabelCreate),
+  })
+}
+
+export const getCreateErrandLabelMutationKey = () =>
+  ['createErrandLabel'] as const
+
+export const getCreateErrandLabelMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createErrandLabel>>,
+    TError,
+    CreateErrandLabelMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createErrandLabel>>,
+  TError,
+  CreateErrandLabelMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateErrandLabelMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createErrandLabel>>,
+    CreateErrandLabelMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createErrandLabel(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateErrandLabelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createErrandLabel>>
+>
+export type CreateErrandLabelMutationBody = ErrandLabelCreate
+export type CreateErrandLabelMutationError = ErrorType<ErrorResponse>
+export type CreateErrandLabelMutationVariables = { data: ErrandLabelCreate }
+
+/** @summary Create My Label */
+export const useCreateErrandLabel = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createErrandLabel>>,
+      TError,
+      CreateErrandLabelMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createErrandLabel>>,
+  TError,
+  CreateErrandLabelMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateErrandLabelMutationOptions(options), queryClient)
+}
+
+export const getUpdateErrandLabelUrl = (labelId: string) => {
+  return `/api/v1/personal/labels/${labelId}`
+}
+
+/**
+ * @summary Update My Label
+ */
+export const updateErrandLabel = async (
+  labelId: string,
+  errandLabelUpdate: ErrandLabelUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandLabelResponse> => {
+  return http<ErrandLabelResponse>(getUpdateErrandLabelUrl(labelId), {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandLabelUpdate),
+  })
+}
+
+export const getUpdateErrandLabelMutationKey = () =>
+  ['updateErrandLabel'] as const
+
+export const getUpdateErrandLabelMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateErrandLabel>>,
+    TError,
+    UpdateErrandLabelMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateErrandLabel>>,
+  TError,
+  UpdateErrandLabelMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateErrandLabelMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateErrandLabel>>,
+    UpdateErrandLabelMutationVariables
+  > = (props) => {
+    const { labelId, data } = props ?? {}
+
+    return updateErrandLabel(labelId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateErrandLabelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateErrandLabel>>
+>
+export type UpdateErrandLabelMutationBody = ErrandLabelUpdate
+export type UpdateErrandLabelMutationError = ErrorType<ErrorResponse>
+export type UpdateErrandLabelMutationVariables = {
+  labelId: string
+  data: ErrandLabelUpdate
+}
+
+/** @summary Update My Label */
+export const useUpdateErrandLabel = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateErrandLabel>>,
+      TError,
+      UpdateErrandLabelMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateErrandLabel>>,
+  TError,
+  UpdateErrandLabelMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateErrandLabelMutationOptions(options), queryClient)
+}
+
+export const getDeleteErrandLabelUrl = (labelId: string) => {
+  return `/api/v1/personal/labels/${labelId}`
+}
+
+/**
+ * Delete a label; the errands stay.
+ * @summary Delete My Label
+ */
+export const deleteErrandLabel = async (
+  labelId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteErrandLabelUrl(labelId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteErrandLabelMutationKey = () =>
+  ['deleteErrandLabel'] as const
+
+export const getDeleteErrandLabelMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteErrandLabel>>,
+    TError,
+    DeleteErrandLabelMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteErrandLabel>>,
+  TError,
+  DeleteErrandLabelMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteErrandLabelMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteErrandLabel>>,
+    DeleteErrandLabelMutationVariables
+  > = (props) => {
+    const { labelId } = props ?? {}
+
+    return deleteErrandLabel(labelId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteErrandLabelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteErrandLabel>>
+>
+
+export type DeleteErrandLabelMutationError = ErrorType<ErrorResponse>
+export type DeleteErrandLabelMutationVariables = { labelId: string }
+
+/**
+ * Delete a label; the errands stay.
+ * @summary Delete My Label
+ */
+export const useDeleteErrandLabel = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteErrandLabel>>,
+      TError,
+      DeleteErrandLabelMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteErrandLabel>>,
+  TError,
+  DeleteErrandLabelMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteErrandLabelMutationOptions(options), queryClient)
+}
+
+export const getListErrandTemplatesUrl = (
+  params?: ListErrandTemplatesParams,
+) => {
+  const normalizedParams = new URLSearchParams()
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  })
+
+  const stringifiedParams = normalizedParams.toString()
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/personal/templates?${stringifiedParams}`
+    : `/api/v1/personal/templates`
+}
+
+/**
+ * @summary List My Templates
+ */
+export const listErrandTemplates = async (
+  params?: ListErrandTemplatesParams,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandTemplatePage> => {
+  return http<ErrandTemplatePage>(getListErrandTemplatesUrl(params), {
+    ...options,
+    method: 'GET',
+  })
+}
+
+export const getListErrandTemplatesQueryKey = (
+  params?: ListErrandTemplatesParams,
+) => {
+  const queryKey = [
+    `/api/v1/personal/templates`,
+    ...(params ? [params] : []),
+  ] as const
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof listErrandTemplates>>,
+    ErrorType<ErrorResponse>
+  >
+}
+
+export const getListErrandTemplatesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listErrandTemplates>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandTemplatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandTemplates>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {}
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListErrandTemplatesQueryKey(params)
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listErrandTemplates>>
+  > = ({ signal }) => listErrandTemplates(params, { signal, ...requestOptions })
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listErrandTemplates>>,
+    TError,
+    TData
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listErrandTemplates>>,
+      TError
+    >
+  }
+}
+
+export type ListErrandTemplatesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listErrandTemplates>>
+>
+export type ListErrandTemplatesQueryError = ErrorType<ErrorResponse>
+
+/** @summary List My Templates */
+export function useListErrandTemplates<
+  TData = Awaited<ReturnType<typeof listErrandTemplates>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: undefined | ListErrandTemplatesParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandTemplates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listErrandTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listErrandTemplates>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandTemplates>>,
+    TError
+  >
+}
+/** @summary List My Templates */
+export function useListErrandTemplates<
+  TData = Awaited<ReturnType<typeof listErrandTemplates>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandTemplatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandTemplates>>,
+        TError,
+        TData
+      >
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listErrandTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listErrandTemplates>>
+        >,
+        'initialData'
+      >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandTemplates>>,
+    TError
+  >
+}
+/** @summary List My Templates */
+export function useListErrandTemplates<
+  TData = Awaited<ReturnType<typeof listErrandTemplates>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandTemplatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandTemplates>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandTemplates>>,
+    TError
+  >
+}
+/** @summary List My Templates */
+export function useListErrandTemplates<
+  TData = Awaited<ReturnType<typeof listErrandTemplates>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListErrandTemplatesParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<
+        Awaited<ReturnType<typeof listErrandTemplates>>,
+        TError,
+        TData
+      >
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<
+    QueryKey,
+    Awaited<ReturnType<typeof listErrandTemplates>>,
+    TError
+  >
+} {
+  const queryOptions = getListErrandTemplatesQueryOptions(params, options)
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & {
+    queryKey: DataTag<
+      QueryKey,
+      Awaited<ReturnType<typeof listErrandTemplates>>,
+      TError
+    >
+  }
+
+  return withQueryKey(query, queryOptions.queryKey)
+}
+
+export const getCreateErrandTemplateUrl = () => {
+  return `/api/v1/personal/templates`
+}
+
+/**
+ * @summary Create My Template
+ */
+export const createErrandTemplate = async (
+  errandTemplateSave: ErrandTemplateSave,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandTemplateResponse> => {
+  return http<ErrandTemplateResponse>(getCreateErrandTemplateUrl(), {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandTemplateSave),
+  })
+}
+
+export const getCreateErrandTemplateMutationKey = () =>
+  ['createErrandTemplate'] as const
+
+export const getCreateErrandTemplateMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createErrandTemplate>>,
+    TError,
+    CreateErrandTemplateMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createErrandTemplate>>,
+  TError,
+  CreateErrandTemplateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateErrandTemplateMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createErrandTemplate>>,
+    CreateErrandTemplateMutationVariables
+  > = (props) => {
+    const { data } = props ?? {}
+
+    return createErrandTemplate(data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type CreateErrandTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createErrandTemplate>>
+>
+export type CreateErrandTemplateMutationBody = ErrandTemplateSave
+export type CreateErrandTemplateMutationError = ErrorType<ErrorResponse>
+export type CreateErrandTemplateMutationVariables = { data: ErrandTemplateSave }
+
+/** @summary Create My Template */
+export const useCreateErrandTemplate = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createErrandTemplate>>,
+      TError,
+      CreateErrandTemplateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createErrandTemplate>>,
+  TError,
+  CreateErrandTemplateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getCreateErrandTemplateMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getUpdateErrandTemplateUrl = (templateId: string) => {
+  return `/api/v1/personal/templates/${templateId}`
+}
+
+/**
+ * @summary Update My Template
+ */
+export const updateErrandTemplate = async (
+  templateId: string,
+  errandTemplateSave: ErrandTemplateSave,
+  options?: Parameters<typeof http>[1],
+): Promise<ErrandTemplateResponse> => {
+  return http<ErrandTemplateResponse>(getUpdateErrandTemplateUrl(templateId), {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders(
+      { 'Content-Type': 'application/json' },
+      options?.headers,
+    ),
+    body: JSON.stringify(errandTemplateSave),
+  })
+}
+
+export const getUpdateErrandTemplateMutationKey = () =>
+  ['updateErrandTemplate'] as const
+
+export const getUpdateErrandTemplateMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateErrandTemplate>>,
+    TError,
+    UpdateErrandTemplateMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateErrandTemplate>>,
+  TError,
+  UpdateErrandTemplateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateErrandTemplateMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateErrandTemplate>>,
+    UpdateErrandTemplateMutationVariables
+  > = (props) => {
+    const { templateId, data } = props ?? {}
+
+    return updateErrandTemplate(templateId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateErrandTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateErrandTemplate>>
+>
+export type UpdateErrandTemplateMutationBody = ErrandTemplateSave
+export type UpdateErrandTemplateMutationError = ErrorType<ErrorResponse>
+export type UpdateErrandTemplateMutationVariables = {
+  templateId: string
+  data: ErrandTemplateSave
+}
+
+/** @summary Update My Template */
+export const useUpdateErrandTemplate = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateErrandTemplate>>,
+      TError,
+      UpdateErrandTemplateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateErrandTemplate>>,
+  TError,
+  UpdateErrandTemplateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateErrandTemplateMutationOptions(options),
+    queryClient,
+  )
+}
+
+export const getDeleteErrandTemplateUrl = (templateId: string) => {
+  return `/api/v1/personal/templates/${templateId}`
+}
+
+/**
+ * @summary Delete My Template
+ */
+export const deleteErrandTemplate = async (
+  templateId: string,
+  options?: Parameters<typeof http>[1],
+): Promise<void> => {
+  return http<void>(getDeleteErrandTemplateUrl(templateId), {
+    ...options,
+    method: 'DELETE',
+  })
+}
+
+export const getDeleteErrandTemplateMutationKey = () =>
+  ['deleteErrandTemplate'] as const
+
+export const getDeleteErrandTemplateMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteErrandTemplate>>,
+    TError,
+    DeleteErrandTemplateMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteErrandTemplate>>,
+  TError,
+  DeleteErrandTemplateMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteErrandTemplateMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteErrandTemplate>>,
+    DeleteErrandTemplateMutationVariables
+  > = (props) => {
+    const { templateId } = props ?? {}
+
+    return deleteErrandTemplate(templateId, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type DeleteErrandTemplateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteErrandTemplate>>
+>
+
+export type DeleteErrandTemplateMutationError = ErrorType<ErrorResponse>
+export type DeleteErrandTemplateMutationVariables = { templateId: string }
+
+/** @summary Delete My Template */
+export const useDeleteErrandTemplate = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteErrandTemplate>>,
+      TError,
+      DeleteErrandTemplateMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteErrandTemplate>>,
+  TError,
+  DeleteErrandTemplateMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getDeleteErrandTemplateMutationOptions(options),
+    queryClient,
+  )
 }
 
 export const getGetStorageOverviewUrl = () => {

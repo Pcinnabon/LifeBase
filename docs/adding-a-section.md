@@ -60,5 +60,6 @@ which sections a member has enabled and which setups they have completed.
 9. People to hand something to are the member's friends, one list for every section.
    Check `are_friends` (backend/app/services/friends.py) before storing the person in the
    section's own column, and register `on_parting` to return it to its owner when the two
-   part. On the website `useFriends` gives the list and `/profile/friends` is where friends
-   are added.
+   part or one of them asks to delete their account. The daily job has no routers, so
+   services/account_deletion.py imports the module that registers. On the website
+   `useFriends` gives the list and `/profile/friends` is where friends are added.
