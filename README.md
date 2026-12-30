@@ -56,6 +56,11 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - A checklist, three levels of importance, templates, and a list of errands told to an AI assistant of your choice in your own words.
 - An errand can be given to a friend, who takes it or says no.
 
+**The plan of the day** (personal data)
+- A screen of its own, one tap from Today, where the plan leads with what goes on or matters most now: the day by the hour with the items of every section: a workout, a movie, a trip to the shop, errands, work, and the free time between them with what fits into it.
+- A draft of the day arranged by itself, at any hour; nothing moves until it is accepted. What was not marked is asked about.
+- A calendar by month and week, items without a day, steps, "after this do that", and handing an item to a friend.
+
 **Assistant**
 - Connect your own AI assistant (ChatGPT, Gemini, Claude) by a link or a key and give it tasks in words: "add this statement", "how much did I spend on cafes". For now it works with Expenses only; other sections stay closed to it.
 - You choose what it may do, see everything it has changed and can disconnect it at once.

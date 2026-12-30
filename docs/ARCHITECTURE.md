@@ -6,7 +6,7 @@ This document is a map of the project: what each part is responsible for and why
 
 ## 1. Overview
 
-LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Six sections:
+LifeBase is a portal for personal and shared use. The real deployment serves a small group of people, but the design must scale to thousands of users. Six sections and the plan that joins them:
 
 - **Watchlist** (shared by invitation): users create watchlists of movies, series, cartoons and anime and invite others into them; the status is shared within a watchlist, ratings are personal.
 - **Workouts** (personal): several training programs at once, each on its own days, from a morning routine to a strength plan, logged workouts with timers, missed days and statistics.
@@ -14,6 +14,7 @@ LifeBase is a portal for personal and shared use. The real deployment serves a s
 - **Expenses** (personal, ✅): bank statements and fiscal receipts turned into spending by category and by product; it learns from each member's answers.
 - **Home and kitchen** (`storage`, of a household, ✅): what is at home, what to buy, what to order and what to cook; a receipt of Expenses fills it.
 - **Errands** (`personal`, ✅): what to do, by day and by label, what repeats, templates; an errand can be given to a friend.
+- **The plan of the day** (personal) is not a section but a page of its own over all of them, opened from the bar of Today: the day by the hour with the items of every section, a calendar and what waits for free time. Today shows only what comes next in it.
 
 One backend serves every client: a web app (PWA) first, native Android and iOS apps later, and an assistant that changes data from plain-language commands. The interface is bilingual (English and Russian).
 
@@ -47,8 +48,8 @@ flowchart LR
 
 | Component | Status | Responsibility |
 |---|---|---|
-| Backend API | ✅ authentication, profile, Watchlist, Workouts, Health, Expenses, Storage, Personal | Business logic, validation, access control, persistence |
-| Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights, expenses, the storage, errands | Stores all data; the only place real data lives |
+| Backend API | ✅ authentication, profile, Watchlist, Workouts, Health, Expenses, Storage, Personal, the plan of the day | Business logic, validation, access control, persistence |
+| Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights, expenses, the storage, errands, the plan of the day | Stores all data; the only place real data lives |
 | Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses, Storage and Personal sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
 | Assistants of members (MCP) | ✅ Expenses | ChatGPT, Gemini, Claude and others a member connects; act through the API with the permissions the member gave |
@@ -94,8 +95,8 @@ LifeBase/
 │   │   │   ├── errors.py       ApiError and conversion of every error to the one format
 │   │   │   ├── security.py     require_auth: the dependency that protects endpoints
 │   │   │   └── storage.py      File storage for user uploads (a directory now, S3-compatible later)
-│   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, households, the storage, errands, friendships, rate limits
-│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household, errands, friends, assistants, their tools and MCP)
+│   │   ├── models/             SQLAlchemy models: Base, shared column types (common.py), users, sessions, watchlists and entries, programs, workouts, body weights, households, the storage, errands, friendships, the plan of the day, rate limits
+│   │   ├── routers/            HTTP endpoints (health, auth, Google sign-in, avatars, watchlists, entries, labels, invites, invitations, TMDB search, programs and samples, workouts, body weights, expenses, feedback, reminders, the storage and its household, errands, friends, assistants, their tools and MCP, the plan of the day)
 │   │   ├── schemas/            Pydantic request/response schemas (error format, pagination, users, auth, watchlists, entries, the program format and its former version, workouts, statistics)
 │   │   ├── services/           Business logic (users, profile, avatars, account deletion, watchlists, invites, invitations and who can be found, TMDB, rate limits, local dates, programs and their versions, workouts and whose turn it is, checking an assistant's answer, statistics, body weights, uploaded pictures, feedback; expenses/: reading statements and receipts, checking them against the bank's totals, corrections by an assistant, learning from answers, the overview, statements an assistant has read; assistants/: connections of members' assistants, what they may do, their tools; household: who shares one home; friends: one list of people for every section; storage/: the journal of what is at home, receipts taken in, bar codes, shopping, recipes and the menu; errands/: who sees an errand, lists, what repeats, labels and templates, an assistant's answer)
 │   │   ├── money_formats/      Words of bank statements and receipts, one file per format
@@ -103,12 +104,12 @@ LifeBase/
 │   │   ├── program_samples/    Sample programs, one file per language
 │   │   ├── assistant_texts/    The requests a member gives to an assistant, one file per language
 │   │   ├── letter_texts/       The labels of letters the server sends, one file per language
-│   │   └── cli/                Command-line tools (manage_users, manage_feedback, import_watchlist, refresh_tmdb, load_demo, load_demo_expenses, load_demo_storage, load_demo_errands, dev_sign_in, export_openapi)
+│   │   └── cli/                Command-line tools (manage_users, manage_feedback, import_watchlist, refresh_tmdb, load_demo, load_demo_expenses, load_demo_storage, load_demo_errands, load_demo_planner, dev_sign_in, export_openapi)
 │   ├── migrations/             Alembic environment and versioned migrations
 │   └── tests/                  pytest tests
 ├── design/mockups/            Versioned design boards of the website, reviewed before integration
 ├── design/tokens.json          The design tokens: colours (Material 3 roles, sections, ratings), fonts, radii, motion; the source of every client's theme
-├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses, Storage, Personal
+├── web/                        🚧 Website (React, TypeScript, Vite): sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses, Storage, Personal, the plan of the day
 │   ├── package.json            npm scripts (dev, build, lint, format, typecheck) and dependencies
 │   ├── .node-version           Node.js version (26 LTS)
 │   ├── .oxlintrc.json          Lint rules (oxlint, type-aware)
@@ -138,6 +139,7 @@ LifeBase/
 │       ├── assistants/         Assistants of the member: the profile panel, keys, the page that connects one
 │       ├── storage/            Storage: what is at home, receipts to sort, the shopping list, the menu, recipes from an assistant, the household
 │       ├── personal/           Personal errands: the first page, today, plans, a label, friends, search, one errand, a new one, errands read by an assistant
+│       ├── planner/            The plan of the day: the day by the hour, the calendar, items without a day, adding, hours and chains, and what of it leads Today
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop
 │       ├── pages/              Pages: home summary, onboarding, profile, privacy policy and terms, placeholders

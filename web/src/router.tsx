@@ -56,6 +56,15 @@ function healthPage(name: keyof typeof import('@/health/pages')) {
   return <Page />
 }
 
+/** A page of the plan beside Today, loaded the same way. */
+function planPage(name: keyof typeof import('@/planner/pages')) {
+  const Page = lazy(async () => {
+    const pages = await loadPages(import('@/planner/pages'))
+    return { default: pages[name] }
+  })
+  return <Page />
+}
+
 /** A page of Expenses, loaded the same way. */
 function expensesPage(name: keyof typeof import('@/expenses/pages')) {
   const Page = lazy(async () => {
@@ -96,6 +105,8 @@ function connectPage() {
   )
 }
 
+const PLAN = { id: 'brand', title: 'nav.plan', path: '/plan' } as const
+
 const pages: RouteObject[] = [
   // Open to everyone.
   { path: 'welcome', element: <WelcomePage /> },
@@ -120,6 +131,25 @@ const pages: RouteObject[] = [
               { path: 'sections', element: <SectionsPage /> },
               { path: 'profile/*', element: <ProfilePage /> },
               { path: '*', element: <NotFoundPage /> },
+            ],
+          },
+          {
+            path: 'plan',
+            element: (
+              <SectionFrame
+                section={PLAN}
+                shape="cards"
+                className="max-w-260 md:px-8"
+              />
+            ),
+            errorElement: <SectionFailed section={PLAN} />,
+            children: [
+              { index: true, element: planPage('DayPage') },
+              { path: 'calendar', element: planPage('CalendarPage') },
+              { path: 'someday', element: planPage('SomedayPage') },
+              { path: 'add', element: planPage('AddPage') },
+              { path: 'items/:itemId', element: planPage('EditPage') },
+              { path: 'settings', element: planPage('SettingsPage') },
             ],
           },
           {

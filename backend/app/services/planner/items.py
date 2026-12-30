@@ -1,0 +1,248 @@
+"""Items of the plan: reading, adding, changing, marking. An item is reached by its owner
+and by the person it was handed to, who may only mark it. Functions do not commit."""
+
+import uuid
+from datetime import date
+from typing import Any
+
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.models import User
+from app.models.common import utc_now
+from app.models.planner import (
+    PlanCompletion,
+    PlanHandover,
+    PlanImportance,
+    PlanItem,
+    PlanSource,
+    PlanStatus,
+)
+from app.services.planner.clock import local, moment
+from app.services.planner.contract import NotOwnerError
+from app.services.planner.errands import ERRANDS
+from app.services.planner.people import check_friend
+from app.services.planner.preferences import start_chains, undo_chains
+from app.services.planner.sections import link_of
+
+# What the plan may change in an item of any section; the rest belongs to the section.
+PLAN_FIELDS = frozenset(
+    {"window", "importance", "place", "duration_min", "due_day", "due_before_min"}
+)
+OWN_FIELDS = frozenset({"title", "note", "kind"})
+
+
+class FieldNotEditableError(Exception):
+    """The title, the note or the kind of another section's item."""
+
+
+class DayFixedError(Exception):
+    """The section plans the day of this item itself."""
+
+
+class DoneInSectionError(Exception):
+    """This item is marked done in its section."""
+
+
+class StepOfStepError(Exception):
+    """A step cannot have steps of its own."""
+
+
+def done_by(user: User) -> ColumnElement[bool]:
+    """A condition: this member does it (their own, or handed to them)."""
+    return or_(
+        and_(
+            PlanItem.user_id == user.id,
+            or_(PlanItem.assignee_id.is_(None), PlanItem.handover == PlanHandover.DECLINED),
+        ),
+        and_(PlanItem.assignee_id == user.id, PlanItem.handover != PlanHandover.DECLINED),
+    )
+
+
+def get_item(session: Session, user: User, item_id: uuid.UUID) -> PlanItem | None:
+    reached = select(PlanItem).where(
+        PlanItem.id == item_id,
+        PlanItem.status != PlanStatus.REMOVED,
+        or_(PlanItem.user_id == user.id, done_by(user)),
+    )
+    item = session.scalars(reached).one_or_none()
+    if item is None or item.source_section is not PlanSource.PERSONAL:
+        return item
+    if not ERRANDS.refresh(session, item):
+        return None
+    # In its section the errand may have been taken back since the plan was read.
+    return session.scalars(reached).one_or_none()
+
+
+def _check_owner(user: User, item: PlanItem) -> None:
+    if item.user_id != user.id:
+        raise NotOwnerError
+
+
+def add_item(
+    session: Session,
+    user: User,
+    values: dict[str, Any],
+    *,
+    day: date | None,
+    start: int | None,
+    parent: PlanItem | None,
+    assignee_id: uuid.UUID | None,
+) -> PlanItem:
+    """An errand the member wrote down in the plan. It is kept in the section Errands, like
+    everything that belongs to no other section."""
+    due_before = values.pop("due_before_min", None)
+    if parent is not None:
+        _check_owner(user, parent)
+        if parent.parent_id is not None:
+            raise StepOfStepError
+        # A step belongs to the day of what it is for.
+        day = day or parent.day
+    if assignee_id == user.id:
+        assignee_id = None
+    if assignee_id is not None:
+        check_friend(session, user, assignee_id)
+    item = ERRANDS.add(session, user, values, day=day, start=start, person_id=assignee_id)
+    if parent is not None:
+        item.parent_id = parent.id
+        item.due_before_min = due_before
+    session.flush()
+    if parent is not None:
+        session.refresh(parent)
+    session.refresh(item)
+    return item
+
+
+def change_item(session: Session, user: User, item: PlanItem, changes: dict[str, Any]) -> None:
+    """Change the fields given; `day` and `start` go through `place_item`."""
+    _check_owner(user, item)
+    if OWN_FIELDS & changes.keys() and item.source_section is not PlanSource.PERSONAL:
+        raise FieldNotEditableError
+    for name, value in changes.items():
+        setattr(item, name, value)
+    link_of(item).on_change(session, user, item, changes)
+    session.flush()
+
+
+def place_item(
+    session: Session, user: User, item: PlanItem, day: date | None, start: int | None
+) -> None:
+    """Give an item a day and an hour (or neither). The section hears about it."""
+    _check_owner(user, item)
+    if item.fixed_day and day != item.day:
+        raise DayFixedError
+    start_at = None if day is None or start is None else moment(user, day, start)
+    if (item.day, item.start_at) == (day, start_at):
+        return
+    # The steps go to the day of what they are for; those with an hour of their own stay.
+    for step in item.steps:
+        if step.status is PlanStatus.PLANNED and step.start_at is None and step.day == item.day:
+            step.day = day
+            link_of(step).on_move(session, user, step)
+    item.day = day
+    item.start_at = start_at
+    item.placed = True
+    link_of(item).on_move(session, user, item)
+    session.flush()
+
+
+def finish_item(session: Session, user: User, item: PlanItem) -> list[PlanItem]:
+    """Mark it done. Returns what the member's chains put into the plan after it."""
+    if item.status is PlanStatus.DONE:
+        return []
+    if item.completion is PlanCompletion.SECTION:
+        raise DoneInSectionError
+    item.status = PlanStatus.DONE
+    item.done_at = utc_now()
+    if item.assignee_id == user.id and item.handover is PlanHandover.GIVEN:
+        item.handover = PlanHandover.TAKEN
+    link_of(item).on_done(session, user, item)
+    session.flush()
+    # Whoever went shopping has the receipts.
+    return start_chains(session, user, item)
+
+
+def reopen_item(session: Session, user: User, item: PlanItem) -> None:
+    """Take back a mark: done or skipped."""
+    if item.completion is PlanCompletion.SECTION and item.status is PlanStatus.DONE:
+        raise DoneInSectionError
+    if item.status is PlanStatus.DONE:
+        link_of(item).on_undone(session, user, item)
+        undo_chains(session, user, item)
+    elif item.status is PlanStatus.SKIPPED:
+        link_of(item).on_unskipped(session, user, item)
+    item.status = PlanStatus.PLANNED
+    item.done_at = None
+    session.flush()
+
+
+def skip_item(session: Session, user: User, item: PlanItem) -> None:
+    _check_owner(user, item)
+    if item.status is not PlanStatus.PLANNED:
+        return
+    item.status = PlanStatus.SKIPPED
+    link_of(item).on_skip(session, user, item)
+    session.flush()
+
+
+def remove_item(session: Session, user: User, item: PlanItem) -> None:
+    """Take it off the plan. An errand written here is deleted with its steps; the record of
+    a section stays there and is not published here again."""
+    _check_owner(user, item)
+    if link_of(item).on_remove(session, user, item):
+        for step in item.steps:
+            link_of(step).on_remove(session, user, step)
+        session.delete(item)
+    else:
+        item.status = PlanStatus.REMOVED
+    session.flush()
+
+
+def answer_item(
+    session: Session, user: User, item: PlanItem, *, take: bool, note: str = ""
+) -> None:
+    """The person an item was handed to takes it or gives it back with a word."""
+    if item.assignee_id != user.id:
+        raise NotOwnerError
+    item.handover = PlanHandover.TAKEN if take else PlanHandover.DECLINED
+    link_of(item).on_answer(session, user, item, take)
+    item.handover_note = "" if take else note
+    session.flush()
+
+
+def list_someday(
+    session: Session, user: User, *, limit: int, offset: int
+) -> tuple[list[PlanItem], int]:
+    """Items without a day: important first, then those due sooner, then the oldest."""
+    condition = and_(done_by(user), PlanItem.status == PlanStatus.PLANNED, PlanItem.day.is_(None))
+    rank = case(
+        (PlanItem.importance == PlanImportance.HIGH, 0),
+        (PlanItem.importance == PlanImportance.NORMAL, 1),
+        else_=2,
+    )
+    rows = session.scalars(
+        select(PlanItem)
+        .where(condition)
+        .order_by(rank, PlanItem.due_day.asc().nulls_last(), PlanItem.created_at, PlanItem.id)
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    total = session.scalar(select(func.count()).select_from(PlanItem).where(condition)) or 0
+    return list(rows), total
+
+
+def due_of(item: PlanItem, viewer: User) -> tuple[date | None, int | None]:
+    """Until when: the day, and the minute of it when there is one: an errand "by Friday,
+    18:00", or a step due before its parent starts. Once it is done, a friend does not hear
+    where the parent moves."""
+    ended = item.user_id != viewer.id and item.status is not PlanStatus.PLANNED
+    parent = None if ended else item.parent
+    if item.due_before_min is not None and parent is not None:
+        if parent.start_at is None:
+            return parent.day, None
+        day, minute = local(viewer, parent.start_at)
+        minute -= item.due_before_min
+        return (day, max(minute, 0))
+    if item.due_at is not None:
+        return local(viewer, item.due_at)
+    return item.due_day, None

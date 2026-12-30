@@ -132,3 +132,14 @@ The boards are on the journey canvas under `PER.*` in `frames/errands.js`, their
 what came later: what is done today, the question before a tick, the settings and the transfer
 through an AI assistant. The card of the catalogue is `C1.personal`, the reminders on Today
 are `H1.personal`.
+
+### Planner
+
+`planner-variants.html`: the four variants of the main screen the author chose from, kept as
+they were shown. The first one is the plan of the day.
+
+The boards are on the journey canvas under `PLAN.*` in `frames/planner.js`, their parts in
+`frames/ds-planner.js`, their notes in `9.30.html`. The plan is a page of its own in the lime
+of LifeBase, opened from Today, not a section. The items, the hours, the month and the week
+take their look from the website's own `web/src/planner/planner.css`, so a board and the site
+cannot drift apart. What the plan gives to Today is `H1.plan`, `H1.planSoon` and `H1.rest`.

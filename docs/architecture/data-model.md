@@ -9,6 +9,7 @@ Part of the [architecture map](../ARCHITECTURE.md). Changed together with the mo
 - **Expenses:** what was spent, on what and where, from bank statements, fiscal receipts and manual entries. Personal data.
 - **Storage:** what a household has at home, what to buy and what to cook. Shared by the household.
 - **Personal:** errands with labels, what repeats and templates. An errand may be given to a friend. Personal data.
+- **The plan of the day** (a part of LifeBase and not a section): when things are done. Personal data; an item handed to a friend is seen by that friend.
 - **Later:** notes and other sections.
 
 The portal is a hub of sections (mini-apps): each user enables the sections they use. Navigation and the home page (a summary of cards, one per enabled section) are built from the enabled sections; a section may ask for its own data when it is enabled (for example the first weight for Health).
@@ -101,3 +102,9 @@ Every table has `owner_user_id`; labels and templates are the owner's alone.
 - `errand_steps`: the checklist, by position.
 - `errand_series`: `rrule` or `after_days`, `starts_on`, `until` and `content`, the JSON every new errand is made of.
 - `errand_labels` (a name and one of a dozen signs) with `errand_label_links`: an errand has several labels or none. `errand_templates`: `content` as in a series, with an optional rule.
+
+### The plan of the day
+
+- `plan_items`: user_id (the owner), source_section and source_ref (unique per user: which record of which section it stands for; `errand:<id>` for an errand, whose fields here follow the errand), kind (task / event / routine / work / reminder), title, note, link, status (planned / done / skipped / removed), day (null: some day), start_at (UTC, null without an hour), duration, window (part of the day), importance (low / normal / high), place (any / home / city), due_day with due_at (UTC, when the last day has an hour), checklist_done and checklist_total (counted from the errand), due_before_min (a step, before its parent starts), completion (in the plan or in the section), fixed_day (the section plans the day), parent_id, assignee_id with handover (given / taken / declined) and its note.
+- `plan_chains`: "after an item of this section put that one"; an item that came from a chain starts none.
+- `plan_settings`: the usual hours, the working hours and days. The first visit makes them with the first chain.

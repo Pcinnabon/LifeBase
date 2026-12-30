@@ -60,6 +60,8 @@ export function useRefreshWeights() {
     '/api/v1/body-weights',
     '/api/v1/stats/body-weight',
     '/api/v1/reminders',
+    // What the section wants done is an item of the plan of the day.
+    '/api/v1/plan',
     '/api/v1/auth/me',
   ])
 }

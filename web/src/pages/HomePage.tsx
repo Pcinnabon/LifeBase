@@ -7,6 +7,7 @@ import {
   useGetWorkoutCalendar,
   useGetWorkoutsToday,
   type OpenReminderResponse,
+  type PlanItemResponse,
   type TodayProgram,
 } from '@/api/generated'
 import { useCurrentUser } from '@/auth/session'
@@ -21,6 +22,12 @@ import { OfflineArt } from '@/illustrations/OfflineArt'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { Page } from '@/layout/Page'
 import type { PageTone } from '@/layout/PageBar'
+import { pickNow } from '@/planner/pickNow'
+import { PlanHero } from '@/planner/PlanHero'
+import { PlanLink } from '@/planner/PlanLink'
+import { toneOf } from '@/planner/sources'
+import { useHomePlan } from '@/planner/useHomePlan'
+import { useMoment } from '@/planner/useMoment'
 import { useFriendRequests } from '@/profile/useFriends'
 import { useOnline } from '@/pwa/online'
 import { UpdateBanner } from '@/pwa/UpdateBanner'
@@ -56,6 +63,7 @@ function Today({ hero, children }: { hero?: Hero; children: ReactNode }) {
     <Page
       title={t('nav.today')}
       profile
+      tools={<PlanLink />}
       hero={hero?.task}
       section={hero?.section}
     >
@@ -144,6 +152,16 @@ function nextTask(items: TodayProgram[]) {
   )
 }
 
+/** The open reminder of the same thing: the plan and the reminders name it alike. */
+const reminderOf = (
+  item: PlanItemResponse,
+  reminders: OpenReminderResponse[],
+) =>
+  reminders.find(
+    ({ kind, ref }) =>
+      item.source_ref === ref || item.source_ref?.startsWith(`${kind}:`),
+  )
+
 /** Loads again what did not load or could not without a network. */
 function useRetry() {
   const queryClient = useQueryClient()
@@ -156,6 +174,7 @@ function useRetry() {
 }
 
 function TodayTasks() {
+  const { t } = useTranslation('today')
   const { enabled_sections: enabled } = useCurrentUser()
   const inOrder = useInOrder()
   const workouts = enabled.includes('workouts')
@@ -171,6 +190,8 @@ function TodayTasks() {
   const { invitation, isLoading: asking } = useWaitingInvitation()
   const { requests, isLoading: meeting } = useFriendRequests()
   const open = useOpenReminders()
+  const plan = useHomePlan()
+  const moment = useMoment()
   const cinema = ({ section }: OpenReminderResponse) => section === 'watchlist'
   const {
     lists,
@@ -186,6 +207,7 @@ function TodayTasks() {
     ...(workouts ? [today] : []),
     ...watching.queries,
     open.query,
+    plan.query,
   ]
   const loading =
     asking ||
@@ -212,15 +234,71 @@ function TodayTasks() {
     .map((turn) => nextTask(possible.filter((item) => isInTurn(item) === turn)))
     .filter((item) => item !== undefined)
     .sort((a, b) => Number(!!b.session) - Number(!!a.session))
-  const [workout] = planned
+
+  // By the clock and the importance, the plan of the day says what leads (pickNow.ts). A
+  // workout that has begun goes on whatever the plan says. A workout is drawn by its own
+  // section, and one that is over or skipped there does not come back through the plan.
+  const programOf = (item: PlanItemResponse) =>
+    planned.find(({ program_id }) =>
+      item.source_ref?.startsWith(`${program_id}:`),
+    )
+  // Until all of it is here nothing else leads, so the main task does not change on the eyes.
+  const deciding =
+    today.isLoading ||
+    calendar.isLoading ||
+    open.query.isLoading ||
+    plan.query.isLoading
+  const pick =
+    deciding || planned[0]?.session
+      ? undefined
+      : pickNow(
+          plan.items.filter((item) => {
+            if (item.source_section === 'workouts') return programOf(item)
+            // An errand counts by itself, once the member has taken it from a friend.
+            if (item.source_section === 'personal') {
+              return item.mine || item.handover === 'taken'
+            }
+            // Without an hour of its own a reminder stays a reminder, further down.
+            return item.start !== null || !reminderOf(item, reminders)
+          }),
+          plan.now,
+          plan.today,
+        )
+  const reminded = pick && reminderOf(pick.item, reminders)
+  const planWorkout = pick && programOf(pick.item)
+  const workout = pick
+    ? planWorkout
+    : planned.find(({ session }) => session ?? !deciding)
 
   let hero: Hero | undefined
   let others = reminders
-  if (workout) {
+  if (pick && !planWorkout) {
+    others = reminders.filter((one) => one !== reminded)
+    hero = {
+      section: toneOf(pick.item),
+      // An errand can be marked done right here.
+      task:
+        reminded && pick.item.source_section !== 'personal' ? (
+          <ReminderHero
+            key={reminderKey(reminded)}
+            reminder={reminded}
+            today={open.today}
+          />
+        ) : (
+          <PlanHero key={pick.item.id} pick={pick} now={plan.now} />
+        ),
+    }
+  } else if (workout) {
     hero = {
       section: 'workouts',
       task: (
-        <HomeWorkout key={workout.program_id} item={workout} date={date} lead />
+        <HomeWorkout
+          key={workout.program_id}
+          item={workout}
+          date={date}
+          when={pick?.item.start ? moment(pick, plan.now) : undefined}
+          lead
+        />
       ),
     }
   } else if (loading) {
@@ -247,11 +325,11 @@ function TodayTasks() {
   const rows = loading
     ? []
     : [
-        invitation && workout && (
+        invitation && (pick ?? workout) && (
           <HomeInvitation key={invitation.id} invitation={invitation} />
         ),
         ...planned
-          .slice(1)
+          .filter((item) => item !== workout)
           .map((item) => (
             <HomeWorkout key={item.program_id} item={item} date={date} />
           )),
@@ -278,9 +356,22 @@ function TodayTasks() {
       </Today>
     )
   }
+  // Everything but the main task is done: the page says so instead of standing empty.
+  const alone =
+    rows.length === 0 && others.length === 0 && !wanted && !loading && !failed
+  const rest = plan.items.some(
+    (item) =>
+      item.status === 'planned' &&
+      item.kind !== 'work' &&
+      item !== pick?.item &&
+      !(workout && item.source_ref?.startsWith(`${workout.program_id}:`)),
+  )
   return (
     <Today hero={hero}>
       {rows.length > 0 ? <Block rows>{rows}</Block> : null}
+      {alone && !missing && !rest ? (
+        <Summary art={<DoneArt />} title={t('rest')} text={t('restText')} />
+      ) : null}
       {wanted ? <HomeFriends /> : null}
       <HomeReminders reminders={others} today={open.today} />
       {loading ? <Skeleton shape="cards" count={1} /> : null}

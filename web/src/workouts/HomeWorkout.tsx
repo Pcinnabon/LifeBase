@@ -112,11 +112,14 @@ function SkipDialog({
 export function HomeWorkout({
   item,
   date,
+  when,
   lead = false,
 }: {
   item: TodayProgram
   /** The member's today. */
   date: string
+  /** Its hour by the plan of the day, over the main task. */
+  when?: string
   lead?: boolean
 }) {
   const { t, i18n } = useTranslation()
@@ -183,7 +186,9 @@ export function HomeWorkout({
           title ? item.name : scheduleText(t, i18n.language, item.weekdays)
         }
         title={title ?? item.name}
-        detail={progress ?? amount(title ?? item.name, full)}
+        detail={[when, progress ?? amount(title ?? item.name, full)]
+          .filter(Boolean)
+          .join(' · ')}
         more={
           session ? null : (
             <Button

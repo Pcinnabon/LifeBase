@@ -45,7 +45,7 @@ from app.services.account_deletion import (
     cancel_on_sign_in,
     purge_due_accounts,
 )
-from app.services.friends import ask
+from app.services.friends import ask, befriend
 from app.services.one_time_links import find_open, use
 from tests.conftest import SignedInUser
 from tests.training import document, program_of, start
@@ -96,6 +96,10 @@ def rows_of(db_session: Session, user_id: object) -> dict[str, int]:
                     or 0
                 )
     return counts
+
+
+def without_friends(counts: dict[str, int]) -> dict[str, int]:
+    return {name: count for name, count in counts.items() if not name.startswith("friendships.")}
 
 
 def test_deletion_is_scheduled_in_30_days_and_signs_out(
@@ -335,6 +339,22 @@ def test_anonymous_requests_are_rejected(client: TestClient) -> None:
     assert client.delete(DELETION).status_code == 401
 
 
+def fill_plans(
+    client: TestClient, db_session: Session, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    """User A's plan: an item with a step, hours, a chain, a person. An item of
+    user B is handed to user A (it stays after the purge)."""
+    plan = "/api/v1/plan"
+    item = client.post(f"{plan}/items", json={"title": "Demo"}, headers=user_a.headers).json()
+    step = {"title": "Demo", "parent_id": item["id"]}
+    client.post(f"{plan}/items", json=step, headers=user_a.headers)
+    client.get(f"{plan}/chains", headers=user_a.headers)
+    befriend(db_session, user_a.user.id, user_b.user)
+    db_session.commit()
+    handed = {"title": "Demo", "assignee_id": str(user_a.user.id)}
+    assert client.post(f"{plan}/items", json=handed, headers=user_b.headers).status_code == 201
+
+
 def fill_storage(client: TestClient, headers: dict[str, str]) -> None:
     """Something in every table of the section."""
     api = "/api/v1/storage"
@@ -416,6 +436,7 @@ def test_purge_removes_all_of_the_users_data(
     client.put("/api/v1/body-weights/2026-01-05", json={"weight_kg": 70}, headers=user_a.headers)
     client.put("/api/v1/body-weight-goal", json={"weight_kg": 65}, headers=user_a.headers)
     client.patch(ME, json={"completed_section_setups": ["workouts"]}, headers=user_a.headers)
+    fill_plans(client, db_session, user_a, user_b)
     # A reminder with a setting of its own, put off.
     weight = "/api/v1/reminders/health.weight"
     client.patch(weight, json={"repeat": "weekly"}, headers=user_a.headers)
@@ -472,7 +493,7 @@ def test_purge_removes_all_of_the_users_data(
     assert len(list(files.root.rglob("*.webp"))) == 3
     a_id, b_id = user_a.user.id, user_b.user.id
     assert all(count > 0 for count in rows_of(db_session, a_id).values())
-    b_rows = rows_of(db_session, b_id)
+    b_rows = without_friends(rows_of(db_session, b_id))
 
     request_deletion(client, user_a)
     assert purge_due_accounts(db_session, get_storage()) == []  # not due yet
@@ -487,9 +508,9 @@ def test_purge_removes_all_of_the_users_data(
         assert db_session.scalar(select(func.count()).select_from(model)) == 0
     # User A's rating went with the account; the entry in user B's watchlist stays.
     assert db_session.scalar(select(func.count()).select_from(Title)) == 1
-    # Other users keep everything.
+    # Other users keep everything but the friendship with user A.
     assert reload(db_session, b_id) is not None
-    assert rows_of(db_session, b_id) == b_rows
+    assert without_friends(rows_of(db_session, b_id)) == b_rows
     # The purged user's files are gone too; user B's picture stays.
     assert len(list(files.root.rglob("*.webp"))) == 1
 
@@ -545,6 +566,8 @@ def test_the_daily_job_knows_what_goes_back() -> None:
         [sys.executable, "-c", code], cwd=backend, capture_output=True, text=True, check=True
     )
     assert "part_ways" in done.stdout
+    # The plan of the day.
+    assert "_take_back" in done.stdout
 
 
 def test_purge_command(

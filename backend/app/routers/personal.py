@@ -68,7 +68,8 @@ Db = Annotated[Session, Depends(get_db)]
 CurrentSettings = Annotated[Settings, Depends(get_settings)]
 
 
-_STATUS = {
+# The plan of the day answers with these too.
+ERRAND_STATUS = {
     ErrorCode.ERRAND_NOT_FOUND: 404,
     ErrorCode.ERRAND_LABEL_NOT_FOUND: 404,
     ErrorCode.ERRAND_TEMPLATE_NOT_FOUND: 404,
@@ -85,7 +86,7 @@ def _saving(db: Session) -> Iterator[None]:
         yield
     except ErrandError as error:
         db.rollback()
-        raise ApiError(_STATUS.get(error.code, 409), error.code) from None
+        raise ApiError(ERRAND_STATUS.get(error.code, 409), error.code) from None
     db.commit()
 
 
@@ -248,7 +249,7 @@ def create_my_errand(
             errand = errands.create(db, me, body, max_open=settings.max_open_errands)
             shown = listing.details(db, me, errand.id)
         except ErrandError as error:
-            raise ApiError(_STATUS.get(error.code, 409), error.code) from None
+            raise ApiError(ERRAND_STATUS.get(error.code, 409), error.code) from None
         finally:
             db.rollback()
         response.status_code = 200

@@ -9,5 +9,7 @@ export function useRefreshExpenses() {
     '/api/v1/storage',
     '/api/v1/auth/me',
     REMINDERS_PATH,
+    // What the section wants done is an item of the plan of the day.
+    '/api/v1/plan',
   ])
 }

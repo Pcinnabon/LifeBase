@@ -64,6 +64,8 @@ export function useRefreshEntries() {
         typeof queryKey[0] === 'string' &&
         (queryKey[0].startsWith('/api/v1/titles') ||
           queryKey[0].startsWith('/api/v1/reminders') ||
-          queryKey[0].startsWith('/api/v1/watchlists')),
+          queryKey[0].startsWith('/api/v1/watchlists') ||
+          // A watched movie is done in the plan of the day too.
+          queryKey[0].startsWith('/api/v1/plan')),
     })
 }

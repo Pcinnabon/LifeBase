@@ -33,6 +33,7 @@ from app.routers import (
     mcp,
     media,
     personal,
+    planner,
     program_samples,
     programs,
     reminders,
@@ -82,6 +83,7 @@ PROTECTED_ROUTERS: list[APIRouter] = [
     reminders.router,
     assistants.router,
     assistant_tools.router,
+    planner.router,
 ]
 
 

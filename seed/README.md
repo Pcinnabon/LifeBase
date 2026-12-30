@@ -14,6 +14,7 @@ Rules:
 
 Files:
 - `watchlist.json`: demo people, watchlists, entries (well-known films with their public TMDB IDs), labels and ratings.
+- `planner/demo.json`: a plan of a few days: errands and a friend who took some of them. Workouts, dishes and films come into the plan from their own sections, once those are filled.
 - `expenses/statement-freedom.json`: a made-up card statement of Freedom Bank; `make_statement.py` draws it as `statement-freedom.pdf` (needs `reportlab`, not a dependency of the project). Its `transfers` are more rows for the tests only, not in the PDF. `receipt-wofd.json`: a made-up fiscal receipt of one of its purchases.
 - `expenses/demo.json`: made-up months of spending for the section Expenses.
 - `storage/demo.json`: a made-up home for the section Storage: food, recipes, a menu.
@@ -41,6 +42,13 @@ Errands too; a second local account becomes a friend, with an errand each way:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\load_demo_errands.py you@example.test friend@example.test
+```
+
+A plan of the day goes there too. It is made of errands, so take a fresh account for it, or load
+it after the errands above:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\load_demo_planner.py you@example.test
 ```
 
 Workout demo logs come with the later steps of the workouts stage.

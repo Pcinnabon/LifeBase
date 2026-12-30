@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useCurrentUser } from '@/auth/session'
 import { Logo } from '@/components/Logo'
 import { Toaster } from '@/components/Toaster'
 import { useDeviceTimeZone } from '@/timezone/useDeviceTimeZone'
 import { useSendOutbox } from '@/workouts/useSendOutbox'
 import { CloseTargetContext } from './closeTarget'
-import { navItems, sectionAt, type NavItem } from './navigation'
+import { isOpen, navItems, sectionAt, type NavItem } from './navigation'
 import { PullToRefresh } from './PullToRefresh'
 
 function SideMenu({ items }: { items: NavItem[] }) {
   const { t } = useTranslation()
+  const { pathname } = useLocation()
   return (
     <aside className="side-menu sticky top-0 hidden h-dvh w-56 shrink-0 flex-col overflow-auto bg-card px-3.5 pt-[env(safe-area-inset-top)] md:flex">
       <div className="mx-2 mb-3.5 flex h-16 shrink-0 items-center gap-2 font-heading font-bold">
@@ -20,16 +21,16 @@ function SideMenu({ items }: { items: NavItem[] }) {
       </div>
       <nav aria-label={t('nav.label')} className="grid gap-1.5">
         {items.map(({ path, icon: Icon, labelKey, section }) => (
-          <NavLink
+          <Link
             key={path}
             to={path}
-            end={path === '/'}
+            aria-current={isOpen(path, pathname) ? 'page' : undefined}
             data-section={section}
             className="flex h-12 items-center gap-3.5 rounded-md px-3.5 font-medium transition-colors duration-(--duration-fast) hover:bg-muted aria-[current]:bg-tone-container aria-[current]:text-on-tone-container"
           >
             <Icon className="size-5.5" />
             {t(labelKey)}
-          </NavLink>
+          </Link>
         ))}
       </nav>
     </aside>

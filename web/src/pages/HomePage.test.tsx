@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getGetCurrentUserQueryKey,
   getGetWorkoutsTodayQueryKey,
+  type PlanItemResponse,
   type UserResponse,
 } from '@/api/generated'
 import { hideToast } from '@/components/toastStore'
@@ -12,6 +13,7 @@ import { SECTIONS } from '@/sections'
 import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
 import { CALENDAR_TODAY, demoEntry, fakeCalendar } from '@/test/fakeCalendar'
 import { fakeExpenses } from '@/test/fakeExpenses'
+import { demoItem, demoPlan, fakePlans, PLAN_TODAY } from '@/test/fakePlans'
 import { combine } from '@/test/fakePrograms'
 import { demoReminder, demoWaiting, fakeReminders } from '@/test/fakeReminders'
 import { demoTitle } from '@/test/fakeTitles'
@@ -529,6 +531,245 @@ it('leads to the saved workouts when the rest needs a network', async () => {
     'href',
     '/workouts',
   )
+})
+
+describe('the plan of the day', () => {
+  const at = (title: string, changes: Partial<PlanItemResponse>) =>
+    demoItem(title, { day: PLAN_TODAY, ...changes })
+  const ofSection = (
+    source_section: PlanItemResponse['source_section'],
+    source_ref: string,
+  ): Partial<PlanItemResponse> => ({
+    source_section,
+    source_ref,
+    completion: 'section',
+    link: `/${source_section}`,
+  })
+
+  function openAt(
+    clock: string,
+    items: PlanItemResponse[],
+    user: Partial<UserResponse>,
+    ...routes: FakeRoutes[]
+  ) {
+    vi.useFakeTimers({
+      now: new Date(`${PLAN_TODAY}T${clock}:00Z`),
+      toFake: ['Date'],
+    })
+    return open(
+      { timezone: 'UTC', ...user },
+      fakePlans(demoPlan({ items, now: () => clock })),
+      ...routes,
+    )
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('leads with what goes on, and the workout is a row under it', async () => {
+    const { calls } = openAt(
+      '20:10',
+      [
+        at('Dinner', { start: '20:00', duration_min: 45 }),
+        at('Oven', { start: '20:20', kind: 'reminder' }),
+        at('Home basics', ofSection('workouts', 'demo:day')),
+      ],
+      onlyWorkouts,
+      fakeWorkouts([demoToday({ program_id: 'demo' })]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Dinner' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Now, until 20:45')).toBeInTheDocument()
+    expect(screen.getByText(/Then at 20:20: Oven$/)).toBeInTheDocument()
+    expect(rows()).toEqual([
+      'Home basicsUpper body A · 3 exercises · 5 sets · 20 min',
+    ])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Oven' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('In 10 minutes')).toBeInTheDocument()
+    expect(calls.some(({ path }) => path.endsWith('/done'))).toBe(true)
+  })
+
+  it('leads with the workout itself when its hour comes', async () => {
+    openAt(
+      '18:50',
+      [
+        at('Taxes', { importance: 'high' }),
+        at('Home basics', {
+          ...ofSection('workouts', 'demo:day'),
+          start: '19:00',
+        }),
+      ],
+      onlyWorkouts,
+      fakeWorkouts([demoToday({ program_id: 'demo' })]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Upper body A' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('In 10 minutes · 3 exercises · 5 sets · 20 min'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument()
+  })
+
+  it('leaves a workout that has begun in its place', async () => {
+    const program = demoToday({ program_id: 'demo' })
+    const session = newSession('00000000-0000-4000-9000-0000000000aa', program)
+    openAt(
+      '20:10',
+      [at('Dinner', { start: '20:00', duration_min: 45 })],
+      onlyWorkouts,
+      fakeWorkouts([{ ...program, session }]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByRole('link', { name: 'Continue' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Dinner')).toBeNull()
+  })
+
+  it('says that nothing else is waiting under the only task', async () => {
+    openAt(
+      '20:10',
+      [at('Plants', {}), at('Exercises', { status: 'done' })],
+      onlyWorkouts,
+      fakeWorkouts([]),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing else is waiting' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Plants' })).toBeInTheDocument()
+  })
+
+  it('does not say it while the plan has more to do', async () => {
+    openAt(
+      '20:10',
+      [at('Plants', {}), at('Statement', {})],
+      onlyWorkouts,
+      fakeWorkouts([]),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Plants' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Nothing else is waiting' }),
+    ).toBeNull()
+  })
+
+  it('does not show a reminder twice', async () => {
+    const weight = ofSection('health', `health.weight:${PLAN_TODAY}`)
+    const reminders = fakeReminders([demoReminder(), watching])
+    openAt(
+      '20:10',
+      [at('Log your weight', weight), at('Plants', {})],
+      everything,
+      reminders,
+      cinema(),
+      fakeWeights([yesterday]),
+      fakeWorkouts([]),
+    )
+    // Without an hour it stays among the reminders.
+    expect(
+      await screen.findByRole('heading', { name: 'Plants' }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getAllByText('Log weight')).toHaveLength(1),
+    )
+  })
+
+  it('gives a reminder with an hour the whole of its buttons', async () => {
+    openAt(
+      '20:10',
+      [
+        at('Log your weight', {
+          ...ofSection('health', `health.weight:${PLAN_TODAY}`),
+          start: '20:15',
+        }),
+      ],
+      everything,
+      fakeReminders([demoReminder()]),
+      cinema(),
+      fakeWeights([yesterday]),
+      fakeWorkouts([]),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Log weight' }),
+    ).toBeInTheDocument()
+    expect(rows()).toEqual([])
+  })
+
+  it('leads with an errand and does not remind of it below', async () => {
+    const call = '00000000-0000-4000-9000-0000000000c1'
+    openAt(
+      '20:10',
+      [
+        at('Call the garage', {
+          importance: 'high',
+          source_ref: `errand:${call}`,
+        }),
+        at('Pick up a parcel', {
+          importance: 'high',
+          start: '20:00',
+          mine: false,
+          handover: 'given',
+        }),
+      ],
+      onlyWorkouts,
+      fakeReminders([demoReminder('personal.errand')], {
+        'personal.errand': {
+          ref: `errand:${call}`,
+          title: 'Call the garage',
+        },
+      }),
+      fakeWorkouts([]),
+      fakeWeights(),
+    )
+    // One a friend only asks for waits for an answer, and does not lead the day.
+    expect(
+      await screen.findByRole('heading', { name: 'Call the garage' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(screen.getAllByText('Call the garage')).toHaveLength(1)
+    expect(rows()).toEqual([])
+  })
+
+  it('opens an item of another section where it is done', async () => {
+    openAt(
+      '20:10',
+      [
+        at('Cook: Omelette', {
+          ...ofSection('storage', 'meal:1:day'),
+          link: '/storage/menu',
+          start: '20:00',
+        }),
+      ],
+      onlyWorkouts,
+      fakeWorkouts([]),
+      fakeWeights(),
+    )
+    expect(await screen.findByRole('link', { name: 'Open' })).toHaveAttribute(
+      'href',
+      '/storage/menu',
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'What to do with “Cook: Omelette”' }),
+    )
+    expect(
+      await screen.findByRole('button', { name: /Later today/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens from the bar also when nothing is planned', async () => {
+    const { router } = open(onlyWorkouts, fakeWorkouts([]), fakeWeights())
+    const link = await screen.findByRole('link', { name: 'Plan of the day' })
+    expect(await screen.findByText('All done for today')).toBeVisible()
+    await userEvent.click(link)
+    expect(router.state.location.pathname).toBe('/plan')
+  })
 })
 
 describe('when something does not load', () => {

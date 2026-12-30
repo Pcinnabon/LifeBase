@@ -59,7 +59,8 @@ const strength = r("Силовая тренировка", "Strength training"),
   skip = r("Пропустить", "Skip"),
   more = r("Ещё", "More"),
   body = r("Записать вес", "Log weight"),
-  cont = r("Продолжить", "Continue");
+  cont = r("Продолжить", "Continue"),
+  ready = r("Готово", "Done");
 const movie = r("Дальний берег", "Distant Shore"),
   season = r("Сезон 2 · Серия 4", "Season 2 · Episode 4"),
   now = r("Продолжим просмотр?", "Keep watching?"),
@@ -503,6 +504,23 @@ if (order) {
         h("reminder.row", "personal", r("Передать показания счётчиков", "Send the meter readings"), r("Срок вчера", "Due yesterday"), "ListTodo", act, "journey.html#PER.errand", menuOf) +
         h("reminder.row", "personal", r("Друг поручил вам дело", "A friend has given you an errand"), r("1 дело ждёт ответа", "1 errand waits for your answer"), "ListTodo", act, "journey.html#PER.given", menuOf);
       break;
+    // The plan of the day leads Today: what is on now, what comes soon, or the only thing left.
+    case 59:
+    case 60:
+    case 61:
+      hero = (
+        s === 59
+          ? go("personal", r("Сейчас, до 15:30", "Now, until 15:30"), r("Отвезти маму к врачу", "Take mum to the doctor"), r("Личные дела · 30 мин · Следом в 19:45: Приготовить: Паста с курицей", "Errands · 30 min · Then at 19:45: Cook: Chicken pasta"), ready)
+          : s === 60
+            ? go("storage", r("Через 25 минут", "In 25 minutes"), r("Приготовить: Паста с курицей", "Cook: Chicken pasta"), r("Дом и кухня · 45 мин", "Home and kitchen · 45 min"), open)
+            : go("personal", r("На сегодня", "For today"), r("Полить цветы", "Water the flowers"), r("Личные дела · 10 мин", "Errands · 10 min"), ready)
+      ).replace('id="hEllipsis"', 'id="hEllipsis" data-preview="journey.html?from=today#PLAN.item"');
+      cards =
+        s === 61
+          ? summary("CircleCheck", r("Больше ничего не ждёт", "Nothing else is waiting"), r("Других дел и напоминаний нет.", "No other tasks or reminders today."))
+          : remind("weight", "film");
+      if (s === 59) events = list(3);
+      break;
     // Somebody wants to be friends: one person is answered right here, several on the page of
     // friends. Without other tasks the request stands alone.
     case 53:
@@ -674,7 +692,11 @@ const tone = order
       ? "health"
       : [12, 13, 29, 30, 35, 44, 50].includes(s)
         ? "watchlist"
-        : "workouts";
+        : s === 60
+          ? "storage"
+          : s === 59 || s === 61
+            ? "personal"
+            : "workouts";
 const words = [r("Назад", "Back"), r("Закрыть", "Close"), r("Профиль", "Profile")];
 const bar = DS.bar(
   order
@@ -696,6 +718,7 @@ const bar = DS.bar(
         title: today,
         me: true,
         words,
+        tools: DS.barIcon("plan", "PlanCheck", r("План дня", "Plan of the day")).replace("<button", '<button data-preview="journey.html?from=today#PLAN.day"'),
         offline:
           s === 33
             ? h(

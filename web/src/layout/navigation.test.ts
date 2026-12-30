@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { enabledSections, SECTIONS } from '@/sections'
-import { navItems, sectionAt } from './navigation'
+import { isOpen, navItems, sectionAt } from './navigation'
 
 describe('navigation', () => {
   it('shows Today, every section, the section catalogue and the profile by default', () => {
@@ -34,5 +34,15 @@ describe('navigation', () => {
     expect(sectionAt('/health/before')?.id).toBe('health')
     expect(sectionAt('/watchlists-of-others')).toBeUndefined()
     expect(sectionAt('/profile')).toBeUndefined()
+    // The plan belongs to LifeBase itself.
+    expect(sectionAt('/plan/calendar')).toBeUndefined()
+  })
+
+  it('keeps Today open on every page of the plan', () => {
+    expect(isOpen('/', '/')).toBe(true)
+    expect(isOpen('/', '/plan/calendar')).toBe(true)
+    expect(isOpen('/', '/workouts')).toBe(false)
+    expect(isOpen('/workouts', '/workouts/stats')).toBe(true)
+    expect(isOpen('/workouts', '/workouts-of-others')).toBe(false)
   })
 })

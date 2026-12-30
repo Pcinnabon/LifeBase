@@ -425,6 +425,30 @@ const tabs = [
     "D58Light",
     "D58Dark",
   ],
+  [
+    "План ведёт день",
+    "H1.plan · План ведёт день",
+    13,
+    "M59",
+    "D59Light",
+    "D59Dark",
+  ],
+  [
+    "Дело скоро",
+    "H1.planSoon · Дело скоро",
+    13,
+    "M60",
+    "D60Light",
+    "D60Dark",
+  ],
+  [
+    "Больше ничего не ждёт",
+    "H1.rest · Больше ничего не ждёт",
+    13,
+    "M61",
+    "D61Light",
+    "D61Dark",
+  ],
 ];
 document.documentElement.dataset.states = tabs.length;
 globalThis.registerFlowTabs?.('today', tabs);

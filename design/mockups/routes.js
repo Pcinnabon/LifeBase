@@ -167,6 +167,7 @@ const starts = {
   Траты: "EXP.overview",
   "Дом и кухня": "STO.overview",
   "Личные дела": "PER.home",
+  "План дня": "PLAN.day",
   "Нет страницы": "PWA.lost.unknown",
 };
 const parents = {
@@ -311,6 +312,7 @@ const categories = [
   "Дом и кухня",
   "Друзья",
   "Личные дела",
+  "План дня",
 ];
 for (const name of new Set(categories)) {
   const group = document.createElement("optgroup");

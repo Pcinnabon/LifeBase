@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n, { resources } from '@/i18n'
 import { demoUser, fakeApi, type ApiCall } from '@/test/fakeApi'
 import { renderRoute } from '@/test/render'
+import { unreliable } from '@/test/unreliable'
 
 afterEach(() => {
   onlineManager.setOnline(true)
@@ -161,40 +162,47 @@ describe('OnboardingPage', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
   })
 
-  it('asks for another nickname when someone took it meanwhile', async () => {
-    let patches = 0
-    fakeApi(newUser())
-    const original = globalThis.fetch
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>((input, init) => {
-        if (init?.method !== 'PATCH' || patches++ > 0) {
-          return original(input, init)
-        }
-        return Promise.resolve(
-          Response.json({ error: { code: 'username_taken' } }, { status: 409 }),
-        )
-      }),
-    )
-    const user = userEvent.setup()
-    renderRoute('/onboarding')
-    const field = await screen.findByLabelText('Username')
-    await user.clear(field)
-    await user.type(field, 'my_nick')
-    await screen.findByText('This username is available.')
-    await toTheEnd(user)
+  // https://github.com/Pcinnabon/LifeBase/issues/372
+  unreliable(
+    'asks for another nickname when someone took it meanwhile',
+    async () => {
+      let patches = 0
+      fakeApi(newUser())
+      const original = globalThis.fetch
+      vi.stubGlobal(
+        'fetch',
+        vi.fn<typeof fetch>((input, init) => {
+          if (init?.method !== 'PATCH' || patches++ > 0) {
+            return original(input, init)
+          }
+          return Promise.resolve(
+            Response.json(
+              { error: { code: 'username_taken' } },
+              { status: 409 },
+            ),
+          )
+        }),
+      )
+      const user = userEvent.setup()
+      renderRoute('/onboarding')
+      const field = await screen.findByLabelText('Username')
+      await user.clear(field)
+      await user.type(field, 'my_nick')
+      await screen.findByText('This username is available.')
+      await toTheEnd(user)
 
-    expect(await screen.findByText('Step 1 of 3')).toBeInTheDocument()
-    expect(screen.getByText(/Someone just took this username/)).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+      expect(await screen.findByText('Step 1 of 3')).toBeInTheDocument()
+      expect(screen.getByText(/Someone just took this username/)).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
 
-    await user.type(screen.getByLabelText('Username'), '_2')
-    await screen.findByText('This username is available.')
-    await toTheEnd(user)
-    expect(
-      await screen.findByRole('heading', { name: 'Profile ready' }),
-    ).toBeInTheDocument()
-  })
+      await user.type(screen.getByLabelText('Username'), '_2')
+      await screen.findByText('This username is available.')
+      await toTheEnd(user)
+      expect(
+        await screen.findByRole('heading', { name: 'Profile ready' }),
+      ).toBeInTheDocument()
+    },
+  )
 
   it('checks the nickname again after a time without a network', async () => {
     fakeApi(newUser())

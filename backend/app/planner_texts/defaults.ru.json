@@ -1,0 +1,18 @@
+{
+  "chains": [
+    {
+      "after_section": "storage",
+      "after_kind": "event",
+      "section": "expenses",
+      "title": "Отсканировать чеки",
+      "duration_min": 10
+    }
+  ],
+  "titles": {
+    "cook": "Приготовить: {name}",
+    "shop": "Сходить в магазин",
+    "pick_up": "Забрать заказ: {name}",
+    "statement": "Загрузить выписку",
+    "weight": "Записать вес"
+  }
+}

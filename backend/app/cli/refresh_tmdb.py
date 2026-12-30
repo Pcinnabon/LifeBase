@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_session_factory
+from app.services.planner.film_names import refresh_names
 from app.services.tmdb import TmdbUnavailableError
 from app.services.tmdb_refresh import refresh_due
 
@@ -43,8 +44,9 @@ def main(
         except TmdbUnavailableError:
             print("TMDB could not be reached; the next run continues.", file=sys.stderr)
             return 1
+        planned = refresh_names(session)
     print(
         f"Refreshed {report.titles} TMDB titles: {report.entries_changed} entries changed, "
-        f"{report.unlinked} unlinked (gone from TMDB)."
+        f"{report.unlinked} unlinked (gone from TMDB). Films in plans checked: {planned}."
     )
     return 0

@@ -1,0 +1,17 @@
+{
+  "person": { "email": "alex@example.test", "display_name": "Саша", "username": "sasha_demo" },
+  "items": [
+    { "title": "Забрать посылку", "day": -1, "start": "18:30", "minutes": 20, "place": "city" },
+    { "title": "Выгулять собаку", "kind": "routine", "day": 0, "start": "08:15", "minutes": 15, "done": true },
+    { "title": "Созвон с командой", "kind": "work", "day": 0, "start": "11:00", "minutes": 45 },
+    { "title": "Позвонить в сервис", "kind": "reminder", "day": 0, "start": "12:30", "minutes": 10 },
+    { "name": "party", "title": "День рождения Олега", "note": "Собираемся у него дома", "kind": "event", "day": 0, "start": "20:00", "minutes": 120, "place": "city" },
+    { "title": "Забрать торт", "note": "Заказ на моё имя", "day": 0, "minutes": 20, "place": "city", "step_of": "party", "due_before": 60, "handed": true },
+    { "title": "Погладить рубашку", "day": 0, "minutes": 10, "place": "home", "window": "evening" },
+    { "title": "Встретить брата", "note": "На вокзале, у главного входа", "kind": "event", "day": 1, "start": "11:00", "minutes": 90, "place": "city", "importance": "high" },
+    { "title": "Отдать велосипед в мастерскую", "day": 2, "start": "12:00", "minutes": 40, "place": "city" },
+    { "title": "Поменять резину", "kind": "event", "day": 4, "start": "19:30", "minutes": 60, "place": "city" },
+    { "title": "Разобрать шкаф", "minutes": 60, "place": "home" },
+    { "title": "Продлить проездной", "minutes": 10, "importance": "high", "due": 3 }
+  ]
+}

@@ -40,6 +40,11 @@ from app.models.feedback import FeedbackKind, FeedbackMessage
 from app.models.friendship import Friendship
 from app.models.household import Household, HouseholdInvite, HouseholdMember
 from app.models.invite import AppInvite
+from app.models.planner import (
+    PlanChain,
+    PlanItem,
+    PlanSettings,
+)
 from app.models.program import Program, ProgramStatus, ProgramVersion
 from app.models.rate_limit import RateLimitCounter
 from app.models.reminder import (
@@ -150,6 +155,9 @@ __all__ = [
     "Locale",
     "Meal",
     "MovementReason",
+    "PlanChain",
+    "PlanItem",
+    "PlanSettings",
     "Program",
     "ProgramStatus",
     "ProgramVersion",
