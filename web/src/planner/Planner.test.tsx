@@ -96,7 +96,7 @@ describe('the day', () => {
       '10:00Work until 19:00',
       'Now 13:10',
       '19:001 h freePut here: Water the plants',
-      '20:00DinnerStorage · 45 min',
+      '20:00DinnerHome and kitchen · 45 min',
       '20:452 h 15 min free',
     ])
     // An hour and what stands at it; only the line of now has no columns.
@@ -246,7 +246,7 @@ describe('the day', () => {
       name: 'Add to the plan',
     })
     expect(
-      screen.getByText('Storage · tomorrow · 15:00 · 45 min'),
+      screen.getByText('Home and kitchen · tomorrow · 15:00 · 45 min'),
     ).toBeInTheDocument()
     await events.click(offer)
     await waitFor(() =>
@@ -598,7 +598,7 @@ describe('the settings', () => {
     let sheet = within(await screen.findByRole('dialog'))
     await events.selectOptions(
       sheet.getByLabelText('When this is done'),
-      'Storage',
+      'Home and kitchen',
     )
     await events.type(sheet.getByLabelText('Then do'), 'Scan the receipts')
     await events.click(sheet.getByRole('button', { name: 'Save' }))

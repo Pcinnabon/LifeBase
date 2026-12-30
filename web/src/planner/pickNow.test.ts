@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import type { PlanItemResponse } from '@/api/generated'
+import { demoItem, PLAN_TODAY } from '@/test/fakePlans'
+import { minutesOf } from './clock'
+import { pickNow } from './pickNow'
+
+const item = (title: string, changes: Partial<PlanItemResponse> = {}) =>
+  demoItem(title, { day: PLAN_TODAY, ...changes })
+const at = (start: string, changes: Partial<PlanItemResponse> = {}) => ({
+  start,
+  ...changes,
+})
+
+/** What leads at an hour: "moment: title". */
+function lead(clock: string, ...items: PlanItemResponse[]) {
+  const pick = pickNow(items, minutesOf(clock), PLAN_TODAY)
+  return pick && `${pick.moment}: ${pick.item.title}`
+}
+
+describe('what leads the day', () => {
+  it('is what goes on, before anything important', () => {
+    const items = [
+      item('Taxes', { importance: 'high' }),
+      item('Call', at('13:00', { duration_min: 30 })),
+    ]
+    expect(lead('13:00', ...items)).toBe('now: Call')
+    expect(lead('13:29', ...items)).toBe('now: Call')
+    // Half an hour is over.
+    expect(lead('13:30', ...items)).toBe('important: Taxes')
+  })
+
+  it('is the more important of two that go on, then the later one', () => {
+    const lunch = item('Lunch', at('13:00', { duration_min: 60 }))
+    const call = item('Call', at('13:20', { duration_min: 30 }))
+    expect(lead('13:30', lunch, call)).toBe('now: Call')
+    expect(lead('13:30', { ...lunch, importance: 'high' }, call)).toBe(
+      'now: Lunch',
+    )
+  })
+
+  it('is what starts within a quarter of an hour', () => {
+    const items = [
+      item('Taxes', { importance: 'high' }),
+      item('Train', at('20:00')),
+    ]
+    expect(lead('19:44', ...items)).toBe('important: Taxes')
+    expect(lead('19:45', ...items)).toBe('soon: Train')
+    expect(lead('20:00', ...items)).toBe('now: Train')
+  })
+
+  it('names what starts soon while something else goes on', () => {
+    const film = item('Movie', at('19:00', { duration_min: 120 }))
+    const oven = item('Oven', at('19:40', { kind: 'reminder' }))
+    const pick = pickNow([film, oven], minutesOf('19:30'), PLAN_TODAY)
+    expect(pick?.item.title).toBe('Movie')
+    expect(pick?.then?.title).toBe('Oven')
+  })
+
+  it('is something important that was missed', () => {
+    const items = [
+      item('Pills', at('12:00', { importance: 'high' })),
+      item('Plants'),
+    ]
+    expect(lead('13:10', ...items)).toBe('important: Pills')
+  })
+
+  it('is for today without an hour: due first, then a workout', () => {
+    const plants = item('Plants')
+    const workout = item('Home basics', { source_section: 'workouts' })
+    const parcel = item('Parcel', { due_day: PLAN_TODAY })
+    expect(lead('13:10', plants, workout, parcel)).toBe('today: Parcel')
+    expect(lead('13:10', plants, workout)).toBe('today: Home basics')
+    expect(lead('13:10', plants, item('Dinner', at('20:00')))).toBe(
+      'today: Plants',
+    )
+  })
+
+  it('waits for its part of the day and for its steps', () => {
+    const plants = item('Plants', { window: 'evening' })
+    const dinner = item('Dinner', at('20:00'))
+    const cream = item('Cream', { due_time: '19:00' })
+    expect(lead('13:10', plants, dinner)).toBe('next: Dinner')
+    expect(lead('17:00', plants, dinner)).toBe('today: Plants')
+    expect(lead('13:10', item('Cook', { waits_for: 1 }), cream)).toBe(
+      'today: Cream',
+    )
+  })
+
+  it('is what can wait only when there is nothing else', () => {
+    const shelf = item('Shelf', { importance: 'low' })
+    expect(lead('13:10', shelf, item('Dinner', at('20:00')))).toBe(
+      'next: Dinner',
+    )
+    expect(lead('13:10', shelf)).toBe('today: Shelf')
+    expect(lead('13:10', item('Done', { status: 'done' }))).toBeUndefined()
+    // It is over and not important: the plan asks about it, Today does not.
+    expect(lead('13:10', item('Exercises', at('08:00')))).toBeUndefined()
+  })
+})

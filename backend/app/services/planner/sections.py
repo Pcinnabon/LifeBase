@@ -1,5 +1,5 @@
-"""The links of the sections that exist: workouts and watchlists. The others (expenses,
-storage, errands) use the plain link until they join."""
+"""The links of the sections: workouts and watchlists here, what Storage, Expenses and
+Health want done in section_items.py. Errands use the plain link until they join."""
 
 import uuid
 from datetime import date
@@ -21,6 +21,7 @@ from app.schemas.workouts import CalendarEntry, CalendarStatus
 from app.services.local_dates import user_today
 from app.services.planner.clock import local, moment
 from app.services.planner.contract import Entry, SectionLink, finish, publish
+from app.services.planner.section_items import sync_section_items
 from app.services.program_plan import minutes, slot
 from app.services.programs import active_programs, document_of, load_documents
 from app.services.titles import get_title_for_member, shown_title, update_title
@@ -203,6 +204,7 @@ def sync_sections(session: Session, user: User, first: date, last: date) -> None
     """Bring the days in line with the sections. Workouts stand in the plan only while
     their section is on; a title is there because the member put it there."""
     LINKS[PlanSource.WATCHLIST].sync(session, user, first, last)
+    sync_section_items(session, user, first, last)
     if Section.WORKOUTS in user.enabled_sections:
         LINKS[PlanSource.WORKOUTS].sync(session, user, first, last)
         return

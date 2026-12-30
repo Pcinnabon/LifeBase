@@ -40,6 +40,7 @@ from app.models.common import utc_now
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
 from app.schemas.storage import (
+    CartPutAway,
     HouseholdInvitePreview,
     HouseholdInviteResponse,
     HouseholdJoin,
@@ -1003,13 +1004,24 @@ def _answered(
     if answer.item_id is not None:
         return _item(db, household, answer.item_id)
     assert answer.item is not None
-    # Two rows of a receipt can name the same new thing.
-    same = stock.find_by_name(db, household, answer.item.name)
-    if same is not None and same.unit is answer.item.unit:
+    return _new_or_same(db, user, household, answer.item, answer.pack, settings)
+
+
+def _new_or_same(
+    db: Session,
+    user: User,
+    household: Household,
+    body: StockItemCreate,
+    pack: int | None,
+    settings: Settings,
+) -> StockItem:
+    """Two rows of a purchase can name the same new thing."""
+    same = stock.find_by_name(db, household, body.name)
+    if same is not None and same.unit is body.unit:
         return same
-    item = _create_item(db, user, household, answer.item, settings)
-    if item.pack is None and answer.pack > 1:
-        item.pack = answer.pack
+    item = _create_item(db, user, household, body, settings)
+    if item.pack is None and pack and pack > 1:
+        item.pack = pack
     return item
 
 
@@ -1182,11 +1194,49 @@ def mark_my_shopping(
     return _shopping(db, user, household)
 
 
-@router.post("/shopping/finish", response_model=ShoppingFinished, operation_id="finish_shopping")
-def finish_my_shopping(user: CurrentUser, household: Mine, db: Db) -> ShoppingFinished:
+@router.post(
+    "/shopping/finish",
+    response_model=ShoppingFinished,
+    operation_id="finish_shopping",
+    responses={**NOT_FOUND, **TAKEN, **WRONG_AMOUNT},
+)
+def finish_my_shopping(
+    user: CurrentUser,
+    household: Mine,
+    db: Db,
+    settings: Config,
+    body: CartPutAway | None = None,
+) -> ShoppingFinished:
     """Put the cart into the storage: for a purchase without a receipt. With one, the
-    receipt does it and clears the list."""
-    added = shopping.finish(db, household, user, user_today(user))
+    receipt does it and clears the list. The rows say how much was really bought, and only
+    they are put away; a row that is not in the cart any more is passed over, so nothing comes
+    in twice. Without a body the whole cart goes in with the amounts of the list."""
+    today = user_today(user)
+    if body is None:
+        added = shopping.finish(db, household, user, today)
+        db.commit()
+        return ShoppingFinished(added=added)
+    cart = shopping.cart(db, household, today)
+    added = 0
+    for one in body.lines:
+        key = one.item_id or one.row_id
+        line = cart.get(key) if key else None
+        # A row in words is named by its row, an item by itself.
+        if key is None or line is None or (line.item is None) != (one.item_id is None):
+            continue
+        del cart[key]
+        item = line.item
+        if one.item is not None:
+            item = _new_or_same(db, user, household, one.item, one.pack, settings)
+        if item is not None:
+            if (item.unit is None) != (one.amount is None):
+                raise ApiError(422, ErrorCode.STORAGE_AMOUNT_INVALID)
+            # The next time the form starts with it.
+            item.pack = one.pack or item.pack
+            added += 1
+        shopping.put_away(
+            db, household, user, line, item, one.amount, pack=one.pack, expires_on=one.expires_on
+        )
     db.commit()
     return ShoppingFinished(added=added)
 

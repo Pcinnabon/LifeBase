@@ -303,25 +303,3 @@
   position: absolute;
   inset-inline: 0;
 }
-
-/* The next things of the plan on Today. */
-.plan-next {
-  display: grid;
-  gap: 6px;
-}
-.plan-next li {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 10px;
-  line-height: 22px;
-}
-.plan-next time {
-  color: var(--on-surface-variant);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.plan-next span {
-  padding-left: 9px;
-  border-left: 3px solid var(--on-fill);
-  overflow-wrap: anywhere;
-}

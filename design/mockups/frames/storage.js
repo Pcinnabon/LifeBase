@@ -590,6 +590,7 @@ groupOf(27, "STO.buy", "", (p) => {
     batteries: ["Батарейки|Batteries", "Добавлено вручную|Added by hand"],
     milk: ["Молоко|Milk", "Осталось 4 из 12 шт|4 of 12 pcs left", "8 шт|8 pcs", "Milk"],
     napkins: ["Салфетки|Napkins", "Добавлено вручную|Added by hand"],
+    cheese: ["Сыр|Cheese", "Заканчивается|Running out"],
   };
   const lines = (done, ...keys) => keys.map((key) => line(LIST[key], done));
   p("", stoTitle, () => panel(quick()) + toShop(6) + panel(...lines(false, "eggs", "potatoes", "carrots", "batteries", "rice", "soap")), "", nav);
@@ -706,11 +707,73 @@ groupOf(27, "STO.buy", "", (p) => {
       panel(...lines(false, "carrots", "batteries", "rice", "soap")) +
       panel(
         heading("В корзине|In the cart"),
-        ...lines(true, "eggs", "potatoes"),
-        actions(go("Добавить чек|Add a receipt", "EXP.add"), alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.finished")),
+        ...lines(true, "eggs", "potatoes", "cheese", "napkins"),
+        actions(go("Добавить чек|Add a receipt", "EXP.add"), alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.put")),
       ),
     "",
     stoPage(0, 2, 4),
+  );
+  // Without a receipt only the member knows how much was bought. The list gives the numbers to
+  // start with, the rows are those of the scanner; nothing is stored before the button.
+  const PUT = "Что купили|What was bought";
+  const SIGNS = () => ["Меньше|Less", "Больше|More", "Не купили, вернуть в список|Not bought, back to the list"].map(t);
+  const bought = (name, detail, value, state = {}) =>
+    h("storage.scanned", t(name), t(detail), t(value), { next: "STO.buy.putExact", words: SIGNS(), ...state });
+  // Words are no thing of the storage: crossed out, unless the member wants to keep it.
+  const inWords = (kept) =>
+    heading("Записано словами|Written in words") +
+    (kept
+      ? stoRow("PackagePlus", "Салфетки|Napkins", "Новый товар, 2 шт|A new thing, 2 pcs", "", "STO.buy.putWords")
+      : stoRow("CircleSlash", "Салфетки|Napkins", "Просто вычеркну из списка|I’ll just cross it out", "", "STO.buy.putWords"));
+  const putAway = (count, more, ...rows) =>
+    sheet("STO.buy.cart", PUT, ...rows, more ? hint(more) : "", go("Убрать на склад: " + count + "|Put away: " + count, "STO.buy.finished"), ghost("Отмена|Cancel", "STO.buy.cart"));
+  const START = "Количество взято из списка. Поправьте, если купили другое.|The amounts are those of the list. Correct them if you bought something else.";
+  const eggsBought = () => bought("Яйца|Eggs", "", "10 шт|10 pcs");
+  const potatoes = (done) => bought("Картофель|Potatoes", done ? "Годен до 30 июня|Good until June 30" : "", done ? "1,2 кг|1.2 kg" : "500 г|500 g");
+  p("put", stoTitle, () =>
+    putAway(
+      2,
+      "1 товар останется в корзине, пока вы не скажете, сколько купили.|1 thing stays in the cart until you say how much you bought.",
+      hint(START),
+      eggsBought(),
+      potatoes(),
+      bought("Сыр|Cheese", "В списке не было количества|The list had no amount", "", { fill: t("Сколько?|How much?") }),
+      inWords(false),
+    ),
+  );
+  p("putReady", stoTitle, () => putAway(4, "", hint(START), eggsBought(), potatoes(true), bought("Сыр|Cheese", "", "300 г|300 g"), inWords(true)));
+  p("putExact", stoTitle, () =>
+    sheet(
+      "STO.buy.cart",
+      "Картофель|Potatoes",
+      pair(field("Сколько штук|How many", "1"), field("Вес одной, г|Weight of one, g", "1200")),
+      field("Годен до|Good until", "30.06.2027|06/30/2027"),
+      go("Сохранить|Save", "STO.buy.putReady"),
+      ghost("Отмена|Cancel", "STO.buy.put"),
+    ),
+  );
+  p("putWords", stoTitle, () =>
+    sheet(
+      "STO.buy.cart",
+      "Салфетки|Napkins",
+      choices(
+        [
+          ["Просто вычеркнуть|Just cross it out", "На склад не попадёт|It does not go to the storage", "STO.buy.put"],
+          ["Сохранить в товарах|Keep it in the storage", "Буду следить, сколько осталось|I’ll keep count of what is left", "STO.buy.putWords"],
+        ],
+        1,
+      ),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, 0, "STO.buy.putWords", "STO.buy.putWords", "STO.buy.putWords", "STO.buy.putWords"),
+      field("Сколько штук|How many", "2"),
+      foodCategory(8),
+      go("Сохранить|Save", "STO.buy.putReady"),
+      ghost("Отмена|Cancel", "STO.buy.put"),
+    ),
+  );
+  // Only words in the cart: there is nothing to store.
+  p("putCrossOut", stoTitle, () =>
+    sheet("STO.buy.cart", PUT, inWords(false), go("Вычеркнуть из списка|Cross out of the list", "STO.buy.finished"), ghost("Отмена|Cancel", "STO.buy.cart")),
   );
   // More than six lines go the way a shop does: shelf by shelf.
   p(
@@ -730,7 +793,7 @@ groupOf(27, "STO.buy", "", (p) => {
   p(
     "finished",
     stoTitle,
-    () => toast("2 покупки убраны на склад|2 purchases put away") + panel(quick()) + panel(...lines(false, "carrots", "batteries", "rice", "soap")),
+    () => toast("4 покупки убраны на склад|4 purchases put away") + panel(quick()) + panel(...lines(false, "carrots", "batteries", "rice", "soap")),
     "",
     stoPage(0, 2, 4),
   );
@@ -978,7 +1041,7 @@ groupOf(27, "STO.shop", "", (p) => {
       "",
       "",
       go("Добавить чек|Add a receipt", "EXP.add"),
-      alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.finished"),
+      alt("Убрать на склад без чека|Put away without a receipt", "STO.buy.put"),
     ),
   );
   p("empty", title, () => outcome("CircleCheck", "Покупать нечего|Nothing to buy", "", "", alt("Вернуться к списку|Back to the list", "STO.buy.empty")));

@@ -2,9 +2,9 @@
 
 Run from the repository root (see scripts/load_demo_planner.py):
     python scripts/load_demo_planner.py tester@example.test
-Items of the sections that are not a part of this version yet (expenses, storage, errands)
-come through the same contract the real ones will use. Local only: it refuses to run with
-APP_ENV=production.
+Errands come through the contract the section of errands will use. Storage, Expenses,
+Health and Workouts bring their own items from what is in them. Local only: it refuses to
+run with APP_ENV=production.
 """
 
 import argparse

@@ -436,8 +436,32 @@ class ShoppingMark(Strict):
         return self
 
 
+class CartLine(Strict):
+    """What was bought: an item with how much of it, or a row in words. Words are only crossed
+    out, unless they come with a new item to keep."""
+
+    item_id: uuid.UUID | None = None
+    row_id: uuid.UUID | None = None
+    item: StockItemCreate | None = Field(default=None, description="Keep the words as this.")
+    amount: PositiveAmount | None = Field(default=None, description="Null for a level.")
+    pack: PositiveAmount | None = Field(default=None, description="The size of one package.")
+    expires_on: Date | None = Field(default=None, description="Of what has come.")
+
+    @model_validator(mode="after")
+    def _one_row(self) -> Self:
+        if (self.item_id is None) == (self.row_id is None):
+            raise ValueError("Give either item_id or row_id")
+        if self.item is not None and self.row_id is None:
+            raise ValueError("Only words can become a new item")
+        return self
+
+
+class CartPutAway(Strict):
+    lines: list[CartLine] = Field(min_length=1, max_length=500)
+
+
 class ShoppingFinished(BaseModel):
-    added: int
+    added: int = Field(description="What has come into the storage, without crossed out words.")
 
 
 # ---- Orders ----

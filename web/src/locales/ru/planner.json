@@ -1,7 +1,19 @@
 {
   "home": {
-    "progress": "Сделано {{done}} из {{total}}",
-    "more": "И ещё {{count}}"
+    "now": "Сейчас",
+    "nowUntil": "Сейчас, до {{time}}",
+    "soon_one": "Через {{count}} минуту",
+    "soon_few": "Через {{count}} минуты",
+    "soon_many": "Через {{count}} минут",
+    "soon_other": "Через {{count}} минуты",
+    "important": "Важное на сегодня",
+    "today": "На сегодня",
+    "next": "Дальше, в {{time}}",
+    "then": "Следом в {{time}}: {{title}}",
+    "done": "Готово",
+    "open": "Открыть",
+    "later": "Позже",
+    "options": "Что сделать с «{{name}}»"
   },
   "tabs": {
     "label": "Страницы плана",
@@ -50,7 +62,7 @@
     "watchlist": "Киносписки",
     "health": "Здоровье",
     "expenses": "Траты",
-    "storage": "Хранилище",
+    "storage": "Дом и кухня",
     "errands": "Личные дела"
   },
   "kinds": {

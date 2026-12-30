@@ -37,6 +37,12 @@ def _defaults(locale: str) -> dict[str, Any]:
     return data
 
 
+def title_of(user: User, key: str, **values: str) -> str:
+    """What the plan calls something a section wants done, in the member's language."""
+    text: str = _defaults(user.locale.value)["titles"][key]
+    return text.format(**values)
+
+
 def get_settings_of(session: Session, user: User) -> PlanSettings:
     """The member's hours; the first visit makes them, together with the first chains."""
     row = session.get(PlanSettings, user.id)

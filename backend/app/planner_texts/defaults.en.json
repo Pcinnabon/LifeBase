@@ -7,5 +7,12 @@
       "title": "Scan the receipts",
       "duration_min": 10
     }
-  ]
+  ],
+  "titles": {
+    "cook": "Cook: {name}",
+    "shop": "Go to the shop",
+    "pick_up": "Pick up: {name}",
+    "statement": "Upload a statement",
+    "weight": "Log your weight"
+  }
 }

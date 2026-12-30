@@ -1,4 +1,4 @@
-import { Minus, Plus, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import {
   useEffect,
   useEffectEvent,
@@ -30,11 +30,12 @@ import { useOnline } from '@/pwa/online'
 import { expenses } from '@/sections'
 import { pastDayText } from '@/workouts/format'
 import { OVERVIEW } from './addresses'
+import { AmountRow } from './AmountRow'
 import { amountText } from './amounts'
+import { BoughtSheet } from './BoughtSheet'
 import { CodeCamera } from './CodeCamera'
 import { usualPack, type RowAnswer } from './receiptAnswers'
 import { RowSheet } from './RowSheet'
-import { ScannedSheet } from './ScannedSheet'
 import {
   keepScanned,
   lineOf,
@@ -456,10 +457,21 @@ function Many({ back }: { back: string }) {
         />
       ) : null}
       {chosen?.item ? (
-        <ScannedSheet
-          line={chosen}
-          onSave={(changes) => {
-            change(chosen.code, changes)
+        <BoughtSheet
+          name={chosen.item.name}
+          unit={chosen.item.unit}
+          bought={{
+            amount: toAdd(chosen),
+            pack: chosen.pack,
+            expiresOn: chosen.expiresOn,
+          }}
+          onSave={({ amount, pack, expiresOn }) => {
+            change(chosen.code, {
+              expiresOn,
+              // What was typed is over what a receipt has brought.
+              total: chosen.received + (amount ?? 0),
+              pack: pack ?? chosen.pack,
+            })
             setOpen(null)
           }}
           onClose={() => setOpen(null)}
@@ -520,42 +532,22 @@ function Known({
     expiresOn ? t('sheet.until', { day: day(expiresOn) }) : null,
   ].filter(Boolean)
   return (
-    <div className="flex items-center gap-1">
-      <RowButton
-        className="min-w-0 flex-1"
-        title={item.name}
-        detail={details.join(' · ')}
-        value={
-          <b className="text-base font-semibold text-foreground">
-            {lineText(line, t, i18n.language)}
-          </b>
-        }
-        end={null}
-        aria-haspopup="dialog"
-        onClick={onOpen}
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={t(isLast ? 'scan.remove' : 'scan.fewer', {
-          name: item.name,
-        })}
-        onClick={() => (isLast ? onRemove() : onTotal(total - pack))}
-      >
-        {isLast ? <Trash2 /> : <Minus />}
-      </Button>
-      {item.unit ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-3"
-          aria-label={t('scan.more', { name: item.name })}
-          onClick={() => onTotal(Math.max(total, received) + pack)}
-        >
-          <Plus />
-        </Button>
-      ) : null}
-    </div>
+    <AmountRow
+      name={item.name}
+      detail={details.join(' · ')}
+      value={
+        <b className="text-base font-semibold text-foreground">
+          {lineText(line, t, i18n.language)}
+        </b>
+      }
+      removeLabel={t('scan.remove', { name: item.name })}
+      onOpen={onOpen}
+      onLess={isLast ? undefined : () => onTotal(total - pack)}
+      onMore={
+        item.unit ? () => onTotal(Math.max(total, received) + pack) : undefined
+      }
+      onRemove={onRemove}
+    />
   )
 }
 

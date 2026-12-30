@@ -13991,8 +13991,25 @@
           "storage"
         ],
         "summary": "Finish My Shopping",
-        "description": "Put the cart into the storage: for a purchase without a receipt. With one, the\nreceipt does it and clears the list.",
+        "description": "Put the cart into the storage: for a purchase without a receipt. With one, the\nreceipt does it and clears the list. The rows say how much was really bought, and only\nthey are put away; a row that is not in the cart any more is passed over, so nothing comes\nin twice. Without a body the whole cart goes in with the amounts of the list.",
         "operationId": "finish_shopping",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CartPutAway"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -14005,7 +14022,7 @@
             }
           },
           "422": {
-            "description": "Invalid request (code: validation_error)",
+            "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14036,6 +14053,26 @@
           },
           "403": {
             "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such record of the household's (code: storage_not_found) or no such category (code: storage_category_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -22053,6 +22090,109 @@
           "planned"
         ],
         "title": "CalendarStatus"
+      },
+      "CartLine": {
+        "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "row_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row Id"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockItemCreate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Keep the words as this."
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount",
+            "description": "Null for a level."
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack",
+            "description": "The size of one package."
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On",
+            "description": "Of what has come."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CartLine",
+        "description": "What was bought: an item with how much of it, or a row in words. Words are only crossed\nout, unless they come with a new item to keep."
+      },
+      "CartPutAway": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CartLine"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "title": "CartPutAway"
       },
       "ComingWorkout": {
         "properties": {
@@ -31983,7 +32123,8 @@
         "properties": {
           "added": {
             "type": "integer",
-            "title": "Added"
+            "title": "Added",
+            "description": "What has come into the storage, without crossed out words."
           }
         },
         "type": "object",
