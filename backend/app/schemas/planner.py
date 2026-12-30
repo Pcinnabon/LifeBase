@@ -83,7 +83,8 @@ class PlanItemResponse(BaseModel):
     source_section: PlanSource = Field(description="The section the record belongs to.")
     source_ref: str | None = Field(
         description="The section's name of the record: the same record elsewhere (a reminder) "
-        "has the same pair. Null for an item of another member."
+        "has the same pair. Null for an item of another member, unless it is an errand, which "
+        "both of them see in their section."
     )
     kind: PlanKind
     title: str
@@ -124,6 +125,7 @@ class PlanItemResponse(BaseModel):
     @classmethod
     def of(cls, item: PlanItem, viewer: User) -> Self:
         mine = item.user_id == viewer.id
+        known = mine or item.source_section is PlanSource.PERSONAL
         day, start = item.day, None
         if item.start_at is not None:
             day, minute = local(viewer, item.start_at)
@@ -133,7 +135,7 @@ class PlanItemResponse(BaseModel):
         return cls(
             id=item.id,
             source_section=item.source_section,
-            source_ref=item.source_ref if mine else None,
+            source_ref=item.source_ref if known else None,
             kind=item.kind,
             title=item.title,
             note=item.note,
@@ -150,10 +152,10 @@ class PlanItemResponse(BaseModel):
             due_before_min=item.due_before_min,
             fixed_day=item.fixed_day,
             completion=item.completion,
-            # The page of the owner's record is not theirs to open.
-            link=item.link if mine else None,
+            # The page of the owner's record is not theirs to open; that of an errand is.
+            link=item.link if known else None,
             created_by=item.created_by,
-            editable=mine and item.source_section is PlanSource.ERRANDS,
+            editable=mine and item.source_section is PlanSource.PERSONAL,
             mine=mine,
             owner=None if mine else PlanPersonBrief.of(item.owner),
             assignee=None if item.assignee is None else PlanPersonBrief.of(item.assignee),

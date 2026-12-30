@@ -1276,7 +1276,6 @@ export const ErrorCode = {
   errand_template_limit_reached: 'errand_template_limit_reached',
   friend_limit_reached: 'friend_limit_reached',
   plan_item_not_found: 'plan_item_not_found',
-  plan_item_limit_reached: 'plan_item_limit_reached',
   plan_field_not_editable: 'plan_field_not_editable',
   plan_day_fixed: 'plan_day_fixed',
   plan_done_in_section: 'plan_done_in_section',
@@ -2902,7 +2901,7 @@ export interface PlanAnswer {
   take: boolean
   /**
    * Why not, for the owner.
-   * @maxLength 1000
+   * @maxLength 2000
    */
   note?: string
 }
@@ -2924,6 +2923,7 @@ export const PlanAuthor = {
   member: 'member',
   section: 'section',
   assistant: 'assistant',
+  chain: 'chain',
 } as const
 
 /**
@@ -2948,8 +2948,7 @@ export interface PlanHours {
 }
 
 /**
- * The section an item belongs to. Some are planned sections of their own and have no
- * pages yet: their items come through the same contract.
+ * The section an item belongs to, by the same id as in `Section`.
  */
 export type PlanSource = (typeof PlanSource)[keyof typeof PlanSource]
 
@@ -2959,7 +2958,7 @@ export const PlanSource = {
   health: 'health',
   expenses: 'expenses',
   storage: 'storage',
-  errands: 'errands',
+  personal: 'personal',
 } as const
 
 export type PlanKind = (typeof PlanKind)[keyof typeof PlanKind]
@@ -3060,7 +3059,7 @@ export interface PlanItemResponse {
   id: string
   /** The section the record belongs to. */
   source_section: PlanSource
-  /** The section's name of the record: the same record elsewhere (a reminder) has the same pair. Null for an item of another member. */
+  /** The section's name of the record: the same record elsewhere (a reminder) has the same pair. Null for an item of another member, unless it is an errand, which both of them see in their section. */
   source_ref: string | null
   kind: PlanKind
   title: string
@@ -3277,7 +3276,7 @@ export interface PlanItemCreate {
    * @maxLength 200
    */
   title: string
-  /** @maxLength 1000 */
+  /** @maxLength 2000 */
   note?: string
   kind?: PlanKind
   day?: string | null
@@ -3319,7 +3318,7 @@ export interface PlanItemUpdate {
    * @maxLength 200
    */
   title?: string
-  /** @maxLength 1000 */
+  /** @maxLength 2000 */
   note?: string
   kind?: PlanKind
   /**
@@ -37521,7 +37520,8 @@ export const getCreatePlanItemUrl = () => {
 }
 
 /**
- * Write down an errand, or a step of an item.
+ * Write down an errand, or a step of an item. It is kept in the section Errands, which
+ * turns on by itself.
  * @summary Create Item
  */
 export const createPlanItem = async (
@@ -37587,7 +37587,8 @@ export type CreatePlanItemMutationError = ErrorType<ErrorResponse>
 export type CreatePlanItemMutationVariables = { data: PlanItemCreate }
 
 /**
- * Write down an errand, or a step of an item.
+ * Write down an errand, or a step of an item. It is kept in the section Errands, which
+ * turns on by itself.
  * @summary Create Item
  */
 export const useCreatePlanItem = <

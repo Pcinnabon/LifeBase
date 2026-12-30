@@ -23,9 +23,9 @@
   --fill: var(--storage-container);
   --on-fill: var(--on-storage-container);
 }
-[data-source='errands'] {
-  --fill: var(--label-green-container);
-  --on-fill: var(--on-label-green-container);
+[data-source='personal'] {
+  --fill: var(--personal-container);
+  --on-fill: var(--on-personal-container);
 }
 
 .plan-card {

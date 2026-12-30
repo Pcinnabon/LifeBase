@@ -267,10 +267,10 @@ function ChainSheet({
   const refresh = useRefreshPlan()
   const [title, setTitle] = useState(chain?.title ?? '')
   const [after, setAfter] = useState<PlanSource>(
-    chain?.after_section ?? 'errands',
+    chain?.after_section ?? 'personal',
   )
   const [section, setSection] = useState<PlanSource>(
-    chain?.section ?? 'errands',
+    chain?.section ?? 'personal',
   )
   const [checked, setChecked] = useState(false)
   const mutation = {

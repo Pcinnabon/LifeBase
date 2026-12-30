@@ -250,7 +250,6 @@ class ErrorCode(StrEnum):
     # The plan of the day.
     # No such item in the member's plan, or it was handed back.
     PLAN_ITEM_NOT_FOUND = "plan_item_not_found"
-    PLAN_ITEM_LIMIT_REACHED = "plan_item_limit_reached"
     # The title, the note or the kind of another section's item.
     PLAN_FIELD_NOT_EDITABLE = "plan_field_not_editable"
     # The section plans the day of this item itself (a workout).

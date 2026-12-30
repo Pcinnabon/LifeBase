@@ -11,7 +11,6 @@ from sqlalchemy.orm import Session
 from app.models import User
 from app.models.common import utc_now
 from app.models.planner import (
-    PlanAuthor,
     PlanCompletion,
     PlanHandover,
     PlanImportance,
@@ -23,7 +22,8 @@ from app.models.planner import (
 )
 from app.services.planner.clock import local, moment
 from app.services.planner.contract import Entry, publish
-from app.services.planner.people import give
+from app.services.planner.errands import ERRANDS
+from app.services.planner.people import check_friend
 from app.services.planner.preferences import start_chains, undo_chains
 from app.services.planner.sections import link_of
 
@@ -32,10 +32,6 @@ PLAN_FIELDS = frozenset(
     {"window", "importance", "place", "duration_min", "due_day", "due_before_min"}
 )
 OWN_FIELDS = frozenset({"title", "note", "kind"})
-
-
-class ItemLimitError(Exception):
-    """The member has as many open items as the settings allow."""
 
 
 class FieldNotEditableError(Exception):
@@ -93,17 +89,9 @@ def add_item(
     start: int | None,
     parent: PlanItem | None,
     assignee_id: uuid.UUID | None,
-    max_items: int,
 ) -> PlanItem:
-    """An errand the member wrote down in the plan. It belongs to Errands, like every item
-    without another section."""
-    open_items = session.scalar(
-        select(func.count())
-        .select_from(PlanItem)
-        .where(PlanItem.user_id == user.id, PlanItem.status == PlanStatus.PLANNED)
-    )
-    if (open_items or 0) >= max_items:
-        raise ItemLimitError
+    """An errand the member wrote down in the plan. It is kept in the section Errands, like
+    everything that belongs to no other section."""
     due_before = values.pop("due_before_min", None)
     if parent is not None:
         _check_owner(user, parent)
@@ -111,23 +99,14 @@ def add_item(
             raise StepOfStepError
         # A step belongs to the day of what it is for.
         day = day or parent.day
-    item = publish(
-        session,
-        user,
-        PlanSource.ERRANDS,
-        str(uuid.uuid4()),
-        Entry(
-            **values,
-            day=day,
-            start_at=None if day is None or start is None else moment(user, day, start),
-            parent_id=parent.id if parent else None,
-            created_by=PlanAuthor.MEMBER,
-        ),
-    )
-    item.placed = True
-    item.due_before_min = due_before if parent else None
+    if assignee_id == user.id:
+        assignee_id = None
     if assignee_id is not None:
-        give(session, user, item, assignee_id)
+        check_friend(session, user, assignee_id)
+    item = ERRANDS.add(session, user, values, day=day, start=start, person_id=assignee_id)
+    if parent is not None:
+        item.parent_id = parent.id
+        item.due_before_min = due_before
     session.flush()
     if parent is not None:
         session.refresh(parent)
@@ -138,10 +117,11 @@ def add_item(
 def change_item(session: Session, user: User, item: PlanItem, changes: dict[str, Any]) -> None:
     """Change the fields given; `day` and `start` go through `place_item`."""
     _check_owner(user, item)
-    if OWN_FIELDS & changes.keys() and item.source_section is not PlanSource.ERRANDS:
+    if OWN_FIELDS & changes.keys() and item.source_section is not PlanSource.PERSONAL:
         raise FieldNotEditableError
     for name, value in changes.items():
         setattr(item, name, value)
+    link_of(item).on_change(session, user, item, changes)
     session.flush()
 
 
@@ -162,7 +142,7 @@ def place_item(
     item.day = day
     item.start_at = start_at
     item.placed = True
-    link_of(item).on_move(session, item.owner, item)
+    link_of(item).on_move(session, user, item)
     session.flush()
 
 
@@ -176,7 +156,7 @@ def finish_item(session: Session, user: User, item: PlanItem) -> list[PlanItem]:
     item.done_at = utc_now()
     if item.assignee_id == user.id and item.handover is PlanHandover.GIVEN:
         item.handover = PlanHandover.TAKEN
-    link_of(item).on_done(session, item.owner, item)
+    link_of(item).on_done(session, user, item)
     session.flush()
     # Whoever went shopping has the receipts.
     return start_chains(session, user, item)
@@ -187,8 +167,10 @@ def reopen_item(session: Session, user: User, item: PlanItem) -> None:
     if item.completion is PlanCompletion.SECTION and item.status is PlanStatus.DONE:
         raise DoneInSectionError
     if item.status is PlanStatus.DONE:
-        link_of(item).on_undone(session, item.owner, item)
+        link_of(item).on_undone(session, user, item)
         undo_chains(session, user, item)
+    elif item.status is PlanStatus.SKIPPED:
+        link_of(item).on_unskipped(session, user, item)
     item.status = PlanStatus.PLANNED
     item.done_at = None
     session.flush()
@@ -199,15 +181,17 @@ def skip_item(session: Session, user: User, item: PlanItem) -> None:
     if item.status is not PlanStatus.PLANNED:
         return
     item.status = PlanStatus.SKIPPED
-    link_of(item).on_skip(session, item.owner, item)
+    link_of(item).on_skip(session, user, item)
     session.flush()
 
 
 def remove_item(session: Session, user: User, item: PlanItem) -> None:
-    """Take it off the plan. An errand written here is deleted; the record of another
-    section stays there and is not published here again."""
+    """Take it off the plan. An errand written here is deleted with its steps; the record of
+    a section stays there and is not published here again."""
     _check_owner(user, item)
-    if item.source_section is PlanSource.ERRANDS and item.created_by is PlanAuthor.MEMBER:
+    if link_of(item).on_remove(session, user, item):
+        for step in item.steps:
+            link_of(step).on_remove(session, user, step)
         session.delete(item)
     else:
         item.status = PlanStatus.REMOVED
@@ -221,6 +205,7 @@ def answer_item(
     if item.assignee_id != user.id:
         raise NotOwnerError
     item.handover = PlanHandover.TAKEN if take else PlanHandover.DECLINED
+    link_of(item).on_answer(session, user, item, take)
     item.handover_note = "" if take else note
     session.flush()
 

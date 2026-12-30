@@ -400,7 +400,6 @@
     "errand_template_not_found": "There is no such template. It may have been deleted.",
     "errand_template_limit_reached": "You have as many templates as allowed. Delete one you do not need.",
     "plan_item_not_found": "There is no such item in the plan. It may have been deleted or taken back.",
-    "plan_item_limit_reached": "The plan has as many open items as allowed. Finish or delete some.",
     "plan_field_not_editable": "The name of this item is changed in its own section.",
     "plan_day_fixed": "The section plans the day of this item itself. Only the hour can be changed here.",
     "plan_done_in_section": "This item is marked done in its own section.",

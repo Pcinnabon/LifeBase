@@ -105,7 +105,7 @@ Every table has `owner_user_id`; labels and templates are the owner's alone.
 
 ### The plan of the day
 
-- `plan_items`: user_id (the owner), source_section and source_ref (unique per user: which record of which section it stands for), kind (task / event / routine / work / reminder), title, note, link, status (planned / done / skipped / removed), day (null: some day), start_at (UTC, null without an hour), duration, window (part of the day), importance (low / normal / high), place (any / home / city), due_day, due_before_min (a step, before its parent starts), completion (in the plan or in the section), fixed_day (the section plans the day), parent_id, assignee_id with handover (given / taken / declined) and its note.
+- `plan_items`: user_id (the owner), source_section and source_ref (unique per user: which record of which section it stands for; `errand:<id>` for an errand, whose fields here follow the errand), kind (task / event / routine / work / reminder), title, note, link, status (planned / done / skipped / removed), day (null: some day), start_at (UTC, null without an hour), duration, window (part of the day), importance (low / normal / high), place (any / home / city), due_day, due_before_min (a step, before its parent starts), completion (in the plan or in the section), fixed_day (the section plans the day), parent_id, assignee_id with handover (given / taken / declined) and its note.
 - `plan_suggestions`: what a section offers; accepting makes an item, a refused offer does not come back.
 - `plan_chains`: "after an item of this section put that one"; an item that came from a chain starts none.
 - `plan_settings`: the usual hours, the working hours and days. The first visit makes them with the first chain.

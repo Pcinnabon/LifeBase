@@ -30,22 +30,22 @@ from app.models.common import Timestamps, UTCDateTime, UUIDPrimaryKey, str_enum
 from app.models.user import User
 
 PLAN_TITLE_MAX_LENGTH = 200
-PLAN_NOTE_MAX_LENGTH = 1000
+# As long as the notes of an errand.
+PLAN_NOTE_MAX_LENGTH = 2000
 PLAN_REF_MAX_LENGTH = 200
 PLAN_LINK_MAX_LENGTH = 300
 MINUTES_IN_DAY = 24 * 60
 
 
 class PlanSource(StrEnum):
-    """The section an item belongs to. Some are planned sections of their own and have no
-    pages yet: their items come through the same contract."""
+    """The section an item belongs to, by the same id as in `Section`."""
 
     WORKOUTS = "workouts"
     WATCHLIST = "watchlist"
     HEALTH = "health"
     EXPENSES = "expenses"
     STORAGE = "storage"
-    ERRANDS = "errands"
+    PERSONAL = "personal"
 
 
 class PlanKind(StrEnum):
@@ -94,6 +94,8 @@ class PlanAuthor(StrEnum):
     MEMBER = "member"
     SECTION = "section"
     ASSISTANT = "assistant"
+    # "After this, do that" put it there.
+    CHAIN = "chain"
 
 
 class PlanHandover(StrEnum):

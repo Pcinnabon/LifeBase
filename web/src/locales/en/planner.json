@@ -61,7 +61,7 @@
     "health": "Health",
     "expenses": "Expenses",
     "storage": "Home and kitchen",
-    "errands": "Errands"
+    "personal": "Errands"
   },
   "kinds": {
     "task": "Task",

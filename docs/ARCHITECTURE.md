@@ -139,7 +139,7 @@ LifeBase/
 │       ├── assistants/         Assistants of the member: the profile panel, keys, the page that connects one
 │       ├── storage/            Storage: what is at home, receipts to sort, the shopping list, the menu, recipes from an assistant, the household
 │       ├── personal/           Personal errands: the first page, today, plans, a label, friends, search, one errand, a new one, errands read by an assistant
-│       ├── planner/            The plan of the day: the day by the hour, the calendar, items without a day, adding, hours and chains, and its block on Today
+│       ├── planner/            The plan of the day: the day by the hour, the calendar, items without a day, adding, hours and chains, and what of it leads Today
 │       ├── timezone/           Filling the profile's time zone from the browser and the travel banner
 │       ├── layout/             Page frame: bottom tabs on phones, side menu on desktop
 │       ├── pages/              Pages: home summary, onboarding, profile, privacy policy and terms, placeholders

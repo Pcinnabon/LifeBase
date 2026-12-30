@@ -60,6 +60,9 @@ export function ItemSheet({
   const [adding, setAdding] = useState(false)
   const [declining, setDeclining] = useState(false)
   const open = item.status === 'planned'
+  // A friend has it: whoever does it marks it.
+  const away =
+    item.mine && item.assignee !== null && item.handover !== 'declined'
   const when = [item.day ? dayName(item.day) : t('days.someday'), item.start]
   const busy = actions.pending
   return (
@@ -146,7 +149,7 @@ export function ItemSheet({
                         disabled={busy}
                         onClick={() => actions.postpone(item, 'tomorrow')}
                       />
-                      {item.day ? (
+                      {item.day && item.kind !== 'routine' ? (
                         <RowButton
                           plain
                           icon={Inbox}
@@ -176,14 +179,16 @@ export function ItemSheet({
                     />
                   ) : null}
                   <Hand item={item} onDone={onClose} />
-                  <RowButton
-                    plain
-                    icon={SkipForward}
-                    end={null}
-                    title={t('sheet.skip')}
-                    disabled={busy}
-                    onClick={() => actions.skip(item)}
-                  />
+                  {away ? null : (
+                    <RowButton
+                      plain
+                      icon={SkipForward}
+                      end={null}
+                      title={t('sheet.skip')}
+                      disabled={busy}
+                      onClick={() => actions.skip(item)}
+                    />
+                  )}
                 </>
               ) : null}
               {open && !item.mine ? (
@@ -201,7 +206,11 @@ export function ItemSheet({
                   icon={Trash2}
                   end={null}
                   className="text-destructive"
-                  title={t(item.editable ? 'sheet.delete' : 'sheet.remove')}
+                  title={t(
+                    item.created_by === 'section'
+                      ? 'sheet.remove'
+                      : 'sheet.delete',
+                  )}
                   disabled={busy}
                   onClick={() => actions.remove(item)}
                 />
@@ -216,7 +225,7 @@ export function ItemSheet({
                   {t('sheet.take')}
                 </Button>
               ) : null}
-              {item.completion === 'section' ? null : open ? (
+              {item.completion === 'section' || away ? null : open ? (
                 <Button
                   variant={
                     !item.mine && item.handover === 'given'

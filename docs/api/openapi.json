@@ -21596,7 +21596,7 @@
           "planner"
         ],
         "summary": "Create Item",
-        "description": "Write down an errand, or a step of an item.",
+        "description": "Write down an errand, or a step of an item. It is kept in the section Errands, which\nturns on by itself.",
         "operationId": "create_plan_item",
         "security": [
           {
@@ -21678,7 +21678,7 @@
             }
           },
           "409": {
-            "description": "Codes: plan_item_limit_reached, plan_step_of_step",
+            "description": "Codes: errand_limit_reached, plan_step_of_step",
             "content": {
               "application/json": {
                 "schema": {
@@ -26673,7 +26673,6 @@
           "errand_template_limit_reached",
           "friend_limit_reached",
           "plan_item_not_found",
-          "plan_item_limit_reached",
           "plan_field_not_editable",
           "plan_day_fixed",
           "plan_done_in_section",
@@ -32313,7 +32312,7 @@
           },
           "note": {
             "type": "string",
-            "maxLength": 1000,
+            "maxLength": 2000,
             "title": "Note",
             "description": "Why not, for the owner.",
             "default": ""
@@ -32349,7 +32348,8 @@
         "enum": [
           "member",
           "section",
-          "assistant"
+          "assistant",
+          "chain"
         ],
         "title": "PlanAuthor"
       },
@@ -32918,7 +32918,7 @@
           },
           "note": {
             "type": "string",
-            "maxLength": 1000,
+            "maxLength": 2000,
             "title": "Note",
             "default": ""
           },
@@ -33086,7 +33086,7 @@
               }
             ],
             "title": "Source Ref",
-            "description": "The section's name of the record: the same record elsewhere (a reminder) has the same pair. Null for an item of another member."
+            "description": "The section's name of the record: the same record elsewhere (a reminder) has the same pair. Null for an item of another member, unless it is an errand, which both of them see in their section."
           },
           "kind": {
             "$ref": "#/components/schemas/PlanKind"
@@ -33330,7 +33330,7 @@
           },
           "note": {
             "type": "string",
-            "maxLength": 1000,
+            "maxLength": 2000,
             "title": "Note",
             "default": ""
           },
@@ -33634,10 +33634,10 @@
           "health",
           "expenses",
           "storage",
-          "errands"
+          "personal"
         ],
         "title": "PlanSource",
-        "description": "The section an item belongs to. Some are planned sections of their own and have no\npages yet: their items come through the same contract."
+        "description": "The section an item belongs to, by the same id as in `Section`."
       },
       "PlanSpan": {
         "properties": {

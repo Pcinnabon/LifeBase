@@ -100,8 +100,6 @@ class Settings(BaseSettings):
     max_errand_labels: int = Field(default=50, ge=1)
     # Templates of errands one person makes.
     max_errand_templates: int = Field(default=100, ge=1)
-    # Open items in one person's plan of the day.
-    max_plan_items_per_user: int = Field(default=3000, ge=1)
     # Chains ("after this, do that") of one person's plan.
     max_plan_chains_per_user: int = Field(default=50, ge=1)
     # Unused, unexpired links and waiting invitations of one watchlist at a time.

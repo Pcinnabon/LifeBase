@@ -13,6 +13,7 @@ member.
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -69,8 +70,11 @@ class SectionLink:
         """Bring the items of these days in line with the section. Called before the plan
         is read, so a section needs no job of its own."""
 
+    # `user` is whoever did it: the owner, `item.owner`, or the friend it was handed to. What
+    # changed is in `item` already.
+
     def on_done(self, session: Session, user: User, item: PlanItem) -> None:
-        """The member marked it done."""
+        """Marked done."""
 
     def on_undone(self, session: Session, user: User, item: PlanItem) -> None:
         """The mark was a mistake."""
@@ -78,8 +82,26 @@ class SectionLink:
     def on_skip(self, session: Session, user: User, item: PlanItem) -> None:
         """Not this time. The series, if there is one, is the section's business."""
 
+    def on_unskipped(self, session: Session, user: User, item: PlanItem) -> None:
+        """This time after all."""
+
     def on_move(self, session: Session, user: User, item: PlanItem) -> None:
-        """The item has a new day or hour (already in `item`)."""
+        """A new day or hour."""
+
+    def on_change(
+        self, session: Session, user: User, item: PlanItem, changes: dict[str, Any]
+    ) -> None:
+        """New values of these fields."""
+
+    def on_give(self, session: Session, user: User, item: PlanItem) -> None:
+        """Handed to a friend, or taken back."""
+
+    def on_answer(self, session: Session, user: User, item: PlanItem, take: bool) -> None:
+        """The friend takes it, or gives it back."""
+
+    def on_remove(self, session: Session, user: User, item: PlanItem) -> bool:
+        """Taken off the plan. True: the record is deleted with it."""
+        return False
 
 
 def find(session: Session, user: User, section: PlanSource, ref: str) -> PlanItem | None:

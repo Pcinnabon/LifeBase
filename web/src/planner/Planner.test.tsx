@@ -350,6 +350,12 @@ describe('one item', () => {
       await screen.findByRole('heading', { name: 'Done by others' }),
     ).toBeInTheDocument()
     expect(byTitle(state, 'Dinner')?.assignee?.display_name).toBe('Alex')
+    // Whoever does it marks it.
+    await events.click(await card(/^Dinner/))
+    const away = within(await screen.findByRole('dialog'))
+    expect(away.getByRole('button', { name: 'Tomorrow' })).toBeInTheDocument()
+    expect(away.queryByRole('button', { name: 'Done' })).toBeNull()
+    expect(away.queryByRole('button', { name: 'Not this time' })).toBeNull()
   })
 
   it('of another person can be taken or given back', async () => {
@@ -411,6 +417,29 @@ describe('one item', () => {
     expect(byTitle(state, 'Wardrobe')?.day).toBeNull()
     expect(byTitle(state, 'Garage')?.status).toBe('skipped')
     expect(byTitle(state, 'Attic')).toBeUndefined()
+  })
+
+  it('from Errands only leaves the plan, and one that repeats keeps a day', async () => {
+    const { events } = open({
+      items: [
+        demoItem('Flowers', {
+          day: PLAN_TODAY,
+          kind: 'routine',
+          created_by: 'section',
+          link: '/personal/errands/1',
+        }),
+      ],
+    })
+
+    await events.click(await card(/^Flowers.*Errands/))
+    const sheet = within(await screen.findByRole('dialog'))
+    expect(
+      sheet.getByRole('button', { name: 'Take off the plan' }),
+    ).toBeInTheDocument()
+    expect(sheet.queryByRole('button', { name: 'Some day' })).toBeNull()
+    expect(
+      sheet.getByRole('link', { name: 'Open in “Errands”' }),
+    ).toHaveAttribute('href', '/personal/errands/1')
   })
 })
 

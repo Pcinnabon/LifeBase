@@ -578,6 +578,8 @@ def test_the_daily_job_knows_what_goes_back() -> None:
         [sys.executable, "-c", code], cwd=backend, capture_output=True, text=True, check=True
     )
     assert "part_ways" in done.stdout
+    # The plan of the day.
+    assert "_take_back" in done.stdout
 
 
 def test_purge_command(

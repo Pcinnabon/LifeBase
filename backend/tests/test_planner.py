@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.models import PlanItem
 from app.models.planner import PlanKind, PlanSource
 from app.services import local_dates
+from app.services.errands import errands, repeats
 from app.services.friends import befriend
 from app.services.planner import contract, items, preferences, reminders
 from app.services.planner import day as days
@@ -43,7 +44,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
     def _set(text: str, day: date = TODAY) -> None:
         hour, minute = map(int, text.split(":"))
         now = datetime(day.year, day.month, day.day, hour, minute, tzinfo=ZoneInfo(ZONE))
-        for module in (days, items, preferences, contract, local_dates):
+        for module in (days, items, preferences, contract, local_dates, errands, repeats):
             monkeypatch.setattr(module, "utc_now", lambda: now.astimezone(UTC))
 
     _set("12:00")
@@ -111,9 +112,9 @@ def test_an_item_with_an_hour_and_without(client: TestClient, me: SignedInUser) 
     assert titles(plan["untimed"]) == ["Wardrobe"]
     someday = client.get(ITEMS, headers=me.headers).json()
     assert (titles(someday["items"]), someday["total"]) == (["Dentist"], 1)
-    # The plan is not a section: it works with none of them turned on.
+    # The plan is not a section, but what is written down there is kept in one: it turns on.
     profile = client.get("/api/v1/auth/me", headers=me.headers).json()
-    assert profile["enabled_sections"] == []
+    assert profile["enabled_sections"] == ["personal"]
 
 
 def test_after_midnight_is_the_next_local_day(client: TestClient, me: SignedInUser) -> None:
@@ -159,13 +160,13 @@ def test_change_and_move_an_item(client: TestClient, me: SignedInUser) -> None:
 def test_the_limit_of_open_items(
     client: TestClient, me: SignedInUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("MAX_PLAN_ITEMS_PER_USER", "1")
+    monkeypatch.setenv("MAX_OPEN_ERRANDS", "1")
     get_settings.cache_clear()
     add(client, me)
 
     response = client.post(ITEMS, json={"title": "Second"}, headers=me.headers)
 
-    assert (response.status_code, code(response)) == (409, "plan_item_limit_reached")
+    assert (response.status_code, code(response)) == (409, "errand_limit_reached")
 
 
 def test_done_and_back(client: TestClient, me: SignedInUser) -> None:
@@ -548,7 +549,7 @@ def test_own_chains(
     other: SignedInUser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    body = {"after_section": "errands", "section": "errands", "title": "Rest"}
+    body = {"after_section": "personal", "section": "personal", "title": "Rest"}
     chain = client.post(f"{PLAN}/chains", json=body, headers=me.headers)
     assert chain.status_code == 201
     address = f"{PLAN}/chains/{chain.json()['id']}"
@@ -639,7 +640,9 @@ def test_dinner_waits_for_shopping(
     # The other person has it at once, without what it is for.
     [theirs] = read(client, other)["untimed"]
     assert (theirs["title"], theirs["mine"], theirs["due_time"]) == ("Buy products", False, "18:00")
-    assert (theirs["parent_id"], theirs["source_ref"], theirs["link"]) == (None, None, None)
+    assert theirs["parent_id"] is None
+    # An errand they were given is in their section too.
+    assert theirs["link"].startswith("/personal/errands/")
     assert theirs["owner"]["display_name"] == "User A"
     assert client.get(f"{ITEMS}/{dinner['id']}", headers=other.headers).status_code == 404
     # The due time moves together with dinner.

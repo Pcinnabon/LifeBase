@@ -674,6 +674,41 @@ describe('the plan of the day', () => {
     expect(rows()).toEqual([])
   })
 
+  it('leads with an errand and does not remind of it below', async () => {
+    const call = '00000000-0000-4000-9000-0000000000c1'
+    openAt(
+      '20:10',
+      [
+        at('Call the garage', {
+          importance: 'high',
+          source_ref: `errand:${call}`,
+        }),
+        at('Pick up a parcel', {
+          importance: 'high',
+          start: '20:00',
+          mine: false,
+          handover: 'given',
+        }),
+      ],
+      onlyWorkouts,
+      fakeReminders([demoReminder('personal.errand')], {
+        'personal.errand': {
+          ref: `errand:${call}`,
+          title: 'Call the garage',
+        },
+      }),
+      fakeWorkouts([]),
+      fakeWeights(),
+    )
+    // One a friend only asks for waits for an answer, and does not lead the day.
+    expect(
+      await screen.findByRole('heading', { name: 'Call the garage' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(screen.getAllByText('Call the garage')).toHaveLength(1)
+    expect(rows()).toEqual([])
+  })
+
   it('opens an item of another section where it is done', async () => {
     openAt(
       '20:10',

@@ -73,7 +73,7 @@ export function demoItem(
   const id = newId('a000')
   return {
     id,
-    source_section: 'errands',
+    source_section: 'personal',
     source_ref: id,
     kind: 'task',
     title,

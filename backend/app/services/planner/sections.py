@@ -1,5 +1,5 @@
 """The links of the sections: workouts and watchlists here, what Storage, Expenses and
-Health want done in section_items.py. Errands use the plain link until they join."""
+Health want done in section_items.py, errands in errands.py."""
 
 import uuid
 from datetime import date
@@ -21,6 +21,7 @@ from app.schemas.workouts import CalendarEntry, CalendarStatus
 from app.services.local_dates import user_today
 from app.services.planner.clock import local, moment
 from app.services.planner.contract import Entry, SectionLink, finish, publish
+from app.services.planner.errands import ERRANDS
 from app.services.planner.section_items import sync_section_items
 from app.services.program_plan import minutes, slot
 from app.services.programs import active_programs, document_of, load_documents
@@ -179,6 +180,8 @@ class WatchlistLink(SectionLink):
         self._mark(session, user, item, TitleStatus.WANT)
 
     def _mark(self, session: Session, user: User, item: PlanItem, status: TitleStatus) -> None:
+        # Of the owner's list, whoever has watched it.
+        user = item.owner
         title = self._title(session, user, item)
         if title is None or is_episodic(title) or title.status is status:
             return
@@ -192,6 +195,7 @@ WATCHLIST = WatchlistLink()
 LINKS: dict[PlanSource, SectionLink] = {
     PlanSource.WORKOUTS: WorkoutsLink(),
     PlanSource.WATCHLIST: WATCHLIST,
+    PlanSource.PERSONAL: ERRANDS,
 }
 PLAIN = SectionLink()
 
@@ -205,6 +209,7 @@ def sync_sections(session: Session, user: User, first: date, last: date) -> None
     their section is on; a title is there because the member put it there."""
     LINKS[PlanSource.WATCHLIST].sync(session, user, first, last)
     sync_section_items(session, user, first, last)
+    ERRANDS.sync(session, user, first, last)
     if Section.WORKOUTS in user.enabled_sections:
         LINKS[PlanSource.WORKOUTS].sync(session, user, first, last)
         return

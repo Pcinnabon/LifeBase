@@ -156,7 +156,11 @@ function nextTask(items: TodayProgram[]) {
 const reminderOf = (
   item: PlanItemResponse,
   reminders: OpenReminderResponse[],
-) => reminders.find(({ kind }) => item.source_ref?.startsWith(`${kind}:`))
+) =>
+  reminders.find(
+    ({ kind, ref }) =>
+      item.source_ref === ref || item.source_ref?.startsWith(`${kind}:`),
+  )
 
 /** Loads again what did not load or could not without a network. */
 function useRetry() {
@@ -247,12 +251,15 @@ function TodayTasks() {
     deciding || planned[0]?.session
       ? undefined
       : pickNow(
-          plan.items.filter((item) =>
-            item.source_section === 'workouts'
-              ? programOf(item)
-              : // Without an hour of its own a reminder stays a reminder, further down.
-                item.start !== null || !reminderOf(item, reminders),
-          ),
+          plan.items.filter((item) => {
+            if (item.source_section === 'workouts') return programOf(item)
+            // An errand counts by itself, once the member has taken it from a friend.
+            if (item.source_section === 'personal') {
+              return item.mine || item.handover === 'taken'
+            }
+            // Without an hour of its own a reminder stays a reminder, further down.
+            return item.start !== null || !reminderOf(item, reminders)
+          }),
           plan.now,
           plan.today,
         )
@@ -268,15 +275,17 @@ function TodayTasks() {
     others = reminders.filter((one) => one !== reminded)
     hero = {
       section: toneOf(pick.item),
-      task: reminded ? (
-        <ReminderHero
-          key={reminderKey(reminded)}
-          reminder={reminded}
-          today={open.today}
-        />
-      ) : (
-        <PlanHero key={pick.item.id} pick={pick} now={plan.now} />
-      ),
+      // An errand can be marked done right here.
+      task:
+        reminded && pick.item.source_section !== 'personal' ? (
+          <ReminderHero
+            key={reminderKey(reminded)}
+            reminder={reminded}
+            today={open.today}
+          />
+        ) : (
+          <PlanHero key={pick.item.id} pick={pick} now={plan.now} />
+        ),
     }
   } else if (workout) {
     hero = {

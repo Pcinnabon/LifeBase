@@ -3,11 +3,14 @@ the people one may hand items to. Personal: an item is reached by its owner and 
 person it was handed to."""
 
 import uuid
+from collections.abc import Callable
 from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
@@ -15,6 +18,7 @@ from app.core.errors import ApiError
 from app.core.security import CurrentUser
 from app.models import PlanItem, PlanSettings
 from app.models.planner import PlanStatus, SuggestionStatus
+from app.routers.personal import ERRAND_STATUS
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.schemas.pagination import Pagination
 from app.schemas.planner import (
@@ -39,10 +43,13 @@ from app.schemas.planner import (
     PlanSuggestionAccept,
     PlanTitleAdd,
 )
+from app.services.errands.errors import ErrandError
+from app.services.local_dates import user_today
 from app.services.planner import day as days
 from app.services.planner import items as plan
 from app.services.planner import people, preferences
 from app.services.planner.clock import local, minutes_of
+from app.services.planner.errands import ERRANDS
 from app.services.planner.sections import WATCHLIST
 from app.services.titles import get_title_for_member
 
@@ -69,7 +76,6 @@ def _item(db: Session, user: CurrentUser, item_id: uuid.UUID) -> PlanItem:
 # What can go wrong with an item, the same in every endpoint.
 PROBLEMS: dict[type[Exception], tuple[int, ErrorCode]] = {
     plan.NotOwnerError: (403, ErrorCode.PLAN_NOT_OWNER),
-    plan.ItemLimitError: (409, ErrorCode.PLAN_ITEM_LIMIT_REACHED),
     plan.FieldNotEditableError: (409, ErrorCode.PLAN_FIELD_NOT_EDITABLE),
     plan.DayFixedError: (409, ErrorCode.PLAN_DAY_FIXED),
     plan.DoneInSectionError: (409, ErrorCode.PLAN_DONE_IN_SECTION),
@@ -92,6 +98,8 @@ class _Telling:
         for kind, (status, code) in PROBLEMS.items():
             if isinstance(problem, kind):
                 raise ApiError(status, code) from None
+        if isinstance(problem, ErrandError):
+            raise ApiError(ERRAND_STATUS.get(problem.code, 409), problem.code) from None
 
 
 telling = _Telling()
@@ -101,6 +109,19 @@ def _shown(db: Session, user: CurrentUser, item: PlanItem) -> PlanItemResponse:
     db.commit()
     db.refresh(item)
     return PlanItemResponse.of(item, user)
+
+
+def _read[T](db: Session, read: Callable[[], T]) -> T:
+    """Reading brings the sections' items in. When two pages ask at once, both may add the
+    same new one: the second asks again and finds it there."""
+    try:
+        answer = read()
+        db.commit()
+    except (IntegrityError, StaleDataError):
+        db.rollback()
+        answer = read()
+        db.commit()
+    return answer
 
 
 # ---- Days ----
@@ -113,9 +134,7 @@ def get_day(
     day: Annotated[date | None, Query(description="Today if not given.")] = None,
 ) -> PlanDayResponse:
     """The plan of a day. Items of the other sections are brought up to date first."""
-    answer = PlanDayResponse.of(days.read_day(db, user, day), user)
-    db.commit()
-    return answer
+    return _read(db, lambda: PlanDayResponse.of(days.read_day(db, user, day), user))
 
 
 @router.get("/calendar", response_model=PlanCalendar, operation_id="get_plan_calendar")
@@ -126,18 +145,20 @@ def get_calendar(
     last: Annotated[date, Query(alias="to", description="At most 42 days in all.")],
 ) -> PlanCalendar:
     """The items of every day of a period, days without any included."""
-    with telling:
+
+    def read() -> PlanCalendar:
         today, hours, found = days.read_calendar(db, user, first, last)
-    answer = PlanCalendar(
-        today=today,
-        hours=PlanHours.of(hours),
-        days=[
-            PlanCalendarDay(day=day, items=[PlanItemResponse.of(one, user) for one in items])
-            for day, items in found.items()
-        ],
-    )
-    db.commit()
-    return answer
+        return PlanCalendar(
+            today=today,
+            hours=PlanHours.of(hours),
+            days=[
+                PlanCalendarDay(day=day, items=[PlanItemResponse.of(one, user) for one in items])
+                for day, items in found.items()
+            ],
+        )
+
+    with telling:
+        return _read(db, read)
 
 
 @router.post(
@@ -178,13 +199,19 @@ def arrange_day(day: date, body: PlanArrangement, user: CurrentUser, db: Db) -> 
 @router.get("/items", response_model=PlanItemPage, operation_id="list_someday_plan_items")
 def list_someday(user: CurrentUser, page: Pagination, db: Db) -> PlanItemPage:
     """Items without a day: important first, then those due sooner, then the oldest."""
-    rows, total = plan.list_someday(db, user, limit=page.limit, offset=page.offset)
-    return PlanItemPage(
-        items=[PlanItemResponse.of(row, user) for row in rows],
-        total=total,
-        limit=page.limit,
-        offset=page.offset,
-    )
+
+    def read() -> PlanItemPage:
+        today = user_today(user)
+        ERRANDS.sync(db, user, today, today)
+        rows, total = plan.list_someday(db, user, limit=page.limit, offset=page.offset)
+        return PlanItemPage(
+            items=[PlanItemResponse.of(row, user) for row in rows],
+            total=total,
+            limit=page.limit,
+            offset=page.offset,
+        )
+
+    return _read(db, read)
 
 
 @router.post(
@@ -194,14 +221,13 @@ def list_someday(user: CurrentUser, page: Pagination, db: Db) -> PlanItemPage:
     operation_id="create_plan_item",
     responses={
         **_errors(404, ErrorCode.PLAN_ITEM_NOT_FOUND, ErrorCode.PERSON_NOT_FOUND),
-        **_errors(409, ErrorCode.PLAN_ITEM_LIMIT_REACHED, ErrorCode.PLAN_STEP_OF_STEP),
+        **_errors(409, ErrorCode.ERRAND_LIMIT_REACHED, ErrorCode.PLAN_STEP_OF_STEP),
         **NOT_OWNER,
     },
 )
-def create_item(
-    body: PlanItemCreate, user: CurrentUser, db: Db, settings: Config
-) -> PlanItemResponse:
-    """Write down an errand, or a step of an item."""
+def create_item(body: PlanItemCreate, user: CurrentUser, db: Db) -> PlanItemResponse:
+    """Write down an errand, or a step of an item. It is kept in the section Errands, which
+    turns on by itself."""
     values = body.model_dump(exclude={"day", "start", "parent_id", "assignee_id"})
     with telling:
         item = plan.add_item(
@@ -212,7 +238,6 @@ def create_item(
             start=None if body.start is None else minutes_of(body.start),
             parent=None if body.parent_id is None else _item(db, user, body.parent_id),
             assignee_id=body.assignee_id,
-            max_items=settings.max_plan_items_per_user,
         )
     return _shown(db, user, item)
 

@@ -28,6 +28,7 @@ from app.services.errands import errands as _errands  # noqa: F401
 from app.services.feedback import remove_photos_of
 from app.services.friends import forget, leave
 from app.services.household import leave_household
+from app.services.planner import people as _people  # noqa: F401
 from app.services.watchlists import hand_over_watchlists
 
 

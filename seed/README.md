@@ -44,7 +44,8 @@ Errands too; a second local account becomes a friend, with an errand each way:
 .\.venv\Scripts\python.exe scripts\load_demo_errands.py you@example.test friend@example.test
 ```
 
-A plan of the day goes there too:
+A plan of the day goes there too. It is made of errands, so take a fresh account for it, or load
+it after the errands above:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\load_demo_planner.py you@example.test

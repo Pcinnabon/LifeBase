@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.models import User
 from app.models.common import utc_now
 from app.models.planner import (
+    PlanAuthor,
     PlanChain,
     PlanItem,
     PlanKind,
@@ -21,6 +22,7 @@ from app.models.planner import (
 )
 from app.services.planner.clock import local
 from app.services.planner.contract import Entry, find, publish
+from app.services.planner.errands import ERRANDS, ref_of
 
 TEXTS = Path(__file__).resolve().parents[2] / "planner_texts"
 
@@ -99,7 +101,14 @@ def get_chain(session: Session, user: User, chain_id: uuid.UUID) -> PlanChain | 
 
 
 def _ref(chain: PlanChain, item: PlanItem) -> str:
+    if chain.section is PlanSource.PERSONAL:
+        return ref_of(_errand_id(chain, item))
     return f"chain:{chain.id}:{item.id}"
+
+
+def _errand_id(chain: PlanChain, item: PlanItem) -> uuid.UUID:
+    """The same errand every time, so marking the first item twice adds nothing."""
+    return uuid.uuid5(chain.id, str(item.id))
 
 
 def _chains_after(session: Session, user: User, item: PlanItem) -> list[PlanChain]:
@@ -117,12 +126,29 @@ def _chains_after(session: Session, user: User, item: PlanItem) -> list[PlanChai
 def start_chains(session: Session, user: User, item: PlanItem) -> list[PlanItem]:
     """What comes after a finished item. An item that itself came from a chain starts none,
     so two chains cannot feed each other."""
-    if item.source_ref.startswith("chain:"):
+    if item.created_by is PlanAuthor.CHAIN:
         return []
     today, now = local(user, utc_now())
     result = []
     for chain in _chains_after(session, user, item):
         if not chain.enabled:
+            continue
+        if chain.section is PlanSource.PERSONAL:
+            result.append(
+                find(session, user, chain.section, _ref(chain, item))
+                or ERRANDS.add(
+                    session,
+                    user,
+                    {
+                        "title": chain.title,
+                        "note": item.title,
+                        "duration_min": chain.duration_min,
+                    },
+                    day=today,
+                    author=PlanAuthor.CHAIN,
+                    errand_id=_errand_id(chain, item),
+                )
+            )
             continue
         result.append(
             publish(
@@ -135,6 +161,7 @@ def start_chains(session: Session, user: User, item: PlanItem) -> list[PlanItem]
                     note=item.title,
                     day=today,
                     duration_min=chain.duration_min,
+                    created_by=PlanAuthor.CHAIN,
                 ),
             )
         )
@@ -146,5 +173,7 @@ def undo_chains(session: Session, user: User, item: PlanItem) -> None:
     for chain in _chains_after(session, user, item):
         started = find(session, user, chain.section, _ref(chain, item))
         if started is not None and started.status is PlanStatus.PLANNED:
+            if chain.section is PlanSource.PERSONAL:
+                ERRANDS.on_remove(session, user, started)
             session.delete(started)
     session.flush()

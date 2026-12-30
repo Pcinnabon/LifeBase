@@ -87,7 +87,7 @@ export function ItemForm({
           <Field
             label={t('form.note')}
             value={values.note}
-            maxLength={1000}
+            maxLength={2000}
             onChange={({ target }) => set({ note: target.value })}
           />
           <Group title={t('form.kind')}>
