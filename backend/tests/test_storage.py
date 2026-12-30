@@ -52,7 +52,7 @@ def today(monkeypatch: pytest.MonkeyPatch) -> dict[str, date]:
         return now["day"]
 
     storage = ("routers.storage", "services.storage.stock", "services.storage.reminders")
-    for module in (*storage, "services.reminders.service"):
+    for module in (*storage, "routers.reminders", "services.reminders.service"):
         monkeypatch.setattr(f"app.{module}.user_today", fake)
     return now
 
