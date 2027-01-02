@@ -11,12 +11,12 @@ import { DialogClose, DialogFooter, DialogTitle } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
 import { packOf } from './amounts'
-import { EnoughFields } from './EnoughFields'
+import { RangeFields } from './RangeFields'
 import { useEnoughInput } from './useEnoughInput'
 import { useRefreshStorage } from './useRefreshStorage'
 
-/** How much of an item is enough and with how much left to buy it. Both are the member's
- * own numbers; the minimum only starts with a hint. */
+/** With how much left an item is bought and up to how much. Both are the member's own
+ * numbers; the minimum only starts with a hint. */
 export function BuySheet({
   item,
   unit,
@@ -74,7 +74,7 @@ export function BuySheet({
             {errorMessage(t, update.error)}
           </p>
         ) : null}
-        <EnoughFields
+        <RangeFields
           input={input}
           unit={unit}
           pack={pack}

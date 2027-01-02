@@ -90,6 +90,7 @@ from app.schemas.storage import (
     StockMovementUpdate,
     StockOnOrder,
     StockPackages,
+    StockRecount,
     StockScanned,
     StockScans,
     StorageCategoryCreate,
@@ -132,6 +133,7 @@ from app.services.storage import (
     receipts,
     shopping,
     stock,
+    units,
 )
 from app.services.storage.assistant_recipes import MAX_AMOUNT
 from app.services.storage.orders import OrderState
@@ -166,7 +168,7 @@ TAKEN: Responses = {
         "model": ErrorResponse,
         "description": "The name is taken (code: storage_name_exists), there are as many as "
         "allowed (code: storage_limit_reached), or an item with a history changes its unit "
-        "(code: storage_unit_in_use)",
+        "without a recount (code: storage_unit_in_use)",
     }
 }
 WRONG_AMOUNT: Responses = {
@@ -182,12 +184,6 @@ WRONG_ITEM: Responses = {
         "description": "An amount for an item with a level, or the other way round (code: "
         "storage_amount_invalid), or a minimum that is not below enough (code: "
         "storage_minimum_invalid)",
-    }
-}
-WRONG_MINIMUM: Responses = {
-    422: {
-        "model": ErrorResponse,
-        "description": "A minimum that is not below enough (code: storage_minimum_invalid)",
     }
 }
 
@@ -330,6 +326,7 @@ def _details(db: Session, user: User, household: Household, item: StockItem) -> 
             StockBarcode(id=alias.id, code=barcodes.printed(alias.key), pack=alias.pack)
             for alias in barcodes.codes_of(db, item)
         ],
+        recipes=units.recipes_of(db, item),
     )
 
 
@@ -457,13 +454,15 @@ def get_my_item(item_id: uuid.UUID, user: CurrentUser, household: Mine, db: Db) 
     "/items/{item_id}",
     response_model=StockItemDetails,
     operation_id="update_stock_item",
-    responses={**NOT_FOUND, **TAKEN, **WRONG_MINIMUM},
+    responses={**NOT_FOUND, **TAKEN, **WRONG_ITEM},
 )
 def update_my_item(
     item_id: uuid.UUID, body: StockItemUpdate, user: CurrentUser, household: Mine, db: Db
 ) -> StockItemDetails:
+    """Change what is said about an item. Counted in another unit it starts anew: amounts in
+    two units are never added up."""
     item = _item(db, household, item_id)
-    values = body.model_dump(exclude_unset=True)
+    values = body.model_dump(exclude_unset=True, exclude={"recount"})
     _check_category(
         db,
         household,
@@ -476,10 +475,7 @@ def update_my_item(
             raise ApiError(409, ErrorCode.STORAGE_NAME_EXISTS)
         item.name = name
     if "unit" in values and values["unit"] is not item.unit:
-        moved = select(StockMovement.id).where(StockMovement.item_id == item.id).limit(1)
-        if db.scalar(moved) is not None:
-            raise ApiError(409, ErrorCode.STORAGE_UNIT_IN_USE)
-        item.minimum = item.enough = item.pack = None
+        _recount(db, user, item, values["unit"], values.get("pack"), body.recount)
     for field, value in values.items():
         # A switch cannot be emptied.
         if value is not None or field not in ("by_order", "ask"):
@@ -487,6 +483,26 @@ def update_my_item(
     _check_minimum(item)
     db.commit()
     return _details(db, user, household, item)
+
+
+def _recount(
+    db: Session,
+    user: User,
+    item: StockItem,
+    unit: StockUnit | None,
+    pack: int | None,
+    now: StockRecount | None,
+) -> None:
+    if now is None and units.has_history(db, item):
+        raise ApiError(409, ErrorCode.STORAGE_UNIT_IN_USE)
+    if now is not None and (
+        (now.amount is None) != (unit is None) or (now.level is None) != (unit is not None)
+    ):
+        raise ApiError(422, ErrorCode.STORAGE_AMOUNT_INVALID)
+    units.change_unit(db, item, unit, pack)
+    if now is not None:
+        # Somebody looked. It is no purchase, so the habit of buying starts anew too.
+        stock.say(db, user, item, amount=now.amount, level=now.level)
 
 
 @router.delete(

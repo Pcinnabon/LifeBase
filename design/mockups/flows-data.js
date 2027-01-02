@@ -969,6 +969,7 @@ flow(
   "storage-edit",
   "Изменить товар",
   "STO.item STO.item.edit STO.item.saved",
+  "STO.item.edit|Считать по-другому|STO.item.recount",
   "STO.item.edit|Удалить|STO.item.delete",
   "STO.item.edit|Выйти без сохранения|STO.item.leave",
   "STO.item|Связать штрихкод|STO.scan.link",

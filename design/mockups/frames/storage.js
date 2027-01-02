@@ -36,6 +36,13 @@ const segments = (options, on = -1, ...targets) =>
 const hint = (text) => h("text.hint", t(text));
 const bad = (text) => h("text.error", t(text));
 const pair = (first, second) => h("storage.pair", first, second);
+/** When to buy and up to how much, with one sentence under both. */
+const range = (least, most, about, error = "", unit = "шт|pcs") => {
+  const name = (one) => one.split("|").map((word, i) => word + ", " + unit.split("|")[i]).join("|");
+  const fields = h("storage.range", field(name("Минимум|Minimum"), least), field(name("Максимум|Maximum"), most));
+  return (error ? fields.replace("<input", '<input aria-invalid="true"') : fields) + (error ? bad(error) : hint(about));
+};
+const RUN_OUT = "Когда закончится, товар попадёт в «Купить».|With nothing left, it goes to the shopping list.";
 const item = (name, detail, value, state = {}) =>
   h("storage.item", t(name), t(detail), t(value), state);
 // Only the member knows whether there is some: nothing is written off by a guess.
@@ -345,7 +352,7 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       field("Сколько, мл|How much, ml", "450"),
       go("Записать|Record", "STO.item.saved"),
       alt("Закончилось|Run out", "STO.item.gone"),
-      task("Достаточно дома: 12 шт|Enough at home: 12 pcs", "По 450 мл. В «Купить», когда останется 4 шт.|Of 450 ml each. On the shopping list when 4 pcs is left.", "STO.minimum", "Cart"),
+      task("Когда покупать|When to buy", "Когда останется 4 шт, докупить до 12 шт по 450 мл.|With 4 pcs left, buy up to 12 of 450 ml.", "STO.minimum", "Cart"),
       list(),
       heading("История|History"),
       entry("+3,6 л|+3.6 l", "По штрихкоду · сегодня · Лена|By a bar code · today · Lena"),
@@ -439,14 +446,14 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       go("Повторить|Try again", "STO.item"),
     ),
   );
-  p("edit", stoTitle, () =>
+  const edit = (how, ...amount) =>
     sheet(
       "STO.stock",
       "Изменить|Edit",
       field("Название|Name", "Молоко|Milk"),
-      foodCategory(0),
-      field("Обычная упаковка, мл|Usual package, ml", "1000"),
-      hint("До неё округляется список покупок.|The shopping list rounds up to it."),
+      pickTitle("Как считать|How to count"),
+      segments(HOW, how, "STO.item.recount", "STO.item.edit", "STO.item.edit", "STO.item.recount"),
+      ...amount,
       field("Сколько дней хранится|Keeps for, days", "6"),
       hint("Пусто, если не портится. В заморозке не считается.|Empty if it does not spoil. Not counted for frozen food."),
       h(
@@ -459,6 +466,21 @@ groupOf(27, "STO.item", "STO.stock", (p) => {
       go("Сохранить|Save", "STO.item.saved"),
       ghost("Отмена|Cancel", "STO.item"),
       del("Удалить|Delete", "STO.item.delete"),
+    );
+  const packSize = (unit, value) => [
+    field(unit, value),
+    hint("До неё округляется список покупок.|The shopping list rounds up to it."),
+  ];
+  p("edit", stoTitle, () => edit(2, foodCategory(0), ...packSize("Обычная упаковка, мл|Usual package, ml", "1000")));
+  // Amounts in two units are never added up: the journal starts anew.
+  p("recount", stoTitle, () =>
+    edit(
+      0,
+      hint("Старые записи по-новому не посчитать, поэтому история товара начнётся заново. Название, фото и место в рецептах останутся. В рецептах укажите количество снова: Омлет.|The old records cannot be counted in the new way, so the history of the product starts anew. Its name, photo and place in recipes stay. Say again how much these recipes need: Omelette."),
+      field("Сколько сейчас дома, шт|How much there is now, pcs", "2"),
+      foodCategory(0),
+      ...packSize("Обычная упаковка, шт|Usual package, pcs", ""),
+      range("1", "3", "Когда останется 1 шт, докупить до 3 шт.|With 1 pc left, buy up to 3 pcs."),
     ),
   );
   p("delete", stoTitle, () =>
@@ -488,9 +510,7 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
       ...(how === 3
         ? []
         : [
-            field("Достаточно дома, шт|Enough at home, pcs", enough),
-            hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
-            ...(enough ? [field("Минимум, шт|Minimum, pcs", "2"), hint("Подставил треть, число можно изменить. Когда останется столько, товар попадёт в «Купить».|I put a third here, change it as you like. With so much left the product goes to the shopping list.")] : []),
+            range(enough ? "2" : "", enough, enough ? "Когда останется 2 шт, докупить до 6 шт.|With 2 pcs left, buy up to 6 pcs." : RUN_OUT),
           ]),
       field("Сколько дней хранится|Keeps for, days", how === 1 ? "3" : ""),
       hint("Пусто, если не портится. В заморозке не считается.|Empty if it does not spoil. Not counted for frozen food."),
@@ -541,23 +561,20 @@ groupOf(27, "STO.new", "STO.overview", (p) => {
 
 // Both numbers are the member's own; a third only stands there to start with.
 groupOf(27, "STO.minimum", "STO.item", (p) => {
-  const form = (minimum, about, error = "", name = "Молоко|Milk", enough = "12", each = "По 500 мл, всего 6 л|Of 500 ml each, 6 l in all") =>
+  const form = (least, most, about, error = "", name = "Молоко|Milk") =>
     sheet(
       "STO.stock",
       name.split("|").map((one, i) => ["Когда покупать: ", "When to buy: "][i] + one).join("|"),
-      field("Достаточно дома, шт|Enough at home, pcs", enough),
-      hint(each),
-      field("Минимум, шт|Minimum, pcs", minimum, error),
-      error ? "" : hint(about),
+      range(least, most, about, error),
       error ? inert("Сохранить|Save") : go("Сохранить|Save", "STO.item"),
       alt("Не предлагать|Do not suggest it", "STO.item"),
       ghost("Отмена|Cancel", "STO.item"),
     );
-  p("", stoTitle, () => form("4", "Подставил треть, число можно изменить. Когда останется столько, товар попадёт в «Купить».|I put a third here, change it as you like. With so much left the product goes to the shopping list."));
-  p("own", stoTitle, () => form("6", "Когда останется столько, товар попадёт в «Купить». Пусто: когда закончится.|With so much left the product goes to the shopping list. Empty: when nothing is left."));
-  p("over", stoTitle, () => form("14", "", "Минимум должен быть меньше, чем достаточно.|The minimum has to be less than enough."));
+  p("", stoTitle, () => form("4", "12", "Когда останется 4 шт, докупить до 12 шт по 500 мл.|With 4 pcs left, buy up to 12 of 500 ml."));
+  p("own", stoTitle, () => form("6", "", "Когда останется 6 шт по 500 мл, товар попадёт в «Купить».|With 6 of 500 ml left, it goes to the shopping list."));
+  p("over", stoTitle, () => form("14", "12", "", "Минимум должен быть меньше максимума.|The minimum has to be less than the maximum."));
   p("order", stoTitle, () =>
-    form("1", "Когда останется столько, товар попадёт в «Заказы». Пусто: когда закончится.|With so much left, the product goes to Orders. Empty: when nothing is left.", "", "Ополаскиватель для рта|Mouthwash", "3", "По 500 мл, всего 1,5 л|Of 500 ml each, 1.5 l in all"),
+    form("1", "3", "Когда останется 1 шт, заказать до 3 шт по 500 мл.|With 1 pc left, order up to 3 of 500 ml.", "", "Ополаскиватель для рта|Mouthwash"),
   );
 });
 
@@ -663,8 +680,7 @@ groupOf(27, "STO.buy", "", (p) => {
       pair(field("Сколько штук|How many", "6"), field("Вес одной, г|Weight of one, g", "85")),
       hint("Всего 510 г|510 g in all"),
       foodCategory(),
-      field("Достаточно дома, шт|Enough at home, pcs", ""),
-      hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
+      range("", "", RUN_OUT),
       go("Сохранить|Save", "STO.buy"),
       ghost("Закрыть|Close", "STO.buy"),
     ),
@@ -678,8 +694,7 @@ groupOf(27, "STO.buy", "", (p) => {
       segments(HOW, 0, "STO.buy.blank", "STO.buy.blank", "STO.buy.blank", "STO.buy.blank"),
       pair(field("Сколько штук|How many", "1"), field("Вес одной, г|Weight of one, g", "")),
       foodCategory(),
-      field("Достаточно дома, шт|Enough at home, pcs", ""),
-      hint("Подскажу купить заранее, до того как всё закончится.|I’ll tell you to buy it before it runs out."),
+      range("", "", RUN_OUT),
       inert("Сохранить|Save"),
       ghost("Отмена|Cancel", "STO.buy"),
     ),

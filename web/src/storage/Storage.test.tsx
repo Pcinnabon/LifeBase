@@ -218,25 +218,26 @@ describe('at home', () => {
     })
     data.items.push(milk)
     await events.click(await findButton(/^Oat milk/))
-    await events.click(await findButton(/^Enough at home/))
+    await events.click(await findButton(/^When to buy/))
     const sheet = within(
       await screen.findByRole('dialog', { name: 'When to buy: Oat milk' }),
     )
     expect(sheet.getByLabelText('Minimum, pcs')).toHaveValue('')
     // Cartons, the way they stand on the shelf.
-    await events.type(sheet.getByLabelText('Enough at home, pcs'), '12')
-    expect(sheet.getByText('Of 500 ml each, 6 l in all')).toBeInTheDocument()
+    await events.type(sheet.getByLabelText('Maximum, pcs'), '12')
     await waitFor(() =>
       expect(sheet.getByLabelText('Minimum, pcs')).toHaveValue('4'),
     )
-    expect(sheet.getByText(/^I put a third here/)).toBeInTheDocument()
+    expect(
+      sheet.getByText('With 4 pcs left, buy up to 12 of 500 ml.'),
+    ).toBeInTheDocument()
     await events.click(sheet.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(milk.enough).toBe(6000))
     // From now on it is a number of the member's.
     expect(milk.minimum).toBe(2000)
     expect(
       await findButton(
-        /Of 500 ml each. On the shopping list when 4 pcs is left/,
+        /^When to buy.*With 4 pcs left, buy up to 12 of 500 ml\./,
       ),
     ).toBeInTheDocument()
     const card = within(screen.getByRole('dialog', { name: 'Oat milk' }))
@@ -256,7 +257,7 @@ describe('at home', () => {
     const { events } = open('/storage/stock', data)
     await events.click(await findButton(/^Honey/))
     expect(
-      await findButton(/On the shopping list when nothing is left/),
+      await findButton(/With nothing left, it goes to the shopping list/),
     ).toBeInTheDocument()
     await events.click(button('Run out'))
     expect(
@@ -302,7 +303,7 @@ describe('at home', () => {
     const { events, data } = open('/storage/stock')
     const chicken = data.items.find(({ name }) => name === 'Chicken')!
     const openSheet = async () => {
-      await events.click(await findButton(/^Enough at home/))
+      await events.click(await findButton(/^When to buy/))
       return within(
         await screen.findByRole('dialog', { name: 'When to buy: Chicken' }),
       )
@@ -311,10 +312,10 @@ describe('at home', () => {
     let sheet = await openSheet()
     await events.type(sheet.getByLabelText('Minimum, g'), '1.2 kg')
     // More than enough makes no sense.
-    const enough = sheet.getByLabelText('Enough at home, g')
+    const enough = sheet.getByLabelText('Maximum, g')
     await events.type(enough, '1000')
     expect(
-      sheet.getByText('The minimum has to be less than enough.'),
+      sheet.getByText('The minimum has to be less than the maximum.'),
     ).toBeInTheDocument()
     expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled()
     await events.clear(enough)
@@ -330,7 +331,7 @@ describe('at home', () => {
     await events.click(sheet.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(chicken.minimum).toBeNull())
     expect(
-      await findButton(/On the shopping list when nothing is left/),
+      await findButton(/With nothing left, buy up to 2 kg\./),
     ).toBeInTheDocument()
     sheet = await openSheet()
     await events.click(sheet.getByRole('button', { name: 'Do not suggest it' }))
@@ -340,6 +341,67 @@ describe('at home', () => {
     expect(
       await screen.findByText("It doesn't go to the shopping list by itself."),
     ).toBeInTheDocument()
+  })
+
+  it('counts a product in another way from now on', async () => {
+    const { events, data } = open('/storage/stock')
+    const chicken = data.items.find(({ name }) => name === 'Chicken')!
+    Object.assign(chicken, { pack: 500, minimum: 300, names: ['Chicken'] })
+    await events.click(await findButton(/^Chicken/))
+    await events.type(await screen.findByLabelText('How much, g'), '100')
+    await events.click(button('Record'))
+    await waitFor(() => expect(chicken.history).toHaveLength(1))
+    await events.keyboard('{Escape}')
+    const edit = async () => {
+      await events.click(await findButton(/^Chicken/))
+      await events.click(await findButton('Edit'))
+      return within(await screen.findByRole('dialog', { name: 'Edit' }))
+    }
+    let form = await edit()
+    expect(form.queryByLabelText(/^How much there is now/)).toBeNull()
+    await events.click(form.getByRole('button', { name: 'Volume' }))
+    expect(form.getByText(/history of the product starts anew/)).toBeVisible()
+    expect(form.getByText(/these recipes need: Chicken/)).toBeVisible()
+    expect(form.getByText(/I will ask about this product again/)).toBeVisible()
+    // The old size is no size in millilitres, and back it is one.
+    expect(form.getByLabelText('Usual package, ml')).toHaveValue('')
+    await events.click(form.getByRole('button', { name: 'Weight' }))
+    expect(form.getByLabelText('Usual package, g')).toHaveValue('500')
+    expect(form.queryByText(/starts anew/)).not.toBeInTheDocument()
+
+    await events.click(form.getByRole('button', { name: 'Pieces' }))
+    // Nothing is saved until it is said how much there is.
+    await events.click(form.getByRole('button', { name: 'Save' }))
+    expect(chicken.unit).toBe('g')
+    await events.type(form.getByLabelText('How much there is now, pcs'), '2')
+    await events.type(form.getByLabelText('Minimum, pcs'), '1')
+    await events.type(form.getByLabelText('Maximum, pcs'), '3')
+    expect(
+      form.getByText('With 1 pc left, buy up to 3 pcs.'),
+    ).toBeInTheDocument()
+    await events.click(form.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(chicken).toMatchObject({
+        unit: 'pcs',
+        amount: 2,
+        pack: null,
+        minimum: 1,
+        enough: 3,
+      }),
+    )
+    expect(chicken.history).toHaveLength(1)
+    expect(await findButton(/^Chicken\s*2 pcs/)).toBeInTheDocument()
+
+    form = await edit()
+    // The recipes have no amount of it any more.
+    await events.click(form.getByRole('button', { name: 'By eye' }))
+    expect(form.queryByText(/these recipes need/)).not.toBeInTheDocument()
+    expect(form.queryByLabelText(/^Minimum/)).not.toBeInTheDocument()
+    await events.click(form.getByRole('button', { name: 'Low' }))
+    await events.click(form.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(chicken).toMatchObject({ unit: null, amount: null, level: 'low' }),
+    )
   })
 
   it('is not offered to the list again when it is there', async () => {
@@ -391,9 +453,9 @@ describe('at home', () => {
     expect(form.getByRole('button', { name: 'Save' })).toBeDisabled()
     await events.type(size, '450')
     expect(form.getByText('3.6 l in all')).toBeInTheDocument()
-    // Nothing to be less than yet; then a third, in packages like enough.
-    expect(form.queryByLabelText(/^Minimum/)).not.toBeInTheDocument()
-    await events.type(form.getByLabelText('Enough at home, pcs'), '6')
+    // The minimum starts with a third, in packages like the maximum.
+    expect(form.getByLabelText('Minimum, pcs')).toHaveValue('')
+    await events.type(form.getByLabelText('Maximum, pcs'), '6')
     await waitFor(() =>
       expect(form.getByLabelText('Minimum, pcs')).toHaveValue('2'),
     )
