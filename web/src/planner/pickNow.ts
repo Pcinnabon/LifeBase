@@ -49,20 +49,27 @@ function first(
  * 2. what starts within a quarter of an hour;
  * 3. what is important and has no hour, or whose hour has passed without a mark;
  * 4. what is for today without an hour, once its part of the day has come: what is due
- *    first, then a workout, then the rest as it was added;
+ *    first, then the workout that is higher on the member's list, then the rest as it was
+ *    added;
  * 5. what comes next by the clock;
  * 6. what can wait.
  *
- * What waits for its steps gives way to them. `now` is minutes from the local midnight.
+ * What waits for its steps gives way to them. `now` is minutes from the local midnight,
+ * `place` is where a workout stands on the member's list: it decides between workouts
+ * without an hour.
  */
 export function pickNow(
   items: PlanItemResponse[],
   now: number,
   today: string,
+  place: (item: PlanItemResponse) => number = () => 0,
 ): Pick | undefined {
   const open = items.filter(({ status }) => status === 'planned')
   const timed = open.filter(({ start }) => start !== null)
   const weight = ({ importance }: PlanItemResponse) => WEIGHT[importance]
+  /** Workouts go before the rest, in the member's order. */
+  const turn = (item: PlanItemResponse) =>
+    item.source_section === 'workouts' ? place(item) : Infinity
 
   const soon = first(
     timed.filter((item) => {
@@ -86,7 +93,12 @@ export function pickNow(
     [...ready, ...timed.filter((item) => endOf(item) <= now)].filter(
       ({ importance }) => importance === 'high',
     ),
-    (item) => [due(item), item.start === null ? 1 : 0, startOf(item)],
+    (item) => [
+      due(item),
+      item.start === null ? 1 : 0,
+      startOf(item),
+      turn(item),
+    ],
   )
   if (important) return { item: important, moment: 'important' }
 
@@ -96,7 +108,7 @@ export function pickNow(
         (item.importance === 'normal' && OPENS[item.window] <= now) ||
         due(item) === 0,
     ),
-    (item) => [due(item), item.source_section === 'workouts' ? 0 : 1],
+    (item) => [due(item), turn(item)],
   )
   if (come) return { item: come, moment: 'today' }
 
@@ -106,6 +118,10 @@ export function pickNow(
   )
   if (next) return { item: next, moment: 'next' }
 
-  const rest = first(loose, (item) => [weight(item), OPENS[item.window]])
+  const rest = first(loose, (item) => [
+    weight(item),
+    OPENS[item.window],
+    turn(item),
+  ])
   return rest && { item: rest, moment: 'today' }
 }

@@ -172,8 +172,8 @@ if (order) {
   cards =
     "<p>" +
     r(
-      "Перетащите строки или используйте стрелки. Из занятий на сегодня первым появится то, что выше в списке.",
-      "Drag rows or use the arrows. Of today’s sessions, the highest one on this list appears first.",
+      "Перетащите строки или используйте стрелки. Тренировка, которая выше в списке, каждый день идёт на «Сегодня» первой.",
+      "Drag rows or use the arrows. Every day the workout that is higher on this list goes first on Today.",
     ) +
     "</p>";
   if (s === 19)
@@ -702,7 +702,7 @@ const bar = DS.bar(
   order
     ? {
         tone,
-        title: r("Очередность", "Session order"),
+        title: r("Порядок тренировок", "Order of workouts"),
         back: "PROG.list",
         close: "H1",
         words,
