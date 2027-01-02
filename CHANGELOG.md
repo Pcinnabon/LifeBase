@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.21.0](https://github.com/Pcinnabon/LifeBase/compare/v0.20.1...v0.21.0) (2027-01-02)
+
+
+### Features
+
+* Keep everything of the plan in one place, work and movies too ([#425](https://github.com/Pcinnabon/LifeBase/issues/425)) ([e8debb8](https://github.com/Pcinnabon/LifeBase/commit/e8debb8f194846d564d9d1e780c1cc7f20da0285))
+* Set a minimum and a maximum of a product and count it in another unit ([#423](https://github.com/Pcinnabon/LifeBase/issues/423)) ([a09b13a](https://github.com/Pcinnabon/LifeBase/commit/a09b13a05d1ead564d3bab820f4f9df22fff847d))
+* **web:** Choose a time of day in a window of our own ([#421](https://github.com/Pcinnabon/LifeBase/issues/421)) ([98a9982](https://github.com/Pcinnabon/LifeBase/commit/98a998265ea9b9ac6943ec9fb6ab5d59700f9650))
+
+
+### Bug Fixes
+
+* **web:** Let the member's order of workouts decide on Today ([#417](https://github.com/Pcinnabon/LifeBase/issues/417)) ([f27de9f](https://github.com/Pcinnabon/LifeBase/commit/f27de9ff0711577f508dadb6c6b6af5b7d4bee18))
+
 ## [0.20.1](https://github.com/Pcinnabon/LifeBase/compare/v0.20.0...v0.20.1) (2027-01-02)
 
 
