@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useSuggestStockMinimum, type StockUnit } from '@/api/generated'
 import { useAmountInput } from './useAmountInput'
 
-/** How much is enough and with how much left to buy more, in packages when their size is
+/** With how much left to buy more and up to how much, in packages when their size is
  * known. The minimum starts with a third of enough; the member's own number stays. */
 export function useEnoughInput(
   unit: StockUnit,
@@ -43,7 +43,6 @@ export function useEnoughInput(
       },
     },
     typedUnit,
-    isSuggested: suggested !== null,
     isOver,
     /** What to save. */
     total,

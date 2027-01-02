@@ -266,6 +266,13 @@
     2,
   );
   add(
+    "storage.range",
+    "От минимума до максимума",
+    (least = DS.field("least", "Минимум, шт", 6), most = DS.field("most", "Максимум, шт", 6)) =>
+      '<div class="st-range">' + least + art.ArrowRight + most + "</div>",
+    2,
+  );
+  add(
     "storage.portions",
     "Сколько порций",
     (label = "Порций", value = 2, words = ["Меньше порций", "Больше порций"]) =>

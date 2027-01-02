@@ -34,7 +34,13 @@ import { openedFrom } from '@/layout/goBack'
 import { useOnline } from '@/pwa/online'
 import { pastDayText } from '@/workouts/format'
 import { SCAN } from './addresses'
-import { amountText, leftText, packagesText, packOf } from './amounts'
+import {
+  amountText,
+  leftText,
+  packagesText,
+  packOf,
+  rangeText,
+} from './amounts'
 import { BuySheet } from './BuySheet'
 import { useCategories } from './categories'
 import { goneText } from './gone'
@@ -262,7 +268,7 @@ function Card({
           onChange={(data) => change.mutate({ itemId: item.id, data })}
         />
       )}
-      {unit ? <Enough item={item} unit={unit} onOpen={onBuy} /> : null}
+      {unit ? <Range item={item} unit={unit} onOpen={onBuy} /> : null}
       {line || (item.by_order && item.order) ? null : (
         <DialogFooter>
           <Button
@@ -292,8 +298,8 @@ function Card({
   )
 }
 
-/** How much is enough, and when the item goes to the shopping list. */
-function Enough({
+/** When the item goes to the shopping list, and up to how much it is bought. */
+function Range({
   item,
   unit,
   onOpen,
@@ -304,31 +310,32 @@ function Enough({
 }) {
   const { t, i18n } = useTranslation('storage')
   const online = useOnline()
-  const { enough, buy_at: at } = item
-  // Twelve cartons, and once the size of one.
-  const pack = packOf(item, enough, at)
-  const text = (amount: number) =>
-    pack
-      ? t('unit.pcs', { count: amount / pack })
-      : amountText(amount, unit, t, i18n.language)
-  const when =
-    at === null
-      ? t(item.by_order ? 'buy.orderOff' : 'buy.off')
-      : at === 0
-        ? t(item.by_order ? 'buy.orderAtNothing' : 'buy.atNothing')
-        : t(item.by_order ? 'buy.orderAt' : 'buy.at', { amount: text(at) })
+  const { enough, minimum, buy_at: at, by_order: byOrder } = item
   return (
     <RowButton
-      title={t('buy.enough')}
+      title={t('buy.when')}
       detail={
-        pack && (enough || at)
-          ? `${t('buy.each', { size: amountText(pack, unit, t, i18n.language) })} ${when}`
-          : when
+        at === null
+          ? t(`buy.${byOrder ? 'order' : 'shop'}.off`)
+          : rangeText(
+              // Twelve cartons, and once the size of one.
+              {
+                minimum: at,
+                enough,
+                unit,
+                pack: packOf(item, enough, at),
+                byOrder,
+              },
+              t,
+              i18n.language,
+            )
       }
       value={
-        <b className="text-base font-semibold text-foreground">
-          {enough ? text(enough) : t('buy.set')}
-        </b>
+        enough || minimum ? undefined : (
+          <b className="text-base font-semibold text-foreground">
+            {t('buy.set')}
+          </b>
+        )
       }
       disabled={!online}
       aria-haspopup="dialog"

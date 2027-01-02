@@ -13747,7 +13747,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14047,6 +14047,7 @@
           "storage"
         ],
         "summary": "Update My Item",
+        "description": "Change what is said about an item. Counted in another unit it starts anew: amounts in\ntwo units are never added up.",
         "operationId": "update_stock_item",
         "security": [
           {
@@ -14090,7 +14091,7 @@
             }
           },
           "422": {
-            "description": "A minimum that is not below enough (code: storage_minimum_invalid)",
+            "description": "An amount for an item with a level, or the other way round (code: storage_amount_invalid), or a minimum that is not below enough (code: storage_minimum_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -14140,7 +14141,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15433,7 +15434,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15552,7 +15553,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -15918,7 +15919,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16377,7 +16378,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16566,7 +16567,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -16780,7 +16781,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -17447,7 +17448,7 @@
             }
           },
           "409": {
-            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit (code: storage_unit_in_use)",
+            "description": "The name is taken (code: storage_name_exists), there are as many as allowed (code: storage_limit_reached), or an item with a history changes its unit without a recount (code: storage_unit_in_use)",
             "content": {
               "application/json": {
                 "schema": {
@@ -36997,6 +36998,14 @@
             },
             "type": "array",
             "title": "Barcodes"
+          },
+          "recipes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recipes",
+            "description": "The recipes that say how much of it they need; another unit empties that."
           }
         },
         "type": "object",
@@ -37027,7 +37036,8 @@
           "lots",
           "history",
           "names",
-          "barcodes"
+          "barcodes",
+          "recipes"
         ],
         "title": "StockItemDetails"
       },
@@ -37350,7 +37360,19 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Another unit empties the minimum, enough and the package, unless they are sent too, and the amounts in recipes and orders. With a history it needs `recount`."
+          },
+          "recount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockRecount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only with another unit: the journal is deleted for good and starts anew with this."
           },
           "category_id": {
             "anyOf": [
@@ -37653,6 +37675,37 @@
           "size"
         ],
         "title": "StockPackages"
+      },
+      "StockRecount": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StockRecount",
+        "description": "How much there is now, in the new unit: an amount, or a level without a unit."
       },
       "StockScanLine": {
         "properties": {

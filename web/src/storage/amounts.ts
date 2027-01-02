@@ -68,6 +68,43 @@ export function packOf(
   return amounts.every((amount) => (amount ?? 0) % pack === 0) ? pack : null
 }
 
+/** "When 4 pcs are left, buy up to 12 pcs of 500 ml each": what the two numbers mean. */
+export function rangeText(
+  {
+    minimum,
+    enough,
+    unit,
+    pack,
+    byOrder,
+  }: {
+    minimum: number | null
+    enough: number | null
+    unit: StockUnit
+    /** Packages are counted, not poured together. */
+    pack: number | null
+    byOrder: boolean
+  },
+  t: Words,
+  language: string,
+): string {
+  const text = (amount: number, sized: boolean) => {
+    if (!pack) return amountText(amount, unit, t, language)
+    const count = amount / pack
+    return sized
+      ? t('pack.left', { count, size: amountText(pack, unit, t, language) })
+      : t('unit.pcs', { count })
+  }
+  const way = byOrder ? 'order' : 'shop'
+  const least = minimum ? text(minimum, !enough) : ''
+  if (enough) {
+    const most = text(enough, true)
+    return minimum
+      ? t(`buy.${way}.both`, { least, most })
+      : t(`buy.${way}.most`, { most })
+  }
+  return minimum ? t(`buy.${way}.least`, { least }) : t(`buy.${way}.none`)
+}
+
 /** The typed amount in the unit of the item: "900", "1.5 kg", "0,9". A fraction without a
  * word is kilograms or litres. Null when it is not an amount. */
 export function parseAmount(
