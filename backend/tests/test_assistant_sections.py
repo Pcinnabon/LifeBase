@@ -1,0 +1,583 @@
+"""A connected assistant in every section: what it is told, what it may change, what it asks
+first, and that it never reaches another member or a name from TMDB. Everything is made up."""
+
+import json
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.models import AssistantPermission, Locale
+from app.models.common import utc_now
+from app.services.assistants import tools
+from app.services.assistants.access import OPERATIONS
+from app.services.assistants.guide import SECTIONS, full_guide
+from tests.conftest import SignedInUser
+from tests.training import document as demo_program
+
+API = "/api/v1"
+TOOLS = f"{API}/assistant/tools"
+EVERY = [one.value for one in AssistantPermission]
+NOBODY = "00000000-0000-4000-8000-000000000000"
+Headers = dict[str, str]
+
+
+@pytest.fixture
+def client(
+    make_client: Callable[[], TestClient], auth_settings: None, db_session: Session
+) -> TestClient:
+    return make_client()
+
+
+def connect(client: TestClient, user: SignedInUser, *permissions: str) -> dict[str, Any]:
+    made = client.post(
+        f"{API}/assistant/connections",
+        json={"name": "Demo", "permissions": permissions or EVERY},
+        headers=user.headers,
+    )
+    assert made.status_code == 201, made.text
+    created: dict[str, Any] = made.json()
+    return created
+
+
+def key_of(client: TestClient, user: SignedInUser, *permissions: str) -> Headers:
+    return {"Authorization": f"Bearer {connect(client, user, *permissions)['key']}"}
+
+
+@pytest.fixture
+def key(client: TestClient, user_a: SignedInUser) -> Headers:
+    return key_of(client, user_a)
+
+
+def ask(client: TestClient, key: Headers, tool: str, /, **arguments: Any) -> Any:
+    return client.post(f"{TOOLS}/{tool}", json=arguments, headers=key)
+
+
+def use(client: TestClient, key: Headers, tool: str, /, **arguments: Any) -> Any:
+    response = ask(client, key, tool, **arguments)
+    assert response.status_code < 400, (tool, response.text)
+    return response.json()
+
+
+def offered(client: TestClient, key: Headers) -> dict[str, Any]:
+    listed = client.get(TOOLS, headers=key)
+    assert listed.status_code == 200, listed.text
+    return {one["name"]: one for one in listed.json()["items"]}
+
+
+def send(client: TestClient, user: SignedInUser, method: str, path: str, body: Any = None) -> Any:
+    response = client.request(method, f"{API}{path}", json=body, headers=user.headers)
+    assert response.status_code < 400, (path, response.text)
+    return response.json() if response.content else None
+
+
+def delete(client: TestClient, key: Headers, what: str, found_id: str) -> dict[str, Any]:
+    """Both calls; the answer of the first."""
+    asked: dict[str, Any] = use(client, key, "delete", what=what, id=found_id)
+    assert asked["deleted"] is False, asked
+    again = {"what": what, "id": found_id, "confirm": asked["confirm"]}
+    assert use(client, key, "delete", **again) == {"deleted": True}
+    assert ask(client, key, "delete", what=what, id=found_id).status_code == 404
+    return asked
+
+
+# ---- Permissions ----
+
+
+def test_a_section_is_open_only_when_the_member_says_so(
+    client: TestClient, user_a: SignedInUser
+) -> None:
+    key = key_of(client, user_a, "workouts:write")
+    names = offered(client, key)
+    assert {name.partition("_")[0] for name in names} == {"read", "workouts"}
+    assert ask(client, key, "get_overview").status_code == 404
+    assert ask(client, key, "health_weights").status_code == 404
+    assert ask(client, key, "delete", what="workout", id=NOBODY).status_code == 404
+
+
+def test_the_member_opens_and_closes_sections_later(
+    client: TestClient, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    created = connect(client, user_a, "expenses:read")
+    key = {"Authorization": f"Bearer {created['key']}"}
+    path = f"{API}/assistant/connections/{created['connection']['id']}"
+    wider = {"permissions": ["health:write"]}
+    assert client.patch(path, json=wider, headers=user_b.headers).status_code == 404
+    # Not by itself.
+    assert client.patch(path, json=wider, headers=key).status_code == 403
+    assert client.patch(path, json={"permissions": []}, headers=user_a.headers).status_code == 422
+
+    changed = client.patch(path, json=wider, headers=user_a.headers)
+    assert changed.json()["permissions"] == ["health:read", "health:write"]
+    assert use(client, key, "health_weights")["total"] == 0
+    assert ask(client, key, "list_transactions").status_code == 404
+    assert ask(client, key, "delete", what="weight", id="2026-12-01").status_code == 404
+
+
+def test_sections_are_closed_to_requests_past_the_tools(client: TestClient, key: Headers) -> None:
+    """The tools leave out what is not for an assistant, so nobody goes round them."""
+    for path in ("/plan/day", "/personal/errands", "/watchlists", "/body-weights", "/sessions"):
+        refused = client.get(f"{API}{path}", headers=key)
+        assert refused.json()["error"]["code"] == "assistant_not_allowed", path
+    use(client, key, "plan_day")
+    # A tool opens nothing for the next request.
+    assert client.get(f"{API}/plan/day", headers=key).status_code == 403
+
+
+def test_every_tool_is_in_order(client: TestClient, key: Headers, user_a: SignedInUser) -> None:
+    listed = offered(client, key)
+    assert len(listed) == len(tools.TOOLS) == len({tool.name for tool in tools.TOOLS})
+    # Some services take no more tools at once.
+    assert len(listed) <= 128
+    for name, tool in listed.items():
+        schema = tool["input_schema"]
+        assert set(schema.get("required", [])) <= set(schema["properties"]), name
+        for hidden in ("person_id", "assignee_id", "made_at"):
+            assert f'"{hidden}":' not in json.dumps(schema).replace(" ", ""), (name, hidden)
+    for tool in tools.TOOLS:
+        one = listed[tool.name]
+        assert one["changes"] is not tool.is_reading
+        if tool.is_deleting:
+            assert one["changes"]
+    # A tool tells its arguments apart only when no two places share a name.
+    for operation in client.get("/openapi.json").json()["paths"].values():
+        for one in operation.values():
+            if one.get("operationId") in OPERATIONS:
+                names = [found["name"] for found in one.get("parameters", [])]
+                assert len(names) == len(set(names))
+
+
+def test_an_assistant_that_reads_may_change_nothing(
+    client: TestClient, user_a: SignedInUser
+) -> None:
+    key = key_of(client, user_a, *(one for one in EVERY if one.endswith(":read")))
+    assert not [name for name, one in offered(client, key).items() if one["changes"]]
+
+
+# ---- The guide ----
+
+
+@pytest.mark.parametrize("locale", list(Locale))
+def test_every_section_has_a_guide_with_tools_that_exist(locale: Locale) -> None:
+    names = {tool.name for tool in tools.TOOLS}
+    prefixes = ("plan_", "errands_", "home_", "workouts_", "health_", "watchlists_")
+    for section in SECTIONS:
+        guide = full_guide(locale, tuple(AssistantPermission), section)
+        assert "{{" not in guide
+        named = [one for one in guide.split("`")[1::2] if one.startswith(prefixes)]
+        assert set(named) <= names, (section, set(named) - names)
+        assert named or section == "expenses"
+
+
+def test_the_guide_says_what_is_open_and_what_day_it_is(
+    client: TestClient, user_a: SignedInUser
+) -> None:
+    key = key_of(client, user_a, "plan:read", "health:read")
+    told = use(client, key, "read_guide")
+    assert "plan, health" in told["guide"]
+    assert told["today"] == utc_now().date().isoformat()
+    assert "plan_draft" in use(client, key, "read_guide", section="plan")["guide"]
+    assert ask(client, key, "read_guide", section="profile").status_code == 422
+    # With one open section there is nothing to choose.
+    only = key_of(client, user_a, "health:read")
+    assert "health_log_weight" in use(client, only, "read_guide")["guide"]
+
+
+# ---- The plan and errands ----
+
+
+def film(client: TestClient, user: SignedInUser) -> tuple[str, str]:
+    """A watchlist with an entry from TMDB, which has a made-up name and poster."""
+    watchlist = send(client, user, "POST", "/watchlists", {"name": "Evenings"})["id"]
+    entry = {
+        "watchlist_id": watchlist,
+        "title": "Secretname of the Sea",
+        "original_title": "Secretname Original",
+        "kind": "movie",
+        "year": 1987,
+        "tmdb_type": "movie",
+        "tmdb_id": 4242,
+        "poster_path": "/secretname.jpg",
+    }
+    return watchlist, send(client, user, "POST", "/titles", entry)["id"]
+
+
+def test_a_name_from_tmdb_is_never_told(
+    client: TestClient, key: Headers, user_a: SignedInUser
+) -> None:
+    """The terms of TMDB forbid its data to AI applications: whatever is asked, by every tool
+    that can show an entry of a watchlist."""
+    watchlist, entry = film(client, user_a)
+    today = utc_now().date().isoformat()
+    answers = [
+        use(client, key, "watchlists"),
+        use(client, key, "watchlists_find", watchlist_id=watchlist),
+        use(client, key, "watchlists_find", watchlist_id=watchlist, words="secretname"),
+        use(client, key, "watchlists_change_entry", title_id=entry, note="By the sea"),
+        use(client, key, "watchlists_change_entry", title_id=entry, my_rating=8),
+        use(client, key, "watchlists_change_entry", title_id=entry, my_rating=None),
+        use(
+            client,
+            key,
+            "watchlists_add_entry",
+            watchlist_id=watchlist,
+            title="secretname",
+            kind="movie",
+        ),
+        use(client, key, "delete", what="watchlist_entry", id=entry),
+    ]
+    planned = use(client, key, "watchlists_plan_entry", title_id=entry, day=today, start="20:00")
+    answers += [
+        planned,
+        use(client, key, "plan_day"),
+        use(client, key, "plan_calendar", **{"from": today, "to": today}),
+        use(client, key, "plan_item", item_id=planned["id"]),
+        use(client, key, "plan_draft", day=today),
+        use(client, key, "plan_change", item_id=planned["id"], start="21:00"),
+        use(client, key, "plan_postpone", item_id=planned["id"], to="tomorrow"),
+        use(client, key, "plan_mark", item_id=planned["id"], action="skip"),
+        use(client, key, "delete", what="plan_item", id=planned["id"]),
+    ]
+    for answer in answers:
+        text = json.dumps(answer).lower()
+        # The name as the member has said it is theirs; it never comes back in an entry.
+        assert "secretname" not in text and "1987" not in text and "4242" not in text, answer
+    assert planned["hidden"] == "title_from_tmdb" and planned["start"] == "20:00"
+    [found] = answers[2]["items"]
+    assert (found["hidden"], found["id"], found["status"]) == ("title_from_tmdb", entry, "want")
+    assert answers[3]["note"] == "By the sea"
+    assert answers[4]["my_rating"] == 8 and answers[5]["my_rating"] is None
+    assert answers[6]["added"] is False and answers[6]["here_already"] == 1
+
+
+def test_an_entry_by_the_words_of_the_member(
+    client: TestClient, key: Headers, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    watchlist, _ = film(client, user_a)
+    made = use(
+        client,
+        key,
+        "watchlists_add_entry",
+        watchlist_id=watchlist,
+        title="Grandpa's tape",
+        kind="movie",
+        status="done",
+        my_rating=9,
+    )
+    entry = made["entry"]
+    # Written by hand, so its name is the member's own.
+    assert (entry["title"], entry["my_rating"]) == ("Grandpa's tape", 9)
+    assert entry["watched_on"] == utc_now().date().isoformat()
+    twice = {"watchlist_id": watchlist, "title": "grandpa", "kind": "movie"}
+    assert use(client, key, "watchlists_add_entry", **twice)["added"] is False
+    assert use(client, key, "watchlists_add_entry", **twice, even_so=True)["added"] is True
+    assert ask(client, key, "watchlists_find", watchlist_id=watchlist, words="g").status_code == 422
+    done = use(client, key, "watchlists_find", watchlist_id=watchlist, status=["done", "now"])
+    assert done["total"] == 1
+
+    label = use(
+        client, key, "watchlists_save_label", action="add", watchlist_id=watchlist, name="Old"
+    )
+    use(client, key, "watchlists_change_entry", title_id=entry["id"], label_ids=[label["id"]])
+    assert (
+        use(client, key, "watchlists_labels", watchlist_id=watchlist)["items"][0]["name"] == "Old"
+    )
+    delete(client, key, "watchlist_label", label["id"])
+    delete(client, key, "watchlist_entry", entry["id"])
+
+    theirs, other = film(client, user_b)
+    for name, arguments in (
+        ("watchlists_find", {"watchlist_id": theirs}),
+        ("watchlists_add_entry", {"watchlist_id": theirs, "title": "Mine", "kind": "movie"}),
+        ("watchlists_change_entry", {"title_id": other, "note": "mine"}),
+        ("watchlists_save", {"action": "rename", "watchlist_id": theirs, "name": "Mine"}),
+        ("watchlists_labels", {"watchlist_id": theirs}),
+        ("delete", {"what": "watchlist_entry", "id": other}),
+    ):
+        assert ask(client, key, name, **arguments).status_code == 404, name
+
+
+def test_the_plan_tells_only_of_open_sections(client: TestClient, user_a: SignedInUser) -> None:
+    today = utc_now().date().isoformat()
+    body = {"title": "See the dentist", "notes": "Tooth", "date": today, "time": "10:00"}
+    send(client, user_a, "POST", "/personal/errands", body)
+    send(client, user_a, "POST", "/personal/errands", {"title": "Hidden some day"})
+    key = key_of(client, user_a, "plan:write", "plan:delete")
+    day = use(client, key, "plan_day")
+    [item] = day["timed"]
+    assert item["hidden"] == "section_not_open" and item["start"] == "10:00"
+    for answer in (
+        day,
+        use(client, key, "plan_someday"),
+        use(client, key, "plan_draft", day=today),
+    ):
+        text = json.dumps(answer)
+        for word in ("dentist", "Tooth", "personal", "some day"):
+            assert word not in text, word
+    for tool, more in (
+        ("plan_mark", {"action": "done"}),
+        ("plan_postpone", {"to": "tomorrow"}),
+        ("plan_change", {"start": "12:00"}),
+        ("plan_answer", {"take": False}),
+    ):
+        refused = ask(client, key, tool, item_id=item["id"], **more)
+        assert refused.json()["error"]["code"] == "assistant_not_allowed", tool
+    placed = [{"item_id": item["id"], "start": "12:00"}]
+    assert ask(client, key, "plan_arrange", day=today, placed=placed).status_code == 403
+    assert "plan_add" not in offered(client, key)
+
+    # Reading the section is not enough to change what is in it.
+    key = key_of(client, user_a, "plan:write", "personal:read")
+    [item] = use(client, key, "plan_day")["timed"]
+    assert item["title"] == "See the dentist"
+    assert ask(client, key, "plan_mark", item_id=item["id"], action="done").status_code == 403
+
+    key = key_of(client, user_a, "plan:write", "personal:write")
+    marked = use(client, key, "plan_mark", item_id=item["id"], action="done")
+    assert marked["item"]["status"] == "done"
+    assert use(client, key, "errands_list", view="done_today")["total"] == 1
+
+
+def test_a_day_is_put_together(client: TestClient, key: Headers) -> None:
+    day = "2099-03-02"
+    first = use(client, key, "plan_add", title="Write the letter", day=day)
+    step = use(client, key, "plan_add", title="Find the stamp", parent_id=first["id"])
+    assert step["parent_id"] == first["id"]
+    assert ask(client, key, "plan_add", title="Step", parent_id=NOBODY).status_code == 404
+    drafted = use(client, key, "plan_draft", day=day)
+    placed = [{"item_id": one["item"]["id"], "start": one["start"]} for one in drafted["placed"]]
+    assert placed and use(client, key, "plan_arrange", day=day, placed=placed)["timed"]
+    hours = use(client, key, "plan_hours")
+    assert (
+        use(client, key, "plan_set_hours", **{**hours, "day_start": "06:30"})["day_start"]
+        == "06:30"
+    )
+    chain = {"after_section": "workouts", "section": "personal", "title": "Stretch"}
+    made = use(client, key, "plan_save_chain", action="add", **chain)
+    use(
+        client, key, "plan_save_chain", action="change", chain_id=made["id"], **chain, enabled=False
+    )
+    [mine] = [one for one in use(client, key, "plan_chains")["items"] if one["id"] == made["id"]]
+    assert mine["enabled"] is False
+    delete(client, key, "plan_chain", made["id"])
+    assert ask(client, key, "plan_mark", item_id=first["id"], action="burn").status_code == 422
+
+
+def befriend(client: TestClient, one: SignedInUser, other: SignedInUser) -> None:
+    for asker, asked in ((one, other), (other, one)):
+        path = f"{API}/friends/{asked.user.id}"
+        assert client.put(path, headers=asker.headers).status_code < 300
+
+
+def test_a_friend_gets_something_only_after_a_yes(
+    client: TestClient, key: Headers, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    befriend(client, user_a, user_b)
+    errand = use(client, key, "errands_add", title="Water the plants", notes="On Sunday")
+    friend = str(user_b.user.id)
+    for tool, arguments in (
+        ("errands_add", {"title": "Sneaky", "person_id": friend}),
+        ("errands_add_many", {"errands": [{"title": "Sneaky", "person_id": friend}]}),
+        ("errands_change", {"errand_id": errand["id"], "person_id": friend}),
+        ("plan_add", {"title": "Sneaky", "assignee_id": friend}),
+        ("plan_change", {"item_id": NOBODY, "assignee_id": friend}),
+    ):
+        refused = ask(client, key, tool, **arguments)
+        assert refused.status_code == 422 and refused.json()["unknown"], tool
+
+    [person] = use(client, key, "errands_friends")["items"]
+    give = {"errand_id": errand["id"], "friend": person["username"]}
+    asked = use(client, key, "errands_give", **give)
+    assert asked["given"] is False and asked["they_will_see"]["notes"] == "On Sunday"
+    assert send(client, user_b, "GET", "/personal/errands?whose=asked")["total"] == 0
+    # A yes is for what was shown.
+    use(client, key, "errands_change", errand_id=errand["id"], notes="And the cat")
+    assert use(client, key, "errands_give", **give, confirm=asked["confirm"])["given"] is False
+    asked = use(client, key, "errands_give", **give)
+    given = use(client, key, "errands_give", **give, confirm=asked["confirm"])
+    assert given["person"]["display_name"] == user_b.user.display_name
+    assert send(client, user_b, "GET", "/personal/errands?whose=asked")["total"] == 1
+    assert use(client, key, "errands_give", **{**give, "friend": None})["person"] is None
+    stranger = ask(client, key, "errands_give", errand_id=errand["id"], friend="nobody.here")
+    assert stranger.status_code == 404
+
+
+def test_errands(client: TestClient, key: Headers, user_b: SignedInUser) -> None:
+    label = use(client, key, "errands_save_label", action="add", name="Car")
+    use(client, key, "errands_save_label", action="change", label_id=label["id"], name="The car")
+    use(
+        client,
+        key,
+        "errands_add_many",
+        errands=[
+            {"title": "Change the oil", "label_ids": [label["id"]], "steps": ["Buy oil"]},
+            {"title": "Pay the rent", "repeat": {"unit": "month", "month_day": 5}},
+        ],
+    )
+    found = use(client, key, "errands_list", label_id=label["id"])["items"][0]
+    whole = use(client, key, "errands_get", errand_id=found["id"])
+    step = {"errand_id": found["id"], "step_id": whole["steps"][0]["id"], "done": True}
+    assert use(client, key, "errands_tick", **step)["steps_done"] == 1
+    use(client, key, "errands_move", errand_id=found["id"], date="2099-01-05")
+    done = use(client, key, "errands_mark", errand_id=found["id"], action="done")
+    assert done["errand"]["status"] == "done"
+    use(client, key, "errands_mark", errand_id=found["id"], action="reopen")
+    template = use(
+        client, key, "errands_save_template", action="add", name="Trip", content={"title": "Pack"}
+    )
+    assert use(client, key, "errands_templates")["total"] == 1
+    rent = use(client, key, "errands_list", q="rent")["items"][0]["id"]
+    assert "those to come" in delete(client, key, "errand", rent)["note"]
+    delete(client, key, "errand_label", label["id"])
+    delete(client, key, "errand_template", template["id"])
+
+    theirs = send(client, user_b, "POST", "/personal/errands", {"title": "Theirs"})["id"]
+    for name, arguments in (
+        ("errands_get", {"errand_id": theirs}),
+        ("errands_change", {"errand_id": theirs, "title": "Mine"}),
+        ("errands_mark", {"errand_id": theirs, "action": "done"}),
+        ("errands_give", {"errand_id": theirs, "friend": "anyone"}),
+        ("delete", {"what": "errand", "id": theirs}),
+    ):
+        assert ask(client, key, name, **arguments).status_code == 404, name
+
+
+# ---- Home and kitchen ----
+
+
+def test_home_and_kitchen(
+    client: TestClient, key: Headers, user_a: SignedInUser, user_b: SignedInUser
+) -> None:
+    rice = use(client, key, "home_add_item", name="Rice", unit="g", amount=500, enough=1000)
+    used = use(client, key, "home_change_amount", item_id=rice["id"], kind="take", amount=200)
+    assert used["amount"] == 300 and "photo_url" not in used
+    last = use(client, key, "home_item", item_id=rice["id"])["history"][0]
+    use(client, key, "home_undo_change", movement_id=last["id"])
+    assert use(client, key, "home_item", item_id=rice["id"])["amount"] == 500
+
+    use(client, key, "home_add_to_shopping", text="Candles")
+    # The body of this one may be left out.
+    use(client, key, "home_finish_shopping")
+    order = use(client, key, "home_save_order", action="add", name="Lamp")
+    use(client, key, "home_save_order", action="change", order_id=order["id"], state="ready")
+    assert use(client, key, "home_orders", state="ready")["total"] == 1
+
+    rice_in = {"name": "Rice", "amount": 100, "unit": "g"}
+    dish = {"name": "Porridge", "portions": 2, "ingredients": [rice_in]}
+    use(client, key, "home_add_recipes", recipes=[dish])
+    [recipe] = use(client, key, "home_recipes")["items"]
+    today = use(client, key, "home_menu")["today"]
+    meal = use(
+        client,
+        key,
+        "home_change_menu",
+        action="add",
+        recipe_id=recipe["id"],
+        date=today,
+        portions=2,
+    )
+    use(client, key, "home_cooked", meal_id=meal["id"], action="cooked")
+    assert use(client, key, "home_item", item_id=rice["id"])["amount"] == 400
+    use(client, key, "home_cooked", meal_id=meal["id"], action="undo")
+    use(client, key, "home_change_menu", action="remove", meal_id=meal["id"])
+    assert use(client, key, "home_menu")["items"] == []
+
+    category = use(client, key, "home_save_category", action="add", name="Shelf")
+    delete(client, key, "home_category", category["id"])
+    delete(client, key, "home_order", order["id"])
+    delete(client, key, "home_recipe", recipe["id"])
+    theirs = send(client, user_b, "POST", "/storage/items", {"name": "Theirs"})["id"]
+    for name, arguments in (
+        ("home_item", {"item_id": theirs}),
+        ("home_change_amount", {"item_id": theirs, "kind": "set", "amount": 0}),
+        ("delete", {"what": "home_item", "id": theirs}),
+    ):
+        assert ask(client, key, name, **arguments).status_code == 404, name
+    asked = delete(client, key, "home_item", rice["id"])
+    assert "history" not in asked["would_delete"] and "everybody" in asked["note"]
+    assert "household" not in " ".join(offered(client, key))
+
+
+# ---- Workouts and health ----
+
+
+def test_a_program_from_talk_to_log(client: TestClient, key: Headers, user_b: SignedInUser) -> None:
+    assert "lifebase.program" in use(client, key, "workouts_program_rules")["text"]
+    document = demo_program()
+    checked = use(client, key, "workouts_check_program", text=document)
+    assert checked["document"]["name"] == document["name"]
+    program = use(
+        client,
+        key,
+        "workouts_start_program",
+        document=document,
+        weekdays=[1, 2, 3, 4, 5, 6, 7],
+        start_date="2026-12-01",
+    )["id"]
+    assert use(client, key, "workouts_today")["programs"][0]["program_id"] == program
+    logged = use(client, key, "workouts_log_workout", program_id=program, day="2026-12-03")
+    assert logged["status"] == "done"
+    missed = {"from": "2026-12-04", "to": "2026-12-04", "status": "skipped_unable"}
+    assert use(client, key, "workouts_missed_days", **missed)["changed"] == 1
+    assert use(client, key, "workouts_program_results", program_id=program)["results"]
+
+    changed = {**document, "name": "Winter"}
+    replace = {"program_id": program, "document": changed}
+    broken = ask(client, key, "workouts_replace_program", **{**replace, "document": {}})
+    assert broken.status_code == 422
+    asked = use(client, key, "workouts_replace_program", **replace)
+    assert (asked["now"]["name"], asked["new"]["name"]) == (document["name"], "Winter")
+    assert use(client, key, "workouts_program", program_id=program)["document"]["name"] != "Winter"
+    # A yes to one program is not a yes to another.
+    other = {**replace, "document": {**changed, "description": "More"}, "confirm": asked["confirm"]}
+    assert use(client, key, "workouts_replace_program", **other)["changed"] is False
+    done = use(client, key, "workouts_replace_program", **replace, confirm=asked["confirm"])
+    assert done["document"]["name"] == "Winter"
+    assert ask(client, key, "workouts_change_days", program_id=program, document=changed).json()[
+        "unknown"
+    ] == ["document"]
+    use(client, key, "workouts_change_days", program_id=program, weekdays=[2, 4])
+
+    delete(client, key, "workout", logged["id"])
+    assert ask(client, key, "delete", what="program", id=program).status_code == 200
+    use(client, key, "workouts_program_status", program_id=program, action="archive")
+    asked = delete(client, key, "program", program)
+    assert "document" not in asked["would_delete"]
+
+    theirs = send(client, user_b, "POST", "/programs", {"document": document, "weekdays": [1]})[
+        "id"
+    ]
+    for name, arguments in (
+        ("workouts_program", {"program_id": theirs}),
+        ("workouts_log_workout", {"program_id": theirs}),
+        ("workouts_replace_program", {"program_id": theirs, "document": changed}),
+        ("delete", {"what": "program", "id": theirs}),
+    ):
+        assert ask(client, key, name, **arguments).status_code == 404, name
+
+
+def test_health(client: TestClient, key: Headers, user_b: SignedInUser) -> None:
+    send(client, user_b, "PUT", "/body-weights/2026-12-02", {"weight_kg": 90})
+    use(client, key, "health_log_weight", day="2026-12-01", weight_kg=70.5)
+    use(client, key, "health_set_goal", weight_kg=68)
+    assert use(client, key, "health_stats", period="all")["latest"]["weight_kg"] == 70.5
+    assert use(client, key, "health_weights")["total"] == 1
+    assert ask(client, key, "delete", what="weight", id="2026-12-02").status_code == 404
+    asked = delete(client, key, "weight", "2026-12-01")
+    assert asked["would_delete"]["weight_kg"] == 70.5
+    delete(client, key, "weight_goal", "goal")
+    assert send(client, user_b, "GET", "/body-weights")["total"] == 1
+
+
+def test_every_change_is_in_the_log(client: TestClient, user_a: SignedInUser) -> None:
+    created = connect(client, user_a)
+    key = {"Authorization": f"Bearer {created['key']}"}
+    use(client, key, "health_log_weight", day="2026-12-01", weight_kg=70.5)
+    use(client, key, "errands_add", title="Call the bank")
+    use(client, key, "plan_day")
+    delete(client, key, "weight", "2026-12-01")
+    path = f"/assistant/connections/{created['connection']['id']}/actions"
+    done = [one["operation"] for one in send(client, user_a, "GET", path)["items"]]
+    assert sorted(done) == ["create_errand", "delete_body_weight", "put_body_weight"]

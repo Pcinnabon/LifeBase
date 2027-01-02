@@ -51,7 +51,9 @@ export const ConnectionKind = {
 } as const
 
 /**
- * What a connection may do, also the scopes of OAuth. A section gets its own ones.
+ * What a connection may do, also the scopes of OAuth: three for every section, by its id
+ * in `Section`, and three for the plan of the day, which is not a section. Writing is adding,
+ * correcting and marking; deleting is what cannot be taken back.
  */
 export type AssistantPermission =
   (typeof AssistantPermission)[keyof typeof AssistantPermission]
@@ -60,6 +62,24 @@ export const AssistantPermission = {
   'expenses:read': 'expenses:read',
   'expenses:write': 'expenses:write',
   'expenses:delete': 'expenses:delete',
+  'plan:read': 'plan:read',
+  'plan:write': 'plan:write',
+  'plan:delete': 'plan:delete',
+  'personal:read': 'personal:read',
+  'personal:write': 'personal:write',
+  'personal:delete': 'personal:delete',
+  'storage:read': 'storage:read',
+  'storage:write': 'storage:write',
+  'storage:delete': 'storage:delete',
+  'workouts:read': 'workouts:read',
+  'workouts:write': 'workouts:write',
+  'workouts:delete': 'workouts:delete',
+  'health:read': 'health:read',
+  'health:write': 'health:write',
+  'health:delete': 'health:delete',
+  'watchlist:read': 'watchlist:read',
+  'watchlist:write': 'watchlist:write',
+  'watchlist:delete': 'watchlist:delete',
 } as const
 
 export interface AssistantConnectionResponse {
@@ -83,6 +103,14 @@ export interface AssistantConnectionPage {
   /** What a member gives an assistant to connect by a link. */
   address: string
   items: AssistantConnectionResponse[]
+}
+
+export interface AssistantConnectionUpdate {
+  /**
+   * Everything it may do from now on. Reading comes with the others of its section.
+   * @minItems 1
+   */
+  permissions: AssistantPermission[]
 }
 
 export interface AssistantKeyCreate {
@@ -35808,6 +35836,116 @@ export const useCreateAssistantKey = <
   TContext
 > => {
   return useMutation(getCreateAssistantKeyMutationOptions(options), queryClient)
+}
+
+export const getUpdateAssistantConnectionUrl = (connectionId: string) => {
+  return `/api/v1/assistant/connections/${connectionId}`
+}
+
+/**
+ * Say anew what an assistant may do, without connecting it again. In force from its next
+ * request; what it has done stays.
+ * @summary Change
+ */
+export const updateAssistantConnection = async (
+  connectionId: string,
+  assistantConnectionUpdate: AssistantConnectionUpdate,
+  options?: Parameters<typeof http>[1],
+): Promise<AssistantConnectionResponse> => {
+  return http<AssistantConnectionResponse>(
+    getUpdateAssistantConnectionUrl(connectionId),
+    {
+      ...options,
+      method: 'PATCH',
+      headers: getHeaders(
+        { 'Content-Type': 'application/json' },
+        options?.headers,
+      ),
+      body: JSON.stringify(assistantConnectionUpdate),
+    },
+  )
+}
+
+export const getUpdateAssistantConnectionMutationKey = () =>
+  ['updateAssistantConnection'] as const
+
+export const getUpdateAssistantConnectionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateAssistantConnection>>,
+    TError,
+    UpdateAssistantConnectionMutationVariables,
+    TContext
+  >
+  request?: SecondParameter<typeof http>
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateAssistantConnection>>,
+  TError,
+  UpdateAssistantConnectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateAssistantConnectionMutationKey()
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      'mutationKey' in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined }
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateAssistantConnection>>,
+    UpdateAssistantConnectionMutationVariables
+  > = (props) => {
+    const { connectionId, data } = props ?? {}
+
+    return updateAssistantConnection(connectionId, data, requestOptions)
+  }
+
+  return { mutationFn, ...mutationOptions }
+}
+
+export type UpdateAssistantConnectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateAssistantConnection>>
+>
+export type UpdateAssistantConnectionMutationBody = AssistantConnectionUpdate
+export type UpdateAssistantConnectionMutationError = ErrorType<ErrorResponse>
+export type UpdateAssistantConnectionMutationVariables = {
+  connectionId: string
+  data: AssistantConnectionUpdate
+}
+
+/**
+ * Say anew what an assistant may do, without connecting it again. In force from its next
+ * request; what it has done stays.
+ * @summary Change
+ */
+export const useUpdateAssistantConnection = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateAssistantConnection>>,
+      TError,
+      UpdateAssistantConnectionMutationVariables,
+      TContext
+    >
+    request?: SecondParameter<typeof http>
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateAssistantConnection>>,
+  TError,
+  UpdateAssistantConnectionMutationVariables,
+  TContext
+> => {
+  return useMutation(
+    getUpdateAssistantConnectionMutationOptions(options),
+    queryClient,
+  )
 }
 
 export const getDeleteAssistantConnectionUrl = (connectionId: string) => {

@@ -10,7 +10,7 @@ import secrets
 import uuid
 from collections.abc import Iterable
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, delete, func, or_, select
@@ -24,7 +24,7 @@ from app.models import (
     User,
 )
 from app.models.common import utc_now
-from app.services.assistants.access import DELETE, OPERATIONS, OWN_OPERATIONS
+from app.services.assistants.access import DIRECT, OPERATIONS, OWN_OPERATIONS
 
 KEY_PREFIX = "lbk_"
 ACCESS_PREFIX = "lba_"
@@ -39,6 +39,8 @@ KEEP_ACTIONS = timedelta(days=90)
 # Set by the tools around a request whose question has been answered (tools.py). It lives
 # inside one request of this process, so nothing from outside can set it.
 CONFIRMED: ContextVar[bool] = ContextVar("assistant_confirmed", default=False)
+# Set by the tools around every request of theirs, in the same way.
+BY_TOOL: ContextVar[bool] = ContextVar("assistant_by_tool", default=False)
 
 
 class UnknownAssistantError(Exception):
@@ -59,15 +61,26 @@ class Caller:
 
     connection: AssistantConnection
     user: User
+    # Kept apart for the log: it is written after the request, when its session may have been
+    # rolled back and the two records can no longer be read.
+    connection_id: uuid.UUID = field(init=False)
+    user_id: uuid.UUID = field(init=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "connection_id", self.connection.id)
+        object.__setattr__(self, "user_id", self.user.id)
 
     def may(self, operation: str) -> bool:
-        """Deleting is open only to the tools that show first what would be gone."""
+        """Deleting is open only to the tools that show first what would be gone. Most sections
+        are open only to the tools at all: they leave out what is not for an assistant."""
         if operation in OWN_OPERATIONS:
             return True
         needed = OPERATIONS.get(operation)
-        if needed is DELETE and not CONFIRMED.get():
+        if needed is None or needed not in self.connection.permissions:
             return False
-        return needed is not None and needed in self.connection.permissions
+        if needed.is_deleting:
+            return CONFIRMED.get()
+        return needed.section in DIRECT or BY_TOOL.get()
 
 
 def new_secret(prefix: str) -> str:
@@ -83,9 +96,15 @@ def is_assistant_token(token: str) -> bool:
 
 
 def scope_of(permissions: Iterable[AssistantPermission]) -> str:
-    """In the order of the enum. Whoever may change or delete has to see it, too."""
-    given = {*permissions, AssistantPermission.EXPENSES_READ}
+    """In the order of the enum."""
+    given = with_reading(permissions)
     return " ".join(one.value for one in AssistantPermission if one in given)
+
+
+def with_reading(permissions: Iterable[AssistantPermission]) -> frozenset[AssistantPermission]:
+    """Whoever may change or delete something in a section has to see it, too."""
+    given = {*permissions}
+    return frozenset(given | {AssistantPermission(f"{one.section}:read") for one in given})
 
 
 def authenticate(session: Session, token: str) -> Caller:
@@ -194,6 +213,13 @@ def create_key(
     return connection, key
 
 
+def change_permissions(
+    connection: AssistantConnection, permissions: Iterable[AssistantPermission]
+) -> None:
+    """In force from the next request: what an assistant may do is read on every one."""
+    connection.scope = scope_of(permissions)
+
+
 def list_actions(
     session: Session, user: User, connection: AssistantConnection, *, limit: int, offset: int
 ) -> tuple[list[AssistantAction], int]:
@@ -213,9 +239,8 @@ def list_actions(
 
 
 def is_change(operation: str) -> bool:
-    return OPERATIONS.get(operation, AssistantPermission.EXPENSES_READ) is not (
-        AssistantPermission.EXPENSES_READ
-    )
+    needed = OPERATIONS.get(operation)
+    return needed is not None and not needed.is_reading
 
 
 def purge(session: Session, now: datetime | None = None) -> int:

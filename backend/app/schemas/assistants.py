@@ -41,6 +41,15 @@ class AssistantKeyCreate(BaseModel):
     permissions: Permissions
 
 
+class AssistantConnectionUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    permissions: Permissions = Field(
+        description="Everything it may do from now on. Reading comes with the others of its "
+        "section."
+    )
+
+
 class AssistantKeyCreated(BaseModel):
     connection: AssistantConnectionResponse
     key: str = Field(description="Only in this answer: the server keeps a hash of it.")

@@ -17,6 +17,7 @@ from app.schemas.assistants import (
     AssistantActionResponse,
     AssistantConnectionPage,
     AssistantConnectionResponse,
+    AssistantConnectionUpdate,
     AssistantKeyCreate,
     AssistantKeyCreated,
     AssistantRequestAnswer,
@@ -106,6 +107,23 @@ def create_key(
     return AssistantKeyCreated(
         connection=_connection(connection), key=key, text=key_text(user.locale, settings, key)
     )
+
+
+@router.patch(
+    "/connections/{connection_id}",
+    response_model=AssistantConnectionResponse,
+    operation_id="update_assistant_connection",
+    responses=NOT_FOUND,
+)
+def change(
+    connection_id: uuid.UUID, body: AssistantConnectionUpdate, user: CurrentUser, db: Db
+) -> AssistantConnectionResponse:
+    """Say anew what an assistant may do, without connecting it again. In force from its next
+    request; what it has done stays."""
+    connection = _own(db, user, connection_id)
+    connections.change_permissions(connection, body.permissions)
+    db.commit()
+    return _connection(connection)
 
 
 @router.delete(

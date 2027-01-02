@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronUp, Repeat, X } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronUp,
+  Repeat,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -25,6 +31,7 @@ import { ActionPage, Actions, SHOWN } from './Actions'
 import { useDay, useMoment } from './moment'
 import { NOTICE, TEXT } from './look'
 import { NewKeySheet } from './NewKeySheet'
+import { PermissionsSheet } from './PermissionsSheet'
 import { usePermissionsLine } from './permissionWords'
 import { addAssistantsTexts } from './texts'
 import { Ways } from './Ways'
@@ -91,6 +98,7 @@ function Connected({
   const actions = useListAssistantActions(connection.id, { limit: SHOWN })
   const [showsAll, setShowsAll] = useState(false)
   const [another, setAnother] = useState(false)
+  const [changing, setChanging] = useState(false)
   const ways = useId()
   const isLink = connection.kind === 'link'
   const latest = actions.data?.items ?? []
@@ -150,6 +158,13 @@ function Connected({
         ) : null}
       </Block>
       <Block rows>
+        <RowButton
+          plain
+          icon={SlidersHorizontal}
+          title={s('may.change')}
+          aria-haspopup="dialog"
+          onClick={() => setChanging(true)}
+        />
         <Disconnect connection={connection} />
         <RowButton
           plain
@@ -177,6 +192,11 @@ function Connected({
           </>
         ) : null}
       </div>
+      <PermissionsSheet
+        open={changing}
+        connection={connection}
+        onClose={() => setChanging(false)}
+      />
       <Dialog open={showsAll} onOpenChange={setShowsAll}>
         <DialogContent sheet aria-describedby={undefined}>
           <AllActions connectionId={connection.id} total={total} />

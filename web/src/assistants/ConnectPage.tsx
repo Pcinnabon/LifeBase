@@ -10,6 +10,7 @@ import {
   useListAssistantConnections,
   type AssistantPermission,
   type AssistantRequestResponse,
+  type UserResponse,
 } from '@/api/generated'
 import { ApiError } from '@/api/http'
 import { Entry, Opening, StartFailed } from '@/auth/Entry'
@@ -23,7 +24,7 @@ import { useOnline } from '@/pwa/online'
 import { NOTICE, TEXT } from './look'
 import { forgetRequest, rememberRequest } from './pending'
 import { PermissionRows } from './Permissions'
-import { chosen } from './permissionWords'
+import { areasOf, suggested } from './permissionWords'
 import { addAssistantsTexts } from './texts'
 
 addAssistantsTexts()
@@ -51,7 +52,7 @@ export function ConnectPage() {
   if (isPending && online) return <Opening />
   if (hasToWait) return <Navigate to="/" replace />
   if (user) {
-    return <Request key={search} search={search} username={user.username} />
+    return <Request key={search} search={search} user={user} />
   }
   return (
     <StartFailed
@@ -75,7 +76,7 @@ function useSessionCheck() {
   }
 }
 
-function Request({ search, username }: { search: string; username: string }) {
+function Request({ search, user }: { search: string; user: UserResponse }) {
   const { t } = useTranslation()
   const online = useOnline()
   const { t: s } = useTranslation('assistants')
@@ -90,7 +91,7 @@ function Request({ search, username }: { search: string; username: string }) {
     })
   }, [mutate, search])
   if (check.data) {
-    return <Consent asked={check.data} params={params} username={username} />
+    return <Consent asked={check.data} params={params} user={user} />
   }
   if (!check.error || isNotSignedIn(check.error)) return <Opening />
   const isWrong = check.error instanceof ApiError && check.error.status < 500
@@ -118,17 +119,18 @@ function Request({ search, username }: { search: string; username: string }) {
 function Consent({
   asked,
   params,
-  username,
+  user,
 }: {
   asked: AssistantRequestResponse
   params: Record<string, string>
-  username: string
+  user: UserResponse
 }) {
   const { t } = useTranslation()
   const { t: s } = useTranslation('assistants')
   const online = useOnline()
-  const [allowed, setAllowed] = useState<AssistantPermission[]>(
-    asked.permissions,
+  const areas = areasOf(asked.permissions, user.enabled_sections)
+  const [allowed, setAllowed] = useState(() =>
+    suggested(asked.permissions, areas),
   )
   // One assistant works at a time: the member learns whose place this one takes.
   const former = useListAssistantConnections().data?.items[0]
@@ -150,7 +152,7 @@ function Consent({
             {s('connect.title', { name: asked.name })}
           </h1>
           <p className="text-base/[1.4375rem] text-muted-foreground">
-            {s('connect.text', { username })}
+            {s('connect.text', { username: user.username })}
           </p>
         </div>
         {former ? (
@@ -159,6 +161,7 @@ function Consent({
           </p>
         ) : null}
         <PermissionRows
+          areas={areas}
           offered={asked.permissions}
           value={allowed}
           onChange={setAllowed}
@@ -179,9 +182,9 @@ function Consent({
         ) : null}
         <div className="grid gap-2">
           <Button
-            disabled={!online}
+            disabled={!online || allowed.length === 0}
             pending={busy}
-            onClick={() => send(chosen(allowed))}
+            onClick={() => send(allowed)}
           >
             {s(busy ? 'connect.pending' : 'connect.yes')}
           </Button>

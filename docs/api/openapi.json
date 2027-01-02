@@ -20542,6 +20542,106 @@
       }
     },
     "/api/v1/assistant/connections/{connection_id}": {
+      "patch": {
+        "tags": [
+          "assistants"
+        ],
+        "summary": "Change",
+        "description": "Say anew what an assistant may do, without connecting it again. In force from its next\nrequest; what it has done stays.",
+        "operationId": "update_assistant_connection",
+        "security": [
+          {
+            "APIKeyCookie": []
+          },
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantConnectionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantConnectionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request (code: validation_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error (code: internal_error)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (code: not_authenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account scheduled for deletion (code: account_pending_deletion)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such connection of yours (code: not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "assistants"
@@ -23344,6 +23444,26 @@
         ],
         "title": "AssistantConnectionResponse"
       },
+      "AssistantConnectionUpdate": {
+        "properties": {
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/AssistantPermission"
+            },
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Permissions",
+            "description": "Everything it may do from now on. Reading comes with the others of its section."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "permissions"
+        ],
+        "title": "AssistantConnectionUpdate"
+      },
       "AssistantKeyCreate": {
         "properties": {
           "name": {
@@ -23399,10 +23519,28 @@
         "enum": [
           "expenses:read",
           "expenses:write",
-          "expenses:delete"
+          "expenses:delete",
+          "plan:read",
+          "plan:write",
+          "plan:delete",
+          "personal:read",
+          "personal:write",
+          "personal:delete",
+          "storage:read",
+          "storage:write",
+          "storage:delete",
+          "workouts:read",
+          "workouts:write",
+          "workouts:delete",
+          "health:read",
+          "health:write",
+          "health:delete",
+          "watchlist:read",
+          "watchlist:write",
+          "watchlist:delete"
         ],
         "title": "AssistantPermission",
-        "description": "What a connection may do, also the scopes of OAuth. A section gets its own ones."
+        "description": "What a connection may do, also the scopes of OAuth: three for every section, by its id\nin `Section`, and three for the plan of the day, which is not a section. Writing is adding,\ncorrecting and marking; deleting is what cannot be taken back."
       },
       "AssistantRequest": {
         "properties": {

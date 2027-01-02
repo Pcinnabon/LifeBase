@@ -1,0 +1,141 @@
+"""The tools of Home and kitchen. What they change is changed for everybody who keeps the
+storage together."""
+
+from app.services.assistants.tool import Tool, either, over
+
+STORAGE: tuple[Tool, ...] = (
+    over(
+        "home_overview",
+        "get_storage_overview",
+        "What needs a look at home: what spoils soon, what runs out, how much there is to buy "
+        "and to pick up, open rows of receipts.",
+    ),
+    over(
+        "home_items",
+        "list_stock_items",
+        "Everything that is kept at home with its amount. Amounts are in the item's `unit`: "
+        "pieces, grams or millilitres; without a unit it has a level.",
+    ),
+    over(
+        "home_item",
+        "get_stock_item",
+        "One thing with its journal, until when it is good, and its bar codes.",
+    ),
+    over("home_categories", "list_storage_categories", "Categories of things."),
+    over(
+        "home_receipts",
+        "list_storage_receipts",
+        "The member's receipts as they went to the storage. A row with `state: open` waits for "
+        "an answer.",
+    ),
+    over("home_rules", "list_storage_rules", "How rows of receipts are recognized."),
+    over("home_barcode", "find_stock_barcode", "What a bar code is, by its digits."),
+    over(
+        "home_shopping",
+        "get_shopping_list",
+        "What to buy and why: it runs out, the menu needs it, or somebody added it.",
+    ),
+    over("home_orders", "list_storage_orders", "Orders and parcels of one `state`."),
+    over("home_recipes", "list_recipes", "Recipes: first those that use what spoils."),
+    over("home_recipe", "get_recipe", "One recipe, counted for so many `portions`."),
+    over("home_menu", "list_meals", "The menu of seven days from `first`, today by default."),
+    over(
+        "home_add_item",
+        "create_stock_item",
+        "Keep count of one more thing. Look for it in `home_items` first.",
+    ),
+    over(
+        "home_change_item",
+        "update_stock_item",
+        "Change how a thing is kept: its name, unit, category, minimum, package. Not how much "
+        "there is: that is `home_change_amount`.",
+    ),
+    over(
+        "home_change_amount",
+        "change_stock_item",
+        "More has come (`add`), some is gone (`take`), or there is exactly so much (`set`).",
+    ),
+    over(
+        "home_check",
+        "check_stock_item",
+        "Answer whether there is still some of a thing with `doubtful`.",
+    ),
+    over("home_fix_expiry", "update_stock_movement", "Correct until when a purchase is good."),
+    over(
+        "home_undo_change",
+        "delete_stock_movement",
+        "Take one change of an amount back, by its id in the journal of `home_item`.",
+    ),
+    either(
+        "home_set_barcode",
+        {"link": "link_stock_barcode", "forget": "unlink_stock_barcode"},
+        "Say what thing a bar code is (by `code`), or forget one (by `barcode_id`).",
+    ),
+    over(
+        "home_put_away",
+        "put_away_scanned",
+        "Put several things that have come into the storage at once. Not what a receipt has "
+        "brought already.",
+    ),
+    either(
+        "home_save_category",
+        {"add": "create_storage_category", "rename": "update_storage_category"},
+        "Add a category, or rename one (by `category_id`).",
+    ),
+    over(
+        "home_import_receipts",
+        "import_storage_receipts",
+        "Take in receipts of the last days that Expenses has and the storage does not.",
+    ),
+    over(
+        "home_answer_receipts",
+        "answer_storage_receipts",
+        "Say what open rows of receipts are: a thing at home, a new one, or nothing to keep "
+        "(`skip`). The answers are remembered for everybody. What you are not sure of, ask.",
+    ),
+    over(
+        "home_reopen_receipt_row",
+        "reopen_storage_receipt_row",
+        "Take an answer about a row back: what it has brought goes, and it is open again.",
+    ),
+    over("home_add_to_shopping", "add_to_shopping_list", "Add a thing or words to buy."),
+    over(
+        "home_mark_shopping",
+        "mark_shopping_row",
+        "Put a row in the cart, take it back, remove it, or say how much.",
+    ),
+    over(
+        "home_finish_shopping",
+        "finish_shopping",
+        "Put what was bought into the storage. Only for a purchase without a receipt: a receipt "
+        "does it by itself.",
+    ),
+    either(
+        "home_save_order",
+        {"add": "create_storage_order", "change": "update_storage_order"},
+        "Write down an order or a parcel, or change one (by `order_id`) and move it on: ordered, "
+        "ready to pick up.",
+    ),
+    over(
+        "home_receive_order",
+        "receive_storage_order",
+        "An order has come: so much of a thing goes into the storage, or nothing.",
+    ),
+    over(
+        "home_add_recipes",
+        "add_recipes",
+        "Add recipes the member likes. One with the name of a recipe that is there takes its "
+        "place: look in `home_recipes` first and ask before that.",
+    ),
+    either(
+        "home_change_menu",
+        {"add": "create_meal", "change": "update_meal", "remove": "delete_meal"},
+        "Put a recipe into the menu of a day, move a dish or change its portions (by `meal_id`), "
+        "or take it off; the recipe stays.",
+    ),
+    either(
+        "home_cooked",
+        {"cooked": "cook_meal", "undo": "uncook_meal"},
+        "A dish was cooked: its food goes out of the storage. `undo` puts it back.",
+    ),
+)

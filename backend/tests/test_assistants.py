@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 import app.main as main
 from app.core import assistant_log
 from app.core.config import REPO_ROOT, get_settings
-from app.models import AssistantAction, AssistantConnection, User
+from app.models import AssistantAction, AssistantConnection, AssistantPermission, User
 from app.models.common import utc_now
 from app.routers import mcp
 from app.services import account_deletion, users
@@ -30,6 +30,7 @@ from tests.conftest import TEST_SECRET_KEY, SignedInUser
 API = "/api/v1"
 TOOLS = f"{API}/assistant/tools"
 ALL = ["expenses:read", "expenses:write", "expenses:delete"]
+EVERY = [one.value for one in AssistantPermission]
 CLAUDE = "https://claude.ai/api/mcp/auth_callback"
 VERIFIER = "made-up-verifier-made-up-verifier-made-up-verifier"
 CHALLENGE = (
@@ -98,9 +99,11 @@ def add_coffee(client: TestClient, headers: Headers) -> str:
 
 
 def test_everything_but_the_listed_operations_is_closed(
-    client: TestClient, key: Headers, user_a: SignedInUser
+    client: TestClient, user_a: SignedInUser
 ) -> None:
-    """Every operation of the API with a key that has every permission."""
+    """Every operation of the API with a key that has every permission. Past the tools only
+    Expenses is open."""
+    key = bearer(make_key(client, user_a, EVERY)["key"])
     paths = client.get("/openapi.json").json()["paths"]
     closed = 0
     for path, methods in paths.items():
@@ -108,8 +111,7 @@ def test_everything_but_the_listed_operations_is_closed(
             if not operation.get("security"):
                 continue
             name = operation["operationId"]
-            if name in OPERATIONS or name in OWN_OPERATIONS:
-                assert path.startswith((f"{API}/expenses", f"{API}/assistant/tools")), name
+            if name in OWN_OPERATIONS or path.startswith(f"{API}/expenses") and name in OPERATIONS:
                 continue
             response = client.request(
                 method.upper(), path.replace("{", "").replace("}", ""), headers=key
@@ -117,15 +119,35 @@ def test_everything_but_the_listed_operations_is_closed(
             assert response.status_code == 403, (name, response.text)
             assert response.json()["error"]["code"] == "assistant_not_allowed", name
             closed += 1
-    assert closed > 100
+    assert closed > 150
 
 
-def test_every_operation_of_expenses_is_decided_about(client: TestClient) -> None:
-    """A new endpoint of the section is given to assistants or left out on purpose."""
+# Where an endpoint of a section or of the plan can stand.
+SECTION_PATHS = (
+    "/expenses",
+    "/plan/",
+    "/personal/",
+    "/storage/",
+    "/programs",
+    "/program-samples",
+    "/sessions",
+    "/workouts/",
+    "/stats/",
+    "/body-weight",
+    "/watchlists",
+    "/titles",
+    "/labels",
+    "/genres",
+    "/media/",
+)
+
+
+def test_every_operation_of_the_sections_is_decided_about(client: TestClient) -> None:
+    """A new endpoint of a section is given to assistants or left out on purpose."""
     named = {
         operation["operationId"]
         for path, methods in client.get("/openapi.json").json()["paths"].items()
-        if path.startswith(f"{API}/expenses")
+        if path.removeprefix(API).startswith(SECTION_PATHS)
         for operation in methods.values()
     }
     assert named == set(OPERATIONS) | LEFT_OUT
@@ -209,7 +231,9 @@ def test_an_assistant_sees_only_its_member(
         body = {"receipts": [receipt(name, total)]}
         batch = f"{API}/expenses/receipts/batch"
         assert client.post(batch, json=body, headers=user_b.headers).status_code == 201
-    products = client.get(f"{API}/expenses/products", headers=user_b.headers).json()["items"]
+    products = client.get(f"{API}/expenses/products?period=all", headers=user_b.headers).json()[
+        "items"
+    ]
     first, second = (one["id"] for one in products)
     listed = client.get(f"{API}/expenses/transactions", headers=user_b.headers).json()["items"]
     with_receipt = next(one["id"] for one in listed if one["name"] == "Corner Shop")
@@ -219,7 +243,7 @@ def test_an_assistant_sees_only_its_member(
     assert use(client, key, "list_transactions")["total"] == 0
     assert use(client, key, "list_statements")["total"] == 0
     use(client, key, "add_receipts", receipts=[receipt("Tea", 300)])
-    [mine] = use(client, key, "list_products")["items"]
+    [mine] = use(client, key, "list_products", period="all")["items"]
     for name, arguments in (
         ("get_transaction", {"transaction_id": theirs}),
         ("update_transaction", {"transaction_id": theirs, "note": "mine"}),
@@ -243,7 +267,7 @@ def test_an_assistant_sees_only_its_member(
     # There was something to see and to disconnect.
     seen = client.get(f"{path}/{connection['id']}/actions", headers=user_a.headers).json()
     assert seen["total"] > 0
-    assert use(client, key, "list_products")["total"] == 1
+    assert use(client, key, "list_products", period="all")["total"] == 1
     listed = client.get(f"{API}/assistant/connections", headers=user_b.headers).json()
     assert (listed["total"], listed["address"]) == (0, "http://localhost:5173/mcp")
 
@@ -308,6 +332,7 @@ def test_leaving_and_being_disabled_disconnect_for_good(
 ) -> None:
     """Coming back opens nothing by itself: neither a key nor a link just agreed to."""
     params = request_of(client)
+    given = [AssistantPermission.EXPENSES_READ]
     for leave, come_back in (
         (
             lambda: account_deletion.request_deletion(
@@ -320,9 +345,9 @@ def test_leaving_and_being_disabled_disconnect_for_good(
             lambda: users.set_active(db_session, user_a.user.email, active=True),
         ),
     ):
-        _, secret = connections.create_key(db_session, user_a.user, name="Demo", permissions=[])
+        _, secret = connections.create_key(db_session, user_a.user, name="Demo", permissions=given)
         asked = sign_in.read_request(params, get_settings(), SecretStr(TEST_SECRET_KEY))
-        code = code_of(sign_in.allow(db_session, user_a.user, asked, [], get_settings()))
+        code = code_of(sign_in.allow(db_session, user_a.user, asked, given, get_settings()))
         leave()
         come_back()
         db_session.commit()
@@ -374,7 +399,8 @@ def test_requests_are_limited(
 # ---- Tools ----
 
 
-def test_tools_take_what_the_operation_takes(client: TestClient, key: Headers) -> None:
+def test_tools_take_what_the_operation_takes(client: TestClient, user_a: SignedInUser) -> None:
+    key = bearer(make_key(client, user_a, EVERY)["key"])
     listed = {one["name"]: one for one in use_list(client, key)}
     assert list(listed) == [tool.name for tool in tools.TOOLS]
     assert "$ref" not in json.dumps(listed)
@@ -384,18 +410,18 @@ def test_tools_take_what_the_operation_takes(client: TestClient, key: Headers) -
     wrong = client.post(f"{TOOLS}/add_statement", json={"file": "x"}, headers=key)
     assert wrong.json()["unknown"] == ["file"]
     assert "operations" in wrong.json()["takes"]
-    # A tool of the list that nothing runs, or an operation nobody can reach, is a mistake;
-    # the ones without a tool of their own are behind `delete` and `merge_products`.
+    # An operation nobody can reach is a mistake; the ones without a tool over them are asked by
+    # tools with code of their own.
     used = {tool.operation for tool in tools.TOOLS if tool.operation}
-    without = {
+    used |= {one for tool in tools.TOOLS if tool.choices for one in tool.choices.values()}
+    without = {name for name, needed in OPERATIONS.items() if needed.is_deleting} | {
         "get_expense_suggestions",
-        "merge_expense_products",
-        "delete_expense_transaction",
-        "delete_expense_receipt",
-        "delete_expense_statement",
-        "delete_expense_bank",
-        "delete_expense_rule",
-        "delete_expense_category",
+        "list_titles",
+        "get_title",
+        "create_title",
+        "update_title",
+        "rate_title",
+        "remove_title_rating",
     }
     assert used == set(OPERATIONS) - without
 
@@ -536,16 +562,18 @@ def test_two_products_become_one_after_a_yes(
 ) -> None:
     for name, total in (("Milk", 100), ("Cow milk", 200)):
         use(client, key, "add_receipts", receipts=[receipt(name, total)])
-    found = {one["name"]: one["id"] for one in use(client, key, "list_products")["items"]}
+    found = {
+        one["name"]: one["id"] for one in use(client, key, "list_products", period="all")["items"]
+    }
     both = {"product_id": found["Milk"], "other_id": found["Cow milk"]}
     asked = use(client, key, "merge_products", **both)
     assert (asked["merged"], asked["goes"]["name"]) == (False, "Cow milk")
-    assert use(client, key, "list_products")["total"] == 2
+    assert use(client, key, "list_products", period="all")["total"] == 2
     # The code is for this pair and this direction.
     turned = {"product_id": both["other_id"], "other_id": both["product_id"]}
     assert use(client, key, "merge_products", **turned, confirm=asked["confirm"])["merged"] is False
     assert use(client, key, "merge_products", **both, confirm=asked["confirm"]) == {"merged": True}
-    assert use(client, key, "list_products")["total"] == 1
+    assert use(client, key, "list_products", period="all")["total"] == 1
 
     writer = bearer(make_key(client, user_a, ["expenses:read", "expenses:write"])["key"])
     assert "merge_products" not in {one["name"] for one in use_list(client, writer)}
@@ -689,7 +717,7 @@ def test_a_change_of_one_just_disconnected_does_not_fail(
 def test_mcp_with_a_handshake(client: TestClient, key: Headers) -> None:
     started = rpc(client, key, "initialize", protocolVersion="2025-06-18").json()["result"]
     assert started["protocolVersion"] == "2025-06-18"
-    assert started["instructions"] == short_guide()
+    assert started["instructions"] == short_guide(tuple(map(AssistantPermission, ALL)))
     note = {"jsonrpc": "2.0", "method": "notifications/initialized"}
     assert client.post("/mcp", json=note, headers=key).status_code == 202
     version = {"MCP-Protocol-Version": "2025-06-18"}
@@ -698,7 +726,7 @@ def test_mcp_with_a_handshake(client: TestClient, key: Headers) -> None:
     assert hints["get_overview"]["readOnlyHint"] is True
     assert hints["add_receipts"]["readOnlyHint"] is False
     gone = [name for name, one in hints.items() if one["destructiveHint"]]
-    assert gone == ["delete", "merge_products"]
+    assert gone == ["merge_products", "delete"]
 
     called = rpc(
         client,
@@ -731,7 +759,8 @@ def test_mcp_without_a_handshake(client: TestClient, key: Headers) -> None:
     assert found["resultType"] == "complete"
     headers, meta = modern("tools/list")
     listed = rpc(client, key, "tools/list", headers, _meta=meta).json()["result"]
-    assert listed["cacheScope"] == "private" and len(listed["tools"]) == len(tools.TOOLS)
+    assert listed["cacheScope"] == "private"
+    assert len(listed["tools"]) == len(use_list(client, key))
     headers, meta = modern("tools/call", "get_overview")
     params: dict[str, Any] = {"name": "get_overview", "arguments": {}, "_meta": meta}
     assert rpc(client, key, "tools/call", headers, **params).json()["result"]["isError"] is False
@@ -758,7 +787,7 @@ def test_mcp_refuses(client: TestClient, key: Headers, user_a: SignedInUser) -> 
 
 
 def test_the_short_guide_is_not_cut() -> None:
-    assert len(short_guide().encode()) <= MAX_SHORT_GUIDE
+    assert len(short_guide(tuple(AssistantPermission)).encode()) <= MAX_SHORT_GUIDE
 
 
 # ---- Connecting by a link ----
@@ -955,8 +984,11 @@ def test_the_member_sees_everything_that_is_given(client: TestClient, user_a: Si
     asked = client.post(path, json={"params": params}, headers=user_a.headers).json()
     assert asked["permissions"] == ["expenses:read", "expenses:write"]
     # More than was asked for is not given, whatever the answer says.
-    code = code_of(answer(client, user_a, params, ["expenses:delete"]).json()["url"])
-    assert tokens(client, params, code=code).json()["scope"] == "expenses:read"
+    code = code_of(answer(client, user_a, params, [*ALL, "health:read"]).json()["url"])
+    scope = tokens(client, params, code=code).json()["scope"]
+    assert scope == "expenses:read expenses:write"
+    url = answer(client, user_a, params, ["expenses:delete"]).json()["url"]
+    assert "error=access_denied" in url
 
 
 @pytest.mark.parametrize(
@@ -1105,7 +1137,7 @@ def test_a_scope_nobody_knows_changes_nothing(auth_settings: None) -> None:
         "scope": "offline_access",
     }
     asked = sign_in.read_request(params, settings, secret)
-    assert sorted(asked.permissions) == sorted(ALL)
+    assert sorted(asked.permissions) == sorted(EVERY)
 
 
 def test_nothing_else_is_open_outside_the_schema() -> None:

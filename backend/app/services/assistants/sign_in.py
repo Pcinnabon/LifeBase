@@ -39,6 +39,7 @@ from app.services.assistants.connections import (
     new_secret,
     scope_of,
     take_the_place,
+    with_reading,
 )
 
 MCP_PATH = "/mcp"
@@ -201,15 +202,13 @@ def read_request(params: Mapping[str, str], settings: Settings, secret_key: Secr
     known = {one.value: one for one in AssistantPermission}
     # Words of other services, such as "offline_access", are not ours to give.
     asked = {known[one] for one in params.get("scope", "").split() if one in known}
-    if asked:
-        # Comes with any other permission (`scope_of`), so the member has to see it.
-        asked.add(AssistantPermission.EXPENSES_READ)
     return Asked(
         client=client,
         client_id=client_id,
         redirect_uri=address,
         challenge=params["code_challenge"],
-        permissions=frozenset(asked or AssistantPermission),
+        # Reading comes with the others of its section, so the member has to see it.
+        permissions=with_reading(asked or AssistantPermission),
         state=params.get("state"),
     )
 
@@ -234,8 +233,10 @@ def allow(
     settings: Settings,
 ) -> str:
     """The address that takes the member back to the assistant, with the code in it."""
-    code = new_secret(CODE_PREFIX)
     given = {*permissions} & asked.permissions
+    if not given:
+        return refuse(asked, settings)
+    code = new_secret(CODE_PREFIX)
     session.add(
         AssistantConnection(
             user_id=user.id,

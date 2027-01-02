@@ -52,7 +52,7 @@ flowchart LR
 | Database | ✅ users and sessions, watchlists with their entries, workout programs, logged workouts, body weights, expenses, the storage, errands, the plan of the day | Stores all data; the only place real data lives |
 | Web app (PWA) | ✅ sign-in, onboarding, profile, Watchlist, Workouts, Health, Expenses, Storage and Personal sections, installable as a PWA, the last loaded data readable offline, workouts logged offline | UI for phones and desktop, installable to the home screen |
 | Android, iOS apps | 🗓️ | Native clients of the same API |
-| Assistants of members (MCP) | ✅ Expenses | ChatGPT, Gemini, Claude and others a member connects; act through the API with the permissions the member gave |
+| Assistants of members (MCP) | ✅ | ChatGPT, Gemini, Claude and others a member connects; act through the API with the permissions the member gave |
 | Telegram bot | 🗓️ | An entry point to the assistant; acts through the API with limited permissions |
 | TMDB | ✅ | Search and metadata for titles, cached in our database |
 

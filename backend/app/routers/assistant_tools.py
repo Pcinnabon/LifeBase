@@ -9,7 +9,6 @@ from fastapi.responses import JSONResponse
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.core.security import CurrentAssistant
-from app.models import AssistantPermission
 from app.schemas.assistants import AssistantTool, AssistantToolList
 from app.schemas.errors import ErrorCode, ErrorResponse
 from app.services.assistants import tools
@@ -35,13 +34,13 @@ NOT_JSON = (
 def list_tools(request: Request, caller: CurrentAssistant) -> AssistantToolList:
     """The rules, and the tools this connection may use."""
     return AssistantToolList(
-        rules=short_guide(),
+        rules=short_guide(caller.connection.permissions),
         items=[
             AssistantTool(
                 name=tool.name,
                 description=tool.description,
-                changes=tool.permission is not AssistantPermission.EXPENSES_READ,
-                input_schema=tools.schema_of(request.app, tool),
+                changes=not tool.is_reading,
+                input_schema=tools.schema_of(request.app, tool, caller),
             )
             for tool in tools.tools_of(caller)
         ],

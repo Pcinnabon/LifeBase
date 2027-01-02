@@ -1,7 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AssistantConnectionResponse, UserResponse } from '@/api/generated'
+import {
+  AssistantPermission,
+  type AssistantConnectionResponse,
+  type AssistantConnectionUpdate,
+  type UserResponse,
+} from '@/api/generated'
 import { hideToast } from '@/components/toastStore'
 import { demoUser, fakeApi, json, type FakeRoutes } from '@/test/fakeApi'
 import { renderRoute } from '@/test/render'
@@ -42,9 +47,13 @@ const ACTIONS = Array.from({ length: 25 }, (_, index) => ({
   status_code: index === 1 ? 403 : 200,
 }))
 
+const isUpdate = (body: unknown): body is AssistantConnectionUpdate =>
+  JSON.stringify(body).startsWith('{"permissions":')
+
 function fakeAssistants(
   connections: AssistantConnectionResponse[] = [],
   actions: typeof ACTIONS = ACTIONS,
+  asked: AssistantPermission[] = Object.values(AssistantPermission),
 ): FakeRoutes {
   let mine = connections
   return ({ method, path, body }) => {
@@ -62,6 +71,12 @@ function fakeAssistants(
     if (path.startsWith('/api/v1/assistant/connections')) {
       if (method === 'GET')
         return json(200, { ...page(mine), address: ADDRESS })
+      if (method === 'PATCH') {
+        if (!isUpdate(body)) return json(422, {})
+        const { permissions } = body
+        mine = mine.map((one) => ({ ...one, permissions }))
+        return json(200, mine[0])
+      }
       if (method === 'DELETE') {
         mine = []
         return new Response(null, { status: 204 })
@@ -88,7 +103,7 @@ function fakeAssistants(
         name: 'Claude',
         host: 'claude.ai',
         local: false,
-        permissions: ['expenses:read', 'expenses:write', 'expenses:delete'],
+        permissions: asked,
       })
     }
     if (path === '/api/v1/assistant/requests') {
@@ -113,6 +128,13 @@ function open(
   return { calls, events, copied, ...renderRoute(path) }
 }
 
+/** The switches of one section. */
+const area = (name: string) => within(screen.getByRole('group', { name }))
+
+/** Whoever uses these sections of the demo. */
+const withSections = (...enabled_sections: UserResponse['enabled_sections']) =>
+  demoUser({ enabled_sections })
+
 describe('the assistant in the profile', () => {
   it('gives the address and names the assistants that fit', async () => {
     const { events, copied } = open('/profile')
@@ -128,10 +150,11 @@ describe('the assistant in the profile', () => {
     ).toBeInTheDocument()
   })
 
-  it('makes a key that is shown once and allows everything by default', async () => {
+  it('makes a key that is shown once and opens the sections in use', async () => {
     const { events, copied, calls } = open(
       '/profile/assistants',
       fakeAssistants([], []),
+      withSections('expenses', 'workouts'),
     )
     await events.click(
       await screen.findByRole('button', { name: 'Create key' }),
@@ -139,11 +162,18 @@ describe('the assistant in the profile', () => {
     const sheet = within(await screen.findByRole('dialog', { name: 'New key' }))
     const create = sheet.getByRole('button', { name: 'Create key' })
     expect(create).toBeDisabled()
-    expect(sheet.getByRole('switch', { name: /Delete/ })).toBeChecked()
-    // Reading is what a connection is for.
-    expect(sheet.getByRole('switch', { name: /See/ })).toBeDisabled()
+    expect(sheet.queryByRole('group', { name: 'Watchlists' })).toBeNull()
+    expect(
+      area('Workouts').getByRole('switch', { name: /Delete/ }),
+    ).toBeChecked()
     await events.type(sheet.getByLabelText('Name'), 'My program')
-    await events.click(sheet.getByRole('switch', { name: /Add/ }))
+    for (const name of ['Plan of the day', 'Workouts'])
+      await events.click(
+        area(name).getByRole('switch', { name: new RegExp(name) }),
+      )
+    // A closed section has nothing more to choose.
+    expect(area('Workouts').getAllByRole('switch')).toHaveLength(1)
+    await events.click(area('Expenses').getByRole('switch', { name: /Add/ }))
     await events.click(create)
 
     await screen.findByRole('dialog', { name: 'Instructions are ready' })
@@ -216,7 +246,7 @@ describe('the assistant in the profile', () => {
     expect(await screen.findByText('Added receipts')).toBeInTheDocument()
     expect(screen.getByText('Another change · failed')).toBeInTheDocument()
     expect(screen.getAllByText('Answered a question')).toHaveLength(1)
-    expect(screen.getByText('See, add')).toBeInTheDocument()
+    expect(screen.getByText('Expenses (see, add)')).toBeInTheDocument()
 
     await events.click(screen.getByRole('button', { name: 'Show all · 25' }))
     const sheet = within(
@@ -258,6 +288,54 @@ describe('the assistant in the profile', () => {
       await screen.findByRole('heading', { name: 'My program' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Claude' })).toBeNull()
+  })
+
+  it('opens and closes sections without connecting again', async () => {
+    const { events, calls } = open(
+      '/profile/assistants',
+      fakeAssistants([claude]),
+      withSections('storage', 'health'),
+    )
+    await events.click(
+      await screen.findByRole('button', { name: 'Change what it may do' }),
+    )
+    await screen.findByRole('dialog', { name: 'What it may do' })
+    // Turned off in the profile, but open to the assistant: it can be closed.
+    await events.click(
+      area('Expenses').getByRole('switch', { name: /Expenses/ }),
+    )
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+    expect(screen.getByText(/Open at least one section/)).toBeInTheDocument()
+    await events.click(
+      area('Home and kitchen').getByRole('switch', { name: /Home/ }),
+    )
+    await events.click(save)
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    // Once in the menu, once in what is allowed now.
+    await waitFor(() =>
+      expect(screen.getAllByText('Home and kitchen')).toHaveLength(2),
+    )
+    expect(screen.queryByText('Expenses (see, add)')).toBeNull()
+    expect(calls.find(({ method }) => method === 'PATCH')?.body).toEqual({
+      permissions: ['storage:read', 'storage:write', 'storage:delete'],
+    })
+  })
+
+  it('says when the change was not saved', async () => {
+    const routes = fakeAssistants([claude])
+    const { events } = open('/profile/assistants', (request) =>
+      request.method === 'PATCH'
+        ? json(500, { error: { code: 'internal_error' } })
+        : routes(request),
+    )
+    await events.click(
+      await screen.findByRole('button', { name: 'Change what it may do' }),
+    )
+    await events.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not saved')
+    await events.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('disconnects it after a question', async () => {
@@ -307,15 +385,25 @@ describe('a request of an assistant', () => {
   it('lets the member choose and goes back', async () => {
     const assign = vi.fn<(url: string) => void>()
     vi.stubGlobal('location', { assign, origin: 'http://localhost:3000' })
-    const { events, calls } = open(REQUEST)
+    const { events, calls } = open(
+      REQUEST,
+      fakeAssistants(),
+      withSections('expenses', 'health'),
+    )
     expect(
       await screen.findByRole('heading', { name: 'Connect Claude?' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/go back to claude\.ai/)).toBeInTheDocument()
     expect(screen.queryByText(/is connected now/)).toBeNull()
-    expect(screen.getByRole('switch', { name: /Delete/ })).toBeChecked()
-    await events.click(screen.getByRole('switch', { name: /Add/ }))
-    await events.click(screen.getByRole('switch', { name: /Delete/ }))
+    // What is about the body opens only when the member says so.
+    expect(
+      area('Health').getByRole('switch', { name: /Health/ }),
+    ).not.toBeChecked()
+    await events.click(
+      area('Plan of the day').getByRole('switch', { name: /Plan/ }),
+    )
+    await events.click(area('Expenses').getByRole('switch', { name: /Add/ }))
+    await events.click(area('Expenses').getByRole('switch', { name: /Delete/ }))
     await events.click(screen.getByRole('button', { name: 'Connect' }))
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith(
@@ -326,6 +414,19 @@ describe('a request of an assistant', () => {
       params: { client_id: 'made-up', state: 'x' },
       permissions: ['expenses:read'],
     })
+  })
+
+  it('offers only what was asked for and needs one open section', async () => {
+    const { events } = open(
+      REQUEST,
+      fakeAssistants([], [], ['health:read', 'health:write']),
+      withSections('expenses'),
+    )
+    const connect = await screen.findByRole('button', { name: 'Connect' })
+    expect(connect).toBeDisabled()
+    await events.click(area('Health').getByRole('switch', { name: /Health/ }))
+    expect(connect).toBeEnabled()
+    expect(area('Health').queryByRole('switch', { name: /Delete/ })).toBeNull()
   })
 
   it('names the assistant whose place it takes', async () => {

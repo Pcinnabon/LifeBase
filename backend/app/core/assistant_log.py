@@ -21,8 +21,8 @@ def _write(caller: Caller, operation: str, status_code: int) -> None:
     with get_session_factory()() as session:
         session.add(
             AssistantAction(
-                user_id=caller.user.id,
-                connection_id=caller.connection.id,
+                user_id=caller.user_id,
+                connection_id=caller.connection_id,
                 operation=operation,
                 status_code=status_code,
             )

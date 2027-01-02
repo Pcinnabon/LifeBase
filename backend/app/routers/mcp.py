@@ -37,7 +37,8 @@ NEWEST = "2026-07-28"
 WITH_HANDSHAKE = ("2025-11-25", "2025-06-18", "2025-03-26")
 VERSIONS = (NEWEST, *WITH_HANDSHAKE)
 META = "io.modelcontextprotocol/"
-TOOLS_TTL_MS = 3_600_000
+# The member may open a section at any time.
+TOOLS_TTL_MS = 300_000
 MAX_BODY = 2 * 1024 * 1024
 
 PARSE_ERROR, INVALID_REQUEST, NO_METHOD, INVALID_PARAMS = -32700, -32600, -32601, -32602
@@ -178,13 +179,13 @@ async def _answer(method: str, params: dict[str, Any], call: tools.Call) -> dict
                 "protocolVersion": asked if asked in WITH_HANDSHAKE else WITH_HANDSHAKE[0],
                 "capabilities": {"tools": {}},
                 "serverInfo": _server_info(call.settings),
-                "instructions": short_guide(),
+                "instructions": short_guide(call.permissions),
             }
         case "server/discover":
             return {
                 "supportedVersions": list(VERSIONS),
                 "capabilities": {"tools": {}},
-                "instructions": short_guide(),
+                "instructions": short_guide(call.permissions),
                 "ttlMs": TOOLS_TTL_MS,
                 "cacheScope": "private",
             }
@@ -208,15 +209,14 @@ async def _answer(method: str, params: dict[str, Any], call: tools.Call) -> dict
 
 
 def _described(tool: tools.Tool, call: tools.Call) -> dict[str, Any]:
-    is_reading = tool.permission is AssistantPermission.EXPENSES_READ
     return {
         "name": tool.name,
         "description": tool.description,
-        "inputSchema": tools.schema_of(call.app, tool),
+        "inputSchema": tools.schema_of(call.app, tool, call.caller),
         # Programs ask the member before a tool that is not only reading.
         "annotations": {
-            "readOnlyHint": is_reading,
-            "destructiveHint": tool.permission is AssistantPermission.EXPENSES_DELETE,
+            "readOnlyHint": tool.is_reading,
+            "destructiveHint": tool.is_deleting,
             "openWorldHint": False,
         },
     }

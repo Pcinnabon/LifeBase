@@ -15,12 +15,43 @@ CONNECTION_NAME_MAX_LENGTH = 100
 
 
 class AssistantPermission(StrEnum):
-    """What a connection may do, also the scopes of OAuth. A section gets its own ones."""
+    """What a connection may do, also the scopes of OAuth: three for every section, by its id
+    in `Section`, and three for the plan of the day, which is not a section. Writing is adding,
+    correcting and marking; deleting is what cannot be taken back."""
 
     EXPENSES_READ = "expenses:read"
-    # Adding, correcting and answering questions.
     EXPENSES_WRITE = "expenses:write"
     EXPENSES_DELETE = "expenses:delete"
+    PLAN_READ = "plan:read"
+    PLAN_WRITE = "plan:write"
+    PLAN_DELETE = "plan:delete"
+    PERSONAL_READ = "personal:read"
+    PERSONAL_WRITE = "personal:write"
+    PERSONAL_DELETE = "personal:delete"
+    STORAGE_READ = "storage:read"
+    STORAGE_WRITE = "storage:write"
+    STORAGE_DELETE = "storage:delete"
+    WORKOUTS_READ = "workouts:read"
+    WORKOUTS_WRITE = "workouts:write"
+    WORKOUTS_DELETE = "workouts:delete"
+    HEALTH_READ = "health:read"
+    HEALTH_WRITE = "health:write"
+    HEALTH_DELETE = "health:delete"
+    WATCHLIST_READ = "watchlist:read"
+    WATCHLIST_WRITE = "watchlist:write"
+    WATCHLIST_DELETE = "watchlist:delete"
+
+    @property
+    def section(self) -> str:
+        return self.value.partition(":")[0]
+
+    @property
+    def is_reading(self) -> bool:
+        return self.value.endswith(":read")
+
+    @property
+    def is_deleting(self) -> bool:
+        return self.value.endswith(":delete")
 
 
 class ConnectionKind(StrEnum):
