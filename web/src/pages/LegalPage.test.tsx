@@ -60,7 +60,7 @@ describe('PrivacyPage', () => {
         name: i18n.t('privacy.rights.title'),
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/2026/)).toHaveTextContent(
+    expect(screen.getByText(/2027/)).toHaveTextContent(
       i18n.t('privacy.updated', { date: '' }).trim(),
     )
   })
