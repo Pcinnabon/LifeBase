@@ -104,6 +104,13 @@
     "light": "Light",
     "dark": "Dark"
   },
+  "time": {
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "empty": "not set",
+    "done": "Done",
+    "none": "No time"
+  },
   "timezone": {
     "prompt": "Device time zone: {{device}}. Your days follow the one in your profile: {{profile}}.",
     "switch": "Switch",

@@ -9,6 +9,7 @@ import {
 import { Block } from '@/components/Block'
 import { ChoiceChip, Choices } from '@/components/Choices'
 import { Field } from '@/components/Field'
+import { TimeField } from '@/components/TimeField'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { useOnline } from '@/pwa/online'
@@ -116,11 +117,10 @@ export function ItemForm({
               onChange={({ target }) => set({ day: target.value || null })}
             />
           )}
-          <Field
-            type="time"
+          <TimeField
             label={t('form.start')}
             value={values.start ?? ''}
-            onChange={({ target }) => set({ start: target.value || null })}
+            onChange={(start) => set({ start: start || null })}
           />
         </div>
         <p className="text-sm/5 text-muted-foreground">

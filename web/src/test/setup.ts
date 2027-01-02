@@ -12,6 +12,7 @@ Object.assign(Element.prototype, {
   hasPointerCapture: () => false,
   releasePointerCapture: () => {},
   scrollIntoView: () => {},
+  scrollTo: () => {},
 })
 // jsdom has no layout to scroll and only complains.
 window.scrollTo = () => {}

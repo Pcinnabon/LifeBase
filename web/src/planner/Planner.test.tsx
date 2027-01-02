@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hideToast } from '@/components/toastStore'
+import { chooseTime } from '@/test/chooseTime'
 import { demoUser, fakeApi, type FakeRoutes } from '@/test/fakeApi'
 import {
   demoItem,
@@ -557,7 +558,7 @@ describe('adding and changing', () => {
     await events.click(await card('Add to the plan'))
     expect(screen.getByText('Say what to do')).toBeInTheDocument()
     await events.type(screen.getByLabelText('What to do'), 'Meet the train')
-    await events.type(screen.getByLabelText('Hour'), '03:30')
+    await chooseTime(events, screen.getByLabelText('Hour'), '03:30')
     await events.click(screen.getByRole('button', { name: 'Event' }))
     await events.click(screen.getByRole('button', { name: '1 h' }))
     await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
@@ -598,7 +599,7 @@ describe('adding and changing', () => {
     const { calls, events } = open({}, '/plan/add')
 
     await events.type(await screen.findByLabelText('What to do'), 'Call')
-    await events.type(screen.getByLabelText('Hour'), '12:00')
+    await chooseTime(events, screen.getByLabelText('Hour'), '12:00')
     await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
 
     expect(screen.getByText('An hour needs a day')).toBeInTheDocument()
@@ -649,9 +650,7 @@ describe('adding and changing', () => {
     const day = screen.getByLabelText('Day')
     await events.clear(day)
     await events.type(day, SATURDAY)
-    const hour = screen.getByLabelText('Hour')
-    await events.clear(hour)
-    await events.type(hour, '19:30')
+    await chooseTime(events, screen.getByLabelText('Hour'), '19:30')
     await events.click(screen.getByRole('button', { name: 'Add to the plan' }))
 
     await waitFor(() =>
@@ -682,8 +681,7 @@ describe('adding and changing', () => {
     const hour = await screen.findByLabelText('Hour')
     expect(screen.queryByLabelText('What to do')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Day')).not.toBeInTheDocument()
-    await events.clear(hour)
-    await events.type(hour, '20:30')
+    await chooseTime(events, hour, '20:30')
     await events.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/plan'))
@@ -778,8 +776,7 @@ describe('the settings', () => {
     const { state, events } = open({}, '/plan/settings')
 
     const [end] = await screen.findAllByLabelText('until')
-    await events.clear(end)
-    await events.type(end, '00:00')
+    await chooseTime(events, end, '00:00')
     await events.click(screen.getByRole('button', { name: 'Sat' }))
     await events.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -788,8 +785,7 @@ describe('the settings', () => {
     expect(state.hours.work_days).toContain(6)
 
     const [begin] = screen.getAllByLabelText('Work from')
-    await events.clear(begin)
-    await events.type(begin, '20:00')
+    await chooseTime(events, begin, '20:00')
     expect(screen.getByRole('alert')).toHaveTextContent(
       'The end has to be later than the start',
     )

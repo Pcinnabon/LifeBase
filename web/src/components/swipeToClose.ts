@@ -9,6 +9,8 @@ const SPEED_MS = 100
 const SLOP = 3
 
 const HANDLE = '[data-slot="sheet-handle"]'
+/** Numbers that turn under the finger (Wheel.tsx): a pull down there turns them. */
+const WHEEL = '[data-slot="wheel"]'
 
 /** Whether something under the finger is scrolled down: pulling scrolls it back first. */
 function isScrolled(from: EventTarget | null, sheet: HTMLElement): boolean {
@@ -63,9 +65,10 @@ export function swipeToClose(sheet: HTMLElement | null) {
     forget()
     if (event.touches.length !== 1) return
     const [{ clientX: x, clientY: y }] = event.touches
-    const onHandle =
-      event.target instanceof Element && event.target.closest(HANDLE) !== null
-    if (!onHandle && isScrolled(event.target, sheet!)) return
+    const from = event.target instanceof Element ? event.target : null
+    const onHandle = from?.closest(HANDLE) != null
+    if (from?.closest(WHEEL)) return
+    if (!onHandle && isScrolled(from, sheet!)) return
     start = { x, y, onHandle }
   }
 

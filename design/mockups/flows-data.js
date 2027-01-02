@@ -1140,7 +1140,7 @@ flow(
   "Добавить дело",
   "PER.home PER.new PER.new.filled PER.new.saved",
   "PER.new.filled|Метки|PER.new.labels PER.labelNew",
-  "PER.new.filled|Когда|PER.new.when",
+  "PER.new.filled|Когда|PER.new.when PER.new.time",
   "PER.new.filled|Кто делает|PER.new.who",
   "PER.new.who|Друзей нет|PER.new.whoNone PROFILE.friends",
   "PER.new.filled|Важность|PER.new.importance",

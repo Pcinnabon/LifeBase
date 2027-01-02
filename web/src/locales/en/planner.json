@@ -234,6 +234,10 @@
     "dayEnd": "until",
     "workStart": "Work from",
     "workEnd": "until",
+    "dayStartTitle": "Start of the usual hours",
+    "dayEndTitle": "End of the usual hours",
+    "workStartTitle": "Start of work",
+    "workEndTitle": "End of work",
     "workDays": "Working days",
     "wrong": "The end has to be later than the start",
     "saved": "The hours are saved"

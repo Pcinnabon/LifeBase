@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import i18n from '@/i18n'
+import { chooseTime } from '@/test/chooseTime'
 import { demoUser, fakeApi, json } from '@/test/fakeApi'
 import {
   ERRANDS_TODAY,
@@ -484,7 +485,7 @@ describe('a new errand', () => {
     await events.click(await findButton(/^When/))
     sheet = await screen.findByRole('dialog')
     await events.type(within(sheet).getByLabelText('Date'), '2026-03-06')
-    await events.type(within(sheet).getByLabelText('Time'), '10:30')
+    await chooseTime(events, within(sheet).getByLabelText('Time'), '10:30')
     await events.click(within(sheet).getByRole('switch', { name: /last day/ }))
     await events.click(within(sheet).getByRole('button', { name: 'Done' }))
 
@@ -830,7 +831,7 @@ describe('with an assistant', () => {
     // It opens as a new errand does; Back returns to the list with the change.
     await events.click(await findButton(/^When/))
     const dialog = await screen.findByRole('dialog')
-    await events.type(within(dialog).getByLabelText('Time'), '12:00')
+    await chooseTime(events, within(dialog).getByLabelText('Time'), '12:00')
     await events.click(within(dialog).getByRole('button', { name: 'Done' }))
     await events.click(await link('Back'))
     await events.click(await findButton('Add 1 errand'))
