@@ -182,7 +182,7 @@ _HEALTH: dict[str, Permission] = {
 }
 
 # The terms of TMDB forbid its data to AI applications: what of an entry may be told is
-# decided in watchlists.py, for every answer of these operations.
+# decided in answers.py, for every answer of these operations.
 _WATCHLIST: dict[str, Permission] = {
     "list_watchlists": Permission.WATCHLIST_READ,
     "list_watchlist_labels": Permission.WATCHLIST_READ,
