@@ -124,7 +124,12 @@ function Connected({
             ],
           ]}
         />
-        {isLink ? <p className={TEXT}>{s('linkEnds')}</p> : null}
+        {isLink ? (
+          <>
+            <p className={TEXT}>{s('linkEnds')}</p>
+            <p className={TEXT}>{s('oldList')}</p>
+          </>
+        ) : null}
       </Block>
       <Block title={s('log.title')}>
         {actions.error && !actions.data ? (

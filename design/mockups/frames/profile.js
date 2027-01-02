@@ -1110,6 +1110,12 @@
                 "Отключится сама, если не пользоваться ею 60 дней.",
                 "It disconnects by itself after 60 days without use.",
               ),
+            ) +
+            note(
+              r(
+                "Видит не все разделы? Обновите LifeBase в её настройках или удалите там и добавьте заново. Потом начните новый чат.",
+                "If it doesn’t see all your sections, refresh LifeBase in its settings, or remove it there and add it again. Then start a new chat.",
+              ),
             ));
       const connected =
         (is("new")
@@ -1275,8 +1281,8 @@
         ? summary(
             r("Подключить не получится", "Can’t be connected"),
             r(
-              "Запрос неполный, устарел или пришёл от сервиса, которого я не знаю. Начните заново в своей нейросети.",
-              "The request is incomplete, too old, or comes from a service I don’t know. Start again in your assistant.",
+              "Запрос неполный, устарел или пришёл от сервиса, которого я не знаю. Удалите LifeBase в своей нейросети и добавьте заново.",
+              "The request is incomplete, too old, or comes from a service I don’t know. Remove LifeBase in your assistant and add it again.",
             ),
             btn(home),
           )

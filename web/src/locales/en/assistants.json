@@ -11,6 +11,7 @@
   "keyWorks": "The key works",
   "until": "Until {{date}}",
   "linkEnds": "It disconnects by itself after 60 days without use.",
+  "oldList": "If it doesn’t see all your sections, refresh LifeBase in its settings, or remove it there and add it again. Then start a new chat.",
   "another": "Connect another one",
   "anotherText": "One assistant works at a time. A new one replaces {{name}}, which loses access.",
   "copied": "Copied",
@@ -65,7 +66,7 @@
     "no": "Don’t connect",
     "notSent": "Your answer wasn’t sent. Try again.",
     "wrong": "Can’t be connected",
-    "wrongText": "The request is incomplete, too old, or comes from a service I don’t know. Start again in your assistant.",
+    "wrongText": "The request is incomplete, too old, or comes from a service I don’t know. Remove LifeBase in your assistant and add it again.",
     "failed": "Couldn’t check the request",
     "home": "Go to Today"
   },
