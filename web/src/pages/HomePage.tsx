@@ -229,11 +229,16 @@ function TodayTasks() {
     : active.filter(
         (item) => item.session?.open || !skipped.has(item.program_id),
       )
-  // One workout in turn and one routine at a time; the one already started goes first.
+  // One workout in turn and one routine at a time. The one already started goes first, then
+  // the one that is higher on the member's list.
   const planned = [true, false]
     .map((turn) => nextTask(possible.filter((item) => isInTurn(item) === turn)))
     .filter((item) => item !== undefined)
-    .sort((a, b) => Number(!!b.session) - Number(!!a.session))
+    .sort(
+      (a, b) =>
+        Number(!!b.session) - Number(!!a.session) ||
+        active.indexOf(a) - active.indexOf(b),
+    )
 
   // By the clock and the importance, the plan of the day says what leads (pickNow.ts). A
   // workout that has begun goes on whatever the plan says. A workout is drawn by its own
@@ -263,6 +268,7 @@ function TodayTasks() {
           }),
           plan.now,
           plan.today,
+          (item) => planned.findIndex((one) => one === programOf(item)),
         )
   const reminded = pick && reminderOf(pick.item, reminders)
   const planWorkout = pick && programOf(pick.item)

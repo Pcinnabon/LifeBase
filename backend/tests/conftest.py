@@ -2,9 +2,15 @@
 
 Every test runs isolated from the developer's machine: the local .env file (which may
 hold real secrets) is never read, and the database is a temporary file per test.
+
+Two slow things are made once for all tests of a process, because making them again for
+each test took most of the time: the migrated empty database, which every test gets a copy
+of, and the application, which keeps nothing between requests (as on the server).
 """
 
+import shutil
 from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -12,6 +18,7 @@ from typing import Any
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy.orm import Session
@@ -27,6 +34,7 @@ from app.services.auth_sessions import IssuedTokens, create_session
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 # Made-up test value, long enough for the production check.
 TEST_SECRET_KEY = "test-secret-key-made-up-for-tests-only-0123456789"
+TEST_DB_NAME = "test.db"
 
 
 def _reset_cached_settings_and_engine() -> None:
@@ -41,7 +49,7 @@ def _reset_cached_settings_and_engine() -> None:
 @pytest.fixture
 def db_url(tmp_path: Path) -> str:
     """A temporary database in the test folder: the real data/lifebase.db is untouched."""
-    return f"sqlite:///{(tmp_path / 'test.db').as_posix()}"
+    return f"sqlite:///{(tmp_path / TEST_DB_NAME).as_posix()}"
 
 
 @pytest.fixture(autouse=True)
@@ -69,21 +77,39 @@ def auth_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     get_settings.cache_clear()
 
 
-@pytest.fixture
-def alembic_config(db_url: str) -> Config:
+def _alembic_config(database_url: str) -> Config:
     config = Config(str(ALEMBIC_INI))
-    config.attributes["database_url"] = db_url
+    config.attributes["database_url"] = database_url
     config.attributes["configure_logger"] = False
     return config
 
 
 @pytest.fixture
-def db_session(alembic_config: Config, db_url: str) -> Iterator[Session]:
-    """A session on a fresh database built by the real migrations.
+def alembic_config(db_url: str) -> Config:
+    """For tests of the migrations themselves: they run them on the test's own database."""
+    return _alembic_config(db_url)
+
+
+@pytest.fixture(scope="session")
+def migrated_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """An empty database built by the real migrations. Tests copy it and never open it."""
+    path = tmp_path_factory.mktemp("migrated") / "empty.db"
+    command.upgrade(_alembic_config(f"sqlite:///{path.as_posix()}"), "head")
+    # SQLite keeps the latest changes in a second file until the last connection closes.
+    # A copy of the main file alone would silently miss them.
+    assert not path.with_name("empty.db-wal").exists()
+    return path
+
+
+@pytest.fixture
+def db_session(migrated_database: Path, tmp_path: Path, db_url: str) -> Iterator[Session]:
+    """A session on the test's own copy of the database built by the real migrations.
 
     The application (get_db) uses the same database, so API tests see the same data.
     """
-    command.upgrade(alembic_config, "head")
+    target = tmp_path / TEST_DB_NAME
+    assert not target.exists(), "the test already made a database, a copy would replace it"
+    shutil.copyfile(migrated_database, target)
     engine = create_db_engine(db_url)
     try:
         with Session(engine) as session:
@@ -92,13 +118,38 @@ def db_session(alembic_config: Config, db_url: str) -> Iterator[Session]:
         engine.dispose()
 
 
-@pytest.fixture
-def make_client() -> Callable[[], TestClient]:
-    def _make() -> TestClient:
-        get_settings.cache_clear()
-        return TestClient(create_app())
+@pytest.fixture(scope="session")
+def shared_app() -> FastAPI:
+    """Only for the fixture `app`, which cleans up after each test."""
+    return create_app()
 
-    return _make
+
+@pytest.fixture
+def app(shared_app: FastAPI) -> Iterator[FastAPI]:
+    """The application. It reads the settings and the database on every request, so each
+    test meets its own. What a test replaces in `dependency_overrides` ends with the test.
+
+    A test that changes the routers or the application itself calls `create_app()`.
+    """
+    yield shared_app
+    shared_app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_client(app: FastAPI) -> Iterator[Callable[[], TestClient]]:
+    """Clients stay open until the end of the test, as after `with TestClient(app)`.
+
+    A client that is not open starts an event loop for every request, and on Windows each
+    loop takes a network port for two minutes. Fast tests run a few times in a row used
+    up all ports and waited for a free one forever.
+    """
+    with ExitStack() as clients:
+
+        def _make() -> TestClient:
+            get_settings.cache_clear()
+            return clients.enter_context(TestClient(app))
+
+        yield _make
 
 
 @dataclass(frozen=True)

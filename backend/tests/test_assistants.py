@@ -5,7 +5,7 @@ import base64
 import hashlib
 import json
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -37,6 +37,13 @@ CHALLENGE = (
     base64.urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest()).rstrip(b"=").decode()
 )
 Headers = dict[str, str]
+
+
+@pytest.fixture(autouse=True)
+def december(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The member's today stays near the made-up purchases: products are listed for 30 days."""
+    day = datetime(2026, 12, 25, 12, tzinfo=UTC)
+    monkeypatch.setattr("app.services.local_dates.utc_now", lambda: day)
 
 
 @pytest.fixture

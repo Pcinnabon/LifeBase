@@ -9,13 +9,13 @@ the other test modules cover that mode. Made-up demo values only.
 from collections.abc import Callable, Iterator
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.security import cookie_name
-from app.main import create_app
 from tests.conftest import SignedInUser
 
 SITE_URL = "https://portal.example.test"
@@ -32,9 +32,9 @@ def https_site(monkeypatch: pytest.MonkeyPatch, auth_settings: None) -> None:
 
 
 @pytest.fixture
-def client(https_site: None) -> Iterator[TestClient]:
+def client(app: FastAPI, https_site: None) -> Iterator[TestClient]:
     # An https base URL, so the test client keeps and sends Secure cookies like a browser.
-    with TestClient(create_app(), base_url="https://testserver") as test_client:
+    with TestClient(app, base_url="https://testserver") as test_client:
         yield test_client
 
 

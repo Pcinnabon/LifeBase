@@ -818,7 +818,7 @@ def test_manual_transactions(client: TestClient, user_a: SignedInUser) -> None:
     back = client.patch(path, json={"kind": "expense"}, headers=user_a.headers).json()
     assert back["amount_minor"] == -2000
 
-    tomorrow = str(date.today() + timedelta(days=2))
+    tomorrow = str(utc_now().date() + timedelta(days=2))
     assert code_of(manual(client, user_a, date=tomorrow)) == "expense_future_date"
     late = client.patch(path, json={"date": tomorrow}, headers=user_a.headers)
     assert code_of(late) == "expense_future_date"
@@ -962,7 +962,7 @@ def test_the_overview_compares_fairly(client: TestClient, user_a: SignedInUser) 
     assert empty["transactions"] == 0
     assert (empty["currency"], empty["before_minor"], len(empty["months"])) == ("KZT", None, 1)
 
-    today = date.today()
+    today = utc_now().date()  # the member's day, not the one of the computer
     this = today.replace(day=1)
     previous = (this - timedelta(days=1)).replace(day=1)
     manual(client, user_a, date=str(this), amount_minor=700)
@@ -1153,7 +1153,7 @@ def test_two_members_with_the_same_statement_and_receipt(
 def test_sellers(
     client: TestClient, user_a: SignedInUser, user_b: SignedInUser, card: Callable[..., bytes]
 ) -> None:
-    today = date.today()
+    today = utc_now().date()  # the member's day, not the one of the computer
     recent, old = str(today), str(today - timedelta(days=200))
     upload(
         client,

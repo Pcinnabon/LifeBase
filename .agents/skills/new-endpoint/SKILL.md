@@ -69,7 +69,7 @@ When the structure, responsibilities or a key decision changed, update the match
 Run the checks that CI runs:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest backend --cov --cov-config=backend/pyproject.toml
+.\.venv\Scripts\python.exe -m pytest backend -n 8 --cov --cov-config=backend/pyproject.toml
 .\.venv\Scripts\python.exe scripts\run_in_venv.py backend mypy --config-file pyproject.toml
 npm --prefix web run typecheck
 npm --prefix web run lint
