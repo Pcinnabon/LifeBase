@@ -4,13 +4,13 @@ from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 from pydantic import SecretStr
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.main import create_app
 from app.models import AuthSession, ClientType, User
 from app.models.common import utc_now
 from app.services.auth_sessions import IssuedTokens, create_session
@@ -37,8 +37,8 @@ def new_session(db_session: Session, user: User, client: ClientType) -> IssuedTo
 
 
 @pytest.fixture
-def client(user: User) -> Iterator[TestClient]:
-    with TestClient(create_app()) as test_client:
+def client(app: FastAPI, user: User) -> Iterator[TestClient]:
+    with TestClient(app) as test_client:
         yield test_client
 
 

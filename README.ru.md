@@ -123,7 +123,7 @@ flowchart LR
 | Бэкенд | Python 3.14, FastAPI, SQLAlchemy 2, Alembic, Pydantic, PyJWT, httpx2 |
 | База данных | SQLite (с возможностью перехода на PostgreSQL) |
 | Веб | React, TypeScript 7, Vite, Tailwind CSS, shadcn/ui, Recharts, React Router, TanStack Query, клиент API генерируется orval, PWA |
-| Тесты | pytest с покрытием (pytest-cov), Vitest, Playwright (сайт в WebKit, скриншоты витрины дизайн-системы) |
+| Тесты | pytest с покрытием (pytest-cov, pytest-xdist), Vitest, Playwright (сайт в WebKit, скриншоты витрины дизайн-системы) |
 | Качество кода | pre-commit, ruff, mypy (строгий режим), oxlint (с учётом типов), Prettier, gitleaks |
 | Развёртывание | Docker Compose, Caddy |
 | Внешние сервисы | TMDB API, Claude API (ассистент) |
@@ -169,8 +169,8 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m alembic -c backend\alembic.ini upgrade head
 
 # 6. Запустить тесты (вторая команда ещё и считает покрытие тестами, как CI)
-.\.venv\Scripts\python.exe -m pytest backend
-.\.venv\Scripts\python.exe -m pytest backend --cov --cov-config=backend/pyproject.toml
+.\.venv\Scripts\python.exe -m pytest backend -n 8
+.\.venv\Scripts\python.exe -m pytest backend -n 8 --cov --cov-config=backend/pyproject.toml
 npm --prefix web run coverage
 # собранный сайт в WebKit (один раз: npx --prefix web playwright install webkit)
 npm --prefix web run e2e
@@ -201,7 +201,7 @@ npm ci --prefix web
 .venv/bin/python -m pre_commit install
 cp .env.example .env  # необязательно
 .venv/bin/python -m alembic -c backend/alembic.ini upgrade head
-.venv/bin/python -m pytest backend
+.venv/bin/python -m pytest backend -n 8
 .venv/bin/python -m uvicorn app.main:app --app-dir backend --reload
 npm --prefix web run dev  # во втором терминале
 ```

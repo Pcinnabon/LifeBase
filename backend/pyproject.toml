@@ -4,7 +4,7 @@ pythonpath = ["."]
 testpaths = ["tests"]
 
 # Test coverage (pytest-cov). Measured in CI; locally on demand:
-#   python -m pytest backend --cov --cov-config=backend/pyproject.toml
+#   python -m pytest backend -n 8 --cov --cov-config=backend/pyproject.toml
 [tool.coverage.run]
 source = ["app"]
 # Count both outcomes of every if/else, not only executed lines.

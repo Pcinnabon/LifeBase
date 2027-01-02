@@ -81,10 +81,13 @@ repos:
         pass_filenames: false
         files: ^web/
 
-      # Backend tests before sending changes to GitHub (git push).
+      # Backend tests before sending changes to GitHub (git push), in up to 8 processes:
+      # more are hardly faster and would leave less of the computer to other work.
+      # The website tests start after them, not at the same time: pre-commit runs hooks
+      # one by one, and on a busy computer some website tests fail.
       - id: backend-tests
         name: backend tests (pytest)
-        entry: python scripts/run_in_venv.py . pytest backend -q
+        entry: python scripts/run_in_venv.py . pytest backend -q -n auto --maxprocesses 8
         language: python
         pass_filenames: false
         always_run: true
