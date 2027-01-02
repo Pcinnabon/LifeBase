@@ -535,6 +535,8 @@ def test_another_household_keeps_its_unit(home: Home, other: Home) -> None:
     milk = home.item("Milk", amount=2)
     body = {"unit": "ml", "recount": {"amount": 1}}
     assert other.refused("PATCH", f"items/{milk['id']}", 404, body) == "storage_not_found"
+    mine = home.get(f"items/{milk['id']}")
+    assert (mine["unit"], mine["amount"], len(mine["history"])) == ("pcs", 2, 1)
     # The same name at another home has nothing to do with it.
     theirs = other.item("Milk", amount=5)
     other.recipe("Porridge", ("Milk", 2, "pcs"))
