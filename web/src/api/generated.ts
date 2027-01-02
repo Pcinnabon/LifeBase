@@ -4379,6 +4379,8 @@ export interface StockItemDetails {
   /** What the shops call it. */
   names: string[]
   barcodes: StockBarcode[]
+  /** The recipes that say how much of it they need; another unit empties that. */
+  recipes: string[]
 }
 
 export interface StockItemPage {
@@ -4390,11 +4392,22 @@ export interface StockItemPage {
 }
 
 /**
+ * How much there is now, in the new unit: an amount, or a level without a unit.
+ */
+export interface StockRecount {
+  amount?: number | null
+  level?: StockLevel | null
+}
+
+/**
  * Only the fields sent change; null empties a field, except the name.
  */
 export interface StockItemUpdate {
   name?: string | null
+  /** Another unit empties the minimum, enough and the package, unless they are sent too, and the amounts in recipes and orders. With a history it needs `recount`. */
   unit?: StockUnit | null
+  /** Only with another unit: the journal is deleted for good and starts anew with this. */
+  recount?: StockRecount | null
   category_id?: string | null
   /** Null: when nothing is left. Zero: the same; never, without enough. */
   minimum?: number | null
@@ -26671,6 +26684,8 @@ export const getUpdateStockItemUrl = (itemId: string) => {
 }
 
 /**
+ * Change what is said about an item. Counted in another unit it starts anew: amounts in
+ * two units are never added up.
  * @summary Update My Item
  */
 export const updateStockItem = async (
@@ -26739,7 +26754,11 @@ export type UpdateStockItemMutationVariables = {
   data: StockItemUpdate
 }
 
-/** @summary Update My Item */
+/**
+ * Change what is said about an item. Counted in another unit it starts anew: amounts in
+ * two units are never added up.
+ * @summary Update My Item
+ */
 export const useUpdateStockItem = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,

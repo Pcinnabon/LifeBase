@@ -481,6 +481,26 @@ def test_what_is_lost_is_asked_about(client: TestClient, key: Headers) -> None:
     assert "gone for good" in use(client, key, "delete", what="plan_item", id=item)["note"]
 
 
+def test_another_unit_is_asked_about(client: TestClient, key: Headers) -> None:
+    """It deletes the journal of the thing for good."""
+    rice = use(client, key, "home_add_item", name="Rice", unit="g", amount=500)["id"]
+    part = {"name": "Rice", "amount": 100, "unit": "g"}
+    dish = {"name": "Porridge", "portions": 1, "ingredients": [part]}
+    use(client, key, "home_add_recipes", recipes=[dish])
+    use(client, key, "home_change_item", item_id=rice, name="Long rice")
+    pieces = {"item_id": rice, "unit": "pcs", "recount": {"amount": 2}}
+    asked = use(client, key, "home_change_item", **pieces)
+    assert (asked["changed"], asked["now"]["amount"]) == (False, 500)
+    assert asked["recipes_lose_its_amount"] == ["Porridge"]
+    assert use(client, key, "home_item", item_id=rice)["unit"] == "g"
+    use(client, key, "home_change_item", **pieces, confirm=asked["confirm"])
+    counted = use(client, key, "home_item", item_id=rice)
+    assert (counted["unit"], counted["amount"]) == ("pcs", 2)
+    # Nothing is lost where there is nothing yet.
+    salt = use(client, key, "home_add_item", name="Salt", unit="g")["id"]
+    assert use(client, key, "home_change_item", item_id=salt, unit="pcs")["unit"] == "pcs"
+
+
 # ---- Requests out of order ----
 
 

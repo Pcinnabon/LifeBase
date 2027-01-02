@@ -181,6 +181,9 @@ class StockItemDetails(StockItemResponse):
     history: list[StockMovementResponse] = Field(description="The latest 50, newest first.")
     names: list[str] = Field(description="What the shops call it.")
     barcodes: list[StockBarcode]
+    recipes: list[str] = Field(
+        description="The recipes that say how much of it they need; another unit empties that."
+    )
 
 
 class StockItemCreate(Strict):
@@ -202,11 +205,27 @@ class StockItemCreate(Strict):
     expires_on: Date | None = None
 
 
+class StockRecount(Strict):
+    """How much there is now, in the new unit: an amount, or a level without a unit."""
+
+    amount: Amount | None = None
+    level: StockLevel | None = None
+
+
 class StockItemUpdate(Strict):
     """Only the fields sent change; null empties a field, except the name."""
 
     name: ItemName | None = None
-    unit: StockUnit | None = None
+    unit: StockUnit | None = Field(
+        default=None,
+        description="Another unit empties the minimum, enough and the package, unless they are "
+        "sent too, and the amounts in recipes and orders. With a history it needs `recount`.",
+    )
+    recount: StockRecount | None = Field(
+        default=None,
+        description="Only with another unit: the journal is deleted for good and starts anew "
+        "with this.",
+    )
     category_id: uuid.UUID | None = None
     minimum: Amount | None = Field(
         default=None,

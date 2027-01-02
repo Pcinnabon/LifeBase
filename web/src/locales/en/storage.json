@@ -33,7 +33,11 @@
       "level": "By eye"
     },
     "label": "How to count",
-    "levelText": "No exact amount: enough, low or none. Good for cereals, spices and cleaning."
+    "levelText": "No exact amount: enough, low or none. Good for cereals, spices and cleaning.",
+    "again": "The old records cannot be counted in the new way, so the history of the product starts anew. Its name, photo and place in recipes stay.",
+    "againRecipes": "Say again how much these recipes need: {{names}}.",
+    "againOrder": "The order forgets its amount too.",
+    "now": "How much there is now"
   },
   "pack": {
     "count": "How many",
@@ -217,6 +221,7 @@
     "category": "Category",
     "pack": "Usual package",
     "packHint": "The shopping list rounds up to it.",
+    "packAgain": "Without it I will ask about this product again in receipts and when you scan it.",
     "shelf": "Keeps for, days",
     "shelfHint": "Empty if it does not spoil. Not counted for frozen food.",
     "badAmount": "Enter a number, such as 900 or 1.5 {{big}}",
@@ -240,26 +245,27 @@
   },
   "buy": {
     "title": "When to buy: {{name}}",
-    "enough": "Enough at home",
-    "enoughHint": "As much as you want to have: I'll make up a purchase to this amount.",
-    "newHint": "I'll tell you to buy it before it runs out.",
-    "packs": "Of {{size}} each, {{total}} in all",
+    "when": "When to buy",
     "minimum": "Minimum",
-    "minimumHint": "With so much left the product goes to the shopping list.",
-    "empty": "Empty: when nothing is left.",
-    "third": "I put a third here, change it as you like.",
-    "over": "The minimum has to be less than enough.",
+    "maximum": "Maximum",
+    "over": "The minimum has to be less than the maximum.",
     "never": "Do not suggest it",
     "unsaved": "The numbers are not saved.",
     "set": "Set",
-    "off": "It doesn't go to the shopping list by itself.",
-    "at": "On the shopping list when {{amount}} is left.",
-    "atNothing": "On the shopping list when nothing is left.",
-    "each": "Of {{size}} each.",
-    "orderOff": "It doesn't go to the orders by itself.",
-    "orderAt": "In Orders when {{amount}} is left.",
-    "orderAtNothing": "In Orders when nothing is left.",
-    "orderMinimumHint": "With so much left, the product goes to Orders."
+    "shop": {
+      "both": "With {{least}} left, buy up to {{most}}.",
+      "most": "With nothing left, buy up to {{most}}.",
+      "least": "With {{least}} left, it goes to the shopping list.",
+      "none": "With nothing left, it goes to the shopping list.",
+      "off": "It doesn't go to the shopping list by itself."
+    },
+    "order": {
+      "both": "With {{least}} left, order up to {{most}}.",
+      "most": "With nothing left, order up to {{most}}.",
+      "least": "With {{least}} left, it goes to Orders.",
+      "none": "With nothing left, it goes to Orders.",
+      "off": "It doesn't go to Orders by itself."
+    }
   },
   "sheet": {
     "lasts_one": "Lasts about {{count}} day",

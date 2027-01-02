@@ -404,6 +404,148 @@ def test_items_are_found_and_changed(home: Home) -> None:
     assert home.refused("GET", path, 404) == "storage_not_found"
 
 
+# ---- Another unit ----
+
+
+def test_another_unit_starts_the_journal_anew(home: Home, bring: Bring) -> None:
+    milk = bring(home.item("Milk", unit="pcs", minimum=2, enough=6, pack=1), 21, 14, 7, 0)
+    assert (milk["amount"], milk["habit"]["days"]) == (4, 7)
+    path = f"items/{milk['id']}"
+    # Never by accident: the client says how much there is now.
+    assert home.refused("PATCH", path, 409, {"unit": "ml"}) == "storage_unit_in_use"
+    body = {"unit": "ml", "recount": {"amount": 2700}, "pack": 900, "enough": 5400, "minimum": 900}
+    milk = home.call("PATCH", path, json=body)
+    assert (milk["unit"], milk["amount"], milk["pack"]) == ("ml", 2700, 900)
+    assert (milk["minimum"], milk["enough"]) == (900, 5400)
+    assert [(row["delta"], row["reason"]) for row in milk["history"]] == [(2700, "inventory")]
+    # Four purchases of pieces are no habit of millilitres.
+    assert milk["habit"] is None
+    assert bring(milk, 0)["habit"] is None
+    # What is not said again is empty.
+    eggs = home.item("Eggs", amount=10, minimum=3, enough=20, pack=10)
+    eggs = home.call("PATCH", f"items/{eggs['id']}", json={"unit": "g", "recount": {"amount": 0}})
+    assert [eggs[key] for key in ("amount", "minimum", "enough", "pack")] == [0, None, None, None]
+
+
+def test_from_pieces_to_by_eye_and_back(home: Home) -> None:
+    rice = home.item("Rice", amount=2)
+    path = f"items/{rice['id']}"
+    rice = home.call("PATCH", path, json={"unit": None, "recount": {"level": "low"}})
+    assert (rice["unit"], rice["amount"], rice["level"], rice["low"]) == (None, None, "low", True)
+    rice = home.call("PATCH", path, json={"unit": "g", "recount": {"amount": 800}})
+    assert (rice["amount"], rice["level"], len(rice["history"])) == (800, None, 1)
+    for unit, wrong in (
+        ("pcs", {"level": "low"}),
+        ("pcs", {}),
+        ("pcs", {"amount": 1, "level": "low"}),
+        (None, {"amount": 5}),
+        (None, {}),
+    ):
+        body = {"unit": unit, "recount": wrong}
+        assert home.refused("PATCH", path, 422, body) == "storage_amount_invalid"
+    low: dict[str, Any] = {"recount": {"amount": 1}, "minimum": 5, "enough": 2}
+    wrong = {"unit": "pcs", **low}
+    assert home.refused("PATCH", path, 422, wrong) == "storage_minimum_invalid"
+    # Nothing of a refused change is left, and the same unit is no change.
+    body = {"unit": "g", "recount": {"amount": 1}}
+    assert home.call("PATCH", path, json=body)["amount"] == 800
+
+
+def test_another_unit_in_recipes_and_on_the_list(home: Home) -> None:
+    flour = home.item("Flour", unit="g", amount=100)
+    bread = home.recipe("Bread", ("Flour", 500, "g"), ("Salt", None, None))
+    cooked = home.meal(bread)
+    home.call("POST", f"meals/{cooked['id']}/cooked")
+    home.meal(bread, TODAY + timedelta(days=1))
+    assert home.get(f"items/{flour['id']}")["recipes"] == ["Bread"]
+    row = home.call("POST", "shopping", json={"item_id": flour["id"], "amount": 2000})
+    assert home.shopping()["Flour"]["amount"] == 2000, row
+    body = {"unit": "pcs", "recount": {"amount": 1}}
+    flour = home.call("PATCH", f"items/{flour['id']}", json=body)
+    # Half a thousand pieces of flour would be a lie.
+    assert flour["recipes"] == []
+    rows = home.get(f"recipes/{bread['id']}")["ingredients"]
+    assert {one["name"]: one["amount"] for one in rows} == {"Flour": None, "Salt": None}
+    assert home.shopping()["Flour"]["amount"] is None
+    # The dish that was cooked gives nothing back, and the next one takes nothing out.
+    home.call("DELETE", f"meals/{cooked['id']}/cooked")
+    assert home.get(f"items/{flour['id']}")["amount"] == 1
+
+
+def test_another_unit_in_orders(home: Home) -> None:
+    food = home.item("Cat food", amount=3)
+    words = {"name": "Cat food", "item_id": food["id"], "amount": 12}
+    came = home.call("POST", "orders", 201, json=words)
+    home.call("POST", f"orders/{came['id']}/receive", json={"item_id": food["id"], "amount": 12})
+    home.call("POST", "orders", 201, json=words)
+    body = {"unit": "g", "recount": {"amount": 1275}, "pack": 85}
+    food = home.call("PATCH", f"items/{food['id']}", json=body)
+    [waiting] = home.get("orders")["items"]
+    assert (waiting["item"]["id"], waiting["unit"], waiting["amount"]) == (food["id"], "g", None)
+    # Twelve pieces came, and it stays so.
+    [received] = home.get("orders", state="received")["items"]
+    assert (received["item"], received["unit"], received["amount"]) == (None, "pcs", 12)
+    home.call("PATCH", f"orders/{received['id']}", json={"state": "ordered"})
+    assert home.get(f"items/{food['id']}")["amount"] == 1275
+
+
+def test_receipts_after_another_unit(home: Home, buy: Buy, db_session: Session) -> None:
+    home.item("Salt", unit=None)
+    old = buy(home, ("Milk Meadow 1 l", 2), ("Kefir Meadow", 3), ("Cheese by weight", 1))
+    answers = [
+        {"row_id": row["id"], "item": {"name": name, "unit": "pcs"}, "pack": 1}
+        for row, name in zip(rows_of(home), ("Milk", "Kefir", "Cheese"), strict=True)
+    ]
+    home.call("POST", "receipts/answers", json={"rows": answers})
+    items = {one["name"]: one for one in home.get("items")["items"]}
+    assert (items["Milk"]["amount"], items["Kefir"]["amount"]) == (2, 3)
+    for name, unit, pack in (("Milk", "ml", None), ("Kefir", "ml", 450), ("Cheese", "g", None)):
+        body = {"unit": unit, "recount": {"amount": 500}, "pack": pack}
+        home.call("PATCH", f"items/{items[name]['id']}", json=body)
+    # The name says a litre, the member said 450 ml, and of the cheese nobody knows.
+    buy(home, ("Milk Meadow 1 l", 1), ("Kefir Meadow", 2), ("Cheese by weight", 1))
+    amounts = {one["name"]: one["amount"] for one in home.get("items")["items"]}
+    assert (amounts["Milk"], amounts["Kefir"], amounts["Cheese"]) == (1500, 1400, 500)
+    asked = [row["printed_name"] for row in rows_of(home) if row["state"] == "open"]
+    assert asked == ["Cheese by weight"]
+    # The receipt from before takes nothing back: its food is counted in no gram.
+    user = db_session.get_one(User, home.user.user.id)
+    delete_receipt(db_session, user, old)
+    db_session.commit()
+    assert {one["name"]: one["amount"] for one in home.get("items")["items"]} == amounts
+
+
+def test_a_bar_code_after_another_unit(home: Home) -> None:
+    beans = home.item("Beans", amount=2)
+    home.call("PUT", f"barcodes/{MILK_BARS}", json={"item_id": beans["id"], "pack": 1})
+    home.call("PUT", "barcodes/2212345004324", json={"item_id": beans["id"], "pack": 1})
+    path = f"items/{beans['id']}"
+    body = {"unit": "g", "recount": {"amount": 800}, "pack": 400}
+    beans = home.call("PATCH", path, json=body)
+    assert {one["pack"] for one in beans["barcodes"]} == {400, 1000}
+    beans = home.call("PATCH", path, json={"unit": None, "recount": {"level": "enough"}})
+    assert {one["pack"] for one in beans["barcodes"]} == {1}
+    # Without a size the scanner asks again; what a shop weighs says its weight itself.
+    beans = home.call("PATCH", path, json={"unit": "g", "recount": {"amount": 100}})
+    assert [one["pack"] for one in beans["barcodes"]] == [1000]
+    assert home.get(f"barcodes/{MILK_BARS}")["item"] is None
+
+
+def test_another_household_keeps_its_unit(home: Home, other: Home) -> None:
+    milk = home.item("Milk", amount=2)
+    body = {"unit": "ml", "recount": {"amount": 1}}
+    assert other.refused("PATCH", f"items/{milk['id']}", 404, body) == "storage_not_found"
+    mine = home.get(f"items/{milk['id']}")
+    assert (mine["unit"], mine["amount"], len(mine["history"])) == ("pcs", 2, 1)
+    # The same name at another home has nothing to do with it.
+    theirs = other.item("Milk", amount=5)
+    other.recipe("Porridge", ("Milk", 2, "pcs"))
+    home.recipe("Cocoa", ("Milk", 1, "pcs"))
+    assert home.call("PATCH", f"items/{milk['id']}", json=body)["recipes"] == []
+    theirs = other.get(f"items/{theirs['id']}")
+    assert (theirs["unit"], theirs["amount"], theirs["recipes"]) == ("pcs", 5, ["Porridge"])
+
+
 def test_limits(home: Home, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MAX_STOCK_ITEMS_PER_HOUSEHOLD", "1")
     monkeypatch.setenv("MAX_RECIPES_PER_HOUSEHOLD", "1")

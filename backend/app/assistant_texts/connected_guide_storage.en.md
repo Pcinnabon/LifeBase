@@ -2,7 +2,7 @@
 
 Everybody who keeps the storage together sees and changes the same things. What you change, you change for all of them. `home_people` says who they are.
 
-- **Amounts** are whole numbers in the `unit` of the thing: pieces, grams or millilitres. Two kilograms are 2000. A thing without a unit has a level.
+- **Amounts** are whole numbers in the `unit` of the thing: pieces, grams or millilitres. Two kilograms are 2000. A thing without a unit has a level. Another unit of a thing starts its journal anew: `home_change_item` shows what is lost and needs a yes.
 - **Look for a thing first** in `home_items`, also under another name: "milk" may be there as "Milk 2.5%". Add a new one only when it is not there.
 - **How much there is.** `home_change_amount`: `add` for more, `take` for what was used, `set` for "there are three left". When it has run out, `set` to 0: it goes to the shopping list by itself. A mistake is taken back with `home_undo_change`.
 - **Receipts come by themselves.** Food of a receipt added in Expenses goes to the storage. Do not add it a second time. Receipts are open to you only while Expenses is on. What the section did not recognize is in `home_receipts` with `state: open`: answer it with `home_answer_receipts`, and ask about what you are not sure of, since the answer is remembered for everybody.

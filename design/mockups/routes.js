@@ -105,7 +105,7 @@ const graph = {
   "EXP.bank": "EXP.result Сохранить банк",
   "STO.overview": "STO.receipts Разобрать чеки|STO.stock Запасы|STO.buy Купить|STO.menu Кухня|STO.scan Сканировать штрихкоды|STO.new Вписать вручную|STO.item Открыть товар|STO.settings Настройки",
   "STO.stock": "STO.item Открыть товар|STO.new Не нашлось, добавить",
-  "STO.item": "STO.minimum Достаточно дома|STO.scan Связать штрихкод|STO.stock Записать",
+  "STO.item": "STO.minimum Когда покупать|STO.scan Связать штрихкод|STO.stock Записать",
   "STO.new": "STO.overview Сохранить",
   "STO.minimum": "STO.item Сохранить",
   "STO.buy": "STO.shop Режим покупки|STO.item Открыть товар|EXP.add Добавить чек|STO.menu Список пуст, открыть меню",

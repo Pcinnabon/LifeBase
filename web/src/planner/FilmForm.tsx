@@ -9,6 +9,7 @@ import {
 import { Block } from '@/components/Block'
 import { ChoiceRow, Choices } from '@/components/Choices'
 import { Field } from '@/components/Field'
+import { TimeField } from '@/components/TimeField'
 import { SearchField } from '@/components/SearchField'
 import { Skeleton } from '@/components/Skeleton'
 import { Button } from '@/components/ui/button'
@@ -103,11 +104,10 @@ export function FilmForm({
             value={day}
             onChange={({ target }) => setDay(target.value)}
           />
-          <Field
-            type="time"
+          <TimeField
             label={t('form.start')}
             value={start}
-            onChange={({ target }) => setStart(target.value)}
+            onChange={setStart}
           />
         </div>
       </Block>

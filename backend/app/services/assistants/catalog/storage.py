@@ -26,6 +26,25 @@ async def _ask_to_replace(call: "Call", arguments: Arguments) -> dict[str, Any] 
     return {"added": False, "would_replace": replaced} if replaced else None
 
 
+async def _ask_to_recount(call: "Call", arguments: Arguments) -> dict[str, Any] | Result | None:
+    """Counted in another unit, a thing loses its journal and its amounts in recipes."""
+    item = await call.request("get_stock_item", {"item_id": arguments.get("item_id", "")})
+    if item.is_error:
+        return item
+    is_other = "unit" in arguments and arguments["unit"] != item.data["unit"]
+    if not is_other or not (item.data["history"] or item.data["recipes"]):
+        return None
+    return {
+        "changed": False,
+        "name": item.data["name"],
+        "now": {name: item.data[name] for name in ("unit", "amount", "level")},
+        "new": {name: arguments[name] for name in ("unit", "recount") if name in arguments},
+        "recipes_lose_its_amount": item.data["recipes"],
+        "means": "The journal of this thing is deleted for good, for everybody at home, and "
+        "starts anew. Its amounts in recipes and orders are emptied.",
+    }
+
+
 # Rows of receipts are what the member bought, so they are closed together with Expenses.
 _RECEIPTS = (Section.EXPENSES,)
 
@@ -77,7 +96,10 @@ STORAGE: tuple[Tool, ...] = (
         "home_change_item",
         "update_stock_item",
         "Change how a thing is kept: its name, unit, category, minimum, package. Not how much "
-        "there is: that is `home_change_amount`.",
+        "there is: that is `home_change_amount`. Another `unit` deletes its journal, so it "
+        "needs `recount`, how much there is now in the new unit, and a yes.",
+        asks=_ask_to_recount,
+        asks_rarely=True,
     ),
     over(
         "home_change_amount",

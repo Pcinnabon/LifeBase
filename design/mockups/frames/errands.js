@@ -366,10 +366,13 @@ groupOf(29, "PER.new", "PER.home", (p) => {
       "Когда|When",
       choice(days, 1),
       field("Дата|Date", "15.06.2027|06/15/2027"),
-      blank("Время|Time", "--:--"),
+      blank("Время|Time", "--:--").replace("<input", '<input data-jump="PER.new.time"'),
       h("errands.switch", t("Последний день|The last day"), t("Сделать можно и раньше|It can be done earlier"), false),
       go("Готово|Done", "PER.new.filled"),
     ),
+  );
+  p("time", title, () =>
+    sheet("PER.new.filled", "Время|Time", h("time.wheels"), go("Готово|Done", "PER.new.when"), ghost("Без времени|No time", "PER.new.when")),
   );
   p("who", title, () =>
     sheet(

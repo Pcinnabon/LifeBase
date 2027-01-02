@@ -12,6 +12,7 @@ import type {
   StockItemCreate,
   StockItemDetails,
   StockItemResponse,
+  StockItemUpdate,
   StockLevel,
   StockMovementResponse,
   StockScanLine,
@@ -389,8 +390,17 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       history: item.history,
       names: item.names,
       barcodes: item.barcodes,
+      recipes: data.recipes
+        .filter((one) =>
+          one.ingredients.some((row) => row.name === item.name && row.amount),
+        )
+        .map(({ name }) => name),
     }
   }
+  const rowsOf = ({ name }: FakeItem) =>
+    data.recipes.flatMap(({ ingredients }) =>
+      ingredients.filter((row) => row.name === name),
+    )
   const write = (
     item: FakeItem,
     delta: number | null,
@@ -799,7 +809,31 @@ export function fakeStorage(data: FakeStorage): FakeRoutes {
       case 'PATCH items *': {
         const item = itemOf(id)
         if (!item) return missing()
-        Object.assign(item, sent)
+        const { recount, ...said } = sent as StockItemUpdate
+        if (said.unit !== undefined && said.unit !== item.unit) {
+          if (item.history.length > 0 && !recount)
+            return json(409, { error: { code: 'storage_unit_in_use' } })
+          const empty = {
+            minimum: null,
+            enough: null,
+            pack: null,
+            packed: null,
+          }
+          Object.assign(item, empty, {
+            amount: said.unit ? 0 : null,
+            level: null,
+            history: [],
+          })
+          for (const row of rowsOf(item)) Object.assign(row, { amount: null })
+        }
+        Object.assign(item, said)
+        if (recount)
+          write(
+            item,
+            recount.amount ?? null,
+            recount.level ?? null,
+            'inventory',
+          )
         return json(200, details(item))
       }
       case 'DELETE items *':

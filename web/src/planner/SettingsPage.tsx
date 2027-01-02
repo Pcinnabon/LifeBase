@@ -15,6 +15,7 @@ import {
 import { Block, Row, RowButton } from '@/components/Block'
 import { ChoiceChip } from '@/components/Choices'
 import { Field } from '@/components/Field'
+import { TimeField } from '@/components/TimeField'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { showToast } from '@/components/toastStore'
@@ -93,29 +94,33 @@ function Hours({ initial }: { initial: PlanHours }) {
       >
         <p className="text-sm/5 text-muted-foreground">{t('hours.text')}</p>
         <div className="grid grid-cols-2 gap-4">
-          <Field
-            type="time"
+          <TimeField
+            required
             label={t('hours.dayStart')}
+            title={t('hours.dayStartTitle')}
             value={hours.day_start}
-            onChange={({ target }) => set({ day_start: target.value })}
+            onChange={(time) => set({ day_start: time })}
           />
-          <Field
-            type="time"
+          <TimeField
+            required
             label={t('hours.dayEnd')}
+            title={t('hours.dayEndTitle')}
             value={shownEnd(hours.day_end)}
-            onChange={({ target }) => set({ day_end: sentEnd(target.value) })}
+            onChange={(time) => set({ day_end: sentEnd(time) })}
           />
-          <Field
-            type="time"
+          <TimeField
+            required
             label={t('hours.workStart')}
+            title={t('hours.workStartTitle')}
             value={hours.work_start}
-            onChange={({ target }) => set({ work_start: target.value })}
+            onChange={(time) => set({ work_start: time })}
           />
-          <Field
-            type="time"
+          <TimeField
+            required
             label={t('hours.workEnd')}
+            title={t('hours.workEndTitle')}
             value={shownEnd(hours.work_end)}
-            onChange={({ target }) => set({ work_end: sentEnd(target.value) })}
+            onChange={(time) => set({ work_end: sentEnd(time) })}
           />
         </div>
         <div

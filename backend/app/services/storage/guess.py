@@ -137,6 +137,17 @@ def pack_for(unit: StockUnit | None, printed: str, quantity: float) -> int:
     return 1000 if is_weight or size is None else size[1]
 
 
+def pack_said(unit: StockUnit | None, printed: str, *, is_weighed: bool = False) -> int | None:
+    """The same by the name alone, without a receipt; null when it says nothing."""
+    size = size_in(printed)
+    if unit is not None and size is not None and size[0] is unit:
+        return size[1]
+    if unit in (None, StockUnit.PIECE):
+        return 1
+    is_weighed = is_weighed or _has(printed.lower(), _hints()["by_weight"])
+    return 1000 if is_weighed and unit is StockUnit.GRAM else None
+
+
 def guess(printed: str, quantity: float, items: list[StockItem]) -> Guess:
     kind = kind_of(printed)
     size = size_in(printed)

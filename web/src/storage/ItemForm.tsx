@@ -47,7 +47,7 @@ import { Remember } from '@/components/Remember'
 import { LinkField } from './LinkField'
 import { linkOf } from './orders'
 import { HOWS, NAME_MAX, type How } from './limits'
-import { EnoughFields } from './EnoughFields'
+import { RangeFields } from './RangeFields'
 import { PackageFields } from './PackageFields'
 import { useAmountInput } from './useAmountInput'
 import { useCategoryChoice } from './useCategoryChoice'
@@ -114,12 +114,22 @@ export function ItemForm({
   const [ask, setAsk] = useState(item?.ask ?? true)
   /** What is typed is kept already. */
   const [known, setKnown] = useState<StockItemResponse | null>(null)
-  const [level, setLevel] = useState<StockLevel>('enough')
+  const [level, setLevel] = useState<StockLevel>(
+    item && !item.at_home ? 'none' : 'enough',
+  )
   const unit: StockUnit = how === 'level' ? 'pcs' : how
   const now = usePackageInput(unit, startOf(kept ?? order))
-  // A new item: in packages when their size is known.
-  const enough = useEnoughInput(unit, now.pack)
   const pack = useAmountInput(unit, item?.pack)
+  // In packages when their size is known.
+  const size = item ? (unit === 'pcs' ? null : pack.amount || null) : now.pack
+  const enough = useEnoughInput(unit, size)
+  /** Counted in another way from now on: what was said in the old one is asked again. */
+  const isRecounted = !!item && how !== (item.unit ?? 'level')
+  const hasHistory = !!item && item.history.length > 0
+  /** By a receipt or a bar code: with the size of a package it stays so. */
+  const isKnownInShops = !!item && item.names.length + item.barcodes.length > 0
+  /** How much there is now, in the new unit. */
+  const left = useAmountInput(unit)
   const shelf = useAmountInput('pcs', item?.shelf_days)
   const [deleting, setDeleting] = useState(false)
   /** A thing that is kept already may be meant. */
@@ -219,12 +229,19 @@ export function ItemForm({
     unit === 'pcs' ||
     now.size.amount ||
     !(now.count.changed || (order && how !== 'level'))
-  const fields = [enough, pack, shelf, now]
+  const fields = [
+    pack,
+    shelf,
+    now,
+    ...(!item || isRecounted ? [enough] : []),
+    ...(isRecounted ? [left] : []),
+  ]
   const orderUrl = byOrder ? linkOf(url) : null
   const valid =
     trimmed !== '' &&
     !!isSized &&
     fields.every(({ ok }) => ok) &&
+    (!isRecounted || !hasHistory || how === 'level' || left.amount !== null) &&
     // An order that has come has come with something.
     (!order || how === 'level' || !!now.amount) &&
     (!byOrder || !!orderUrl || url.trim() === '')
@@ -305,23 +322,23 @@ export function ItemForm({
       by_order: byOrder,
       order_url: orderUrl,
     }
+    const range = { enough: enough.total, minimum: enough.least }
     if (item) {
       update.mutate({
         itemId: item.id,
         data: {
           ...data,
           ask,
-          ...(measure === item.unit ? {} : { unit: measure }),
+          ...(isRecounted ? { unit: measure, ...(measure ? range : {}) } : {}),
+          ...(isRecounted && hasHistory
+            ? { recount: measure ? { amount: left.amount } : { level } }
+            : {}),
         },
       })
       return
     }
     const there = measure
-      ? {
-          amount: toBuy || order ? null : now.amount,
-          enough: enough.total,
-          minimum: enough.least,
-        }
+      ? { amount: toBuy || order ? null : now.amount, ...range }
       : { level: toBuy || order ? ('none' as const) : level }
     create.mutate({ ...data, unit: measure, ...there })
   }
@@ -329,6 +346,8 @@ export function ItemForm({
     setTouched(true)
     isTouched.current = true
     setHow(value)
+    // The old size says nothing in another unit.
+    if (item) pack.set(value === (item.unit ?? 'level') ? item.pack : null)
   }
   return (
     <GuardedSheet
@@ -395,8 +414,7 @@ export function ItemForm({
               : s(order ? 'orders.knownGone' : 'shopping.knownGone')}
           </p>
         ) : null}
-        {/* What has a history is counted one way for good. */}
-        {!keptId && (!item || item.history.length === 0) ? (
+        {keptId ? null : (
           <div className="grid gap-2">
             <Choices
               label={s('unit.label')}
@@ -412,10 +430,34 @@ export function ItemForm({
                 {s('unit.levelText')}
               </p>
             ) : null}
+            {isRecounted && hasHistory ? (
+              <p
+                role="status"
+                className="rounded-md bg-muted px-4 py-3 text-sm/5"
+              >
+                {[
+                  s('unit.again'),
+                  item.recipes.length > 0
+                    ? s('unit.againRecipes', { names: item.recipes.join(', ') })
+                    : null,
+                  item.order ? s('unit.againOrder') : null,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              </p>
+            ) : null}
           </div>
-        ) : null}
-        {item || ((toBuy || order) && how === 'level') ? null : how ===
-          'level' ? (
+        )}
+        {item ? (
+          !isRecounted || !hasHistory ? null : how === 'level' ? (
+            <Levels value={level} onChange={setLevel} label={s('unit.now')} />
+          ) : (
+            <Field
+              {...left.field}
+              label={`${s('unit.now')}, ${s(`unit.names.${unit}`)}`}
+            />
+          )
+        ) : (toBuy || order) && how === 'level' ? null : how === 'level' ? (
           <Levels value={level} onChange={setLevel} />
         ) : (
           <PackageFields input={now} mayBeSized={!keptId} />
@@ -451,21 +493,25 @@ export function ItemForm({
               </div>
             )}
             {byOrder ? <LinkField value={url} onChange={setUrl} /> : null}
-            {how === 'level' ? null : item ? (
+            {how !== 'level' && item ? (
               <Field
                 {...pack.field}
                 label={`${s('item.pack')}, ${s(`unit.names.${unit}`)}`}
-                hint={s('item.packHint')}
+                hint={s(
+                  isRecounted && unit !== 'pcs' && isKnownInShops
+                    ? 'item.packAgain'
+                    : 'item.packHint',
+                )}
               />
-            ) : (
-              <EnoughFields
+            ) : null}
+            {how !== 'level' && (!item || isRecounted) ? (
+              <RangeFields
                 input={enough}
                 unit={unit}
-                pack={now.pack}
+                pack={size}
                 byOrder={byOrder}
-                isNew
               />
-            )}
+            ) : null}
             <Field
               {...shelf.field}
               inputMode="numeric"

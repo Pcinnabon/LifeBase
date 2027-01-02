@@ -41,7 +41,7 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - What is at home, by category: amounts (8 cartons of 450 ml are typed just so), or just "enough, low, none" for what nobody measures.
 - A receipt added in Expenses fills it: a new name is asked about once, then goes in by itself.
 - Without a receipt, bar codes scanned one after another do the same; an unknown one is filled in once. A receipt added later counts nothing twice.
-- The shopping list writes itself from the menu and what is at home. Say how much of something is enough and how little is too little, and it goes on the list in time.
+- The shopping list writes itself from the menu and what is at home. Set a minimum and a maximum for a product, and it goes on the list in time with the right amount to buy.
 - LifeBase notices how often you buy a thing. When the usual time has passed and nothing new has come, it asks whether there is any left; it never writes anything off by itself.
 - What you order instead of buying in a shop has a list of its own: it comes there by itself when it runs out, and what arrives goes back into the storage.
 - A photo says which one exactly to buy. The shopping mode shows only the list, large, and ticks work without a network.

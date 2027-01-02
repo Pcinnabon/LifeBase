@@ -55,6 +55,19 @@
         to,
       ),
   );
+  // Five numbers of an hour and of a minute: the middle one is chosen.
+  const wheel = (middle, count) =>
+    "<span>" +
+    [-2, -1, 0, 1, 2]
+      .map((step) => +middle + step)
+      .map((n) => (n < 0 || n >= count ? "<i></i>" : (n === +middle ? "<b>" : "<i>") + String(n).padStart(2, "0") + (n === +middle ? "</b>" : "</i>")))
+      .join("") +
+    "</span>";
+  add(
+    "time.wheels",
+    "Колёсики времени",
+    (time = "10:12") => '<div class="app-wheels">' + wheel(time.split(":")[0], 24) + "<em>:</em>" + wheel(time.split(":")[1], 60) + "</div>",
+  );
   add(
     "bar.tabs",
     "Вкладки раздела",

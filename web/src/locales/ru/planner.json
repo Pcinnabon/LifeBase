@@ -240,6 +240,10 @@
     "dayEnd": "до",
     "workStart": "Работа с",
     "workEnd": "до",
+    "dayStartTitle": "Начало обычных часов",
+    "dayEndTitle": "Конец обычных часов",
+    "workStartTitle": "Начало работы",
+    "workEndTitle": "Конец работы",
     "workDays": "Рабочие дни",
     "wrong": "Конец должен быть позже начала",
     "saved": "Часы сохранены"
