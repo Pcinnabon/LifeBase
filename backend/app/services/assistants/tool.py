@@ -3,12 +3,11 @@ section; how they are called is in `tools.py`."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Collection, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from app.models import AssistantPermission
-from app.services.assistants.access import OPERATIONS
+from app.services.assistants.access import OPERATIONS, Kind
 
 if TYPE_CHECKING:
     from app.services.assistants.tools import Call
@@ -30,6 +29,20 @@ def refused(status: int, code: str, meaning: str) -> Result:
     return Result(status, {"error": {"code": code}, "meaning": meaning})
 
 
+class StoppedError(Exception):
+    """Something refused a request in the middle of a tool: its answer is the tool's."""
+
+    def __init__(self, answer: Result) -> None:
+        super().__init__(answer.status)
+        self.answer = answer
+
+
+ASKS_FIRST = (
+    " An answer with `confirm` means that nothing has changed yet: show the member what it says, "
+    "and call again with the same arguments and `confirm` only after they say yes to exactly this."
+)
+
+
 @dataclass(frozen=True)
 class Tool:
     """A tool is one operation of the API, or one of several (`choices`), or has code of its
@@ -37,13 +50,13 @@ class Tool:
 
     name: str
     description: str
-    # Every one of them is needed. None at all: any assistant has it.
-    permissions: tuple[AssistantPermission, ...] = ()
-    # One of these is needed besides.
-    any_of: tuple[AssistantPermission, ...] = ()
+    # Changes nothing.
+    reads: bool = False
     operation: str | None = None
     # By the argument `action`.
     choices: Mapping[str, str] | None = None
+    # Sections that have to be on besides the one of the operation.
+    needs: tuple[str, ...] = ()
     # Arguments an assistant does not get, wherever in the request they stand.
     hides: frozenset[str] = frozenset()
     # Arguments told in words only: their whole schema is long, and a guide describes them.
@@ -53,34 +66,30 @@ class Tool:
     # How many records come when an assistant does not say: fewer where each is long.
     page: int | None = None
     schema: dict[str, Any] | None = None
-    # Stops the call with an answer of its own, or lets it go on.
-    before: Callable[[Call, Arguments], Awaitable[Result | None]] | None = None
+    # Stops the call (`StoppedError`), or lets it go on.
+    before: Callable[[Call, Arguments], Awaitable[None]] | None = None
+    # What the member has to see and agree to first. Null: this call needs no yes.
+    asks: Callable[[Call, Arguments], Awaitable[dict[str, Any] | Result | None]] | None = None
+    # Most of its calls need no yes, so a chat does not warn about every one of them.
+    asks_rarely: bool = False
     run: Callable[[Call, Arguments], Awaitable[Result]] | None = None
 
-    def is_for(self, given: Collection[AssistantPermission]) -> bool:
-        return all(one in given for one in self.permissions) and (
-            not self.any_of or any(one in given for one in self.any_of)
-        )
-
     @property
-    def is_reading(self) -> bool:
-        return all(one.is_reading for one in (*self.permissions, *self.any_of))
-
-    @property
-    def is_deleting(self) -> bool:
-        return any(one.is_deleting for one in (*self.permissions, *self.any_of))
+    def told(self) -> str:
+        """The description with what is the same for every tool that asks first."""
+        return self.description + (ASKS_FIRST if self.asks else "")
 
 
 def over(name: str, operation: str, description: str, **more: Any) -> Tool:
-    """A tool over one operation, with the permission that operation needs."""
-    also = more.pop("also", ())
-    return Tool(name, description, (OPERATIONS[operation], *also), operation=operation, **more)
+    """A tool over one operation."""
+    reads = OPERATIONS[operation].kind is Kind.READS
+    return Tool(name, description, reads, operation=operation, **more)
 
 
 def either(name: str, choices: dict[str, str], description: str, **more: Any) -> Tool:
     """A tool over operations that are alike: `action` says which."""
-    needed = tuple(dict.fromkeys(OPERATIONS[one] for one in choices.values()))
-    return Tool(name, description, needed, choices=choices, **more)
+    reads = all(OPERATIONS[one].kind is Kind.READS for one in choices.values())
+    return Tool(name, description, reads, choices=choices, **more)
 
 
 def takes(required: tuple[str, ...] = (), /, **properties: dict[str, Any]) -> dict[str, Any]:

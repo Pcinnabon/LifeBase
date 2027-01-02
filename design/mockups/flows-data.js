@@ -350,7 +350,7 @@ section("Нейросеть", "spark");
 flow(
   "assistant-link",
   "Подключить по ссылке",
-  "PROFILE.root PROFILE.assistants.first PROFILE.connect PROFILE.connect.pending PROFILE.assistants.new PROFILE.assistants",
+  "PROFILE.root PROFILE.assistants.first PROFILE.connect.closed PROFILE.connect PROFILE.connect.pending PROFILE.assistants.new PROFILE.assistants",
   "PROFILE.connect|Просит программа|PROFILE.connect.program",
   "PROFILE.connect|Уже подключена другая|PROFILE.connect.replace",
   "PROFILE.connect|Запрос неверный|PROFILE.connect.wrong",

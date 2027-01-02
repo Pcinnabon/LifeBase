@@ -2,9 +2,16 @@
 
 A tool is a thin cover over one operation of the API: its schema is built from the OpenAPI
 schema of that operation, and a call becomes a request to it with the assistant's own token.
-So a tool can never do more than the API allows this connection, and it cannot fall behind.
-A few have code of their own: those that show first what would be gone or what a friend would
-get, and those of Watchlists, which find an entry by the member's own words.
+So a tool can never do more than the API allows an assistant, and it cannot fall behind.
+A few have code of their own, such as those of Watchlists, which find an entry by the member's
+own words.
+
+What cannot be taken back or reaches other people is done in two calls (`Tool.asks`): the first
+shows what will happen and gives a code for exactly that, the second needs the code.
+
+Everybody has the same tools. One of a section the member has switched off answers
+`section_off`: programs keep the list for long, and a section can be switched on in the middle
+of a talk.
 
 Every answer goes through `answers.py`, which leaves out what an assistant may not see.
 
@@ -16,7 +23,9 @@ import hashlib
 import hmac
 import json
 import uuid
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from time import time
 from typing import Any
@@ -24,18 +33,21 @@ from urllib.parse import quote
 
 import httpx2
 from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy import select
 
 from app.core.config import Settings
-from app.models import AssistantPermission
+from app.core.db import get_session_factory
+from app.models import AssistantAction
 from app.services.assistants.access import OPERATIONS
 from app.services.assistants.answers import for_assistant
-from app.services.assistants.catalog import TOOLS, deleting
-from app.services.assistants.connections import BY_TOOL, CONFIRMED, Caller
-from app.services.assistants.tool import Arguments, Result, Tool
+from app.services.assistants.catalog import TOOLS
+from app.services.assistants.connections import BY_TOOL, CONFIRMED, LOGGED_AS, Caller
+from app.services.assistants.tool import CONFIRM, Arguments, Result, StoppedError, Tool
 
-__all__ = ["TOOLS", "Call", "Result", "Tool", "find_tool", "schema_of", "tools_of"]
+__all__ = ["TOOLS", "Call", "Result", "Tool", "find_tool", "schema_of"]
 
-# A preview of what a deletion takes away is good for this long.
+# What the member was shown is good for this long.
 CONFIRM_SECONDS = 600
 
 _BY_NAME = {tool.name: tool for tool in TOOLS}
@@ -73,6 +85,8 @@ class Endpoint:
     schema: dict[str, Any]
     # Without any argument it is asked without a body at all.
     body_is_optional: bool
+    # Sent as a form and not as JSON.
+    is_form: bool
     # What the errors of this operation mean, by status.
     errors: dict[str, str]
 
@@ -114,7 +128,8 @@ def endpoints(app: FastAPI) -> dict[str, Endpoint]:
                     required.append(name)
             request_body = operation.get("requestBody", {})
             content = request_body.get("content", {})
-            if body := content.get("application/json"):
+            form = content.get("multipart/form-data")
+            if body := content.get("application/json") or form:
                 schema = _body_of(_inlined(body["schema"], parts))
                 properties |= schema["properties"]
                 required += schema.get("required", [])
@@ -130,6 +145,7 @@ def endpoints(app: FastAPI) -> dict[str, Endpoint]:
                     "additionalProperties": False,
                 },
                 body_is_optional=not request_body.get("required", False),
+                is_form=form is not None,
                 errors={
                     status: answer["description"]
                     for status, answer in operation["responses"].items()
@@ -138,12 +154,6 @@ def endpoints(app: FastAPI) -> dict[str, Endpoint]:
             )
     app.state.assistant_endpoints = found
     return found
-
-
-def tools_of(caller: Caller) -> list[Tool]:
-    """In one order every time, so a client can keep the list."""
-    given = caller.connection.permissions
-    return [tool for tool in TOOLS if tool.is_for(given)]
 
 
 def _without(schema: Any, names: frozenset[str]) -> Any:
@@ -177,9 +187,14 @@ def _schema_of_choices(app: FastAPI, choices: Mapping[str, str]) -> dict[str, An
     }
 
 
-def schema_of(app: FastAPI, tool: Tool, caller: Caller) -> dict[str, Any]:
-    if tool.name == deleting.DELETE:
-        return deleting.schema(caller.connection.permissions)
+def schema_of(app: FastAPI, tool: Tool) -> dict[str, Any]:
+    schema = _own_schema_of(app, tool)
+    if tool.asks is None:
+        return schema
+    return {**schema, "properties": {**schema["properties"], "confirm": CONFIRM}}
+
+
+def _own_schema_of(app: FastAPI, tool: Tool) -> dict[str, Any]:
     if tool.schema is not None:
         return tool.schema
     if tool.choices is not None:
@@ -199,9 +214,8 @@ def schema_of(app: FastAPI, tool: Tool, caller: Caller) -> dict[str, Any]:
     return schema if not hidden else _without(schema, hidden)
 
 
-def find_tool(caller: Caller, name: str) -> Tool | None:
-    tool = _BY_NAME.get(name)
-    return tool if tool in tools_of(caller) else None
+def find_tool(name: str) -> Tool | None:
+    return _BY_NAME.get(name)
 
 
 # ---- Calls ----
@@ -232,12 +246,13 @@ def _misfit(schema: Mapping[str, Any], arguments: Arguments) -> Result | None:
     return None
 
 
-class StoppedError(Exception):
-    """The API refused a request in the middle of a tool: its answer is the tool's."""
-
-    def __init__(self, answer: Result) -> None:
-        super().__init__(answer.status)
-        self.answer = answer
+@contextmanager
+def _set(variable: ContextVar[Any], value: Any) -> Iterator[None]:
+    before = variable.set(value)
+    try:
+        yield
+    finally:
+        variable.reset(before)
 
 
 @dataclass(frozen=True)
@@ -250,8 +265,30 @@ class Call:
     token: str
 
     @property
-    def permissions(self) -> frozenset[AssistantPermission]:
-        return self.caller.connection.permissions
+    def open(self) -> frozenset[str]:
+        return self.caller.open
+
+    def check_open(self, area: str) -> None:
+        """The member has not switched this section off."""
+        if area not in self.open:
+            raise StoppedError(
+                Result(
+                    403,
+                    {
+                        "error": {"code": "section_off"},
+                        "section": area,
+                        "meaning": "The member has switched this section off. Say so and offer to "
+                        "switch it on: `switch_section` does it after their yes.",
+                    },
+                )
+            )
+
+    async def check_plan_item(self, item_id: object) -> None:
+        """A thing of the plan belongs to a section, and that one is on."""
+        found = await self.raw("get_plan_item", {"item_id": item_id})
+        if found.is_error:
+            raise StoppedError(found)
+        self.check_open(found.data["source_section"])
 
     async def run(self, tool: Tool, arguments: dict[str, Any]) -> Result:
         try:
@@ -261,13 +298,31 @@ class Call:
 
     async def _run(self, tool: Tool, arguments: dict[str, Any]) -> Result:
         if unknown := sorted(_named(arguments, tool.hides)):
-            schema = schema_of(self.app, tool, self.caller)
+            schema = schema_of(self.app, tool)
             answer = {"error": {"code": "validation_error"}, "unknown": unknown}
             return Result(422, {**answer, "takes": sorted(schema["properties"])})
-        if tool.schema is not None and (bad := _misfit(tool.schema, arguments)):
+        if tool.schema is not None and (bad := _misfit(schema_of(self.app, tool), arguments)):
             return bad
-        if tool.before is not None and (stop := await tool.before(self, arguments)):
-            return stop
+        for section in tool.needs:
+            self.check_open(section)
+        if tool.before is not None:
+            await tool.before(self, arguments)
+        if tool.asks is None:
+            return await self._do(tool, arguments)
+        arguments = dict(arguments)
+        confirm = arguments.pop("confirm", None)
+        shown = await tool.asks(self, arguments)
+        if shown is None:
+            return await self._do(tool, arguments)
+        if isinstance(shown, Result):
+            return shown
+        yes = await self._question([tool.name, arguments, shown], confirm, shown)
+        if isinstance(yes, Result):
+            return yes
+        with _set(CONFIRMED, yes):
+            return await self._do(tool, arguments)
+
+    async def _do(self, tool: Tool, arguments: dict[str, Any]) -> Result:
         if tool.run is not None:
             return await tool.run(self, arguments)
         operation = tool.operation
@@ -284,14 +339,18 @@ class Call:
         assert operation is not None
         return await self.request(operation, arguments)
 
-    async def request(self, operation: str, arguments: Arguments) -> Result:
+    async def request(
+        self, operation: str, arguments: Arguments, logged_as: str | None = None
+    ) -> Result:
         """Ask the API. What an assistant may not see is left out of the answer."""
-        answer = await self.raw(operation, arguments)
-        section = OPERATIONS[operation].section
-        return Result(answer.status, for_assistant(section, answer.data, self.permissions))
+        with _set(LOGGED_AS, logged_as):
+            answer = await self.raw(operation, arguments)
+        area = OPERATIONS[operation].area
+        return Result(answer.status, for_assistant(area, answer.data, self.open))
 
     async def raw(self, operation: str, arguments: Arguments) -> Result:
         """The whole answer of the API, to decide by. Never goes to the assistant."""
+        self.check_open(OPERATIONS[operation].area)
         endpoint = endpoints(self.app)[operation]
         unknown = sorted(set(arguments) - set(endpoint.places))
         if unknown:
@@ -321,8 +380,7 @@ class Call:
                 return _wrong(name, missing=name)
         sends_body = bool(body) or not endpoint.body_is_optional
         transport = httpx2.ASGITransport(app=self.app, raise_app_exceptions=False)
-        before = BY_TOOL.set(True)
-        try:
+        with _set(BY_TOOL, True):
             async with httpx2.AsyncClient(
                 transport=transport, base_url=self.settings.public_url, timeout=None
             ) as client:
@@ -330,11 +388,10 @@ class Call:
                     endpoint.method,
                     path,
                     params=query,
-                    json=body if sends_body else None,
+                    json=body if sends_body and not endpoint.is_form else None,
+                    data=body if endpoint.is_form else None,
                     headers={"Authorization": f"Bearer {self.token}"},
                 )
-        finally:
-            BY_TOOL.reset(before)
         if not response.content:
             # An answer without a body may not get one: a server breaks off a 204 with words.
             return Result(200, {"done": True})
@@ -365,35 +422,42 @@ class Call:
 
     # ---- Asking first ----
 
-    async def confirmed(self, operation: str, arguments: Arguments) -> Result:
-        """The only way to an operation that deletes (`Caller.may`)."""
-        before = CONFIRMED.set(True)
-        try:
-            return await self.request(operation, arguments)
-        finally:
-            CONFIRMED.reset(before)
-
-    def _confirmation(self, what: str, window: int) -> str:
+    def _confirmation(self, what: str, at: str) -> str:
         assert self.settings.secret_key is not None
-        said = f"{self.caller.connection.id}:{what}:{window}"
+        said = f"{self.caller.connection_id}:{what}:{at}"
         key = self.settings.secret_key.get_secret_value().encode()
-        return hmac.new(key, said.encode(), hashlib.sha256).hexdigest()[:12]
+        return f"{at}-{hmac.new(key, said.encode(), hashlib.sha256).hexdigest()[:12]}"
 
-    def question(self, what: str, given: Any, shown: dict[str, Any]) -> Result | None:
-        """What to ask the member first, or null when `given` is the code of this question.
-        The code is for exactly what was shown: when that has changed, the question is new."""
-        what += ":" + json.dumps(shown, sort_keys=True)
-        window = int(time()) // CONFIRM_SECONDS
-        good = [self._confirmation(what, one) for one in (window, window - 1)]
-        confirm = str(given or "").encode()
-        if any(hmac.compare_digest(confirm, one.encode()) for one in good):
-            return None
+    def _is_used(self, confirm: str) -> bool:
+        """The log has a change that was made with this yes."""
+        with get_session_factory()() as session:
+            used = select(AssistantAction.id).where(
+                AssistantAction.connection_id == self.caller.connection_id,
+                AssistantAction.confirm == confirm,
+                AssistantAction.status_code < 400,
+            )
+            return session.scalar(used.limit(1)) is not None
+
+    async def _question(self, about: list[Any], given: Any, shown: dict[str, Any]) -> Result | str:
+        """What to ask the member first, or the code when `given` is the one of this question.
+        A code is for exactly these arguments and what was shown, for ten minutes and for one
+        time: when something in them has changed, the question is new."""
+        what = json.dumps(about, sort_keys=True)
+        now = int(time() * 1000)
+        confirm = str(given or "")
+        at = confirm.partition("-")[0]
+        if (
+            hmac.compare_digest(confirm.encode(), self._confirmation(what, at).encode())
+            and now - int(at) < CONFIRM_SECONDS * 1000
+            and not await run_in_threadpool(self._is_used, confirm)
+        ):
+            return confirm
         return Result(
             200,
             {
                 **shown,
-                "confirm": good[0],
-                "next": "Nothing has changed yet. Show this to the member. Call again with "
-                "`confirm` only after they say yes to exactly this.",
+                "confirm": self._confirmation(what, str(now)),
+                "next": "Nothing has changed yet. Show this to the member. Call again with the "
+                "same arguments and `confirm` only after they say yes to exactly this.",
             },
         )

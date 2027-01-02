@@ -1,7 +1,33 @@
 """The tools of Home and kitchen. What they change is changed for everybody who keeps the
 storage together."""
 
-from app.services.assistants.tool import Tool, either, over
+from typing import TYPE_CHECKING, Any
+
+from app.models import Section
+from app.services.assistants.tool import Arguments, Result, Tool, either, over
+
+if TYPE_CHECKING:
+    from app.services.assistants.tools import Call
+
+
+async def _ask_to_replace(call: "Call", arguments: Arguments) -> dict[str, Any] | Result | None:
+    """A recipe with the name of one that is there takes its place, for everybody at home."""
+    given = arguments.get("recipes")
+    names = {
+        str(one.get("name", "")).strip().lower()
+        for one in (given if isinstance(given, list) else [])
+        if isinstance(one, dict)
+    }
+    replaced = [
+        {"id": one["id"], "name": one["name"]}
+        async for one in call.every("list_recipes")
+        if one["name"].lower() in names
+    ]
+    return {"added": False, "would_replace": replaced} if replaced else None
+
+
+# Rows of receipts are what the member bought, so they are closed together with Expenses.
+_RECEIPTS = (Section.EXPENSES,)
 
 STORAGE: tuple[Tool, ...] = (
     over(
@@ -21,6 +47,7 @@ STORAGE: tuple[Tool, ...] = (
         "get_stock_item",
         "One thing with its journal, until when it is good, and its bar codes.",
     ),
+    over("home_people", "get_household", "Who keeps the storage together with the member."),
     over("home_categories", "list_storage_categories", "Categories of things."),
     over(
         "home_receipts",
@@ -28,6 +55,7 @@ STORAGE: tuple[Tool, ...] = (
         "The member's receipts as they went to the storage, the latest first. A row with "
         "`state: open` waits for an answer.",
         page=10,
+        needs=_RECEIPTS,
     ),
     over("home_rules", "list_storage_rules", "How rows of receipts are recognized."),
     over("home_barcode", "find_stock_barcode", "What a bar code is, by its digits."),
@@ -87,17 +115,20 @@ STORAGE: tuple[Tool, ...] = (
         "home_import_receipts",
         "import_storage_receipts",
         "Take in receipts of the last days that Expenses has and the storage does not.",
+        needs=_RECEIPTS,
     ),
     over(
         "home_answer_receipts",
         "answer_storage_receipts",
         "Say what open rows of receipts are: a thing at home, a new one, or nothing to keep "
         "(`skip`). The answers are remembered for everybody. What you are not sure of, ask.",
+        needs=_RECEIPTS,
     ),
     over(
         "home_reopen_receipt_row",
         "reopen_storage_receipt_row",
         "Take an answer about a row back: what it has brought goes, and it is open again.",
+        needs=_RECEIPTS,
     ),
     over("home_add_to_shopping", "add_to_shopping_list", "Add a thing or words to buy."),
     over(
@@ -126,7 +157,8 @@ STORAGE: tuple[Tool, ...] = (
         "home_add_recipes",
         "add_recipes",
         "Add recipes the member likes. One with the name of a recipe that is there takes its "
-        "place: look in `home_recipes` first and ask before that.",
+        "place, and only that needs a yes.",
+        asks=_ask_to_replace,
     ),
     either(
         "home_change_menu",

@@ -5,13 +5,13 @@
 - **Look for it first** with `errands_list` and `q`, so that nothing is there twice.
 - **Labels** go by `label_ids` from `errands_labels`. Make a new label only when the member asks for it.
 - **Repeats.** `repeat` has `unit` (`day`, `week`, `month`, `year`, or `after_done`: so many days after it was done last) and `every`. For a week add `weekdays` (1 is Monday), for a month `month_day` (-1 is the last day) or `week` with one weekday. `errands_get` shows the next days: read them back to the member.
-- **Changing one that repeats.** `errands_move` and a new date concern this one time. With `for_series: true` the others to come change, too. `repeat` changes the rule, null stops it.
+- **Changing one that repeats.** `errands_move` and a new date concern this one time, and the hour stays. With `for_series: true` the others to come change, too. `repeat` changes the rule, null stops it.
 - **A list.** `errands_add_many` adds everything or nothing. Before it, repeat in a line or two how you understood the dates.
 - **Done.** `errands_mark` only when the member says so. `skip` is "not this time".
 
 # Friends
 
-`errands_give` shows first what the friend will see: the title, notes, day and checklist. Show that to the member and wait for a yes. An errand a friend has given is in `errands_list` with `whose: asked`; accept or decline it only by the member's word.
+`give_to_friend` with `what: errand` shows first what the friend will see: the title, notes, day and checklist. Show that to the member and wait for a yes. An errand a friend has given is in `errands_list` with `whose: asked`; take it or give it back with `answer_friend`, only by the member's word.
 
 # Deleting
 

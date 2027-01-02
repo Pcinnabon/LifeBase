@@ -31,18 +31,18 @@ NOT_JSON = (
 
 
 @router.get("", response_model=AssistantToolList, operation_id="list_assistant_tools")
-def list_tools(request: Request, caller: CurrentAssistant) -> AssistantToolList:
-    """The rules, and the tools this connection may use."""
+def list_tools(request: Request, _caller: CurrentAssistant) -> AssistantToolList:
+    """The rules and the tools. One of a section the member has switched off answers 403."""
     return AssistantToolList(
-        rules=short_guide(caller.connection.permissions),
+        rules=short_guide(),
         items=[
             AssistantTool(
                 name=tool.name,
-                description=tool.description,
-                changes=not tool.is_reading,
-                input_schema=tools.schema_of(request.app, tool, caller),
+                description=tool.told,
+                changes=not tool.reads,
+                input_schema=tools.schema_of(request.app, tool),
             )
-            for tool in tools.tools_of(caller)
+            for tool in tools.TOOLS
         ],
     )
 
@@ -58,7 +58,7 @@ def list_tools(request: Request, caller: CurrentAssistant) -> AssistantToolList:
         },
         404: {
             "model": ErrorResponse,
-            "description": "No such tool, or it is not allowed (code: not_found)",
+            "description": "No such tool (code: not_found)",
         },
     },
 )
@@ -69,12 +69,12 @@ async def call_tool(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> JSONResponse:
     """Use a tool. The answer and its status are the ones of the operation behind it."""
-    tool = tools.find_tool(caller, name)
+    tool = tools.find_tool(name)
     if tool is None:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     try:
         arguments: Any = json.loads(await request.body() or b"{}")
-    except ValueError:
+    except (ValueError, RecursionError):
         arguments = None
     if not isinstance(arguments, dict):
         wrong = {"error": {"code": ErrorCode.BAD_REQUEST}, "meaning": NOT_JSON}

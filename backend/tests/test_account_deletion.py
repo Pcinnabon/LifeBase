@@ -384,7 +384,9 @@ def test_purge_removes_all_of_the_users_data(
     sign_in: Callable[..., SignedInUser],
 ) -> None:
     # Give user A data in every kind of table that exists so far.
-    client.patch(ME, json={"enabled_sections": ["workouts", "watchlist"]}, headers=user_a.headers)
+    client.patch(
+        ME, json={"enabled_sections": ["workouts", "watchlist", "expenses"]}, headers=user_a.headers
+    )
     db_session.add(UserIdentity(user_id=user_a.user.id, provider=Provider.GOOGLE, subject="a-1"))
     db_session.commit()
     own = client.post("/api/v1/watchlists", json={"name": "Demo list"}, headers=user_a.headers)
@@ -449,12 +451,10 @@ def test_purge_removes_all_of_the_users_data(
     assert account is not None
     # An assistant: a key and a change in the log.
     made = client.post(
-        "/api/v1/assistant/connections",
-        json={"name": "Demo", "permissions": ["expenses:write"]},
-        headers=user_a.headers,
+        "/api/v1/assistant/connections", json={"name": "Demo"}, headers=user_a.headers
     ).json()
     client.post(
-        "/api/v1/expenses/transactions",
+        "/api/v1/assistant/tools/add_transaction",
         json={"date": "2026-12-01", "amount_minor": 100, "name": "Demo"},
         headers={"Authorization": f"Bearer {made['key']}"},
     )

@@ -1,8 +1,8 @@
 """Connecting an assistant by a link: the small part of OAuth 2.1 that assistants use.
 
 The member gives the assistant the address of LifeBase, the assistant sends them to the
-website, there they see who asks and choose what it may do, and the assistant gets a code
-and exchanges it for tokens. A code works once, for five minutes, only together with the
+website, there they see who asks and say yes or no, and the assistant gets a code and
+exchanges it for tokens. A code works once, for five minutes, only together with the
 secret the assistant made for this one time (PKCE, S256).
 
 - **No table of clients.** An assistant registers before it signs in (RFC 7591), and its
@@ -30,19 +30,20 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import AssistantConnection, AssistantPermission, ConnectionKind, User
+from app.models import AssistantConnection, ConnectionKind, User
 from app.models.assistant import CONNECTION_NAME_MAX_LENGTH
 from app.models.common import utc_now
 from app.services.assistants.connections import (
     ACCESS_PREFIX,
     hash_secret,
     new_secret,
-    scope_of,
     take_the_place,
-    with_reading,
 )
 
 MCP_PATH = "/mcp"
+# Access is one and whole, so there is one scope. What a request asks for is not looked at: the
+# tokens say what they give (RFC 6749, 3.3).
+SCOPE = "lifebase"
 # The page of the website where the member says yes.
 CONNECT_PAGE = "/connect"
 CODE_PREFIX = "lbc_"
@@ -85,7 +86,6 @@ class Asked:
     client_id: str
     redirect_uri: str
     challenge: str
-    permissions: frozenset[AssistantPermission]
     state: str | None
 
     @property
@@ -101,7 +101,6 @@ class Asked:
 class Tokens:
     access: str
     refresh: str
-    scope: str
 
 
 def mcp_address(settings: Settings) -> str:
@@ -199,16 +198,11 @@ def read_request(params: Mapping[str, str], settings: Settings, secret_key: Secr
         or params.get("resource", mcp_address(settings)).rstrip("/") != mcp_address(settings)
     ):
         raise RequestError
-    known = {one.value: one for one in AssistantPermission}
-    # Words of other services, such as "offline_access", are not ours to give.
-    asked = {known[one] for one in params.get("scope", "").split() if one in known}
     return Asked(
         client=client,
         client_id=client_id,
         redirect_uri=address,
         challenge=params["code_challenge"],
-        # Reading comes with the others of its section, so the member has to see it.
-        permissions=with_reading(asked or AssistantPermission),
         state=params.get("state"),
     )
 
@@ -225,24 +219,14 @@ def refuse(asked: Asked, settings: Settings) -> str:
     return _back(asked, settings, error="access_denied")
 
 
-def allow(
-    session: Session,
-    user: User,
-    asked: Asked,
-    permissions: Iterable[AssistantPermission],
-    settings: Settings,
-) -> str:
+def allow(session: Session, user: User, asked: Asked, settings: Settings) -> str:
     """The address that takes the member back to the assistant, with the code in it."""
-    given = {*permissions} & asked.permissions
-    if not given:
-        return refuse(asked, settings)
     code = new_secret(CODE_PREFIX)
     session.add(
         AssistantConnection(
             user_id=user.id,
             name=asked.client.name or asked.host,
             kind=ConnectionKind.LINK,
-            scope=scope_of(given),
             # Until the assistant comes with the code there is nothing to keep.
             expires_at=utc_now() + CODE_TTL,
             code_hash=hash_secret(code),
@@ -340,7 +324,7 @@ def _tokens_after(used: str, connection: AssistantConnection, secret_key: Secret
         digest = hmac.new(secret_key.get_secret_value().encode(), said.encode(), hashlib.sha256)
         return prefix + base64.urlsafe_b64encode(digest.digest()).rstrip(b"=").decode()
 
-    return Tokens(after(ACCESS_PREFIX), after(REFRESH_PREFIX), connection.scope)
+    return Tokens(after(ACCESS_PREFIX), after(REFRESH_PREFIX))
 
 
 def _issue(
@@ -365,7 +349,7 @@ def resource_document(settings: Settings) -> dict[str, Any]:
     return {
         "resource": mcp_address(settings),
         "authorization_servers": [settings.public_url],
-        "scopes_supported": [one.value for one in AssistantPermission],
+        "scopes_supported": [SCOPE],
         "bearer_methods_supported": ["header"],
         "resource_name": settings.app_name,
     }
@@ -378,7 +362,7 @@ def server_document(settings: Settings) -> dict[str, Any]:
         "authorization_endpoint": base + CONNECT_PAGE,
         "token_endpoint": f"{base}/oauth/token",
         "registration_endpoint": f"{base}/oauth/register",
-        "scopes_supported": [one.value for one in AssistantPermission],
+        "scopes_supported": [SCOPE],
         "response_types_supported": ["code"],
         "response_modes_supported": ["query"],
         "grant_types_supported": ["authorization_code", "refresh_token"],

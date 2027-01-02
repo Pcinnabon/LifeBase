@@ -38,4 +38,4 @@ If you cannot open the file, because it has a password or is only a picture you 
 
 # Deleting
 
-The first call of `delete` only shows what would be gone. Show it to the member and wait. A yes to one thing is not a yes to the next. `merge_products` works the same way: one of two products goes for good. If there is no such tool, the member has not allowed deleting: say that it can be done on the website.
+The first call of `delete` only shows what would be gone. Show it to the member and wait. A yes to one thing is not a yes to the next. `merge_products` works the same way: one of two products goes for good.

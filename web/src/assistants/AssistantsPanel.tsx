@@ -1,11 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  ChevronDown,
-  ChevronUp,
-  Repeat,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react'
+import { ChevronDown, ChevronUp, Repeat, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -31,15 +25,12 @@ import { ActionPage, Actions, SHOWN } from './Actions'
 import { useDay, useMoment } from './moment'
 import { NOTICE, TEXT } from './look'
 import { NewKeySheet } from './NewKeySheet'
-import { PermissionsSheet } from './PermissionsSheet'
-import { usePermissionsLine } from './permissionWords'
 import { addAssistantsTexts } from './texts'
 import { Ways } from './Ways'
 
 addAssistantsTexts()
 
-/** The member's assistant: how to connect one, or what the connected one may do and has
- * done. There is one at a time, a new one takes its place. */
+/** The member's assistant: how to connect one, or what the connected one has done. There is one at a time, a new one takes its place. */
 export function AssistantsPanel({ heading }: PanelProps) {
   const { t: s } = useTranslation('assistants')
   const { data, error, refetch } = useListAssistantConnections()
@@ -94,11 +85,9 @@ function Connected({
   const { t: s } = useTranslation('assistants')
   const day = useDay()
   const moment = useMoment()
-  const line = usePermissionsLine()
   const actions = useListAssistantActions(connection.id, { limit: SHOWN })
   const [showsAll, setShowsAll] = useState(false)
   const [another, setAnother] = useState(false)
-  const [changing, setChanging] = useState(false)
   const ways = useId()
   const isLink = connection.kind === 'link'
   const latest = actions.data?.items ?? []
@@ -128,7 +117,7 @@ function Connected({
                 ? moment(connection.last_used_at)
                 : s('neverUsed'),
             ],
-            [s('allowed'), line(connection.permissions)],
+            [s('allowed'), s('everything')],
             [
               s('keyWorks'),
               isLink ? null : s('until', { date: day(connection.expires_at) }),
@@ -158,13 +147,6 @@ function Connected({
         ) : null}
       </Block>
       <Block rows>
-        <RowButton
-          plain
-          icon={SlidersHorizontal}
-          title={s('may.change')}
-          aria-haspopup="dialog"
-          onClick={() => setChanging(true)}
-        />
         <Disconnect connection={connection} />
         <RowButton
           plain
@@ -192,11 +174,6 @@ function Connected({
           </>
         ) : null}
       </div>
-      <PermissionsSheet
-        open={changing}
-        connection={connection}
-        onClose={() => setChanging(false)}
-      />
       <Dialog open={showsAll} onOpenChange={setShowsAll}>
         <DialogContent sheet aria-describedby={undefined}>
           <AllActions connectionId={connection.id} total={total} />

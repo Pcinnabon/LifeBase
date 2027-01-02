@@ -1,15 +1,14 @@
 """The tools of Workouts."""
 
-import hashlib
-import json
 from typing import TYPE_CHECKING, Any
 
-from app.models import AssistantPermission
-from app.services.assistants.tool import CONFIRM, Arguments, Result, Tool, either, over, takes
+from app.services.assistants.tool import Arguments, Result, Tool, either, over, takes
 
 if TYPE_CHECKING:
     from app.services.assistants.tools import Call
 
+# The place in a program is lost for good: only `workouts_replace_program` asks about it.
+STARTS_OVER = frozenset({"starts_over"})
 # The moment a change was made on a device without a network: an assistant has no such thing.
 ON_DEVICE = frozenset({"made_at"})
 WHOLE = "The whole program, in the format of `workouts_program_rules`."
@@ -35,27 +34,37 @@ def _in_short(document: Any) -> dict[str, Any]:
     }
 
 
-async def _replace(call: "Call", arguments: Arguments) -> Result:
-    program_id, given = str(arguments["program_id"]), arguments["document"]
-    checked = await call.request("check_program", {"text": given})
+async def _checked(call: "Call", document: object) -> Result:
+    checked = await call.request("check_program", {"text": document})
     if checked.is_error or checked.data.get("document") is None:
         return Result(422, checked.data)
-    program = await call.request("get_program", {"program_id": program_id})
+    return Result(200, checked.data["document"])
+
+
+async def _ask_to_replace(call: "Call", arguments: Arguments) -> dict[str, Any] | Result | None:
+    if not isinstance(arguments.get("starts_over", False), bool):
+        return Result(422, {"error": {"code": "validation_error"}, "wrong": "starts_over"})
+    checked = await _checked(call, arguments["document"])
+    if checked.is_error:
+        return checked
+    program = await call.request("get_program", {"program_id": arguments["program_id"]})
     if program.is_error:
         return program
-    sent = {name: one for name, one in arguments.items() if name != "confirm"}
-    sent["document"] = checked.data["document"]
-    shown = {
+    # Only names are shown; the code is for the whole new program, which is in the arguments.
+    return {
         "changed": False,
         "now": _in_short(program.data["document"]),
-        "new": _in_short(sent["document"]),
-        "starts_over": bool(sent.get("starts_over")),
+        "new": _in_short(checked.data),
+        "starts_over": arguments.get("starts_over", False),
+        "from": arguments.get("start_date", "today"),
     }
-    # The code is for the whole new program, and only its names are shown.
-    whole = hashlib.sha256(json.dumps(sent, sort_keys=True).encode()).hexdigest()
-    if question := call.question(f"program:{whole}", arguments.get("confirm"), shown):
-        return question
-    return await call.request("update_program", sent)
+
+
+async def _replace(call: "Call", arguments: Arguments) -> Result:
+    checked = await _checked(call, arguments["document"])
+    if checked.is_error:
+        return checked
+    return await call.request("update_program", {**arguments, "document": checked.data})
 
 
 WORKOUTS: tuple[Tool, ...] = (
@@ -115,9 +124,7 @@ WORKOUTS: tuple[Tool, ...] = (
     Tool(
         "workouts_replace_program",
         "Put a changed program in place of an active one, from today or `start_date`. The past "
-        "stays as it was. The first call changes nothing: it shows both in short and gives "
-        "`confirm`. Call again with `confirm` only after the member says yes.",
-        permissions=(AssistantPermission.WORKOUTS_WRITE,),
+        "stays as it was.",
         schema=takes(
             ("program_id", "document"),
             program_id={"type": "string"},
@@ -127,15 +134,15 @@ WORKOUTS: tuple[Tool, ...] = (
                 "type": "boolean",
                 "description": "Count the workouts from the first one again.",
             },
-            confirm=CONFIRM,
         ),
+        asks=_ask_to_replace,
         run=_replace,
     ),
     over(
         "workouts_change_days",
         "update_program",
         "Move an active program to other days of the week, or to another first day.",
-        hides=frozenset({"document"}),
+        hides=STARTS_OVER | {"document"},
     ),
     either(
         "workouts_program_status",
@@ -143,6 +150,7 @@ WORKOUTS: tuple[Tool, ...] = (
         "`archive`: stop training by a program, its statistics stay. `restore`: back from the "
         "archive, on the same or other days. `keep`: after a break, go on without making it "
         "easier.",
+        hides=STARTS_OVER,
     ),
     over(
         "workouts_log_workout",

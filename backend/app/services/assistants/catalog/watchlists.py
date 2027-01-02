@@ -8,13 +8,12 @@ how many entries it has found and what members wrote in them (`answers.py`).
 
 from typing import TYPE_CHECKING, Any
 
-from app.models import AssistantPermission, TitleKind, TitleStatus
+from app.models import Section, TitleKind, TitleStatus
 from app.services.assistants.tool import Arguments, Result, Tool, either, over, takes, text
 
 if TYPE_CHECKING:
     from app.services.assistants.tools import Call
 
-READ, WRITE = AssistantPermission.WATCHLIST_READ, AssistantPermission.WATCHLIST_WRITE
 # One letter would find everything and say nothing.
 MIN_WORDS = 2
 
@@ -81,6 +80,8 @@ async def _add(call: "Call", arguments: Arguments) -> Result:
     if made.is_error:
         return made
     rated = await _rated(call, made.data["id"], arguments)
+    if rated is not None and rated.is_error:
+        return Result(200, {"added": True, "entry": made.data, "mark_not_saved": rated.data})
     return Result(200, {"added": True, "entry": made.data if rated is None else rated.data})
 
 
@@ -103,13 +104,19 @@ WATCHLISTS: tuple[Tool, ...] = (
         "list_watchlists",
         "The member's watchlists: how many people are in each and how many entries by status.",
     ),
+    over(
+        "watchlists_people",
+        "list_watchlist_members",
+        "Who is in a watchlist.",
+    ),
     over("watchlists_labels", "list_watchlist_labels", "Labels of one watchlist."),
     Tool(
         "watchlists_find",
         "Entries of one watchlist by the member's own `words` or by `status`, with what members "
-        "wrote in them. An entry with `hidden` has a name that may not be told to you: speak of "
-        "it by the member's words, and of several by their dates and notes.",
-        permissions=(READ,),
+        "wrote in them: notes, and the mark of everybody (`ratings`, by the ids of "
+        "`watchlists_people`). An entry with `hidden` has a name that may not be told to you: "
+        "speak of it by the member's words, and of several by their dates and notes.",
+        reads=True,
         schema=takes(
             ("watchlist_id",),
             watchlist_id={"type": "string"},
@@ -127,7 +134,6 @@ WATCHLISTS: tuple[Tool, ...] = (
         "Add a movie or a series by the member's words, without a poster. Nothing is added when "
         "the words fit an entry that is there: the answer says so. Take the name from the member "
         "and never add a year or a description of your own.",
-        permissions=(READ, WRITE),
         schema=takes(
             ("watchlist_id", "title", "kind"),
             watchlist_id={"type": "string"},
@@ -143,15 +149,14 @@ WATCHLISTS: tuple[Tool, ...] = (
         "watchlists_change_entry",
         "Mark an entry watched, put it on pause, write a note, set the season and episode, the "
         "labels or the member's own mark. Find it with `watchlists_find` first.",
-        permissions=(READ, WRITE),
         schema=takes(("title_id",), title_id={"type": "string"}, **_SHARED, my_rating=_RATING),
         run=_change,
     ),
-    Tool(
+    over(
         "watchlists_plan_entry",
+        "plan_title",
         "Put an entry into the plan of a day at an hour.",
-        permissions=(AssistantPermission.PLAN_WRITE, READ),
-        operation="plan_title",
+        needs=(Section.WATCHLIST,),
     ),
     either(
         "watchlists_save",

@@ -76,12 +76,10 @@ which sections a member has enabled and which setups they have completed.
    reminder about the same thing uses the kind as the `source_ref`, so Today shows it once.
    On the website add the section to web/src/planner/sources.ts, its colours to planner.css
    and its name to `sources` in locales/{en,ru}/planner.json.
-11. Decide what a member's own assistant may do there. Add the three permissions to
-   `AssistantPermission`, each operation to `OPERATIONS` or `LEFT_OUT`
-   (backend/app/services/assistants/access.py; a test names the forgotten ones), the tools
-   to a file of the section in catalog/ there and the rules to
+11. Decide what a member's own assistant may do there. Add each operation to
+   `OPERATIONS` or `LEFT_OUT` (backend/app/services/assistants/access.py; a test names the
+   forgotten ones), the tools to a file of the section in catalog/ there and the rules to
    assistant_texts/connected_guide_{id}.{en,ru}.md. Data that a contract forbids to AI
    applications is taken out in answers.py. Whatever deletes or reaches another person
-   takes two calls. On the website add `may.{id}Text` to
-   locales/{en,ru}/assistants.json and a name for each change to `NAMES` in
-   web/src/assistants/Actions.tsx. The rules: [api.md](architecture/api.md#assistant).
+   takes two calls. On the website add a name for each change to `NAMES` in
+   web/src/assistants/Actions.tsx and its words to locales/{en,ru}/assistants.json. The rules: [api.md](architecture/api.md#assistant).

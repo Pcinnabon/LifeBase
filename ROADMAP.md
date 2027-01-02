@@ -1,7 +1,12 @@
-# After Stage 15. What comes next
+# Stage 12. Assistant
 
-**Current step** Review what comes next, starting with [Stage 12. Assistant](https://github.com/Pcinnabon/LifeBase/milestone/4)
+**Current step** 12.2 [A member's assistant in every section](https://github.com/Pcinnabon/LifeBase/issues/422)
 
-Stage 15 is finished: Expenses, Home and kitchen, Errands, friends, shared reminders and the plan of the day are on the website. The author put [Stage 12](https://github.com/Pcinnabon/LifeBase/milestone/4) off until then. The review needs the author's agreement before anything is built: what of the assistant is still wanted, now that a member can already connect an assistant of their own to Expenses, and what goes first. Follow the [review rules](.agents/skills/session-and-roadmap/SKILL.md) and check the [backlog](https://github.com/Pcinnabon/LifeBase/issues?q=is%3Aissue%20is%3Aopen%20label%3Abacklog) for what is due.
+A member's own assistant works in every section, not only in Expenses. What was agreed and what is left is in the issue.
+
+| Step | Scope |
+| --- | --- |
+| [12.2](https://github.com/Pcinnabon/LifeBase/issues/422) | One consent opens every section to the member's assistant. |
+| Later, not planned yet | A Telegram bot over the same tools and [Telegram sign-in](https://github.com/Pcinnabon/LifeBase/issues/68). They need a review with the author first. |
 
 A release needs the author's request. Features drawn on the boards but put off stay in the backlog and hidden on the website. Notifications on the phone are separate work, put off by the author ([#170](https://github.com/Pcinnabon/LifeBase/issues/170)).

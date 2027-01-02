@@ -77,8 +77,8 @@ Money is stored in minor units (`*_minor`, tiyn or cents) with its currency; mon
 
 ### Assistants
 
-- `assistant_connections`: the assistant of a member: its name, `kind` (key / link), permissions, when it was used last and until when it works; hashes of the key or of the tokens, never the tokens. One finished row per member. A link that was not finished has the hash of its one-time code.
-- `assistant_actions`: what a connection changed or tried to change: the operation and the status, without any of the data; kept 90 days.
+- `assistant_connections`: the assistant of a member: its name, `kind` (key / link), when it was used last and until when it works; hashes of the key or of the tokens, never the tokens. One finished row per member. A link that was not finished has the hash of its one-time code.
+- `assistant_actions`: what a connection changed or tried to change: the operation and the status, without any of the data, and the code of the question the member said yes to, so that a yes works once; kept 90 days.
 
 ### Storage
 
@@ -106,5 +106,5 @@ Every table has `owner_user_id`; labels and templates are the owner's alone.
 ### The plan of the day
 
 - `plan_items`: user_id (the owner), source_section and source_ref (unique per user: which record of which section it stands for; `errand:<id>` for an errand, whose fields here follow the errand), kind (task / event / routine / work / reminder), title, note, link, status (planned / done / skipped / removed), day (null: some day), start_at (UTC, null without an hour), duration, window (part of the day), importance (low / normal / high), place (any / home / city), due_day with due_at (UTC, when the last day has an hour), checklist_done and checklist_total (counted from the errand), due_before_min (a step, before its parent starts), completion (in the plan or in the section), fixed_day (the section plans the day), parent_id, assignee_id with handover (given / taken / declined) and its note.
-- `plan_chains`: "after an item of this section put that one"; an item that came from a chain starts none.
+- `plan_chains`: "after an item of this section put that one"; an item that came from a chain starts none. Its note says what it comes after, but never the name of a movie: TMDB lets it be kept for six months only. A chain that writes errands opens Errands when it is made; while the member has the section off, it writes nothing.
 - `plan_settings`: the usual hours, the working hours and days. The first visit makes them with the first chain.

@@ -2,53 +2,25 @@
 
 from typing import TYPE_CHECKING
 
-from app.models import AssistantPermission
-from app.services.assistants.tool import (
-    CONFIRM,
-    Arguments,
-    Result,
-    Tool,
-    either,
-    over,
-    refused,
-    takes,
+from app.services.assistants.catalog.friends import (
+    TO_A_FRIEND,
+    ask_when_with_a_friend,
+    check_answered,
 )
+from app.services.assistants.tool import Arguments, Result, Tool, either, over, takes
 
 if TYPE_CHECKING:
     from app.services.assistants.tools import Call
 
-# What a friend gets reaches another person: only `errands_give` does it, and it asks first.
-TO_A_FRIEND = frozenset({"person_id"})
 
-
-async def _give(call: "Call", arguments: Arguments) -> Result:
-    errand = await call.request("get_errand", {"errand_id": arguments["errand_id"]})
-    if errand.is_error:
-        return errand
-    sent = {"errand_id": arguments["errand_id"]}
-    username = arguments["friend"]
-    if username is None:
-        return await call.request("update_errand", {**sent, "person_id": None})
-    name = str(username).strip().removeprefix("@").lower()
-    friends = [one async for one in call.every("list_plan_people")]
-    friend = next((one for one in friends if one["username"].lower() == name), None)
-    if friend is None:
-        return refused(
-            404, "person_not_found", "No such friend. `errands_friends` has their usernames."
-        )
-    what = errand.data
-    shown = {
-        "given": False,
-        "to": {"name": friend["display_name"], "username": friend["username"]},
-        "they_will_see": {
-            **{name: what[name] for name in ("title", "notes", "date", "time", "repeat")},
-            "steps": [step["text"] for step in what["steps"]],
-        },
-    }
-    asked = f"give:{what['id']}:{friend['user_id']}"
-    if question := call.question(asked, arguments.get("confirm"), shown):
-        return question
-    return await call.request("update_errand", {**sent, "person_id": friend["user_id"]})
+async def _move(call: "Call", arguments: Arguments) -> Result:
+    """The hour stays unless something is said about it: a call moved to Friday is still at ten."""
+    if "time" not in arguments and arguments["date"] is not None:
+        errand = await call.request("get_errand", {"errand_id": arguments["errand_id"]})
+        if errand.is_error:
+            return errand
+        arguments = {**arguments, "time": errand.data["time"]}
+    return await call.request("move_errand", arguments)
 
 
 ERRANDS: tuple[Tool, ...] = (
@@ -66,7 +38,6 @@ ERRANDS: tuple[Tool, ...] = (
     ),
     over("errands_labels", "list_errand_labels", "The member's labels."),
     over("errands_templates", "list_errand_templates", "Templates of errands."),
-    over("errands_friends", "list_plan_people", "Friends an errand can be given to."),
     over(
         "errands_add",
         "create_errand",
@@ -85,44 +56,36 @@ ERRANDS: tuple[Tool, ...] = (
     over(
         "errands_change",
         "update_errand",
-        "Change an errand. `for_series` changes those to come, too; `repeat` changes the rule.",
+        "Change an errand. `for_series` changes those to come, too; `repeat` changes the rule. New "
+        "words in one a friend already has need a yes.",
         hides=TO_A_FRIEND,
+        asks=ask_when_with_a_friend,
+        asks_rarely=True,
     ),
-    over(
+    Tool(
         "errands_move",
-        "move_errand",
         "Another day for this errand alone; when it repeats, the rule stays.",
+        schema=takes(
+            ("errand_id", "date"),
+            errand_id={"type": "string"},
+            date={
+                "anyOf": [{"type": "string", "format": "date"}, {"type": "null"}],
+                "description": "Null: some day.",
+            },
+            time={
+                "anyOf": [{"type": "string"}, {"type": "null"}],
+                "description": "As 09:30. Left out, the hour stays; null takes it away.",
+            },
+        ),
+        run=_move,
     ),
     either(
         "errands_mark",
-        {
-            "done": "finish_errand",
-            "skip": "skip_errand",
-            "reopen": "reopen_errand",
-            "accept": "accept_errand",
-            "decline": "decline_errand",
-        },
-        "`done`, `skip` (not this time), `reopen` to take either back. `accept` or `decline` what "
-        "a friend has given to the member: the friend sees it, so only by the member's word.",
+        {"done": "finish_errand", "skip": "skip_errand", "reopen": "reopen_errand"},
+        "`done`, `skip` (not this time), or `reopen` to take either back.",
+        before=check_answered,
     ),
     over("errands_tick", "tick_errand_step", "Tick a step of the checklist off, or untick it."),
-    Tool(
-        "errands_give",
-        "Give an errand to a friend by their username; null takes it back. The first call gives "
-        "nothing: it shows what the friend will see, and `confirm`. Call again with `confirm` "
-        "only after the member says yes.",
-        permissions=(AssistantPermission.PERSONAL_WRITE,),
-        schema=takes(
-            ("errand_id", "friend"),
-            errand_id={"type": "string"},
-            friend={
-                "anyOf": [{"type": "string"}, {"type": "null"}],
-                "description": "From `errands_friends`.",
-            },
-            confirm=CONFIRM,
-        ),
-        run=_give,
-    ),
     either(
         "errands_save_label",
         {"add": "create_errand_label", "change": "update_errand_label"},

@@ -14,7 +14,10 @@ HEALTH: tuple[Tool, ...] = (
         "health_log_weight",
         "put_body_weight",
         "Write down the weight of a day, in kilograms. A second one of the same day takes the "
-        "place of the first. `moved_from` corrects a wrong day.",
+        "place of the first. Written for a wrong day, it is written for the right one and the "
+        "wrong one is deleted with `delete`.",
+        # It deletes the weight of that day without a word.
+        hides=frozenset({"moved_from"}),
     ),
     over("health_set_goal", "put_body_weight_goal", "Set the goal weight, in kilograms."),
 )

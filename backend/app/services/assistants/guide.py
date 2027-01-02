@@ -9,35 +9,38 @@
 from collections.abc import Collection
 
 from app.core.config import Settings
-from app.models import AssistantPermission, Locale
+from app.models import Locale, Section
 from app.services.assistant_requests import filled_text
+from app.services.assistants.access import PLAN
 
 MAX_SHORT_GUIDE = 2000
 
-# By the words of the permissions; each has `connected_guide_<section>.*.md`.
-SECTIONS = tuple(dict.fromkeys(one.section for one in AssistantPermission))
-
-Permissions = Collection[AssistantPermission]
-
-
-def open_sections(given: Permissions) -> list[str]:
-    opened = {one.section for one in given}
-    return [one for one in SECTIONS if one in opened]
-
-
-def short_guide(given: Permissions) -> str:
-    sections = ", ".join(open_sections(given)) or "none"
-    return filled_text("connected.{locale}.md", Locale.EN, sections=sections)
+# Each has `connected_guide_<section>.*.md`.
+SECTIONS: tuple[str, ...] = (
+    Section.EXPENSES.value,
+    PLAN,
+    Section.PERSONAL.value,
+    Section.STORAGE.value,
+    Section.WORKOUTS.value,
+    Section.HEALTH.value,
+    Section.WATCHLIST.value,
+)
 
 
-def full_guide(locale: Locale, given: Permissions, section: str | None = None) -> str:
-    """One section, or what they all are for. With a single open one there is nothing to choose."""
-    opened = open_sections(given)
-    if section is None and len(opened) == 1:
-        [section] = opened
+def short_guide() -> str:
+    """The same for everybody: programs keep it for long, and sections are switched on and off."""
+    return filled_text("connected.{locale}.md", Locale.EN)
+
+
+def full_guide(locale: Locale, opened: Collection[str], section: str | None = None) -> str:
+    """One section, or what they all are for."""
     if section is not None:
         return filled_text(f"connected_guide_{section}.{{locale}}.md", locale)
-    return filled_text("connected_guide.{locale}.md", locale, sections=", ".join(opened))
+    on = [one for one in SECTIONS if one in opened]
+    off = [one for one in SECTIONS if one not in opened]
+    return filled_text(
+        "connected_guide.{locale}.md", locale, on=", ".join(on), off=", ".join(off) or "-"
+    )
 
 
 def key_text(locale: Locale, settings: Settings, key: str) -> str:

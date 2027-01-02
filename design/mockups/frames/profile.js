@@ -990,27 +990,33 @@
     const former = "Claude",
       chat = "ChatGPT",
       program = "Codex",
-      // Reading is what a connection is for, so it cannot be switched off.
-      may = [
-        [
-          r("Смотреть траты", "See expenses"),
-          r("Операции, чеки, категории, магазины и товары.", "Transactions, receipts, categories, shops and products."),
-        ],
-        [
-          r("Добавлять и исправлять", "Add and correct"),
-          r("Выписки, чеки, покупки, ответы на вопросы.", "Statements, receipts, purchases, answers to questions."),
-        ],
-        [
-          r("Удалять", "Delete"),
-          r("Сначала покажет, что удалит, и спросит.", "It shows first what it would delete, and asks."),
-        ],
-      ]
-        .map(([title, detail], i) => h("expense.remember", title, detail, true, "", i === 0 || offline))
-        .join(""),
+      // One consent for everything: the switch is off until the member turns it on.
+      everything = (on) =>
+        '<div class="pf-may">' +
+        h(
+          "expense.remember",
+          r("Доступ ко всем разделам", "Access to every section"),
+          r(
+            "Сможет всё, что можете вы: смотреть, добавлять, менять и удалять.",
+            "It can do whatever you can: see, add, change and delete.",
+          ),
+          on,
+          "",
+          offline,
+        ) +
+        "</div>",
       note = (text) => h("text.body", text),
       fact = (title, value) => h("journey.row", title, value),
       step = (...args) => h("journey.step", ...args),
       connect = r("Подключить", "Connect"),
+      asks = r(
+        "Спросит вас, прежде чем что-то удалить или заменить, поручить дело другу или ответить ему, написать в «Обратную связь», включить или выключить раздел.",
+        "It asks you before it deletes or replaces something, hands something to a friend or answers one, sends feedback, or turns a section on or off.",
+      ),
+      closed = r(
+        "Не увидит выключенные разделы, вашу почту, приглашения, фото, названия фильмов и сериалов из TMDB.",
+        "It does not see sections that are off, your email address, invitations, photos, or the names of movies and shows from TMDB.",
+      ),
       disconnect = r("Отключить", "Disconnect");
     if (g === "assistants") {
       const isKey = is("byKey"),
@@ -1038,14 +1044,17 @@
           2,
           r("Добавьте его в нейросеть", "Add it to the assistant"),
           r(
-            "В настройках найдите место для своих сервисов: «Коннекторы», «Плагины» или «Подключённые приложения». Откроется LifeBase и спросит, что ей можно.",
-            "In its settings find the place for services of your own: Connectors, Plugins or Connected Apps. LifeBase opens and asks what the assistant may do.",
+            "В её настройках найдите, где добавляют свои сервисы: «Коннекторы», «Плагины» или «Подключённые приложения». Откроется LifeBase и спросит, пустить ли нейросеть.",
+            "In its settings find the place for services of your own: Connectors, Plugins or Connected Apps. LifeBase opens and asks whether to let the assistant in.",
           ),
         ) +
         step(
           3,
           r("Напишите ей", "Write to it"),
-          r("«Добавь выписку в LifeBase» и приложите файл.", "“Add a statement to LifeBase”, with the file."),
+          r(
+            "Скажите, что нужно: «Что у меня сегодня?», «Добавь молоко в покупки». Можно приложить выписку или фото чека.",
+            "Say what you need: “What is on for today?”, “Add milk to the shopping list”. You can attach a statement or a photo of a receipt.",
+          ),
         ) +
         '<p class="pf-note">' +
         r(
@@ -1063,16 +1072,16 @@
         btn(r("Создать ключ", "Create key"), "soft", offline ? "off" : "");
       const intro = note(
         r(
-          "Подключите свою нейросеть, и в «Тратах» она сможет всё, что можете вы: добавить выписку и чеки, записать покупку, ответить на вопросы.",
-          "Connect your own AI assistant, and it can do in Expenses whatever you can: add statements and receipts, write down a purchase, answer questions.",
+          "Подключите свою нейросеть, и она сможет в ваших разделах всё, что можете вы: собрать день, записать дела, добавить чеки, вести список покупок, отметить тренировку.",
+          "Connect your own AI assistant, and it can do in your sections whatever you can: put a day together, write down errands, add receipts, keep the shopping list, log a workout.",
         ),
       );
       const done = [
-        [r("Добавила выписку", "Added a statement"), r("Сегодня, 14:05", "Today, 2:05 PM")],
-        [r("Исправила операцию", "Corrected a transaction"), r("Сегодня, 14:03", "Today, 2:03 PM")],
-        [r("Удалила покупку", "Deleted a purchase"), r("Вчера, 20:40", "Yesterday, 8:40 PM")],
-        [r("Добавила чеки", "Added receipts"), r("Вчера, 20:38", "Yesterday, 8:38 PM")],
-        [r("Добавила чеки · не вышло", "Added receipts · failed"), r("9 июня, 11:20", "June 9, 11:20 AM")],
+        [r("Изменила дело в плане", "Changed the plan"), r("Сегодня, 14:05", "Today, 2:05 PM")],
+        [r("Изменила список покупок", "Changed the shopping list"), r("Сегодня, 14:03", "Today, 2:03 PM")],
+        [r("Удалила рецепт", "Deleted a recipe"), r("Вчера, 20:40", "Yesterday, 8:40 PM")],
+        [r("Записала тренировку", "Logged a workout"), r("Вчера, 20:38", "Yesterday, 8:38 PM")],
+        [r("Добавила чеки · не получилось", "Added receipts · failed"), r("9 июня, 11:20", "June 9, 11:20 AM")],
       ];
       const log = (rows) =>
         rows.map(([title, value]) => fact(title, value)).join("");
@@ -1092,13 +1101,13 @@
         ) +
         fact(
           r("Можно", "Allowed"),
-          r("Смотреть, добавлять, удалять", "See, add, delete"),
+          r("Всё в ваших разделах", "Everything in your sections"),
         ) +
         (isKey
           ? fact(r("Ключ работает", "The key works"), r("До 30 августа", "Until August 30"))
           : note(
               r(
-                "Отключится сама, если не пользоваться ей 60 дней.",
+                "Отключится сама, если не пользоваться ею 60 дней.",
                 "It disconnects by itself after 60 days without use.",
               ),
             ));
@@ -1106,8 +1115,8 @@
         (is("new")
           ? DS.notice(
               r(
-                "Готово. Напишите ей: «Добавь выписку в LifeBase» и приложите файл.",
-                "Done. Write to it: “Add a statement to LifeBase”, with the file.",
+                "Готово. Напишите ей, что нужно, например: «Что у меня в плане на сегодня?»",
+                "Done. Write to it what you need, for example: “What is in my plan for today?”",
               ),
             )
           : "") +
@@ -1130,7 +1139,7 @@
         (is("another", "replace")
           ? note(
               r(
-                "Работает одна нейросеть. Новая заменит «Claude», и она потеряет доступ.",
+                "Работает одна нейросеть. Новая заменит «Claude», и та потеряет доступ.",
                 "One assistant works at a time. A new one replaces Claude, which loses access.",
               ),
             ) + ways
@@ -1164,9 +1173,9 @@
               )
             : "") +
             field("assistant", r("Название", "Name"), program) +
-            '<div class="pf-may">' +
-            may +
-            "</div>" +
+            everything(!is("replace")) +
+            note(asks) +
+            note(closed) +
             note(
               r(
                 "Ключ работает 90 дней, потом понадобится новый.",
@@ -1183,7 +1192,7 @@
               : "") +
             (is("creating")
               ? pending(r("Создаём…", "Creating…"))
-              : btn(r("Создать ключ", "Create key"))) +
+              : btn(r("Создать ключ", "Create key"), "primary", is("replace") ? "off" : "")) +
             ghost(cancel),
         );
       if (is("ready", "copied", "manual"))
@@ -1202,22 +1211,22 @@
                   "area",
                   r("Инструкция с ключом", "Instructions with the key"),
                   r(
-                    "Ты подключена к LifeBase, разделу «Траты». Адрес: https://example.test/api/v1/assistant. Ключ: lbk_demo…",
-                    "You are connected to Expenses in LifeBase. Address: https://example.test/api/v1/assistant. Key: lbk_demo…",
+                    "Ты подключена к LifeBase. Адрес: https://example.test/api/v1/assistant. Ключ: lbk_demo…",
+                    "You are connected to LifeBase. Address: https://example.test/api/v1/assistant. Key: lbk_demo…",
                   ),
                   true,
                 ) +
                 bad(
                   r(
-                    "Скопировать само не вышло. Выделите текст и скопируйте вручную.",
+                    "Не получилось скопировать. Выделите текст и скопируйте его вручную.",
                     "Couldn’t copy. Select the text and copy it by hand.",
                   ),
                 )
               : "") +
             note(
               r(
-                "Внутри ключ от ваших трат, и скопировать его можно только сейчас. Отправьте этот текст только своей нейросети и никому больше.",
-                "The key to your expenses is inside, and you can copy it only now. Send this text to your assistant and to nobody else.",
+                "Внутри ключ от ваших разделов, и скопировать его можно только сейчас. Отправьте этот текст только своей нейросети и никому больше.",
+                "The key to your sections is inside, and you can copy it only now. Send this text to your assistant and to nobody else.",
               ),
             ) +
             btn(
@@ -1232,9 +1241,9 @@
           r("Что она меняла", "What it has changed"),
           log([
               ...done,
-              [r("Ответила на вопрос", "Answered a question"), r("9 июня, 11:12", "June 9, 11:12 AM")],
-              [r("Изменила категорию", "Changed a category"), r("8 июня, 19:02", "June 8, 7:02 PM")],
-              [r("Объединила товары", "Merged products"), r("8 июня, 18:55", "June 8, 6:55 PM")],
+              [r("Включила раздел", "Turned a section on"), r("9 июня, 11:12", "June 9, 11:12 AM")],
+              [r("Поручила дело другу", "Handed something to a friend"), r("8 июня, 19:02", "June 8, 7:02 PM")],
+              [r("Изменила напоминание", "Changed a reminder"), r("8 июня, 18:55", "June 8, 6:55 PM")],
             ]) +
             note(r("Записи хранятся 90 дней.", "Records are kept for 90 days.")) +
             soft(r("Показать ещё", "Show more")),
@@ -1250,7 +1259,7 @@
           (is("disconnectError")
             ? bad(
                 r(
-                  "Отключить не вышло. Попробуйте ещё раз.",
+                  "Не получилось отключить. Попробуйте ещё раз.",
                   "Couldn’t disconnect. Try again.",
                 ),
               )
@@ -1288,8 +1297,8 @@
             "</h1>" +
             note(
               r(
-                "Вы вошли как @mira_demo. Выберите, что ей можно в ваших тратах.",
-                "You are signed in as @mira_demo. Choose what it may do with your expenses.",
+                "Вы вошли как @mira_demo.",
+                "You are signed in as @mira_demo.",
               ),
             ) +
             "</div>" +
@@ -1301,24 +1310,24 @@
                   ),
                 )
               : "") +
-            '<div class="pf-may">' +
-            may +
-            "</div>" +
+            everything(!is("closed")) +
+            note(asks) +
+            note(closed) +
             note(
               local
                 ? r(
-                    "Просит программа на этом устройстве. Соглашайтесь, только если сами её сейчас подключаете.",
-                    "A program on this device asks for it. Agree only if you are connecting it yourself right now.",
+                    "Подключиться просит программа на этом устройстве. Соглашайтесь, только если сами сейчас её подключаете.",
+                    "A program on this device asks to connect. Agree only if you are connecting it yourself right now.",
                   )
                 : r(
-                    "После ответа вы вернётесь на chatgpt.com. Соглашайтесь, только если сами её сейчас подключаете.",
+                    "После ответа вы вернётесь на chatgpt.com. Соглашайтесь, только если сами сейчас её подключаете.",
                     "After you answer, you go back to chatgpt.com. Agree only if you are connecting it yourself right now.",
                   ),
             ) +
             note(
               r(
-                "Всё, что она прочитает, попадёт в эту нейросеть. Отключить её можно в профиле.",
-                "Whatever it reads goes to that assistant. You can disconnect it in your profile.",
+                "Всё, что она прочитает, попадёт в её сервис. Отключить её можно в профиле.",
+                "Whatever it reads goes to its service. You can disconnect it in your profile.",
               ),
             ) +
             (is("error")
@@ -1331,7 +1340,7 @@
               : "") +
             (is("pending")
               ? pending(r("Подключаем…", "Connecting…"))
-              : btn(connect, "primary", offline ? "off" : "")) +
+              : btn(connect, "primary", offline || is("closed") ? "off" : "")) +
             btn(r("Не подключать", "Don’t connect"), "ghost", offline || is("pending") ? "off" : "");
     }
   }

@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import User
+from app.models import Section, User
 from app.models.common import utc_now
 from app.models.planner import (
     PlanAuthor,
@@ -23,6 +23,7 @@ from app.models.planner import (
 from app.services.planner.clock import local
 from app.services.planner.contract import CHAIN, Entry, find, publish
 from app.services.planner.errands import ERRANDS, ref_of
+from app.services.profile import open_section
 
 TEXTS = Path(__file__).resolve().parents[2] / "planner_texts"
 
@@ -90,8 +91,23 @@ def add_chain(
         raise ChainLimitError
     row = PlanChain(user_id=user.id, **values)
     session.add(row)
+    _open_errands(session, user, row)
     session.flush()
     return row
+
+
+def change_chain(session: Session, user: User, chain: PlanChain, values: dict[str, Any]) -> None:
+    for name, value in values.items():
+        setattr(chain, name, value)
+    _open_errands(session, user, chain)
+    session.flush()
+
+
+def _open_errands(session: Session, user: User, chain: PlanChain) -> None:
+    """A chain that writes errands opens their section now, while the member sets it up. Later
+    it does not: whoever has switched Errands off since does not want them back."""
+    if chain.enabled and chain.section is PlanSource.PERSONAL:
+        open_section(session, user, Section.PERSONAL)
 
 
 def get_chain(session: Session, user: User, chain_id: uuid.UUID) -> PlanChain | None:
@@ -129,11 +145,16 @@ def start_chains(session: Session, user: User, item: PlanItem) -> list[PlanItem]
     if item.created_by is PlanAuthor.CHAIN:
         return []
     today, now = local(user, utc_now())
+    # After what. A movie is not named: TMDB lets its names be kept for six months only and never
+    # given to AI applications, and a note is the member's own text from here on.
+    note = "" if item.source_section is PlanSource.WATCHLIST else item.title
     result = []
     for chain in _chains_after(session, user, item):
         if not chain.enabled:
             continue
         if chain.section is PlanSource.PERSONAL:
+            if Section.PERSONAL not in user.enabled_sections:
+                continue
             result.append(
                 find(session, user, chain.section, _ref(chain, item))
                 or ERRANDS.add(
@@ -141,7 +162,7 @@ def start_chains(session: Session, user: User, item: PlanItem) -> list[PlanItem]
                     user,
                     {
                         "title": chain.title,
-                        "note": item.title,
+                        "note": note,
                         "duration_min": chain.duration_min,
                     },
                     day=today,
@@ -158,7 +179,7 @@ def start_chains(session: Session, user: User, item: PlanItem) -> list[PlanItem]
                 _ref(chain, item),
                 Entry(
                     title=chain.title,
-                    note=item.title,
+                    note=note,
                     day=today,
                     duration_min=chain.duration_min,
                     created_by=PlanAuthor.CHAIN,

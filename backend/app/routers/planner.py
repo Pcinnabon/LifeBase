@@ -466,8 +466,7 @@ def put_chain(
     row = preferences.get_chain(db, user, chain_id)
     if row is None:
         raise ApiError(404, ErrorCode.NOT_FOUND)
-    for name, value in body.model_dump().items():
-        setattr(row, name, value)
+    preferences.change_chain(db, user, row, body.model_dump())
     db.commit()
     return PlanChainResponse.of(row)
 

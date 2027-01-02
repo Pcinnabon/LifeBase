@@ -1,19 +1,14 @@
-"""The tool `delete`, one for every section. The first call shows what would be gone and gives
-a code for exactly that; the second needs it."""
+"""The tool `delete`, one for every section. It shows first what would be gone."""
 
-from collections.abc import Collection
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from app.models import AssistantPermission
-from app.services.assistants.access import OPERATIONS
-from app.services.assistants.tool import CONFIRM, Arguments, Result, Tool, refused, takes, text
+from app.models import WatchlistRole
+from app.services.assistants.tool import Arguments, Result, Tool, refused, takes, text
 from app.services.storage.orders import OrderState
 
 if TYPE_CHECKING:
     from app.services.assistants.tools import Call
-
-DELETE = "delete"
 
 
 @dataclass(frozen=True)
@@ -38,12 +33,21 @@ _TARGETS: dict[str, Target] = {
         "delete_expense_transaction", "transaction_id", "get_expense_transaction"
     ),
     # A receipt is a part of its transaction: see `_found`.
-    "receipt": Target("delete_expense_receipt", "receipt_id", "get_expense_transaction"),
+    "receipt": Target(
+        "delete_expense_receipt",
+        "receipt_id",
+        "get_expense_transaction",
+        note="Its purchase goes too, unless a statement has it.",
+    ),
     "statement": Target(
         "delete_expense_statement", "statement_id", "list_expense_statements", is_list=True
     ),
     "category": Target(
-        "delete_expense_category", "category_id", "list_expense_categories", is_list=True
+        "delete_expense_category",
+        "category_id",
+        "list_expense_categories",
+        is_list=True,
+        note="Its purchases stay without a category, and its shops are asked about again.",
     ),
     "rule": Target("delete_expense_rule", "rule_id", "list_expense_rules", is_list=True),
     "bank": Target("delete_expense_bank", "bank_id", "list_expense_banks", is_list=True),
@@ -51,7 +55,8 @@ _TARGETS: dict[str, Target] = {
         "delete_plan_item",
         "item_id",
         "get_plan_item",
-        note="It leaves the plan. What its section keeps stays there.",
+        note="Written down in the plan, it is an errand and is gone for good with its steps. "
+        "Anything else only leaves the plan and stays in its section.",
     ),
     "plan_chain": Target("delete_plan_chain", "chain_id", "list_plan_chains", is_list=True),
     "errand": Target(
@@ -117,6 +122,13 @@ _TARGETS: dict[str, Target] = {
         is_list=True,
     ),
     "weight_goal": Target("delete_body_weight_goal", "", "get_body_weight_goal"),
+    "watchlist": Target(
+        "delete_watchlist",
+        "watchlist_id",
+        "list_watchlists",
+        is_list=True,
+        note="For everybody in it, with all its entries, labels and ratings.",
+    ),
     "watchlist_entry": Target(
         "delete_title",
         "title_id",
@@ -137,30 +149,6 @@ _IDS = {
     "weight": "its day, as 2026-12-31",
     "weight_goal": "anything, there is one",
 }
-ALL = tuple(one for one in AssistantPermission if one.is_deleting)
-
-
-def _names(given: Collection[AssistantPermission]) -> list[str]:
-    return [name for name, one in _TARGETS.items() if OPERATIONS[one.delete] in given]
-
-
-def schema(given: Collection[AssistantPermission]) -> dict[str, Any]:
-    """Only what this assistant may delete."""
-    names = _names(given)
-    special = "; ".join(f"for `{name}` {what}" for name, what in _IDS.items() if name in names)
-    return takes(
-        ("what", "id"),
-        what={
-            "type": "string",
-            "enum": names,
-            "description": "`receipt` leaves the purchase when a statement has it; `statement` "
-            "takes back everything it added."
-            if "receipt" in names
-            else "What it is.",
-        },
-        id=text("Its id" + (f"; {special}" if special else "") + "."),
-        confirm=CONFIRM,
-    )
 
 
 async def _found(call: "Call", what: str, target: Target, found_id: str) -> Any:
@@ -187,34 +175,55 @@ async def _found(call: "Call", what: str, target: Target, found_id: str) -> Any:
     return None
 
 
-async def _delete(call: "Call", arguments: Arguments) -> Result:
-    what, found_id = str(arguments.get("what")), str(arguments.get("id"))
-    if what not in _names(call.permissions):
+def _missing() -> Result:
+    return refused(404, "not_found", "The member has nothing like this with this id.")
+
+
+async def _ask(call: "Call", arguments: Arguments) -> dict[str, Any] | Result | None:
+    what = str(arguments["what"])
+    target = _TARGETS.get(what)
+    if target is None:
         return Result(422, {"error": {"code": "validation_error"}, "wrong": "what"})
-    target = _TARGETS[what]
-    found = await _found(call, what, target, found_id)
+    if what == "plan_item":
+        await call.check_plan_item(arguments["id"])
+    found = await _found(call, what, target, str(arguments["id"]))
     if found is None or found.get("own") is False:
-        return refused(404, "not_found", "The member has nothing like this with this id.")
+        return _missing()
+    if what == "watchlist" and found["my_role"] != WatchlistRole.OWNER:
+        return refused(403, "forbidden", "Only the owner of a watchlist can delete it.")
     shown = {name: one for name, one in found.items() if name not in target.leaves_out}
-    told = {
+    return {
         "deleted": False,
         "would_delete": shown,
         **({"note": target.note} if target.note else {}),
     }
-    if question := call.question(f"{what}:{found_id}", arguments.get("confirm"), told):
-        return question
+
+
+async def _delete(call: "Call", arguments: Arguments) -> Result:
+    what = str(arguments["what"])
+    target = _TARGETS[what]
+    found = await _found(call, what, target, str(arguments["id"]))
+    if found is None:
+        return _missing()
     key = "date" if what == "weight" else "id"
     sent = {target.argument: found[key]} if target.argument else {}
-    done = await call.confirmed(target.delete, sent)
+    done = await call.request(target.delete, sent)
     return done if done.is_error else Result(200, {"deleted": True})
 
 
 DELETING = Tool(
-    DELETE,
-    "Delete something for good. The first call deletes nothing: it shows what would be gone and "
-    "gives `confirm`. Show that to the member, and call again with `confirm` only after they say "
-    "yes to exactly this.",
-    any_of=ALL,
-    schema=schema(ALL),
+    "delete",
+    "Delete something for good.",
+    schema=takes(
+        ("what", "id"),
+        what={
+            "type": "string",
+            "enum": list(_TARGETS),
+            "description": "`receipt` leaves the purchase when a statement has it; `statement` "
+            "takes back everything it added.",
+        },
+        id=text("Its id; " + "; ".join(f"for `{name}` {one}" for name, one in _IDS.items()) + "."),
+    ),
+    asks=_ask,
     run=_delete,
 )

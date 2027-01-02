@@ -1,220 +1,267 @@
-"""Which operations of the API an assistant may use, and what permission each needs.
+"""Which operations of the API an assistant may use, and how.
 
 Closed by default: an operation that is not here answers an assistant 403, whatever its
-router is. So a new endpoint, another section, the profile or the connections themselves
-stay out of reach until somebody writes them down here. `LEFT_OUT` names the operations of
-the open sections that are closed on purpose; a test asks for a decision about each of them.
+router is. So a new endpoint, the rest of the profile or the connections themselves stay out
+of reach until somebody writes them down here. `LEFT_OUT` names the operations of the sections
+that are closed on purpose; a test asks for a decision about each of them.
+
+A member lets their assistant into LifeBase as a whole or not at all: what they can do in the
+sections, it can do too. There are two limits, and both hold for every operation here:
+
+- a section the member has switched off is closed (`Access.area`);
+- what cannot be taken back, or reaches other people, waits for the member's yes (`Kind.ASKS`).
 """
 
-from app.models import AssistantPermission as Permission
+from dataclasses import dataclass
+from enum import StrEnum
 
-_EXPENSES: dict[str, Permission] = {
+from app.models import Section
+
+# Parts of LifeBase that are no section and cannot be switched off: the plan of the day, and
+# the few things of the profile an assistant may do.
+PLAN = "plan"
+PROFILE = "profile"
+ALWAYS_OPEN = frozenset({PLAN, PROFILE})
+
+
+class Kind(StrEnum):
+    READS = "reads"
+    CHANGES = "changes"
+    # Only after the member has seen what will happen and said yes.
+    ASKS = "asks"
+
+
+@dataclass(frozen=True)
+class Access:
+    # A section by its id, or one of `ALWAYS_OPEN`.
+    area: str
+    kind: Kind
+
+
+_EXPENSES: dict[str, Kind] = {
     # Checks store nothing, so they are reading, though they are sent as POST.
-    "get_expense_overview": Permission.EXPENSES_READ,
-    "list_expense_transactions": Permission.EXPENSES_READ,
-    "get_expense_transaction": Permission.EXPENSES_READ,
-    "get_expense_suggestions": Permission.EXPENSES_READ,
-    "list_expense_questions": Permission.EXPENSES_READ,
-    "list_expense_rules": Permission.EXPENSES_READ,
-    "list_expense_categories": Permission.EXPENSES_READ,
-    "list_expense_products": Permission.EXPENSES_READ,
-    "get_expense_product": Permission.EXPENSES_READ,
-    "list_expense_sellers": Permission.EXPENSES_READ,
-    "get_expense_seller": Permission.EXPENSES_READ,
-    "list_expense_statements": Permission.EXPENSES_READ,
-    "list_expense_banks": Permission.EXPENSES_READ,
-    "get_expense_receipts_request": Permission.EXPENSES_READ,
-    "check_expense_receipts": Permission.EXPENSES_READ,
-    "create_expense_transaction": Permission.EXPENSES_WRITE,
-    "update_expense_transaction": Permission.EXPENSES_WRITE,
-    "add_expense_receipt": Permission.EXPENSES_WRITE,
-    "add_expense_receipts": Permission.EXPENSES_WRITE,
-    "add_expense_statement": Permission.EXPENSES_WRITE,
-    "answer_expense_question": Permission.EXPENSES_WRITE,
+    "get_expense_overview": Kind.READS,
+    "list_expense_transactions": Kind.READS,
+    "get_expense_transaction": Kind.READS,
+    "get_expense_suggestions": Kind.READS,
+    "list_expense_questions": Kind.READS,
+    "list_expense_rules": Kind.READS,
+    "list_expense_categories": Kind.READS,
+    "list_expense_products": Kind.READS,
+    "get_expense_product": Kind.READS,
+    "list_expense_sellers": Kind.READS,
+    "get_expense_seller": Kind.READS,
+    "list_expense_statements": Kind.READS,
+    "list_expense_banks": Kind.READS,
+    "get_expense_receipts_request": Kind.READS,
+    "check_expense_receipts": Kind.READS,
+    "create_expense_transaction": Kind.CHANGES,
+    "update_expense_transaction": Kind.CHANGES,
+    "add_expense_receipt": Kind.CHANGES,
+    "add_expense_receipts": Kind.CHANGES,
+    "add_expense_statement": Kind.CHANGES,
+    "answer_expense_question": Kind.CHANGES,
     # Takes back what the assistant has just answered: the question is open again.
-    "undo_expense_answer": Permission.EXPENSES_WRITE,
-    "update_expense_rule": Permission.EXPENSES_WRITE,
-    "create_expense_category": Permission.EXPENSES_WRITE,
-    "update_expense_category": Permission.EXPENSES_WRITE,
-    "update_expense_product": Permission.EXPENSES_WRITE,
-    # The other product is gone for good, so it counts as deleting.
-    "merge_expense_products": Permission.EXPENSES_DELETE,
-    "delete_expense_transaction": Permission.EXPENSES_DELETE,
-    "delete_expense_receipt": Permission.EXPENSES_DELETE,
-    "delete_expense_statement": Permission.EXPENSES_DELETE,
-    "delete_expense_bank": Permission.EXPENSES_DELETE,
-    "delete_expense_rule": Permission.EXPENSES_DELETE,
-    "delete_expense_category": Permission.EXPENSES_DELETE,
+    "undo_expense_answer": Kind.CHANGES,
+    "update_expense_rule": Kind.CHANGES,
+    "create_expense_category": Kind.CHANGES,
+    "update_expense_category": Kind.CHANGES,
+    "update_expense_product": Kind.CHANGES,
+    # The other product is gone for good.
+    "merge_expense_products": Kind.ASKS,
+    "delete_expense_transaction": Kind.ASKS,
+    "delete_expense_receipt": Kind.ASKS,
+    "delete_expense_statement": Kind.ASKS,
+    "delete_expense_bank": Kind.ASKS,
+    "delete_expense_rule": Kind.ASKS,
+    "delete_expense_category": Kind.ASKS,
 }
 
-_PLAN: dict[str, Permission] = {
-    "get_plan_day": Permission.PLAN_READ,
-    "get_plan_calendar": Permission.PLAN_READ,
-    "list_someday_plan_items": Permission.PLAN_READ,
-    "get_plan_item": Permission.PLAN_READ,
+_PLAN: dict[str, Kind] = {
+    "get_plan_day": Kind.READS,
+    "get_plan_calendar": Kind.READS,
+    "list_someday_plan_items": Kind.READS,
+    "get_plan_item": Kind.READS,
     # Changes nothing: it only says where things would fit.
-    "draft_plan_day": Permission.PLAN_READ,
-    "get_plan_hours": Permission.PLAN_READ,
-    "list_plan_chains": Permission.PLAN_READ,
-    "create_plan_item": Permission.PLAN_WRITE,
-    "plan_title": Permission.PLAN_WRITE,
-    "update_plan_item": Permission.PLAN_WRITE,
-    "arrange_plan_day": Permission.PLAN_WRITE,
-    "finish_plan_item": Permission.PLAN_WRITE,
-    "reopen_plan_item": Permission.PLAN_WRITE,
-    "skip_plan_item": Permission.PLAN_WRITE,
-    "postpone_plan_item": Permission.PLAN_WRITE,
-    "answer_plan_item": Permission.PLAN_WRITE,
-    "put_plan_hours": Permission.PLAN_WRITE,
-    "create_plan_chain": Permission.PLAN_WRITE,
-    "put_plan_chain": Permission.PLAN_WRITE,
-    "delete_plan_item": Permission.PLAN_DELETE,
-    "delete_plan_chain": Permission.PLAN_DELETE,
+    "draft_plan_day": Kind.READS,
+    "get_plan_hours": Kind.READS,
+    "list_plan_chains": Kind.READS,
+    # The friends something can be given to. Friends themselves stay closed.
+    "list_plan_people": Kind.READS,
+    "create_plan_item": Kind.CHANGES,
+    "plan_title": Kind.CHANGES,
+    "update_plan_item": Kind.CHANGES,
+    "arrange_plan_day": Kind.CHANGES,
+    "finish_plan_item": Kind.CHANGES,
+    "reopen_plan_item": Kind.CHANGES,
+    "skip_plan_item": Kind.CHANGES,
+    "postpone_plan_item": Kind.CHANGES,
+    # The friend who handed it over sees the answer at once.
+    "answer_plan_item": Kind.ASKS,
+    "put_plan_hours": Kind.CHANGES,
+    "create_plan_chain": Kind.CHANGES,
+    "put_plan_chain": Kind.CHANGES,
+    "delete_plan_item": Kind.ASKS,
+    "delete_plan_chain": Kind.ASKS,
 }
 
-_PERSONAL: dict[str, Permission] = {
-    "get_errand_home": Permission.PERSONAL_READ,
-    "list_errands": Permission.PERSONAL_READ,
-    "get_errand": Permission.PERSONAL_READ,
-    "list_errand_labels": Permission.PERSONAL_READ,
-    "list_errand_templates": Permission.PERSONAL_READ,
-    # The friends an errand can be given to. Friends themselves stay closed.
-    "list_plan_people": Permission.PERSONAL_READ,
-    "create_errand": Permission.PERSONAL_WRITE,
-    "create_errands": Permission.PERSONAL_WRITE,
-    "update_errand": Permission.PERSONAL_WRITE,
-    "finish_errand": Permission.PERSONAL_WRITE,
-    "skip_errand": Permission.PERSONAL_WRITE,
-    "reopen_errand": Permission.PERSONAL_WRITE,
-    "move_errand": Permission.PERSONAL_WRITE,
-    "accept_errand": Permission.PERSONAL_WRITE,
-    "decline_errand": Permission.PERSONAL_WRITE,
-    "tick_errand_step": Permission.PERSONAL_WRITE,
-    "create_errand_label": Permission.PERSONAL_WRITE,
-    "update_errand_label": Permission.PERSONAL_WRITE,
-    "create_errand_template": Permission.PERSONAL_WRITE,
-    "update_errand_template": Permission.PERSONAL_WRITE,
-    "delete_errand": Permission.PERSONAL_DELETE,
-    "delete_errand_label": Permission.PERSONAL_DELETE,
-    "delete_errand_template": Permission.PERSONAL_DELETE,
+_PERSONAL: dict[str, Kind] = {
+    "get_errand_home": Kind.READS,
+    "list_errands": Kind.READS,
+    "get_errand": Kind.READS,
+    "list_errand_labels": Kind.READS,
+    "list_errand_templates": Kind.READS,
+    "create_errand": Kind.CHANGES,
+    "create_errands": Kind.CHANGES,
+    "update_errand": Kind.CHANGES,
+    "finish_errand": Kind.CHANGES,
+    "skip_errand": Kind.CHANGES,
+    "reopen_errand": Kind.CHANGES,
+    "move_errand": Kind.CHANGES,
+    # As with the plan, a friend sees the answer.
+    "accept_errand": Kind.ASKS,
+    "decline_errand": Kind.ASKS,
+    "tick_errand_step": Kind.CHANGES,
+    "create_errand_label": Kind.CHANGES,
+    "update_errand_label": Kind.CHANGES,
+    "create_errand_template": Kind.CHANGES,
+    "update_errand_template": Kind.CHANGES,
+    "delete_errand": Kind.ASKS,
+    "delete_errand_label": Kind.ASKS,
+    "delete_errand_template": Kind.ASKS,
 }
 
-_STORAGE: dict[str, Permission] = {
-    "get_storage_overview": Permission.STORAGE_READ,
-    "list_stock_items": Permission.STORAGE_READ,
-    "get_stock_item": Permission.STORAGE_READ,
-    "find_stock_barcode": Permission.STORAGE_READ,
-    "list_storage_categories": Permission.STORAGE_READ,
-    "list_storage_receipts": Permission.STORAGE_READ,
-    "list_storage_rules": Permission.STORAGE_READ,
-    "get_shopping_list": Permission.STORAGE_READ,
-    "list_storage_orders": Permission.STORAGE_READ,
-    "list_recipes": Permission.STORAGE_READ,
-    "get_recipe": Permission.STORAGE_READ,
-    "list_meals": Permission.STORAGE_READ,
-    "create_stock_item": Permission.STORAGE_WRITE,
-    "update_stock_item": Permission.STORAGE_WRITE,
-    "change_stock_item": Permission.STORAGE_WRITE,
-    "check_stock_item": Permission.STORAGE_WRITE,
-    "update_stock_movement": Permission.STORAGE_WRITE,
+_STORAGE: dict[str, Kind] = {
+    "get_storage_overview": Kind.READS,
+    "list_stock_items": Kind.READS,
+    "get_stock_item": Kind.READS,
+    "find_stock_barcode": Kind.READS,
+    "list_storage_categories": Kind.READS,
+    "list_storage_receipts": Kind.READS,
+    "list_storage_rules": Kind.READS,
+    "get_shopping_list": Kind.READS,
+    "list_storage_orders": Kind.READS,
+    "list_recipes": Kind.READS,
+    "get_recipe": Kind.READS,
+    "list_meals": Kind.READS,
+    # Who keeps the storage together: everybody sees what is changed there.
+    "get_household": Kind.READS,
+    "create_stock_item": Kind.CHANGES,
+    "update_stock_item": Kind.CHANGES,
+    "change_stock_item": Kind.CHANGES,
+    "check_stock_item": Kind.CHANGES,
+    "update_stock_movement": Kind.CHANGES,
     # Takes one change of an amount back.
-    "delete_stock_movement": Permission.STORAGE_WRITE,
-    "link_stock_barcode": Permission.STORAGE_WRITE,
-    "unlink_stock_barcode": Permission.STORAGE_WRITE,
-    "put_away_scanned": Permission.STORAGE_WRITE,
-    "create_storage_category": Permission.STORAGE_WRITE,
-    "update_storage_category": Permission.STORAGE_WRITE,
-    "import_storage_receipts": Permission.STORAGE_WRITE,
-    "answer_storage_receipts": Permission.STORAGE_WRITE,
-    "reopen_storage_receipt_row": Permission.STORAGE_WRITE,
-    "add_to_shopping_list": Permission.STORAGE_WRITE,
-    "mark_shopping_row": Permission.STORAGE_WRITE,
-    "finish_shopping": Permission.STORAGE_WRITE,
-    "create_storage_order": Permission.STORAGE_WRITE,
-    "update_storage_order": Permission.STORAGE_WRITE,
-    "receive_storage_order": Permission.STORAGE_WRITE,
-    "add_recipes": Permission.STORAGE_WRITE,
-    "create_meal": Permission.STORAGE_WRITE,
-    "update_meal": Permission.STORAGE_WRITE,
+    "delete_stock_movement": Kind.CHANGES,
+    "link_stock_barcode": Kind.CHANGES,
+    "unlink_stock_barcode": Kind.CHANGES,
+    "put_away_scanned": Kind.CHANGES,
+    "create_storage_category": Kind.CHANGES,
+    "update_storage_category": Kind.CHANGES,
+    "import_storage_receipts": Kind.CHANGES,
+    "answer_storage_receipts": Kind.CHANGES,
+    "reopen_storage_receipt_row": Kind.CHANGES,
+    "add_to_shopping_list": Kind.CHANGES,
+    "mark_shopping_row": Kind.CHANGES,
+    "finish_shopping": Kind.CHANGES,
+    "create_storage_order": Kind.CHANGES,
+    "update_storage_order": Kind.CHANGES,
+    "receive_storage_order": Kind.CHANGES,
+    "add_recipes": Kind.CHANGES,
+    "create_meal": Kind.CHANGES,
+    "update_meal": Kind.CHANGES,
     # A dish off a day of the menu: the recipe stays, so it is as easy to put back.
-    "delete_meal": Permission.STORAGE_WRITE,
-    "cook_meal": Permission.STORAGE_WRITE,
-    "uncook_meal": Permission.STORAGE_WRITE,
-    "delete_stock_item": Permission.STORAGE_DELETE,
-    "delete_storage_category": Permission.STORAGE_DELETE,
-    "delete_storage_rule": Permission.STORAGE_DELETE,
-    "delete_storage_order": Permission.STORAGE_DELETE,
-    "delete_recipe": Permission.STORAGE_DELETE,
+    "delete_meal": Kind.CHANGES,
+    "cook_meal": Kind.CHANGES,
+    "uncook_meal": Kind.CHANGES,
+    "delete_stock_item": Kind.ASKS,
+    "delete_storage_category": Kind.ASKS,
+    "delete_storage_rule": Kind.ASKS,
+    "delete_storage_order": Kind.ASKS,
+    "delete_recipe": Kind.ASKS,
 }
 
-_WORKOUTS: dict[str, Permission] = {
-    "list_programs": Permission.WORKOUTS_READ,
-    "get_program": Permission.WORKOUTS_READ,
-    "get_program_request": Permission.WORKOUTS_READ,
-    "get_program_update_request": Permission.WORKOUTS_READ,
-    "check_program": Permission.WORKOUTS_READ,
-    "get_workouts_today": Permission.WORKOUTS_READ,
-    "list_workout_sessions": Permission.WORKOUTS_READ,
-    "get_workout_session": Permission.WORKOUTS_READ,
-    "get_workout_calendar": Permission.WORKOUTS_READ,
-    "get_workout_stats": Permission.WORKOUTS_READ,
-    "start_program": Permission.WORKOUTS_WRITE,
-    "update_program": Permission.WORKOUTS_WRITE,
-    "keep_program": Permission.WORKOUTS_WRITE,
-    "archive_program": Permission.WORKOUTS_WRITE,
-    "restore_program": Permission.WORKOUTS_WRITE,
-    "start_workout": Permission.WORKOUTS_WRITE,
-    "update_workout_session": Permission.WORKOUTS_WRITE,
-    "mark_workout_sets": Permission.WORKOUTS_WRITE,
-    "mark_missed_days": Permission.WORKOUTS_WRITE,
-    "delete_program": Permission.WORKOUTS_DELETE,
-    "delete_workout_session": Permission.WORKOUTS_DELETE,
+_WORKOUTS: dict[str, Kind] = {
+    "list_programs": Kind.READS,
+    "get_program": Kind.READS,
+    "get_program_request": Kind.READS,
+    "get_program_update_request": Kind.READS,
+    "check_program": Kind.READS,
+    "get_workouts_today": Kind.READS,
+    "list_workout_sessions": Kind.READS,
+    "get_workout_session": Kind.READS,
+    "get_workout_calendar": Kind.READS,
+    "get_workout_stats": Kind.READS,
+    "start_program": Kind.CHANGES,
+    "update_program": Kind.CHANGES,
+    "keep_program": Kind.CHANGES,
+    "archive_program": Kind.CHANGES,
+    "restore_program": Kind.CHANGES,
+    "start_workout": Kind.CHANGES,
+    "update_workout_session": Kind.CHANGES,
+    "mark_workout_sets": Kind.CHANGES,
+    "mark_missed_days": Kind.CHANGES,
+    "delete_program": Kind.ASKS,
+    "delete_workout_session": Kind.ASKS,
 }
 
-_HEALTH: dict[str, Permission] = {
-    "list_body_weights": Permission.HEALTH_READ,
-    "get_body_weight_goal": Permission.HEALTH_READ,
-    "get_body_weight_stats": Permission.HEALTH_READ,
-    "put_body_weight": Permission.HEALTH_WRITE,
-    "put_body_weight_goal": Permission.HEALTH_WRITE,
-    "delete_body_weight": Permission.HEALTH_DELETE,
-    "delete_body_weight_goal": Permission.HEALTH_DELETE,
+_HEALTH: dict[str, Kind] = {
+    "list_body_weights": Kind.READS,
+    "get_body_weight_goal": Kind.READS,
+    "get_body_weight_stats": Kind.READS,
+    "put_body_weight": Kind.CHANGES,
+    "put_body_weight_goal": Kind.CHANGES,
+    "delete_body_weight": Kind.ASKS,
+    "delete_body_weight_goal": Kind.ASKS,
 }
 
 # The terms of TMDB forbid its data to AI applications: what of an entry may be told is
 # decided in answers.py, for every answer of these operations.
-_WATCHLIST: dict[str, Permission] = {
-    "list_watchlists": Permission.WATCHLIST_READ,
-    "list_watchlist_labels": Permission.WATCHLIST_READ,
-    "list_titles": Permission.WATCHLIST_READ,
-    "get_title": Permission.WATCHLIST_READ,
-    "create_watchlist": Permission.WATCHLIST_WRITE,
-    "update_watchlist": Permission.WATCHLIST_WRITE,
-    "create_title": Permission.WATCHLIST_WRITE,
-    "update_title": Permission.WATCHLIST_WRITE,
-    "rate_title": Permission.WATCHLIST_WRITE,
-    "remove_title_rating": Permission.WATCHLIST_WRITE,
-    "create_watchlist_label": Permission.WATCHLIST_WRITE,
-    "update_label": Permission.WATCHLIST_WRITE,
-    "delete_title": Permission.WATCHLIST_DELETE,
-    "delete_label": Permission.WATCHLIST_DELETE,
+_WATCHLIST: dict[str, Kind] = {
+    "list_watchlists": Kind.READS,
+    "list_watchlist_labels": Kind.READS,
+    "list_watchlist_members": Kind.READS,
+    "list_titles": Kind.READS,
+    "get_title": Kind.READS,
+    "create_watchlist": Kind.CHANGES,
+    "update_watchlist": Kind.CHANGES,
+    "create_title": Kind.CHANGES,
+    "update_title": Kind.CHANGES,
+    "rate_title": Kind.CHANGES,
+    "remove_title_rating": Kind.CHANGES,
+    "create_watchlist_label": Kind.CHANGES,
+    "update_label": Kind.CHANGES,
+    "delete_watchlist": Kind.ASKS,
+    "delete_title": Kind.ASKS,
+    "delete_label": Kind.ASKS,
 }
 
-OPERATIONS: dict[str, Permission] = {
-    **_EXPENSES,
-    **_PLAN,
-    **_PERSONAL,
-    **_STORAGE,
-    **_WORKOUTS,
-    **_HEALTH,
-    **_WATCHLIST,
+_PROFILE: dict[str, Kind] = {
+    "list_reminders": Kind.READS,
+    "update_reminder": Kind.CHANGES,
+    "reset_reminder": Kind.CHANGES,
+    # Only the list of sections: `switch_section` sends nothing else of the profile.
+    "update_current_user": Kind.ASKS,
+    # Goes to the people who run the server, with the name of the member.
+    "send_feedback": Kind.ASKS,
 }
 
-# The sections a key may also ask without a tool. The others are open only through the tools,
-# which leave out what is not for an assistant and ask about what reaches other people.
-DIRECT = frozenset({"expenses"})
+OPERATIONS: dict[str, Access] = {
+    operation: Access(area, kind)
+    for area, kinds in (
+        (Section.EXPENSES, _EXPENSES),
+        (PLAN, _PLAN),
+        (Section.PERSONAL, _PERSONAL),
+        (Section.STORAGE, _STORAGE),
+        (Section.WORKOUTS, _WORKOUTS),
+        (Section.HEALTH, _HEALTH),
+        (Section.WATCHLIST, _WATCHLIST),
+        (PROFILE, _PROFILE),
+    )
+    for operation, kind in kinds.items()
+}
 
-# Operations of the open sections that are left out on purpose.
+# Operations of the sections that are left out on purpose.
 LEFT_OUT = frozenset(
     {
         # They take the file of a statement or teach the website to read one. An assistant reads
@@ -237,8 +284,7 @@ LEFT_OUT = frozenset(
         # They only fill in a form of the website.
         "suggest_stock_minimum",
         "get_stock_hint",
-        # Who keeps the storage together is for the people themselves.
-        "get_household",
+        # Who keeps the storage together is for the people themselves to change.
         "create_household_invite",
         "get_household_invite",
         "join_household",
@@ -248,9 +294,7 @@ LEFT_OUT = frozenset(
         "get_former_definition",
         # Says nothing that the list does not.
         "get_watchlist",
-        # Everybody's watchlist, and who is in it.
-        "delete_watchlist",
-        "list_watchlist_members",
+        # Who is in a watchlist is for the people themselves to change, too.
         "remove_watchlist_member",
         "transfer_watchlist_ownership",
         "list_watchlist_invites",
@@ -260,12 +304,17 @@ LEFT_OUT = frozenset(
         "find_person_to_invite",
         "invite_person_to_watchlist",
         "revoke_watchlist_invitation",
-        # What others think of a title, and the data of TMDB.
+        # An entry has the marks of everybody already.
         "list_title_ratings",
+        # The data of TMDB.
         "list_genres",
         "search_media",
+        # What is open now has names of records in it, also of movies; each section tells it itself.
+        "list_open_reminders",
+        "answer_reminder",
+        "take_back_reminder_answer",
     }
 )
 
-# The assistant's own endpoints: they check the permission of every tool themselves.
+# The assistant's own endpoints: they check every tool themselves.
 OWN_OPERATIONS = frozenset({"list_assistant_tools", "call_assistant_tool"})

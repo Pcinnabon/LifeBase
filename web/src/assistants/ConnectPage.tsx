@@ -8,7 +8,6 @@ import {
   useAnswerAssistantRequest,
   useCheckAssistantRequest,
   useListAssistantConnections,
-  type AssistantPermission,
   type AssistantRequestResponse,
   type UserResponse,
 } from '@/api/generated'
@@ -21,17 +20,16 @@ import { errorMessage } from '@/i18n/errors'
 import { OfflineArt } from '@/illustrations/OfflineArt'
 import { UnavailableArt } from '@/illustrations/UnavailableArt'
 import { useOnline } from '@/pwa/online'
+import { Everything } from './Everything'
 import { NOTICE, TEXT } from './look'
 import { forgetRequest, rememberRequest } from './pending'
-import { PermissionRows } from './Permissions'
-import { areasOf, suggested } from './permissionWords'
 import { addAssistantsTexts } from './texts'
 
 addAssistantsTexts()
 
 /**
- * An assistant sent a member here to be connected (`/connect?client_id=…`): who asks, what
- * it may do, yes or no. It is the authorization page of OAuth, so the address comes from
+ * An assistant sent a member here to be connected (`/connect?client_id=…`): who asks, and
+ * whether to let it into everything, yes or no. It is the authorization page of OAuth, so the address comes from
  * outside: everything in it is checked by the server, and the page only shows the answer.
  * Whoever cannot answer yet (signed out, a session that has ended, the first run) goes the
  * way of every page, through SessionGate, and comes back from there.
@@ -128,10 +126,7 @@ function Consent({
   const { t } = useTranslation()
   const { t: s } = useTranslation('assistants')
   const online = useOnline()
-  const areas = areasOf(asked.permissions, user.enabled_sections)
-  const [allowed, setAllowed] = useState(() =>
-    suggested(asked.permissions, areas),
-  )
+  const [allowed, setAllowed] = useState(false)
   // One assistant works at a time: the member learns whose place this one takes.
   const former = useListAssistantConnections().data?.items[0]
   const answer = useAnswerAssistantRequest({
@@ -141,8 +136,7 @@ function Consent({
       onError: useSessionCheck(),
     },
   })
-  const send = (permissions: AssistantPermission[]) =>
-    answer.mutate({ data: { params, permissions } })
+  const send = (allow: boolean) => answer.mutate({ data: { params, allow } })
   const busy = answer.isPending || answer.isSuccess
   return (
     <Entry className="justify-center">
@@ -160,12 +154,7 @@ function Consent({
             {s('connect.replaces', { name: former.name })}
           </p>
         ) : null}
-        <PermissionRows
-          areas={areas}
-          offered={asked.permissions}
-          value={allowed}
-          onChange={setAllowed}
-        />
+        <Everything allowed={allowed} onChange={setAllowed} />
         {/* The name is only what the assistant says; the address is checked. */}
         <div className={`grid gap-2 ${TEXT}`}>
           <p>
@@ -182,16 +171,16 @@ function Consent({
         ) : null}
         <div className="grid gap-2">
           <Button
-            disabled={!online || allowed.length === 0}
+            disabled={!online || !allowed}
             pending={busy}
-            onClick={() => send(allowed)}
+            onClick={() => send(true)}
           >
             {s(busy ? 'connect.pending' : 'connect.yes')}
           </Button>
           <Button
             variant="ghost"
             disabled={busy || !online}
-            onClick={() => send([])}
+            onClick={() => send(false)}
           >
             {s('connect.no')}
           </Button>

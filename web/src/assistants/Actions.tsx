@@ -9,7 +9,8 @@ import { useMoment } from './moment'
 /** So many of the latest changes stand on the page itself. */
 export const SHOWN = 3
 
-/** What the member reads about an operation of the API. */
+/** What the member reads about an operation of the API, or about what a tool did with it
+ * when that says more (`give_to_friend`, `switch_section_on`). */
 const NAMES = {
   create_expense_transaction: 'transaction',
   update_expense_transaction: 'correction',
@@ -114,8 +115,15 @@ const NAMES = {
   remove_title_rating: 'movieRating',
   create_watchlist_label: 'movieLabel',
   update_label: 'movieLabel',
+  delete_watchlist: 'deleteWatchlist',
   delete_title: 'deleteMovie',
   delete_label: 'deleteMovieLabel',
+  give_to_friend: 'toFriend',
+  switch_section_on: 'sectionOn',
+  switch_section_off: 'sectionOff',
+  update_reminder: 'reminder',
+  reset_reminder: 'reminder',
+  send_feedback: 'feedback',
 } as const
 
 const isNamed = (operation: string): operation is keyof typeof NAMES =>

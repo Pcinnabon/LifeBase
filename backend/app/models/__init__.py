@@ -3,7 +3,6 @@
 from app.models.assistant import (
     AssistantAction,
     AssistantConnection,
-    AssistantPermission,
     ConnectionKind,
 )
 from app.models.auth import AuthSession, ClientType
@@ -114,7 +113,6 @@ __all__ = [
     "AppInvite",
     "AssistantAction",
     "AssistantConnection",
-    "AssistantPermission",
     "AuthSession",
     "Base",
     "BodyWeight",

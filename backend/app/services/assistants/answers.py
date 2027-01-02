@@ -3,28 +3,28 @@ here, by the section of its operation, so no tool can forget it.
 
 - The terms of TMDB forbid its data to AI applications. An entry of a watchlist that came from
   TMDB keeps only what members wrote themselves: its status, dates, note, labels, their mark.
-- The plan of the day holds things of every section. One of a section the member has not opened
-  is only taken time; a title of a watchlist is there without its name.
-- Addresses of pictures are of no use to an assistant.
+- The plan of the day holds things of every section. One of a section the member has switched
+  off is only taken time; a title of a watchlist is there without its name.
+- A bar code at home may be named by a receipt, and receipts belong to Expenses.
+- Addresses of pictures are of no use to an assistant, and an email is never told to one.
 """
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable
 from typing import Any
 
-from app.models import AssistantPermission
+from app.models import Section
+from app.services.assistants.access import PLAN
 from app.services.planner.contract import CHAIN
 
-Permissions = Collection[AssistantPermission]
+NEVER = frozenset({"avatar_url", "default_avatar", "photo_url", "recent_posters", "email"})
 
-PICTURES = frozenset({"avatar_url", "default_avatar", "photo_url", "recent_posters"})
-
-# Of an item whose section is closed: that the time is taken, and how to speak of it.
+# Of an item whose section is off: that the time is taken, and how to speak of it.
 _TAKEN = ("id", "kind", "status", "day", "start", "start_at", "duration_min")
-CLOSED = "section_not_open"
+CLOSED = "section_off"
 FROM_TMDB = "title_from_tmdb"
-WATCHLIST = "watchlist"
+WATCHLIST, STORAGE = Section.WATCHLIST.value, Section.STORAGE.value
 
-# What a member has written or chosen in an entry, whatever it is linked to.
+# What members have written or chosen in an entry, whatever it is linked to.
 _OWN = (
     "id",
     "watchlist_id",
@@ -36,6 +36,8 @@ _OWN = (
     "episode",
     "labels",
     "my_rating",
+    "average_rating",
+    "ratings",
     "created_at",
 )
 
@@ -52,15 +54,18 @@ def _each(data: Any, change: Callable[[dict[str, Any]], dict[str, Any] | None]) 
     return {name: _each(value, change) for name, value in data.items()}
 
 
-def _plan(data: Any, given: Permissions) -> Any:
+def _plan(data: Any, opened: frozenset[str]) -> Any:
     def shown(one: dict[str, Any]) -> dict[str, Any] | None:
         if "fits_title" in one:
             # Free time: what fits there may be anything, `get_plan_item` tells what.
             return {name: value for name, value in one.items() if name != "fits_title"}
+        if "after_section" in one and not {one["after_section"], one["section"]} <= opened:
+            # A pair one after another, with a side in a section that is off.
+            return {"id": one["id"], "hidden": CLOSED}
         source = one.get("source_section")
         if source is None:
             return None
-        if AssistantPermission(f"{source}:read") not in given:
+        if source not in opened:
             return {**{name: one[name] for name in _TAKEN if name in one}, "hidden": CLOSED}
         # A thing a chain of the member has added under the section has a name of their own.
         if source == WATCHLIST and not str(one.get("source_ref") or "").startswith(CHAIN):
@@ -73,13 +78,16 @@ def _plan(data: Any, given: Permissions) -> Any:
     return _each(data, shown)
 
 
-def _watchlist(data: Any, _given: Permissions) -> Any:
+def _watchlist(data: Any, _opened: frozenset[str]) -> Any:
     def shown(one: dict[str, Any]) -> dict[str, Any] | None:
         if "tmdb_id" not in one:
             return None
         own = {name: one[name] for name in _OWN}
         is_linked = one["tmdb_id"] is not None
-        if not is_linked or one["title_edited"]:
+        # An entry TMDB has dropped is linked no more, but keeps the name it had there; by its
+        # original name it can be told from one written by hand.
+        is_named_there = is_linked or one["original_title"] is not None
+        if one["title_edited"] or not is_named_there:
             own["title"] = one["title"]
         else:
             own["hidden"] = FROM_TMDB
@@ -90,17 +98,26 @@ def _watchlist(data: Any, _given: Permissions) -> Any:
     return _each(data, shown)
 
 
-_BY_SECTION: dict[str, Callable[[Any, Permissions], Any]] = {
-    "plan": _plan,
+def _storage(data: Any, opened: frozenset[str]) -> Any:
+    def shown(one: dict[str, Any]) -> dict[str, Any] | None:
+        is_scanned = "received_on" in one and "name" in one
+        return {**one, "name": None} if is_scanned and Section.EXPENSES not in opened else None
+
+    return _each(data, shown)
+
+
+_BY_AREA: dict[str, Callable[[Any, frozenset[str]], Any]] = {
+    PLAN: _plan,
     WATCHLIST: _watchlist,
+    STORAGE: _storage,
 }
 
 
-def for_assistant(section: str, data: Any, given: Permissions) -> Any:
+def for_assistant(area: str, data: Any, opened: frozenset[str]) -> Any:
     def bare(one: dict[str, Any]) -> dict[str, Any] | None:
-        if not PICTURES & one.keys():
+        if not NEVER & one.keys():
             return None
-        return {name: _each(value, bare) for name, value in one.items() if name not in PICTURES}
+        return {name: _each(value, bare) for name, value in one.items() if name not in NEVER}
 
-    change = _BY_SECTION.get(section)
-    return _each(data if change is None else change(data, given), bare)
+    change = _BY_AREA.get(area)
+    return _each(data if change is None else change(data, opened), bare)

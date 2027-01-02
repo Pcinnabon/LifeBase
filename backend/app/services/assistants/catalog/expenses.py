@@ -1,27 +1,25 @@
 """The tools of Expenses."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from app.models import AssistantPermission
-from app.services.assistants.tool import CONFIRM, Arguments, Result, Tool, over, takes, text
+from app.services.assistants.tool import Arguments, Result, Tool, over, takes, text
 
 if TYPE_CHECKING:
     from app.services.assistants.tools import Call
 
 
-async def _merge(call: "Call", arguments: Arguments) -> Result:
-    stays, goes = str(arguments.get("product_id")), str(arguments.get("other_id"))
+async def _ask_to_merge(call: "Call", arguments: Arguments) -> dict[str, Any] | Result | None:
     found = []
-    for product_id in (stays, goes):
-        product = await call.request("get_expense_product", {"product_id": product_id})
+    for name in ("product_id", "other_id"):
+        product = await call.request("get_expense_product", {"product_id": arguments[name]})
         if product.is_error:
             return product
         found.append({key: one for key, one in product.data.items() if key != "history"})
-    shown = {"merged": False, "stays": found[0], "goes": found[1]}
-    if question := call.question(f"merge:{stays}:{goes}", arguments.get("confirm"), shown):
-        return question
-    both = {"product_id": stays, "other_id": goes}
-    done = await call.confirmed("merge_expense_products", both)
+    return {"merged": False, "stays": found[0], "goes": found[1]}
+
+
+async def _merge(call: "Call", arguments: Arguments) -> Result:
+    done = await call.request("merge_expense_products", arguments)
     return done if done.is_error else Result(200, {"merged": True})
 
 
@@ -133,15 +131,13 @@ EXPENSES: tuple[Tool, ...] = (
     Tool(
         "merge_products",
         "Say that two products of receipts are one: the purchases of the other move to the "
-        "first, and the other is gone for good. The first call changes nothing: it shows both "
-        "and gives `confirm`. Call again with `confirm` only after the member says yes.",
-        permissions=(AssistantPermission.EXPENSES_DELETE,),
+        "first, and the other is gone for good.",
         schema=takes(
             ("product_id", "other_id"),
             product_id=text("The product that stays."),
             other_id=text("The same product under another name; it goes."),
-            confirm=CONFIRM,
         ),
+        asks=_ask_to_merge,
         run=_merge,
     ),
 )
