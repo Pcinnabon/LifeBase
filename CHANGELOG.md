@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/Pcinnabon/LifeBase/compare/v0.19.0...v0.20.0) (2027-01-02)
+
+
+### Features
+
+* Add the plan of the day ([#405](https://github.com/Pcinnabon/LifeBase/issues/405)) ([5dcbee7](https://github.com/Pcinnabon/LifeBase/commit/5dcbee71eb959fbc42c0c7deb4a95c94fc34bad9))
+
 ## [0.19.0](https://github.com/Pcinnabon/LifeBase/compare/v0.18.1...v0.19.0) (2026-12-30)
 
 
