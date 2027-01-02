@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/Pcinnabon/LifeBase/compare/v0.20.0...v0.20.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **web:** Show the phone view after signing in through Google ([#416](https://github.com/Pcinnabon/LifeBase/issues/416)) ([e4aeb93](https://github.com/Pcinnabon/LifeBase/commit/e4aeb93130568b9e2ed5540fe167215574de19da))
+
 ## [0.20.0](https://github.com/Pcinnabon/LifeBase/compare/v0.19.0...v0.20.0) (2027-01-02)
 
 
