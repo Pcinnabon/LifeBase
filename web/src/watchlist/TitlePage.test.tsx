@@ -1,8 +1,9 @@
 import { onlineManager } from '@tanstack/react-query'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { TitleResponse } from '@/api/generated'
+import type { PlanTitleAdd, TitleResponse } from '@/api/generated'
 import { json, type FakeRoutes } from '@/test/fakeApi'
+import { demoItem } from '@/test/fakePlans'
 import { DEMO_GENRES, demoLabel, demoTitle } from '@/test/fakeTitles'
 import { demoMember, demoWatchlist } from '@/test/fakeWatchlists'
 import {
@@ -11,6 +12,8 @@ import {
   openWatchlist,
   shownTitles,
 } from '@/test/openWatchlist'
+import { addDays } from '@/workouts/calendarDates'
+import { todayIn } from '@/workouts/format'
 
 const alone = demoWatchlist('Mine', {
   title_counts: { total: 1, want: 1, now: 0, pause: 0, done: 0 },
@@ -76,6 +79,60 @@ describe('the card of a title', () => {
     await openTitle(alone, { average_rating: 8, my_rating: 8 })
     expect(rating(8)).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByText('Average')).not.toBeInTheDocument()
+  })
+
+  it('goes into the plan of the day', async () => {
+    const PLAN = /\/plan\/titles$/
+    const { calls, events, title } = await openTitle(
+      shared,
+      {},
+      ({ path, body }) =>
+        PLAN.test(path)
+          ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a PlanTitleAdd
+            json(201, demoItem('Demo Film', body as PlanTitleAdd))
+          : undefined,
+    )
+    const ask = async () => {
+      await events.click(
+        screen.getByRole('button', { name: 'Put it into the plan' }),
+      )
+      return within(
+        await screen.findByRole('dialog', { name: 'When will we watch it?' }),
+      )
+    }
+    let sheet = await ask()
+    await events.click(sheet.getByRole('button', { name: 'Tomorrow' }))
+    await events.click(
+      sheet.getByRole('button', { name: 'Put it into the plan' }),
+    )
+    expect(
+      await screen.findByText('In the plan: tomorrow, 21:00'),
+    ).toBeInTheDocument()
+
+    sheet = await ask()
+    await events.click(sheet.getByRole('button', { name: 'Another day' }))
+    const day = sheet.getByLabelText('Day', { selector: 'input' })
+    await events.clear(day)
+    await events.type(day, '2030-03-04')
+    await events.click(sheet.getByLabelText(/^Start/))
+    await events.click(screen.getByRole('button', { name: 'No time' }))
+    await events.click(
+      sheet.getByRole('button', { name: 'Put it into the plan' }),
+    )
+    expect(await screen.findByText('In the plan: March 4')).toBeInTheDocument()
+    const today = todayIn(null)
+    expect(bodies(calls, 'POST', PLAN)).toEqual([
+      { title_id: title.id, day: addDays(today, 1), start: '21:00' },
+      { title_id: title.id, day: '2030-03-04', start: null },
+    ])
+
+    // There is nothing to plan about one that is watched.
+    await events.click(status('Watched'))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Put it into the plan' }),
+      ).toBeNull(),
+    )
   })
 
   it('takes the poster from TMDB without telling it where from', async () => {

@@ -44,6 +44,7 @@ import {
   newStep,
   updateOf,
   type Draft,
+  type DraftChange,
 } from './draft'
 import { ErrandRows } from './ErrandRows'
 import { Answer } from './GivenPage'
@@ -97,18 +98,19 @@ function Errand({ errand }: { errand: ErrandDetails }) {
   const draft = chosen && update.isPending ? { ...saved, ...chosen } : saved
   const open = errand.status === 'open'
   const editable = errand.can_edit && online
-  const change = async (next: Partial<Draft>) => {
+  const change = async ({ forSeries, ...next }: DraftChange) => {
     setChosen(next)
     await update.mutateAsync({
       errandId: errand.id,
       data: {
         ...updateOf(saved, { ...saved, ...next }),
-        // Another day is only for this time; the rest is for the next ones too.
-        for_series: !!errand.repeat && !('date' in next),
+        // Another day is only for this time; the rest is for the next ones too, and about
+        // the hours the member is asked.
+        for_series: !!errand.repeat && (forSeries ?? !('date' in next)),
       },
     })
   }
-  const quietly = (next: Partial<Draft>) =>
+  const quietly = (next: DraftChange) =>
     void change(next).catch(() => undefined)
   if (editable && view.view === REPEAT) {
     return (
@@ -176,6 +178,9 @@ function Errand({ errand }: { errand: ErrandDetails }) {
   )
 }
 
+/** Its hours have passed: nobody has done it, and there is no mark to take back. */
+const isOver = ({ busy, status }: ErrandDetails) => busy && status === 'done'
+
 /** The tick, the name, the day, and who else is concerned. */
 function Head({
   errand,
@@ -207,7 +212,7 @@ function Head({
     open && declined
       ? t('errand.declined', { name: declined.display_name })
       : null,
-    errand.closed_at
+    errand.closed_at && !isOver(errand)
       ? t(
           by && status === 'done'
             ? 'errand.doneBy'
@@ -221,7 +226,7 @@ function Head({
   ].filter(Boolean)
   return (
     <div className="flex items-start gap-4">
-      {errand.can_close || !open ? (
+      {errand.busy ? null : errand.can_close || !open ? (
         <Checkbox
           aria-label={t('errand.finish')}
           className="mt-0.5 size-8 rounded-lg"
@@ -448,7 +453,9 @@ function ErrandMenu({ errand, back }: { errand: ErrandDetails; back: string }) {
   const given = errand.owner !== null
   // What was given is taken back by whoever has done it.
   const reopens =
-    (status === 'done' || status === 'skipped') && (!errand.person || given)
+    (status === 'done' || status === 'skipped') &&
+    (!errand.person || given) &&
+    !isOver(errand)
   return (
     <>
       <MoreMenu

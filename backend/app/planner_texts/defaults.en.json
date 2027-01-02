@@ -1,13 +1,4 @@
 {
-  "chains": [
-    {
-      "after_section": "storage",
-      "after_kind": "event",
-      "section": "expenses",
-      "title": "Scan the receipts",
-      "duration_min": 10
-    }
-  ],
   "titles": {
     "cook": "Cook: {name}",
     "shop": "Go to the shop",

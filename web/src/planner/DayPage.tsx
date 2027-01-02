@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router'
 import {
   useGetPlanDay,
   type PlanDayResponse,
+  type PlanGap,
   type PlanItemResponse,
 } from '@/api/generated'
 import { Block } from '@/components/Block'
@@ -15,9 +16,11 @@ import { Button } from '@/components/ui/button'
 import { useOnline } from '@/pwa/online'
 import { sentence } from '@/workouts/format'
 import { DraftSheet } from './DraftSheet'
+import { untimedOf, type Shown } from './entries'
 import { ItemCard } from './ItemCard'
 import { ItemSheet } from './ItemSheet'
 import { PlanPage } from './PlanPage'
+import { SlotSheet } from './SlotSheet'
 import { Timeline } from './Timeline'
 import { useDayName } from './useDayName'
 import { useItemActions } from './useItemActions'
@@ -52,6 +55,7 @@ function Day({ plan }: { plan: PlanDayResponse }) {
   const actions = useItemActions()
   const [open, setOpen] = useState<string | null>(null)
   const [drafting, setDrafting] = useState(false)
+  const [filling, setFilling] = useState<PlanGap | null>(null)
   const everything = [
     ...plan.timed,
     ...plan.untimed,
@@ -59,14 +63,15 @@ function Day({ plan }: { plan: PlanDayResponse }) {
     ...plan.handed,
   ]
   const shown = everything.find(({ id }) => id === open)
-  const card = (item: PlanItemResponse) => (
+  const untimed = untimedOf(plan)
+  const card = ({ item, ahead }: Shown) => (
     <ItemCard
       key={item.id}
       item={item}
       busy={actions.pending}
-      onOpen={() => setOpen(item.id)}
+      onOpen={ahead ? undefined : () => setOpen(item.id)}
       onToggle={
-        online
+        online && !ahead
           ? () =>
               item.status === 'planned'
                 ? actions.finish(item)
@@ -108,6 +113,7 @@ function Day({ plan }: { plan: PlanDayResponse }) {
                 }
               : undefined
           }
+          onFill={online ? setFilling : undefined}
           renderItem={card}
         />
       </div>
@@ -115,10 +121,10 @@ function Day({ plan }: { plan: PlanDayResponse }) {
         <div className="max-lg:hidden">
           <WeekStrip plan={plan} />
         </div>
-        {plan.untimed.length > 0 ? (
+        {untimed.length > 0 ? (
           <Block title={t('day.untimed')}>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
-              {plan.untimed.map(card)}
+              {untimed.map(card)}
             </div>
             {online && waiting.length > 0 && plan.day >= plan.today ? (
               <Button
@@ -147,6 +153,18 @@ function Day({ plan }: { plan: PlanDayResponse }) {
         ) : null}
       </div>
       {shown ? <ItemSheet item={shown} onClose={() => setOpen(null)} /> : null}
+      {filling ? (
+        <SlotSheet
+          day={plan.day}
+          gap={filling}
+          items={waiting}
+          onPlace={(item, start) => {
+            setFilling(null)
+            actions.place(item, plan.day, start)
+          }}
+          onClose={() => setFilling(null)}
+        />
+      ) : null}
       {drafting ? (
         <DraftSheet day={plan.day} onClose={() => setDrafting(false)} />
       ) : null}

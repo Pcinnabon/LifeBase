@@ -101,8 +101,8 @@ class NotOwnerError(Exception):
     """The person an item was handed to may only mark it."""
 
 
-# Items made by a chain of the member are named so. They stand under a section, which has no
-# record of them.
+# Items once made by a chain ("after this, do that") are named so. They stand under a section,
+# which has no record of them.
 CHAIN = "chain:"
 
 

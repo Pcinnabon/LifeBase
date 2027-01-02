@@ -189,8 +189,13 @@ class ErrandsLink(SectionLink):
             "assignee_id": person,
             "handover": handover,
         }
-        if errand.series_id is not None and item.kind is PlanKind.TASK:
-            values["kind"] = PlanKind.ROUTINE
+        ordinary = PlanKind.TASK if errand.series_id is None else PlanKind.ROUTINE
+        if errand.busy:
+            values["kind"] = PlanKind.WORK
+        elif item.kind in (PlanKind.WORK, PlanKind.TASK):
+            values["kind"] = ordinary
+        if errand.duration_min is not None:
+            values["duration_min"] = errand.duration_min
         if handover is not PlanHandover.DECLINED:
             values["handover_note"] = ""
         for name, value in values.items():
@@ -271,6 +276,8 @@ class ErrandsLink(SectionLink):
         item.created_by = author
         for name, value in values.items():
             setattr(item, name, value)
+        if item.kind is PlanKind.WORK:
+            errands.set_length(session, user, errand.id, item.duration_min, busy=True)
         if due_day is not None and day is not None:
             item.placed = True
             item.day = day
@@ -304,6 +311,10 @@ class ErrandsLink(SectionLink):
                 sent |= {"date": item.day, "time": _clock(user, item), "deadline": False}
         if sent:
             errands.update(session, user, errand.id, ErrandUpdate(**sent))
+        busy = item.kind is PlanKind.WORK if "kind" in changes else errand.busy
+        if errand.duration_min is not None or busy:
+            errands.set_length(session, user, errand.id, item.duration_min, busy=busy)
+        if changes:
             self.show(session, errand, item)
 
     def on_move(self, session: Session, user: User, item: PlanItem) -> None:

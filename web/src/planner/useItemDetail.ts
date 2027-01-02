@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { PlanItemResponse } from '@/api/generated'
-import { lengthText } from './clock'
+import { clockText, lengthText, minutesOf } from './clock'
 import { useDayName } from './useDayName'
 
 /** What stands under the name of an item: its section, how long it takes, how much of its
@@ -18,7 +18,13 @@ export function useItemDetail() {
       item.handover === 'declined' && item.assignee
         ? t('card.declined', { name: item.assignee.display_name })
         : null,
-      item.kind !== 'reminder' ? lengthText(t, item.duration_min) : null,
+      item.kind === 'work' && item.start
+        ? t('card.until', {
+            time: clockText(minutesOf(item.start) + item.duration_min),
+          })
+        : item.kind !== 'reminder'
+          ? lengthText(t, item.duration_min)
+          : null,
       item.checklist_total > 0
         ? t('card.checklist', {
             done: item.checklist_done,

@@ -22,19 +22,12 @@
   "offline": "Changes need the internet",
   "undo": "Undo",
   "add": {
-    "button": "Add an item",
-    "title": "New item",
-    "what": "What to add",
-    "errand": "An errand",
-    "film": "A movie",
-    "submit": "Add to the plan"
+    "button": "Add an item"
   },
   "edit": {
-    "title": "Change the item",
     "submit": "Save"
   },
   "said": {
-    "started": "Done. Next: {{title}}",
     "done": "Done",
     "skipped": "Not this time",
     "someday": "Moved to “some day”",
@@ -62,13 +55,6 @@
     "expenses": "Expenses",
     "storage": "Home and kitchen",
     "personal": "Errands"
-  },
-  "kinds": {
-    "task": "Task",
-    "event": "Event",
-    "routine": "Routine",
-    "work": "Work",
-    "reminder": "Reminder"
   },
   "windows": {
     "any": "Any time",
@@ -101,9 +87,18 @@
     "title": "By the hour",
     "now": "Now {{time}}",
     "empty": "Nothing is planned",
-    "work": "Work until {{time}}",
     "free": "{{length}} free",
     "fits": "Put here: {{title}}"
+  },
+  "slot": {
+    "title": "Put something here",
+    "free": "Free from {{from}} until {{until}}.",
+    "start": "Start",
+    "earlier": "Earlier",
+    "later": "Later",
+    "long": "longer than the free time",
+    "new": "New errand",
+    "newHint": "Opens the form of Errands"
   },
   "week": {
     "previous": "The week before",
@@ -147,7 +142,6 @@
     "later": "Later today",
     "tomorrow": "Tomorrow",
     "someday": "Some day",
-    "edit": "Change",
     "time": "Change the time",
     "step": "Add a step before it",
     "hand": "Who does it",
@@ -178,9 +172,6 @@
     "send": "Give it back"
   },
   "form": {
-    "title": "What to do",
-    "note": "Note",
-    "kind": "Type",
     "when": "When",
     "day": "Day",
     "start": "Hour",
@@ -194,12 +185,6 @@
     "due": "Not later than",
     "noTitle": "Say what to do",
     "noDay": "An hour needs a day"
-  },
-  "film": {
-    "list": "Watchlist",
-    "search": "Find a title",
-    "none": "Nothing found among what is not watched yet",
-    "noLists": "Create a watchlist first, then its titles can be put here"
   },
   "someday": {
     "text": "These items have no day. The plan offers them when there is free time.",
@@ -232,28 +217,10 @@
     "text": "Items go into the usual hours first. The night is taken only when nothing else is free. You can put an item at any hour yourself.",
     "dayStart": "Usual hours from",
     "dayEnd": "until",
-    "workStart": "Work from",
-    "workEnd": "until",
     "dayStartTitle": "Start of the usual hours",
     "dayEndTitle": "End of the usual hours",
-    "workStartTitle": "Start of work",
-    "workEndTitle": "End of work",
-    "workDays": "Working days",
     "wrong": "The end has to be later than the start",
     "saved": "The hours are saved"
-  },
-  "chains": {
-    "title": "One after another",
-    "text": "When the first item is done, the next one appears in the plan.",
-    "after": "after an item from “{{section}}”",
-    "enabled": "Use it: {{title}}",
-    "add": "Add a pair",
-    "new": "One after another",
-    "edit": "One after another",
-    "when": "When this is done",
-    "then": "Then do",
-    "where": "Section of the new item",
-    "delete": "Delete"
   },
   "people": {
     "title": "Who helps",

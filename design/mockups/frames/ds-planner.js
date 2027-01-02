@@ -64,11 +64,18 @@
       '<button class="plan-card" data-source="' + source + '" aria-pressed="' + on + '"' + to(next) + ">" +
       '<span class="plan-text">' + words(name, details) + '</span><span class="plan-tick"><span>' + (on ? art.Check : "") + "</span></span></button>",
   );
+  // It only takes up its hours: a quiet ground and nothing to mark.
+  add(
+    "plan.work",
+    "Дело, которое просто занимает время",
+    (name = "Работа", details = ['<span class="plan-source">Личные дела</span> · до 19:00'], open = "") =>
+      '<div class="plan-card" data-source="personal" data-kind="work"><button' + to(open) + ">" + words(name, details) + "</button></div>",
+  );
   add(
     "plan.line",
     "День по часам",
     // [time, what stands there]; a line without a time is the present minute.
-    (rows = [["10:00", '<div class="plan-work">Работа до 19:00</div>'], ["", "Сейчас 13:10"]]) =>
+    (rows = [["10:00", DS.home("plan.work")], ["", "Сейчас 13:10"]]) =>
       '<ol class="plan-line">' +
       rows
         .map(([time, html]) =>
@@ -77,12 +84,22 @@
         .join("") +
       "</ol>",
   );
-  add("plan.work", "Рабочее время", (label = "Работа до 19:00") => '<div class="plan-work">' + label + "</div>");
+  // The whole of it asks what to put here, the words under it put the best one at once.
   add(
     "plan.free",
     "Свободное время",
-    (length = "Свободно 1 ч", fits = "Поставить сюда: Полить цветы", next = "") =>
-      '<div class="plan-free"><span>' + length + "</span>" + (fits ? "<button" + to(next) + ">" + fits + "</button>" : "") + "</div>",
+    (length = "Свободно 1 ч", fits = "Поставить сюда: Полить цветы", next = "", slot = "") =>
+      '<div class="plan-free">' + (slot ? "<button" + to(slot) + ">" + length + "</button>" : "<span>" + length + "</span>") + (fits ? "<button" + to(next) + ">" + fits + "</button>" : "") + "</div>",
+  );
+  add(
+    "plan.start",
+    "Когда начать",
+    (time = "15:30", [name, earlier, later] = ["Начало", "Раньше", "Позже"], moves = ["", ""], wheels = "") =>
+      '<div class="pl-start" role="group" aria-label="' + name + '">' +
+      DS.button("startEarlier", art.Minus, "icon", earlier).replace("<button", "<button" + to(moves[0])) +
+      '<button class="pl-time"' + to(wheels) + "><small>" + name + "</small><b>" + time + "</b></button>" +
+      DS.button("startLater", art.Plus, "icon", later).replace("<button", "<button" + to(moves[1])) +
+      "</div>",
   );
   add(
     "plan.week",
@@ -139,24 +156,25 @@
   const HOUR = 44;
   const chip = ([name, source, from, length, lane = 0, of = 1], next) => {
     const at = from === undefined ? "" : ' style="top:' + (from - 8) * HOUR + "px;height:" + Math.max(20, length * HOUR - 2) + "px;left:" + (lane / of) * 100 + "%;width:" + 100 / of + '%"';
-    return '<button class="plan-chip" data-source="' + source + '"' + at + to(next) + ">" + name + "</button>";
+    return '<button class="plan-chip" ' + (source === "work" ? 'data-source="personal" data-kind="work"' : 'data-source="' + source + '"') + at + to(next) + ">" + name + "</button>";
   };
   add(
     "plan.grid",
     "Неделя по часам",
     (
-      days = [["пн 14", true, true, [["Полить цветы", "personal"]], [["Врач", "personal", 15, 0.5], ["Ужин", "storage", 19.75, 0.75]]], ["вт 15", false, true, [], []]],
+      // [name, today, without an hour, by the hour]
+      days = [["пн 14", true, [["Полить цветы", "personal"]], [["Врач", "personal", 15, 0.5], ["Ужин", "storage", 19.75, 0.75]]], ["вт 15", false, [], [["Работа", "work", 10, 9]]]],
       next = "",
     ) =>
       '<div class="plan-grid" style="--hour:' + HOUR + "px;grid-template-columns:44px repeat(" + days.length + ',minmax(0,1fr))"><span></span>' +
       days
-        .map(([name, today, , loose]) => "<header><a" + (today ? ' aria-current="date"' : "") + ">" + name + "</a>" + loose.map((one) => chip(one, next)).join("") + "</header>")
+        .map(([name, today, loose]) => "<header><a" + (today ? ' aria-current="date"' : "") + ">" + name + "</a>" + loose.map((one) => chip(one, next)).join("") + "</header>")
         .join("") +
       '<div class="plan-hours">' + Array.from({ length: 15 }, (_, i) => "<span>" + (8 + i) + ":00</span>").join("") + "</div>" +
       days
         .map(
-          ([, , works, , timed]) =>
-            '<div class="plan-lane" style="height:' + 15 * HOUR + 'px">' + (works ? '<span style="top:' + 2 * HOUR + "px;height:" + 9 * HOUR + 'px"></span>' : "") + timed.map((one) => chip(one, next)).join("") + "</div>",
+          ([, , , timed]) =>
+            '<div class="plan-lane" style="height:' + 15 * HOUR + 'px">' + timed.map((one) => chip(one, next)).join("") + "</div>",
         )
         .join("") +
       "</div>",

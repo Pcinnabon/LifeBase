@@ -98,13 +98,13 @@ Amounts are whole numbers in the unit of the item (pieces, grams, millilitres). 
 
 Every table has `owner_user_id`; labels and templates are the owner's alone.
 
-- `errands`: title, notes, importance (low / normal / high), status (open / done / skipped / missed), `on_date` (null: some day), `at` (the moment, when it has a time), `deadline` (the day is the last one), `series_id` and `occurs_on` (its day by the rule; moving the errand leaves it), `assignee_user_id` (a friend), `accepted`, `declined_by`, `origin` (user / assistant), `closed_at`, `closed_by`.
+- `errands`: title, notes, importance (low / normal / high), status (open / done / skipped / missed), `on_date` (null: some day), `at` (the moment, when it has a time), `duration_min` (until when it lasts, if that is known), `busy` (it only takes up its hours), `deadline` (the day is the last one), `series_id` and `occurs_on` (its day by the rule; moving the errand leaves it), `assignee_user_id` (a friend), `accepted`, `declined_by`, `origin` (user / assistant), `closed_at`, `closed_by`.
 - `errand_steps`: the checklist, by position.
 - `errand_series`: `rrule` or `after_days`, `starts_on`, `until` and `content`, the JSON every new errand is made of.
 - `errand_labels` (a name and one of a dozen signs) with `errand_label_links`: an errand has several labels or none. `errand_templates`: `content` as in a series, with an optional rule.
 
 ### The plan of the day
 
-- `plan_items`: user_id (the owner), source_section and source_ref (unique per user: which record of which section it stands for; `errand:<id>` for an errand, whose fields here follow the errand), kind (task / event / routine / work / reminder), title, note, link, status (planned / done / skipped / removed), day (null: some day), start_at (UTC, null without an hour), duration, window (part of the day), importance (low / normal / high), place (any / home / city), due_day with due_at (UTC, when the last day has an hour), checklist_done and checklist_total (counted from the errand), due_before_min (a step, before its parent starts), completion (in the plan or in the section), fixed_day (the section plans the day), parent_id, assignee_id with handover (given / taken / declined) and its note.
-- `plan_chains`: "after an item of this section put that one"; an item that came from a chain starts none.
-- `plan_settings`: the usual hours, the working hours and days. The first visit makes them with the first chain.
+- `plan_items`: user_id (the owner), source_section and source_ref (unique per user: which record of which section it stands for; `errand:<id>` for an errand, whose fields here follow the errand), kind (task / event / routine / work / reminder; work is an errand that is `busy`), title, note, link, status (planned / done / skipped / removed), day (null: some day), start_at (UTC, null without an hour), duration, window (part of the day), importance (low / normal / high), place (any / home / city), due_day with due_at (UTC, when the last day has an hour), checklist_done and checklist_total (counted from the errand), due_before_min (a step, before its parent starts), completion (in the plan or in the section), fixed_day (the section plans the day), parent_id, assignee_id with handover (given / taken / declined) and its note.
+- `plan_settings`: the usual hours. The working hours and days in it are no longer used: whoever had changed them got the errand "Work" instead.
+- `plan_chains` ("after an item of this section put that one") is no longer used. It goes with the deprecated part of the API.

@@ -15,8 +15,11 @@ export const ASSISTANT = `${HOME}/assistant`
 export const labelAddress = (id: string) => `${HOME}/labels/${id}`
 export const errandAddress = (id: string) => `${HOME}/errands/${id}`
 export const editAddress = (id: string) => `${errandAddress(id)}/edit`
-/** A new errand that knows its day or its label already. */
-export const newAddress = (given: { date?: string; label?: string }) =>
-  `${NEW}?${new URLSearchParams(given)}`
+/** A new errand that knows its day, its time or its label already. */
+export const newAddress = (given: {
+  date?: string
+  time?: string
+  label?: string
+}) => `${NEW}?${new URLSearchParams(given)}`
 /** What is done: all of it, of one label, or without any ("none"). */
 export const doneAddress = (label: string) => `${DONE}?label=${label}`

@@ -22,6 +22,7 @@ from app.models.planner import (
     PlanStatus,
     PlanWindow,
 )
+from app.services.planner.ahead import items_ahead
 from app.services.planner.arrange import (
     MIN_GAP,
     Candidate,
@@ -87,9 +88,10 @@ class DayPlan:
     # Minutes from midnight now; None on another day.
     now: int | None
     settings: PlanSettings
-    work: Span | None
     timed: list[PlanItem]
     untimed: list[PlanItem]
+    # The next times of what repeats; no items of the plan yet.
+    ahead: list[PlanItem]
     gaps: list[Gap]
     questions: list[PlanItem]
     handed: list[PlanItem]
@@ -115,12 +117,6 @@ def items_between(session: Session, user: User, first: date, last: date) -> list
     )
 
 
-def work_of(settings: PlanSettings, day: date) -> Span | None:
-    if day.isoweekday() not in settings.work_days:
-        return None
-    return Span(settings.work_start, settings.work_end)
-
-
 def _length(item: PlanItem) -> int:
     return 0 if item.kind is PlanKind.REMINDER else item.duration_min
 
@@ -131,10 +127,8 @@ def _span(user: User, item: PlanItem) -> Span:
     return Span(start, min(start + _length(item), MINUTES_IN_DAY), item.place)
 
 
-def _busy(
-    user: User, items: Sequence[PlanItem], work: Span | None, skip: uuid.UUID | None = None
-) -> list[Span]:
-    spans = [
+def _busy(user: User, items: Sequence[PlanItem], skip: uuid.UUID | None = None) -> list[Span]:
+    return [
         _span(user, item)
         for item in items
         if item.start_at is not None
@@ -142,7 +136,6 @@ def _busy(
         and item.id != skip
         and item.kind is not PlanKind.REMINDER
     ]
-    return spans if work is None else [*spans, work]
 
 
 def _candidate(item: PlanItem, day: date, today: bool = True) -> Candidate:
@@ -212,7 +205,7 @@ def read_day(session: Session, user: User, day: date | None) -> DayPlan:
     settings = get_settings_of(session, user)
     sync_sections(session, user, day, day)
     items = items_between(session, user, day, day)
-    work = work_of(settings, day)
+    ahead = items_ahead(session, user, day, day)
     timed = [item for item in items if item.start_at is not None]
     untimed = [item for item in items if item.start_at is None]
     return DayPlan(
@@ -220,10 +213,10 @@ def read_day(session: Session, user: User, day: date | None) -> DayPlan:
         today=today,
         now=minute if day == today else None,
         settings=settings,
-        work=work,
         timed=timed,
         untimed=untimed,
-        gaps=_gaps(session, user, settings, day, today, minute, items),
+        ahead=ahead,
+        gaps=_gaps(session, user, settings, day, today, minute, items, _busy(user, ahead)),
         questions=_questions(session, user, today, now) if day == today else [],
         handed=_handed(session, user, day),
     )
@@ -255,11 +248,12 @@ def _gaps(
     today: date,
     now: int,
     items: Sequence[PlanItem],
+    taken: Sequence[Span],
 ) -> list[Gap]:
     hours = _hours(settings, day, today, now)
     if hours is None:
         return []
-    busy = _busy(user, items, work_of(settings, day))
+    busy = [*_busy(user, items), *taken]
     waiting = [
         item for item in items if item.start_at is None and item.status is PlanStatus.PLANNED
     ]
@@ -279,6 +273,12 @@ def _gaps(
                 break
         gaps.append(Gap(span.start, span.end, *(found or (None, None))))
     return gaps
+
+
+@dataclass(frozen=True)
+class CalendarDay:
+    items: list[PlanItem]
+    ahead: list[PlanItem]
 
 
 @dataclass(frozen=True)
@@ -314,7 +314,7 @@ def draft_day(session: Session, user: User, day: date) -> Draft:
     candidates += [_candidate(item, day, today=False) for item in soon]
     placed: list[Placement] = []
     left = list(by_id)
-    busy = _busy(user, items, work_of(settings, day))
+    busy = _busy(user, [*items, *items_ahead(session, user, day, day)])
     for hours in _ranges(settings, day, today, now):
         rest = [one for one in candidates if one.id in left]
         found, left = arrange(rest, busy, *hours)
@@ -342,8 +342,9 @@ def postpone(session: Session, user: User, item: PlanItem, to: PostponeTo) -> No
     if item.fixed_day and item.day != today:
         raise DayFixedError
     settings = get_settings_of(session, user)
+    sync_sections(session, user, today, today)
     items = items_between(session, user, today, today)
-    busy = _busy(user, items, work_of(settings, today), skip=item.id)
+    busy = _busy(user, items, skip=item.id)
     # Its part of the day may be over: any hour will do.
     one = _candidate(item, today)
     anytime = replace(one, window=PlanWindow.ANY)
@@ -363,15 +364,19 @@ def postpone(session: Session, user: User, item: PlanItem, to: PostponeTo) -> No
 
 def read_calendar(
     session: Session, user: User, first: date, last: date
-) -> tuple[date, PlanSettings, dict[date, list[PlanItem]]]:
+) -> tuple[date, PlanSettings, dict[date, CalendarDay]]:
     if last < first or (last - first).days >= MAX_CALENDAR_DAYS:
         raise LongPeriodError
     sync_sections(session, user, first, last)
-    days: dict[date, list[PlanItem]] = {
-        first + timedelta(days=index): [] for index in range((last - first).days + 1)
+    days = {
+        first + timedelta(days=index): CalendarDay([], [])
+        for index in range((last - first).days + 1)
     }
     for item in items_between(session, user, first, last):
         day = item.day if item.start_at is None else local(user, item.start_at)[0]
         if day in days:
-            days[day].append(item)
+            days[day].items.append(item)
+    for item in items_ahead(session, user, first, last):
+        assert item.day is not None
+        days[item.day].ahead.append(item)
     return local(user, utc_now())[0], get_settings_of(session, user), days

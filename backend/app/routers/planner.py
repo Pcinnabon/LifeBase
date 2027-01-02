@@ -1,6 +1,5 @@
-"""The plan of the day, the calendar, items without a day, chains and
-the people one may hand items to. Personal: an item is reached by its owner and by the
-person it was handed to."""
+"""The plan of the day, the calendar, items without a day and the people one may hand items
+to. Personal: an item is reached by its owner and by the person it was handed to."""
 
 import uuid
 from collections.abc import Callable
@@ -151,8 +150,12 @@ def get_calendar(
             today=today,
             hours=PlanHours.of(hours),
             days=[
-                PlanCalendarDay(day=day, items=[PlanItemResponse.of(one, user) for one in items])
-                for day, items in found.items()
+                PlanCalendarDay(
+                    day=day,
+                    items=[PlanItemResponse.of(one, user) for one in found_on.items],
+                    ahead=[PlanItemResponse.of(one, user) for one in found_on.ahead],
+                )
+                for day, found_on in found.items()
             ],
         )
 
@@ -249,7 +252,7 @@ def plan_title(body: PlanTitleAdd, user: CurrentUser, db: Db) -> PlanItemRespons
     title = get_title_for_member(db, body.title_id, user.id)
     if title is None:
         raise ApiError(404, ErrorCode.TITLE_NOT_FOUND)
-    start = minutes_of(body.start)
+    start = None if body.start is None else minutes_of(body.start)
     item = WATCHLIST.add(db, user, title, body.day, start)
     if item.status is not PlanStatus.PLANNED:
         # Taken off the plan or watched before: the member wants it again, on their own.
@@ -330,11 +333,11 @@ def delete_item(item_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
     responses={**NO_ITEM, **_errors(409, ErrorCode.PLAN_DONE_IN_SECTION)},
 )
 def finish_item(item_id: uuid.UUID, user: CurrentUser, db: Db) -> PlanDone:
-    """Mark it done. The section hears about it, and the member's chains go on."""
+    """Mark it done. The section hears about it."""
     item = _item(db, user, item_id)
     with telling:
-        started = plan.finish_item(db, user, item)
-    return PlanDone(item=_shown(db, user, item), started=[_shown(db, user, one) for one in started])
+        plan.finish_item(db, user, item)
+    return PlanDone(item=_shown(db, user, item))
 
 
 @router.post(
@@ -398,7 +401,7 @@ def answer_item(item_id: uuid.UUID, body: PlanAnswer, user: CurrentUser, db: Db)
     return Response(status_code=204)
 
 
-# ---- Hours and chains ----
+# ---- Hours ----
 
 
 @router.get("/hours", response_model=PlanHours, operation_id="get_plan_hours")
@@ -413,14 +416,16 @@ def put_hours(body: PlanHours, user: CurrentUser, db: Db) -> PlanHours:
     row: PlanSettings = preferences.get_settings_of(db, user)
     row.day_start = minutes_of(body.day_start)
     row.day_end = minutes_of(body.day_end)
-    row.work_start = minutes_of(body.work_start)
-    row.work_end = minutes_of(body.work_end)
-    row.work_days = body.work_days
     db.commit()
     return PlanHours.of(row)
 
 
-@router.get("/chains", response_model=PlanChainPage, operation_id="list_plan_chains")
+# ---- Chains: kept for clients that still show them, until they have moved on ----
+
+
+@router.get(
+    "/chains", response_model=PlanChainPage, operation_id="list_plan_chains", deprecated=True
+)
 def list_chains(user: CurrentUser, page: Pagination, db: Db) -> PlanChainPage:
     rows, total = preferences.list_chains(db, user, limit=page.limit, offset=page.offset)
     answer = PlanChainPage(
@@ -438,6 +443,7 @@ def list_chains(user: CurrentUser, page: Pagination, db: Db) -> PlanChainPage:
     response_model=PlanChainResponse,
     status_code=201,
     operation_id="create_plan_chain",
+    deprecated=True,
     responses=_errors(409, ErrorCode.PLAN_CHAIN_LIMIT_REACHED),
 )
 def create_chain(
@@ -458,6 +464,7 @@ NO_CHAIN = _errors(404, ErrorCode.NOT_FOUND)
     "/chains/{chain_id}",
     response_model=PlanChainResponse,
     operation_id="put_plan_chain",
+    deprecated=True,
     responses=NO_CHAIN,
 )
 def put_chain(
@@ -473,7 +480,11 @@ def put_chain(
 
 
 @router.delete(
-    "/chains/{chain_id}", status_code=204, operation_id="delete_plan_chain", responses=NO_CHAIN
+    "/chains/{chain_id}",
+    status_code=204,
+    operation_id="delete_plan_chain",
+    deprecated=True,
+    responses=NO_CHAIN,
 )
 def delete_chain(chain_id: uuid.UUID, user: CurrentUser, db: Db) -> Response:
     row = preferences.get_chain(db, user, chain_id)

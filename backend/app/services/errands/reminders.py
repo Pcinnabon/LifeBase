@@ -31,6 +31,8 @@ def errands_to_do(session: Session, user: User, today: date) -> list[ReminderRec
         .outerjoin(ErrandSeries, ErrandSeries.id == Errand.series_id)
         .where(
             Errand.status == ErrandStatus.OPEN,
+            # There is nothing to do about what only takes up its hours.
+            Errand.busy.is_(False),
             to_do(user),
             or_(Errand.assignee_user_id.is_(None), Errand.accepted.is_(True)),
             or_(Errand.on_date.is_(None), Errand.on_date <= today + AHEAD),

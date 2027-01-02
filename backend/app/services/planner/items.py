@@ -22,7 +22,6 @@ from app.services.planner.clock import local, moment
 from app.services.planner.contract import NotOwnerError
 from app.services.planner.errands import ERRANDS
 from app.services.planner.people import check_friend
-from app.services.planner.preferences import start_chains, undo_chains
 from app.services.planner.sections import link_of
 
 # What the plan may change in an item of any section; the rest belongs to the section.
@@ -146,10 +145,9 @@ def place_item(
     session.flush()
 
 
-def finish_item(session: Session, user: User, item: PlanItem) -> list[PlanItem]:
-    """Mark it done. Returns what the member's chains put into the plan after it."""
+def finish_item(session: Session, user: User, item: PlanItem) -> None:
     if item.status is PlanStatus.DONE:
-        return []
+        return
     if item.completion is PlanCompletion.SECTION:
         raise DoneInSectionError
     item.status = PlanStatus.DONE
@@ -158,8 +156,6 @@ def finish_item(session: Session, user: User, item: PlanItem) -> list[PlanItem]:
         item.handover = PlanHandover.TAKEN
     link_of(item).on_done(session, user, item)
     session.flush()
-    # Whoever went shopping has the receipts.
-    return start_chains(session, user, item)
 
 
 def reopen_item(session: Session, user: User, item: PlanItem) -> None:
@@ -168,7 +164,6 @@ def reopen_item(session: Session, user: User, item: PlanItem) -> None:
         raise DoneInSectionError
     if item.status is PlanStatus.DONE:
         link_of(item).on_undone(session, user, item)
-        undo_chains(session, user, item)
     elif item.status is PlanStatus.SKIPPED:
         link_of(item).on_unskipped(session, user, item)
     item.status = PlanStatus.PLANNED

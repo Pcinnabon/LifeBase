@@ -205,6 +205,7 @@ function ReadRow({
                 {
                   date: draft.date || null,
                   time: draft.time || null,
+                  end: draft.end || null,
                   deadline: draft.deadline,
                 },
                 today,

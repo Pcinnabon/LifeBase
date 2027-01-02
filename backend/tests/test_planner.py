@@ -1,4 +1,4 @@
-"""The plan of the day through the API: items, days, the other sections, chains and handing
+"""The plan of the day through the API: items, days, the other sections and handing
 over. The clock stands still; made-up data only."""
 
 import uuid
@@ -13,12 +13,12 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models import PlanItem
-from app.models.planner import PlanKind, PlanSource
+from app.models.planner import PlanAuthor, PlanKind, PlanSource
 from app.services import local_dates
 from app.services import titles as films
 from app.services.errands import errands, repeats
 from app.services.friends import befriend
-from app.services.planner import contract, items, preferences
+from app.services.planner import contract, items
 from app.services.planner import day as days
 from app.services.planner.film_names import refresh_names
 from app.services.profile import set_enabled_sections
@@ -32,7 +32,7 @@ ZONE = "Asia/Almaty"
 TODAY = date(2026, 1, 9)
 TOMORROW = date(2026, 1, 10)
 Clock = Callable[[str], None]
-CLOCKS = (days, items, preferences, contract, local_dates, errands, repeats, films)
+CLOCKS = (days, items, contract, local_dates, errands, repeats, films)
 
 
 @pytest.fixture
@@ -82,6 +82,14 @@ def read(client: TestClient, user: SignedInUser, day: date | None = None) -> Any
         f"{PLAN}/day", params={"day": str(day)} if day else {}, headers=user.headers
     )
     assert response.status_code == 200, response.text
+    return response.json()
+
+
+def work(client: TestClient, user: SignedInUser, start: str = "10:00", end: str = "19:00") -> Any:
+    """An errand that only takes up its hours today."""
+    body = {"title": "Work", "date": on(TODAY), "time": start, "end": end, "busy": True}
+    response = client.post("/api/v1/personal/errands", json=body, headers=user.headers)
+    assert response.status_code == 201, response.text
     return response.json()
 
 
@@ -199,6 +207,7 @@ def test_delete_an_errand(client: TestClient, me: SignedInUser) -> None:
 
 
 def test_free_time_and_what_fits(client: TestClient, me: SignedInUser) -> None:
+    work(client, me)
     add(client, me, "Movie", day=on(TODAY), start="21:00", duration_min=120, kind="event")
     add(client, me, "Wardrobe", duration_min=60)
     add(client, me, "Call at work", day=on(TODAY), start="15:00", kind="reminder")
@@ -206,13 +215,15 @@ def test_free_time_and_what_fits(client: TestClient, me: SignedInUser) -> None:
     plan = read(client, me)
 
     # Work until 19:00, a movie from 21:00; noon is inside work, a reminder takes no time.
-    assert plan["work"] == {"start": "10:00", "end": "19:00"}
+    assert titles(plan["timed"]) == ["Work", "Call at work", "Movie"]
+    # It is not among the things to do.
+    assert (plan["timed"][0]["kind"], plan["total"]) == ("work", 2)
     [gap] = plan["gaps"]
     assert (gap["start"], gap["end"], gap["minutes"]) == ("19:00", "21:00", 120)
     assert (gap["fits_title"], gap["fits_start"]) == ("Wardrobe", "19:15")
     # Saturday is free, a past day has no free time.
     weekend = read(client, me, TOMORROW)
-    assert (weekend["work"], weekend["now"]) == (None, None)
+    assert (weekend["timed"], weekend["now"]) == ([], None)
     assert [gap["start"] for gap in weekend["gaps"]] == ["08:00"]
     assert read(client, me, TODAY - timedelta(days=1))["gaps"] == []
 
@@ -230,7 +241,18 @@ def test_questions_about_what_is_over(client: TestClient, me: SignedInUser, cloc
     assert read(client, me, TOMORROW)["questions"] == []
 
 
+def test_work_is_several_errands_a_day(client: TestClient, me: SignedInUser) -> None:
+    work(client, me, "08:00", "13:00")
+    work(client, me, "17:00", "21:00")
+
+    gaps = [(gap["start"], gap["end"]) for gap in read(client, me)["gaps"]]
+
+    # The free time starts with the end of the first part, not with now.
+    assert gaps == [("13:00", "17:00"), ("21:00", "23:00")]
+
+
 def test_postpone(client: TestClient, me: SignedInUser, clock: Clock) -> None:
+    work(client, me)
     item = add(client, me, day=on(TODAY), start="09:00", window="morning")
     address = f"{ITEMS}/{item['id']}/postpone"
 
@@ -250,6 +272,7 @@ def test_postpone(client: TestClient, me: SignedInUser, clock: Clock) -> None:
 
 
 def test_a_draft_changes_nothing_until_it_is_accepted(client: TestClient, me: SignedInUser) -> None:
+    work(client, me)
     add(client, me, "Long", day=on(TODAY), duration_min=600)
     add(client, me, "Short", day=on(TODAY), duration_min=30)
     add(client, me, "Due", due_day=on(TOMORROW), duration_min=30)
@@ -262,13 +285,16 @@ def test_a_draft_changes_nothing_until_it_is_accepted(client: TestClient, me: Si
         ("Due", "20:00"),
     ]
     assert titles(draft["left"]) == ["Long"]
-    assert read(client, me)["timed"] == []
+    assert titles(read(client, me)["timed"]) == ["Work"]
 
     kept = [{"item_id": draft["placed"][1]["item"]["id"], "start": "20:15"}]
     plan = client.put(
         f"{PLAN}/day/{TODAY}/arrangement", json={"placed": kept}, headers=me.headers
     ).json()
-    assert [(row["title"], row["start"]) for row in plan["timed"]] == [("Due", "20:15")]
+    assert [(row["title"], row["start"]) for row in plan["timed"]] == [
+        ("Work", "10:00"),
+        ("Due", "20:15"),
+    ]
 
 
 def test_the_night_is_taken_only_when_the_usual_hours_are_full(
@@ -320,18 +346,24 @@ def test_hours(client: TestClient, me: SignedInUser) -> None:
     assert hours == {
         "day_start": "08:00",
         "day_end": "23:00",
+        # For clients that still ask: work is an errand now.
         "work_start": "10:00",
         "work_end": "19:00",
-        "work_days": [1, 2, 3, 4, 5],
+        "work_days": [],
     }
 
-    mine = {**hours, "day_end": "24:00", "work_days": [6, 5, 6]}
-    saved = client.put(f"{PLAN}/hours", json=mine, headers=me.headers).json()
-    assert (saved["day_end"], saved["work_days"]) == ("24:00", [5, 6])
-    assert read(client, me)["gaps"][-1]["end"] == "24:00"
-    for wrong in ({"day_start": "23:30", "day_end": "23:00"}, {"work_end": "09:00"}):
-        response = client.put(f"{PLAN}/hours", json={**hours, **wrong}, headers=me.headers)
-        assert response.status_code == 422
+    saved = client.put(
+        f"{PLAN}/hours", json={"day_start": "07:00", "day_end": "24:00"}, headers=me.headers
+    ).json()
+    assert (saved["day_start"], saved["day_end"]) == ("07:00", "24:00")
+    older = {**saved, "work_start": "09:00", "work_days": [5, 6]}
+    assert client.put(f"{PLAN}/hours", json=older, headers=me.headers).json() == saved
+    plan = read(client, me)
+    assert (plan["work"], [gap["start"] for gap in plan["gaps"]]) == (None, ["12:00"])
+    assert plan["gaps"][-1]["end"] == "24:00"
+    wrong = {**hours, "day_start": "23:30", "day_end": "23:00"}
+    response = client.put(f"{PLAN}/hours", json=wrong, headers=me.headers)
+    assert response.status_code == 422
 
 
 # ---- The other sections ----
@@ -449,6 +481,13 @@ def test_a_movie_is_watched_in_its_list_too(client: TestClient, me: SignedInUser
     # Planned again, it moves: there is one item for a movie.
     moved = plan_film(client, me, title["id"], day=on(TOMORROW)).json()
     assert (moved["id"], moved["day"]) == (item["id"], on(TOMORROW))
+    # The hour can be left open, for another movie from the start.
+    body = {"title_id": title["id"], "day": on(TODAY)}
+    loose = client.post(f"{PLAN}/titles", json=body, headers=me.headers).json()
+    assert (loose["id"], loose["day"], loose["start"]) == (item["id"], on(TODAY), None)
+    other = {"title_id": film(client, me, title="Another")["id"], "day": on(TODAY), "start": None}
+    client.post(f"{PLAN}/titles", json=other, headers=me.headers)
+    assert titles(read(client, me)["untimed"]) == [loose["title"], "Another"]
 
 
 def test_a_movie_marked_in_its_list_closes_the_item(client: TestClient, me: SignedInUser) -> None:
@@ -534,63 +573,33 @@ def test_the_contract_updates_and_never_doubles(
     assert read(client, me)["untimed"][0]["status"] == "done"
 
 
-# ---- Chains ----
+# ---- Chains: gone, but a client that still shows them keeps working ----
 
 
-def test_receipts_come_after_shopping(
-    client: TestClient, me: SignedInUser, db_session: Session
-) -> None:
-    [chain] = client.get(f"{PLAN}/chains", headers=me.headers).json()["items"]
-    assert (chain["after_section"], chain["after_kind"]) == ("storage", "event")
-    trip = publish(db_session, me)
-
-    done = client.post(f"{ITEMS}/{trip.id}/done", headers=me.headers).json()
-
-    [receipts] = done["started"]
-    assert (receipts["title"], receipts["source_section"]) == ("Scan the receipts", "expenses")
-    assert (receipts["day"], receipts["note"]) == (on(TODAY), "Shopping")
-    # The mark was a mistake: what it started goes too.
-    client.post(f"{ITEMS}/{trip.id}/reopen", headers=me.headers)
-    assert titles(read(client, me)["untimed"]) == ["Shopping"]
-
-    client.put(
-        f"{PLAN}/chains/{chain['id']}",
-        json={**{k: v for k, v in chain.items() if k != "id"}, "enabled": False},
-        headers=me.headers,
-    )
-    done = client.post(f"{ITEMS}/{trip.id}/done", headers=me.headers).json()
-    assert done["started"] == []
-
-
-def test_own_chains(
+def test_nothing_starts_a_chain_any_more(
     client: TestClient,
     me: SignedInUser,
     other: SignedInUser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    read(client, me)
+    assert client.get(f"{PLAN}/chains", headers=me.headers).json()["items"] == []
     body = {"after_section": "personal", "section": "personal", "title": "Rest"}
     chain = client.post(f"{PLAN}/chains", json=body, headers=me.headers)
     assert chain.status_code == 201
     address = f"{PLAN}/chains/{chain.json()['id']}"
 
     item = add(client, me, "Cleaning", day=on(TODAY))
-    [rest] = client.post(f"{ITEMS}/{item['id']}/done", headers=me.headers).json()["started"]
-    # A chain does not feed itself.
-    again = client.post(f"{ITEMS}/{rest['id']}/done", headers=me.headers).json()
-    assert again["started"] == []
-    # What it started is done already: taking the first mark back leaves it.
-    client.post(f"{ITEMS}/{item['id']}/reopen", headers=me.headers)
-    assert client.get(f"{ITEMS}/{rest['id']}", headers=me.headers).status_code == 200
+    done = client.post(f"{ITEMS}/{item['id']}/done", headers=me.headers).json()
+    assert done["started"] == []
+    assert titles(read(client, me)["untimed"]) == ["Cleaning"]
 
     assert client.put(address, json=body, headers=other.headers).status_code == 404
     assert client.delete(address, headers=other.headers).status_code == 404
-    # Each has their own.
-    client.post(f"{PLAN}/chains", json={**body, "title": "Secret"}, headers=other.headers)
-    listed = client.get(f"{PLAN}/chains", headers=me.headers).json()
-    assert (listed["total"], "Secret" in titles(listed["items"])) == (2, False)
-    theirs = client.get(f"{PLAN}/chains", headers=other.headers).json()
-    assert "Rest" not in titles(theirs["items"])
-    monkeypatch.setenv("MAX_PLAN_CHAINS_PER_USER", "2")
+    assert client.get(f"{PLAN}/chains", headers=other.headers).json()["items"] == []
+    off = client.put(address, json={**body, "enabled": False}, headers=me.headers).json()
+    assert off["enabled"] is False
+    monkeypatch.setenv("MAX_PLAN_CHAINS_PER_USER", "1")
     get_settings.cache_clear()
     full = client.post(f"{PLAN}/chains", json=body, headers=me.headers)
     assert (full.status_code, code(full)) == (409, "plan_chain_limit_reached")
@@ -598,16 +607,17 @@ def test_own_chains(
 
 
 @pytest.mark.parametrize("section", ["watchlist", "workouts", "storage"])
-def test_a_chain_under_any_section(client: TestClient, me: SignedInUser, section: str) -> None:
-    body = {"after_section": "personal", "section": section, "title": "Next"}
-    client.post(f"{PLAN}/chains", json=body, headers=me.headers)
-    item = add(client, me, "First", day=on(TODAY))
-    [after] = client.post(f"{ITEMS}/{item['id']}/done", headers=me.headers).json()["started"]
+def test_what_a_chain_once_brought_stays(
+    client: TestClient, me: SignedInUser, db_session: Session, section: str
+) -> None:
+    entry = contract.Entry(title="Next", day=TODAY, created_by=PlanAuthor.CHAIN)
+    item = contract.publish(db_session, me.user, PlanSource(section), "chain:1", entry)
+    db_session.commit()
 
     # The section has no record of it, and it stays all the same.
     assert "Next" in titles(read(client, me)["untimed"])
-    client.post(f"{ITEMS}/{after['id']}/done", headers=me.headers)
-    client.post(f"{ITEMS}/{after['id']}/reopen", headers=me.headers)
+    client.post(f"{ITEMS}/{item.id}/done", headers=me.headers)
+    client.post(f"{ITEMS}/{item.id}/reopen", headers=me.headers)
     assert "Next" in titles(read(client, me)["untimed"])
 
 

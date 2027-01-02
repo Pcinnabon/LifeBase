@@ -59,13 +59,8 @@ export function useItemActions(onDone?: () => void) {
     finish.mutate(
       { itemId: item.id },
       {
-        onSuccess: ({ started }) =>
-          say(
-            started.length > 0
-              ? s('said.started', { title: started[0].title })
-              : s('said.done'),
-            () => reopen.mutate({ itemId: item.id }),
-          ),
+        onSuccess: () =>
+          say(s('said.done'), () => reopen.mutate({ itemId: item.id })),
         onSettled: () => ask(null),
       },
     )
