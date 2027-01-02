@@ -50,6 +50,8 @@ class Tool:
     in_words: Mapping[str, str] | None = None
     # The client chooses the id of the new record: done here, an assistant only makes it up.
     new_id: bool = False
+    # How many records come when an assistant does not say: fewer where each is long.
+    page: int | None = None
     schema: dict[str, Any] | None = None
     # Stops the call with an answer of its own, or lets it go on.
     before: Callable[[Call, Arguments], Awaitable[Result | None]] | None = None

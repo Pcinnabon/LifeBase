@@ -192,6 +192,9 @@ def schema_of(app: FastAPI, tool: Tool, caller: Caller) -> dict[str, Any]:
             name: {"type": "object", "description": words} for name, words in tool.in_words.items()
         }
         schema = {**schema, "properties": {**schema["properties"], **told}}
+    if tool.page is not None:
+        limit = {**schema["properties"]["limit"], "default": tool.page}
+        schema = {**schema, "properties": {**schema["properties"], "limit": limit}}
     hidden = tool.hides | ({"id"} if tool.new_id else frozenset())
     return schema if not hidden else _without(schema, hidden)
 
@@ -276,6 +279,8 @@ class Call:
             operation = tool.choices[action]
         if tool.new_id:
             arguments = {**arguments, "id": str(uuid.uuid4())}
+        if tool.page is not None:
+            arguments = {"limit": tool.page, **arguments}
         assert operation is not None
         return await self.request(operation, arguments)
 
@@ -311,8 +316,9 @@ class Call:
                     body[name] = json.dumps(value, ensure_ascii=False)
                 case _:
                     body[name] = value
-        if "{" in path:
-            return Result(422, {"error": {"code": "validation_error"}, "missing": "id"})
+        for name, place in endpoint.places.items():
+            if place == "path" and name not in arguments:
+                return _wrong(name, missing=name)
         sends_body = bool(body) or not endpoint.body_is_optional
         transport = httpx2.ASGITransport(app=self.app, raise_app_exceptions=False)
         before = BY_TOOL.set(True)

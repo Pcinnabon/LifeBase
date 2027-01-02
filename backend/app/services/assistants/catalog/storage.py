@@ -25,8 +25,9 @@ STORAGE: tuple[Tool, ...] = (
     over(
         "home_receipts",
         "list_storage_receipts",
-        "The member's receipts as they went to the storage. A row with `state: open` waits for "
-        "an answer.",
+        "The member's receipts as they went to the storage, the latest first. A row with "
+        "`state: open` waits for an answer.",
+        page=10,
     ),
     over("home_rules", "list_storage_rules", "How rows of receipts are recognized."),
     over("home_barcode", "find_stock_barcode", "What a bar code is, by its digits."),

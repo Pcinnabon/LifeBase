@@ -363,6 +363,8 @@ def test_a_day_is_put_together(client: TestClient, key: Headers) -> None:
     assert mine["enabled"] is False
     delete(client, key, "plan_chain", made["id"])
     assert ask(client, key, "plan_mark", item_id=first["id"], action="burn").status_code == 422
+    # What is missing is called by its name, also when it is a part of the address.
+    assert ask(client, key, "plan_draft").json()["missing"] == "day"
 
 
 def befriend(client: TestClient, one: SignedInUser, other: SignedInUser) -> None:
@@ -460,6 +462,11 @@ def test_home_and_kitchen(
     use(client, key, "home_add_to_shopping", text="Candles")
     # The body of this one may be left out.
     use(client, key, "home_finish_shopping")
+    # A receipt is long, so fewer of them come at once, unless more are asked for.
+    limits = [use(client, key, "home_receipts", **more)["limit"] for more in ({}, {"limit": 20})]
+    assert limits == [10, 20]
+    told = offered(client, key)["home_receipts"]["input_schema"]["properties"]["limit"]
+    assert told["default"] == 10
     order = use(client, key, "home_save_order", action="add", name="Lamp")
     use(client, key, "home_save_order", action="change", order_id=order["id"], state="ready")
     assert use(client, key, "home_orders", state="ready")["total"] == 1
