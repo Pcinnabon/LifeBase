@@ -266,20 +266,26 @@
       right bottom 0.75rem;
     resize: none;
   }
-  /* No pencil while typing, in a field that cannot be changed, and where the browser
-     draws an icon of its own (a date, a list). */
+  /* No pencil while typing, in a field that cannot be changed, and where the field has an
+     icon of its own (a date, a list, a time). */
   &:is(
     :focus,
     :disabled,
     :read-only,
     select,
+    button,
     [type='date'],
-    [type='time'],
     [type='number']
   ) {
     --field-icon: none;
   }
 }
+/* A sheet under another one shows no handle: only the upper one can be pulled. */
+[data-slot='dialog-content']:has(~ [data-slot='dialog-content'])
+  > [data-slot='sheet-handle']::before {
+  visibility: hidden;
+}
+
 /* The name of a field takes the colour of its line. */
 [data-slot='label']:has(+ .field-line:focus),
 [data-slot='label']:has(+ * > .field-line:focus) {

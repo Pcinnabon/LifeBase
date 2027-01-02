@@ -149,6 +149,19 @@ describe('a sheet on a phone', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('leaves a pull on a wheel to the wheel, even at its first number', async () => {
+    render(<Sheet />)
+    screen.getByTestId('list').dataset.slot = 'wheel'
+    const { end } = swipe(screen.getByTestId('list'), [
+      [100, 100],
+      [100, 110],
+      [100, 300],
+    ])
+    expect(screen.getByRole('dialog').style.translate).toBe('')
+    end()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
   it('comes back when the page does not let it close', async () => {
     render(<Sheet refuses />)
     const sheet = screen.getByRole('dialog')

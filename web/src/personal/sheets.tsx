@@ -6,6 +6,7 @@ import { ErrandImportance } from '@/api/generated'
 import { RowButton } from '@/components/Block'
 import { ChoiceChip, ChoiceRow } from '@/components/Choices'
 import { Field } from '@/components/Field'
+import { TimeField } from '@/components/TimeField'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -202,11 +203,10 @@ export function WhenSheet({
         />
         {date ? (
           <>
-            <Field
-              type="time"
+            <TimeField
               label={t('fields.time')}
               value={time}
-              onChange={({ target }) => setTime(target.value)}
+              onChange={setTime}
             />
             <SwitchRow
               title={t('fields.deadline')}

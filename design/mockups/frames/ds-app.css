@@ -468,6 +468,45 @@ dialog .jr-record p,
 .app-sheet .icon {
   width: 44px;
 }
+/* A time of day on two wheels (TimeField on the website). */
+.app-wheels {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 96px 20px 96px;
+  justify-content: center;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.app-wheels::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 96px 0;
+  border-radius: 6px;
+  background: var(--surface-variant);
+}
+.app-wheels span {
+  display: grid;
+  grid-auto-rows: 48px;
+  -webkit-mask: linear-gradient(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.74) 40%, #000 40% 60%, rgb(0 0 0 / 0.74) 60%, rgb(0 0 0 / 0.18));
+  mask: linear-gradient(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.74) 40%, #000 40% 60%, rgb(0 0 0 / 0.74) 60%, rgb(0 0 0 / 0.18));
+}
+.app-wheels i,
+.app-wheels b,
+.app-wheels em {
+  font-style: normal;
+  font-size: 22px;
+  line-height: 48px;
+}
+.app-wheels b {
+  font-size: 30px;
+}
+.app-wheels em {
+  align-self: center;
+  font-size: 28px;
+}
 /* The handle stays at the top edge while a long sheet is scrolled under it. */
 .app-handle {
   position: sticky;
