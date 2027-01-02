@@ -45,6 +45,8 @@ async def _ask_to_recount(call: "Call", arguments: Arguments) -> dict[str, Any] 
     }
 
 
+MISSING = "`missing`: less at home than it needs, not always none."
+
 # Rows of receipts are what the member bought, so they are closed together with Expenses.
 _RECEIPTS = (Section.EXPENSES,)
 
@@ -84,8 +86,15 @@ STORAGE: tuple[Tool, ...] = (
         "What to buy and why: it runs out, the menu needs it, or somebody added it.",
     ),
     over("home_orders", "list_storage_orders", "Orders and parcels of one `state`."),
-    over("home_recipes", "list_recipes", "Recipes: first those that use what spoils."),
-    over("home_recipe", "get_recipe", "One recipe, counted for so many `portions`."),
+    over(
+        "home_recipes",
+        "list_recipes",
+        "Recipes with what goes into them: first those that use what spoils. " + MISSING + " How "
+        "to cook one is in `home_recipe`.",
+        page=20,
+        leaves_out=frozenset({"text", "item_id"}),
+    ),
+    over("home_recipe", "get_recipe", "One recipe, counted for so many `portions`. " + MISSING),
     over("home_menu", "list_meals", "The menu of seven days from `first`, today by default."),
     over(
         "home_add_item",

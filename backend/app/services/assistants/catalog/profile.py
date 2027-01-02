@@ -28,10 +28,13 @@ async def _ask_to_switch(call: "Call", arguments: Arguments) -> dict[str, Any] |
         "section": section,
         "switch": "on" if on else "off",
         "on_now": now,
-        "means": "It comes to the menu of the member, and you can work in it."
-        if on
-        else "It leaves the menu, the plan and the reminders, and is closed to you. What the "
-        "member keeps in it stays.",
+        "means": (
+            "It comes to the menu of the member, and you can work in it."
+            if on
+            else "It leaves the menu, the plan and the reminders, and is closed to you. What the "
+            "member keeps in it stays."
+        )
+        + " If they have just agreed to exactly this, that is their yes: do not ask again.",
     }
 
 
@@ -69,7 +72,8 @@ ABOUT_KINDS = "By `kind`, as `reminders` names it."
 MEMBER: tuple[Tool, ...] = (
     Tool(
         "switch_section",
-        "Switch a section of LifeBase on or off for the member.",
+        "Switch a section of LifeBase on or off for the member. Call it before you ask them: the "
+        "first call changes nothing.",
         schema=takes(
             ("section", "on"),
             section={"type": "string", "enum": [one.value for one in Section]},

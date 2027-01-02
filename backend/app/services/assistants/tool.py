@@ -65,6 +65,8 @@ class Tool:
     new_id: bool = False
     # How many records come when an assistant does not say: fewer where each is long.
     page: int | None = None
+    # What a long list leaves out of every record in it: another tool tells it about one.
+    leaves_out: frozenset[str] = frozenset()
     schema: dict[str, Any] | None = None
     # Stops the call (`StoppedError`), or lets it go on.
     before: Callable[[Call, Arguments], Awaitable[None]] | None = None

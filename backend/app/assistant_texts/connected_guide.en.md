@@ -13,7 +13,7 @@ Off: {{off}}
 
 Call `read_guide` with `section` for the one you need.
 
-A section that is off is closed to you, and what is in it is not lost. When the member asks for something in it, offer to switch it on with `switch_section`. Never switch one on or off by yourself.
+A section that is off is closed to you, and what is in it is not lost. When the member asks for something in it, call `switch_section` first and then offer to switch it on: the first call only shows what to ask, and one yes is enough. Never switch one on or off by yourself.
 
 # What else you can do
 

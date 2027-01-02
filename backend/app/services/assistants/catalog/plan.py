@@ -52,6 +52,27 @@ async def _may_save_chain(call: "Call", arguments: Arguments) -> None:
                 call.check_open(str(section))
 
 
+# Many days at once are long. `id`, `title`, the hours, the state and the people stay.
+_NOT_IN_THE_CALENDAR = frozenset(
+    {
+        "source_ref",
+        "note",
+        "start_at",
+        "window",
+        "place",
+        "due_before_min",
+        "completion",
+        "link",
+        "created_by",
+        "handover_note",
+        "checklist_done",
+        "checklist_total",
+        "parent_id",
+        "steps",
+        "waits_for",
+    }
+)
+
 PLAN: tuple[Tool, ...] = (
     over(
         "plan_day",
@@ -60,7 +81,13 @@ PLAN: tuple[Tool, ...] = (
         "what was left undone. `hidden` marks what is not told to you: taken time of a section "
         "that is off, or the name of a movie.",
     ),
-    over("plan_calendar", "get_plan_calendar", "The plan of several days, at most 42."),
+    over(
+        "plan_calendar",
+        "get_plan_calendar",
+        "The plan of several days in short, at most 42: a week is usually enough. `plan_item` "
+        "tells the rest about one thing, its note and steps too.",
+        leaves_out=_NOT_IN_THE_CALENDAR,
+    ),
     over("plan_someday", "list_someday_plan_items", "Things of the plan without a day."),
     over("plan_item", "get_plan_item", "One thing of the plan with its steps."),
     over(

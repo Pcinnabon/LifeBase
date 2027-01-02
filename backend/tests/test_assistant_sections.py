@@ -2,6 +2,7 @@
 first, and that it never reaches another member or a name from TMDB. Everything is made up."""
 
 import json
+import re
 from collections.abc import Callable
 
 import pytest
@@ -211,7 +212,8 @@ def test_a_name_from_tmdb_is_never_told(
         use(client, key, "delete", what="plan_item", id=planned["id"]),
     ]
     for answer in answers:
-        text = json.dumps(answer).lower()
+        # Random ids and parts of a second may hold any digits.
+        text = re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}|\.\d+z", "", json.dumps(answer).lower())
         # The name as the member has said it is theirs; it never comes back in an entry.
         assert "secretname" not in text and "1987" not in text and "4242" not in text, answer
     assert planned["hidden"] == "title_from_tmdb" and planned["start"] == "20:00"
@@ -665,3 +667,22 @@ def test_every_change_is_in_the_log(client: TestClient, user_a: SignedInUser) ->
     path = f"/assistant/connections/{created['connection']['id']}/actions"
     done = [one["operation"] for one in send(client, user_a, "GET", path)["items"]]
     assert sorted(done) == ["create_errand", "delete_body_weight", "put_body_weight"]
+
+
+def test_long_lists_are_told_in_short(client: TestClient, key: Headers) -> None:
+    """A chat cuts a long answer off, so a list leaves out what one record tells."""
+    rice_in = {"name": "Rice", "amount": 100, "unit": "g"}
+    dish = {"name": "Porridge", "portions": 2, "text": "Boil it.", "ingredients": [rice_in]}
+    use(client, key, "home_add_item", name="Rice", unit="g", amount=500)
+    use(client, key, "home_add_recipes", recipes=[dish])
+    listed = use(client, key, "home_recipes")
+    [recipe] = listed["items"]
+    assert listed["limit"] == 20 and "text" not in recipe
+    assert recipe["ingredients"][0]["name"] == "Rice"
+    assert use(client, key, "home_recipe", recipe_id=recipe["id"])["text"] == "Boil it."
+
+    use(client, key, "plan_add", title="Tidy up", note="The hall too", day="2026-12-03")
+    days = use(client, key, "plan_calendar", **{"from": "2026-12-03", "to": "2026-12-03"})["days"]
+    [item] = [one for one in days[0]["items"] if one["title"] == "Tidy up"]
+    assert item["status"] == "planned" and "note" not in item
+    assert use(client, key, "plan_item", item_id=item["id"])["note"] == "The hall too"

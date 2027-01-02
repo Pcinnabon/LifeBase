@@ -54,6 +54,15 @@ def _each(data: Any, change: Callable[[dict[str, Any]], dict[str, Any] | None]) 
     return {name: _each(value, change) for name, value in data.items()}
 
 
+def without(names: frozenset[str], data: Any) -> Any:
+    """The data without these fields, at any depth."""
+    if isinstance(data, list):
+        return [without(names, one) for one in data]
+    if not isinstance(data, dict):
+        return data
+    return {name: without(names, value) for name, value in data.items() if name not in names}
+
+
 def _plan(data: Any, opened: frozenset[str]) -> Any:
     def shown(one: dict[str, Any]) -> dict[str, Any] | None:
         if "fits_title" in one:

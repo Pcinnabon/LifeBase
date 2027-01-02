@@ -40,7 +40,7 @@ from app.core.config import Settings
 from app.core.db import get_session_factory
 from app.models import AssistantAction
 from app.services.assistants.access import OPERATIONS
-from app.services.assistants.answers import for_assistant
+from app.services.assistants.answers import for_assistant, without
 from app.services.assistants.catalog import TOOLS
 from app.services.assistants.connections import BY_TOOL, CONFIRMED, LOGGED_AS, Caller
 from app.services.assistants.tool import CONFIRM, Arguments, Result, StoppedError, Tool
@@ -277,8 +277,9 @@ class Call:
                     {
                         "error": {"code": "section_off"},
                         "section": area,
-                        "meaning": "The member has switched this section off. Say so and offer to "
-                        "switch it on: `switch_section` does it after their yes.",
+                        "meaning": "The member has switched this section off. If they need it now, "
+                        "call `switch_section` before you ask them: it changes nothing without "
+                        "`confirm`, and one yes is enough.",
                     },
                 )
             )
@@ -337,7 +338,8 @@ class Call:
         if tool.page is not None:
             arguments = {"limit": tool.page, **arguments}
         assert operation is not None
-        return await self.request(operation, arguments)
+        answer = await self.request(operation, arguments)
+        return Result(answer.status, without(tool.leaves_out, answer.data))
 
     async def request(
         self, operation: str, arguments: Arguments, logged_as: str | None = None
