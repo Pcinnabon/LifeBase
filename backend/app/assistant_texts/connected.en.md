@@ -12,4 +12,4 @@ Rules:
 - `hidden` means that something is not told to you. Say so when it matters, and do not guess it.
 - When a call fails, read `error.code`, `error.details` and `meaning`, correct the request and send it again. After three failures of the same kind stop and tell the member what is wrong.
 
-Before you add or change anything in a section for the first time, call `read_guide` with its `section`. It also says what day it is for the member.
+Before you add or change anything in a section for the first time, call `read_guide` with its `section`. It also says what day it is for the member. No tools of a section? Then your list is old, the section is there: `read_guide` tells how to renew the list.

@@ -168,8 +168,11 @@ def test_every_section_has_a_guide_with_tools_that_exist(locale: Locale) -> None
         assert named or section == "expenses"
     general = full_guide(locale, SECTIONS)
     assert "{{" not in general
-    known = (*SECTIONS, "section", "what", "-")
+    words = {f"{prefix}…" for prefix in prefixes}
+    known = (*SECTIONS, "section", "what", "-", *words)
     assert {one for one in general.split("`")[1::2] if one not in known} <= names
+    # A program with an old list of tools learns from here what it does not have.
+    assert words <= set(general.split("`")[1::2])
 
 
 # ---- The plan and errands ----

@@ -914,6 +914,24 @@ def test_nothing_is_renewed_after_the_end(
     assert is_refused(renew) and is_refused(waiting)
 
 
+def test_an_entry_from_before_a_reset_has_to_be_added_anew(
+    client: TestClient, user_a: SignedInUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A release that disconnects every assistant changes what client IDs are signed for."""
+    kept = request_of(client)
+    given = tokens(client, kept, code=code_of(answer(client, user_a, kept).json()["url"])).json()
+    monkeypatch.setattr(sign_in, "_CLIENT_AUDIENCE", "made-up-next-one")
+    assert answer(client, user_a, kept).status_code == 400
+    check = f"{API}/assistant/requests/check"
+    assert client.post(check, json={"params": kept}, headers=user_a.headers).status_code == 400
+    # The change alone disconnects nobody.
+    renew = {"grant_type": "refresh_token", "refresh_token": given["refresh_token"]}
+    assert "access_token" in tokens(client, kept, **renew).json()
+    added = request_of(client)
+    assert added["client_id"] != kept["client_id"]
+    assert answer(client, user_a, added).status_code == 200
+
+
 def test_the_latest_yes_wins(client: TestClient, user_a: SignedInUser) -> None:
     params = request_of(client)
 

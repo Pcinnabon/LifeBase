@@ -55,6 +55,10 @@ LINK_TTL = timedelta(days=60)
 # An assistant that did not get our answer sends the old token once more at once, and one
 # that works on several things renews it from all of them at the same moment.
 REPEAT_GRACE = timedelta(minutes=1)
+# Part of every client ID. A release that disconnects every assistant changes it as well
+# ("-2" at the end and so on). Client IDs are not stored, so without that a program could be
+# connected again by the entry it keeps, and that entry holds its old list of tools. Who is
+# connected stays connected: renewing a token only compares the client ID.
 _CLIENT_AUDIENCE = "lifebase-assistant-client"
 _ALGORITHM = "HS256"
 _CHALLENGE = re.compile(r"^[A-Za-z0-9_-]{43}$")

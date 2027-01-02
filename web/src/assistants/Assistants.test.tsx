@@ -241,6 +241,9 @@ describe('the assistant in the profile', () => {
       name: 'Connect another one',
     })
     expect(another).toHaveAttribute('aria-expanded', 'false')
+    // Only what comes by a link keeps a list of its own.
+    const oldList = /If it doesn’t see all your sections, refresh LifeBase/
+    expect(screen.getByText(oldList)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Copy address' })).toBeNull()
     await events.click(another)
     expect(
@@ -256,6 +259,7 @@ describe('the assistant in the profile', () => {
       await screen.findByRole('heading', { name: 'My program' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Claude' })).toBeNull()
+    expect(screen.queryByText(oldList)).toBeNull()
   })
 
   it('disconnects it after a question', async () => {
@@ -347,9 +351,9 @@ describe('a request of an assistant', () => {
 
   it('stops at a request that is not in order', async () => {
     open('/connect')
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Can’t be connected',
-    )
+    const refusal = await screen.findByRole('alert')
+    expect(refusal).toHaveTextContent('Can’t be connected')
+    expect(refusal).toHaveTextContent('Remove LifeBase in your assistant')
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
   })
 
