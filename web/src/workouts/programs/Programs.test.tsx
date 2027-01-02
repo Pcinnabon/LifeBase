@@ -80,7 +80,7 @@ describe('the list of activities', () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
     expect(
-      screen.getByRole('link', { name: 'Order on Today' }),
+      screen.getByRole('link', { name: 'Order of workouts' }),
     ).toHaveAttribute('href', '/workouts/order')
   })
 

@@ -252,7 +252,7 @@
   "programs": {
     "title": "My activities",
     "add": "Add",
-    "order": "Order on Today",
+    "order": "Order of workouts",
     "archive": "Archive · {{count}}",
     "until": "Until {{date}}",
     "emptyTitle": "No activities",

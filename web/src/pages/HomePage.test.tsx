@@ -106,6 +106,27 @@ describe('the main task', () => {
     expect(screen.queryByText(/Other/)).not.toBeInTheDocument()
   })
 
+  it('is the routine when the member has put it first', async () => {
+    const routine = demoRoutineToday()
+    const program = demoToday()
+    open(
+      {
+        ...onlyWorkouts,
+        workout_program_order: [routine.program_id, program.program_id],
+      },
+      fakeWorkouts([program, routine]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Morning routine' }),
+    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        'Home basicsUpper body A · 3 exercises · 5 sets · 20 min',
+      ]),
+    )
+  })
+
   it('is a started workout, also when it is a routine', async () => {
     const routine = demoRoutineToday()
     const session = newSession('00000000-0000-4000-9000-0000000000aa', routine)
@@ -614,6 +635,30 @@ describe('the plan of the day', () => {
       screen.getByText('In 10 minutes · 3 exercises · 5 sets · 20 min'),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Morning routine', ['routine', 'demo']],
+    ['Upper body A', ['demo', 'routine']],
+  ])('leads with %s when it is first on the list', async (title, order) => {
+    openAt(
+      '10:00',
+      [
+        at('Water the plants', {}),
+        at('Home basics', ofSection('workouts', 'demo:day')),
+        at('Morning routine', ofSection('workouts', 'routine:day')),
+      ],
+      { ...onlyWorkouts, workout_program_order: order },
+      fakeWorkouts([
+        demoToday({ program_id: 'demo' }),
+        demoRoutineToday({ program_id: 'routine' }),
+      ]),
+      fakeWeights(),
+    )
+    expect(
+      await screen.findByRole('heading', { name: title }),
+    ).toBeInTheDocument()
+    expect(rows()).toHaveLength(1)
   })
 
   it('leaves a workout that has begun in its place', async () => {

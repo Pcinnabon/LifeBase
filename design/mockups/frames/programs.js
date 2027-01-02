@@ -26,7 +26,7 @@ function programs(open) {
       "PROG.card.practice",
       "ListChecks",
     ) +
-    alt("Порядок на сегодня|Order on Today", "HOME.order") +
+    alt("Порядок тренировок|Order of workouts", "HOME.order") +
     archiveToggle(open) +
     (open
       ? archived("Бег|Running", "До 9 мая|Until May 9") +

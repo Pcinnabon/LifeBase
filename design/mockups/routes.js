@@ -68,7 +68,7 @@ const graph = {
     "TRAIN.today Завершить",
   "TRAIN.result": "TRAIN.today К текущему дню",
   "PROG.list":
-    "PROG.new Добавить|PROG.card Открыть|PROG.archive Развернуть архив|HOME.order Порядок на сегодня",
+    "PROG.new Добавить|PROG.card Открыть|PROG.archive Развернуть архив|HOME.order Порядок тренировок",
   "PROG.new":
     "PROG.ai С нейросетью|PROG.practice С нуля|PROG.card Просмотр → дни",
   "PROG.ai":

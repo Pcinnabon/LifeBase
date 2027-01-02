@@ -78,6 +78,35 @@ describe('what leads the day', () => {
     )
   })
 
+  it('is the workout that is higher on the member’s list', () => {
+    const workout = (title: string, changes: Partial<PlanItemResponse> = {}) =>
+      item(title, { source_section: 'workouts', ...changes })
+    const parcel = item('Parcel')
+    const list = (...titles: string[]) => {
+      const leads = (...items: PlanItemResponse[]) =>
+        pickNow(items, minutesOf('13:10'), PLAN_TODAY, ({ title }) =>
+          titles.indexOf(title),
+        )?.item.title
+      return leads
+    }
+    const both = [parcel, workout('Strength'), workout('Routine')]
+    expect(list('Routine', 'Strength')(...both)).toBe('Routine')
+    expect(list('Strength', 'Routine')(...both)).toBe('Strength')
+    // Also of two that are important, and of two that can wait.
+    for (const importance of ['high', 'low'] as const) {
+      const alike = both.map((one) => ({ ...one, importance }))
+      expect(list('Routine', 'Strength')(...alike)).toBe('Routine')
+      expect(list('Strength', 'Routine')(...alike)).toBe('Strength')
+    }
+    // An hour of its own goes before the list.
+    expect(
+      list('Routine', 'Strength')(
+        workout('Strength', at('13:00')),
+        workout('Routine'),
+      ),
+    ).toBe('Strength')
+  })
+
   it('waits for its part of the day and for its steps', () => {
     const plants = item('Plants', { window: 'evening' })
     const dinner = item('Dinner', at('20:00'))
