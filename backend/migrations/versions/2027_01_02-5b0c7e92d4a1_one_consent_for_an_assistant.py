@@ -55,7 +55,7 @@ def _forget_movie_names() -> None:
             .where(items.c.user_id == user_id, items.c.created_by == "chain", items.c.note == title)
             .values(note="")
         )
-        # The errand of a chain has this id (services/planner/preferences.py).
+        # An errand made by a pair has this id.
         connection.execute(
             errands.update()
             .where(errands.c.id == uuid.uuid5(chain_id, str(item_id)), errands.c.notes == title)
