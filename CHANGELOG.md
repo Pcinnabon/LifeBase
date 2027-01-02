@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/Pcinnabon/LifeBase/compare/v0.21.0...v0.22.0) (2027-01-02)
+
+
+### Features
+
+* Let a member's assistant work in every section by one consent ([#426](https://github.com/Pcinnabon/LifeBase/issues/426)) ([bda8d7e](https://github.com/Pcinnabon/LifeBase/commit/bda8d7edbde4dbc07ff76c4827bc0494f2042be1))
+
 ## [0.21.0](https://github.com/Pcinnabon/LifeBase/compare/v0.20.1...v0.21.0) (2027-01-02)
 
 
