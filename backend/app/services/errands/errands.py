@@ -84,6 +84,8 @@ def create(
         status=ErrandStatus.OPEN,
         on_date=day,
         at=repeats.moment(user, day, data.time),
+        duration_min=repeats.minutes_of(data.time, data.end),
+        busy=data.busy,
         deadline=data.deadline,
         origin=origin,
     )
@@ -129,6 +131,40 @@ def _place(errand: Errand, day: date | None, at: datetime | None) -> None:
     errand.at = at
     if day is None:
         errand.deadline = False
+    if at is None:
+        # Without its hours it is an ordinary errand.
+        errand.busy = False
+
+
+def _set_hours(errand: Errand, clock: str | None, data: ErrandUpdate) -> None:
+    """Until what time it lasts, and whether it only takes up these hours."""
+    if "end" in data.model_fields_set:
+        errand.duration_min = repeats.minutes_of(clock, data.end)
+        if data.end is not None and (errand.duration_min or 0) <= 0:
+            raise ErrandError(ErrorCode.ERRAND_HOURS_INVALID)
+    if errand.deadline:
+        # "By six" is not "until six".
+        errand.duration_min = None
+    has_hours = errand.at is not None and errand.duration_min is not None
+    if data.busy and not has_hours:
+        raise ErrandError(ErrorCode.ERRAND_HOURS_INVALID)
+    errand.busy = has_hours and (errand.busy if data.busy is None else data.busy)
+
+
+def set_length(
+    session: Session, user: User, errand_id: uuid.UUID, minutes: int, *, busy: bool | None = None
+) -> None:
+    """Another length from the plan of the day, where it is a number of minutes."""
+    errand = get_errand(session, user, errand_id)
+    require_editor(user, errand)
+    _require_open(errand)
+    if errand.deadline:
+        # "By six" is not "until six": how long it takes is a matter of the plan alone.
+        return
+    errand.duration_min = minutes
+    if busy is not None:
+        errand.busy = busy and errand.at is not None
+    session.flush()
 
 
 def update(session: Session, user: User, errand_id: uuid.UUID, data: ErrandUpdate) -> Errand:
@@ -150,6 +186,7 @@ def update(session: Session, user: User, errand_id: uuid.UUID, data: ErrandUpdat
         day = data.date if "date" in sent else errand.on_date
         clock = data.time if "time" in sent else clock
         _place(errand, day, repeats.moment(user, day, clock))
+    _set_hours(errand, clock, data)
     if "person_id" in sent:
         _give(session, user, errand, data.person_id)
     session.flush()
@@ -262,7 +299,9 @@ def reopen(session: Session, user: User, errand_id: uuid.UUID) -> Errand:
     not after they parted, and not when the next errand is no longer with them."""
     errand = get_errand(session, user, errand_id)
     require_closer(user, errand)
-    if errand.status not in (ErrandStatus.DONE, ErrandStatus.SKIPPED):
+    is_over = errand.busy and errand.status is ErrandStatus.DONE and errand.closed_by is None
+    # Nobody has marked what was over by itself, so there is no mark to take back.
+    if errand.status not in (ErrandStatus.DONE, ErrandStatus.SKIPPED) or is_over:
         raise ErrandError(ErrorCode.ERRAND_NOT_REOPENABLE)
     is_owner = errand.owner_user_id == user.id
     if not is_owner and not can_be_given_to(session, errand.owner_user_id, user.id):

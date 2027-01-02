@@ -243,7 +243,7 @@ class PlanItemUpdate(BaseModel):
 class PlanDone(BaseModel):
     item: PlanItemResponse
     started: list[PlanItemResponse] = Field(
-        description="What your chains put into the plan after it."
+        default_factory=list, deprecated=True, description="Always empty: chains are gone."
     )
 
 
@@ -263,37 +263,34 @@ class PlanAnswer(BaseModel):
     note: Note = Field(default="", description="Why not, for the owner.")
 
 
+NO_WORK = "Not used any more: work is an errand that only takes up its hours (`busy`)."
+
+
 class PlanHours(BaseModel):
-    """When the member's day begins and ends, and their working hours."""
+    """When the member's day begins and ends."""
 
     model_config = ConfigDict(extra="forbid")
 
     day_start: Clock
     day_end: ClockEnd
-    work_start: Clock
-    work_end: ClockEnd
+    work_start: Clock = Field(default="10:00", deprecated=True, description=NO_WORK)
+    work_end: ClockEnd = Field(default="19:00", deprecated=True, description=NO_WORK)
     work_days: list[Annotated[int, Field(ge=1, le=7)]] = Field(
-        max_length=7, description="ISO weekdays, 1 is Monday; empty for no working days."
+        default_factory=list,
+        max_length=7,
+        deprecated=True,
+        description=f"{NO_WORK} Always empty.",
     )
 
     @model_validator(mode="after")
     def _in_order(self) -> Self:
         if minutes_of(self.day_start) >= minutes_of(self.day_end):
             raise ValueError("day_start must be before day_end")
-        if minutes_of(self.work_start) >= minutes_of(self.work_end):
-            raise ValueError("work_start must be before work_end")
-        self.work_days = sorted(set(self.work_days))
         return self
 
     @classmethod
     def of(cls, row: PlanSettings) -> Self:
-        return cls(
-            day_start=clock_text(row.day_start),
-            day_end=clock_text(row.day_end),
-            work_start=clock_text(row.work_start),
-            work_end=clock_text(row.work_end),
-            work_days=row.work_days,
-        )
+        return cls(day_start=clock_text(row.day_start), day_end=clock_text(row.day_end))
 
 
 class PlanSpan(BaseModel):
@@ -312,14 +309,23 @@ class PlanGap(PlanSpan):
     fits_start: Clock | None
 
 
+AHEAD = (
+    "The next times of errands that repeat. They take up their time and can be looked at; an item "
+    "of its own comes with the day, so no other endpoint knows their `id`. `link` is the errand."
+)
+
+
 class PlanDayResponse(BaseModel):
     day: date
     today: date
     now: Clock | None = Field(description="Only for today.")
     hours: PlanHours
-    work: PlanSpan | None = Field(description="Working time of this day.")
+    work: PlanSpan | None = Field(
+        default=None, deprecated=True, description=f"{NO_WORK} Always null."
+    )
     timed: list[PlanItemResponse] = Field(description="By the hour.")
     untimed: list[PlanItemResponse] = Field(description="Of this day, without an hour.")
+    ahead: list[PlanItemResponse] = Field(description=AHEAD)
     gaps: list[PlanGap]
     questions: list[PlanItemResponse] = Field(
         description="Today only: what should be over and is not marked, the latest first."
@@ -340,11 +346,9 @@ class PlanDayResponse(BaseModel):
             today=plan.today,
             now=None if plan.now is None else clock_text(plan.now),
             hours=PlanHours.of(plan.settings),
-            work=None
-            if plan.work is None
-            else PlanSpan(start=clock_text(plan.work.start), end=clock_text(plan.work.end)),
             timed=[PlanItemResponse.of(one, viewer) for one in plan.timed],
             untimed=[PlanItemResponse.of(one, viewer) for one in plan.untimed],
+            ahead=[PlanItemResponse.of(one, viewer) for one in plan.ahead],
             gaps=[
                 PlanGap(
                     start=clock_text(gap.start),
@@ -403,6 +407,7 @@ class PlanArrangement(BaseModel):
 class PlanCalendarDay(BaseModel):
     day: date
     items: list[PlanItemResponse]
+    ahead: list[PlanItemResponse] = Field(description=AHEAD)
 
 
 class PlanCalendar(BaseModel):
@@ -418,10 +423,12 @@ class PlanTitleAdd(BaseModel):
 
     title_id: uuid.UUID
     day: date
-    start: Clock
+    start: Clock | None = None
 
 
 class PlanChainBase(BaseModel):
+    """ "After this, do that". Nothing starts a chain any more."""
+
     after_section: PlanSource = Field(description="An item of this section starts it when done.")
     after_kind: PlanKind | None = Field(default=None, description="Only of this kind; null: any.")
     section: PlanSource = Field(description="Whose item appears.")

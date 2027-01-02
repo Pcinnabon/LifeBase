@@ -100,11 +100,13 @@ def _where(
     search: str | None = None,
 ) -> list[ColumnElement[bool]]:
     if view is ErrandView.CLOSED:
-        where = [visible(user), Errand.status != ErrandStatus.OPEN]
+        # Nobody did what only took up its hours.
+        where = [visible(user), Errand.status != ErrandStatus.OPEN, Errand.busy.is_(False)]
     elif view is ErrandView.DONE_TODAY:
         where = [
             visible(user),
             Errand.status == ErrandStatus.DONE,
+            Errand.busy.is_(False),
             Errand.closed_at >= start_of_day(user, today),
         ]
     elif whose is ErrandFilter.ASKED:
@@ -288,6 +290,8 @@ def describe(session: Session, user: User, errands: Sequence[Errand]) -> list[Er
             late=is_open and one.on_date is not None and one.on_date < today,
             date=on_date,
             time=repeats.clock_of(user, one.at),
+            end=repeats.end_of(user, one),
+            busy=one.busy,
             deadline=one.deadline,
             owner=None if one.owner_user_id == user.id else people.get(one.owner_user_id),
             person=people.get(one.assignee_user_id) if one.assignee_user_id else None,

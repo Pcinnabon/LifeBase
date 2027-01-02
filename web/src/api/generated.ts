@@ -828,6 +828,10 @@ export interface ErrandResponse {
   late: boolean
   date: string | null
   time: string | null
+  /** Until what time; 00:00 is midnight. */
+  end: string | null
+  /** It only takes up its hours: nobody marks it. */
+  busy: boolean
   deadline: boolean
   /** Null: it is the member's own. */
   owner: ErrandPerson | null
@@ -867,6 +871,10 @@ export interface ErrandCreate {
   notes?: string
   importance?: ErrandImportance
   time?: string | null
+  /** Until what time of the same day, for example 19:00; 00:00 is midnight. Needs `time`, and no `deadline`. */
+  end?: string | null
+  /** It only takes up its hours, as work does: nobody is asked to mark it, and when they are over it closes by itself. Needs `end`. */
+  busy?: boolean
   /** The day is the last one to do it. */
   deadline?: boolean
   /** @maxItems 10 */
@@ -902,6 +910,10 @@ export interface ErrandDetails {
   late: boolean
   date: string | null
   time: string | null
+  /** Until what time; 00:00 is midnight. */
+  end: string | null
+  /** It only takes up its hours: nobody marks it. */
+  busy: boolean
   deadline: boolean
   /** Null: it is the member's own. */
   owner: ErrandPerson | null
@@ -1049,6 +1061,10 @@ export interface ErrandTemplateContent {
   notes?: string
   importance?: ErrandImportance
   time?: string | null
+  /** Until what time of the same day, for example 19:00; 00:00 is midnight. Needs `time`, and no `deadline`. */
+  end?: string | null
+  /** It only takes up its hours, as work does: nobody is asked to mark it, and when they are over it closes by itself. Needs `end`. */
+  busy?: boolean
   deadline?: boolean
   /** @maxItems 10 */
   label_ids?: string[]
@@ -1097,7 +1113,12 @@ export interface ErrandUpdate {
   notes?: string | null
   importance?: ErrandImportance | null
   date?: string | null
+  /** A new one keeps the length. */
   time?: string | null
+  /** Until what time of the same day, for example 19:00; 00:00 is midnight. Needs `time`, and no `deadline`. */
+  end?: string | null
+  /** Turns off by itself when the errand loses its time or end. */
+  busy?: boolean | null
   deadline?: boolean | null
   /** A friend who does it; null takes it back. */
   person_id?: string | null
@@ -1268,6 +1289,7 @@ export const ErrorCode = {
   errand_not_allowed: 'errand_not_allowed',
   errand_person_invalid: 'errand_person_invalid',
   errand_repeat_invalid: 'errand_repeat_invalid',
+  errand_hours_invalid: 'errand_hours_invalid',
   errand_limit_reached: 'errand_limit_reached',
   errand_label_not_found: 'errand_label_not_found',
   errand_label_exists: 'errand_label_exists',
@@ -2926,24 +2948,33 @@ export const PlanAuthor = {
 } as const
 
 /**
- * When the member's day begins and ends, and their working hours.
+ * When the member's day begins and ends.
  */
 export interface PlanHours {
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   day_start: string
   /** @pattern ^(([01]\d|2[0-3]):[0-5]\d|24:00)$ */
   day_end: string
-  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
-  work_start: string
-  /** @pattern ^(([01]\d|2[0-3]):[0-5]\d|24:00)$ */
-  work_end: string
   /**
-   * ISO weekdays, 1 is Monday; empty for no working days.
+   * Not used any more: work is an errand that only takes up its hours (`busy`).
+   * @deprecated
+   * @pattern ^([01]\d|2[0-3]):[0-5]\d$
+   */
+  work_start?: string
+  /**
+   * Not used any more: work is an errand that only takes up its hours (`busy`).
+   * @deprecated
+   * @pattern ^(([01]\d|2[0-3]):[0-5]\d|24:00)$
+   */
+  work_end?: string
+  /**
+   * Not used any more: work is an errand that only takes up its hours (`busy`). Always empty.
+   * @deprecated
    * @maxItems 7
    * @items.minimum 1
    * @items.maximum 7
    */
-  work_days: number[]
+  work_days?: number[]
 }
 
 /**
@@ -3106,6 +3137,8 @@ export interface PlanItemResponse {
 export interface PlanCalendarDay {
   day: string
   items: PlanItemResponse[]
+  /** The next times of errands that repeat. They take up their time and can be looked at; an item of its own comes with the day, so no other endpoint knows their `id`. `link` is the errand. */
+  ahead: PlanItemResponse[]
 }
 
 export interface PlanCalendar {
@@ -3193,12 +3226,17 @@ export interface PlanDayResponse {
   /** Only for today. */
   now: string | null
   hours: PlanHours
-  /** Working time of this day. */
-  work: PlanSpan | null
+  /**
+   * Not used any more: work is an errand that only takes up its hours (`busy`). Always null.
+   * @deprecated
+   */
+  work?: PlanSpan | null
   /** By the hour. */
   timed: PlanItemResponse[]
   /** Of this day, without an hour. */
   untimed: PlanItemResponse[]
+  /** The next times of errands that repeat. They take up their time and can be looked at; an item of its own comes with the day, so no other endpoint knows their `id`. `link` is the errand. */
+  ahead: PlanItemResponse[]
   gaps: PlanGap[]
   /** Today only: what should be over and is not marked, the latest first. */
   questions: PlanItemResponse[]
@@ -3211,8 +3249,11 @@ export interface PlanDayResponse {
 
 export interface PlanDone {
   item: PlanItemResponse
-  /** What your chains put into the plan after it. */
-  started: PlanItemResponse[]
+  /**
+   * Always empty: chains are gone.
+   * @deprecated
+   */
+  started?: PlanItemResponse[]
 }
 
 export interface PlanDraftEntry {
@@ -3360,8 +3401,7 @@ export interface PlanStage {
 export interface PlanTitleAdd {
   title_id: string
   day: string
-  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
-  start: string
+  start?: string | null
 }
 
 /**
@@ -38065,7 +38105,7 @@ export const getFinishPlanItemUrl = (itemId: string) => {
 }
 
 /**
- * Mark it done. The section hears about it, and the member's chains go on.
+ * Mark it done. The section hears about it.
  * @summary Finish Item
  */
 export const finishPlanItem = async (
@@ -38126,7 +38166,7 @@ export type FinishPlanItemMutationError = ErrorType<ErrorResponse>
 export type FinishPlanItemMutationVariables = { itemId: string }
 
 /**
- * Mark it done. The section hears about it, and the member's chains go on.
+ * Mark it done. The section hears about it.
  * @summary Finish Item
  */
 export const useFinishPlanItem = <
@@ -38797,6 +38837,7 @@ export const getListPlanChainsUrl = (params?: ListPlanChainsParams) => {
 }
 
 /**
+ * @deprecated
  * @summary List Chains
  */
 export const listPlanChains = async (
@@ -38856,7 +38897,10 @@ export type ListPlanChainsQueryResult = NonNullable<
 >
 export type ListPlanChainsQueryError = ErrorType<ErrorResponse>
 
-/** @summary List Chains */
+/**
+ * @deprecated
+ * @summary List Chains
+ */
 export function useListPlanChains<
   TData = Awaited<ReturnType<typeof listPlanChains>>,
   TError = ErrorType<ErrorResponse>,
@@ -38884,7 +38928,10 @@ export function useListPlanChains<
     TError
   >
 }
-/** @summary List Chains */
+/**
+ * @deprecated
+ * @summary List Chains
+ */
 export function useListPlanChains<
   TData = Awaited<ReturnType<typeof listPlanChains>>,
   TError = ErrorType<ErrorResponse>,
@@ -38912,7 +38959,10 @@ export function useListPlanChains<
     TError
   >
 }
-/** @summary List Chains */
+/**
+ * @deprecated
+ * @summary List Chains
+ */
 export function useListPlanChains<
   TData = Awaited<ReturnType<typeof listPlanChains>>,
   TError = ErrorType<ErrorResponse>,
@@ -38932,7 +38982,10 @@ export function useListPlanChains<
     TError
   >
 }
-/** @summary List Chains */
+/**
+ * @deprecated
+ * @summary List Chains
+ */
 export function useListPlanChains<
   TData = Awaited<ReturnType<typeof listPlanChains>>,
   TError = ErrorType<ErrorResponse>,
@@ -38973,6 +39026,7 @@ export const getCreatePlanChainUrl = () => {
 }
 
 /**
+ * @deprecated
  * @summary Create Chain
  */
 export const createPlanChain = async (
@@ -39037,7 +39091,10 @@ export type CreatePlanChainMutationBody = PlanChainPut
 export type CreatePlanChainMutationError = ErrorType<ErrorResponse>
 export type CreatePlanChainMutationVariables = { data: PlanChainPut }
 
-/** @summary Create Chain */
+/**
+ * @deprecated
+ * @summary Create Chain
+ */
 export const useCreatePlanChain = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
@@ -39066,6 +39123,7 @@ export const getPutPlanChainUrl = (chainId: string) => {
 }
 
 /**
+ * @deprecated
  * @summary Put Chain
  */
 export const putPlanChain = async (
@@ -39134,7 +39192,10 @@ export type PutPlanChainMutationVariables = {
   data: PlanChainPut
 }
 
-/** @summary Put Chain */
+/**
+ * @deprecated
+ * @summary Put Chain
+ */
 export const usePutPlanChain = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,
@@ -39163,6 +39224,7 @@ export const getDeletePlanChainUrl = (chainId: string) => {
 }
 
 /**
+ * @deprecated
  * @summary Delete Chain
  */
 export const deletePlanChain = async (
@@ -39222,7 +39284,10 @@ export type DeletePlanChainMutationResult = NonNullable<
 export type DeletePlanChainMutationError = ErrorType<ErrorResponse>
 export type DeletePlanChainMutationVariables = { chainId: string }
 
-/** @summary Delete Chain */
+/**
+ * @deprecated
+ * @summary Delete Chain
+ */
 export const useDeletePlanChain = <
   TError = ErrorType<ErrorResponse>,
   TContext = unknown,

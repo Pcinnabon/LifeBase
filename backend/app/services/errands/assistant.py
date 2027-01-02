@@ -32,6 +32,7 @@ from app.schemas.errands import (
     ErrandRepeat,
     ErrandsCheck,
     ErrandsProblem,
+    length_of,
 )
 from app.services.assistant_requests import filled_text
 from app.services.errands.labels import all_labels
@@ -131,6 +132,10 @@ def _draft(
         # "At ten", but which day?
         clock = None
         problems.append(ErrandProblem.DATE)
+    deadline = raw.get("deadline") is True and has_day
+    end = noted(_clock(raw.get("end")), "end", ErrandProblem.TIME)
+    if clock is None or deadline or (end is not None and length_of(clock, end) <= 0):
+        end = None
     person_id = _person(raw.get("person"), people, problems)
     names = [_text(one, 100) for one in _list(raw.get("labels"))]
     known = [labels[name.casefold()] for name in names if name and name.casefold() in labels]
@@ -146,7 +151,9 @@ def _draft(
             else ErrandImportance.NORMAL,
             date=day,
             time=clock,
-            deadline=raw.get("deadline") is True and has_day,
+            end=end,
+            busy=raw.get("busy") is True and end is not None,
+            deadline=deadline,
             person_id=person_id,
             label_ids=list(dict.fromkeys(known))[:MAX_LABELS_ON_ERRAND],
             steps=[step for step in steps if step][:MAX_STEPS],

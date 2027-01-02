@@ -399,6 +399,7 @@
     "errand_not_reopenable": "This errand cannot be returned: the next one has come.",
     "errand_not_allowed": "Only the owner of the errand can do this.",
     "errand_person_invalid": "An errand can only be given to a friend.",
+    "errand_hours_invalid": "The end has to be later than the start.",
     "errand_repeat_invalid": "This repeat does not work. Check the days and the last date.",
     "errand_limit_reached": "There are too many open errands. Close or delete some.",
     "errand_label_not_found": "There is no such label. Refresh the page.",

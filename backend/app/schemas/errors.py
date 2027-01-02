@@ -237,6 +237,8 @@ class ErrorCode(StrEnum):
     ERRAND_PERSON_INVALID = "errand_person_invalid"
     # The rule never comes, for example after the last day.
     ERRAND_REPEAT_INVALID = "errand_repeat_invalid"
+    # It ends before it starts, or only takes up hours it does not have.
+    ERRAND_HOURS_INVALID = "errand_hours_invalid"
     ERRAND_LIMIT_REACHED = "errand_limit_reached"
     ERRAND_LABEL_NOT_FOUND = "errand_label_not_found"
     # There is a label with this name already (letter case ignored).

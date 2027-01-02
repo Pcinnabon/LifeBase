@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { UserAvatar } from '@/profile/UserAvatar'
 import { useOnline } from '@/pwa/online'
 import { errandAddress } from './addresses'
-import { repeatShortText, shortDayText, whoText } from './words'
+import { hoursText, repeatShortText, shortDayText, whoText } from './words'
 
 /** What the list says already, so its rows do not. */
 export interface RowContext {
@@ -94,7 +94,7 @@ export function ErrandTitle({
 }
 
 /** An errand in a list: a tick, what it is, and when. One that is done can stay in its
- * list, struck through; its tick can be taken off. */
+ * list, struck through; its tick can be taken off. What only takes up its hours has none. */
 export function ErrandRow({
   errand,
   pending,
@@ -111,7 +111,7 @@ export function ErrandRow({
   const online = useOnline()
   const location = useLocation()
   const details = useDetails(errand, context)
-  const { date, time, person } = errand
+  const { date, person } = errand
   const done = errand.status === 'done'
   const when = isMissed(errand, context)
     ? ''
@@ -119,13 +119,16 @@ export function ErrandRow({
         date && !context.day
           ? shortDayText(date, context.today, i18n.language, t)
           : null,
-        time,
+        hoursText(errand),
       ]
         .filter(Boolean)
         .join(', ')
   return (
     <div className="flex items-center gap-4">
-      {errand.can_close || done ? (
+      {errand.busy ? (
+        // Its name stands under those with a tick.
+        <span aria-hidden="true" className="size-6 shrink-0" />
+      ) : errand.can_close || done ? (
         <Checkbox
           aria-label={t(done ? 'row.reopen' : 'row.finish', {
             title: errand.title,

@@ -2,18 +2,15 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
-import {
-  useGetPlanCalendar,
-  type PlanCalendar,
-  type PlanItemResponse,
-} from '@/api/generated'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import { useGetPlanCalendar, type PlanCalendar } from '@/api/generated'
 import { useCurrentUser } from '@/auth/session'
 import { Block } from '@/components/Block'
 import { Choices } from '@/components/Choices'
 import { LoadFailed } from '@/components/LoadFailed'
 import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
+import { openedFrom } from '@/layout/goBack'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useOnline } from '@/pwa/online'
 import {
@@ -35,6 +32,7 @@ import {
 } from '@/workouts/format'
 import { CALENDAR, dayAddress } from './addresses'
 import { minutesOf } from './clock'
+import { calendarOf, type Shown } from './entries'
 import { ItemCard } from './ItemCard'
 import { ItemSheet } from './ItemSheet'
 import { lanesOf } from './lanes'
@@ -144,10 +142,7 @@ export function CalendarPage() {
               key={one}
               day={one}
               today={calendar.data.today}
-              items={
-                calendar.data.days.find((entry) => entry.day === one)?.items ??
-                []
-              }
+              items={itemsOf(calendar.data, one)}
               onOpen={setOpen}
             />
           ))
@@ -155,6 +150,11 @@ export function CalendarPage() {
       {item ? <ItemSheet item={item} onClose={() => setOpen(null)} /> : null}
     </PlanPage>
   )
+}
+
+const itemsOf = ({ days }: PlanCalendar, day: string): Shown[] => {
+  const found = days.find((entry) => entry.day === day)
+  return found ? calendarOf(found) : []
 }
 
 const DOTS = 4
@@ -172,7 +172,6 @@ function Month({
 }) {
   const { t, i18n } = useTranslation('planner')
   const { language } = i18n
-  const byDay = new Map(data.days.map(({ day, items }) => [day, items]))
   return (
     <div className="plan-month">
       {WEEKDAYS.map((weekday) => (
@@ -181,7 +180,7 @@ function Month({
         </small>
       ))}
       {days.map((day) => {
-        const items = byDay.get(day) ?? []
+        const items = itemsOf(data, day)
         return (
           <Link
             key={day}
@@ -194,7 +193,7 @@ function Month({
           >
             {dayNumber(day)}
             <span className="plan-dots" aria-hidden="true">
-              {items.slice(0, DOTS).map((item) => (
+              {items.slice(0, DOTS).map(({ item }) => (
                 <i key={item.id} data-source={item.source_section} />
               ))}
             </span>
@@ -223,9 +222,10 @@ function Week({
 }) {
   const { t, i18n } = useTranslation('planner')
   const { language } = i18n
+  const location = useLocation()
   const { hours, today } = data
-  const timed = data.days.flatMap(({ items }) =>
-    items.flatMap(({ start, duration_min }) =>
+  const timed = data.days.flatMap(({ items, ahead }) =>
+    [...items, ...ahead].flatMap(({ start, duration_min }) =>
       start ? [[minutesOf(start), minutesOf(start) + duration_min]] : [],
     ),
   )
@@ -245,11 +245,12 @@ function Week({
     return { top, height: Math.max(LINE, bottom - top - AIR) }
   }
   /** What has an hour on a day, each in its column when several stand at one time. */
-  const placed = (items: PlanItemResponse[]) => {
-    const spans = items.flatMap((item) => {
-      if (!item.start) return []
-      const from = minutesOf(item.start)
-      return [{ item, from, style: place(from, from + item.duration_min) }]
+  const placed = (items: Shown[]) => {
+    const spans = items.flatMap((shown) => {
+      const { start, duration_min } = shown.item
+      if (!start) return []
+      const from = minutesOf(start)
+      return [{ shown, from, style: place(from, from + duration_min) }]
     })
     const lanes = lanesOf(
       spans.map(({ from, style }) => [
@@ -257,10 +258,10 @@ function Week({
         from + ((style.height + AIR) / HOUR) * 60,
       ]),
     )
-    return spans.map(({ item, style }, index) => {
+    return spans.map(({ shown, style }, index) => {
       const { lane, of } = lanes[index]
       return {
-        item,
+        shown,
         style: {
           ...style,
           left: `${(lane / of) * 100}%`,
@@ -269,38 +270,57 @@ function Week({
       }
     })
   }
-  const byDay = new Map(data.days.map(({ day, items }) => [day, items]))
   const chip = (
-    item: PlanItemResponse,
+    { item, ahead }: Shown,
     style?: { top: number; height: number },
-  ) => (
-    <button
-      key={item.id}
-      type="button"
-      aria-haspopup="dialog"
-      className="plan-chip"
-      data-source={item.source_section}
-      data-over={item.status === 'planned' ? undefined : ''}
-      style={style}
-      title={item.title}
-      onClick={() => onOpen(item.id)}
-    >
-      {item.start ? <span className="sr-only">{item.start} </span> : null}
-      {style ? (
-        // Whole lines only: as many as the height holds.
-        <span
-          className="line-clamp-(--lines)"
-          style={{
-            '--lines': Math.max(1, Math.floor((style.height - 6) / 16)),
-          }}
-        >
-          {item.title}
-        </span>
-      ) : (
-        item.title
-      )}
-    </button>
-  )
+  ) => {
+    const look = {
+      className: 'plan-chip',
+      'data-source': item.source_section,
+      'data-kind': item.kind,
+      'data-over': item.status === 'planned' ? undefined : '',
+      style,
+      title: item.title,
+    }
+    const words = (
+      <>
+        {item.start ? <span className="sr-only">{item.start} </span> : null}
+        {style ? (
+          // Whole lines only: as many as the height holds.
+          <span
+            className="line-clamp-(--lines)"
+            style={{
+              '--lines': Math.max(1, Math.floor((style.height - 6) / 16)),
+            }}
+          >
+            {item.title}
+          </span>
+        ) : (
+          item.title
+        )}
+      </>
+    )
+    return ahead ? (
+      <Link
+        key={item.id}
+        to={item.link ?? ''}
+        state={openedFrom(location)}
+        {...look}
+      >
+        {words}
+      </Link>
+    ) : (
+      <button
+        key={item.id}
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => onOpen(item.id)}
+        {...look}
+      >
+        {words}
+      </button>
+    )
+  }
   return (
     <div className="plan-grid" style={{ '--hour': `${HOUR}px` }}>
       <span />
@@ -313,9 +333,9 @@ function Week({
           >
             {weekdayName(isoWeekday(day), language)} {dayNumber(day)}
           </Link>
-          {(byDay.get(day) ?? [])
-            .filter(({ start }) => start === null)
-            .map((item) => chip(item))}
+          {itemsOf(data, day)
+            .filter(({ item }) => item.start === null)
+            .map((shown) => chip(shown))}
         </header>
       ))}
       <div className="plan-hours" aria-hidden="true">
@@ -333,17 +353,8 @@ function Week({
           className="plan-lane"
           style={{ height }}
         >
-          {hours.work_days.includes(isoWeekday(day)) ? (
-            <span
-              aria-hidden="true"
-              style={place(
-                minutesOf(hours.work_start),
-                minutesOf(hours.work_end),
-              )}
-            />
-          ) : null}
-          {placed(byDay.get(day) ?? []).map(({ item, style }) =>
-            chip(item, style),
+          {placed(itemsOf(data, day)).map(({ shown, style }) =>
+            chip(shown, style),
           )}
         </div>
       ))}
@@ -359,7 +370,7 @@ function DayList({
 }: {
   day: string
   today: string
-  items: PlanItemResponse[]
+  items: Shown[]
   onOpen: (id: string) => void
 }) {
   const { t, i18n } = useTranslation('planner')
@@ -381,15 +392,15 @@ function DayList({
         <p className="text-sm text-muted-foreground">{t('timeline.empty')}</p>
       ) : (
         <ol className="plan-line">
-          {items.map((item) => (
+          {items.map(({ item, ahead }) => (
             <li key={item.id}>
               <time>{item.start ?? ''}</time>
               <ItemCard
                 item={item}
                 busy={actions.pending}
-                onOpen={() => onOpen(item.id)}
+                onOpen={ahead ? undefined : () => onOpen(item.id)}
                 onToggle={
-                  online
+                  online && !ahead
                     ? () =>
                         item.status === 'planned'
                           ? actions.finish(item)

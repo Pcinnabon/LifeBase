@@ -99,6 +99,21 @@
     "pickTitle": "Choose a title",
     "pickText": "Its status, ratings and note open here. Or add something new to the list."
   },
+  "plan": {
+    "button": "Put it into the plan",
+    "title_solo": "When will you watch it?",
+    "title_shared": "When will we watch it?",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "saturday": "On Saturday",
+    "other": "Another day",
+    "day": "Day",
+    "start": "Start (optional)",
+    "startTitle": "Start",
+    "submit": "Put it into the plan",
+    "saidDay": "In the plan: {{day}}",
+    "said": "In the plan: {{day}}, {{time}}"
+  },
   "edit": {
     "title": "Edit",
     "name": "Title",

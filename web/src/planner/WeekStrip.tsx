@@ -22,7 +22,9 @@ export function WeekStrip({ plan }: { plan: PlanDayResponse }) {
   const week = Array.from({ length: 7 }, (_, index) => addDays(first, index))
   const { data } = useGetPlanCalendar({ from: first, to: week[6] })
   const busy = new Set(
-    data?.days.filter(({ items }) => items.length > 0).map((one) => one.day),
+    data?.days
+      .filter(({ items, ahead }) => items.length + ahead.length > 0)
+      .map(({ day: one }) => one),
   )
   const to = (target: string) =>
     dayAddress(target === today ? undefined : target)

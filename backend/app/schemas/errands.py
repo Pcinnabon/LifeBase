@@ -112,6 +112,28 @@ class ErrandRepeat(BaseModel):
         return self
 
 
+def length_of(time: str, end: str) -> int:
+    """Minutes from one clock to the other on the same day; an end at 00:00 is midnight."""
+    first, last = (int(text[:2]) * 60 + int(text[3:]) for text in (time, end))
+    return (last or 24 * 60) - first
+
+
+End = Annotated[
+    ClockTime | None,
+    Field(
+        description="Until what time of the same day, for example 19:00; 00:00 is midnight. "
+        "Needs `time`, and no `deadline`."
+    ),
+]
+Busy = Annotated[
+    bool,
+    Field(
+        description="It only takes up its hours, as work does: nobody is asked to mark it, and "
+        "when they are over it closes by itself. Needs `end`."
+    ),
+]
+
+
 class ErrandContent(BaseModel):
     """What a template and a series keep of an errand: everything but its day."""
 
@@ -121,9 +143,22 @@ class ErrandContent(BaseModel):
     notes: Notes = ""
     importance: ErrandImportance = ErrandImportance.NORMAL
     time: ClockTime | None = None
+    end: End = None
+    busy: Busy = False
     deadline: bool = False
     label_ids: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_LABELS_ON_ERRAND)
     steps: list[StepText] = Field(default_factory=list, max_length=MAX_STEPS)
+
+    @model_validator(mode="after")
+    def _hours(self) -> Self:
+        if self.end is not None:
+            if self.time is None or self.deadline:
+                raise ValueError("an end needs a time and no deadline")
+            if length_of(self.time, self.end) <= 0:
+                raise ValueError("end must be after time")
+        elif self.busy:
+            raise ValueError("busy needs an end")
+        return self
 
 
 class SeriesContent(ErrandContent):
@@ -165,7 +200,11 @@ class ErrandUpdate(BaseModel):
     notes: Notes | None = None
     importance: ErrandImportance | None = None
     date: Date | None = None
-    time: ClockTime | None = None
+    time: ClockTime | None = Field(default=None, description="A new one keeps the length.")
+    end: End = None
+    busy: bool | None = Field(
+        default=None, description="Turns off by itself when the errand loses its time or end."
+    )
     deadline: bool | None = None
     person_id: uuid.UUID | None = Field(
         default=None, description="A friend who does it; null takes it back."
@@ -177,7 +216,7 @@ class ErrandUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _not_cleared(self) -> Self:
-        for name in ("title", "notes", "importance", "deadline", "label_ids", "steps"):
+        for name in ("title", "notes", "importance", "deadline", "busy", "label_ids", "steps"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
         return self
@@ -218,6 +257,8 @@ class ErrandResponse(BaseModel):
     late: bool = Field(description="It is open and its day has passed.")
     date: Date | None
     time: ClockTime | None
+    end: ClockTime | None = Field(description="Until what time; 00:00 is midnight.")
+    busy: bool = Field(description="It only takes up its hours: nobody marks it.")
     deadline: bool
     owner: ErrandPerson | None = Field(description="Null: it is the member's own.")
     person: ErrandPerson | None = Field(description="The friend it was given to.")

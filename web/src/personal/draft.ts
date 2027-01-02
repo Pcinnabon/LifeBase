@@ -22,12 +22,22 @@ export interface Draft {
   importance: ErrandImportance
   date: string
   time: string
+  /** Until what time it lasts; midnight is "00:00". */
+  end: string
+  /** Only takes up these hours: nothing to mark. */
+  busy: boolean
   deadline: boolean
   /** A friend who does it; null: the member. */
   personId: string | null
   labelIds: string[]
   steps: DraftStep[]
   repeat: ErrandRepeat | null
+}
+
+/** What a window over the errand changes. */
+export type DraftChange = Partial<Draft> & {
+  /** In a series: for the next ones too. */
+  forSeries?: boolean
 }
 
 export const MAX_STEPS = 50
@@ -45,6 +55,8 @@ export const EMPTY: Draft = {
   importance: 'normal',
   date: '',
   time: '',
+  end: '',
+  busy: false,
   deadline: false,
   personId: null,
   labelIds: [],
@@ -59,6 +71,8 @@ export function draftOf(errand: ErrandDetails): Draft {
     importance: errand.importance,
     date: errand.date ?? '',
     time: errand.time ?? '',
+    end: errand.end ?? '',
+    busy: errand.busy,
     deadline: errand.deadline,
     personId: errand.person?.id ?? null,
     labelIds: errand.labels.map(({ id }) => id),
@@ -78,6 +92,8 @@ export function draftFrom(
     importance: content.importance ?? 'normal',
     date: content.date ?? '',
     time: content.time ?? '',
+    end: content.end ?? '',
+    busy: content.busy ?? false,
     deadline: content.deadline ?? false,
     personId: content.person_id ?? null,
     labelIds: content.label_ids ?? [],
@@ -92,12 +108,18 @@ const texts = (draft: Draft) =>
 /** The only thing an errand cannot be saved without. */
 export const isReady = (draft: Draft) => draft.title.trim() !== ''
 
+/** It lasts from one time until another. "By six" has no end of its own. */
+export const lasts = ({ time, end, deadline }: Draft) =>
+  time !== '' && end !== '' && !deadline
+
 export function contentOf(draft: Draft): ErrandTemplateContent {
   return {
     title: draft.title.trim(),
     notes: draft.notes.trim(),
     importance: draft.importance,
     time: draft.time || null,
+    end: lasts(draft) ? draft.end : null,
+    busy: lasts(draft) && draft.busy,
     deadline: draft.deadline,
     label_ids: draft.labelIds,
     steps: texts(draft),
@@ -108,10 +130,10 @@ export function contentOf(draft: Draft): ErrandTemplateContent {
 export function createOf(draft: Draft): ErrandCreate {
   const dated = !!draft.date || !!draft.repeat
   return {
-    ...contentOf(draft),
+    ...contentOf(
+      dated ? draft : { ...draft, time: '', end: '', deadline: false },
+    ),
     date: draft.date || null,
-    time: dated ? draft.time || null : null,
-    deadline: dated && draft.deadline,
     person_id: draft.personId,
   }
 }
@@ -127,7 +149,12 @@ export function updateOf(before: Draft, after: Draft): ErrandUpdate {
   if (old.notes !== next.notes) update.notes = next.notes
   if (old.importance !== next.importance) update.importance = next.importance
   if (old.date !== next.date) update.date = next.date
-  if (old.time !== next.time) update.time = next.time
+  if (old.time !== next.time || old.end !== next.end) {
+    // Both: a new time alone keeps the length.
+    update.time = next.time
+    update.end = next.end
+  }
+  if (old.busy !== next.busy) update.busy = next.busy
   if (old.deadline !== next.deadline) update.deadline = next.deadline
   if (old.person_id !== next.person_id) update.person_id = next.person_id
   if (!same(old.label_ids, next.label_ids)) update.label_ids = next.label_ids

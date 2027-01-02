@@ -18,15 +18,17 @@ import {
 } from '@/components/ui/dialog'
 import { Switch } from '@/components/ui/switch'
 import { openedFrom } from '@/layout/goBack'
+import { cn } from '@/lib/utils'
 import { FRIENDS, useFriends } from '@/profile/useFriends'
 import { useOnline } from '@/pwa/online'
 import { nextDay } from '@/workouts/format'
-import { MAX_LABELS, type Draft } from './draft'
+import { clockText, minutesOf } from '@/planner/clock'
+import { MAX_LABELS, type Draft, type DraftChange } from './draft'
 import { LABEL_ICONS } from './icons'
 import { useLabels } from './useErrandData'
 import { weekdayOf } from './words'
 
-type Change = (change: Partial<Draft>) => void
+type Change = (change: DraftChange) => void
 
 function Sheet({
   title,
@@ -135,7 +137,18 @@ function nextMonday(today: string): string {
   return day
 }
 
-/** The day, the time and whether that is the last day. */
+const DAY = 24 * 60
+/** Midnight ends the day, it does not begin it. */
+const endOf = (end: string) => minutesOf(end) || DAY
+
+/** The same length from another time; none when it does not fit into the day. */
+function movedEnd(end: string, from: string, to: string): string {
+  if (!end || !from || !to) return ''
+  const moved = endOf(end) + minutesOf(to) - minutesOf(from)
+  return moved > DAY ? '' : clockText(moved % DAY)
+}
+
+/** The day, from what time until what time, and whether that is the last day. */
 export function WhenSheet({
   draft,
   today,
@@ -153,7 +166,14 @@ export function WhenSheet({
   const { t } = useTranslation('personal')
   const [date, setDate] = useState(draft.date)
   const [time, setTime] = useState(draft.time)
+  const [end, setEnd] = useState(draft.end)
   const [deadline, setDeadline] = useState(draft.deadline)
+  const [forSeries, setForSeries] = useState(false)
+  const until = time && !deadline ? end : ''
+  const wrong = until !== '' && endOf(until) <= minutesOf(time)
+  // Another day is always only for this one; other hours may be for the next ones too.
+  const asksSeries =
+    once && date !== '' && (time !== draft.time || until !== draft.end)
   const days = [
     ['today', today],
     ['tomorrow', nextDay(today)],
@@ -164,7 +184,7 @@ export function WhenSheet({
   return (
     <Sheet
       title={t('fields.when')}
-      text={once ? t('when.once') : undefined}
+      text={once && !(asksSeries && forSeries) ? t('when.once') : undefined}
       onClose={onClose}
     >
       <form
@@ -172,10 +192,13 @@ export function WhenSheet({
         className="grid grid-cols-[minmax(0,1fr)] gap-4"
         onSubmit={(event) => {
           event.preventDefault()
+          if (wrong) return
           onChange({
             date,
             time: date && time,
+            end: date && until,
             deadline: date !== '' && deadline,
+            forSeries: asksSeries && forSeries,
           })
           onClose()
         }}
@@ -203,21 +226,47 @@ export function WhenSheet({
         />
         {date ? (
           <>
-            <TimeField
-              label={t('fields.time')}
-              value={time}
-              onChange={setTime}
-            />
+            <div className="grid grid-cols-2 gap-4">
+              <TimeField
+                label={t('fields.time')}
+                value={time}
+                onChange={(next) => {
+                  setEnd(movedEnd(end, time, next))
+                  setTime(next)
+                }}
+              />
+              {time && !deadline ? (
+                <TimeField
+                  label={t('fields.end')}
+                  title={t('fields.endTitle')}
+                  value={end}
+                  onChange={setEnd}
+                />
+              ) : null}
+            </div>
+            {wrong ? (
+              <p role="alert" className="text-sm text-destructive">
+                {t('fields.endWrong')}
+              </p>
+            ) : null}
             <SwitchRow
               title={t('fields.deadline')}
               text={t('fields.deadlineHint')}
               checked={deadline}
               onChange={setDeadline}
             />
+            {asksSeries ? (
+              <SwitchRow
+                title={t('fields.forSeries')}
+                text={t('fields.forSeriesHint')}
+                checked={forSeries}
+                onChange={setForSeries}
+              />
+            ) : null}
           </>
         ) : null}
         <DialogFooter>
-          <Button type="submit" disabled={!!draft.repeat && !date}>
+          <Button type="submit" disabled={wrong || (!!draft.repeat && !date)}>
             {t('fields.ready')}
           </Button>
         </DialogFooter>
@@ -277,23 +326,33 @@ export function EndSheet({
   )
 }
 
-/** Something that is or is not so, with a word about what that means. */
+/** Something that is or is not so, with a word about what that means. `row`: among the rows
+ * of a block. */
 export function SwitchRow({
+  row = false,
   title,
   text,
   checked,
   onChange,
 }: {
+  row?: boolean
   title: string
   text: string
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
   return (
-    <label className="flex min-h-13 cursor-pointer items-center gap-4">
+    <label
+      className={cn(
+        'flex min-h-13 cursor-pointer items-center gap-4',
+        row && 'py-3 font-medium',
+      )}
+    >
       <span className="min-w-0 flex-1">
         {title}
-        <small className="block text-sm/5 text-muted-foreground">{text}</small>
+        <small className="block text-sm/5 font-normal text-muted-foreground">
+          {text}
+        </small>
       </span>
       <Switch size="lg" checked={checked} onCheckedChange={onChange} />
     </label>

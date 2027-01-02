@@ -18,9 +18,11 @@ import { useLeaveSaved } from './useLeaveSaved'
 import { useRefreshErrands } from './useRefreshErrands'
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 const FORM = 'errand'
 
-/** A new errand. The list it was opened from gives its day or its label. */
+/** A new errand. The list it was opened from gives its day or its label, and the plan its
+ * day and time. */
 export function NewPage() {
   const { t, i18n } = useTranslation()
   const { t: s } = useTranslation('personal')
@@ -33,12 +35,15 @@ export function NewPage() {
   const refresh = useRefreshErrands()
   const { saved, onSaved } = useLeaveSaved(back)
   const [initial] = useState<Draft>(() => {
-    const date = params.get('date') ?? ''
+    const asked = params.get('date') ?? ''
+    const date = ISO_DAY.test(asked) ? asked : ''
+    const time = params.get('time') ?? ''
     const label = params.get('label')
     return {
       ...EMPTY,
       title: params.get('title') ?? '',
-      date: ISO_DAY.test(date) ? date : '',
+      date,
+      time: date && CLOCK.test(time) ? time : '',
       labelIds: label ? [label] : [],
     }
   })

@@ -33,6 +33,7 @@ describe('how often an errand repeats', () => {
       'every day',
       'every day',
     ],
+    [{ unit: 'week', weekdays: [1, 2, 3, 4, 5] }, 'on weekdays', 'on weekdays'],
     [{ unit: 'month', month_day: 24 }, 'every month', 'every month, on day 24'],
     [
       { unit: 'after_done', every: 5 },
@@ -91,10 +92,15 @@ describe('the day of an errand', () => {
   })
 
   it('has its day of the week written out on the page of the errand', () => {
-    const last = { date: '2027-01-03', time: null, deadline: true }
+    const last = { date: '2027-01-03', time: null, end: null, deadline: true }
     expect(whenText(last, TODAY, 'en', english)).toBe('by Sun, January 3')
     expect(whenText(last, TODAY, 'en', english, true)).toBe(
       'by Sunday, January 3',
     )
+  })
+
+  it('has its end when it lasts', () => {
+    const work = { date: TODAY, time: '10:00', end: '19:00', deadline: false }
+    expect(whenText(work, TODAY, 'en', english)).toBe('today, 10:00–19:00')
   })
 })

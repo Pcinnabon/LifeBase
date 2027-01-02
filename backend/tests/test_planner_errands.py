@@ -382,14 +382,3 @@ def test_two_pages_that_ask_at_once(me: Person, monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(ERRANDS, "_bring", first_here)
     assert me.plan("Call")["source_ref"] == f"errand:{made['id']}"
     assert (calls[0] is None, len(calls)) == (True, 2)
-
-
-def test_a_chain_brings_an_errand(me: Person, db_session: Session) -> None:
-    body = {"after_section": "personal", "section": "personal", "title": "Rest"}
-    me.call("POST", "plan/chains", body)
-    item = me.write("Cleaning", day=str(TODAY))
-    for _ in range(2):
-        [rest] = me.item(item, "POST", "/done")["started"]
-        assert me.shown(errand_of(rest))["title"] == "Rest"
-        me.item(item, "POST", "/reopen")
-        assert db_session.query(Errand).count() == 1

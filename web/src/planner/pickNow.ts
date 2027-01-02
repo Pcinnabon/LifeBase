@@ -54,7 +54,8 @@ function first(
  * 5. what comes next by the clock;
  * 6. what can wait.
  *
- * What waits for its steps gives way to them. `now` is minutes from the local midnight,
+ * What only takes up its hours leads nothing: there is nothing to do about it. What waits
+ * for its steps gives way to them. `now` is minutes from the local midnight,
  * `place` is where a workout stands on the member's list: it decides between workouts
  * without an hour.
  */
@@ -64,7 +65,9 @@ export function pickNow(
   today: string,
   place: (item: PlanItemResponse) => number = () => 0,
 ): Pick | undefined {
-  const open = items.filter(({ status }) => status === 'planned')
+  const open = items.filter(
+    ({ status, kind }) => status === 'planned' && kind !== 'work',
+  )
   const timed = open.filter(({ start }) => start !== null)
   const weight = ({ importance }: PlanItemResponse) => WEIGHT[importance]
   /** Workouts go before the rest, in the member's order. */

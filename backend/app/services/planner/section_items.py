@@ -27,7 +27,7 @@ from app.services.household import household_of
 from app.services.local_dates import user_today
 from app.services.planner.clock import day_bounds
 from app.services.planner.contract import Entry, SectionLink, finish, publish
-from app.services.planner.preferences import start_chains, title_of
+from app.services.planner.preferences import title_of
 from app.services.reminders.service import open_reminders
 from app.services.storage import meals, shopping
 from app.services.storage.orders import OrderState, list_orders
@@ -130,8 +130,6 @@ class StorageLink(SectionLink):
             for ref, item in ahead.items():
                 if bought:
                     finish(session, user, PlanSource.STORAGE, ref)
-                    # Whoever went shopping has the receipts.
-                    start_chains(session, user, item)
                 else:
                     session.delete(item)
             return

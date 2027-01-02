@@ -99,6 +99,52 @@ def code_of(answer: Any) -> tuple[int, str]:
     return answer.status_code, answer.json()["error"]["code"]
 
 
+# --- Until what time, and what only takes up its hours ---
+
+
+def test_an_errand_lasts_until_a_time(client: TestClient, ann: SignedInUser) -> None:
+    made = add(client, ann, date="2026-12-28", time="18:00", end="19:30")
+    assert (made["time"], made["end"], made["busy"]) == ("18:00", "19:30", False)
+
+    # Another time keeps the length, and nothing lasts longer than its day.
+    assert change(client, ann, made["id"], time="20:00")["end"] == "21:30"
+    assert change(client, ann, made["id"], time="23:00")["end"] == "00:00"
+    assert change(client, ann, made["id"], time="10:00")["end"] == "11:30"
+    assert change(client, ann, made["id"], end="00:00", busy=True)["busy"] is True
+    plain = change(client, ann, made["id"], end=None)
+    assert (plain["time"], plain["end"], plain["busy"]) == ("10:00", None, False)
+
+    change(client, ann, made["id"], end="12:00", busy=True)
+    due = change(client, ann, made["id"], deadline=True)
+    assert (due["time"], due["end"], due["busy"]) == ("10:00", None, False)
+    for wrong in ({"end": "09:00", "deadline": False}, {"busy": True}, {"time": None, "end": "9"}):
+        answer = client.patch(f"{ERRANDS}/{made['id']}", json=wrong, headers=ann.headers)
+        assert answer.status_code in (400, 422)
+    answer = client.patch(f"{ERRANDS}/{made['id']}", json={"end": "09:00"}, headers=ann.headers)
+    assert code_of(answer) == (400, "errand_hours_invalid")
+
+
+def test_a_series_keeps_its_hours(client: TestClient, ann: SignedInUser) -> None:
+    hours = {"time": "10:00", "end": "19:00", "busy": True}
+    made = add(client, ann, "Work", date="2026-12-25", repeat={"unit": "day"}, **hours)
+    change(client, ann, made["id"], end="20:00")
+    following = act(client, ann, made["id"], "skip")["next"]
+    assert (following["end"], following["busy"]) == ("19:00", True)
+    change(client, ann, following["id"], time="09:00", end="15:00", for_series=True)
+    following = act(client, ann, following["id"], "skip")["next"]
+    assert (following["time"], following["end"]) == ("09:00", "15:00")
+
+
+def test_what_takes_up_its_hours_is_no_matter_for_reminders(
+    client: TestClient, ann: SignedInUser, db_session: Session
+) -> None:
+    hours = {"date": "2026-12-25", "time": "10:00", "end": "19:00"}
+    add(client, ann, "Work", busy=True, **hours)
+    add(client, ann, "Lesson", **hours)
+    records = errands_to_do(db_session, ann.user, date(2026, 12, 25))
+    assert [record.title for record in records] == ["Lesson"]
+
+
 # --- One errand ---
 
 
@@ -194,6 +240,10 @@ def test_dry_run_stores_nothing(client: TestClient, ann: SignedInUser) -> None:
         {"title": " "},
         {"title": "A", "time": "10:00"},
         {"title": "A", "deadline": True},
+        {"title": "A", "date": "2026-12-25", "end": "10:00"},
+        {"title": "A", "date": "2026-12-25", "time": "10:00", "end": "10:00"},
+        {"title": "A", "date": "2026-12-25", "time": "10:00", "end": "11:00", "deadline": True},
+        {"title": "A", "date": "2026-12-25", "time": "10:00", "busy": True},
         {"title": "A", "date": "2026-12-25", "time": "25:00"},
         {"title": "A", "importance": "critical"},
         {"title": "A", "repeat": {"unit": "month", "month_day": 0}},
@@ -994,6 +1044,24 @@ def test_an_answer_of_an_assistant(
     answer = client.post(f"{ERRANDS}/batch", json={"errands": good}, headers=ann.headers)
     assert (answer.status_code, answer.json()) == (201, {"added": 3})
     assert {one["origin"] for one in get(client, ann, "errands")["items"]} == {"assistant"}
+
+
+def test_hours_in_an_answer(client: TestClient, ann: SignedInUser) -> None:
+    day = {"date": "2026-12-25", "time": "10:00", "busy": True}
+    answer = {
+        "errands": [
+            {"title": "Work", "end": "19:00", **day},
+            # Before it starts, without a start, and "by" a time: no end to speak of.
+            {"title": "Back", **day, "end": "9:00"},
+            {"title": "Loose", "date": "2026-12-25", "end": "19:00", "busy": True},
+            {"title": "Due", **day, "end": "19:00", "deadline": True},
+            {"title": "Odd", **day, "end": "late"},
+        ]
+    }
+    found = check(client, ann, json.dumps(answer))["errands"]
+    hours = [(one["errand"]["end"], one["errand"]["busy"]) for one in found]
+    assert hours == [("19:00", True)] + [(None, False)] * 4
+    assert [one["problems"] for one in found] == [[], [], [], [], ["time"]]
 
 
 @pytest.mark.parametrize(

@@ -143,6 +143,20 @@ describe('the first page', () => {
     expect(screen.queryByRole('link', { name: /Tap/ })).toBeNull()
   })
 
+  it('has no tick for what only takes up its hours', async () => {
+    const hours = { date: ERRANDS_TODAY, time: '10:00', end: '19:00' }
+    open('/personal/today', {
+      errands: [
+        fakeErrand({ title: 'Work', busy: true, ...hours }),
+        fakeErrand({ title: 'Course', ...hours }),
+      ],
+    })
+    expect(await link(/^Work.*10:00–19:00$/)).toBeInTheDocument()
+    expect(screen.getAllByRole('checkbox').map((one) => one.ariaLabel)).toEqual(
+      ['Done: Course'],
+    )
+  })
+
   it('names yesterday when nothing is older', async () => {
     open('/personal', {
       errands: [fakeErrand({ title: 'Meters', date: '2026-03-03' })],
@@ -453,6 +467,8 @@ describe('a new errand', () => {
           importance: 'normal',
           date: null,
           time: null,
+          end: null,
+          busy: false,
           deadline: false,
           label_ids: [],
           steps: [],
@@ -524,6 +540,41 @@ describe('a new errand', () => {
           person_id: kate.id,
           repeat: { unit: 'week', every: 1, weekdays: [2, 5] },
         },
+      }),
+    )
+  })
+
+  it('comes from the plan with its day and time, and may only take them up', async () => {
+    const { events, calls } = open(
+      '/personal/new?title=Work&date=2026-03-05&time=09:30',
+    )
+    await events.click(await findButton(/^When.*tomorrow, 09:30$/))
+    const sheet = within(await screen.findByRole('dialog'))
+    await chooseTime(events, sheet.getByLabelText('Until'), '09:00')
+    expect(sheet.getByRole('alert')).toHaveTextContent('later than the start')
+    expect(sheet.getByRole('button', { name: 'Done' })).toBeDisabled()
+    await chooseTime(events, sheet.getByLabelText('Until'), '18:30')
+    // Another start keeps the length, as far as the day is long.
+    await chooseTime(events, sheet.getByLabelText('Time'), '10:00')
+    expect(sheet.getByLabelText(/^Until/)).toHaveTextContent('19:00')
+    await chooseTime(events, sheet.getByLabelText('Time'), '15:00')
+    expect(sheet.getByLabelText(/^Until/)).toHaveTextContent('00:00')
+    await chooseTime(events, sheet.getByLabelText('Time'), '10:00')
+    await events.click(sheet.getByRole('button', { name: 'Done' }))
+
+    expect(
+      await findButton(/^When.*tomorrow, 10:00–19:00$/),
+    ).toBeInTheDocument()
+    await events.click(
+      screen.getByRole('switch', { name: /^Only takes up time/ }),
+    )
+    await events.click(button('Save'))
+    await waitFor(() =>
+      expect(sent(calls).at(-1)?.body).toMatchObject({
+        date: '2026-03-05',
+        time: '10:00',
+        end: '19:00',
+        busy: true,
       }),
     )
   })
@@ -671,6 +722,47 @@ describe('an errand', () => {
         call: `PATCH /errands/${errand.id}`,
         body: { repeat: null, for_series: true },
       },
+    ])
+  })
+
+  it('changes the hours of this one, or of the next ones too', async () => {
+    const work = fakeErrand({
+      title: 'Work',
+      date: ERRANDS_TODAY,
+      time: '10:00',
+      end: '19:00',
+      busy: true,
+      repeat: { unit: 'week', every: 1, weekdays: [1, 2, 3, 4, 5] },
+    })
+    const { events, calls } = open(`/personal/errands/${work.id}`, {
+      errands: [work],
+    })
+    // There is nothing to mark.
+    expect(await screen.findByText('Today, 10:00–19:00')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+
+    const until = async (time: string, all: boolean) => {
+      await events.click(await findButton(/^When/))
+      const sheet = within(await screen.findByRole('dialog'))
+      expect(sheet.queryByRole('switch', { name: /^The next/ })).toBeNull()
+      await chooseTime(events, sheet.getByLabelText('Until'), time)
+      const switched = sheet.getByRole('switch', { name: /^The next/ })
+      if (all) await events.click(switched)
+      await events.click(sheet.getByRole('button', { name: 'Done' }))
+      await findButton(new RegExp(`^When.*10:00–${time}$`))
+    }
+    await until('18:00', false)
+    await until('17:00', true)
+    await events.click(
+      screen.getByRole('switch', { name: /^Only takes up time/ }),
+    )
+    expect(
+      await screen.findByRole('checkbox', { name: 'Done' }),
+    ).toBeInTheDocument()
+    expect(sent(calls).map(({ body }) => body)).toEqual([
+      { time: '10:00', end: '18:00', for_series: false },
+      { time: '10:00', end: '17:00', for_series: true },
+      { busy: false, for_series: true },
     ])
   })
 

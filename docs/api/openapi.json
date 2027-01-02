@@ -11339,7 +11339,7 @@
             }
           },
           "400": {
-            "description": "Not a friend (code: errand_person_invalid), or the rule never comes (code: errand_repeat_invalid)",
+            "description": "Not a friend (code: errand_person_invalid), the rule never comes (code: errand_repeat_invalid), or it ends before it starts (code: errand_hours_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11591,7 +11591,7 @@
             }
           },
           "400": {
-            "description": "Not a friend (code: errand_person_invalid), or the rule never comes (code: errand_repeat_invalid)",
+            "description": "Not a friend (code: errand_person_invalid), the rule never comes (code: errand_repeat_invalid), or it ends before it starts (code: errand_hours_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11811,7 +11811,7 @@
             }
           },
           "400": {
-            "description": "Not a friend (code: errand_person_invalid), or the rule never comes (code: errand_repeat_invalid)",
+            "description": "Not a friend (code: errand_person_invalid), the rule never comes (code: errand_repeat_invalid), or it ends before it starts (code: errand_hours_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -12322,7 +12322,7 @@
             }
           },
           "400": {
-            "description": "Not a friend (code: errand_person_invalid), or the rule never comes (code: errand_repeat_invalid)",
+            "description": "Not a friend (code: errand_person_invalid), the rule never comes (code: errand_repeat_invalid), or it ends before it starts (code: errand_hours_invalid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -22071,7 +22071,7 @@
           "planner"
         ],
         "summary": "Finish Item",
-        "description": "Mark it done. The section hears about it, and the member's chains go on.",
+        "description": "Mark it done. The section hears about it.",
         "operationId": "finish_plan_item",
         "security": [
           {
@@ -22720,6 +22720,7 @@
         ],
         "summary": "List Chains",
         "operationId": "list_plan_chains",
+        "deprecated": true,
         "security": [
           {
             "APIKeyCookie": []
@@ -22816,6 +22817,7 @@
         ],
         "summary": "Create Chain",
         "operationId": "create_plan_chain",
+        "deprecated": true,
         "security": [
           {
             "APIKeyCookie": []
@@ -22905,6 +22907,7 @@
         ],
         "summary": "Put Chain",
         "operationId": "put_plan_chain",
+        "deprecated": true,
         "security": [
           {
             "APIKeyCookie": []
@@ -23004,6 +23007,7 @@
         ],
         "summary": "Delete Chain",
         "operationId": "delete_plan_chain",
+        "deprecated": true,
         "security": [
           {
             "APIKeyCookie": []
@@ -24819,6 +24823,29 @@
             ],
             "title": "Time"
           },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "On the member's clock, for example 09:30.",
+                "examples": [
+                  "09:30"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Until what time of the same day, for example 19:00; 00:00 is midnight. Needs `time`, and no `deadline`."
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy",
+            "description": "It only takes up its hours, as work does: nobody is asked to mark it, and when they are over it closes by itself. Needs `end`.",
+            "default": false
+          },
           "deadline": {
             "type": "boolean",
             "title": "Deadline",
@@ -24954,6 +24981,28 @@
               }
             ],
             "title": "Time"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "On the member's clock, for example 09:30.",
+                "examples": [
+                  "09:30"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Until what time; 00:00 is midnight."
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy",
+            "description": "It only takes up its hours: nobody marks it."
           },
           "deadline": {
             "type": "boolean",
@@ -25093,6 +25142,8 @@
           "late",
           "date",
           "time",
+          "end",
+          "busy",
           "deadline",
           "owner",
           "person",
@@ -25693,6 +25744,28 @@
             ],
             "title": "Time"
           },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "On the member's clock, for example 09:30.",
+                "examples": [
+                  "09:30"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Until what time; 00:00 is midnight."
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy",
+            "description": "It only takes up its hours: nobody marks it."
+          },
           "deadline": {
             "type": "boolean",
             "title": "Deadline"
@@ -25815,6 +25888,8 @@
           "late",
           "date",
           "time",
+          "end",
+          "busy",
           "deadline",
           "owner",
           "person",
@@ -25944,6 +26019,29 @@
               }
             ],
             "title": "Time"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "On the member's clock, for example 09:30.",
+                "examples": [
+                  "09:30"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Until what time of the same day, for example 19:00; 00:00 is midnight. Needs `time`, and no `deadline`."
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy",
+            "description": "It only takes up its hours, as work does: nobody is asked to mark it, and when they are over it closes by itself. Needs `end`.",
+            "default": false
           },
           "deadline": {
             "type": "boolean",
@@ -26128,7 +26226,37 @@
                 "type": "null"
               }
             ],
-            "title": "Time"
+            "title": "Time",
+            "description": "A new one keeps the length."
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                "description": "On the member's clock, for example 09:30.",
+                "examples": [
+                  "09:30"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "description": "Until what time of the same day, for example 19:00; 00:00 is midnight. Needs `time`, and no `deadline`."
+          },
+          "busy": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busy",
+            "description": "Turns off by itself when the errand loses its time or end."
           },
           "deadline": {
             "anyOf": [
@@ -26480,6 +26608,7 @@
           "errand_not_allowed",
           "errand_person_invalid",
           "errand_repeat_invalid",
+          "errand_hours_invalid",
           "errand_limit_reached",
           "errand_label_not_found",
           "errand_label_exists",
@@ -32206,12 +32335,21 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "ahead": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Ahead",
+            "description": "The next times of errands that repeat. They take up their time and can be looked at; an item of its own comes with the day, so no other endpoint knows their `id`. `link` is the errand."
           }
         },
         "type": "object",
         "required": [
           "day",
-          "items"
+          "items",
+          "ahead"
         ],
         "title": "PlanCalendarDay"
       },
@@ -32398,7 +32536,8 @@
                 "type": "null"
               }
             ],
-            "description": "Working time of this day."
+            "description": "Not used any more: work is an errand that only takes up its hours (`busy`). Always null.",
+            "deprecated": true
           },
           "timed": {
             "items": {
@@ -32415,6 +32554,14 @@
             "type": "array",
             "title": "Untimed",
             "description": "Of this day, without an hour."
+          },
+          "ahead": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemResponse"
+            },
+            "type": "array",
+            "title": "Ahead",
+            "description": "The next times of errands that repeat. They take up their time and can be looked at; an item of its own comes with the day, so no other endpoint knows their `id`. `link` is the errand."
           },
           "gaps": {
             "items": {
@@ -32455,9 +32602,9 @@
           "today",
           "now",
           "hours",
-          "work",
           "timed",
           "untimed",
+          "ahead",
           "gaps",
           "questions",
           "handed",
@@ -32477,13 +32624,13 @@
             },
             "type": "array",
             "title": "Started",
-            "description": "What your chains put into the plan after it."
+            "description": "Always empty: chains are gone.",
+            "deprecated": true
           }
         },
         "type": "object",
         "required": [
-          "item",
-          "started"
+          "item"
         ],
         "title": "PlanDone"
       },
@@ -32674,12 +32821,18 @@
           "work_start": {
             "type": "string",
             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Work Start"
+            "title": "Work Start",
+            "description": "Not used any more: work is an errand that only takes up its hours (`busy`).",
+            "default": "10:00",
+            "deprecated": true
           },
           "work_end": {
             "type": "string",
             "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$",
-            "title": "Work End"
+            "title": "Work End",
+            "description": "Not used any more: work is an errand that only takes up its hours (`busy`).",
+            "default": "19:00",
+            "deprecated": true
           },
           "work_days": {
             "items": {
@@ -32690,20 +32843,18 @@
             "type": "array",
             "maxItems": 7,
             "title": "Work Days",
-            "description": "ISO weekdays, 1 is Monday; empty for no working days."
+            "description": "Not used any more: work is an errand that only takes up its hours (`busy`). Always empty.",
+            "deprecated": true
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "day_start",
-          "day_end",
-          "work_start",
-          "work_end",
-          "work_days"
+          "day_end"
         ],
         "title": "PlanHours",
-        "description": "When the member's day begins and ends, and their working hours."
+        "description": "When the member's day begins and ends."
       },
       "PlanImportance": {
         "type": "string",
@@ -33581,8 +33732,15 @@
             "title": "Day"
           },
           "start": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Start"
           }
         },
@@ -33590,8 +33748,7 @@
         "type": "object",
         "required": [
           "title_id",
-          "day",
-          "start"
+          "day"
         ],
         "title": "PlanTitleAdd",
         "description": "A title of one of your watchlists to watch on a day."
