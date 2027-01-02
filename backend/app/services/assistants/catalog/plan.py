@@ -40,18 +40,6 @@ async def _may_arrange(call: "Call", arguments: Arguments) -> None:
             await call.check_plan_item(one.get("item_id", ""))
 
 
-async def _may_save_chain(call: "Call", arguments: Arguments) -> None:
-    """Both sides of a pair are in sections that are on, also as it was before the change."""
-    sides = [arguments]
-    if (chain_id := arguments.get("chain_id")) is not None:
-        chains = await call.raw("list_plan_chains", {"limit": 100})
-        sides += [one for one in chains.data.get("items", []) if one["id"] == chain_id]
-    for one in sides:
-        for section in (one.get("after_section"), one.get("section")):
-            if section in {*Section}:
-                call.check_open(str(section))
-
-
 # Many days at once are long. `id`, `title`, the hours, the state and the people stay.
 _NOT_IN_THE_CALENDAR = frozenset(
     {
@@ -78,7 +66,8 @@ PLAN: tuple[Tool, ...] = (
         "plan_day",
         "get_plan_day",
         "The plan of a day, today by default: what stands at an hour, what has none, free time, "
-        "what was left undone. `hidden` marks what is not told to you: taken time of a section "
+        "what was left undone. `ahead` holds the next times of errands that repeat: they only take "
+        "up their time. `hidden` marks what is not told to you: taken time of a section "
         "that is off, or the name of a movie.",
     ),
     over(
@@ -96,12 +85,7 @@ PLAN: tuple[Tool, ...] = (
         "Find an hour for everything of a day that has none. Changes nothing: show it to the "
         "member, then send what they keep with `plan_arrange`.",
     ),
-    over("plan_hours", "get_plan_hours", "When the member's day and work begin and end."),
-    over(
-        "plan_chains",
-        "list_plan_chains",
-        "Pairs one after another: when one thing is done, the next one appears.",
-    ),
+    over("plan_hours", "get_plan_hours", "When the member's day begins and ends."),
     over(
         "plan_add",
         "create_plan_item",
@@ -140,11 +124,10 @@ PLAN: tuple[Tool, ...] = (
         "Put a thing off: to the next free time today, to tomorrow or to some day.",
         before=_may_change,
     ),
-    over("plan_set_hours", "put_plan_hours", "Set the usual and the working hours."),
-    either(
-        "plan_save_chain",
-        {"add": "create_plan_chain", "change": "put_plan_chain"},
-        "Add a pair one after another, or change one (by `chain_id`) or switch it off.",
-        before=_may_save_chain,
+    over(
+        "plan_set_hours",
+        "put_plan_hours",
+        "Set when the member's day begins and ends.",
+        hides=frozenset({"work_start", "work_end", "work_days"}),
     ),
 )

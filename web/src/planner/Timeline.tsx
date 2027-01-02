@@ -1,28 +1,27 @@
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type {
-  PlanDayResponse,
-  PlanGap,
-  PlanItemResponse,
-} from '@/api/generated'
+import type { PlanDayResponse, PlanGap } from '@/api/generated'
 import { Block } from '@/components/Block'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/auth/session'
 import { todayIn } from '@/workouts/format'
 import { clockText, lengthText } from './clock'
-import { entriesOf } from './entries'
+import { entriesOf, type Shown } from './entries'
 import { useMinute } from './useMinute'
 
-/** The day by the hour: items, the working time, free time and the line of now. */
+/** The day by the hour: items, free time and the line of now. */
 export function Timeline({
   plan,
   onPlace,
+  onFill,
   renderItem,
 }: {
   plan: PlanDayResponse
   /** Puts what fits into free time; absent without a network. */
   onPlace?: (gap: PlanGap) => void
-  renderItem: (item: PlanItemResponse) => ReactNode
+  /** Asks what to put there and when; absent without a network. */
+  onFill?: (gap: PlanGap) => void
+  renderItem: (shown: Shown) => ReactNode
 }) {
   const { t } = useTranslation('planner')
   const entries = entriesOf(plan)
@@ -50,31 +49,18 @@ export function Timeline({
       <h2 className="sr-only">{t('timeline.title')}</h2>
       <ol className="plan-line">
         {entries.map((entry, index) => (
-          <Fragment
-            key={
-              'item' in entry
-                ? entry.item.id
-                : `${'gap' in entry ? 'gap' : 'work'}${entry.at}`
-            }
-          >
+          <Fragment key={'item' in entry ? entry.item.id : `gap${entry.at}`}>
             {index === next ? line : null}
             <li>
               {'item' in entry ? (
                 <>
                   <time>{entry.item.start}</time>
-                  {renderItem(entry.item)}
-                </>
-              ) : 'work' in entry ? (
-                <>
-                  <time>{entry.work.start}</time>
-                  <div className="plan-work">
-                    {t('timeline.work', { time: entry.work.end })}
-                  </div>
+                  {renderItem(entry)}
                 </>
               ) : (
                 <>
                   <time>{entry.gap.start}</time>
-                  <Free gap={entry.gap} onPlace={onPlace} />
+                  <Free gap={entry.gap} onPlace={onPlace} onFill={onFill} />
                 </>
               )}
             </li>
@@ -86,17 +72,31 @@ export function Timeline({
   )
 }
 
+/** A tap anywhere on it asks what to put here; what fits best is one tap of its own. */
 function Free({
   gap,
   onPlace,
+  onFill,
 }: {
   gap: PlanGap
   onPlace?: (gap: PlanGap) => void
+  onFill?: (gap: PlanGap) => void
 }) {
   const { t } = useTranslation('planner')
+  const words = t('timeline.free', { length: lengthText(t, gap.minutes) })
   return (
     <div className="plan-free">
-      <span>{t('timeline.free', { length: lengthText(t, gap.minutes) })}</span>
+      {onFill ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => onFill(gap)}
+        >
+          {words}
+        </button>
+      ) : (
+        <span>{words}</span>
+      )}
       {gap.fits_id && onPlace ? (
         <Button
           variant="link"

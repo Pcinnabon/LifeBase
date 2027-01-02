@@ -55,7 +55,7 @@
     [place]: true,
   });
   const films = [
-    film("Шарада", "Charade", "1963 · детектив", "1963 · mystery", 3, 8, "first"),
+    film("Шарада", "Charade", "1963 · детектив", "1963 · mystery", ...(is("wanted", "plan", "planned") ? [0, 0] : [3, 8]), "first"),
     film(
       "Призрак оперы",
       "The Phantom of the Opera",
@@ -328,6 +328,25 @@
     over = DS.toast(
       r("Сезон 2, серия 5", "Season 2, episode 5"),
       { action: r("Отменить", "Undo"), to: "W3.series" },
+    );
+  if (is("planned"))
+    over = DS.toast(r("В плане: завтра, 21:00", "In the plan: tomorrow, 21:00"));
+  if (is("plan"))
+    over = DS.home(
+      "sheet",
+      r("Когда посмотрим?", "When will we watch it?"),
+      DS.home(
+        "journey.choices",
+        en
+          ? ["Today", "Tomorrow", "On Saturday", "Another day"]
+          : ["Сегодня", "Завтра", "В субботу", "Другой день"],
+        [1],
+      ) +
+        DS.field("planStart", r("Начало, можно не указывать", "Start (optional)"), 5)
+          .replace("<input", '<input readonly value="21:00"')
+          .replace(/ aria-describedby="[^"]*"/, "") +
+        btn(r("Поставить в план", "Put it into the plan"), "W3.planned"),
+      bar.words[1],
     );
   if (filters) {
     const active = is("selected");

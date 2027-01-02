@@ -76,6 +76,7 @@ ERRAND_STATUS = {
     ErrorCode.ERRAND_NOT_ALLOWED: 403,
     ErrorCode.ERRAND_PERSON_INVALID: 400,
     ErrorCode.ERRAND_REPEAT_INVALID: 400,
+    ErrorCode.ERRAND_HOURS_INVALID: 400,
 }
 
 
@@ -109,8 +110,8 @@ NOT_ALLOWED = _error(403, "It is somebody else's to change or to close (code: er
 CLOSED = _error(409, "It is closed already (code: errand_closed)")
 INVALID = _error(
     400,
-    "Not a friend (code: errand_person_invalid), or the rule never comes "
-    "(code: errand_repeat_invalid)",
+    "Not a friend (code: errand_person_invalid), the rule never comes "
+    "(code: errand_repeat_invalid), or it ends before it starts (code: errand_hours_invalid)",
 )
 SAVE_CONFLICT = _error(
     409,

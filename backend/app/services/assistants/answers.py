@@ -20,6 +20,8 @@ NEVER = frozenset({"avatar_url", "default_avatar", "photo_url", "recent_posters"
 
 # Of an item whose section is off: that the time is taken, and how to speak of it.
 _TAKEN = ("id", "kind", "status", "day", "start", "start_at", "duration_min")
+# The API still answers with them for older clients, and they would only mislead.
+_GONE = frozenset({"work", "work_start", "work_end", "work_days", "started"})
 CLOSED = "section_off"
 FROM_TMDB = "title_from_tmdb"
 WATCHLIST, STORAGE = Section.WATCHLIST.value, Section.STORAGE.value
@@ -68,15 +70,12 @@ def _plan(data: Any, opened: frozenset[str]) -> Any:
         if "fits_title" in one:
             # Free time: what fits there may be anything, `get_plan_item` tells what.
             return {name: value for name, value in one.items() if name != "fits_title"}
-        if "after_section" in one and not {one["after_section"], one["section"]} <= opened:
-            # A pair one after another, with a side in a section that is off.
-            return {"id": one["id"], "hidden": CLOSED}
         source = one.get("source_section")
         if source is None:
             return None
         if source not in opened:
             return {**{name: one[name] for name in _TAKEN if name in one}, "hidden": CLOSED}
-        # A thing a chain of the member has added under the section has a name of their own.
+        # A thing once added by a chain of the member has a name of their own.
         if source == WATCHLIST and not str(one.get("source_ref") or "").startswith(CHAIN):
             kept = {name: value for name, value in one.items() if name not in ("title", "link")}
             return {**kept, "steps": _each(one.get("steps", []), shown), "hidden": FROM_TMDB}
@@ -84,7 +83,7 @@ def _plan(data: Any, opened: frozenset[str]) -> Any:
             name: _each(value, shown) if name == "steps" else value for name, value in one.items()
         }
 
-    return _each(data, shown)
+    return without(_GONE, _each(data, shown))
 
 
 def _watchlist(data: Any, _opened: frozenset[str]) -> Any:

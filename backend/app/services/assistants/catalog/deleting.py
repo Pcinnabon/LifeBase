@@ -58,7 +58,6 @@ _TARGETS: dict[str, Target] = {
         note="Written down in the plan, it is an errand and is gone for good with its steps. "
         "Anything else only leaves the plan and stays in its section.",
     ),
-    "plan_chain": Target("delete_plan_chain", "chain_id", "list_plan_chains", is_list=True),
     "errand": Target(
         "delete_errand",
         "errand_id",

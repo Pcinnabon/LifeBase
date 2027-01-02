@@ -147,7 +147,9 @@ class WatchlistLink(SectionLink):
     """A title the member put into the plan. Watching a movie marks it watched in its
     list; an evening with a series changes nothing there, since one episode is not all."""
 
-    def add(self, session: Session, user: User, title: Title, day: date, at: int) -> PlanItem:
+    def add(
+        self, session: Session, user: User, title: Title, day: date, at: int | None
+    ) -> PlanItem:
         return publish(
             session,
             user,
@@ -157,7 +159,8 @@ class WatchlistLink(SectionLink):
             Entry(
                 title=shown_title(title, user.locale),
                 kind=PlanKind.EVENT,
-                start_at=moment(user, day, at),
+                day=day,
+                start_at=None if at is None else moment(user, day, at),
                 duration_min=EPISODE_MINUTES if is_episodic(title) else MOVIE_MINUTES,
                 window=PlanWindow.EVENING,
                 place=PlanPlace.HOME,

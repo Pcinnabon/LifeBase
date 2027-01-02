@@ -2,8 +2,9 @@
 names from TMDB, things that are with a friend, and a yes that was given once. Made-up data."""
 
 import json
+import uuid
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -74,13 +75,6 @@ def test_an_id_of_another_member_opens_nothing(
 
     label = theirs("errands_save_label", action="add", name="Theirs")
     thing = theirs("plan_add", title="Theirs", day=today())
-    chain = theirs(
-        "plan_save_chain",
-        action="add",
-        after_section="personal",
-        section="personal",
-        title="Theirs",
-    )
     category = theirs("add_category", name="Theirs")
     shelf = theirs("home_save_category", action="add", name="Theirs")
     flour = theirs("home_add_item", name="Flour", unit="g", amount=700)
@@ -105,7 +99,6 @@ def test_an_id_of_another_member_opens_nothing(
             use(client, other, "errands_list"),
             use(client, other, "errands_labels"),
             use(client, other, "plan_day"),
-            use(client, other, "plan_chains"),
             use(client, other, "home_item", item_id=flour),
             use(client, other, "home_shopping"),
             use(client, other, "home_orders"),
@@ -150,16 +143,6 @@ def test_an_id_of_another_member_opens_nothing(
                 ],
             },
         ),
-        (
-            "plan_save_chain",
-            {
-                "action": "change",
-                "chain_id": chain,
-                "after_section": "personal",
-                "section": "personal",
-                "title": "x",
-            },
-        ),
         ("watchlists_plan_entry", {"title_id": entry, "day": today(), "start": "20:00"}),
         ("watchlists_change_entry", {"title_id": my_film, "label_ids": [tag]}),
         ("add_transaction", {"date": today(), "amount_minor": 1, "category_id": category}),
@@ -179,7 +162,6 @@ def test_an_id_of_another_member_opens_nothing(
         ("workouts_change_workout", {"workout_id": workout, "note": "x"}),
         ("give_to_friend", {"what": "plan_item", "id": thing, "friend": None}),
         ("delete", {"what": "plan_item", "id": thing}),
-        ("delete", {"what": "plan_chain", "id": chain}),
         ("delete", {"what": "errand_label", "id": label}),
         ("delete", {"what": "home_recipe", "id": recipe}),
         ("delete", {"what": "home_order", "id": order}),
@@ -234,50 +216,15 @@ def test_what_has_ended_is_closed(
 # ---- Names from TMDB ----
 
 
-def after_a_film(client: TestClient, key: Headers, section: str) -> None:
-    use(
-        client,
-        key,
-        "plan_save_chain",
-        action="add",
-        after_section="watchlist",
-        section=section,
-        title="Tidy up",
-    )
-
-
-def test_what_comes_after_a_movie_does_not_name_it(
+def test_a_movie_in_the_plan_has_no_name(
     client: TestClient, key: Headers, user_a: SignedInUser
 ) -> None:
     _, entry = film(client, user_a)
-    for section in ("personal", "health"):
-        after_a_film(client, key, section)
-    item = use(client, key, "watchlists_plan_entry", title_id=entry, day=today(), start="20:00")
+    item = use(client, key, "watchlists_plan_entry", title_id=entry, day=today())
     done = use(client, key, "plan_mark", item_id=item["id"], action="done")
-    assert [one["note"] for one in done["started"]] == ["", ""]
-    errand = use(client, key, "errands_list")["items"][0]
-    for answer in (
-        done,
-        errand,
-        use(client, key, "plan_day"),
-        use(client, key, "delete", what="errand", id=errand["id"]),
-    ):
+    for answer in (item, done, use(client, key, "plan_day")):
         assert "Secretname" not in json.dumps(answer)
-    # After anything else it still says what it comes after.
-    use(
-        client,
-        key,
-        "plan_save_chain",
-        action="add",
-        after_section="personal",
-        section="health",
-        title="Rest",
-    )
-    use(client, key, "errands_add", title="Wash the car", date=today())
-    shown = use(client, key, "plan_day")
-    [wash] = [one for one in shown["untimed"] if one["title"] == "Wash the car"]
-    [rest] = use(client, key, "plan_mark", item_id=wash["id"], action="done")["started"]
-    assert rest["note"] == "Wash the car"
+    assert item["start"] is None and "started" not in done
 
 
 def test_an_entry_tmdb_has_dropped_stays_without_a_name(
@@ -293,38 +240,27 @@ def test_an_entry_tmdb_has_dropped_stays_without_a_name(
 # ---- Sections that are off ----
 
 
-def test_a_pair_opens_no_section_that_is_off(
-    client: TestClient, key: Headers, user_a: SignedInUser
+def test_the_next_times_of_a_friends_errand_are_only_taken_time(
+    client: TestClient, key: Headers, user_a: SignedInUser, user_b: SignedInUser
 ) -> None:
-    _, entry = film(client, user_a)
-    after_a_film(client, key, "personal")
-    [chain] = [
-        one for one in use(client, key, "plan_chains")["items"] if one["section"] == "personal"
-    ]
-    switch(client, user_a, "watchlist")
-    hidden = [one for one in use(client, key, "plan_chains")["items"] if one["id"] == chain["id"]]
-    assert hidden == [{"id": chain["id"], "hidden": "section_off"}]
-    pair = {"title": "x", "after_section": "watchlist", "section": "watchlist"}
-    for arguments in (
-        {**pair, "action": "add", "section": "personal"},
-        {**pair, "action": "add", "after_section": "personal"},
-        {**pair, "action": "change", "chain_id": chain["id"]},
+    """What repeats stands on the days ahead, and it belongs to Errands as the open one does."""
+    befriend(client, user_a, user_b)
+    daily = {"title": "Walk the dog", "date": today(), "time": "20:00"}
+    repeat = {"unit": "day", "every": 1}
+    given = {**daily, "id": str(uuid.uuid4()), "repeat": repeat, "person_id": str(user_a.user.id)}
+    errand = send(client, user_b, "POST", "/personal/errands", given)
+    send(client, user_a, "POST", f"/personal/errands/{errand['id']}/accept")
+    tomorrow = (date.fromisoformat(today()) + timedelta(days=1)).isoformat()
+    days = {"from": today(), "to": tomorrow}
+    [ahead] = use(client, key, "plan_day", day=tomorrow)["ahead"]
+    assert ahead["title"] == "Walk the dog"
+    switch(client, user_a, "health")
+    for shown in (
+        use(client, key, "plan_day", day=tomorrow)["ahead"],
+        use(client, key, "plan_calendar", **days)["days"][1]["ahead"],
     ):
-        assert code(ask(client, key, "plan_save_chain", **arguments)) == "section_off"
-    item = use(client, key, "watchlists_plan_entry", title_id=entry, day=today(), start="20:00")
-    done = use(client, key, "plan_mark", item_id=item["id"], action="done")
-    assert done["started"] == []
-    assert enabled(client, user_a) == ["watchlist"]
-
-
-def test_a_member_who_makes_a_pair_opens_errands(client: TestClient, user_a: SignedInUser) -> None:
-    """On the website: not in the middle of something else later, but when they ask for it."""
-    switch(client, user_a, "watchlist")
-    pair = {"after_section": "watchlist", "section": "personal", "title": "Tidy up"}
-    chain = send(client, user_a, "POST", "/plan/chains", {**pair, "enabled": False})
-    assert enabled(client, user_a) == ["watchlist"]
-    send(client, user_a, "PUT", f"/plan/chains/{chain['id']}", pair)
-    assert set(enabled(client, user_a)) == {"watchlist", "personal"}
+        assert [(one["hidden"], one["start"]) for one in shown] == [("section_off", "20:00")]
+        assert "Walk the dog" not in json.dumps(shown)
 
 
 def test_receipts_at_home_are_closed_with_expenses(

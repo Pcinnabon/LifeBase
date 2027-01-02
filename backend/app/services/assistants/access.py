@@ -85,7 +85,6 @@ _PLAN: dict[str, Kind] = {
     # Changes nothing: it only says where things would fit.
     "draft_plan_day": Kind.READS,
     "get_plan_hours": Kind.READS,
-    "list_plan_chains": Kind.READS,
     # The friends something can be given to. Friends themselves stay closed.
     "list_plan_people": Kind.READS,
     "create_plan_item": Kind.CHANGES,
@@ -99,10 +98,7 @@ _PLAN: dict[str, Kind] = {
     # The friend who handed it over sees the answer at once.
     "answer_plan_item": Kind.ASKS,
     "put_plan_hours": Kind.CHANGES,
-    "create_plan_chain": Kind.CHANGES,
-    "put_plan_chain": Kind.CHANGES,
     "delete_plan_item": Kind.ASKS,
-    "delete_plan_chain": Kind.ASKS,
 }
 
 _PERSONAL: dict[str, Kind] = {
@@ -281,6 +277,11 @@ LEFT_OUT = frozenset(
         "upload_stock_photo",
         "delete_stock_photo",
         "get_stock_photo",
+        # Pairs one after another are gone; the API keeps their addresses for a while.
+        "list_plan_chains",
+        "create_plan_chain",
+        "put_plan_chain",
+        "delete_plan_chain",
         # They only fill in a form of the website.
         "suggest_stock_minimum",
         "get_stock_hint",

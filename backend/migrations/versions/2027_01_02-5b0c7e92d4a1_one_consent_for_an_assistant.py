@@ -1,7 +1,7 @@
 """one consent for an assistant
 
 Revision ID: 5b0c7e92d4a1
-Revises: e814a31b53ed
+Revises: cc2596a8d43b
 Create Date: 2027-01-02 12:00:00.000000
 
 An assistant is let into every section or into none, so what it may do is not kept any more.
@@ -21,7 +21,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "5b0c7e92d4a1"
-down_revision: str | Sequence[str] | None = "e814a31b53ed"
+down_revision: str | Sequence[str] | None = "cc2596a8d43b"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

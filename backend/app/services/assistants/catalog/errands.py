@@ -42,6 +42,7 @@ ERRANDS: tuple[Tool, ...] = (
         "errands_add",
         "create_errand",
         "Add an errand: for a day, an hour or some day, with a checklist, labels and `repeat`. "
+        "Work or a lesson has `time`, `end` and `busy`: it only takes up its hours. "
         "It also stands in the plan of its day.",
         hides=TO_A_FRIEND,
         new_id=True,

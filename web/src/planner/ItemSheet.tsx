@@ -65,6 +65,8 @@ export function ItemSheet({
     item.mine && item.assignee !== null && item.handover !== 'declined'
   const when = [item.day ? dayName(item.day) : t('days.someday'), item.start]
   const busy = actions.pending
+  // It only takes up its hours: nothing to mark, to do first or to hand over.
+  const work = item.kind === 'work'
   return (
     <>
       <Dialog open onOpenChange={(shown) => (shown ? null : onClose())}>
@@ -127,7 +129,9 @@ export function ItemSheet({
                     {t('sheet.take')}
                   </Button>
                 ) : null}
-                {item.completion === 'section' || away ? null : open ? (
+                {item.completion === 'section' ||
+                away ||
+                (work && item.status !== 'skipped') ? null : open ? (
                   <Button
                     variant={
                       !item.mine && item.handover === 'given'
@@ -158,6 +162,7 @@ export function ItemSheet({
                     icon={ArrowRight}
                     end={null}
                     to={item.link}
+                    state={openedFrom(location)}
                     title={t('sheet.open', {
                       section: t(`sources.${item.source_section}`),
                     })}
@@ -199,11 +204,11 @@ export function ItemSheet({
                       plain
                       icon={Pencil}
                       end={null}
-                      title={t(item.editable ? 'sheet.edit' : 'sheet.time')}
+                      title={t('sheet.time')}
                       to={editAddress(item.id)}
                       state={openedFrom(location)}
                     />
-                    {item.parent_id === null ? (
+                    {item.parent_id === null && !work ? (
                       <RowButton
                         plain
                         icon={Plus}
@@ -212,7 +217,7 @@ export function ItemSheet({
                         onClick={() => setAdding(true)}
                       />
                     ) : null}
-                    <Hand item={item} onDone={onClose} />
+                    {work ? null : <Hand item={item} onDone={onClose} />}
                     {away ? null : (
                       <RowButton
                         plain

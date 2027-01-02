@@ -9,7 +9,7 @@ from sqlalchemy import inspect, text
 
 from app.core.db import create_db_engine
 
-BEFORE = "e814a31b53ed"
+BEFORE = "cc2596a8d43b"
 NOW = "2027-01-01 09:00:00"
 
 

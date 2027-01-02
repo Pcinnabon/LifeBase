@@ -3,11 +3,14 @@
 The next errand of a series appears when the open one is closed, and by a schedule also when
 its own day comes: the one left undone is closed as missed then. So a cleaning missed five
 times is one errand, not five, and the meters of a new month are asked for anyway.
+
+What only takes up its hours (work, a lesson) is never left undone: it ends by itself.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import date, datetime, time, timedelta
+from itertools import islice, takewhile
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -27,6 +30,7 @@ from app.schemas.errands import (
     ErrandRepeat,
     RepeatUnit,
     SeriesContent,
+    length_of,
     stored,
 )
 from app.schemas.errors import ErrorCode
@@ -110,20 +114,24 @@ def set_rule(series: ErrandSeries, repeat: ErrandRepeat, day: date) -> None:
     series.until = repeat.until
 
 
-def next_dates(series: ErrandSeries, after: date, count: int) -> list[date]:
+def _dates(series: ErrandSeries, after: date) -> Iterator[date]:
     """The days to come by the schedule; there are none to name after "it was done"."""
     if series.rrule is None:
-        return []
+        return
     rule = from_text(series.rrule)
-    found: list[date] = []
-    day: date | None = after
-    while len(found) < count:
-        assert day is not None
+    day = next_after(rule, series.starts_on, after)
+    while day is not None and (series.until is None or day <= series.until):
+        yield day
         day = next_after(rule, series.starts_on, day)
-        if day is None or (series.until is not None and day > series.until):
-            break
-        found.append(day)
-    return found
+
+
+def next_dates(series: ErrandSeries, after: date, count: int) -> list[date]:
+    return list(islice(_dates(series, after), count))
+
+
+def dates_between(series: ErrandSeries, after: date, last: date) -> list[date]:
+    """The days after one and up to another, that one included."""
+    return list(takewhile(lambda day: day <= last, _dates(series, after)))
 
 
 # ---- The errands of a series ----
@@ -135,6 +143,20 @@ def moment(user: User, day: date | None, clock: str | None) -> datetime | None:
         return None
     hours, minutes = clock.split(":")
     return datetime.combine(day, time(int(hours), int(minutes)), tzinfo=zone_of(user))
+
+
+def minutes_of(clock: str | None, end: str | None) -> int | None:
+    """How long it takes; None when nobody has said until what time."""
+    return None if clock is None or end is None else length_of(clock, end)
+
+
+def end_of(user: User, errand: Errand) -> str | None:
+    """Until what time, on the member's clock. Moved late, it ends with the day."""
+    if errand.at is None or errand.duration_min is None:
+        return None
+    here = errand.at.astimezone(zone_of(user))
+    minutes = here.hour * 60 + here.minute + errand.duration_min
+    return "00:00" if minutes >= 24 * 60 else f"{minutes // 60:02}:{minutes % 60:02}"
 
 
 def add_steps(session: Session, errand: Errand, texts: Sequence[str]) -> None:
@@ -164,6 +186,8 @@ def _create_errand(session: Session, series: ErrandSeries, day: date, before: Er
         status=ErrandStatus.OPEN,
         on_date=day,
         at=moment(owner, day, content.time),
+        duration_min=minutes_of(content.time, content.end),
+        busy=content.busy,
         deadline=content.deadline,
         series_id=series.id,
         occurs_on=day,
@@ -226,6 +250,7 @@ def roll(session: Session, user: User) -> bool:
     """Bring the series the member sees up to today, each by the calendar of its owner.
     Called before anything is shown, so no job has to run at midnight. Returns whether
     something changed."""
+    changed = _end_busy(session, user)
     late = session.execute(
         select(Errand, ErrandSeries, User)
         .join(ErrandSeries, ErrandSeries.id == Errand.series_id)
@@ -238,7 +263,6 @@ def roll(session: Session, user: User) -> bool:
             visible(user),
         )
     ).all()
-    changed = False
     for errand, series, owner in late:
         today = user_today(owner)
         if errand.on_date is None or errand.on_date >= today:
@@ -250,6 +274,36 @@ def roll(session: Session, user: User) -> bool:
         errand.closed_at = utc_now()
         _create_errand(session, series, latest, errand)
         changed = True
+    return changed
+
+
+def _end_busy(session: Session, user: User) -> bool:
+    """Close what only takes up its hours once they are over. In a series the next one comes,
+    which may be over by now as well."""
+    now = utc_now()
+    started = session.scalars(
+        select(Errand).where(
+            Errand.status == ErrandStatus.OPEN,
+            Errand.busy.is_(True),
+            Errand.at < now,
+            visible(user),
+        )
+    ).all()
+    changed = False
+    for one in started:
+        errand: Errand | None = one
+        while errand is not None and errand.busy and errand.at is not None:
+            ends = errand.at + timedelta(minutes=errand.duration_min or 0)
+            if ends > now:
+                break
+            errand.status = ErrandStatus.DONE
+            errand.closed_at = ends
+            if not errand.accepted:
+                # A friend who never agreed has nothing of it left.
+                errand.assignee_user_id = None
+            session.flush()
+            errand = advance(session, errand)
+            changed = True
     return changed
 
 
@@ -269,6 +323,8 @@ def content_of(
         notes=errand.notes,
         importance=errand.importance,
         time=clock_of(user, errand.at),
+        end=end_of(user, errand),
+        busy=errand.busy,
         deadline=errand.deadline,
         label_ids=list(label_ids),
         steps=list(steps),

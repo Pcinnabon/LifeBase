@@ -323,11 +323,20 @@ groupOf(29, "PER.done", "PER.search", (p) => {
 
 const blank = (name, example) =>
   field(name).replace('value=""', 'value="" placeholder="' + t(example) + '"');
-const rows = ({ labels = "нет|none", when = "без даты|no date", repeat = "нет|no", who = "я|me", importance = "обычная|normal" } = {}, base = "PER.new", more = "") =>
+// The start and the end side by side: an errand may last.
+const hoursPair = (start, end, to = "") =>
+  '<div class="pl-pair">' +
+  [["Время|Time", start], ["До|Until", end]]
+    .map(([name, value]) => "<div>" + (value ? field(name, value) : blank(name, "--:--")).replace("<input", to ? '<input data-jump="' + to + '"' : "<input") + "</div>")
+    .join("") +
+  "</div>";
+const rows = ({ labels = "нет|none", when = "без даты|no date", repeat = "нет|no", who = "я|me", importance = "обычная|normal", busy = "" } = {}, base = "PER.new", more = "") =>
   block(
     leads("", "Метки|Labels", "", labels, base + ".labels"),
     leads("", "Когда|When", "", when, base + ".when"),
     leads("", "Повтор|Repeat", "", repeat, "PER.repeat"),
+    // Only with a day and both hours: there is something to take up.
+    busy ? h("errands.switch", t("Просто занимает время|Only takes up time"), t("Отмечать не нужно, план обходит эти часы|Nothing to mark, the plan goes around these hours"), busy === "on") : "",
     leads("", "Кто делает|Who does it", "", who, base + ".who"),
     leads("", "Важность|Importance", "", importance, base + ".importance"),
     more,
@@ -346,6 +355,7 @@ groupOf(29, "PER.new", "PER.home", (p) => {
     (steps || block(plus("Чек-лист|Checklist", "PER.new.steps"), plus("Взять из шаблона|Take from a template", "PER.templates", "LayoutTemplate")));
   p("", title, () => form());
   p("filled", title, () => form({ name: NAME, chosen: CHOSEN }), "PER.home", save);
+  p("busy", title, () => form({ name: "Работа|Work", chosen: { labels: "Работа|Work", when: "вт, 15 июня, 10:00–19:00|Tue, June 15, 10:00–19:00", repeat: "по будням|on weekdays", busy: "on" } }), "PER.home", save);
   p("wrong", title, () => form({ error: "Напишите, что нужно сделать.|Write what needs doing." }));
   p("labels", title, () =>
     sheet(
@@ -366,7 +376,7 @@ groupOf(29, "PER.new", "PER.home", (p) => {
       "Когда|When",
       choice(days, 1),
       field("Дата|Date", "15.06.2027|06/15/2027"),
-      blank("Время|Time", "--:--").replace("<input", '<input data-jump="PER.new.time"'),
+      hoursPair("10:00", "19:00", "PER.new.time"),
       h("errands.switch", t("Последний день|The last day"), t("Сделать можно и раньше|It can be done earlier"), false),
       go("Готово|Done", "PER.new.filled"),
     ),
@@ -596,9 +606,32 @@ groupOf(29, "PER.errand", "PER.home", (p) => {
       note("Перенесётся только этот раз, расписание останется прежним.|Only this time moves, the schedule stays."),
       choice("Сегодня/Завтра/В понедельник|Today/Tomorrow/Monday"),
       field("Дата|Date", "20.06.2027|06/20/2027"),
-      blank("Время|Time", "--:--"),
+      hoursPair("", ""),
       h("errands.switch", t("Последний день|The last day"), t("Сделать можно и раньше|It can be done earlier"), false),
       go("Готово|Done", "PER.errand"),
+    ),
+  );
+  // Work only takes up its hours: no circle beside the name.
+  p(
+    "busy",
+    title,
+    () =>
+      panel('<div class="pl-part"><h2 class="pl-title">' + t("Работа|Work") + "</h2>" + note("Вторник, 15 июня, 10:00–19:00|Tuesday, June 15, 10:00–19:00") + "</div>") +
+      block(plus("Чек-лист|Checklist", "PER.errand.step")) +
+      about({ labels: "Работа|Work", when: "вт, 15 июня, 10:00–19:00|Tue, June 15, 10:00–19:00", repeat: "по будням|on weekdays", busy: "on" }),
+    "PER.home",
+    menu,
+  );
+  p("hours", title, () =>
+    sheet(
+      "PER.errand.busy",
+      "Когда|When",
+      note("Перенесётся только этот раз, расписание останется прежним.|Only this time moves, the schedule stays."),
+      choice("Сегодня/Завтра/В понедельник|Today/Tomorrow/Monday", 1),
+      field("Дата|Date", "15.06.2027|06/15/2027"),
+      hoursPair("09:00", "18:00"),
+      h("errands.switch", t("И в следующие разы|The next ones too"), t("Новое время останется в расписании|The new hours stay in the schedule"), true),
+      go("Готово|Done", "PER.errand.busy"),
     ),
   );
   p("who", title, () =>

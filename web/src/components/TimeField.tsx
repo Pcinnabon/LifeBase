@@ -85,7 +85,8 @@ export function TimeField({
   )
 }
 
-function TimeSheet({
+/** The window with the wheels by itself, for a page that shows the time its own way. */
+export function TimeSheet({
   title,
   value,
   required,

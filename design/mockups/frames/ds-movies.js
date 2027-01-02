@@ -15,6 +15,8 @@
       ? `--score:var(--rating-${n});--score-on:var(--on-rating-${n});--score-soft:var(--rating-${n}-container);--score-text:var(--on-rating-${n}-container)`
       : "";
 
+  art.CalendarPlus =
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19h6"/><path d="M16 2v4"/><path d="M19 16v6"/><path d="M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.500"/><path d="M3 10h18"/><path d="M8 2v4"/></svg>';
   // A bookmark, play, pause and a tick stand for the four statuses everywhere.
   const marks = ["Bookmark", "Play", "Pause", "Check"];
   add(
@@ -282,10 +284,12 @@
     const r = (ru, eng) => (en ? eng : ru);
     const series = state === "series" || state === "episode",
       clear = readonly ? "" : r("Сбросить", "Clear"),
-      personal = state === "personal";
+      personal = state === "personal",
+      wanted = state === "wanted" || state.startsWith("plan");
+    if (wanted) rated = false;
     const [name] = DS.filmName(en, series);
     const main =
-      h("status", statuses(en, personal), series ? 1 : 3) +
+      h("status", statuses(en, personal), series ? 1 : wanted ? 0 : 3) +
       (series
         ? h(
             "progress",
@@ -294,6 +298,10 @@
             [r("Сезон", "Season"), r("Серия", "Episode"), r("+1 серия", "+1 episode")],
             readonly,
           )
+        : "") +
+      // What is not watched yet can go into the plan of the day.
+      ((series || wanted) && !readonly
+        ? DS.button("planFilm", art.CalendarPlus + r("Поставить в план", "Put it into the plan"), "soft").replace("<button", '<button data-jump="W3.plan"')
         : "");
     const html =
       (state === "missing" ? h("part", main) : h("cover", name, main)) +
@@ -305,7 +313,7 @@
           "</div>") +
       h(
         "part",
-        personal
+        personal || wanted
           ? h("ratings", r("Моя оценка", "My rating"), rated ? 9 : 0, [], null, clear)
           : h(
               "ratings",
@@ -341,7 +349,7 @@
           "<p>" +
           r("Оригинальное название: ", "Original title: ") +
           (series ? "Northern Express" : "Charade") +
-          (series
+          (series || wanted
             ? ""
             : "<br>" +
               r("Посмотрели 14 июня 2027", "Watched on June 14, 2027")) +

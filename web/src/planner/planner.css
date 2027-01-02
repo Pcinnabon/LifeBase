@@ -42,8 +42,13 @@
 .plan-card[data-over] {
   opacity: 0.62;
 }
-.plan-card[data-over] b {
+.plan-card[data-over]:not([data-kind='work']) b {
   text-decoration: line-through;
+}
+/* What only takes up its hours: a quiet ground, nothing to do about it. */
+.plan-card[data-kind='work'],
+.plan-chip[data-kind='work'] {
+  background: var(--surface-variant);
 }
 .plan-card > button:first-child,
 .plan-text {
@@ -120,6 +125,7 @@
   font-variant-numeric: tabular-nums;
 }
 .plan-free {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -133,15 +139,23 @@
   font-size: 14px;
   line-height: 20px;
 }
-.plan-work {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  padding: 6px 12px;
+/* The whole of it is the button; what stands on it is another one. */
+.plan-free > button:first-child {
+  outline: none;
+}
+.plan-free > button:first-child::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.plan-free > button:first-child:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   border-radius: var(--shape-element);
-  background: var(--surface-variant);
-  color: var(--on-surface-variant);
-  font-weight: 500;
+}
+.plan-free > button + button {
+  position: relative;
 }
 .plan-line > .plan-now {
   display: flex;
@@ -288,15 +302,10 @@
     transparent 1px var(--hour)
   );
 }
-.plan-lane > span {
-  position: absolute;
-  inset-inline: 0;
-  border-radius: 3px;
-  background: var(--surface-variant);
-  opacity: 0.7;
-}
 .plan-chip {
-  display: block;
+  /* A button puts its words in the middle of its height, a link at the top. */
+  display: flex;
+  align-items: flex-start;
   width: 100%;
   overflow: hidden;
   padding: 3px 6px;
@@ -312,6 +321,8 @@
 }
 .plan-chip[data-over] {
   opacity: 0.62;
+}
+.plan-chip[data-over]:not([data-kind='work']) {
   text-decoration: line-through;
 }
 .plan-lane > .plan-chip {

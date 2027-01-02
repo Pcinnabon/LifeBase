@@ -107,7 +107,7 @@ def test_one_trip_to_the_shop(me: Member) -> None:
     assert [(item["title"], item["start"]) for item in timed] == [("Go to the shop", "18:00")]
 
 
-def test_what_is_bought_ends_the_trip_and_asks_for_the_receipts(me: Member) -> None:
+def test_what_is_bought_ends_the_trip(me: Member) -> None:
     item = me.call("POST", "storage/items", {"name": "Eggs", "unit": "pcs", "pack": 10})
     me.call("POST", "storage/shopping", {"item_id": item["id"]})
     trip = me.someday()["Go to the shop"]
@@ -118,7 +118,7 @@ def test_what_is_bought_ends_the_trip_and_asks_for_the_receipts(me: Member) -> N
     assert me.call("GET", f"plan/items/{trip['id']}")["status"] == "planned"
     me.call("POST", "storage/shopping/finish")
 
-    assert list(me.day()) == ["Scan the receipts"]
+    assert me.day() == {}
     assert me.call("GET", f"plan/items/{trip['id']}")["status"] == "done"
 
 

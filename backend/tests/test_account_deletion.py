@@ -348,7 +348,12 @@ def fill_plans(
     item = client.post(f"{plan}/items", json={"title": "Demo"}, headers=user_a.headers).json()
     step = {"title": "Demo", "parent_id": item["id"]}
     client.post(f"{plan}/items", json=step, headers=user_a.headers)
-    client.get(f"{plan}/chains", headers=user_a.headers)
+    hours = {"day_start": "07:00", "day_end": "22:00"}
+    assert client.put(f"{plan}/hours", json=hours, headers=user_a.headers).status_code == 200
+    # Nobody makes chains any more, but members still have some.
+    chain = {"after_section": "storage", "section": "expenses", "title": "Receipts"}
+    made = client.post(f"{plan}/chains", json=chain, headers=user_a.headers)
+    assert made.status_code == 201
     befriend(db_session, user_a.user.id, user_b.user)
     db_session.commit()
     handed = {"title": "Demo", "assignee_id": str(user_a.user.id)}

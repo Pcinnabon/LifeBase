@@ -10,11 +10,11 @@ const planTabs = (on, options = {}) => ({
     ["Когда-нибудь|Some day", "PLAN.someday"],
   ],
   on,
-  tools: () => (planWide() ? h("bar.action", "Plus", t("Добавить дело|Add an item"), "PLAN.new") : "") + jump(DS.barIcon("settings", "PlanSettings", t("Настройки плана|Planner settings")), "PLAN.settings"),
+  tools: () => (planWide() ? h("bar.action", "Plus", t("Добавить дело|Add an item"), "PER.new") : "") + jump(DS.barIcon("settings", "PlanSettings", t("Настройки плана|Planner settings")), "PLAN.settings"),
   ...options,
 });
 const planMain = (content, still = false) => {
-  if (!still) after += h("fab", t("Добавить дело|Add an item"), "PLAN.new").replace("app-fab", "app-fab" + (planWide() ? " hidden" : ""));
+  if (!still) after += h("fab", t("Добавить дело|Add an item"), "PER.new").replace("app-fab", "app-fab" + (planWide() ? " hidden" : ""));
   return content;
 };
 const of = { personal: "Личные дела|Errands", storage: "Дом и кухня|Home and kitchen", workouts: "Тренировки|Workouts", watchlist: "Киносписки|Watchlist", expenses: "Траты|Expenses" };
@@ -26,11 +26,11 @@ const ITEMS = {
   film: ["Шарада|Charade", "watchlist", "2 ч|2 h", { open: "PLAN.item.section" }],
   flowers: ["Полить цветы|Water the flowers", "personal", "10 мин|10 min"],
   workout: ["Сила: спина и плечи|Strength: back and shoulders", "workouts", "45 мин|45 min", { away: "TRAIN.today", open: "PLAN.item.section" }],
+  bins: ["Вынести мусор|Take the bins out", "personal", "5 мин|5 min"],
   insurance: ["Продлить страховку|Renew the insurance", "personal", "30 мин · срок: 18 июня, 18:00|30 min · due June 18, 18:00"],
   cream: ["Докупить сливки|Buy cream", "personal", "делает Катя · 20 мин · до 18:45|done by Katya · 20 min · until 18:45", { plain: true, open: "PLAN.item.handed" }],
   shelf: ["Повесить полку в коридоре|Put up the shelf in the hall", "personal", "1 ч|1 h"],
   gift: ["Купить подарок Артёму|Buy a present for Artem", "personal", "1 ч|1 h"],
-  receipts: ["Загрузить чеки|Scan the receipts", "expenses", "10 мин|10 min", { away: "EXP.ai" }],
 };
 // Under the name: the section in its own colour, then the rest.
 const under = (source, detail) => '<span class="plan-source">' + t(of[source]) + "</span> · " + t(detail);
@@ -47,8 +47,10 @@ const item = (key, options = {}) =>
     ...options,
   });
 const free = (length, key = "", next = "PLAN.day.placed") =>
-  h("plan.free", t(length), key ? t("Поставить сюда: |Put here: ") + t(ITEMS[key][0]) : "", next);
-const work = () => h("plan.work", t("Работа до 19:00|Work until 19:00"));
+  h("plan.free", t(length), key ? t("Поставить сюда: |Put here: ") + t(ITEMS[key][0]) : "", next, "PLAN.slot");
+// An errand that only takes up its hours. Today it has a window; on the days ahead it is
+// the next time of the errand and leads to it.
+const work = (open = "PLAN.item.work") => h("plan.work", t("Работа|Work"), [under("personal", "до 19:00|until 19:00")], open);
 const nowLine = ["", () => t("Сейчас 13:10|Now 13:10")];
 const line = (rows) => panel(h("plan.line", rows.map(([time, html]) => [time, typeof html === "function" ? html() : html])));
 const pileWith = (title, cards, button) =>
@@ -110,11 +112,6 @@ groupOf(30, "PLAN.day", "", (p) => {
     ),
   );
   day("done", () => DS.toast(t("Готово|Done"), { tone, action: t("Отменить|Undo"), to: "PLAN.day" }) + planDay({ done: true }));
-  // What was done brings the next one: receipts come after the shop.
-  day("next", () =>
-    DS.toast(t("Готово. Следом: Загрузить чеки|Done. Next: Scan the receipts"), { tone, action: t("Отменить|Undo"), to: "PLAN.day" }) +
-    planDay({ done: true, rest: untimed("flowers", "receipts") }),
-  );
   day("placed", () =>
     DS.toast(t("Перенесено: сегодня, 19:15|Moved to today, 19:15"), { tone, action: t("Отменить|Undo"), to: "PLAN.day" }) +
     planDay({ placed: true, rest: untimed("workout") }),
@@ -129,17 +126,18 @@ groupOf(30, "PLAN.day", "", (p) => {
   day("over", () =>
     twoSides(strip7("Воскресенье, 13 июня|Sunday, June 13", { chosen: 6, first: 7, busy: [6], done: "Сделано 2 из 2|2 of 2 done", part: 100, back: true }), panel(note("Ничего не запланировано|Nothing is planned")), pile("Без времени|Without an hour", item("flowers", { done: true }), item("gift", { done: true }))),
   );
+  // What repeats stands on its next days too, here work and the bins.
   day("other", () =>
     twoSides(
       strip7("Вторник, 15 июня|Tuesday, June 15", { chosen: 1, done: "Сделано 0 из 3|0 of 3 done", part: 0, back: true }),
       line([
         ["08:00", free("Свободно 2 ч|2 h free", "shelf")],
-        ["10:00", work()],
+        ["10:00", work("PER.errand.busy")],
         ["19:00", free("Свободно 1 ч|1 h free")],
         ["20:00", item("dinner")],
         ["20:45", free("Свободно 2 ч 15 мин|2 h 15 min free", "gift")],
       ]),
-      untimed("workout"),
+      pileWith("Без времени|Without an hour", [item("workout"), item("bins", { plain: true, open: "PER.errand" })], go(art.Spark + t("Разложить по часам|Arrange by the hour"), "PLAN.draft", "soft")),
     ),
   );
   // Long names wrap, the night is there when something stands in it, one hour holds several.
@@ -150,8 +148,8 @@ groupOf(30, "PLAN.day", "", (p) => {
       strip7("Четверг, 17 июня|Thursday, June 17", { chosen: 3, busy: [0, 1, 2, 3, 5], done: "Сделано 0 из 5|0 of 5 done", part: 0, back: true }),
       line([
         ["02:10", card(t("Поезд ночью|The night train"), "1 ч 30 мин|1 h 30 min")],
-        ["08:00", h("plan.free", t("Свободно 2 ч|2 h free"), t("Поставить сюда: |Put here: ") + long, "PLAN.day.placed")],
-        ["10:00", work()],
+        ["08:00", h("plan.free", t("Свободно 2 ч|2 h free"), t("Поставить сюда: |Put here: ") + long, "PLAN.day.placed", "PLAN.slot")],
+        ["10:00", work("PER.errand.busy")],
         ["10:00", card(long, "1 ч|1 h")],
         ["10:30", card(t("Обед|Lunch"), "30 мин|30 min")],
         ["10:30", card(t("Звонок|A call"), "1 ч|1 h")],
@@ -178,6 +176,28 @@ groupOf(30, "PLAN.day", "", (p) => {
     () => offline("План виден, для изменений нужен интернет.|You can read the plan, changes need the internet.") + planDay({ still: true, rest: pile("Без времени|Without an hour", item("flowers", { plain: true }), item("workout")) }),
     { tools: () => jump(DS.barIcon("settings", "PlanSettings", t("Настройки плана|Planner settings")), "PLAN.settings") },
   );
+});
+
+// A tap on free time: when to start, then what. What does not fit from that time is the last.
+groupOf(30, "PLAN.slot", "PLAN.day", (p) => {
+  const title = "Поставить дело|Put something here";
+  const thing = (name, source, length, long = false) =>
+    h("errands.row", "", t(name), t(of[source]) + (long ? t(" · дольше, чем свободно| · longer than the free time") : ""), t(length), "PLAN.day.placed");
+  const slot = (time, things, moves = ["PLAN.slot", "PLAN.slot.later"]) =>
+    sheet(
+      "PLAN.day",
+      title,
+      note("Свободно с 19:00 до 19:45.|Free from 19:00 until 19:45."),
+      h("plan.start", time, [t("Начало|Start"), t("Раньше|Earlier"), t("Позже|Later")], moves, "PLAN.slot.time"),
+      '<div class="pl-acts">' + things.join("") + h("errands.row", "Plus", t("Новое личное дело|New errand"), t("Откроется форма «Личных дел»|Opens the form of Errands"), "", "PER.new.filled") + "</div>",
+    );
+  const flowers = () => thing(ITEMS.flowers[0], "personal", "10 мин|10 min");
+  const insurance = (long) => thing(ITEMS.insurance[0], "personal", "30 мин|30 min", long);
+  const rest = () => [thing(ITEMS.workout[0], "workouts", "45 мин|45 min", true), thing(ITEMS.gift[0], "personal", "1 ч|1 h", true)];
+  p("", title, () => slot("19:00", [flowers(), thing(ITEMS.workout[0], "workouts", "45 мин|45 min"), insurance(false), rest()[1]]));
+  p("later", title, () => slot("19:30", [flowers(), insurance(true), ...rest()]));
+  p("none", title, () => slot("19:00", []));
+  p("time", title, () => sheet("PLAN.slot", "Начало|Start", h("time.wheels", "19:20"), go("Готово|Done", "PLAN.slot.later"), ghost("Отмена|Cancel", "PLAN.slot")));
 });
 
 groupOf(30, "PLAN.draft", "PLAN.day", (p) => {
@@ -215,7 +235,7 @@ groupOf(30, "PLAN.item", "PLAN.day", (p) => {
   const step = () => act("Plus", "Добавить, что нужно сначала|Add a step before it", "PLAN.item.step");
   const who = (name = "Я|Me", to = "PLAN.item.hand") => act("UserRound", "Кто делает|Who does it", to, name);
   const skip = () => act("PlanSkip", "Не в этот раз|Not this time", "PLAN.day");
-  const own = (...rest) => [openIn("Открыть в разделе «Личные дела»|Open in “Errands”", "PER.errand"), ...later(), act("Pencil", "Изменить|Change", "PLAN.edit"), step(), ...rest];
+  const own = (...rest) => [openIn("Открыть в разделе «Личные дела»|Open in “Errands”", "PER.errand"), ...later(), act("Pencil", "Изменить время|Change the time", "PLAN.edit"), step(), ...rest];
   p("", title, () =>
     sheet(
       "PLAN.day",
@@ -251,6 +271,16 @@ groupOf(30, "PLAN.item", "PLAN.day", (p) => {
       facts("Сегодня, 21:00|Today, 21:00", "Киносписки · 2 ч|Watchlist · 2 h"),
       done("PLAN.day"),
       acts(openIn("Открыть в разделе «Киносписки»|Open in “Watchlist”", "W2"), ...later(), act("Pencil", "Изменить время|Change the time", "PLAN.edit.time"), step(), who(), skip(), drop("Убрать из плана|Take off the plan")),
+      close(),
+    ),
+  );
+  // There is nothing to mark, to hand over or to do before it.
+  p("work", title, () =>
+    sheet(
+      "PLAN.day",
+      "Работа|Work",
+      facts("Сегодня, 10:00|Today, 10:00", "Личные дела · до 19:00|Errands · until 19:00"),
+      acts(openIn("Открыть в разделе «Личные дела»|Open in “Errands”", "PER.errand.busy"), act("Pencil", "Изменить время|Change the time", "PLAN.edit"), skip(), drop("Удалить|Delete")),
       close(),
     ),
   );
@@ -338,60 +368,32 @@ const asked7 = (label, items, on = 0) => '<div class="pl-group"><p>' + t(label) 
 const twoFields = (...fields) => '<div class="pl-pair">' + fields.map((one) => "<div>" + one + "</div>").join("") + "</div>";
 const titled = (title, ...content) => panel('<h2 class="pl-title">' + t(title) + "</h2>", ...content);
 const lengths = (on = 2) => asked7("Сколько займёт|How long", "10 мин/15 мин/30 мин/45 мин/1 ч/1 ч 30 мин/2 ч|10 min/15 min/30 min/45 min/1 h/1 h 30 min/2 h", on);
-const whenBlock = (day, start, wrong = "", withLength = true) =>
+const whenBlock = (day, start, on) =>
   titled(
     "Когда|When",
-    twoFields(field("День|Day", day, wrong), field("Время|Hour", start)),
-    hint("Без времени дело ждёт свободного окна, без дня уходит в «Когда-нибудь». Время любое, хоть ночь.|Without an hour it waits for free time, without a day it goes to “some day”. Any hour will do, the night too."),
-    withLength ? lengths() : "",
+    twoFields(...(day === null ? [] : [field("День|Day", day)]), field("Время|Hour", start)),
+    hint(
+      day === null
+        ? "День задаёт раздел, здесь меняется только время.|Its section plans the day, only the hour is chosen here."
+        : "Без времени дело ждёт свободного окна, без дня уходит в «Когда-нибудь». Время любое, хоть ночь.|Without an hour it waits for free time, without a day it goes to “some day”. Any hour will do, the night too.",
+    ),
+    lengths(on),
   );
-const itemForm = ({ name = "", missing = "", start = "", day = "14.06.2027", noDay = "", submit = "Добавить в план|Add to the plan", to = "PLAN.day" } = {}) =>
-  panel(field("Что сделать|What to do", name, missing), field("Заметка|Note", ""), asked7("Тип|Type", "Задача/Событие/Повтор/Работа/Напоминание|Task/Event/Routine/Work/Reminder")) +
-  whenBlock(day, start, noDay) +
-  (start
-    ? ""
-    : titled(
-        "Как ставить в план|How to place it",
-        asked7("Часть дня|Part of the day", "Любое/Утро/День/Вечер|Any time/Morning/Afternoon/Evening"),
-        asked7("Важность|Importance", "Подождёт/Обычное/Важное|Can wait/Normal/Important", 1),
-        asked7("Где|Where", "Неважно/Дома/В городе|Anywhere/At home/In the city"),
-        field("Не позже|Not later than", ""),
-      )) +
-  actions(go(submit, to));
-groupOf(30, "PLAN.new", "PLAN.day", (p) => {
-  const title = "Новое дело|New item";
-  const what = (on) => panel(links(choice("Дело/Фильм|An errand/A movie", on), "PLAN.new", "PLAN.new.film"));
-  p("", title, () => what(0) + itemForm());
-  p("hour", title, () => what(0) + itemForm({ name: ITEMS.gift[0], start: "19:30" }));
-  p("wrong", title, () =>
-    what(0) + itemForm({ missing: "Напишите, что сделать|Say what to do", day: "", start: "19:30", noDay: "Для времени нужен день|An hour needs a day" }),
-  );
-  p("film", title, () =>
-    what(1) +
-    panel(
-      asked7("Список|Watchlist", "Кино по пятницам/Детское|Friday movies/For children"),
-      DS.home("bar.search", t("Найти название|Find a title")),
-      choice("Шарада/Объезд/Леди-призрак|Charade/Detour/Phantom Lady", 0),
-    ) +
-    whenBlock("14.06.2027", "21:00", "", false) +
-    actions(go("Добавить в план|Add to the plan", "PLAN.day")),
-  );
-  p("noLists", title, () =>
-    what(1) + panel(note("Сначала создайте список просмотра, тогда фильмы из него можно ставить в план|Create a watchlist first, then its titles can be put here")),
-  );
-});
+// Where an item stands and how long it takes. What it is, is changed in its section.
 groupOf(30, "PLAN.edit", "PLAN.day", (p) => {
-  const title = "Изменить дело|Change the item";
-  p("", title, () => itemForm({ name: ITEMS.doctor[0], start: "15:00", submit: "Сохранить|Save" }));
-  // The name belongs to the section, the day to its menu: only the hour is chosen here.
-  p("time", title, () =>
+  const save = () => actions(go("Сохранить|Save", "PLAN.day"));
+  p("", ITEMS.doctor[0], () => whenBlock("14.06.2027", "15:00", 2) + save());
+  p("free", ITEMS.flowers[0], () =>
+    whenBlock("14.06.2027", "", 0) +
     titled(
-      "Когда|When",
-      twoFields(field("Время|Hour", "19:45")),
-      hint("День задаёт раздел, здесь меняется только время.|Its section plans the day, only the hour is chosen here."),
-      lengths(3),
-    ) + actions(go("Сохранить|Save", "PLAN.day")),
+      "Как ставить в план|How to place it",
+      asked7("Часть дня|Part of the day", "Любое/Утро/День/Вечер|Any time/Morning/Afternoon/Evening"),
+      asked7("Где|Where", "Неважно/Дома/В городе|Anywhere/At home/In the city"),
+    ) +
+    save(),
   );
+  // The day of a dish belongs to the menu.
+  p("time", ITEMS.dinner[0], () => whenBlock(null, "19:45", 3) + save());
 });
 
 groupOf(30, "PLAN.calendar", "", (p) => {
@@ -408,20 +410,21 @@ groupOf(30, "PLAN.calendar", "", (p) => {
   page("", () =>
     planMain(
       panel(head("Июнь 2027|June 2027", false), h("plan.month", WEEK(), month(), 14, "PLAN.calendar")) +
-        list(TODAY_IS, [["08:15", item("dog", { done: true })], ["15:00", item("doctor")], ["19:45", item("dinner")], ["21:00", item("film")], [" ", item("flowers")], [" ", item("workout")]]),
+        list(TODAY_IS, [["08:15", item("dog", { done: true })], ["10:00", work()], ["15:00", item("doctor")], ["19:45", item("dinner")], ["21:00", item("film")], [" ", item("flowers")], [" ", item("workout")]]),
     ),
   );
   // A computer has the hours of a week side by side, a phone lists its days.
   page("week", () => {
     const names = [ITEMS.doctor, ITEMS.dinner, ITEMS.film, ITEMS.flowers, ITEMS.workout, ITEMS.gift].map(([name]) => t(name));
     const [doctor, dinner, film, flowers, workout, gift] = names;
+    const office = t("Работа|Work");
     const day = WEEK();
     if (!planWide())
       return planMain(
         panel(head("14 – 20 июня|June 14 – 20", true)) +
-          list(TODAY_IS, [["15:00", item("doctor")], ["19:45", item("dinner")], ["21:00", item("film")], [" ", item("flowers")]]) +
-          list("Вторник, 15 июня|Tuesday, June 15", [["20:00", item("dinner")], [" ", item("workout")]]) +
-          list("Среда, 16 июня|Wednesday, June 16", [["19:30", item("gift")]]),
+          list(TODAY_IS, [["10:00", work()], ["15:00", item("doctor")], ["19:45", item("dinner")], ["21:00", item("film")], [" ", item("flowers")]]) +
+          list("Вторник, 15 июня|Tuesday, June 15", [["10:00", work("PER.errand.busy")], ["20:00", item("dinner")], [" ", item("workout")]]) +
+          list("Среда, 16 июня|Wednesday, June 16", [["10:00", work("PER.errand.busy")], ["19:30", item("gift")]]),
       );
     return planMain(
       panel(
@@ -429,13 +432,13 @@ groupOf(30, "PLAN.calendar", "", (p) => {
         h(
           "plan.grid",
           [
-            [day[0] + " 14", true, true, [[flowers, "personal"], [workout, "workouts"]], [[doctor, "personal", 15, 0.5], [dinner, "storage", 19.75, 0.75], [film, "watchlist", 21, 2]]],
-            [day[1] + " 15", false, true, [[workout, "workouts"]], [[dinner, "storage", 20, 0.75]]],
-            [day[2] + " 16", false, true, [], [[gift, "personal", 19.5, 1, 0, 2], [film, "watchlist", 20, 2, 1, 2]]],
-            [day[3] + " 17", false, true, [[workout, "workouts"]], []],
-            [day[4] + " 18", false, true, [], [[t(ITEMS.insurance[0]), "personal", 12, 0.5]]],
-            [day[5] + " 19", false, false, [[flowers, "personal"]], [[gift, "personal", 12, 1]]],
-            [day[6] + " 20", false, false, [], []],
+            [day[0] + " 14", true, [[flowers, "personal"], [workout, "workouts"]], [[office, "work", 10, 9, 0, 2], [doctor, "personal", 15, 0.5, 1, 2], [dinner, "storage", 19.75, 0.75], [film, "watchlist", 21, 2]]],
+            [day[1] + " 15", false, [[workout, "workouts"]], [[office, "work", 10, 9], [dinner, "storage", 20, 0.75]]],
+            [day[2] + " 16", false, [], [[office, "work", 10, 9], [gift, "personal", 19.5, 1, 0, 2], [film, "watchlist", 20, 2, 1, 2]]],
+            [day[3] + " 17", false, [[workout, "workouts"]], [[office, "work", 10, 9]]],
+            [day[4] + " 18", false, [], [[office, "work", 10, 9, 0, 2], [t(ITEMS.insurance[0]), "personal", 12, 0.5, 1, 2]]],
+            [day[5] + " 19", false, [[flowers, "personal"]], [[gift, "personal", 12, 1]]],
+            [day[6] + " 20", false, [], []],
           ],
           "PLAN.item",
         ),
@@ -468,17 +471,8 @@ groupOf(30, "PLAN.settings", "PLAN.day", (p) => {
       "Мои часы|My hours",
       note("Сначала план занимает обычные часы, а ночь берёт, только если больше места нет. Сами вы можете поставить дело на любой час.|Items go into the usual hours first. The night is taken only when nothing else is free. You can put an item at any hour yourself."),
       twoFields(field("Обычно с|Usual hours from", "08:00"), field("до|until", wrong ? "07:00" : "23:00")),
-      twoFields(field("Работа с|Work from", "10:00"), field("до|until", "19:00")),
-      j("choices", WEEK(), [0, 1, 2, 3, 4]),
       wrong ? h("text.error", t("Конец должен быть позже начала|The end has to be later than the start")) : "",
       go("Сохранить|Save", "PLAN.settings.saved"),
-    );
-  const pairs = () =>
-    titled(
-      "Одно за другим|One after another",
-      note("Когда первое дело сделано, в плане появляется следующее.|When the first item is done, the next one appears in the plan."),
-      '<div class="pl-acts">' + h("errands.switch", t("Загрузить чеки|Scan the receipts"), t("после дела из раздела «Дом и кухня»|after an item from “Home and kitchen”"), true) + "</div>",
-      alt("Добавить пару|Add a pair", "PLAN.settings.pair"),
     );
   const people = (none = false) =>
     titled(
@@ -490,21 +484,10 @@ groupOf(30, "PLAN.settings", "PLAN.day", (p) => {
             '<div class="pl-acts">' + h("errands.row", "UserRound", t("Катя|Katya"), "@katya_demo", "", "PROFILE.friends") + h("errands.row", "UserRound", t("Артём|Artem"), "@artem_demo", "", "PROFILE.friends") + "</div>",
           ]),
     );
-  p("", title, () => hours() + pairs() + people());
-  p("saved", title, () => toast("Часы сохранены|The hours are saved") + hours() + pairs() + people());
-  p("wrong", title, () => hours(true) + pairs() + people());
-  p("alone", title, () => hours() + pairs() + people(true));
-  p("pair", title, () =>
-    sheet(
-      "PLAN.settings",
-      "Одно за другим|One after another",
-      asked7("Когда сделано дело из раздела|When this is done", "Дом и кухня/Тренировки/Личные дела|Home and kitchen/Workouts/Errands"),
-      field("Тогда сделать|Then do", "Разобрать покупки|Put the shopping away"),
-      asked7("Раздел нового дела|Section of the new item", "Личные дела/Траты|Errands/Expenses"),
-      go("Сохранить|Save", "PLAN.settings"),
-      ghost("Отмена|Cancel", "PLAN.settings"),
-    ),
-  );
+  p("", title, () => hours() + people());
+  p("saved", title, () => toast("Часы сохранены|The hours are saved") + hours() + people());
+  p("wrong", title, () => hours(true) + people());
+  p("alone", title, () => hours() + people(true));
   p("loading", title, () => j("loading"));
   p("error", title, () => retry("Проверьте подключение.|Check your connection.", "PLAN.settings"));
 });

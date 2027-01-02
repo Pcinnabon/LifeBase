@@ -19,6 +19,7 @@ import { ALL_MEMBERS } from '../limits'
 import { STATUS_ICONS, type Voice } from '../voice'
 import { LABEL_CLASSES, scoreStyle } from './colors'
 import { isEpisodic } from './draft'
+import { PlanTitle } from './PlanTitle'
 import { PosterImage } from './Poster'
 import { RatingRibbon } from './RatingRibbon'
 import { useTitleActions } from './titleCache'
@@ -279,6 +280,9 @@ export function TitleCard({
       {isEpisodic(title.kind, title.tmdb_type) &&
       (title.status === 'now' || title.status === 'pause') ? (
         <Progress {...part} />
+      ) : null}
+      {online && title.status !== 'done' ? (
+        <PlanTitle title={title} voice={voice} />
       ) : null}
     </>
   )

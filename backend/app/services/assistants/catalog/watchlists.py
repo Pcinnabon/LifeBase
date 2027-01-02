@@ -155,7 +155,7 @@ WATCHLISTS: tuple[Tool, ...] = (
     over(
         "watchlists_plan_entry",
         "plan_title",
-        "Put an entry into the plan of a day at an hour.",
+        "Put an entry into the plan of a day, at an hour or without one.",
         needs=(Section.WATCHLIST,),
     ),
     either(

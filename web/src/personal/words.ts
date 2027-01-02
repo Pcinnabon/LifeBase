@@ -56,10 +56,18 @@ function whichDay(repeat: ErrandRepeat, language: string, t: Words): string {
 const isDaily = ({ unit, every = 1, weekdays = [] }: ErrandRepeat) =>
   unit === 'week' && every === 1 && weekdays.length === 7
 
+/** From Monday to Friday and no other day. */
+const isWorkdays = ({ unit, every = 1, weekdays = [] }: ErrandRepeat) =>
+  unit === 'week' &&
+  every === 1 &&
+  weekdays.length === 5 &&
+  weekdays.every((day) => day <= 5)
+
 /** How often: "every month", "every other day", "5 days after it is done". */
 export function oftenText(repeat: ErrandRepeat, t: Words): string {
   const { unit, every: count = 1 } = repeat
   if (isDaily(repeat)) return t('repeat.single.day')
+  if (isWorkdays(repeat)) return t('repeat.single.workdays')
   if (unit === 'day' && count === 2) return t('repeat.single.otherDay')
   return count === 1 && unit !== 'after_done'
     ? t(`repeat.single.${unit}`)
@@ -74,7 +82,11 @@ export function repeatShortText(
   t: Words,
 ): string {
   const { unit, weekdays = [] } = repeat
-  const several = unit === 'week' && weekdays.length > 1 && !isDaily(repeat)
+  const several =
+    unit === 'week' &&
+    weekdays.length > 1 &&
+    !isDaily(repeat) &&
+    !isWorkdays(repeat)
   return [
     oftenText(repeat, t),
     several ? weekdaysText(weekdays, language) : null,
@@ -90,7 +102,8 @@ export function repeatText(
   t: Words,
 ): string {
   const { until } = repeat
-  const day = isDaily(repeat) ? '' : whichDay(repeat, language, t)
+  const day =
+    isDaily(repeat) || isWorkdays(repeat) ? '' : whichDay(repeat, language, t)
   return [
     [oftenText(repeat, t), day].filter(Boolean).join(', '),
     until ? t('repeat.until', { day: dayMonthText(until, language) }) : null,
@@ -134,12 +147,16 @@ export function daysText(days: readonly string[], language: string): string {
 const farText = (date: string, away: number, language: string) =>
   isFar(away) ? dateText(date, language) : dayMonthText(date, language)
 
-type When = Pick<ErrandResponse, 'date' | 'time' | 'deadline'>
+type When = Pick<ErrandResponse, 'date' | 'time' | 'end' | 'deadline'>
 
-/** When an errand is: "today, 10:00", "Sun, 27 December", "by 30 December". With `full` the
- * day of the week is written out. */
+/** "10:00", or "10:00–19:00" of what lasts. */
+export const hoursText = ({ time, end }: Pick<When, 'time' | 'end'>) =>
+  time && end ? `${time}–${end}` : time
+
+/** When an errand is: "today, 10:00–11:30", "Sun, 27 December", "by 30 December". With
+ * `full` the day of the week is written out. */
 export function whenText(
-  { date, time, deadline }: When,
+  { date, time, end, deadline }: When,
   today: string,
   language: string,
   t: Words,
@@ -157,7 +174,7 @@ export function whenText(
           : full
             ? fullDayText(date, language)
             : dayText(date, language)
-  const at = [day, time].filter(Boolean).join(', ')
+  const at = [day, hoursText({ time, end })].filter(Boolean).join(', ')
   return deadline ? t('when.by', { day: at }) : at
 }
 

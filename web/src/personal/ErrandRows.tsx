@@ -1,12 +1,18 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ErrandPerson } from '@/api/generated'
 import { Block, Row, RowButton } from '@/components/Block'
 import { useFriends } from '@/profile/useFriends'
-import type { Draft } from './draft'
+import { lasts, type Draft, type DraftChange } from './draft'
 import { NEW_LABEL } from './LabelView'
 import { REPEAT } from './RepeatView'
-import { ImportanceSheet, LabelsSheet, WhenSheet, WhoSheet } from './sheets'
+import {
+  ImportanceSheet,
+  LabelsSheet,
+  SwitchRow,
+  WhenSheet,
+  WhoSheet,
+} from './sheets'
 import { useLabels } from './useErrandData'
 import { ROWS, type RowName, type useSheet } from './useSheet'
 import type { useView } from './useView'
@@ -38,7 +44,7 @@ export function ErrandRows({
   /** The rows to show; without it all of them. */
   only?: readonly RowName[]
   /** Without it the rows only show. */
-  onChange?: (change: Partial<Draft>) => void
+  onChange?: (change: DraftChange) => void
   /** More rows after them. */
   children?: ReactNode
 }) {
@@ -60,6 +66,7 @@ export function ErrandRows({
           {
             date: draft.date,
             time: draft.time || null,
+            end: lasts(draft) ? draft.end : null,
             deadline: draft.deadline,
           },
           today,
@@ -89,9 +96,19 @@ export function ErrandRows({
               </span>
             ),
           }
-          return onChange ? (
+          // Of what has a start and an end: under what says when it comes.
+          const busy =
+            name === 'repeat' && onChange && draft.date && lasts(draft) ? (
+              <SwitchRow
+                row
+                title={t('fields.busy')}
+                text={t('fields.busyHint')}
+                checked={draft.busy}
+                onChange={(value) => onChange({ busy: value })}
+              />
+            ) : null
+          const shown = onChange ? (
             <RowButton
-              key={name}
               {...row}
               aria-haspopup={name === 'repeat' ? undefined : 'dialog'}
               onClick={() =>
@@ -99,7 +116,13 @@ export function ErrandRows({
               }
             />
           ) : (
-            <Row key={name} {...row} />
+            <Row {...row} />
+          )
+          return (
+            <Fragment key={name}>
+              {shown}
+              {busy}
+            </Fragment>
           )
         })}
         {children}

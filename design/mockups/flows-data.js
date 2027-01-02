@@ -469,6 +469,7 @@ flow(
   "Карточка фильма",
   "W2 W3",
   "W2|Сериал|W3.series W3.episode",
+  "W2|Поставить в план|W3.wanted W3.plan W3.planned",
   "W2|Нет постера|W3.missing",
   "W2|Ошибка|W3.error",
   "W2|Нет сети|W3.offline",
@@ -1142,6 +1143,7 @@ flow(
   "PER.home PER.new PER.new.filled PER.new.saved",
   "PER.new.filled|Метки|PER.new.labels PER.labelNew",
   "PER.new.filled|Когда|PER.new.when PER.new.time",
+  "PER.new.filled|Просто занимает время|PER.new.busy",
   "PER.new.filled|Кто делает|PER.new.who",
   "PER.new.who|Друзей нет|PER.new.whoNone PROFILE.friends",
   "PER.new.filled|Важность|PER.new.importance",
@@ -1199,6 +1201,7 @@ flow(
   "PER.errand|Новый пункт|PER.errand.step",
   "PER.errand|Метки|PER.errand.labels",
   "PER.errand|Когда|PER.errand.when",
+  "PER.errand|Просто занимает время|PER.errand.busy PER.errand.hours",
   "PER.errand|Важность|PER.errand.importance",
   "PER.errand|Что сделать с делом|PER.errand.menu PER.errand.edit PER.errand.leave",
   "PER.errand.menu|Сохранить как шаблон|PER.errand.kept",
@@ -1260,7 +1263,7 @@ section("План дня", "calendar");
 flow(
   "plan-day",
   "Прожить день по плану",
-  "H1.plan PLAN.day PLAN.day.steps PLAN.day.done PLAN.day.next",
+  "H1.plan PLAN.day PLAN.day.steps PLAN.day.done",
   "H1.plan|Дело скоро|H1.planSoon STO.menu",
   "H1.plan|Осталось одно дело|H1.rest",
   "PLAN.day|Вчерашнее не отмечено|PLAN.day.question",
@@ -1284,6 +1287,8 @@ flow(
   "Изменить дело в плане",
   "PLAN.day PLAN.item PLAN.edit",
   "PLAN.day|Дело раздела|PLAN.item.section PLAN.edit.time",
+  "PLAN.day|Дело без времени|PLAN.edit.free",
+  "PLAN.day|Просто занимает время|PLAN.item.work PER.errand.busy",
   "PLAN.day|Сделано по ошибке|PLAN.item.done",
   "PLAN.day|Ужин из меню|PLAN.item.dinner PLAN.item.step",
 );
@@ -1302,10 +1307,11 @@ flow(
 flow(
   "plan-new",
   "Добавить дело в план",
-  "PLAN.day PLAN.new PLAN.new.hour",
-  "PLAN.new|Не всё заполнено|PLAN.new.wrong",
-  "PLAN.new|Фильм|PLAN.new.film",
-  "PLAN.new.film|Списков нет|PLAN.new.noLists",
+  "PLAN.day PER.new PER.new.filled",
+  "PLAN.day|Свободное время|PLAN.slot PLAN.slot.later PLAN.day.placed",
+  "PLAN.slot|Точное время|PLAN.slot.time",
+  "PLAN.slot|Ничего не ждёт|PLAN.slot.none PER.new.filled",
+  "PLAN.day|Фильм из киносписка|W3.wanted W3.plan W3.planned",
 );
 flow(
   "plan-calendar",
@@ -1325,7 +1331,6 @@ flow(
   "Настроить план",
   "PLAN.settings PLAN.settings.saved",
   "PLAN.settings|Часы заданы неверно|PLAN.settings.wrong",
-  "PLAN.settings|Добавить пару|PLAN.settings.pair",
   "PLAN.settings|Друзей нет|PLAN.settings.alone PROFILE.friends",
   "PLAN.settings|Загрузка|PLAN.settings.loading PLAN.settings.error",
 );

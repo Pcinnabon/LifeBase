@@ -2,8 +2,6 @@ import type {
   PlanAnswer,
   PlanArrangement,
   PlanCalendar,
-  PlanChainPut,
-  PlanChainResponse,
   PlanDayResponse,
   PlanDraft,
   PlanGap,
@@ -17,7 +15,7 @@ import type {
   PlanTitleAdd,
 } from '@/api/generated'
 import { clockText, minutesOf } from '@/planner/clock'
-import { addDays, isoWeekday } from '@/workouts/calendarDates'
+import { addDays } from '@/workouts/calendarDates'
 import { json, type FakeRoutes } from './fakeApi'
 
 /** The member's today in the fake API, a Friday, and the time of day. */
@@ -27,9 +25,6 @@ export const PLAN_NOW = '13:10'
 export const PLAN_HOURS: PlanHours = {
   day_start: '08:00',
   day_end: '23:00',
-  work_start: '10:00',
-  work_end: '19:00',
-  work_days: [1, 2, 3, 4, 5],
 }
 
 export interface FakePlan {
@@ -37,7 +32,8 @@ export interface FakePlan {
   now: () => string
   hours: PlanHours
   items: PlanItemResponse[]
-  chains: PlanChainResponse[]
+  /** The next times of errands that repeat. */
+  ahead: PlanItemResponse[]
   /** Friends of the member. */
   people: PlanPersonBrief[]
   /** Titles that can be planned, by id. */
@@ -112,7 +108,7 @@ export function demoPlan(changes: Partial<FakePlan> = {}): FakePlan {
     now: () => PLAN_NOW,
     hours: PLAN_HOURS,
     items: [],
-    chains: [],
+    ahead: [],
     people: [],
     titles: {},
     ...changes,
@@ -176,25 +172,18 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
         item.day === null && item.status === 'planned' && !isHanded(item),
     )
 
-  const workOf = (day: string) =>
-    plan.hours.work_days.includes(isoWeekday(day))
-      ? { start: plan.hours.work_start, end: plan.hours.work_end }
-      : null
   type Span = [from: number, to: number]
-  const busyOf = (day: string, without?: string): Span[] => {
-    const work = workOf(day)
-    return [
-      ...of(day).flatMap((item): Span[] =>
-        item.start &&
-        item.status === 'planned' &&
-        item.kind !== 'reminder' &&
-        item.id !== without
-          ? [[minutesOf(item.start), minutesOf(item.start) + item.duration_min]]
-          : [],
-      ),
-      ...(work ? [[minutesOf(work.start), minutesOf(work.end)] as Span] : []),
-    ]
-  }
+  const aheadOf = (day: string) =>
+    plan.ahead.filter((item) => item.day === day).toSorted(byHour)
+  const busyOf = (day: string, without?: string): Span[] =>
+    [...of(day), ...aheadOf(day)].flatMap((item): Span[] =>
+      item.start &&
+      item.status === 'planned' &&
+      item.kind !== 'reminder' &&
+      item.id !== without
+        ? [[minutesOf(item.start), minutesOf(item.start) + item.duration_min]]
+        : [],
+    )
   const freeOf = (busy: Span[], first: number, last: number): Span[] => {
     const free: Span[] = []
     let at = first
@@ -277,16 +266,18 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
   }
   const dayOf = (day: string): PlanDayResponse => {
     const items = of(day)
-    const counted = items.filter(({ status }) => status !== 'skipped')
+    const counted = items.filter(
+      ({ status, kind }) => status !== 'skipped' && kind !== 'work',
+    )
     const isToday = day === plan.today
     return {
       day,
       today: plan.today,
       now: isToday ? plan.now() : null,
       hours: plan.hours,
-      work: workOf(day),
       timed: items.filter(({ start }) => start !== null),
       untimed: items.filter(({ start }) => start === null),
+      ahead: aheadOf(day),
       gaps: gapsOf(day),
       questions: isToday
         ? plan.items
@@ -344,27 +335,7 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
   }
   const finish = (item: PlanItemResponse) => {
     item.status = 'done'
-    const started = plan.chains
-      .filter(
-        (chain) =>
-          chain.enabled !== false &&
-          chain.after_section === item.source_section &&
-          (!chain.after_kind || chain.after_kind === item.kind),
-      )
-      .map((chain) =>
-        add(
-          demoItem(chain.title, {
-            source_section: chain.section,
-            source_ref: `chain:${chain.id}:${item.id}`,
-            note: item.title,
-            day: plan.today,
-            duration_min: chain.duration_min ?? 15,
-            created_by: 'section',
-            editable: false,
-          }),
-        ),
-      )
-    return json(200, { item: shown(item), started })
+    return json(200, { item: shown(item), started: [] })
   }
 
   /** What is done with one item; undefined for a path that is not one of these. */
@@ -380,11 +351,6 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
         : finish(item)
     }
     if (action === 'reopen') {
-      const started = plan.items.filter(
-        ({ source_ref, status }) =>
-          source_ref?.endsWith(`:${item.id}`) && status === 'planned',
-      )
-      for (const one of started) plan.items.splice(plan.items.indexOf(one), 1)
       item.status = 'planned'
     } else if (action === 'skip') {
       item.status = 'skipped'
@@ -448,7 +414,7 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
     if (what === 'calendar') {
       const days: PlanCalendar['days'] = []
       for (let day = asked('from'); day <= asked('to'); day = addDays(day, 1)) {
-        days.push({ day, items: of(day) })
+        days.push({ day, items: of(day), ahead: aheadOf(day) })
       }
       return json(200, { today: plan.today, hours: plan.hours, days })
     }
@@ -496,23 +462,6 @@ export function fakePlans(plan: FakePlan): FakeRoutes {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends PlanHours
       if (method === 'PUT') plan.hours = body as PlanHours
       return json(200, plan.hours)
-    }
-    if (what === 'chains') {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test double: the page sends a PlanChainPut
-      const values = body as PlanChainPut
-      if (method === 'GET') return page(plan.chains)
-      if (method === 'POST') {
-        const chain = { ...values, id: newId('a200') }
-        plan.chains.push(chain)
-        return json(201, chain)
-      }
-      const index = plan.chains.findIndex((one) => one.id === id)
-      if (method === 'DELETE') {
-        plan.chains.splice(index, 1)
-        return new Response(null, { status: 204 })
-      }
-      plan.chains[index] = { ...values, id }
-      return json(200, plan.chains[index])
     }
     if (what === 'people') return page(plan.people)
     return undefined

@@ -75,13 +75,24 @@ button.plan-card {
   padding: 0;
   list-style: none;
 }
-.plan-free button {
+.plan-card.plan-card[data-kind="work"],
+.plan-grid button.plan-chip[data-kind="work"] {
+  background: var(--surface-variant);
+}
+.plan-free > button:first-child {
+  width: auto;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+.plan-free > :first-child + button {
   padding: 2px 0;
   color: var(--on-primary-container);
   font: 600 14px/20px "Golos Text";
   overflow-wrap: anywhere;
 }
 .plan-grid button.plan-chip {
+  justify-content: flex-start;
   padding: 3px 6px;
   border-left: 3px solid var(--on-fill);
   border-radius: 3px;
@@ -200,6 +211,31 @@ button.plan-card {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+.pl-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px;
+  border-radius: var(--shape-element);
+  background: var(--surface-variant);
+}
+.pl-start > .pl-time {
+  display: grid;
+  width: auto;
+  height: auto;
+  min-width: 96px;
+  margin: 0;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: var(--on-surface);
+  font: 700 22px/28px "Golos Text";
+  text-align: center;
+}
+.pl-time > small {
+  color: var(--on-surface-variant);
+  font: 400 14px/20px "Golos Text";
 }
 .pl-group > p {
   margin: 0 0 6px;

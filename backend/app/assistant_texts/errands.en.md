@@ -21,6 +21,8 @@ All errands in one JSON. If you can make files, send `errands.json`. If not, sen
       "notes": "",
       "date": "2026-12-26",
       "time": "10:00",
+      "end": null,
+      "busy": false,
       "deadline": false,
       "importance": "high",
       "person": null,
@@ -45,7 +47,8 @@ All errands in one JSON. If you can make files, send `errands.json`. If not, sen
 
 Fields:
 - `title` - short, starts with what to do.
-- `date` - year-month-day, or `null`. `time` - hours:minutes, only if I named one.
+- `date` - year-month-day, or `null`. `time` - hours:minutes, only if I named one. `end` - until what time of the same day, only if I named it.
+- `busy` - `true` for what only takes up its hours and is not marked as done, such as work or a lesson. Needs `time` and `end`.
 - `deadline` - `true` when the day is the last one ("by the 30th"), `false` when it is the day itself.
 - `importance` - `low`, `normal` or `high`. Use `normal` unless my words say otherwise.
 - `person` - `null` when I do it myself, or the name of the friend who does it, exactly as in this list: {{people}}.

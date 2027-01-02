@@ -147,7 +147,11 @@ const pages: RouteObject[] = [
               { index: true, element: planPage('DayPage') },
               { path: 'calendar', element: planPage('CalendarPage') },
               { path: 'someday', element: planPage('SomedayPage') },
-              { path: 'add', element: planPage('AddPage') },
+              // The plan had a form of its own here; now everything new is an errand.
+              {
+                path: 'add',
+                element: <Navigate to={`${personal.path}/new`} replace />,
+              },
               { path: 'items/:itemId', element: planPage('EditPage') },
               { path: 'settings', element: planPage('SettingsPage') },
             ],

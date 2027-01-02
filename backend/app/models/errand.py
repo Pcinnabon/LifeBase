@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Date,
     ForeignKey,
     Index,
@@ -106,6 +107,7 @@ class Errand(UUIDPrimaryKey, Timestamps, Base):
     __table_args__ = (
         Index("ix_errands_owner_user_id_status_on_date", "owner_user_id", "status", "on_date"),
         Index("ix_errands_assignee_user_id_status", "assignee_user_id", "status"),
+        CheckConstraint("duration_min BETWEEN 1 AND 1440", name="errand_duration_range"),
     )
 
     owner_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
@@ -129,6 +131,10 @@ class Errand(UUIDPrimaryKey, Timestamps, Base):
     on_date: Mapped[date | None] = mapped_column(Date)
     # The moment, when it has a time of day.
     at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # How long it takes, when the member has said until what time. Moving it keeps this.
+    duration_min: Mapped[int | None] = mapped_column(Integer)
+    # It only takes up its hours, as work does: nobody marks it, it ends by itself.
+    busy: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # The day is the last one, not the day itself.
     deadline: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     series_id: Mapped[uuid.UUID | None] = mapped_column(

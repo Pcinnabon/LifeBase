@@ -30,6 +30,8 @@ export interface FakeErrand {
   status: ErrandStatus
   date: string | null
   time: string | null
+  end: string | null
+  busy: boolean
   deadline: boolean
   /** Null: the member's own. */
   owner: string | null
@@ -73,6 +75,8 @@ export function fakeErrand(changes: Partial<FakeErrand> = {}): FakeErrand {
     status: 'open',
     date: null,
     time: null,
+    end: null,
+    busy: false,
     deadline: false,
     owner: null,
     person: null,
@@ -263,6 +267,8 @@ export function fakeErrands(data: FakeErrands = noErrands()): FakeRoutes {
       late: open && one.date !== null && one.date < data.today,
       date: one.date,
       time: one.time,
+      end: one.end,
+      busy: one.busy,
       deadline: one.deadline,
       owner: personOf(one.owner),
       person: personOf(one.person),
@@ -383,6 +389,8 @@ export function fakeErrands(data: FakeErrands = noErrands()): FakeRoutes {
       importance: body.importance ?? 'normal',
       date: body.date ?? null,
       time: body.time ?? null,
+      end: body.end ?? null,
+      busy: body.busy ?? false,
       deadline: body.deadline ?? false,
       labels: body.label_ids ?? [],
       steps: (body.steps ?? []).map((text) => ({
@@ -454,6 +462,8 @@ export function fakeErrands(data: FakeErrands = noErrands()): FakeRoutes {
     if (body.importance) one.importance = body.importance
     if (body.date !== undefined) one.date = body.date
     if (body.time !== undefined) one.time = body.time
+    if (body.end !== undefined) one.end = body.end
+    if (typeof body.busy === 'boolean') one.busy = body.busy
     if (typeof body.deadline === 'boolean') one.deadline = body.deadline
     if (person !== undefined) give(one, person)
     if (labels) one.labels = labels

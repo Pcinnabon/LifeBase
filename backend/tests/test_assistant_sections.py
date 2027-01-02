@@ -320,14 +320,14 @@ def test_a_day_is_put_together(client: TestClient, key: Headers) -> None:
         use(client, key, "plan_set_hours", **{**hours, "day_start": "06:30"})["day_start"]
         == "06:30"
     )
-    chain = {"after_section": "workouts", "section": "personal", "title": "Stretch"}
-    made = use(client, key, "plan_save_chain", action="add", **chain)
-    use(
-        client, key, "plan_save_chain", action="change", chain_id=made["id"], **chain, enabled=False
-    )
-    [mine] = [one for one in use(client, key, "plan_chains")["items"] if one["id"] == made["id"]]
-    assert mine["enabled"] is False
-    delete(client, key, "plan_chain", made["id"])
+    # What the API keeps for older clients only would mislead.
+    assert hours.keys() == {"day_start", "day_end"}
+    assert ask(client, key, "plan_set_hours", **hours, work_start="09:00").status_code == 422
+    lesson = {"title": "Lesson", "date": day, "time": "18:00", "end": "19:30", "busy": True}
+    assert use(client, key, "errands_add", **lesson)["busy"] is True
+    shown = use(client, key, "plan_day", day=day)
+    [one] = [one for one in shown["timed"] if one["title"] == "Lesson"]
+    assert (one["kind"], one["duration_min"]) == ("work", 90) and "work" not in shown
     assert ask(client, key, "plan_mark", item_id=first["id"], action="burn").status_code == 422
     # What is missing is called by its name, also when it is a part of the address.
     assert ask(client, key, "plan_draft").json()["missing"] == "day"
