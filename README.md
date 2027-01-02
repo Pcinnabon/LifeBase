@@ -64,9 +64,9 @@ A portal for personal and shared use: watchlists shared by invitation and person
 - A calendar by month and week with everything that repeats, items without a day, steps, and handing an item to a friend.
 
 **Assistant**
-- Connect your own AI assistant (ChatGPT, Gemini, Claude) by a link or a key and give it tasks in words: "add this statement", "how much did I spend on cafes". For now it works with Expenses only; other sections stay closed to it.
+- Connect your own AI assistant (ChatGPT, Gemini, Claude) by a link or a key and give it tasks in words: "add this statement", "move the call to Friday", "what can I cook from what is at home". It can do in your sections whatever you can; a section you switch off is closed to it.
 - You choose what it may do, see everything it has changed and can disconnect it at once.
-- Manage data with plain-language commands, e.g. "mark the last 5 days as sick".
+- It shows what it would delete or hand to a friend, and does it only after your "yes".
 - Uses the same API as the apps, with confirmation for bulk actions and an operation log.
 
 **Accounts**

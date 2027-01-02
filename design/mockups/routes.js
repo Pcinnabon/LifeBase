@@ -234,7 +234,7 @@ const current = {
   "PROFILE.reminders": 75,
   "PROFILE.assistants": 88,
   "PROFILE.connect": 107,
-  "PROFILE.friends": 115,
+  "PROFILE.friends": 117,
 
   C1: 0,
   "C1.empty": 1,

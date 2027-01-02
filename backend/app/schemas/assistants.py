@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.models import AssistantPermission, ConnectionKind
+from app.models import ConnectionKind
 from app.models.assistant import CONNECTION_NAME_MAX_LENGTH
 from app.schemas.pagination import PageInfo
 
@@ -14,7 +14,6 @@ ConnectionName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=CONNECTION_NAME_MAX_LENGTH),
 ]
-Permissions = Annotated[set[AssistantPermission], Field(min_length=1)]
 
 
 class AssistantConnectionResponse(BaseModel):
@@ -23,7 +22,6 @@ class AssistantConnectionResponse(BaseModel):
     id: uuid.UUID
     name: str
     kind: ConnectionKind
-    permissions: list[AssistantPermission] = Field(description="In the order of the enum.")
     created_at: datetime
     last_used_at: datetime | None = Field(description="Accurate to a minute; null: never.")
     expires_at: datetime = Field(description="For a link it moves with every use.")
@@ -38,7 +36,6 @@ class AssistantKeyCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: ConnectionName
-    permissions: Permissions
 
 
 class AssistantKeyCreated(BaseModel):
@@ -57,7 +54,10 @@ class AssistantActionResponse(BaseModel):
 
     id: uuid.UUID
     created_at: datetime
-    operation: str = Field(description="The operation of the API, such as `add_expense_receipts`.")
+    operation: str = Field(
+        description="The operation of the API, such as `add_expense_receipts`, or what it was "
+        "used for: `give_to_friend`, `switch_section_on`, `switch_section_off`."
+    )
     status_code: int = Field(description="Below 400: it was done.")
 
 
@@ -85,12 +85,11 @@ class AssistantRequestResponse(BaseModel):
     name: str = Field(description="What the assistant calls itself; nobody has checked it.")
     host: str = Field(description="Where the member goes back to: this is what to trust.")
     local: bool = Field(description="A program on the member's own computer.")
-    permissions: list[AssistantPermission] = Field(description="What it asks for.")
 
 
 class AssistantRequestAnswer(AssistantRequestCheck):
-    permissions: set[AssistantPermission] = Field(
-        description="What the member allows; empty: they said no."
+    allow: bool = Field(
+        description="Yes lets it into every section the member has on; false: they said no."
     )
 
 

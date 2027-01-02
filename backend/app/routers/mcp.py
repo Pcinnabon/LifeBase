@@ -25,7 +25,6 @@ from app.core.errors import ApiError
 from app.core.rate_limiting import limit_per_client
 from app.core.security import assistant_caller, bearer_scheme, check_assistant
 from app.core.version import app_version
-from app.models import AssistantPermission
 from app.schemas.errors import ErrorCode
 from app.services.assistants import sign_in, tools
 from app.services.assistants.connections import Caller, is_assistant_token
@@ -37,7 +36,8 @@ NEWEST = "2026-07-28"
 WITH_HANDSHAKE = ("2025-11-25", "2025-06-18", "2025-03-26")
 VERSIONS = (NEWEST, *WITH_HANDSHAKE)
 META = "io.modelcontextprotocol/"
-TOOLS_TTL_MS = 3_600_000
+# The list is the same for everybody, and a release may change it.
+TOOLS_TTL_MS = 300_000
 MAX_BODY = 2 * 1024 * 1024
 
 PARSE_ERROR, INVALID_REQUEST, NO_METHOD, INVALID_PARAMS = -32700, -32600, -32601, -32602
@@ -65,12 +65,11 @@ def _failed(request_id: Any, error: _RpcError) -> JSONResponse:
 def _who_are_you(settings: Settings, *, known: bool) -> JSONResponse:
     """The answer that makes an assistant start connecting."""
     said = f'resource_metadata="{settings.public_url}/.well-known/oauth-protected-resource"'
-    scopes = " ".join(one.value for one in AssistantPermission)
     wrong = 'error="invalid_token", ' if known else ""
     return JSONResponse(
         {"error": {"code": ErrorCode.NOT_AUTHENTICATED}},
         401,
-        {"WWW-Authenticate": f'Bearer {wrong}{said}, scope="{scopes}"'},
+        {"WWW-Authenticate": f'Bearer {wrong}{said}, scope="{sign_in.SCOPE}"'},
     )
 
 
@@ -126,7 +125,7 @@ def _message(body: bytes) -> dict[str, Any]:
         raise _RpcError(INVALID_REQUEST, "The request is too large", 413)
     try:
         message = json.loads(body)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise _RpcError(PARSE_ERROR, "Not JSON", 400) from None
     if (
         not isinstance(message, dict)
@@ -192,15 +191,15 @@ async def _answer(method: str, params: dict[str, Any], call: tools.Call) -> dict
             return {}
         case "tools/list":
             return {
-                "tools": [_described(tool, call) for tool in tools.tools_of(call.caller)],
+                "tools": [_described(tool, call) for tool in tools.TOOLS],
                 "ttlMs": TOOLS_TTL_MS,
                 "cacheScope": "private",
             }
         case "tools/call":
             arguments = params.get("arguments") or {}
-            tool = tools.find_tool(call.caller, str(params.get("name")))
+            tool = tools.find_tool(str(params.get("name")))
             if tool is None or not isinstance(arguments, dict):
-                raise _RpcError(INVALID_PARAMS, "No such tool, or the member did not allow it")
+                raise _RpcError(INVALID_PARAMS, "No such tool")
             result = await call.run(tool, arguments)
             text = json.dumps(result.data, ensure_ascii=False, separators=(",", ":"))
             return {"content": [{"type": "text", "text": text}], "isError": result.is_error}
@@ -208,15 +207,14 @@ async def _answer(method: str, params: dict[str, Any], call: tools.Call) -> dict
 
 
 def _described(tool: tools.Tool, call: tools.Call) -> dict[str, Any]:
-    is_reading = tool.permission is AssistantPermission.EXPENSES_READ
     return {
         "name": tool.name,
-        "description": tool.description,
+        "description": tool.told,
         "inputSchema": tools.schema_of(call.app, tool),
         # Programs ask the member before a tool that is not only reading.
         "annotations": {
-            "readOnlyHint": is_reading,
-            "destructiveHint": tool.permission is AssistantPermission.EXPENSES_DELETE,
+            "readOnlyHint": tool.reads,
+            "destructiveHint": tool.asks is not None and not tool.asks_rarely,
             "openWorldHint": False,
         },
     }
@@ -246,7 +244,7 @@ def _refused(error: str) -> JSONResponse:
 async def register(request: Request, settings: CurrentSettings) -> JSONResponse:
     try:
         body = json.loads(await request.body())
-    except ValueError:
+    except (ValueError, RecursionError):
         body = None
     if not isinstance(body, dict) or settings.secret_key is None:
         return _refused("invalid_client_metadata")
@@ -300,7 +298,7 @@ async def token(
             "token_type": "Bearer",
             "expires_in": int(sign_in.ACCESS_TTL.total_seconds()),
             "refresh_token": tokens.refresh,
-            "scope": tokens.scope,
+            "scope": sign_in.SCOPE,
         },
         headers={"Cache-Control": "no-store"},
     )

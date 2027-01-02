@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import {
   getListAssistantConnectionsQueryKey,
   useCreateAssistantKey,
-  type AssistantPermission,
 } from '@/api/generated'
 import { CopyButton } from '@/components/CopyButton'
 import { Field } from '@/components/Field'
@@ -17,9 +16,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useOnline } from '@/pwa/online'
+import { Everything } from './Everything'
 import { NOTICE, TEXT } from './look'
-import { PermissionRows } from './Permissions'
-import { chosen, PERMISSIONS } from './permissionWords'
 
 /**
  * A key for a program that cannot sign in by a link, then the text to copy, once. It stands
@@ -63,9 +61,7 @@ function NewKey({
   const { t: s } = useTranslation('assistants')
   const online = useOnline()
   const [name, setName] = useState('')
-  const [allowed, setAllowed] = useState<AssistantPermission[]>([
-    ...PERMISSIONS,
-  ])
+  const [allowed, setAllowed] = useState(false)
   const create = useCreateAssistantKey()
   if (create.data) return <ReadyKey text={create.data.text} onClose={onClose} />
   return (
@@ -73,9 +69,7 @@ function NewKey({
       className="contents"
       onSubmit={(event) => {
         event.preventDefault()
-        create.mutate({
-          data: { name: name.trim(), permissions: chosen(allowed) },
-        })
+        create.mutate({ data: { name: name.trim() } })
       }}
     >
       <DialogTitle>{s('key.new')}</DialogTitle>
@@ -89,7 +83,7 @@ function NewKey({
         maxLength={100}
         onChange={(event) => setName(event.target.value)}
       />
-      <PermissionRows value={allowed} onChange={setAllowed} />
+      <Everything allowed={allowed} onChange={setAllowed} />
       <p className={TEXT}>{s('key.days')}</p>
       {create.error ? (
         <p role="alert" className="text-sm/5 text-destructive">
@@ -99,7 +93,7 @@ function NewKey({
       <DialogFooter>
         <Button
           type="submit"
-          disabled={!online || !name.trim()}
+          disabled={!online || !name.trim() || !allowed}
           pending={create.isPending}
         >
           {s(create.isPending ? 'key.creating' : 'key.create')}

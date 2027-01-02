@@ -77,8 +77,8 @@ Money is stored in minor units (`*_minor`, tiyn or cents) with its currency; mon
 
 ### Assistants
 
-- `assistant_connections`: the assistant of a member: its name, `kind` (key / link), permissions, when it was used last and until when it works; hashes of the key or of the tokens, never the tokens. One finished row per member. A link that was not finished has the hash of its one-time code.
-- `assistant_actions`: what a connection changed or tried to change: the operation and the status, without any of the data; kept 90 days.
+- `assistant_connections`: the assistant of a member: its name, `kind` (key / link), when it was used last and until when it works; hashes of the key or of the tokens, never the tokens. One finished row per member. A link that was not finished has the hash of its one-time code.
+- `assistant_actions`: what a connection changed or tried to change: the operation and the status, without any of the data, and the code of the question the member said yes to, so that a yes works once; kept 90 days.
 
 ### Storage
 

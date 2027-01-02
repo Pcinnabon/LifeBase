@@ -25,14 +25,12 @@ import { ActionPage, Actions, SHOWN } from './Actions'
 import { useDay, useMoment } from './moment'
 import { NOTICE, TEXT } from './look'
 import { NewKeySheet } from './NewKeySheet'
-import { usePermissionsLine } from './permissionWords'
 import { addAssistantsTexts } from './texts'
 import { Ways } from './Ways'
 
 addAssistantsTexts()
 
-/** The member's assistant: how to connect one, or what the connected one may do and has
- * done. There is one at a time, a new one takes its place. */
+/** The member's assistant: how to connect one, or what the connected one has done. There is one at a time, a new one takes its place. */
 export function AssistantsPanel({ heading }: PanelProps) {
   const { t: s } = useTranslation('assistants')
   const { data, error, refetch } = useListAssistantConnections()
@@ -87,7 +85,6 @@ function Connected({
   const { t: s } = useTranslation('assistants')
   const day = useDay()
   const moment = useMoment()
-  const line = usePermissionsLine()
   const actions = useListAssistantActions(connection.id, { limit: SHOWN })
   const [showsAll, setShowsAll] = useState(false)
   const [another, setAnother] = useState(false)
@@ -120,7 +117,7 @@ function Connected({
                 ? moment(connection.last_used_at)
                 : s('neverUsed'),
             ],
-            [s('allowed'), line(connection.permissions)],
+            [s('allowed'), s('everything')],
             [
               s('keyWorks'),
               isLink ? null : s('until', { date: day(connection.expires_at) }),

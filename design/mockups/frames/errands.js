@@ -820,7 +820,7 @@ groupOf(29, "PER.ai", "PER.settings", (p) => {
   p("copyFailed", title, () =>
     page({
       manual:
-        h("text.error", t("Скопировать само не вышло. Выделите текст ниже и скопируйте или скачайте файлом.|Copying did not work. Select the text below and copy it, or download it as a file.")) +
+        h("text.error", t("Не получилось скопировать. Выделите текст ниже и скопируйте его вручную или скачайте файлом.|Copying did not work. Select the text below and copy it, or download it as a file.")) +
         field("Текст запроса|The request", "Помоги мне перенести дела в LifeBase…|Help me bring my errands into LifeBase…"),
     }),
   );

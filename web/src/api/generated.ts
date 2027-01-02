@@ -28,7 +28,7 @@ import type { ErrorType } from './http'
 export interface AssistantActionResponse {
   id: string
   created_at: string
-  /** The operation of the API, such as `add_expense_receipts`. */
+  /** The operation of the API, such as `add_expense_receipts`, or what it was used for: `give_to_friend`, `switch_section_on`, `switch_section_off`. */
   operation: string
   /** Below 400: it was done. */
   status_code: number
@@ -50,24 +50,10 @@ export const ConnectionKind = {
   link: 'link',
 } as const
 
-/**
- * What a connection may do, also the scopes of OAuth. A section gets its own ones.
- */
-export type AssistantPermission =
-  (typeof AssistantPermission)[keyof typeof AssistantPermission]
-
-export const AssistantPermission = {
-  'expenses:read': 'expenses:read',
-  'expenses:write': 'expenses:write',
-  'expenses:delete': 'expenses:delete',
-} as const
-
 export interface AssistantConnectionResponse {
   id: string
   name: string
   kind: ConnectionKind
-  /** In the order of the enum. */
-  permissions: AssistantPermission[]
   created_at: string
   /** Accurate to a minute; null: never. */
   last_used_at: string | null
@@ -91,8 +77,6 @@ export interface AssistantKeyCreate {
    * @maxLength 100
    */
   name: string
-  /** @minItems 1 */
-  permissions: AssistantPermission[]
 }
 
 export interface AssistantKeyCreated {
@@ -129,8 +113,8 @@ export type AssistantRequestAnswerParams = { [key: string]: string }
 
 export interface AssistantRequestAnswer {
   params: AssistantRequestAnswerParams
-  /** What the member allows; empty: they said no. */
-  permissions: AssistantPermission[]
+  /** Yes lets it into every section the member has on; false: they said no. */
+  allow: boolean
 }
 
 export interface AssistantRequestAnswered {
@@ -157,8 +141,6 @@ export interface AssistantRequestResponse {
   host: string
   /** A program on the member's own computer. */
   local: boolean
-  /** What it asks for. */
-  permissions: AssistantPermission[]
 }
 
 /**
@@ -35772,9 +35754,9 @@ export const getCreateAssistantKeyUrl = () => {
 }
 
 /**
- * Make a key for an assistant that cannot sign in by a link. The key and the text with it
- * are in this answer only. It works for 90 days. A member has one assistant at a time: the
- * one connected before is disconnected.
+ * Make a key for an assistant that cannot sign in by a link: it opens every section you
+ * have on. The key and the text with it are in this answer only. It works for 90 days. A
+ * member has one assistant at a time: the one connected before is disconnected.
  * @summary Create Key
  */
 export const createAssistantKey = async (
@@ -35841,9 +35823,9 @@ export type CreateAssistantKeyMutationError = ErrorType<ErrorResponse>
 export type CreateAssistantKeyMutationVariables = { data: AssistantKeyCreate }
 
 /**
- * Make a key for an assistant that cannot sign in by a link. The key and the text with it
- * are in this answer only. It works for 90 days. A member has one assistant at a time: the
- * one connected before is disconnected.
+ * Make a key for an assistant that cannot sign in by a link: it opens every section you
+ * have on. The key and the text with it are in this answer only. It works for 90 days. A
+ * member has one assistant at a time: the one connected before is disconnected.
  * @summary Create Key
  */
 export const useCreateAssistantKey = <
@@ -36225,7 +36207,7 @@ export const getCheckAssistantRequestUrl = () => {
 }
 
 /**
- * Who asks to be connected and what for. Stores nothing.
+ * Who asks to be connected. Stores nothing.
  * @summary Check Request
  */
 export const checkAssistantRequest = async (
@@ -36294,7 +36276,7 @@ export type CheckAssistantRequestMutationVariables = {
 }
 
 /**
- * Who asks to be connected and what for. Stores nothing.
+ * Who asks to be connected. Stores nothing.
  * @summary Check Request
  */
 export const useCheckAssistantRequest = <
@@ -36328,7 +36310,7 @@ export const getAnswerAssistantRequestUrl = () => {
 }
 
 /**
- * Say yes, with the permissions you choose, or no. The website then sends you to `url`.
+ * Say yes or no. The website then sends you to `url`.
  * When the assistant comes for its token, it takes the place of the one connected before.
  * @summary Answer Request
  */
@@ -36398,7 +36380,7 @@ export type AnswerAssistantRequestMutationVariables = {
 }
 
 /**
- * Say yes, with the permissions you choose, or no. The website then sends you to `url`.
+ * Say yes or no. The website then sends you to `url`.
  * When the assistant comes for its token, it takes the place of the one connected before.
  * @summary Answer Request
  */
@@ -36433,7 +36415,7 @@ export const getListAssistantToolsUrl = () => {
 }
 
 /**
- * The rules, and the tools this connection may use.
+ * The rules and the tools. One of a section the member has switched off answers 403.
  * @summary List Tools
  */
 export const listAssistantTools = async (
@@ -36494,7 +36476,7 @@ export type ListAssistantToolsQueryResult = NonNullable<
 export type ListAssistantToolsQueryError = ErrorType<ErrorResponse>
 
 /**
- * The rules, and the tools this connection may use.
+ * The rules and the tools. One of a section the member has switched off answers 403.
  * @summary List Tools
  */
 export function useListAssistantTools<
@@ -36528,7 +36510,7 @@ export function useListAssistantTools<
   >
 }
 /**
- * The rules, and the tools this connection may use.
+ * The rules and the tools. One of a section the member has switched off answers 403.
  * @summary List Tools
  */
 export function useListAssistantTools<
@@ -36562,7 +36544,7 @@ export function useListAssistantTools<
   >
 }
 /**
- * The rules, and the tools this connection may use.
+ * The rules and the tools. One of a section the member has switched off answers 403.
  * @summary List Tools
  */
 export function useListAssistantTools<
@@ -36588,7 +36570,7 @@ export function useListAssistantTools<
   >
 }
 /**
- * The rules, and the tools this connection may use.
+ * The rules and the tools. One of a section the member has switched off answers 403.
  * @summary List Tools
  */
 export function useListAssistantTools<

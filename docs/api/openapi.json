@@ -20468,7 +20468,7 @@
           "assistants"
         ],
         "summary": "Create Key",
-        "description": "Make a key for an assistant that cannot sign in by a link. The key and the text with it\nare in this answer only. It works for 90 days. A member has one assistant at a time: the\none connected before is disconnected.",
+        "description": "Make a key for an assistant that cannot sign in by a link: it opens every section you\nhave on. The key and the text with it are in this answer only. It works for 90 days. A\nmember has one assistant at a time: the one connected before is disconnected.",
         "operationId": "create_assistant_key",
         "security": [
           {
@@ -20752,7 +20752,7 @@
           "assistants"
         ],
         "summary": "Check Request",
-        "description": "Who asks to be connected and what for. Stores nothing.",
+        "description": "Who asks to be connected. Stores nothing.",
         "operationId": "check_assistant_request",
         "requestBody": {
           "content": {
@@ -20842,7 +20842,7 @@
           "assistants"
         ],
         "summary": "Answer Request",
-        "description": "Say yes, with the permissions you choose, or no. The website then sends you to `url`.\nWhen the assistant comes for its token, it takes the place of the one connected before.",
+        "description": "Say yes or no. The website then sends you to `url`.\nWhen the assistant comes for its token, it takes the place of the one connected before.",
         "operationId": "answer_assistant_request",
         "requestBody": {
           "content": {
@@ -20932,7 +20932,7 @@
           "assistants"
         ],
         "summary": "List Tools",
-        "description": "The rules, and the tools this connection may use.",
+        "description": "The rules and the tools. One of a section the member has switched off answers 403.",
         "operationId": "list_assistant_tools",
         "responses": {
           "200": {
@@ -21083,7 +21083,7 @@
             }
           },
           "404": {
-            "description": "No such tool, or it is not allowed (code: not_found)",
+            "description": "No such tool (code: not_found)",
             "content": {
               "application/json": {
                 "schema": {
@@ -23234,7 +23234,7 @@
           "operation": {
             "type": "string",
             "title": "Operation",
-            "description": "The operation of the API, such as `add_expense_receipts`."
+            "description": "The operation of the API, such as `add_expense_receipts`, or what it was used for: `give_to_friend`, `switch_section_on`, `switch_section_off`."
           },
           "status_code": {
             "type": "integer",
@@ -23304,14 +23304,6 @@
           "kind": {
             "$ref": "#/components/schemas/ConnectionKind"
           },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/AssistantPermission"
-            },
-            "type": "array",
-            "title": "Permissions",
-            "description": "In the order of the enum."
-          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -23342,7 +23334,6 @@
           "id",
           "name",
           "kind",
-          "permissions",
           "created_at",
           "last_used_at",
           "expires_at"
@@ -23356,22 +23347,12 @@
             "maxLength": 100,
             "minLength": 1,
             "title": "Name"
-          },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/AssistantPermission"
-            },
-            "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
-            "title": "Permissions"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "name",
-          "permissions"
+          "name"
         ],
         "title": "AssistantKeyCreate"
       },
@@ -23398,16 +23379,6 @@
           "text"
         ],
         "title": "AssistantKeyCreated"
-      },
-      "AssistantPermission": {
-        "type": "string",
-        "enum": [
-          "expenses:read",
-          "expenses:write",
-          "expenses:delete"
-        ],
-        "title": "AssistantPermission",
-        "description": "What a connection may do, also the scopes of OAuth. A section gets its own ones."
       },
       "AssistantRequest": {
         "properties": {
@@ -23448,21 +23419,17 @@
             "maxProperties": 30,
             "title": "Params"
           },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/AssistantPermission"
-            },
-            "type": "array",
-            "uniqueItems": true,
-            "title": "Permissions",
-            "description": "What the member allows; empty: they said no."
+          "allow": {
+            "type": "boolean",
+            "title": "Allow",
+            "description": "Yes lets it into every section the member has on; false: they said no."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "params",
-          "permissions"
+          "allow"
         ],
         "title": "AssistantRequestAnswer"
       },
@@ -23519,22 +23486,13 @@
             "type": "boolean",
             "title": "Local",
             "description": "A program on the member's own computer."
-          },
-          "permissions": {
-            "items": {
-              "$ref": "#/components/schemas/AssistantPermission"
-            },
-            "type": "array",
-            "title": "Permissions",
-            "description": "What it asks for."
           }
         },
         "type": "object",
         "required": [
           "name",
           "host",
-          "local",
-          "permissions"
+          "local"
         ],
         "title": "AssistantRequestResponse",
         "description": "Who wants to be connected."

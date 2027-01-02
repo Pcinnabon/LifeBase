@@ -32,7 +32,7 @@ describe('PrivacyPage', () => {
     renderRoute('/privacy')
 
     expect(
-      await screen.findByText('Last updated: December 30, 2026'),
+      await screen.findByText('Last updated: January 2, 2027'),
     ).toBeInTheDocument()
     for (const heading of [
       'Who is responsible',
@@ -60,7 +60,7 @@ describe('PrivacyPage', () => {
         name: i18n.t('privacy.rights.title'),
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/2026/)).toHaveTextContent(
+    expect(screen.getByText(/2027/)).toHaveTextContent(
       i18n.t('privacy.updated', { date: '' }).trim(),
     )
   })
