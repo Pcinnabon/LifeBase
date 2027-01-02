@@ -6,6 +6,7 @@ authentication) and real requests without credentials.
 
 import re
 import uuid
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -47,8 +48,9 @@ def _fill_path(path: str) -> str:
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(main.create_app())
+def client() -> Iterator[TestClient]:
+    with TestClient(main.create_app()) as test_client:
+        yield test_client
 
 
 def test_only_listed_endpoints_are_public(client: TestClient) -> None:

@@ -15,13 +15,13 @@ from urllib.parse import parse_qs, urlparse
 import httpx2
 import jwt
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.http import get_http_client
-from app.main import create_app
 from app.models import (
     AllowedEmail,
     AppInvite,
@@ -93,9 +93,9 @@ def google() -> FakeGoogle:
 
 
 @pytest.fixture
-def client(db_session: Session, auth_settings: None, google: FakeGoogle) -> Iterator[TestClient]:
-    app = create_app()
-
+def client(
+    app: FastAPI, db_session: Session, auth_settings: None, google: FakeGoogle
+) -> Iterator[TestClient]:
     def fake_http_client() -> Iterator[httpx2.Client]:
         with httpx2.Client(transport=httpx2.MockTransport(google.handle)) as http:
             yield http
@@ -178,16 +178,16 @@ def test_every_start_uses_new_secrets(client: TestClient, google: FakeGoogle) ->
 
 
 def test_start_without_configuration_is_unavailable(
-    db_session: Session, monkeypatch: pytest.MonkeyPatch
+    app: FastAPI, db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    response = TestClient(create_app()).get(START, follow_redirects=False)
+    response = TestClient(app).get(START, follow_redirects=False)
 
     assert response.status_code == 503
     assert response.json() == {"error": {"code": "sign_in_unavailable"}}
 
 
-def test_callback_without_configuration_returns_to_site(db_session: Session) -> None:
-    response = TestClient(create_app()).get(
+def test_callback_without_configuration_returns_to_site(app: FastAPI, db_session: Session) -> None:
+    response = TestClient(app).get(
         CALLBACK, params={"code": "c", "state": "s"}, follow_redirects=False
     )
 

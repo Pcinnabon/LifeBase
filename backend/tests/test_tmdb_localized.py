@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx2
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy import select
@@ -17,7 +18,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.cli.refresh_tmdb import main as refresh_main
 from app.core.config import get_settings
 from app.core.http import get_http_client
-from app.main import create_app
 from app.models import Locale, Title
 from app.services.tmdb import TmdbUnavailableError
 from app.services.tmdb_refresh import refresh_due
@@ -91,11 +91,14 @@ def tmdb() -> FakeTmdb:
 
 @pytest.fixture
 def client(
-    db_session: Session, auth_settings: None, tmdb: FakeTmdb, monkeypatch: pytest.MonkeyPatch
+    app: FastAPI,
+    db_session: Session,
+    auth_settings: None,
+    tmdb: FakeTmdb,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[TestClient]:
     monkeypatch.setenv("TMDB_API_TOKEN", TOKEN)
     get_settings.cache_clear()
-    app = create_app()
 
     def fake_http_client() -> Iterator[httpx2.Client]:
         with tmdb.client() as http:
